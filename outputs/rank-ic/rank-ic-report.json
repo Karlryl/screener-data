@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T21:07:50.118Z",
+  "generatedAt": "2026-12-03T02:09:10.277Z",
   "spec": "Ledger 2.8 §1–§4/§8; raw∧residual je Board×Horizont; Schwellen 28d>0,03 und 84d>0,05; BY je eingefrorener Manifestgeneration",
-  "vintagesTotal": 80,
+  "vintagesTotal": 81,
   "vintagesExcluded": [
     "2026-07-14",
     "2026-07-15",
@@ -533,16 +533,16 @@
             },
             {
               "date": "2026-11-03",
-              "n": 1152,
-              "icRaw": 0.13593928585167858,
-              "icResid": 0.11304926458487141,
-              "nResid": 963,
+              "n": 1153,
+              "icRaw": 0.13719128213415274,
+              "icResid": 0.11688363729992088,
+              "nResid": 964,
               "quota": {
-                "ok": 1152,
+                "ok": 1153,
                 "delisted": 0,
                 "shortened": 0,
                 "excluded_no_series": 0,
-                "excluded_no_entry": 7,
+                "excluded_no_entry": 6,
                 "excluded_stale_window": 0
               }
             }
@@ -550,17 +550,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 1,
-          "mde": 0.2243,
-          "meanICRaw": 0.0142,
-          "meanICResid": 0.0178,
+          "mde": 0.2257,
+          "meanICRaw": 0.0145,
+          "meanICResid": 0.0188,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.1197,
-            "hi": 0.1008
+            "lo": -0.12,
+            "hi": 0.1018
           },
           "ci90Resid": {
-            "lo": -0.0895,
-            "hi": 0.0855
+            "lo": -0.0904,
+            "hi": 0.0884
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -614,7 +614,7 @@
         "2026-08-05/28": 0.012,
         "2026-09-05/28": 0.012,
         "2026-10-03/28": 0.009,
-        "2026-11-03/28": 0.006,
+        "2026-11-03/28": 0.005,
         "2026-08-05/84": 0.011
       },
       "datesExcluded": [
@@ -823,8 +823,8 @@
             {
               "date": "2026-10-31",
               "n": 371,
-              "icRaw": -0.0355512067661764,
-              "icResid": 0.008010684994566657,
+              "icRaw": -0.03556847920691095,
+              "icResid": 0.008133450204408674,
               "nResid": 328,
               "quota": {
                 "ok": 370,
@@ -841,7 +841,7 @@
           "nEff": 4,
           "mde": 0.1254,
           "meanICRaw": 0.0234,
-          "meanICResid": 0.0229,
+          "meanICResid": 0.023,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0533,
@@ -965,8 +965,8 @@
             {
               "date": "2026-11-03",
               "n": 474,
-              "icRaw": 0.06378265590736171,
-              "icResid": 0.03251449300150338,
+              "icRaw": 0.047229381159808424,
+              "icResid": 0.03362999635149205,
               "nResid": 383,
               "quota": {
                 "ok": 474,
@@ -981,17 +981,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.0782,
-          "meanICRaw": 0.0188,
-          "meanICResid": 0.0066,
+          "mde": 0.0739,
+          "meanICRaw": 0.0147,
+          "meanICResid": 0.0069,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.021,
-            "hi": 0.0505
+            "lo": -0.017,
+            "hi": 0.0503
           },
           "ci90Resid": {
             "lo": -0.0388,
-            "hi": 0.0484
+            "hi": 0.0486
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1110,8 +1110,8 @@
             {
               "date": "2026-10-31",
               "n": 969,
-              "icRaw": 0.08573460356330108,
-              "icResid": 0.08380651440740718,
+              "icRaw": 0.08601467864935551,
+              "icResid": 0.0844099410212046,
               "nResid": 774,
               "quota": {
                 "ok": 966,
@@ -1126,17 +1126,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.0455,
-          "meanICRaw": 0.0401,
-          "meanICResid": 0.033,
+          "mde": 0.0457,
+          "meanICRaw": 0.0402,
+          "meanICResid": 0.0332,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": 0.0114,
-            "hi": 0.0688
+            "hi": 0.0689
           },
           "ci90Resid": {
             "lo": 0.0028,
-            "hi": 0.0485
+            "hi": 0.0487
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1254,8 +1254,8 @@
             {
               "date": "2026-11-03",
               "n": 2037,
-              "icRaw": 0.05898652933428785,
-              "icResid": 0.06238960837910868,
+              "icRaw": 0.05719849156141124,
+              "icResid": 0.0618276197942031,
               "nResid": 1631,
               "quota": {
                 "ok": 2035,
@@ -1270,17 +1270,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.1106,
-          "meanICRaw": -0.0355,
-          "meanICResid": -0.0112,
+          "mde": 0.1098,
+          "meanICRaw": -0.036,
+          "meanICResid": -0.0114,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0449,
-            "hi": -0.0248
+            "hi": -0.0257
           },
           "ci90Resid": {
             "lo": -0.0194,
-            "hi": -0.0038
+            "hi": -0.0041
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1547,8 +1547,8 @@
             {
               "date": "2026-11-03",
               "n": 998,
-              "icRaw": 0.12009038330260237,
-              "icResid": 0.05747765331490461,
+              "icRaw": 0.12877992969228214,
+              "icResid": 0.0674004319179115,
               "nResid": 794,
               "quota": {
                 "ok": 996,
@@ -1563,17 +1563,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.1226,
-          "meanICRaw": -0.0033,
-          "meanICResid": -0.011,
+          "mde": 0.1271,
+          "meanICRaw": -0.0011,
+          "meanICResid": -0.0085,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.0522,
-            "hi": 0.0761
+            "lo": -0.0826,
+            "hi": 0.0804
           },
           "ci90Resid": {
             "lo": -0.0684,
-            "hi": 0.0182
+            "hi": 0.0223
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1694,8 +1694,8 @@
             {
               "date": "2026-10-31",
               "n": 526,
-              "icRaw": 0.2280038966325319,
-              "icResid": 0.18100991937291608,
+              "icRaw": 0.23438317106554546,
+              "icResid": 0.18933204977759943,
               "nResid": 475,
               "quota": {
                 "ok": 524,
@@ -1709,18 +1709,18 @@
           ],
           "nPoints": 4,
           "pendingWindows": 1,
-          "nEff": 1.3,
-          "mde": 0.2706,
-          "meanICRaw": 0.0756,
-          "meanICResid": 0.0592,
+          "nEff": 1.22,
+          "mde": 0.285,
+          "meanICRaw": 0.0772,
+          "meanICResid": 0.0613,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.0721,
-            "hi": 0.2234
+            "lo": -0.0781,
+            "hi": 0.2325
           },
           "ci90Resid": {
-            "lo": -0.0131,
-            "hi": 0.1264
+            "lo": -0.0157,
+            "hi": 0.1329
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -2398,8 +2398,8 @@
             {
               "date": "2026-10-31",
               "n": 343,
-              "icRaw": 0.21507036050864997,
-              "icResid": 0.2034313381206932,
+              "icRaw": 0.20928938283936818,
+              "icResid": 0.19929678901748696,
               "nResid": 294,
               "quota": {
                 "ok": 341,
@@ -2414,17 +2414,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.1538,
-          "meanICRaw": 0.0347,
-          "meanICResid": 0.0474,
+          "mde": 0.1503,
+          "meanICRaw": 0.0332,
+          "meanICResid": 0.0464,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0196,
-            "hi": 0.0849
+            "hi": 0.082
           },
           "ci90Resid": {
             "lo": -0.0245,
-            "hi": 0.0937
+            "hi": 0.1173
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
