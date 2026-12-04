@@ -47,6 +47,10 @@ const CURRENCIES = [
   'CLP',  // Chilenischer Peso
   'COP',  // Kolumbianischer Peso
   'ARS',  // Argentinischer Peso
+  // 04.12.2026: PEN after all. The .LM market stays a dead zone, but NYSE-listed Peruvian
+  // issuers report in PEN (BAP, IFS, CPAC); without the rate pull-yahoo drops them as
+  // fx-unknown and the 30-day prune removed IFS and CPAC from the watchlist (run 47257070233).
+  'PEN',  // Peruanischer Sol
 ];
 
 async function fetchFXRate(currency) {
