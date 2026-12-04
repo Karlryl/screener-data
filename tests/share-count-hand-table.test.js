@@ -63,8 +63,8 @@ const WRONG = {
   // Snapshots of run 41027769596 (2026-10-30): Fastned at twice its share count, ISA Energia with all classes at the ON price,
   // Toppan with the pre-split count against a post-split price.
   'FAST.AS': { px: 37.01837299, vendorShares: 38933085, mcap: 1441239431.6594176, issuer: 19752877 },
-  'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 583349906 }, // 04.11.2026: ON-equivalents at the closes of 03.11.2026 (ratio 0.742)
-  '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 561108010 },
+  'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 598235567 }, // 04.12.2026: ON-equivalents at the closes of 03.12.2026 (ratio 0.774; 04.11.2026: 583,349,906)
+  '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 554280310 }, // 04.12.2026: October and November buybacks deducted (was 561,108,010)
   // Snapshot of run 42356903064 (2026-11-07): JOJO with the announced, not yet effective 1:5 split on the unsplit price.
   'JOJO.BO': { px: 1.1692045314, vendorShares: 689614000, mcap: 806299871.8150574, issuer: 137922800 },
   // Ranks 11 to 25 of 30.10.2026: no filing supports the vendor count (Geekplus, Solstad); all classes at one price (InnoCare, Hanwha).
