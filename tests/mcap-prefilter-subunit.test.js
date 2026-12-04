@@ -203,7 +203,7 @@ check('the five named aggregate callers use major-unit bounds and reject invalid
     }
   }
   assert.deepEqual(callers, {
-    'discovery/mcap-prefilter.js': 1, 'discovery/tv-scanner.js': 1, 'refresh-universe.js': 3,
+    'discovery/aufnahme-tor.js': 1, 'discovery/mcap-prefilter.js': 1, 'discovery/tv-scanner.js': 1, 'refresh-universe.js': 3,
   }, 'a new caller requires an explicit unit review');
   const major = lokaleSchranken('GBP', RATES);
   assert.ok(major && major.min > 0 && major.max > major.min);

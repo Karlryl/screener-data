@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { spawnSync } = require('child_process');
-const { run, validate } = require('../scripts/tageslauf-erwartungen.js');
+const { run, validate, loadErwartungen } = require('../scripts/tageslauf-erwartungen.js');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'tageslauf-erwartungen.js');
 const DAY = '2026-10-24';
@@ -303,7 +303,7 @@ test('a count with an unknown value is nicht messbar unless the entry names the 
   fs.writeFileSync(list, JSON.stringify([{ id: 'c', pr: 1, gueltigAb: '2026-10-01', grund: 'g', board: 'full/energy', feld: 'marker', ticker: 'A', op: 'null', optional: true }]));
   assert.equal((await run({ exportBase: dir, erwartungen: list })).code, 2, 'optional belongs to a count');
   // The committed count entries over a partly present field carry it, the others do not need it.
-  const committed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-health', 'erwartungen.json'), 'utf8')).filter(x => x.zaehle !== undefined);
+  const committed = loadErwartungen(path.join(__dirname, '..', 'data-health', 'erwartungen.json')).filter(x => x.zaehle !== undefined); // main file plus data-health/erwartungen/*.json
   for (const x of committed) assert.equal(x.optional === true, ['ffoReason.code', 'revGrowthReason', 'ebitdaMarginReason'].includes(x.feld), x.id);
 });
 
@@ -370,10 +370,60 @@ test('CLI exit codes 0 / 1 / 2 and the --out guard', async () => {
   assert.equal(p.status, 2, '--datum without a value is refused');
 });
 
-test('the committed data-health/erwartungen.json is valid', async () => {
-  const list = validate(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-health', 'erwartungen.json'), 'utf8')));
+test('the committed data-health/erwartungen.json and data-health/erwartungen/*.json are valid', async () => {
+  const list = validate(loadErwartungen(path.join(__dirname, '..', 'data-health', 'erwartungen.json')));
   assert.ok(list.length > 0);
   for (const x of list) assert.ok(x.pr > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.gueltigAb), x.id);
+});
+
+test('data-health/erwartungen/*.json is read after the main file; duplicate id across files, broken file, no directory', async () => {
+  const root = exportTree();
+  /** Main file plus directory files {name: content}; content is a list (written as JSON) or a raw string. */
+  const tree = (main, files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tageslauf-erw-dir-'));
+    const file = path.join(dir, 'erwartungen.json');
+    fs.writeFileSync(file, JSON.stringify(main));
+    if (files) {
+      fs.mkdirSync(path.join(dir, 'erwartungen'));
+      for (const [name, c] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'erwartungen', name), typeof c === 'string' ? c : JSON.stringify(c));
+    }
+    return file;
+  };
+  const go = file => run({ exportBase: root, erwartungen: file });
+  const main = [e({ id: 'main1', ticker: 'AAA', feld: 'rank', op: 'eq', wert: 7 })];
+  // Directory entries are measured: one holds, one contradicts (exit 1); order is main file, then names sorted.
+  const good = e({ id: 'p1', ticker: 'BBB', feld: 'rank', op: 'eq', wert: 12 });
+  const wrong = e({ id: 'p2', ticker: 'BBB', feld: 'rank', op: 'eq', wert: 13 });
+  let r = await go(tree(main, { 'pr2.json': [wrong], 'pr1.json': [good], 'notes.txt': 'ignored', 'sub.json.bak': '{kaputt' }));
+  assert.equal(r.code, 1, r.lines.join('\n'));
+  assert.deepEqual(r.report.ergebnisse.map(x => [x.id, x.urteil]), [['main1', 'erfüllt'], ['p1', 'erfüllt'], ['p2', 'nicht erfüllt']]);
+  assert.match(r.lines[0], /^2 von 3 Erwartungen erfüllt, 1 nicht erfüllt/);
+  // No directory, or an empty one: the main file alone, as before.
+  assert.equal((await go(tree(main))).code, 0);
+  assert.equal((await go(tree(main, {}))).code, 0);
+  // The same id in two files is exit 2 and names both files; so is one id in two directory files.
+  r = await go(tree(main, { 'pr1.json': [e({ id: 'main1', ticker: 'AAA', op: 'present' })] }));
+  assert.equal(r.code, 2);
+  assert.match(r.lines[0], /^Erwartungsdatei nicht prüfbar: Erwartung main1: id doppelt \(erwartungen\.json und erwartungen\/pr1\.json\)/);
+  r = await go(tree(main, { 'a.json': [good], 'b.json': [good] }));
+  assert.equal(r.code, 2);
+  assert.match(r.lines[0], /id doppelt \(erwartungen\/a\.json und erwartungen\/b\.json\)/);
+  // A file that does not parse, or is not an array, is named; entries in a directory file are validated like the others.
+  r = await go(tree(main, { 'pr7.json': '[{kaputt' }));
+  assert.equal(r.code, 2);
+  assert.match(r.lines[0], /^Erwartungsdatei nicht prüfbar: pr7\.json: /);
+  r = await go(tree(main, { 'pr8.json': { id: 'x' } }));
+  assert.equal(r.code, 2);
+  assert.match(r.lines[0], /erwartungen\/pr8\.json: Erwartungsdatei ist kein Array/);
+  r = await go(tree(main, { 'pr9.json': [e({ id: 'bad', op: 'gt', ticker: 'AAA', feld: 'rank' })] }));
+  assert.equal(r.code, 2);
+  assert.match(r.lines[0], /Erwartung bad: op unbekannt/);
+  // A gruppe may span files; the report may not be written into the directory.
+  r = await go(tree(main, { 'pr1.json': [e({ id: 'g1', gruppe: 'G', ticker: 'AAA', feld: 'rank', op: 'eq', wert: 99 })], 'pr2.json': [e({ id: 'g2', gruppe: 'G', ticker: 'AAA', feld: 'rank', op: 'eq', wert: 7 })] }));
+  assert.equal(r.code, 0, r.lines.join('\n'));
+  const file = tree(main, { 'pr1.json': [good] });
+  const p = cli(['--export', root, '--erwartungen', file, '--out', path.join(path.dirname(file), 'erwartungen', 'bericht.json')]);
+  assert.equal(p.status, 2, '--out into the expectation directory is refused');
 });
 
 test('https/http base: one fetch per file; a 404 board is nicht messbar, a 404 index.json is exit 2', async () => {
