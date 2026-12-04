@@ -93,6 +93,7 @@ async function aufnahmeTor(candidates, candidatesOf, opts = {}) {
   const rates = minUsd ? (opts.rates || loadRates()) : null;
   // Largest USD cap among the live lines that admitted the row; null = unknown.
   const knownCapUsd = (qs) => {
+    // toUsd unit: AGGREGATE (market cap), sub-unit currency codes are read as their major unit
     const caps = qs.filter((q) => urteilZurQuote(q, nowMs) === null).map((q) => toUsd(q.marketCap, q.currency, rates)).filter(Number.isFinite);
     return caps.length ? Math.max(...caps) : null;
   };
@@ -126,7 +127,7 @@ async function aufnahmeTor(candidates, candidatesOf, opts = {}) {
 
 function loadRates() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fx-rates.json'), 'utf8')).rates || {}; }
-  catch (_) { return {}; } // unknown rates -> toUsd null -> no size drop (fail-open)
+  catch (e) { console.warn('[aufnahme-tor] fx-rates.json unreadable (' + e.message + '): no size drop this run'); return {}; } // fail-open, but said
 }
 
 // Protocol section for data-health/entdeckungs-ausschluss.json: every refused row by name.

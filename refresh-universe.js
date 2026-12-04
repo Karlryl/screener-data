@@ -852,7 +852,7 @@ async function wendeAufnahmeTorAn(newTickers, protokoll, protokollPfad, opts = {
   if (tor.ungeprueft > 0) {
     console.warn('::warning::[aufnahme-tor] ' + tor.ungeprueft + ' neue Zeilen ungeprueft aufgenommen (' + tor.batchFehler + ' Batch-Fehler); tote Symbole koennen zurueckkommen und starten ihre 30-Tage-Uhr neu.');
   }
-  if (tor.befragt > 0 && tor.admitted.length === 0) {
+  if (tor.befragt > 0 && tor.admitted.length === 0 && tor.verworfen.length === 0) {
     console.warn('::warning::[aufnahme-tor] kein einziger Kandidat aufgenommen; Yahoo-Antwort pruefen. Bestand unberuehrt, naechster Lauf fragt neu.');
   }
   try {
@@ -1955,8 +1955,12 @@ async function main() {
 
   // W7 (30.10.2026): new rows need a live Yahoo quote. Before the cap, so dead symbols no longer take admission slots.
   newTickers = await wendeAufnahmeTorAn(newTickers, ausschlussProtokoll, path.join(__dirname, 'data-health', 'entdeckungs-ausschluss.json'), {
-    // Verified successors (dead-tickers registry mappings) are never size-dropped.
-    exempt: new Set(Object.values((listingRegistry.w7_2026_10_30 || {}).mappings || {}).map(m => m.nachfolger)) });
+    // Verified successors (dead-tickers registry mappings) are never size-dropped, and neither is a ticker whose
+    // market cap the pull corrects by hand (share-count and ADS tables, e.g. ANDG x6.09): the raw quote cap is wrong there.
+    exempt: new Set([
+      ...Object.values((listingRegistry.w7_2026_10_30 || {}).mappings || {}).map(m => m.nachfolger),
+      ...['share-count-hand-table.json', 'ads-hand-table.json'].flatMap(f => Object.keys(require('./configs/' + f)).filter(k => !k.startsWith('_'))),
+    ]) });
 
   // BH-040: final persistence cap — see capNewTickerAdmission() above for the rationale.
   {
