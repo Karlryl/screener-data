@@ -616,19 +616,20 @@ async function runBrazil(ctx) {
     if (!counts.docs && !gapAllowed) throw new Error(kind + ' ' + year + ': no readable document for any of the ' + cnpjs.size + ' mapped companies');
     for (const [cnpj, key, obs, prior] of fresh) {
       const c = next.companies[cnpj] || (next.companies[cnpj] = { docs: {} });
-      if (prior) {   // W7: same append-only and version rules as the document's own rows
-        const plist = (c.comparatives || (c.comparatives = {}))[key] || (c.comparatives[key] = []);
-        const plast = plist[plist.length - 1];
-        if (!plast || docOrder(prior, plast) >= 0) st.comparatives[S.mergeObservation(plist, prior, { src, fetchedAt, updateDate: prior.received })] += 1;
-      }
       const list = c.docs[key] || (c.docs[key] = []);
       // Codex R-pr115 E3 / R2 P2-3: an older filing than the stored one (lower VERSAO, or the same VERSAO received
       // earlier) is a regression of the CVM file, not news; it is recorded in the source entry and never becomes the
-      // current observation (readers take the last one)
+      // current observation (readers take the last one). Checked before both writes: a regressed filing stores
+      // neither its own rows nor its comparative (Codex R-pr167 P2-2).
       const last = list[list.length - 1];
       if (last && docOrder(obs, last) < 0) {
         st.versionRegressions.push(cnpj + ' ' + key + ' v' + obs.version + ' ' + obs.received + ' < v' + last.version + ' ' + last.received);
         continue;
+      }
+      if (prior) {   // W7: same append-only and version rules as the document's own rows
+        const plist = (c.comparatives || (c.comparatives = {}))[key] || (c.comparatives[key] = []);
+        const plast = plist[plist.length - 1];
+        if (!plast || docOrder(prior, plast) >= 0) st.comparatives[S.mergeObservation(plist, prior, { src, fetchedAt, updateDate: prior.received })] += 1;
       }
       st[S.mergeObservation(list, obs, { src, fetchedAt, updateDate: obs.received })] += 1;
     }

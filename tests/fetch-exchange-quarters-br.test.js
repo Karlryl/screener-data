@@ -517,6 +517,25 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
     assert.match(Object.values(st.sources).find((s) => s.versionRegressions).versionRegressions[0], /ITR 2026-06-30 v1 2026-07-22 < v2 2026-08-30/);
   });
 
+  await t('Codex R-pr167 P2-2: a regressed filing (lower VERSAO) stores neither its own rows nor its comparative', async () => {
+    const dir = tmpDir();
+    // the stored ITR 2026-06-30 is version 2 (no year-ago rows); the later file falls back to version 1, which prints one
+    assert.equal((await run(dir, cvm({ itr2026: { wegV2: true } }))).exitCode, 0);
+    assert.deepEqual(brOf(dir).companies[WEG].docs['ITR 2026-06-30'].map((o) => o.version), [2]);
+    assert.equal(brOf(dir).companies[WEG].comparatives?.['ITR 2026-06-30'], undefined, 'precondition: no comparative yet');
+    const v1 = (d) => [...d, row(WEG, '2026-06-30', 1, 'PENÚLTIMO', '2025-04-01', '2025-06-30', '3.01', '9000000')];
+    const back = await run(dir, cvm({ itr2026: { patch: v1 } }), '2026-11-14T15:00:00Z');
+    assert.equal(back.exitCode, 0, JSON.stringify(back.results));
+    assert.equal(back.results[0].versionRegressions.length, 1, 'the regression is logged');
+    const st = brOf(dir).companies[WEG];
+    assert.deepEqual(st.docs['ITR 2026-06-30'].map((o) => o.version), [2], 'version 2 stays current');
+    assert.equal(st.comparatives?.['ITR 2026-06-30'], undefined, 'no comparative from the regressed version 1');
+    // the same version-1 file into an empty store does keep the comparative (the row is readable, only the order blocks it)
+    const fresh = tmpDir();
+    assert.equal((await run(fresh, cvm({ itr2026: { patch: v1 } }))).exitCode, 0);
+    assert.deepEqual(brOf(fresh).companies[WEG].comparatives['ITR 2026-06-30'].map((o) => [o.version, o.values]), [[1, { '3.01 2025-04-01': 9000000000 }]]);
+  });
+
   // ── Codex R-pr115 R2 (12.11.2026): each red on 2d118a701c ─────────────────────────────────────────────────
   await t('Codex R2 P2-3: the same VERSAO received earlier never displaces the later receipt; row order does not matter', async () => {
     const S2 = 'CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;CATEG_DOC;ID_DOC;DT_RECEB;LINK_DOC';

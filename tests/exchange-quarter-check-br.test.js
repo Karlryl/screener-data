@@ -100,6 +100,14 @@ test('fail closed: the next-year filing prints a restated quarter (+1 %) -> nove
 test('fail closed: a second observation of the comparative is a restatement signal -> november-restated', () => {
   assertUnchanged(ctxOf(store(c => { const l = c.comparatives['ITR 2026-09-30']; l.push(clone(l.at(-1))); })), 'november-restated');
 });
+test('Codex R-pr167 P2-1: two CVM filings must print the same number; 5 M BRL (below the 0.1 % vendor tolerance) -> november-restated', () => {
+  assertUnchanged(ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).values['3.01 2025-07-01'] += 5e6; })), 'november-restated');
+});
+test('Codex R-pr167 P2-2: a comparative from another filing than the stored one (version, receipt or document id) -> november-other-filing', () => {
+  assertUnchanged(ctxOf(store(c => { c.docs['ITR 2026-09-30'].at(-1).version += 1; })), 'november-other-filing');
+  assertUnchanged(ctxOf(store(c => { c.docs['ITR 2026-09-30'].at(-1).received = '2026-12-01'; })), 'november-other-filing');
+  assertUnchanged(ctxOf(store(c => { c.docs['ITR 2026-09-30'].at(-1).idDoc = '1'; })), 'november-other-filing');
+});
 test('fail closed: comparative on another basis (individual vs consolidated) -> november-not-confirmed', () => {
   assertUnchanged(ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).basis = 'ind'; })), 'november-not-confirmed');
 });
@@ -155,6 +163,19 @@ test('break once: without the Brazil November rule a restated comparative would 
   const restated = ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).values['3.01 2025-07-01'] *= 1.01; }));
   assert.equal(run(base(), restated, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
   assert.equal(run(base(), restated).result.fill.blocked, 'november-restated', 'real module blocks');
+});
+test('break once: with the 0.1 % vendor tolerance between two CVM filings a 5 M BRL restatement would fill', () => {
+  const M = mutant("      if (list.length > 1 || v !== xq[P]) return block('november-restated');",
+    "      if (list.length > 1 || !agree(v, xq[P])) return block('november-restated');");
+  const off = ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).values['3.01 2025-07-01'] += 5e6; }));
+  assert.equal(run(base(), off, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
+  assert.equal(run(base(), off).result.fill.blocked, 'november-restated', 'real module blocks');
+});
+test('break once: without the filing binding a comparative of an older version would confirm the stored newer one', () => {
+  const M = mutant("      if (c.idDoc !== doc.idDoc || c.version !== doc.version || c.received !== doc.received || c.basis !== doc.basis) return block('november-other-filing');", '');
+  const other = ctxOf(store(c => { c.docs['ITR 2026-09-30'].at(-1).version += 1; }));
+  assert.equal(run(base(), other, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
+  assert.equal(run(base(), other).result.fill.blocked, 'november-other-filing', 'real module blocks');
 });
 test('break once: a scale slip in the reader (value / 1000) turns the fill test red and writes nothing', () => {
   const M = mutant("  const quarters = Object.fromEntries(Object.entries(single).map(([p, f]) => [p, finite(f.rev?.value) ? f.rev.value : null]));",
