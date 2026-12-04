@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/price-history-store.js');
 const { price12mFor } = require('../lib/price12m.js');
-const { fetchAndMergeSeries, splitInfoOf } = require('../pull-historical-prices.js');
+const { fetchAndMergeSeries, splitInfoOf, saveSplitsSafe } = require('../pull-historical-prices.js');
 
 let pass = 0, fail = 0;
 const pending = [];
@@ -70,6 +70,20 @@ test('an event below factor 1.2 never adjusts (bonus issue of 0.7 %, spin-off bo
   assert.equal(price12mFor(reihe(130, 80), null, { ...COVER, splits: [{ date: JUMP_DAY, numerator: 5, denominator: 4 }] }).price12m.changePct, 0);
 });
 
+test('a partly adjusted base is withheld, never adjusted twice (558.SI: adjusted up to 31.12., raw 02.-07.01., event 09.01.)', () => {
+  // Unchanged price: 80 adjusted before, 100 raw for a few days, 80 after the 5:4 event. True change 0 %, the old rule showed +25 %.
+  const mixed = R.map((b, i) => ({ date: b.date, close: i < 125 ? 80 : i < 130 ? 100 : 80 }));
+  const ev = { ...COVER, splits: [{ date: JUMP_DAY, numerator: 5, denominator: 4 }] };
+  const r = price12mFor(mixed, null, ev);
+  assert.equal(r.price12m, null, 'shows ' + JSON.stringify(r.price12m));
+  assert.equal(r.price12mReason, 'jump');
+  // The same series with the raw stretch reaching back past the window start is consistent: adjusted to 0 %.
+  assert.equal(price12mFor(R.map((b, i) => ({ date: b.date, close: i < 130 ? 100 : 80 })), null, ev).price12m.changePct, 0);
+  // Two jumps that both fit one event (+-1 day) are no consistent base either.
+  const zwei = R.map((b, i) => ({ date: b.date, close: i < 130 ? 100 : i < 131 ? 50 : 25 }));
+  assert.equal(price12mFor(zwei, null, { ...COVER, splits: [{ date: R[130].date, numerator: 2, denominator: 1 }] }).price12mReason, 'jump');
+});
+
 test('real move with events known: a -50 % day on a covered fetch without events is shown', () => {
   const crash = reihe(130, 50);
   assert.equal(price12mFor(crash, null, { ...COVER, splits: [] }).price12m.changePct, -50);
@@ -103,6 +117,29 @@ test('store: an old shard set without sidecars loads, sidecars roundtrip and nev
   fs.writeFileSync(store.splitsPath(dir, store.shardOf('AAA')), '[]');
   assert.throws(() => store.loadSplitsShard(dir, store.shardOf('AAA')), (e) => e.shardPath === store.splitsPath(dir, store.shardOf('AAA')));
   assert.deepEqual(store.loadAll(dir), h, 'a broken sidecar never breaks the series store');
+});
+
+test('store: a broken sidecar entry (date "bad") is unknown with a warning, valid neighbours stay', () => {
+  const dir = path.join(tmp, 'broken-entry');
+  const n = store.shardOf('AAA');
+  const gut = { from: '2026-01-02', to: '2026-11-20', splits: [] };
+  fs.mkdirSync(path.join(dir, 'history'), { recursive: true });
+  fs.writeFileSync(store.splitsPath(dir, n), JSON.stringify({ AAA: { ...gut, splits: [{ date: 'bad', numerator: 2, denominator: 1 }] }, ZZZ: gut }));
+  const logs = []; const orig = console.log; console.log = (m) => logs.push(String(m));
+  let got; try { got = store.loadSplitsShard(dir, n); } finally { console.log = orig; }
+  assert.deepEqual(Object.keys(got), ['ZZZ']);
+  assert.ok(logs.some((l) => /::warning::.*1 broken split entry.*AAA/.test(l)), logs.join(' | '));
+  assert.equal(store.isValidSplitEntry({ ...gut, from: '2026-12-01' }), false, 'from after to');
+  assert.equal(store.isValidSplitEntry({ ...gut, splits: [{ date: '2026-02-30', numerator: 2, denominator: 1 }] }), false, 'no calendar day');
+});
+
+test('puller: a sidecar write error warns and does not throw (price pull and shard proof go on)', () => {
+  const dir = path.join(tmp, 'write-error');
+  fs.mkdirSync(store.splitsPath(dir, store.shardOf('AAA')), { recursive: true }); // a directory where the file goes
+  const logs = []; const orig = console.log; console.log = (m) => logs.push(String(m));
+  let r; try { r = saveSplitsSafe(dir, { AAA: { from: '2026-01-02', to: '2026-11-20', splits: [] } }, ['AAA']); } finally { console.log = orig; }
+  assert.equal(r, null);
+  assert.ok(logs.some((l) => l.startsWith('::warning::split events not written')), logs.join(' | '));
 });
 
 test('puller: chart events become exchange-local split entries covering exactly the fetched days', async () => {

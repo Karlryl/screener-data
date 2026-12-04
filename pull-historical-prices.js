@@ -219,6 +219,16 @@ function splitInfoOf(result, gmtoffset, from, to) {
   return { from, to, splits };
 }
 
+// 04.12.2026: a sidecar WRITE error (disk, a directory at the path ...) must never cost the price pull or the
+// shard proof behind it: warn and go on, the tickers of that sidecar then count as unknown (price12m withholds).
+function saveSplitsSafe(dir, splits, tickers) {
+  try { return priceStore.saveSplitsDirty(dir, splits, tickers); }
+  catch (e) {
+    console.log('::warning::split events not written (' + e.message + ') - price pull continues, events of these shards stay unknown');
+    return null;
+  }
+}
+
 // A7-fix (2026-07-10): Comparator fuer die stale-first-Pull-Reihenfolge. Benchmarks
 // (added_via:'benchmark') immer zuerst (kritisch fuer alpha-vs-SPY), dann aeltester/
 // fehlender history-Verlauf zuerst — so schiebt jeder timeout-begrenzte Lauf die stale
@@ -321,7 +331,7 @@ async function main() {
     catch (e) { _log('WARN', `split events ${priceStore.splitsFilename(n)} unreadable (${e.message}) - its tickers start unknown`); }
   }
   const merkeSplits = (key, merged) => { if (merged.splitInfo) splitEvents[key] = merged.splitInfo; else delete splitEvents[key]; };
-  const speichern = (tickers) => { priceStore.saveSplitsDirty(args.out, splitEvents, tickers); };
+  const speichern = (tickers) => { saveSplitsSafe(args.out, splitEvents, tickers); };
 
   const todaysSnapshot = {};
   let ok = 0, failed = 0;
@@ -485,7 +495,7 @@ async function main() {
   }
 }
 
-module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, parseConcurrency, splitInfoOf };
+module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, parseConcurrency, splitInfoOf, saveSplitsSafe };
 
 // A7-fix: nur als CLI ausfuehren; require (Unit-Test) darf main() NICHT starten.
 if (require.main === module) {
