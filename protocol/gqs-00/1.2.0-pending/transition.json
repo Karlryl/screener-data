@@ -599,11 +599,23 @@
     "lib/g31-recency.js": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
     "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
-    "configs/sourced-annual-years.json": "5b7e6bb3dde17046cbdcfe7f0bbfc296918ef42ac846300d08ce75bb45e3b287",
+    "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
     "lib/exchange-quarter-check.js": "6bcd2d9dc06beb2671edb613575378188d5ea2cfb0a3586547e9676afe19bf9d",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8"
+  },
+  "handTableRenewal20261204": {
+    "date": "2026-12-04",
+    "scope": "Data-only renewal of the six FY2025 records in configs/sourced-annual-years.json (9992.HK, 002294.SZ, 600389.SS, ENOG.L, 600360.SS, 000636.SZ): values unchanged, both sources re-read, reviewBy moved to 2027-01-04 before the deadline of 04.12.2026 (PR #155). No code change.",
+    "previousDependencySha256LF": {
+      "configs/sourced-annual-years.json": "5b7e6bb3dde17046cbdcfe7f0bbfc296918ef42ac846300d08ce75bb45e3b287"
+    },
+    "dependencySha256LF": {
+      "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50"
+    },
+    "goldenImpact": "No configured ticker is a sealed fixture; the 25 sealed traces rebuild unchanged.",
+    "review": "Codex blind review of PR #155 head 0b219db5e4: FREIGABE 94 % (04.12.2026)."
   },
   "sourcedAnnualYear20261104": {
     "date": "2026-11-04",
