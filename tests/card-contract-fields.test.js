@@ -81,6 +81,12 @@ test('price12m: a day at a split ratio is withheld as jump (2:1, 1:2 reverse, 3:
   }
   // ponytail: no 3:2 band (mostly real earnings moves), add once split events are stored; a 3:2 day is shown.
   assert.equal(price12mFor(reihe(1.5)).price12m.changePct, -33.3, '3:2 ratio day is shown');
+  // The 3 % band is inclusive at both edges, for 2, 3 and their inverses; just outside it the change is shown.
+  const tag = (r) => price12mFor([{ date: '2025-11-20', close: 1 }, { date: '2026-05-04', close: 1 }, { date: '2026-05-05', close: r }, { date: '2026-11-20', close: r }]);
+  for (const r of [1.94, 2.06, 0.485, 0.515, 2.91, 3.09, 0.97 / 3, 1.03 / 3]) assert.equal(tag(r).price12mReason, 'jump', 'edge ' + r);
+  // Outside the band of 3 only the lower side shows: above 3 and below 1/3 the factor-3 rule withholds anyway.
+  for (const r of [1.93, 2.07, 0.48, 0.52, 2.89, 1.04 / 3]) assert.ok(tag(r).price12m, 'just outside ' + r + ' is shown');
+  for (const r of [3.1, 0.96 / 3]) assert.equal(tag(r).price12mReason, 'jump', 'beyond factor 3: ' + r);
   // A real -50 % day cannot be told from a 2:1 split without volume or split events: withheld, never "adjusted".
   assert.equal(price12mFor(reihe(1, 50)).price12mReason, 'jump', 'genuine -50 % crash');
   // No split: an ordinary year, and big days off the split ratios (-40 %, +80 %) stay shown.
