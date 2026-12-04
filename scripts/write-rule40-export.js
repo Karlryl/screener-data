@@ -72,10 +72,16 @@ const { route } = require('../src/scoring/router.js');
 const axesFns = require('../src/scoring/axes.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { g31Variant, g31Shadow, g31Export, g31Last, withG31Variant } = require('../lib/g31-recency.js');
+const { comparisonShown } = require('../lib/comparison-ends.js');
+const { newerPeriodFacts, newerPeriodLabel, validNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4, 22.11.2026
+const nextReportOf = reportCalendar(path.join(__dirname, '..', 'earnings-calendar.json')); // the file the board writer reads, on first use
 const { readValueFlags } = require('../lib/value-open-items.js');
 // P87 (06.10.2026): FCF-Schatten aus der Jahres-Kapitalflussrechnung, nur additiv (fcfShadow).
 const { fcfMarginStmtFY, ladeBehoerdenJahre, behoerdenSchutz, SCHATTEN_GRUND } = require('../lib/fcf-stmt-shadow.js');
+const { isCalendarDay, MAX_FCF_MARGIN_PCT, fcfMargeVertrauenswuerdig } = require('../lib/fcf-ttm.js');
 const { annualPairsShadowForSnapshot } = require('./write-findash-export.js');
+// Card data contract 23.11.2026: ATH with its reason and the 12-month change from the same helpers as the boards.
+const { athUndKurs, checkKartenFelder, warnePrice12mStand } = require('./write-findash-export.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow } = require('../lib/dup-issuer-shadow-table.js');
 const { shownGrowthMonth } = require('../lib/home-listing.js');
 
@@ -178,7 +184,7 @@ const MAX_FISCAL_AGE_DAYS = 550;
  * Brett, dessen ganzer Zweck die nachrechenbare Summe ist, eine erfundene Zahl.
  * Gemessen am Stand 2026-08-29: trifft 23 von 247 Zeilen, davon 2 in der Software-Gruppe.
  */
-const MAX_FCF_MARGIN_PCT = 100;
+// The bound itself lives in lib/fcf-ttm.js (one definition for every board, 23.11.2026).
 /**
  * Unter so vielen Kandidaten wird der Wachstumsterm NICHT geklemmt. Ein 1-%-Rand braucht
  * mindestens ein paar Beobachtungen, um ein Rand zu sein; bei 3 Kandidaten IST die
@@ -354,32 +360,6 @@ function periodeDesBeins(bein, quartalsEndeMs) {
   return bein.periodEnd === null ? null : new Date(Date.parse(bein.periodEnd + 'T00:00:00Z')).toISOString();
 }
 
-/**
- * Datenvertrauens-Tore der FCF-Marge: G0-G2 von fcfMarginValid (engine.js:106-131),
- * BEWUSST OHNE G3.
- *
- * G0 (Marge fehlt/nicht endlich), G1 (weder FCF- noch OCF-Reihe vorhanden) und G2 (Vorzeichen
- * der TTM-Marge widerspricht dem juengsten present FCF-Jahr) sind Aussagen ueber die DATEN:
- * fallen sie, ist die Zahl nicht vertrauenswuerdig. G3 (Summe der zwei juengsten Jahre >= 0)
- * ist dagegen ein WIRTSCHAFTLICHES Urteil — es wirft profitable-Track-Kandidaten mit
- * juengstem Cash-Burn heraus. Genau die will dieses Brett zeigen: hohes Wachstum bei
- * negativer Marge ist ein voellig regulaerer Rule-of-40-Fall, und ihn stillschweigend
- * wegzufiltern waere eine Meinung, keine Datenpruefung.
- *
- * Die Kopie ist Absicht (engine.js exportiert die Tore nicht einzeln) und wird von
- * tests/rule40/gate-parity.test.js an das Original gehalten: jede von der Engine
- * akzeptierte Zeile muss auch hier akzeptiert sein, und die Differenz ist exakt G3.
- */
-function fcfMargeVertrauenswuerdig(fcfMarginTTM, normFCF, normOCF) {
-  if (!istZahl(fcfMarginTTM)) return false;                                   // G0
-  const present = (a) => Array.isArray(a) && a.some((v) => istZahl(v));
-  const ersterPresent = (a) => (Array.isArray(a) ? a.find((v) => istZahl(v)) : undefined);
-  if (!present(normFCF) && !present(normOCF)) return false;                   // G1
-  if (!present(normFCF)) return false;                                        // G2 braucht ein FCF-Jahr
-  const vz = (x) => (x > 0 ? 1 : (x < 0 ? -1 : 0));
-  if (vz(fcfMarginTTM) !== vz(ersterPresent(normFCF))) return false;          // G2
-  return true;
-}
 
 /**
  * ebitdaMargins in PROZENT. Nachgemessen am 17.09.2026 auf sieben Namen (CRM 30,1 /
@@ -394,7 +374,61 @@ function ebitdaMargePct(snapshot, wachstumRoh) {
   const e = metricVal(snapshot, 'ebitdaMargins');
   if (!istZahl(e)) return null;
   if (einheitenVerdacht(wachstumRoh, e)) return null;
+  if (ebitdaUnterBetriebsergebnis(snapshot)) return null; // S11 Stufe 4: the reason travels as ebitdaMarginReason
   return e;
+}
+
+/**
+ * ebitdaMarginReason: EBITDA_GRUND exactly when ebitdaMargePct dropped the margin for being under the operating margin.
+ * A margin already dropped as a unit error (einheitenVerdacht) gets no reason, because EBITDA_GRUND would name the wrong cause.
+ * @param {object} snapshot Prepared snapshot.
+ * @param {number|null} wachstumRoh Raw growth, as for ebitdaMargePct.
+ * @returns {string|null} The German reason or null.
+ */
+function ebitdaGrund(snapshot, wachstumRoh) {
+  const e = metricVal(snapshot, 'ebitdaMargins');
+  return istZahl(e) && !einheitenVerdacht(wachstumRoh, e) && ebitdaUnterBetriebsergebnis(snapshot) ? EBITDA_GRUND : null;
+}
+
+// S11 Stufe 4 (22.11.2026): EBITDA is operating income plus depreciation and amortisation, so its margin cannot lie below
+// the operating margin of the same twelve months. EBITDA_TOLERANZ_PP is the sample's margin tolerance: a Yahoo margin
+// more than 2 points under it is wrong by at least that much, before any depreciation is added.
+const EBITDA_TOLERANZ_PP = 2;
+const EBITDA_UMSATZ_ABWEICHUNG = 0.03; // Yahoo's twelve-month revenue within 3 % of the four quarters: same period
+const QUARTALSABSTAND_TAGE = [80, 100];
+// --check cap on rows that lose their EBITDA margin to EBITDA_GRUND: measured 10 of 484 rows (2.1 %) on 21.11.2026.
+// 5 % is about 2.4 times that; above it the quarterly operating income or revenue at Yahoo is more likely broken than
+// many single margins wrong, so the board stops. Rounded up, so a board of up to 20 rows may carry one.
+const EBITDA_GRUND_MAX_ANTEIL = 0.05;
+const EBITDA_GRUND = 'EBITDA-Marge und Rule of 40 mit EBITDA werden nicht gezeigt, weil Yahoos EBITDA-Marge unter der operativen Marge derselben vier Quartale liegt. '
+  + 'EBITDA ist das operative Ergebnis plus Abschreibungen und kann nicht darunter liegen, der Anbieter rechnet hier also anders als die Definition.';
+
+/**
+ * Whether Yahoo's EBITDA margin contradicts its own definition: more than EBITDA_TOLERANZ_PP below the operating margin
+ * of the newest four quarters (opIncQ and revenueQ with the same four consecutive ends), checked only when Yahoo's
+ * twelve-month revenue matches those quarters. Dorian LPG 21.11.2026: 67.5 % against 72.3 % operating margin (the
+ * vendor removed USD 93.7 million of vessel-sale gains that sit inside operating income).
+ * ponytail: only the lower bound is provable without quarterly depreciation; a margin far above (LUNR, extra add-backs)
+ * needs a quarterly D&A series first.
+ * @param {object} snapshot Prepared snapshot.
+ * @returns {boolean} True when the margin must be withheld.
+ */
+function ebitdaUnterBetriebsergebnis(snapshot) {
+  const e = metricVal(snapshot, 'ebitdaMargins'), umsatzTTM = metricVal(snapshot, 'revenueTTM');
+  const ts = snapshot && snapshot.timeseries;
+  if (!istZahl(e) || !istZahl(umsatzTTM) || !ts) return false;
+  const vier = (werte, enden) => {
+    const v = norm(snapshot, werte).slice(0, 4), d = Array.isArray(ts[enden]) ? ts[enden].slice(0, 4) : [];
+    return v.length === 4 && v.every(istZahl) && d.length === 4 ? { summe: v.reduce((a, b) => a + b, 0), enden: d } : null;
+  };
+  const umsatz = vier('revenueQ', 'revenueQEnds'), ergebnis = vier('opIncQ', 'opIncQEnds');
+  if (!umsatz || !ergebnis || !(umsatz.summe > 0) || !isDeepStrictEqual(umsatz.enden, ergebnis.enden)) return false;
+  for (let i = 0; i < 3; i++) {
+    const tage = (Date.parse(umsatz.enden[i]) - Date.parse(umsatz.enden[i + 1])) / 86400000;
+    if (!(tage >= QUARTALSABSTAND_TAGE[0] && tage <= QUARTALSABSTAND_TAGE[1])) return false;
+  }
+  if (Math.abs(umsatzTTM / umsatz.summe - 1) > EBITDA_UMSATZ_ABWEICHUNG) return false;
+  return e < 100 * ergebnis.summe / umsatz.summe - EBITDA_TOLERANZ_PP;
 }
 
 /**
@@ -513,6 +547,7 @@ function sammleKandidaten(opts = {}) {
   }
 
   const generatedMs = Date.parse(index.generated_at);
+  const labelDay = require('../lib/annual-pairs.js').dataDay(); // Stufe 4: the run's data day (RUN_DATE_UTC), like the board writer
 
   // Die Vollboard-Zeilen, nach Ticker greifbar. Sie sind hier NICHT das Universum, sondern
   // die Quelle der Engine-Beigaben (score, lamps, axisBreakdown, Kohorte, geprueftes marketCap)
@@ -604,8 +639,9 @@ function sammleKandidaten(opts = {}) {
     // derselbe Zweig wie revGrowthLevel). Nur wenn es exakt dieselbe Zahl liefert, gilt das Etikett.
     const bein = revGrowthLeg(snapshot);
     const wachstumBein = bein.pct === wachstumRoh ? bein : null;
-    // G31 comparison export (at most four weeks): the pre-G31 leg from the same snapshot; display only.
-    const wachstumLegacy = withG31Variant('legacy', () => revGrowthLeg(snapshot));
+    // G31 comparison export (at most four weeks): the pre-G31 leg from the same snapshot; display only. Null from the
+    // end in lib/comparison-ends.js (arm g31Legacy).
+    const wachstumLegacy = comparisonShown('g31Legacy') ? withG31Variant('legacy', () => revGrowthLeg(snapshot)) : null;
 
     if (meta.fcfMarginTTMSuppressed) { abgewiesen.fcfUnterdrueckt++; continue; }
     const fcf = metricVal(snapshot, 'fcfMarginTTM');
@@ -671,7 +707,19 @@ function sammleKandidaten(opts = {}) {
       meta,
       wachstumRoh,
       fcfMarginPct: fcf,
+      // 18.11.2026 (lib/fcf-ttm.js): where the margin comes from and which twelve months it covers (G31),
+      // plus the replaced Yahoo financialData value as the visible comparison until its end date.
+      // Read from the metric itself (the guard in check() then tests the value's own label, not a side note).
+      fcfMarginSource: snapshot.metrics && snapshot.metrics.fcfMarginTTM && typeof snapshot.metrics.fcfMarginTTM.source === 'string'
+        ? snapshot.metrics.fcfMarginTTM.source : null,
+      fcfMarginPeriodEnd: snapshot.metrics && snapshot.metrics.fcfMarginTTM && typeof snapshot.metrics.fcfMarginTTM.periodEnd === 'string'
+        ? snapshot.metrics.fcfMarginTTM.periodEnd : null,
+      // Comparison only while it lasts: the overlay drops meta.fcfMarginTTMOld after its `until` day.
+      fcfMarginPctOld: meta.fcfMarginTTMOld && istZahl(meta.fcfMarginTTMOld.value)
+        && Number.isFinite(generatedMs) && String(meta.fcfMarginTTMOld.until || '') >= new Date(generatedMs).toISOString().slice(0, 10)
+        ? meta.fcfMarginTTMOld.value : null,
       ebitdaMarginPct: ebitdaMargePct(snapshot, wachstumRoh),
+      ebitdaMarginReason: ebitdaGrund(snapshot, wachstumRoh),
       industry: typeof meta.industry === 'string' ? meta.industry : null,
       quartalsEnde: periodeDesBeins(wachstumBein, quartalsEndeMs),
       wachstumBein,
@@ -679,6 +727,7 @@ function sammleKandidaten(opts = {}) {
       fcfSchatten,
       annualPairsShadow: annualPairsShadowForSnapshot(snapshot),
       ...g31Export(snapshot),
+      newerPeriodFacts: newerPeriodFacts(snapshot, labelDay, nextReportOf(ticker)), // Stufe 4 label `newerPeriod`
       fcfSchattenTor,
       behoerdenSchutz: schutzEintrag,
       provenanceInputs, provenanceError,
@@ -785,6 +834,9 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
         lamps: Array.isArray(row.lamps) ? row.lamps : [],
       };
       for (const f of PASSTHROUGH_FIELDS) zeile[f] = (f in row) ? row[f] : null;
+      // Card data contract 23.11.2026: ATH from the state for every row (off-board rows had none only for lack of a
+      // board row), its reason when null, and the 12-month change. Display only, after ranking.
+      Object.assign(zeile, athUndKurs(k.ticker));
       if (row.financialDataReasons?.length) zeile.financialDataReasons = row.financialDataReasons.slice();
       if (!k.onBoard) {
         // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap bleibt
@@ -808,8 +860,12 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
       zeile.revGrowthPctUsed = round1(k.wachstum);   // geklemmt; r40 = dieser Wert + fcfMarginPct
       zeile.revGrowthYoYPct = round1(k.wachstumRoh); // roh, EIN Begriff fuer Brett- und Nicht-Brett-Namen
       zeile.fcfMarginPct = round1(k.fcfMarginPct);
+      zeile.fcfMarginSource = k.fcfMarginSource ?? null;          // 'sec-ttm' | 'yahoo-fts-ttm'
+      zeile.fcfMarginPeriodEnd = k.fcfMarginPeriodEnd ?? null;    // last day of the twelve months
+      zeile.fcfMarginPctOld = istZahl(k.fcfMarginPctOld) ? round1(k.fcfMarginPctOld) : null; // comparison only, never ranked
       zeile.ebitdaMarginPct = k.ebitdaMarginPct === null ? null : round1(k.ebitdaMarginPct);
       zeile.r40Ebitda = k.r40Ebitda === null ? null : round1(k.r40Ebitda);
+      if (k.ebitdaMarginReason) zeile.ebitdaMarginReason = k.ebitdaMarginReason; // S11 Stufe 4, additive OPTIONAL
       zeile.fcfShadow = r40SchattenZeile(k); // P87: Schatten, additiv, keine sichtbare Zahl aendert sich
       zeile.annualPairsShadow = k.annualPairsShadow || annualPairsShadowForSnapshot(null);
       zeile.industry = k.industry;
@@ -823,17 +879,21 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
       zeile.revGrowthSourcePriorPeriodEnd = k.wachstumBein ? k.wachstumBein.sourcePriorPeriodEnd ?? null : null;
       // G31 comparison fields (docs/findash-export-v1.md, G31 switch): the pre-G31 growth of the same
       // snapshot and, on board names, the board row's pre-G31 overview value. Never read for r40 or rank.
-      const alt = k.wachstumLegacy || null;
+      // From the end in lib/comparison-ends.js (arm g31Legacy) all six fields are null here, whatever the inputs carry.
+      const shown = comparisonShown('g31Legacy');
+      const alt = shown ? k.wachstumLegacy || null : null;
       zeile.revGrowthYoYPctLegacy = alt && istZahl(alt.pct) ? round1(alt.pct) : null;
       zeile.revGrowthBasisLegacy = alt ? alt.basis : null;
       zeile.revGrowthPeriodEndLegacy = alt ? alt.periodEnd : null;
       zeile.revGrowthPriorPeriodEndLegacy = alt ? alt.priorPeriodEnd : null;
-      zeile.overviewValueLegacy = istZahl(row.overviewValueLegacy) ? row.overviewValueLegacy : null;
+      zeile.overviewValueLegacy = shown && istZahl(row.overviewValueLegacy) ? row.overviewValueLegacy : null;
       // P267: the board row's label of its overview value and of the comparison value, never re-derived here.
       zeile.overviewPeriod = row.overviewPeriod ?? null;
-      zeile.overviewPeriodLegacy = row.overviewPeriodLegacy ?? null;
+      zeile.overviewPeriodLegacy = shown ? row.overviewPeriodLegacy ?? null : null;
       // P267 rule 1: review hint for a newly admitted B1 pair, only where this row's growth is the labelled leg.
       zeile.g31Hinweis = k.wachstumBein ? k.g31Hinweis ?? null : null;
+      // Stufe 4 (22.11.2026, lib/stale-period.js): shown growth or FCF period older than a newer published one, with a fixed code.
+      zeile.newerPeriod = newerPeriodLabel(k.newerPeriodFacts, { revGrowth: zeile.revGrowthPeriodEnd, fcfMargin: zeile.fcfMarginPeriodEnd });
       // Tag 1401: marks only, never changes a value. On-board names carry the flags of their
       // full-board row (the main export wrote them from the same list); off-board names get them
       // from the list. No open item: no key (absence, not an empty array).
@@ -1116,9 +1176,19 @@ function check(opts = {}) {
     for (const f of REQUIRED_OVERVIEW_ROW) {
       if (!(f in r)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): Pflichtfeld "' + f + '" fehlt.');
     }
+    // 18.11.2026 guard: every shown margin went through the TTM switch (scripts/fcf-ttm-overlay.js apply).
+    // A row with another source means the switch did not run and the replaced definition would be ranked.
+    if (r.fcfMarginSource !== 'sec-ttm' && r.fcfMarginSource !== 'yahoo-fts-ttm') {
+      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginSource "' + r.fcfMarginSource + '" ist keine TTM-Quelle (SEC oder Yahoo-TTM).');
+    } else if (!isCalendarDay(r.fcfMarginPeriodEnd)) {
+      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginPeriodEnd fehlt — die Marge haette keinen Zeitraum.');
+    } else if (typeof overview.generated_at === 'string' && r.fcfMarginPeriodEnd > overview.generated_at.slice(0, 10)) {
+      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginPeriodEnd ' + r.fcfMarginPeriodEnd + ' liegt nach dem Datenstand.');
+    }
     if (r.track !== 'profitable' && r.track !== 'unprofitable') {
       melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): track "' + r.track + '" ist kein erlaubter Wert.');
     }
+    if ('newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): newerPeriod ausserhalb seines Vertrags (lib/stale-period.js).');
     if (gesehen.has(r.ticker)) melde('[rule40] Ticker ' + r.ticker + ' steht zweimal im Brett.');
     gesehen.add(r.ticker);
     if (r.rank !== i + 1) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): rank ' + r.rank + ' statt ' + (i + 1) + '.');
@@ -1146,12 +1216,18 @@ function check(opts = {}) {
           + r.ebitdaMarginPct + ' (= ' + summeE + ').');
       }
     }
+    // S11 Stufe 4: a withheld EBITDA margin carries its German reason and no number beside it.
+    if ('ebitdaMarginReason' in r && (typeof r.ebitdaMarginReason !== 'string' || !r.ebitdaMarginReason.trim()
+        || r.ebitdaMarginPct !== null || r.r40Ebitda !== null)) {
+      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): ebitdaMarginReason ohne Text oder neben einer EBITDA-Zahl.');
+    }
     if (r.r40Group !== 'software' && r.r40Group !== 'other') {
       melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40Group "' + r.r40Group + '" ist kein erlaubter Wert.');
     }
     // 01.10.2026: dieselbe Basis-Regel wie der Haupt-Export, dazu das Etikett: traegt das
     // Jahresbein die Zahl, nennt quartalsEnde dessen Geschaeftsjahresende (oder null), nie ein Quartal.
     checkRevGrowthBasis(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler);
+    checkKartenFelder(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler); // card data contract 23.11.2026
     checkOverviewPeriods(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler); // P267 additive OPTIONAL
     checkValueFlags(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler);   // Tag 1401 additive OPTIONAL
     if ((r.revGrowthBasis === 'year' || r.revGrowthBasis === 'yearNewerRecord')
@@ -1160,8 +1236,15 @@ function check(opts = {}) {
         + r.revGrowthPeriodEnd + ').');
     }
   });
+  // S11 Stufe 4: cap on rows whose EBITDA margin is withheld (EBITDA_GRUND_MAX_ANTEIL, measured 2.1 % on 21.11.2026).
+  const ohneEbitda = rows.filter(r => r && 'ebitdaMarginReason' in r).length;
+  if (ohneEbitda > Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length)) {
+    melde('[rule40] ' + ohneEbitda + ' von ' + rows.length + ' Zeilen tragen ebitdaMarginReason, erlaubt sind hoechstens '
+      + Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length) + ' (' + (100 * EBITDA_GRUND_MAX_ANTEIL) + ' %): eher sind Yahoos Quartalszahlen gestoert als so viele Margen falsch.');
+  }
 
   fehler.push(...provenanceErrors(path.dirname(outDir), ['rule40/overview.json'], opts.requireProvenance));
+  warnePrice12mStand(); // card contract: report-only, the rule40 rows count into the same price12m/ath date check
   return { ok: fehler.length === 0, errors: fehler, rows: rows.length };
 }
 
@@ -1225,7 +1308,7 @@ module.exports = {
   R40_MIN, TOP_N, TOP_N_LARGE, DISPLAY_LARGE_MCAP_USD, MIN_BASE_QUARTER_SHARE, MIN_BASE_YEAR_SHARE, MAX_FISCAL_AGE_DAYS, MAX_FCF_MARGIN_PCT,
   MIN_WINSOR_SAMPLE, SEKTOR_AUSSCHLUSS,
   REQUIRED_OVERVIEW_ROW, PASSTHROUGH_FIELDS,
-  basisQuartal, basisJahr, einheitenVerdacht, ebitdaMargePct, r40GruppeVon, datenSuspekt, mcapBelegt,
+  basisQuartal, basisJahr, einheitenVerdacht, ebitdaMargePct, ebitdaUnterBetriebsergebnis, ebitdaGrund, EBITDA_GRUND, EBITDA_GRUND_MAX_ANTEIL, r40GruppeVon, datenSuspekt, mcapBelegt,
   neuestesQuartalsEnde, fcfMargeVertrauenswuerdig, r40SchattenTor, r40SchattenZeile,
   sammleKandidaten, baueZeilen, buildOverview, buildIndex,
   schreibeBrett, schreibeFehlmarker, pruefeZielordner, applyDupIssuerShadowRows, build, check, main,

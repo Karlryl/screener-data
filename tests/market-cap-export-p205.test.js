@@ -186,7 +186,9 @@ try {
   });
   check('expiry warns for corrections and holds; obsolete reasons are cleared without touching raw data', () => {
     for (const ticker of ['QH', 'ISBTR.IS']) {
-      const s = structuredClone(fixtures[ticker]); s.marketCap.asOf = '2027-01-01';
+      // The day after the row's own reviewBy, so a renewal of the row does not turn this into a non-expiry check.
+      const row = guard.table[ticker] || guard.holds[ticker];
+      const s = structuredClone(fixtures[ticker]); s.marketCap.asOf = new Date(Date.parse(row.reviewBy) + 864e5).toISOString().slice(0, 10);
       const offset = warnings.length;
       assert.equal(guard.prepareMarketCap(s).marketCap.value, null);
       assert.ok(warnings.slice(offset).some(line => line.startsWith('::warning::') && line.includes(ticker) && line.includes('reviewBy')));

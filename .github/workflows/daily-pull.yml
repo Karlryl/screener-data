@@ -1695,10 +1695,20 @@ jobs:
           # anwenden — dasselbe fetch-vor-jedem-Versuch-Prinzip wie der bestehende
           # retry-rebase-Loop im "Commit Snapshots"-Schritt oben, hier ohne rebase
           # (gh-pages ist ein reiner Datei-Snapshot-Branch, kein Merge-Ziel).
+          # Untangle F003 (13.11.2026): the T568-F5 split of the board-history deploy below, here too. A failed
+          # fetch used to skip the reset and force-push this job's older clone; now a failed fetch with an
+          # existing origin/gh-pages goes to the next attempt. Guard: tests/ghpages-deploy-loops.test.js.
           for i in 1 2 3; do
             if [ "$i" -gt 1 ]; then
-              if git fetch origin gh-pages 2>/dev/null && git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-                git reset --hard origin/gh-pages
+              if git fetch origin gh-pages; then
+                if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
+                  git reset --hard origin/gh-pages
+                fi
+              # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+              elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+                echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
+                sleep $((5 * i))
+                continue
               fi
             fi
             mkdir -p outputs
@@ -2134,6 +2144,38 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # 18.11.2026 (Karl: SEC first): ONE FCF margin for every board — TTM operating cash flow minus
+      # capex over TTM revenue, from SEC filings where the company files with the SEC, Yahoo's
+      # trailing row only without SEC TTM, empty with a reason otherwise (lib/fcf-ttm.js). Same
+      # station as the OpInc step above and for the same reason (snapshots artifact untouched).
+      # The two refreshes are network reads and fail soft: a failed read keeps the previous entry
+      # with its own period end. The apply step is strict: without it the replaced Yahoo
+      # financialData value would be ranked, and write-rule40-export.js --check would flag every row.
+      # Each refresh reads inside its own time budget (--budget-min) and saves every 100 reads; the step
+      # timeout is the hard stop (scoring job: about 16 min + 2 x 5 + apply stays under its 30). A job-level
+      # timeout would ignore continue-on-error and block the deploy; left-over reads roll to the next run.
+      - name: FCF TTM store refresh, SEC (EDGAR daily index, periodic re-read)
+        continue-on-error: true
+        timeout-minutes: 7
+        run: node scripts/fcf-ttm-overlay.js refresh-sec --budget-min=5
+
+      - name: FCF TTM store refresh, Yahoo trailing (listings with a new full pull)
+        continue-on-error: true
+        timeout-minutes: 7
+        run: node scripts/fcf-ttm-overlay.js refresh-vendor --budget-min=5
+
+      - name: FCF TTM apply (one margin for all boards)
+        run: node scripts/fcf-ttm-overlay.js apply --json reports/fcf-ttm-apply.json
+
+      - name: Upload FCF TTM apply counts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fcf-ttm-apply
+          path: reports/fcf-ttm-apply.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Run Hypergrowth Screener
         run: |
           node src/scoring/run-screener.js
@@ -2157,6 +2199,25 @@ jobs:
           # F-12: Namespace muss zum Restore oben passen (-f12-), sonst schriebe der Save in
           # den alten Namespace und der Reset waere nach einem Lauf wieder aufgehoben.
           key: last-good-disk-scoring-f12-${{ github.run_id }}
+
+      # Card data contract (23.11.2026): price12m must end on the same day as ath. The checkout is the trigger
+      # commit, i.e. the price store of the PREVIOUS pull, while ath-state comes from today's merge job. So the
+      # store is read from the tip of main into a temp folder, as the preisschritt step below does; the working
+      # tree stays untouched. FAIL-SOFT: without it FINDASH_PRICES_DIR stays unset, the export falls back to the
+      # checkout's store, and `write-findash-export.js --check` warns about every row whose price12m.toDate
+      # differs from ath.lastDate. The boards never depend on this step.
+      - name: Price store of the current pull for the card fields (fail-soft)
+        run: |
+          set -o pipefail
+          store="$RUNNER_TEMP/card-price-store"
+          if rm -rf "$store" && mkdir -p "$store" &&
+             git fetch --quiet --no-tags origin main &&
+             git archive --format=tar FETCH_HEAD prices/history | tar -x -C "$store" &&
+             test -f "$store/prices/history/_meta.json"; then
+            echo "FINDASH_PRICES_DIR=$store/prices" >> "$GITHUB_ENV"
+          else
+            echo "::warning::card price store from main not available; price12m uses the checkout's store (one pull older)."
+          fi
 
       # Tag 1398 (value-gate PR2): sticky open-items list. Compares every stored point-in-time
       # value of today's boards (revenueQ / grossProfitQ per quarter, marketCap; built with the
@@ -2265,6 +2326,14 @@ jobs:
             test "$fgot" -eq 1  &&
             node -e "const fs=require('node:fs'); const {isMetadataSnapshot}=require('./lib/snapshot-fs.js'); const n=fs.readdirSync(process.env.FINDASH_SNAPSHOTS_DIR||'snapshots').filter(f=>f.endsWith('.json')&&!isMetadataSnapshot(f)).length; const f=JSON.parse(fs.readFileSync('outputs/findash-export/v1/filter/universum.json','utf8')); if(n<1||f.snapshotCount!==n||f.rows.length!==n) throw new Error('Filter snapshot count mismatch'); console.log('[filter] snapshot count OK: '+n);"
           } || { rm -rf outputs/findash-export/v1/filter; echo "::warning::Filter-Universum konnte nicht erstellt oder geprueft werden; die taeglichen Boards werden trotzdem bereitgestellt."; false; } || true
+
+      # Untangle F002 (13.11.2026): share-count hand-table rows with withholdUnverified stop applying after their reviewBy and
+      # the market cap goes empty (lib/market-cap-guard.js). The deadline report ran in no workflow; here it surfaces every
+      # deadline within 30 days as a warning and in the step summary. Reporting only, never blocks the run.
+      - name: Report hand-table deadlines (reporting only)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/handtabellen-fristen-melden.js
 
       # A5/S2 (private research tab): raw valuation ratios per ticker next to filter/universum.json.
       # Display only, no rank, percentile, score or signal. FAIL-SOFT like the filter step: on any
@@ -2401,10 +2470,18 @@ jobs:
           # vor jedem weiteren Push-Versuch neu vom Remote holen, sonst ueberschreibt der
           # spaeter fertige von zwei parallelen Laeufen (manuell + geplant, seit Zeile
           # 48-50 gleichzeitig moeglich) den anderen blind.
+          # Untangle F003 (13.11.2026): same T568-F5 split as the merge deploy above; guard tests/ghpages-deploy-loops.test.js.
           for i in 1 2 3; do
             if [ "$i" -gt 1 ]; then
-              if git fetch origin gh-pages 2>/dev/null && git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-                git reset --hard origin/gh-pages
+              if git fetch origin gh-pages; then
+                if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
+                  git reset --hard origin/gh-pages
+                fi
+              # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+              elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+                echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
+                sleep $((5 * i))
+                continue
               fi
             fi
             mkdir -p outputs/hypergrowth
@@ -2558,6 +2635,10 @@ jobs:
           # ein unterdruecktes git-add verschluckt auch echte Fehler. Liegt nichts vor
           # oder ist der Inhalt identisch, faellt der Commit-Vergleich unten leer aus.
           if [ -d druckenmiller-history ]; then git add druckenmiller-history/; fi
+          # 18.11.2026: the FCF TTM stores refreshed in this job (step "FCF TTM stores refresh") ride
+          # in the same commit, so the next run starts from today's reads. Same existence check.
+          if [ -f external-data/fcf-ttm-sec.json ]; then git add external-data/fcf-ttm-sec.json; fi
+          if [ -f external-data/fcf-ttm-vendor.json ]; then git add external-data/fcf-ttm-vendor.json; fi
           if git diff --staged --quiet; then
             echo "No vintage changes to commit."
           else
@@ -2686,8 +2767,9 @@ jobs:
               if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
                 git reset --hard origin/gh-pages
               fi
-            elif git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i), origin/gh-pages existiert aber — kein Force-Push vom minutenalten Klon, naechster Versuch."
+            # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+            elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
               sleep $((5 * i))
               continue
             fi
@@ -2973,8 +3055,10 @@ jobs:
       # bricht den Schritt, statt still aus der Statusmeldung zu fallen.
       # STARTED_AT: faellt der prep-Ausgang leer aus (prep abgebrochen, bevor sein erster
       # Schritt lief), wird die Zeit NICHT erfunden, sondern der Abschlusszeitpunkt
-      # eingesetzt. findash rendert started_at nicht; der Vertrag verlangt nur eine
-      # gueltige Zeitangabe mit Zone.
+      # eingesetzt. findash (seit ec1391a, 23.11.2026) liest started_at: es muss der
+      # Laufbeginn VOR dem Board-Deploy sein, daran waehlt findash den Text seines
+      # Hinweisbanners. Diesen Feldvertrag (Name, Bedeutung "Start des Laufs", gueltige
+      # Zeitangabe mit Zone) stabil halten; jede Aenderung erst mit findash abstimmen.
       - name: Statusmarker schreiben
         if: always()
         env:
@@ -3076,8 +3160,9 @@ jobs:
               if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
                 git reset --hard origin/gh-pages
               fi
-            elif git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i), origin/gh-pages existiert aber — kein Force-Push vom alten Klon, naechster Versuch."
+            # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+            elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
               sleep $((5 * i))
               continue
             fi

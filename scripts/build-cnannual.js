@@ -188,6 +188,9 @@ const CN_A = [
   '001337.SZ', '002997.SZ', '300502.SZ', '300475.SZ', '301265.SZ', '603991.SS', '605599.SS',
   '002460.SZ', '688535.SS', '002314.SZ', '301607.SZ', '301310.SZ', '002653.SZ', '300604.SZ',
   '605016.SS', '001389.SZ', '301232.SZ', '301377.SZ',
+  // 04.12.2026 gap fill (dossier lane): Bright Power, and Circuit Fabology under its own A code.
+  // The A row was only stored under its H twin 9630.HK; the board lists the A line 688630.SS.
+  '688368.SS', '688630.SS',
 ];
 const CN_HK = [
   '1530.HK', '1585.HK', '9633.HK', '9992.HK', '1318.HK', '2228.HK', '3308.HK', '1081.HK',
