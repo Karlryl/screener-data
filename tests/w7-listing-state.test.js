@@ -120,8 +120,11 @@ test('W7 registry retains only sourced final cases and keeps vendor gaps retryab
   assert.ok(retry.some(row => row.ticker === '1WAF.MI'));
   assert.ok(!retry.some(row => ['ARX.TO', 'PSKY', 'QGEN.DE', 'RTL.DE'].includes(row.ticker)));
   const watchlist = require('../watchlist.json').stocks;
+  // The W7 successors were added exactly once; a later prune may remove them like any other
+  // listing (scripts/prune-watchlist.js, 'no-snapshot-after-30d': FIRY, BSIN, YARW on 04.12.2026),
+  // so the live watchlist may hold them once or not at all, never twice.
   for (const ticker of ['FIRY', 'BSIN', 'YARW', 'QIA.DE', 'RRTL.DE']) {
-    assert.equal(watchlist.filter(row => row.ticker === ticker).length, 1, ticker + ' must remain once');
+    assert.ok(watchlist.filter(row => row.ticker === ticker).length <= 1, ticker + ' must not be duplicated');
   }
 });
 

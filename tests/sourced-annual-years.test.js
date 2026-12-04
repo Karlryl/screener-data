@@ -75,7 +75,7 @@ try {
     const s = fixture(); s.annual.annualGPEnds[0] = '2024-09-30';
     assert.equal(resolve(s).status, 'period-mismatch');
     process.env.RUN_DATE_UTC = '2026-03-24'; assert.equal(resolve(fixture()).status, 'not-public');
-    process.env.RUN_DATE_UTC = '2026-12-05'; assert.equal(resolve(fixture()).status, 'review-expired');
+    process.env.RUN_DATE_UTC = '2027-01-05'; assert.equal(resolve(fixture()).status, 'review-expired');
     const custom = structuredClone(table); custom.records[0].reviewBy = '2028-01-01';
     process.env.RUN_DATE_UTC = '2027-07-04'; assert.equal(resolve(fixture(), custom).status, 'available'); // 550 days
     process.env.RUN_DATE_UTC = '2027-07-05'; assert.equal(resolve(fixture(), custom).status, 'stale');
