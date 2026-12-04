@@ -63,7 +63,7 @@ test('price12m: 12 days back is a start, 13 is a gap; codes for short, empty, st
   assert.equal(r.price12m.toDate, '2026-11-21');
 });
 
-test('price12m: a day at a split ratio is withheld as jump (2:1, 3:2, 1:2 reverse, 3:1), also when it is a real crash', () => {
+test('price12m: a day at a split ratio is withheld as jump (2:1, 1:2 reverse, 3:1), also when it is a real crash; 3:2 is shown', () => {
   // Raw-close series without split adjustment: 130 trading days at 100, then the split day and flat after it.
   const reihe = (faktor, zuletzt = 100) => {
     const out = [];
@@ -74,11 +74,13 @@ test('price12m: a day at a split ratio is withheld as jump (2:1, 3:2, 1:2 revers
     }
     return out;
   };
-  for (const [name, k] of [['2:1', 2], ['3:2', 1.5], ['1:2 reverse', 0.5], ['3:1', 3], ['2:1 on a +2 % day', 2 / 1.02]]) {
+  for (const [name, k] of [['2:1', 2], ['1:2 reverse', 0.5], ['3:1', 3], ['2:1 on a +2 % day', 2 / 1.02]]) {
     const r = price12mFor(reihe(k));
     assert.equal(r.price12m, null, name + ' shows ' + JSON.stringify(r.price12m));
     assert.equal(r.price12mReason, 'jump', name);
   }
+  // ponytail: no 3:2 band (mostly real earnings moves), add once split events are stored; a 3:2 day is shown.
+  assert.equal(price12mFor(reihe(1.5)).price12m.changePct, -33.3, '3:2 ratio day is shown');
   // A real -50 % day cannot be told from a 2:1 split without volume or split events: withheld, never "adjusted".
   assert.equal(price12mFor(reihe(1, 50)).price12mReason, 'jump', 'genuine -50 % crash');
   // No split: an ordinary year, and big days off the split ratios (-40 %, +80 %) stay shown.
