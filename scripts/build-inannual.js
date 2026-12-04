@@ -5,7 +5,7 @@
  * Zieht die bei der NSE eingereichten SEBI-XBRL-Jahresergebnisse und schreibt
  * external-data/in-secannual.json im secAnnual-Format der Geschwisterdateien.
  *
- * QUELLE: National Stock Exchange of India (www.nseindia.com + nsearchives.nseindia.com),
+ * QUELLE: National Stock Exchange of India (www.nseindia.in + nsearchives.nseindia.in; bis 2026 .com),
  * schluessellos. Karl-Entscheid 19.08.2026: "voll nutzen wie jede andere Quelle" — er kennt
  * die NSE-Nutzungsbedingungen. Abrufrate trotzdem schonend (lib/fetch-retry.js, Pause je Host).
  *
@@ -15,7 +15,7 @@
  * Die dritte Quelle (/api/annual-reports-xbrl, Taxonomie ind-as) wird BEWUSST NICHT benutzt,
  * siehe "RESTATEMENT" unten — sie bringt keine zusaetzlichen Jahre, aber eine Falle.
  *
- * BOOTSTRAP: www.nseindia.com steht hinter Akamai. Ohne Browser-Kopfzeilen und Cookie-Jar
+ * BOOTSTRAP: www.nseindia.in steht hinter Akamai. Ohne Browser-Kopfzeilen und Cookie-Jar
  * (bm_sz/_abck/ak_bmsc) antwortet die API mit 403. Zwei Aufwaerm-Abrufe auf die HTML-Seiten
  * setzen die Cookies; danach tragen sie alle API-Abrufe. Der Archiv-Host braucht nur Referer.
  *
@@ -157,7 +157,7 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { readJsonExistingOrThrow, FEHLT } = require(path.join(ROOT, 'lib/read-json.js'));
 const { fetchBuffer } = require(path.join(ROOT, 'lib/fetch-retry.js'));
 
-const BASIS = 'https://www.nseindia.com';
+const BASIS = 'https://www.nseindia.in';   // moved from .com (301, measured 04.12.2026)
 const AUFWAERMEN = [
   `${BASIS}/`,
   `${BASIS}/companies-listing/corporate-filings-financial-results`,
