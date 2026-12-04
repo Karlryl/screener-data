@@ -605,7 +605,7 @@
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
-    "configs/hk-interim-filed.json": "f60f775e97000eb3be4274d2ec5d02864371745315641dca7c7ff3ed6fd405ea"
+    "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -765,5 +765,19 @@
     "evidence": "1,363 of the 1,440 stored CNINFO observations re-parsed from their cached or re-downloaded texts (hash-checked against the store) with the parser before and after: 0 results change, including all 309 table-path results and all 844 printed-check fills. The other 77 are stored gaps without a table text (v1 to v3, one empty v5 extraction); a stricter table path cannot turn a gap into a value. Regression and break-once in tests/cn-printed-parser.test.js.",
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Revert the parser change and this registration together."
+  },
+  "hkInterimFiled20261123": {
+    "date": "2026-11-23",
+    "authority": "Data repair S1 (Diener 4e, master session 23.11.2026): hand table only, no code change; a wrong-number repair by hand table is not a formula change.",
+    "scope": "configs/hk-interim-filed.json gains 129 records (78 to 207): HK listings that pass conditions 1 to 5 of lib/hk-interim.js on the 21.11. snapshots, both halves as printed in the HKEX interim results announcement and the interim report, read twice; each quote is the revenue line of the income statement on the physical PDF page named (PyMuPDF text layer, statement title on that page, no highlights or notes page). All 129 equal Eastmoney exactly (condition 6 tolerance 0.1 %).",
+    "previousDependencySha256LF": {
+      "configs/hk-interim-filed.json": "f60f775e97000eb3be4274d2ec5d02864371745315641dca7c7ff3ed6fd405ea"
+    },
+    "dependencySha256LF": {
+      "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8"
+    },
+    "goldenImpact": "None: the one sealed Hong Kong trace (3317.HK) keeps its table record unchanged; only new records are added (verify passes).",
+    "evidence": "tests/hk-interim.test.js (committed filed table: each reading quotes the revenue line with both of its figures); node scripts/gqs00-freeze.js --verify.",
+    "rollback": "Revert the table and this registration together."
   }
 }

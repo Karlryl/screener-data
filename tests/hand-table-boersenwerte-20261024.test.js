@@ -43,8 +43,8 @@ function snap({ ticker, ccy, fx, px, mcap, withPrice = true }) {
   };
 }
 const CORRECTED = {
-  '8035.T': { ccy: 'JPY', fx: 0.00636748, px: 60.22362584, mcap: 27339565394.16052, shares: 2280791810 },
-  '285A.T': { ccy: 'JPY', fx: 0.00636748, px: 81.2172074, mcap: 43259141448.56342, shares: 1597905534 }, // 04.11.2026: net of the 48,402,168 treasury shares of 30.09.2026 (was 1,644,045,264)
+  '8035.T': { ccy: 'JPY', fx: 0.00636748, px: 60.22362584, mcap: 27339565394.16052, shares: 2262895610 }, // 04.12.2026: count of 30.11.2026 after the November buyback (was 2,280,791,810)
+  '285A.T': { ccy: 'JPY', fx: 0.00636748, px: 81.2172074, mcap: 43259141448.56342, shares: 1598768570 }, // 04.12.2026: outstanding excluding treasury of 30.11.2026 (04.11.2026: 1,597,905,534; before: 1,644,045,264)
   'LISN.SW': { ccy: 'CHF', fx: 1.2151407, px: 105231.18462, mcap: 114301055775.69977, shares: 229956 },
 };
 const HELD = {
