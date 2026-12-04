@@ -63,6 +63,21 @@ function snap(ticker, mcap, meta = {}) {
     assert.strictEqual(F.selectRefill(Object.assign({}, base, { members: members(500) })).added.length, 0);
   });
 
+  await check('(r7) a removed shell with a file older than 60 days is not re-admitted (TACO path, review 04.12.)', () => {
+    // The real TACO file pulled on 04.12.2026 (Berto Acquisition Corp., Shell Companies), 67 days later.
+    const taco = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'evidence', 'smallcap-refill-2026-12-04',
+      'snapshots-new', 'TACO.json'), 'utf8'));
+    const later = Date.parse('2027-02-09T12:00:00Z');
+    const opts = { maxAgeDays: 60, now: later };
+    // Precondition: this is exactly the path the reconcile protects for an existing member (unchanged).
+    assert.deepStrictEqual([R.classify(taco, opts).entscheidung, R.classify(taco, opts).grund], ['behalten', 'snapshot-veraltet']);
+    const sel = F.selectRefill({ members: members(481), marketCaps: new Map([['TACO', 396e6], ['GOOD', 600e6]]),
+      listing: new Map([['TACO', { name: 'Berto Acquisition Corp. - Class A Ordinary Shares' }], ['GOOD', { name: 'Good Corp' }]]),
+      target: 500, snapshotOf: (t) => (t === 'TACO' ? taco : null), classifyOpts: opts });
+    assert.deepStrictEqual(sel.added.map((x) => x.ticker), ['GOOD']);
+    assert.deepStrictEqual(sel.excluded, [{ ticker: 'TACO', grund: 'nicht-operativ' }]);
+  });
+
   // CLI path with injected listing/quotes on temp files.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scr-'));
   const wlFile = path.join(dir, 'wl.json');

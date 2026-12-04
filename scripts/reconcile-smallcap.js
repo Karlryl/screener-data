@@ -101,6 +101,20 @@ function ageDays(asOf, now) {
  * damit der Test ohne Dateisystem und ohne Netz auskommt.
  * Rueckgabe: { entscheidung: 'entfernen'|'behalten', grund, mcap }
  */
+/**
+ * Route of a store snapshot and whether its industry marks a non-operating vehicle (fund, shell,
+ * asset manager, BDC). Shared by classify() and the refill's admission check, which applies it
+ * also to an old snapshot: the industry is a property of the company, not of a fresh price.
+ * @param {object} snapshot store snapshot
+ * @returns {{r: object, nonOp: boolean, vehikel: boolean}} route result, non-operating-rev, vehicle industry
+ */
+function vehikelPruefung(snapshot) {
+  const r = route(prepareSnapshot(snapshot));
+  const nonOp = r.action === 'exclude' && r.reason === 'non-operating-rev';
+  const industrie = String((snapshot.meta && snapshot.meta.industry) || '').toLowerCase();
+  return { r, nonOp, vehikel: nonOp && NON_OPERATING_VEHICLE_INDUSTRY.test(industrie) };
+}
+
 function classify(snapshot, opts) {
   const maxAgeDays = opts.maxAgeDays;
   const now = opts.now;
@@ -167,12 +181,9 @@ function classify(snapshot, opts) {
   // Entfernt wird deshalb nur, wenn die INDUSTRIE das Vehikel ausweist (Fonds, Shell,
   // Asset-Manager, BDC) — eine Eigenschaft der Gesellschaft, keine Eigenschaft einer
   // Umsatzreihe. Alles andere wird BERICHTET.
-  const r = route(prepareSnapshot(snapshot));
-  if (r.action === 'exclude' && r.reason === 'non-operating-rev') {
-    const industrie = String((meta && meta.industry) || '').toLowerCase();
-    if (NON_OPERATING_VEHICLE_INDUSTRY.test(industrie)) {
-      return { entscheidung: 'entfernen', grund: 'nicht-operativ', mcap };
-    }
+  const { r, nonOp, vehikel } = vehikelPruefung(snapshot);
+  if (nonOp) {
+    if (vehikel) return { entscheidung: 'entfernen', grund: 'nicht-operativ', mcap };
     return { entscheidung: 'behalten', grund: 'auffaellige-umsatzreihe-aber-operative-branche', mcap };
   }
   if (r.action !== 'route') return { entscheidung: 'behalten', grund: 'route-' + (r.reason || r.action), mcap };
@@ -363,4 +374,4 @@ function zurueckgabeZeilen(entfernt, mainTickers, entries, now) {
 
 if (require.main === module) main();
 
-module.exports = { classify, parseArgs, tickersOf, zurueckgabeZeilen, main, TARGET_SIZE, MIN_RETAINED_RATIO };
+module.exports = { classify, vehikelPruefung, parseArgs, tickersOf, zurueckgabeZeilen, main, TARGET_SIZE, MIN_RETAINED_RATIO };

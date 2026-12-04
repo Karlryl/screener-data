@@ -18,7 +18,8 @@
  *   - names already on the list;
  *   - a further share class of an issuer already on the list (issuerKeyLoose, as the board dedup);
  *   - names the reconcile would remove right away (classify() on their snapshot in the
- *     small-cap store), so a delisted or non-operating name removed earlier is not re-added.
+ *     small-cap store), so a delisted or non-operating name removed earlier is not re-added;
+ *     a known fund or shell stays out even when its file is older than the reconcile's age limit.
  *
  * Runs BEFORE the reconcile, so the collapse guard still measures the retained names.
  *
@@ -41,7 +42,7 @@ const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { fetchNasdaqAll, isJunkSecurity } = require('../discovery/nasdaq-all.js');
 const { prefilterByMcap } = require('../discovery/mcap-prefilter.js');
 const { MAX_MCAP, MIN_MCAP } = require('../src/scoring/smallcap-route.js');
-const { classify, tickersOf, TARGET_SIZE } = require('./reconcile-smallcap.js');
+const { classify, vehikelPruefung, tickersOf, TARGET_SIZE } = require('./reconcile-smallcap.js');
 const { issuerKeyLoose } = require('../src/scoring/score.js');
 const YahooFinance = require('yahoo-finance2').default;
 
@@ -99,8 +100,13 @@ function selectRefill({ members, memberNames = [], marketCaps, listing, snapshot
     if (issuer && issuers.has(issuer)) { excluded.push({ ticker, grund: 'gleicher-emittent' }); continue; }
     const snap = snapshotOf(ticker);
     if (snap) {
+      // classify() keeps an EXISTING member whose file is older than maxAgeDays before it looks at
+      // the industry; for a NEW admission that age protection would re-admit a removed fund or shell
+      // (review 04.12.: TACO after 60 days). So the known vehicle status counts at any age here.
       const urteil = classify(snap, classifyOpts);
-      if (urteil.entscheidung === 'entfernen') { excluded.push({ ticker, grund: urteil.grund }); continue; }
+      const grund = urteil.entscheidung === 'entfernen' ? urteil.grund
+        : (vehikelPruefung(snap).vehikel ? 'nicht-operativ' : null);
+      if (grund) { excluded.push({ ticker, grund }); continue; }
     }
     if (issuer) issuers.add(issuer);
     eligible.push({ ticker, name, marketCapUsd: Math.round(usd) });
