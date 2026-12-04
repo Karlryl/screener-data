@@ -37,8 +37,8 @@ const imKind = (env, code) => {
 };
 
 test('price12m: start is the last close ON or BEFORE the day one year back; closes rounded, change from the shown closes', () => {
-  // 2025-11-22 is a Saturday: start = Friday 21.11. (80), not Monday 24.11. (120).
-  const s = [{ date: '2025-11-20', close: 70 }, { date: '2025-11-21', close: 80 }, { date: '2025-11-24', close: 120 }, { date: '2026-11-22', close: 100 }];
+  // 2025-11-22 is a Saturday: start = Friday 21.11. (80), not Monday 24.11. (130).
+  const s = [{ date: '2025-11-20', close: 70 }, { date: '2025-11-21', close: 80 }, { date: '2025-11-24', close: 130 }, { date: '2026-11-22', close: 100 }];
   const r = price12mFor(s);
   assert.deepEqual(r.price12m, { fromDate: '2025-11-21', fromClose: 80, toDate: '2026-11-22', toClose: 100, changePct: 25, source: 'yahoo-price-store' });
   assert.equal(r.price12mReason, null);
@@ -49,7 +49,7 @@ test('price12m: start is the last close ON or BEFORE the day one year back; clos
 });
 
 test('price12m: 12 days back is a start, 13 is a gap; codes for short, empty, stale and jumping series', () => {
-  assert.equal(price12mFor([{ date: '2025-11-09', close: 50 }, { date: '2026-11-21', close: 100 }]).price12m.changePct, 100);
+  assert.equal(price12mFor([{ date: '2025-11-09', close: 50 }, { date: '2026-11-21', close: 90 }]).price12m.changePct, 80);
   assert.equal(price12mFor([{ date: '2025-11-08', close: 50 }, { date: '2026-11-21', close: 100 }]).price12mReason, 'gap:2025-11-21');
   assert.equal(price12mFor([{ date: '2026-03-02', close: 1 }, { date: '2026-11-21', close: 2 }]).price12mReason, 'short-series:2026-03-02');
   assert.equal(price12mFor(undefined).price12mReason, 'no-series');
@@ -59,8 +59,40 @@ test('price12m: 12 days back is a start, 13 is a gap; codes for short, empty, st
   assert.equal(price12mFor(alt, '2026-08-30').price12m.changePct, 110, 'young enough without the age rule');
   assert.equal(price12mFor([{ date: '2025-11-21', close: 10 }, { date: '2026-05-04', close: 40 }, { date: '2026-11-21', close: 40 }]).price12mReason, 'jump');
   // Impossible days and non-positive closes are dropped, never read as 0.
-  const r = price12mFor([{ date: '2025-11-21', close: 50 }, { date: '2026-11-21', close: 100 }, { date: '2026-13-01', close: 1 }, { date: '2026-02-30', close: 1 }, { date: '2026-11-22', close: 0 }]);
+  const r = price12mFor([{ date: '2025-11-21', close: 50 }, { date: '2026-11-21', close: 90 }, { date: '2026-13-01', close: 1 }, { date: '2026-02-30', close: 1 }, { date: '2026-11-22', close: 0 }]);
   assert.equal(r.price12m.toDate, '2026-11-21');
+});
+
+test('price12m: a day at a split ratio is withheld as jump (2:1, 1:2 reverse, 3:1), also when it is a real crash; 3:2 is shown', () => {
+  // Raw-close series without split adjustment: 130 trading days at 100, then the split day and flat after it.
+  const reihe = (faktor, zuletzt = 100) => {
+    const out = [];
+    for (let t = Date.parse('2025-11-10T00:00:00Z'), i = 0; t <= Date.parse('2026-11-20T00:00:00Z'); t += 86400000) {
+      const w = new Date(t).getUTCDay();
+      if (w === 0 || w === 6) continue;
+      out.push({ date: new Date(t).toISOString().slice(0, 10), close: i++ < 130 ? 100 : zuletzt / faktor });
+    }
+    return out;
+  };
+  for (const [name, k] of [['2:1', 2], ['1:2 reverse', 0.5], ['3:1', 3], ['2:1 on a +2 % day', 2 / 1.02]]) {
+    const r = price12mFor(reihe(k));
+    assert.equal(r.price12m, null, name + ' shows ' + JSON.stringify(r.price12m));
+    assert.equal(r.price12mReason, 'jump', name);
+  }
+  // ponytail: no 3:2 band (mostly real earnings moves), add once split events are stored; a 3:2 day is shown.
+  assert.equal(price12mFor(reihe(1.5)).price12m.changePct, -33.3, '3:2 ratio day is shown');
+  // The 3 % band is inclusive at both edges, for 2, 3 and their inverses; just outside it the change is shown.
+  const tag = (r) => price12mFor([{ date: '2025-11-20', close: 1 }, { date: '2026-05-04', close: 1 }, { date: '2026-05-05', close: r }, { date: '2026-11-20', close: r }]);
+  for (const r of [1.94, 2.06, 0.485, 0.515, 2.91, 3.09, 0.97 / 3, 1.03 / 3]) assert.equal(tag(r).price12mReason, 'jump', 'edge ' + r);
+  // Outside the band of 3 only the lower side shows: above 3 and below 1/3 the factor-3 rule withholds anyway.
+  for (const r of [1.93, 2.07, 0.48, 0.52, 2.89, 1.04 / 3]) assert.ok(tag(r).price12m, 'just outside ' + r + ' is shown');
+  for (const r of [3.1, 0.96 / 3]) assert.equal(tag(r).price12mReason, 'jump', 'beyond factor 3: ' + r);
+  // A real -50 % day cannot be told from a 2:1 split without volume or split events: withheld, never "adjusted".
+  assert.equal(price12mFor(reihe(1, 50)).price12mReason, 'jump', 'genuine -50 % crash');
+  // No split: an ordinary year, and big days off the split ratios (-40 %, +80 %) stay shown.
+  assert.equal(price12mFor(reihe(1)).price12m.changePct, 0);
+  assert.equal(price12mFor(reihe(1, 60)).price12m.changePct, -40);
+  assert.equal(price12mFor(reihe(1, 180)).price12m.changePct, 80);
 });
 
 test('athReason: a code exactly when displayFor gives no ATH; needsReseed claims no split', () => {
