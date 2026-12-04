@@ -61,12 +61,37 @@ const CURRENCIES = [
   'PGK',  // Papua-Neuguinea-Kina (BSP Financial Group, BFL.AX)
 ];
 
+// 04.12.2026 (Codex review of #160, P1): Yahoo can keep serving an old quote for a pair it no longer
+// updates (GEL has no history there). Counting that as a success would stamp lastSuccessAt with today and
+// let pull-yahoo's per-currency FX_STALE_DAYS gate pass an old rate, so an undated quote or one older
+// than this is a failed fetch (the old lastSuccessAt stays, the staleness clock keeps running).
+const MAX_QUOTE_AGE_DAYS = 7;
+
+/**
+ * Accept a quote only with a price and a quote time no older than MAX_QUOTE_AGE_DAYS.
+ * @param {object|null} q yahoo-finance2 quote result.
+ * @param {number} [nowMs] Clock for tests.
+ * @returns {number|null} The rate, or null for a missing, undated or stale quote.
+ */
+function rateFromQuote(q, nowMs = Date.now()) {
+  if (!q || !q.regularMarketPrice) return null;
+  const t = q.regularMarketTime instanceof Date ? q.regularMarketTime.getTime()
+    : typeof q.regularMarketTime === 'number' ? q.regularMarketTime * (q.regularMarketTime < 1e12 ? 1000 : 1) : NaN;
+  if (!Number.isFinite(t) || (nowMs - t) / 86400000 > MAX_QUOTE_AGE_DAYS) return null;
+  return q.regularMarketPrice;
+}
+
 async function fetchFXRate(currency) {
   if (!yf) throw new Error('yahoo-finance2 not available');
   const symbol = currency + 'USD=X';
   try {
     const q = await yf.quote(symbol);
-    return q && q.regularMarketPrice ? q.regularMarketPrice : null;
+    const rate = rateFromQuote(q);
+    if (rate === null && q && q.regularMarketPrice) {
+      console.error('FX quote for ' + currency + ' is undated or older than ' + MAX_QUOTE_AGE_DAYS + ' days ('
+        + String(q.regularMarketTime) + '), counted as failed');
+    }
+    return rate;
   } catch (e) {
     console.error('FX fetch failed for ' + currency + ': ' + e.message);
     return null;
@@ -227,6 +252,8 @@ if (require.main === module) {
 }
 module.exports = {
   fetchFXRate,
+  rateFromQuote,
+  MAX_QUOTE_AGE_DAYS,
   darfSchreiben,
   isValidRefreshRate,
   partitionExistingRates,
