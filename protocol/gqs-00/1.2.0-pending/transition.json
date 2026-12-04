@@ -762,7 +762,7 @@
       "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea"
     },
     "goldenImpact": "None: golden snapshots carry no exchange fill; the 25 sealed traces rebuild unchanged.",
-    "evidence": "1,363 of the 1,440 stored CNINFO observations re-parsed from their cached or re-downloaded texts (hash-checked against the store) with the parser before and after: 0 results change, including all 309 table-path results and all 844 printed-check fills. The other 77 are stored gaps without a table text (v1 to v3, one empty v5 extraction); a stricter table path cannot turn a gap into a value. Regression and break-once in tests/cn-printed-parser.test.js.",
+    "evidence": "1,360 of the 1,440 stored CNINFO observations re-parsed from their cached or re-downloaded texts (hash-checked against the store) with the parser before and after: 0 results change, including all 309 table-path results and all 844 printed-check fills. The other 80 are stored gaps: 77 without a table text (v1 to v3, one empty v5 extraction) and three without a retrievable filing (000016.SZ, 600559.SS, 603757.SS); a stricter table path cannot turn a gap into a value. Regression and break-once in tests/cn-printed-parser.test.js.",
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Revert the parser change and this registration together."
   },
