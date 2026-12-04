@@ -1,0 +1,26 @@
+O1-Fingerabdruck-Zensus ueber /home/runner/work/screener-data/screener-data/snapshots (Ebene: snapshot.timeseries, auf Melde-Waehrung zurueckgerechnet)
+  Snapshots .................... 16139
+  ohne brauchbaren FX-Kurs ..... 0
+  belastbar (>=4 Umsatzquartale) ... 13963
+  Fingerabdruck-Klassen (>=2) .. 2836
+  davon divergente issuerKeyLoose 21
+  davon mit Mailaender Bein .... 866
+     davon divergent ........... 7
+  MELDEPFLICHTIG (§6.5) ........ 4
+
+Meldepflichtig = divergente Emittenten-Schluessel UND (Aktienzahl-Abstand > 20 % ODER verschiedenes Land).
+Das ist die Drift-Spur, nicht das Tor: dieses Skript entscheidet nichts.
+
+── Meldepflichtige Klassen ────────────────────────────────────────
+  002475.SZ + 2475.HK + LXPIF + LXSPY
+      Namen: "Luxshare Precision Industry Co., Ltd." / "Luxshare Precision Industry Co., Ltd." / "Luxshare Precision Industry Co., Ltd./ADR" / "Luxshare Precision Industry Co., Ltd./ADR"
+      Land: China  Aktienzahl-Abstand: 0.946
+  AERO + AERO.MX
+      Namen: "Grupo Aeroméxico, S.A.B. de C.V." / "Grupo Aeromexico, S.A.B. de C.V"
+      Land: Mexico  Aktienzahl-Abstand: 0.900
+  BKH + HZN
+      Namen: "Black Hills Corp" / "Bright Horizon Energy Corporation"
+      Land: United States  Aktienzahl-Abstand: 0.440
+  CPLE3.SA + ELPC
+      Namen: "Companhia Paranaense de Energia - COPEL" / "Companhia Paranaense de Energia"
+      Land: Brazil  Aktienzahl-Abstand: 0.750
