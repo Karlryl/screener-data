@@ -93,6 +93,36 @@ function hole(url, range, tiefe = 0) {
   });
 }
 
+const RETRY_VERSUCHE = 3;
+const RETRY_BASIS_MS = 2000;
+
+/** Transient = HTTP 5xx, 429, timeout or a socket error. Other 4xx and the range/redirect guards are final. */
+function istTransient(e) {
+  const m = String((e && e.message) || '');
+  if (/^HTTP (5\d\d|429)$/.test(m) || m === 'Zeitueberschreitung') return true;
+  return !!(e && typeof e.code === 'string' && /^E(?!RR_)[A-Z_]+$/.test(e.code));
+}
+
+/**
+ * One range block with up to `versuche` attempts and exponential backoff (basis, 2x basis, ...).
+ * A block that still fails after the last attempt throws, so the caller counts it as lost.
+ * @param {Function} abruf (url, range) => Promise<Buffer>, defaults to hole (test seam).
+ * @param {{versuche?: number, basisMs?: number, schlaf?: Function}} [opt]
+ */
+async function holeMitWiederholung(url, range, opt = {}, abruf = hole) {
+  const versuche = opt.versuche ?? RETRY_VERSUCHE;
+  const basis = opt.basisMs ?? RETRY_BASIS_MS;
+  const schlaf = opt.schlaf || sleep;
+  for (let n = 1; ; n++) {
+    try { return await abruf(url, range); }
+    catch (e) {
+      if (n >= versuche || !istTransient(e)) throw e;
+      console.error('Abruf ' + range[0] + '-' + range[1] + ' Versuch ' + n + '/' + versuche + ' fehlgeschlagen (' + e.message + ') — neuer Versuch');
+      await schlaf(basis * 2 ** (n - 1));
+    }
+  }
+}
+
 /** Gesamtgroesse per HEAD — ohne sie kann man das Datei-Ende nicht adressieren. */
 function groesse(url, tiefe = 0) {
   if (tiefe > 5) return Promise.reject(new Error('zu viele Weiterleitungen'));
@@ -251,8 +281,12 @@ async function run() {
   for (let i = 0; i < bloecke.length; i++) {
     const b = bloecke[i];
     let block;
-    try { block = await hole(BULK_URL, [b.von, Math.min(b.bis, gesamt - 1)]); }
-    catch (e) { console.error('Block ' + i + ' fehlgeschlagen: ' + e.message); kaputt += b.eintraege.length; await sleep(PAUSE_MS * 4); continue; }
+    try { block = await holeMitWiederholung(BULK_URL, [b.von, Math.min(b.bis, gesamt - 1)]); }
+    catch (e) {
+      // A finally lost block already refuses the publish (zero tolerance), so stop instead of spending the step timeout.
+      console.error('Block ' + i + ' fehlgeschlagen: ' + e.message + '; Abbruch, die Veroeffentlichung ist ohnehin gesperrt');
+      kaputt += bloecke.slice(i).reduce((s, x) => s + x.eintraege.length, 0); break;
+    }
     for (const e of b.eintraege) {
       try {
         const roh = zip.entpackeEintrag(block.subarray(e.lfhOffset - b.von), e);
@@ -299,6 +333,6 @@ function veroeffentliche(tmpPfad, outPfad, geschrieben, kaputt) {
   fs.renameSync(tmpPfad, outPfad);
 }
 
-module.exports = { baueBloecke, cikKarte, usTicker, veroeffentliche, parseLimit, BULK_URL, schreibeZeile, beendeStrom };
+module.exports = { holeMitWiederholung, istTransient, baueBloecke, cikKarte, usTicker, veroeffentliche, parseLimit, BULK_URL, schreibeZeile, beendeStrom };
 
 if (require.main === module) run().catch((e) => { console.error('::error::' + e.message); process.exit(1); });
