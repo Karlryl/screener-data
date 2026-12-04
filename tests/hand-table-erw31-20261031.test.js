@@ -52,12 +52,13 @@ if (process.argv.includes('--prove-red')) {
 
 test('Toppan: the row is issued shares minus treasury shares, as the filings give them', () => {
   const row = guard.table['7911.T'];
-  assert.equal(row.shares, 589412480 - 2 * (13947987 + 204248));
+  // Renewed 04.12.2026: the October and November 2026 buybacks (2,932,600 and 3,895,100 shares) are deducted too.
+  assert.equal(row.shares, 589412480 - 2 * (13947987 + 204248) - 2932600 - 3895100);
   assert.deepEqual(row.alsoRightShares, [589412480]);
   assert.match(row.source.quote, /589,412,480/);
   assert.match(row.source.treasuryQuote, /204,248/);
   assert.match(row.source.treasuryPage, /13,947,987/);
-  assert.equal(row.sharesAsOf, '2026-09-30', 'the older of the two counts');
+  assert.equal(row.sharesAsOf, '2026-11-30', 'the day of the newest buyback count');
   assert.equal(row.withholdUnverified, true);
   assert.ok(row.reason.includes('01.10.2026') && row.reason.includes('30.09.2026'), 'the reason names both days');
 });
@@ -90,7 +91,7 @@ test('Toppan: a held snapshot of 31.10.2026 comes back through the price-only pa
 test('Toppan: the pre-split count of 30.10.2026 is still corrected, now to the count without treasury shares', () => {
   const out = guard.prepareMarketCap(snap('7911.T'));
   assert.equal(out.marketCap.source, 'hand-table:shares');
-  assert.ok(Math.abs(out.marketCap.value / (out.price.regularMarketPrice * 561108010) - 1) < 1e-9);
+  assert.ok(Math.abs(out.marketCap.value / (out.price.regularMarketPrice * 554280310) - 1) < 1e-9);
   assert.equal(out.meta.marketCapReason, guard.table['7911.T'].reason);
 });
 

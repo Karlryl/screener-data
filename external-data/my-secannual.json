@@ -1,0 +1,121 @@
+{
+ "0097.KL": {
+  "source": "ViTrox annual report (audited Group statements, Bursa Malaysia filing)",
+  "accountingStandard": "MFRS",
+  "consolidation": "CFS",
+  "reportingCurrencyOriginal": "MYR",
+  "fiscalYearEnd": "2025-12-31",
+  "derived": {},
+  "feldwahl": {
+   "annualRev": "Revenue [Group]",
+   "annualNetIncome": "Profit attributable to: Owners of the Company [Group]",
+   "annualOCF": "Net cash from operating activities [Group]"
+  },
+  "notPrinted": {
+   "annualGrossProfit": "income statement by nature of expense; no cost of sales and no gross profit line in any year",
+   "annualOpInc": "no operating profit line; the statement runs to Profit before tax",
+   "annualShares": "left out: 1:1 bonus issues in 2022 and 2024, the raw count would read as dilution"
+  },
+  "restated": {
+   "annualOCF": {
+    "fy": 2023,
+    "shown": 158408000,
+    "originallyPrinted": 143988000,
+    "by": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2024.pdf S. 105 / PDF 107",
+    "why": "interest and fund distributions received (14,420k) moved from investing to operating"
+   }
+  },
+  "nfy": 2025,
+  "generatedAt": "2026-12-04T17:23:50.000Z",
+  "fys": [
+   2025,
+   2024,
+   2023,
+   2022,
+   2021
+  ],
+  "annualRev": [
+   {
+    "value": 843139000
+   },
+   {
+    "value": 552311000
+   },
+   {
+    "value": 574922000
+   },
+   {
+    "value": 750249000
+   },
+   {
+    "value": 680124000
+   }
+  ],
+  "annualNetIncome": [
+   {
+    "value": 133184000
+   },
+   {
+    "value": 90357000
+   },
+   {
+    "value": 128302000
+   },
+   {
+    "value": 200816000
+   },
+   {
+    "value": 169664000
+   }
+  ],
+  "annualOCF": [
+   {
+    "value": 77110000
+   },
+   {
+    "value": 39915000
+   },
+   {
+    "value": 158408000
+   },
+   {
+    "value": 167886000
+   },
+   {
+    "value": 110040000
+   }
+  ],
+  "sources": {
+   "2021": {
+    "url": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2021.pdf",
+    "incomeStatement": "S. 90 / PDF 92",
+    "cashFlow": "S. 93 / PDF 95",
+    "unit": "MYR thousands as printed, stored x1000"
+   },
+   "2022": {
+    "url": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2022.pdf",
+    "incomeStatement": "S. 99 / PDF 101",
+    "cashFlow": "S. 102 / PDF 104",
+    "unit": "MYR thousands as printed, stored x1000"
+   },
+   "2023": {
+    "url": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2023.pdf",
+    "incomeStatement": "S. 100 / PDF 102",
+    "cashFlow": "AR2024 S. 105 / PDF 107 (restated; AR2023 printed 143,988)",
+    "unit": "MYR thousands as printed, stored x1000"
+   },
+   "2024": {
+    "url": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2024.pdf",
+    "incomeStatement": "S. 102 / PDF 104",
+    "cashFlow": "S. 105 / PDF 107",
+    "unit": "MYR thousands as printed, stored x1000"
+   },
+   "2025": {
+    "url": "https://vitrox.com/pdf/investor/annual-report/vitrox_ar2025.pdf",
+    "incomeStatement": "S. 100 / PDF 102",
+    "cashFlow": "S. 103 / PDF 105",
+    "unit": "MYR thousands as printed, stored x1000"
+   }
+  }
+ }
+}
