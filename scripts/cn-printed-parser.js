@@ -580,11 +580,20 @@ function parseTableRow(text, anchor, { ticker, year = 2026 } = {}) {
   // A comma-grouped cell without '%' may be an amount (e.g. a prior column); never a growth here.
   if (g.raw.includes(',') && !g.raw.endsWith('%')) return gap('unknown-prior-column-layout');
   if (!prior.every(t => amountPattern.test(t.raw))) return gap('unknown-prior-column-layout');
-  const above = lines.slice(Math.max(0, row - 8), row).join('\n');
-  const singlePrior = prior.length === 1 && new RegExp((year - 1) + '\\s+7-9').test(above) &&
-    new RegExp((year - 1) + '\\s+1-9').test(above);
+  const aboveLines = lines.slice(Math.max(0, row - 8), row), above = aboveLines.join('\n');
+  const priorHeader = new RegExp((year - 1) + '\\s+7-9').test(above) && new RegExp((year - 1) + '\\s+1-9').test(above);
+  const singlePrior = prior.length === 1 && priorHeader;
   if (prior.length !== 0 && prior.length !== 2 && !singlePrior) return gap('unknown-prior-column-layout');
-  if (ticker?.endsWith('.SZ') && !g.raw.endsWith('%') && !/(^|\s)[（(]?%[）)]?(\s|$)/.test(above)) return gap('growth-unit-unknown');
+  // P1 (#140 review): a lone cell under a printed prior-year column header is that prior amount
+  // (e.g. 400.00 in 万元), never the growth; the blank growth cell is a gap.
+  if (priorHeader && prior.length === 0) return gap('growth-column-missing');
+  // Without its own '%' the growth cell must sit in a standalone (%) header column that starts
+  // after the preceding cell and no later than the cell itself (pdftotext -table puts such
+  // headers at or left of their cells). A header further right belongs to a blank growth
+  // column, so the bare number is an amount and the row is a gap.
+  const left = prior.length ? prior.at(-1).end : q.end;
+  if (!g.raw.endsWith('%') && !aboveLines.some(l => [...l.matchAll(/(?<!\S)[（(]?%[）)]?(?!\S)/g)]
+    .some(m => m.index >= left && m.index < g.end))) return gap('growth-unit-unknown');
   if (rows[row].filter(t => t.x > y.end && amountPattern.test(t.raw)).length !== prior.length) return gap('unknown-restatement-ytd-layout');
   const current = cell(q, unit), growth = { printed: g.raw, value: number(g.raw),
     decimals: g.raw.replace(/%$/, '').split('.')[1].length, roundingHalfWidth: half(g.raw.replace(/%$/, '')) };

@@ -602,7 +602,7 @@
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
     "lib/exchange-quarter-check.js": "5c9fd4c5446b99b31869b220c1c35121537a773d9c96a558f1c90058af0ed425",
-    "scripts/cn-printed-parser.js": "d97c07398d051928a44667cb4125c67b60fd6e5227284e286b8326f9d143baba",
+    "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "f60f775e97000eb3be4274d2ec5d02864371745315641dca7c7ff3ed6fd405ea"
@@ -751,5 +751,19 @@
     "evidence": "Before/after on the data day 21.11.2026 in docs/REPORT-K2-cn-printed-fill.md: 844 new fills of 2025-09-30, A-shares with Q3 2026 growth 1,164 -> 2,008; with printedQ3Check false all 2,490 A-share snapshots and all boards are byte-identical with the code before. Parser cn-q3-layout-v5: 698 of 698 earlier results identical, fresh gate pass 294 of 300. Tests: tests/exchange-quarter-check.test.js, tests/cn-printed-parser.test.js, tests/export-provenance.test.js.",
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set printedQ3Check to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
+  },
+  "k2P1ParserGuard20261204": {
+    "date": "2026-12-04",
+    "scope": "scripts/cn-printed-parser.js parseTableRow only (PR #140, Codex review P1): a table row under a printed prior-year column header with a single cell between the revenue anchors is a gap (the cell is the prior amount, not the growth), and a growth cell without its own percent sign needs a standalone (%) header that starts after the preceding cell and no later than the cell. Rows can only become gaps; no accepted value, unit or band changes.",
+    "previousDependencySha256LF": {
+      "scripts/cn-printed-parser.js": "d97c07398d051928a44667cb4125c67b60fd6e5227284e286b8326f9d143baba"
+    },
+    "dependencySha256LF": {
+      "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea"
+    },
+    "goldenImpact": "None: golden snapshots carry no exchange fill; the 25 sealed traces rebuild unchanged.",
+    "evidence": "1,363 of the 1,440 stored CNINFO observations re-parsed from their cached or re-downloaded texts (hash-checked against the store) with the parser before and after: 0 results change, including all 309 table-path results and all 844 printed-check fills. The other 77 are stored gaps without a table text (v1 to v3, one empty v5 extraction); a stricter table path cannot turn a gap into a value. Regression and break-once in tests/cn-printed-parser.test.js.",
+    "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
+    "rollback": "Revert the parser change and this registration together."
   }
 }

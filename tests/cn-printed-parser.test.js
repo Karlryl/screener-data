@@ -165,6 +165,55 @@ test('k2 intentional rule break: growth from another table line is detected', ()
   vm.runInNewContext(broken, context, { timeout: 1000 });
   assert.throws(() => k2Suite(context.module.exports), /AssertionError|Expected|equal/);
 });
+// P1 (#140 review): unit 万元, printed prior quarter 400.00 (= 4 m CNY), blank growth cell. The
+// bare prior amount must never be read as +400 % (which would "confirm" a wrong 2 m CNY prior).
+function p1Suite(Parser) {
+  let ok = 0;
+  const t = (name, fn) => { fn(); ok++; };
+  const ticker = '600999.SS', anchor = { current: 1e7, ytd: 3e7, line: 'operate' };
+  const layout = '600999 2026\n单位：万元\n2026 7-9       2025 7-9        2026 1-9       2025 1-9\n营业收入    1,000.00                             3,000.00\n';
+  const row = (prior, growth, header = '2026 7-9       2025 7-9                 2026 1-9       2025 1-9', ytdPrior = '800.00') =>
+    `600999 2026\n单位：万元\n${header}\n营业收入    1,000.00    ${prior.padEnd(10)}${growth.padEnd(15)}3,000.00    ${ytdPrior}\n`;
+  const parse = table => Parser.parseText(layout, anchor, { ticker, tableText: table });
+  t('p1 printed prior column with blank growth is a gap, not +400 %', () => {
+    const p = parse(row('400.00', ''));
+    assert.equal(p.parseStatus, 'unparsed'); assert.equal(p.growth, undefined);
+    assert.equal(p.tableReason, 'growth-column-missing');
+    assert.equal(Parser.compare(p, { current: 2e6 }).status, 'unparsed');
+  });
+  t('p1 glyph-lost header: a (%) column right of the bare cell leaves it an amount', () => {
+    const p = parse(row('400.00', '', '                       (%)'.padStart(34)));
+    assert.equal(p.parseStatus, 'unparsed'); assert.equal(p.tableReason, 'growth-unit-unknown');
+  });
+  t('p1 no percent evidence at all on an SS row is a gap', () => {
+    assert.equal(parse(row('400.00', '', '')).tableReason, 'growth-unit-unknown');
+  });
+  t('p1 a single-prior row with its growth cell printed still binds', () => {
+    const p = parse(row('1,400.00', '-28.57%', undefined, '2,800.00'));
+    assert.equal(p.parseStatus, 'parsed', p.reason + ' / ' + p.tableReason);
+    assert.equal(p.layout, 'table-single-prior'); assert.equal(p.growth.value, -28.57);
+    assert.equal(p.priorValues.after.value, 14e6);
+    assert.equal(Parser.compare(p, { current: 14e6 }).status, 'agree');
+    assert.equal(Parser.compare(p, { current: 1e7 }).status, 'mixed-basis');
+  });
+  return ok;
+}
+passed += p1Suite(P);
+// Break once (in memory only, the live parser file is hashed before and after): without the two
+// new guards the reviewer's case binds 400.00 as growth again and the P1 suite turns red.
+test('p1 intentional rule break: dropping the percent-column guards is detected', () => {
+  const crypto = require('crypto'), file = path.join(__dirname, '../scripts/cn-printed-parser.js');
+  const sha = () => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), before = sha();
+  const source = fs.readFileSync(file, 'utf8');
+  const guards = ["  if (priorHeader && prior.length === 0) return gap('growth-column-missing');\n",
+    "  if (!g.raw.endsWith('%') && !aboveLines.some("];
+  for (const s of guards) assert.equal(source.split(s).length, 2, 'unique complete code anchor');
+  const broken = source.replace(guards[0], '').replace(guards[1], "  if (false && !aboveLines.some(");
+  const context = { module: { exports: {} } };
+  vm.runInNewContext(broken, context, { timeout: 1000 });
+  assert.throws(() => p1Suite(context.module.exports), /AssertionError|Expected|equal/);
+  assert.equal(sha(), before, 'live parser unchanged');
+});
 // K2 fetch: the table text is a second cached extraction of the same PDF; its failure is recorded, never fatal.
 (async () => {
   const F = require('../scripts/fetch-cn-printed'), H = require('./cn-printed.helpers'), before = H.liveHashes();
