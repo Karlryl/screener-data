@@ -3,7 +3,7 @@
 //
 //   frozen  - an OTC line whose newest 20 stored closes are identical and equal its quote price (TOKSF): the filter feed
 //             withholds market cap and every price ratio with one German reason naming exactly those fields; the check
-//             refuses a named field beside it; the writer refuses to run without a price store.
+//             refuses a named field beside it; the writer refuses to run without a whole price store or on a broken series.
 //   growth  - a China A-share whose shown growth misses the exchange revenues of the same two periods by more than 2 pp and
 //             5 % (601688.SS): shownGrowthCheck says 'mixed' on every filing-checked wrong row of the cut fixture of
 //             02.10.2026 that has no hand table, and 'agree' on every other one; the writer withholds g and r40.
@@ -74,9 +74,12 @@ const otcSnapshot = (ticker, price = 9.106, exchangeName = 'OTC Markets OTCPK') 
     forwardPE: { value: 8 }, dividendYield: { value: 2.77 }, fiftyTwoWeekHigh: { value: 10.96 }, returnOnEquity: { value: 4.36 } },
   price: { regularMarketPrice: price, currencyUnit: 'USD' }, annual: {}, timeseries: {},
 });
-const NAMED = ['mc', 'ps', 'evs', 'pe', 'fpe', 'dy', 'd52'];
+const NAMED = ['mc', 'ps', 'evs', 'pe', 'fpe', 'dy', 'd52', 'ath'];
+// ATH entries (update-ath-state.js shape): the distance divides the store's own close, here the frozen one (-54.5 %).
+const athAt = () => ({ ath: 20, athDate: '2025-01-02', lastClose: 9.106, lastDate: '2026-11-19', needsReseed: false });
+const ATH_ENTRIES = { TOKSF: athAt(), ATHONLY: athAt() };
 const frozenFeed = (builder, runs, snaps = [otcSnapshot('TOKSF')]) => builder.buildUniverse({ snapshots: snaps,
-  excluded: new Map(snaps.map(s => [s.meta.ticker, ['non-us']])), frozenCloses: runs, generatedAt: FRESH });
+  excluded: new Map(snaps.map(s => [s.meta.ticker, ['non-us']])), athEntries: ATH_ENTRIES, frozenCloses: runs, generatedAt: FRESH });
 
 check('frozen: a run needs 20 identical closes that equal the quote price (float32 noise allowed)', () => {
   assert.deepEqual(FC.frozenRun(days(39, TOKSF_CLOSE), 9.106), { since: '2026-09-29', days: 39 });
@@ -99,15 +102,32 @@ check('frozen: loadFrozenRuns reads every OTC line, with or without a market cap
   assert.throws(() => FC.loadFrozenRuns(path.join(tmp, 'no-store'), []), /Price store missing/);
 });
 
-check('frozen: break once, a partial store (metadata stamped, wanted shard missing) throws instead of judging nothing', () => {
+check('frozen: break once, a partial or truncated store and a broken series throw instead of judging nothing', () => {
   const dir = path.join(tmp, 'prices-partial');
   store.saveAll(dir, { TOKSF: days(39, TOKSF_CLOSE), SPY: days(39, 500).map((r, i) => ({ ...r, close: 500 + i })) });
-  assert.deepEqual([...FC.loadFrozenRuns(dir, [otcSnapshot('TOKSF')]).keys()], ['TOKSF'], 'complete store');
-  fs.unlinkSync(store.shardPath(dir, store.shardOf('TOKSF')));
-  assert.throws(() => FC.loadFrozenRuns(dir, [otcSnapshot('TOKSF')]), /Price store partial: history-\d\d\.json missing/);
-  assert.throws(() => store.loadAll(dir), /partial store/, 'same behaviour as store.loadAll');
-  const blind = compiled(FILES[2], '    if (!fs.existsSync(store.shardPath(pricesDir, shard))) {', '    if (false) {');
-  assert.equal(blind.loadFrozenRuns(dir, [otcSnapshot('TOKSF')]).size, 0, 'broken: the partial store fails open silently');
+  const toksf = [otcSnapshot('TOKSF')];
+  assert.deepEqual([...FC.loadFrozenRuns(dir, toksf).keys()], ['TOKSF'], 'complete store');
+  const shard = store.shardOf('TOKSF'), file = store.shardPath(dir, shard), whole = fs.readFileSync(file, 'utf8');
+  // Broken variant: the shard-by-shard read of the first version, without the full loader's checks.
+  const shardWise = compiled(FILES[2], '  const history = store.loadAll(pricesDir, { only: new Set(otc.map(s => s.meta.ticker)) });',
+    '  const history = Object.assign({}, ...Array.from({ length: store.SHARD_COUNT }, (_, n) => store.loadShard(pricesDir, n)));');
+  // The series lost from a shard that still exists (review of PR #143): the stamp still counts two tickers.
+  const lost = store.loadShard(dir, shard); delete lost.TOKSF;
+  fs.writeFileSync(file, JSON.stringify(lost));
+  assert.throws(() => FC.loadFrozenRuns(dir, toksf), /truncated\/incomplete/);
+  assert.equal(shardWise.loadFrozenRuns(dir, toksf).size, 0, 'broken: the lost series counts as no case, silently');
+  // An object where the list of closes belongs.
+  fs.writeFileSync(file, JSON.stringify({ ...lost, TOKSF: { date: '2026-11-20', close: TOKSF_CLOSE } }));
+  assert.throws(() => FC.loadFrozenRuns(dir, toksf), /Price store corrupt: TOKSF holds no list of closes/);
+  const noShape = compiled(FILES[2],
+    "    if (!Array.isArray(history[ticker])) throw new Error('Price store corrupt: ' + ticker + ' holds no list of closes in ' + pricesDir);", '');
+  assert.equal(noShape.loadFrozenRuns(dir, toksf).size, 0, 'broken: the broken series counts as no case, silently');
+  // A whole shard missing beside the stamp.
+  fs.writeFileSync(file, whole);
+  assert.equal(FC.loadFrozenRuns(dir, toksf).size, 1, 'restored store');
+  fs.unlinkSync(file);
+  assert.throws(() => FC.loadFrozenRuns(dir, toksf), /partial store/);
+  assert.equal(shardWise.loadFrozenRuns(dir, toksf).size, 0, 'broken: the missing shard counts as no case, silently');
 });
 
 check('frozen: the filter feed withholds every price value with one reason naming exactly them', () => {
@@ -117,13 +137,15 @@ check('frozen: the filter feed withholds every price value with one reason namin
   assert.equal(row.roe, 4.36, 'ROE does not rest on the price');
   assert.equal(row.peSt, 'unbekannt'); assert.equal(row.dySt, 'unbekannt');
   const reason = row.aus.find(a => a.endsWith(FC.FROZEN_CLOSE_RETURN));
-  assert.equal(reason, 'Börsenwert, P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, '
+  assert.equal(reason, 'Börsenwert, P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Abstand zum 52-Wochen-Hoch und Abstand zum '
+    + 'Allzeithoch werden nicht gezeigt, '
     + 'weil der Schlusskurs dieser OTC-Notierung mindestens seit dem 29.09.2026 unverändert ist (39 Handelstage). '
     + 'Ein so lange unveränderter Kurs ist kein aktueller Marktpreis. Die Werte kommen ' + FC.FROZEN_CLOSE_RETURN);
   assert.deepEqual(FC.frozenFields(reason), NAMED);
   assert.deepEqual(W.validateUniverse(feed, Buffer.byteLength(JSON.stringify(feed))), []);
   const plain = frozenFeed(W, new Map()).rows[0];
   for (const k of NAMED) assert.notEqual(plain[k], undefined, 'without a run the row keeps ' + k);
+  assert.equal(plain.ath, -54.5, 'the fixture ATH distance on the frozen close');
   // Only one field shown: singular verb and singular return sentence, and the guard sees only that field.
   const one = otcSnapshot('ONE'); one.metrics = {};
   const oneRow = frozenFeed(W, new Map([['ONE', { since: '2026-09-29', days: 39 }]]), [one]).rows[0];
@@ -150,6 +172,24 @@ check('frozen: a row without a market cap withholds the price values it shows (A
   const bare = otcSnapshot('BARE'); bare.marketCap = { value: null }; bare.metrics = {};
   assert.equal(frozenFeed(W, new Map([['BARE', { since: '2026-09-29', days: 39 }]]), [bare]).rows[0].aus
     .some(a => a.endsWith(FC.FROZEN_CLOSE_RETURN)), false);
+  // A row whose only price value is the ATH distance (review of PR #143): withheld with a reason naming only it.
+  const athOnly = otcSnapshot('ATHONLY'); athOnly.marketCap = { value: null }; athOnly.metrics = {};
+  const athRun = new Map([['ATHONLY', { since: '2026-09-29', days: 39 }]]);
+  assert.equal(frozenFeed(W, new Map(), [athOnly]).rows[0].ath, -54.5, 'without a run the row shows only ath');
+  const athFeed = frozenFeed(W, athRun, [athOnly]);
+  assert.equal(athFeed.rows[0].ath, undefined);
+  assert.deepEqual(athFeed.rows[0].aus.filter(a => a.endsWith(FC.FROZEN_CLOSE_RETURN)), ['Abstand zum Allzeithoch wird nicht gezeigt, '
+    + 'weil der Schlusskurs dieser OTC-Notierung mindestens seit dem 29.09.2026 unverändert ist (39 Handelstage). '
+    + 'Ein so lange unveränderter Kurs ist kein aktueller Marktpreis. Der Wert kommt ' + FC.FROZEN_CLOSE_RETURN]);
+  assert.deepEqual(FC.frozenFields(athFeed.rows[0].aus.find(a => a.endsWith(FC.FROZEN_CLOSE_RETURN))), ['ath']);
+  assert.deepEqual(W.validateUniverse(athFeed, Buffer.byteLength(JSON.stringify(athFeed))), []);
+  // Break once: the label set without ath (the state before 04.12.2026) shows the ATH distance with no reason at all.
+  const noAth = compiled(FILES[0], "const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');",
+    "const { loadFrozenRuns, frozenReason, frozenFields } = require('../lib/frozen-close.js'); "
+    + "const { ath: _ath, ...FROZEN_LABELS } = require('../lib/frozen-close.js').FROZEN_LABELS;");
+  const athShown = frozenFeed(noAth, athRun, [athOnly]).rows[0];
+  assert.equal(athShown.ath, -54.5, 'broken: the frozen ATH distance is shown');
+  assert.equal(athShown.aus.some(a => a.endsWith(FC.FROZEN_CLOSE_RETURN)), false, 'broken: and no reason names the frozen close');
   const blind = compiled(FILES[0], '  if (!run) return;', '  if (!run || row.mc === null || row.mc === undefined) return;');
   assert.notEqual(frozenFeed(blind, run, [noCap]).rows[0].d52, undefined, 'broken: the old market-cap condition shows d52 again');
 });
@@ -158,6 +198,11 @@ check('frozen: break once, the check refuses a named field beside the reason and
   const feed = frozenFeed(W, new Map([['TOKSF', { since: '2026-09-29', days: 39 }]]));
   const back = structuredClone(feed); back.rows[0].mc = 920092096;
   assert.ok(W.validateUniverse(back, Buffer.byteLength(JSON.stringify(back))).includes('TOKSF: price value beside a frozen-close hold'));
+  const athBack = structuredClone(feed); athBack.rows[0].ath = -54.5;
+  assert.ok(W.validateUniverse(athBack, Buffer.byteLength(JSON.stringify(athBack))).includes('TOKSF: price value beside a frozen-close hold'), 'ath too');
+  const blindCheck = compiled(FILES[0], "    if (row.aus.some(a => frozenFields(a).some(k => row[k] != null))) errors.push(where + ': price value beside a frozen-close hold');", '');
+  assert.ok(!blindCheck.validateUniverse(athBack, Buffer.byteLength(JSON.stringify(athBack))).includes('TOKSF: price value beside a frozen-close hold'),
+    'broken: without the check the ATH distance beside its hold passes');
   const blind = compiled(FILES[0], '    withholdFrozen(row, frozenCloses.get(ticker));', '');
   assert.equal(frozenFeed(blind, new Map([['TOKSF', { since: '2026-09-29', days: 39 }]])).rows[0].mc, 920092096, 'broken writer shows the frozen cap');
 });

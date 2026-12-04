@@ -62,3 +62,16 @@ Füllstände nach dem Nachspiel (Anteil unter den Zeilen, die das Feld zeigen k�
 - Regel 1 deckt keine Hauptnotierungen mit stehendem Kurs ab (22 Zeilen mit mindestens 10 gleichen Kursen, darunter AERO.MX und 302132.SZ auf Brettern, vermutlich ausgesetzter Handel).
 - Der Kursspeicher im Filter-Schritt ist der Stand des vorigen Abrufs; weil zusätzlich der Kurs der Kursmeldung gleich sein muss, wird ein Wert höchstens einen Tag zu lange zurückgehalten.
 - Die strittigen Werte der Stichprobe (darunter der Börsenwert von Huatai über beide Aktienklassen) sind nicht Teil dieses Schritts.
+
+## Nachtrag vom 04.12.2026
+Die Zahlen oben gelten unverändert für den Datentag 21.11.2026 und den Code der ersten Fassung. Am 04.12. wurde der aktuelle Stand von main in diesen Zweig zusammengeführt. Dabei kam außer den drei Regeln Folgendes hinzu, das einen heute erzeugten Feed auch bei gleichem Datentag verändert:
+
+- **Kalenderbeleg für neuere Zeiträume (Tag 1581, #149):** Der Hinweis auf einen neueren gemeldeten Zeitraum (`np` im Filter-Feed, `newerPeriod` im Rule-of-40-Brett) liest jetzt auch den Termin-Kalender (Beleg `kalender`, wenn der Bericht mehr als 105 Tage nach dem Ende des gezeigten Zeitraums erschienen ist). Das ändert nur Hinweise, keine Zahl. Ein durch Regel 2 geleertes Wachstum bekommt weiter keinen Hinweis, ein gezeigtes Wachstum behält ihn.
+- **Allzeithoch-Bestand (Tag 1582, #152):** Der Bestand für den Abstand zum Allzeithoch wuchs von 956 auf 2.985 Einträge (2.029 Brett-Ticker neu angelegt). Ein heutiger Feed zeigt `ath` deshalb in mehr Zeilen als der Feed vom 21.11.
+- **Vergleichsfelder der alten G31-Rechnung:** Die Vergleichsfrist endete mit dem Datentag 16.11.2026 (`lib/comparison-ends.js`, Tag 1578). Seitdem sind die sechs `*Legacy`-Felder des Rule-of-40-Bretts leer, auch wenn man den 21.11. nachspielt; im veröffentlichten Brett vom 21.11. standen sie noch. Die gezählten Felder dieses Berichts (EBITDA-Marge und r40Ebitda) betrifft das nicht.
+- Kurs- und Börsenspeicher sind seitdem weitergelaufen. Ein heutiges Nachspiel ist deshalb kein festgehaltener Nachweis für die Nachher-Zahlen oben.
+
+Nach der Prüfung durch die andere KI wurden am selben Tag zwei Lücken der Regel 1 geschlossen:
+
+- **Abstand zum Allzeithoch:** Er rechnet mit dem eigenen Schlusskurs aus dem Kursspeicher, also genau mit dem eingefrorenen Kurs, und wird jetzt mit den übrigen Kurswerten geleert und im Grund genannt. Am Datentag 21.11. ändert das keine Zahl: Von den 840 Zeilen mit `ath` im veröffentlichten Feed hatte keine bis zum 20.11. 20 oder mehr gleiche Schlusskurse im Kursspeicher (gezählt ohne Abgleich mit dem Kurs der Kursmeldung und ohne Einschränkung auf OTC, also eine Obergrenze; Kursspeicher vom Stand 04.12., gekürzt auf die Tage bis zum 20.11.). Die 495 Zeilen und alle Feldzahlen oben bleiben.
+- **Unvollständiger Kursspeicher:** Der Schreiber prüft den Kursspeicher jetzt als Ganzes mit derselben Prüfung wie das vollständige Laden (`store.loadAll`). Er bricht also auch ab, wenn eine Teildatei weniger Ticker enthält als gestempelt oder eine Kursreihe kein Verlauf von Schlusskursen ist. Vorher galt das nur für eine ganz fehlende Teildatei, und eine aus einer vorhandenen Teildatei verlorene Reihe ließ die Sperre still entfallen. Bei einem vollständigen Speicher ändert sich nichts.

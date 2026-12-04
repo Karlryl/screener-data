@@ -225,14 +225,26 @@ for (const bad of [{ fcfAltMax: undefined }, { fcfAltMax: -1 }, { fcfAltMax: 51 
 const FC = require('../lib/frozen-close.js');
 const otc = priced(FRESH, 'OTCF');
 otc.meta.exchangeName = 'OTC Markets OTCPK';
-const [frozenRow] = W.buildUniverse({ snapshots: [otc], excluded: new Map([['OTCF', ['non-us']]]),
+// The ATH distance divides the store's own close, the frozen one, so it is withheld with the rest (review of PR #143).
+const frozenAth = { ath: 200, athDate: '2025-01-02', lastClose: 100, lastDate: '2026-10-29' };
+const [frozenRow] = W.buildUniverse({ snapshots: [otc], excluded: new Map([['OTCF', ['non-us']]]), athEntries: { OTCF: frozenAth },
   frozenCloses: new Map([['OTCF', { since: '2026-09-29', days: 39 }]]), generatedAt: FRESH }).rows;
-const frozenNamed = ['mc', 'ps', 'evs', 'pe', 'fpe', 'dy', 'd52'];
+const frozenNamed = ['mc', 'ps', 'evs', 'pe', 'fpe', 'dy', 'd52', 'ath'];
 for (const field of frozenNamed) {
   assert.equal(frozenRow[field], undefined, 'the frozen row withholds ' + field);
   assert.equal(explained(frozenRow, field), true, field + ': ' + frozenRow.aus.join(' | '));
 }
-for (const field of ['g', 'roe', 'gm', 'fcf', 'po', 'r40', 'ath']) assert.equal(explained(frozenRow, field), false, 'frozen cannot explain ' + field);
+for (const field of ['g', 'roe', 'gm', 'fcf', 'po', 'r40']) assert.equal(explained(frozenRow, field), false, 'frozen cannot explain ' + field);
+// A row whose only price value is the ATH distance: the reason names ath alone and explains only it.
+const athOnly = priced(FRESH, 'OTCA'); athOnly.meta.exchangeName = 'OTC Markets OTCPK'; athOnly.marketCap = { value: null }; athOnly.metrics = {};
+const athOnlyFeed = run => W.buildUniverse({ snapshots: [athOnly], excluded: new Map([['OTCA', ['non-us']]]), athEntries: { OTCA: frozenAth },
+  frozenCloses: run ? new Map([['OTCA', { since: '2026-09-29', days: 39 }]]) : new Map(), generatedAt: FRESH }).rows[0];
+assert.equal(athOnlyFeed(false).ath, -50, 'without a run the row shows ath');
+const athOnlyRow = athOnlyFeed(true);
+assert.equal(athOnlyRow.ath, undefined);
+assert.equal(explained(athOnlyRow, 'ath'), true, athOnlyRow.aus.join(' | '));
+assert.equal(explained(athOnlyRow, 'mc'), false, 'the reason names only ath');
+assert.deepEqual(FC.frozenFields(athOnlyRow.aus.find(a => a.endsWith(FC.FROZEN_CLOSE_RETURN))), ['ath']);
 // A row that never had dy: the reason does not name it, so an empty dy stays a gap.
 const noYield = priced(FRESH, 'OTCN'); noYield.meta.exchangeName = 'OTC Markets OTCPK'; delete noYield.metrics.dividendYield;
 const [noYieldRow] = W.buildUniverse({ snapshots: [noYield], excluded: new Map([['OTCN', ['non-us']]]),

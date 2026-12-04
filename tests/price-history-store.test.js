@@ -248,6 +248,21 @@ test('loadAll rejects a valid but truncated shard against the stamped ticker cou
   assert.equal(err.shardPath, undefined, 'no individual shard can be blamed from a count mismatch alone');
 });
 
+// PR #143 review (04.12.2026): lib/frozen-close.js keeps only its OTC series. The filter must not weaken a check: the
+// count is of every ticker read, not of the ones kept.
+test('loadAll with only keeps just those series and still rejects a truncated store', () => {
+  const dir = tmpDir();
+  const history = sampleHistory(50);
+  store.saveAll(dir, history);
+  const [keep, gone] = Object.keys(history);
+  assert.deepEqual(store.loadAll(dir, { only: new Set([keep]) }), { [keep]: history[keep] }, 'a complete store loads with the filter');
+  const shardNumber = store.shardOf(gone);
+  const shard = store.loadShard(dir, shardNumber);
+  delete shard[gone];
+  fs.writeFileSync(store.shardPath(dir, shardNumber), JSON.stringify(shard));
+  assert.throws(() => store.loadAll(dir, { only: new Set([keep]) }), /truncated\/incomplete/, 'a series lost outside the filter still counts');
+});
+
 // Tag 1140: DIESE Vorrichtung stand invertiert. Sie forderte, dass ein Shard-Satz
 // GROESSER als sein Stempel rot wird — und schrieb damit genau den Zustand fest, den
 // jeder wachsende Lauf erzeugt (merge-price-shards.js:157 laedt VOR dem Neustempeln

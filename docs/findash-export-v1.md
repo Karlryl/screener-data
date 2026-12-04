@@ -1638,13 +1638,14 @@ or `d52` beside a stale-price reason in `aus`. No score or rank reads these fiel
 **Frozen OTC close (S11 Stufe 4, 22.11.2026):** an OTC line (`meta.exchangeName` names OTC) whose newest 20 daily closes in the price
 store (`prices/history`) are identical and equal the snapshot's quote price has no current market price, although Yahoo stamps the
 quote as current (TOKSF: last OTC trade 05.05.2026, quote time 19.11.2026, market cap 14.7 % too low). Whichever of `mc`, `ps`, `evs`,
-`pe`, `fpe`, `dy` and `d52` the row would show are then absent, with or without a market cap, and `aus` gets one German sentence that
+`pe`, `fpe`, `dy`, `d52` and `ath` (since 04.12.2026; `ath` divides the store's own close, the frozen one) the row would show are then absent, with or without a market cap, and `aus` gets one German sentence that
 names exactly the withheld fields and the first day of the frozen run as a lower bound ("mindestens seit") and ends with
 `FROZEN_CLOSE_RETURN` (`lib/frozen-close.js`); a row that shows none of them gets no sentence. Where `pe` was withheld `peSt` reads
 `unbekannt`, where `dy` was withheld `dySt` reads `unbekannt`; a status without a withheld value stays as it was (for example `verlust`
 or `keine`). The validator rejects a named field beside the sentence; `scripts/feed-fill-guard.js` counts the named fields under its
-own `eingefrorenMax` cap. A price store whose `_meta.json` exists but which lacks a shard the writer needs stops the writer (partial
-store). Display-only: snapshots, board market caps and scores are unchanged (on 21.11.2026 none of the 495 rows was on a board).
+own `eingefrorenMax` cap. The writer reads the price store through `store.loadAll`, so a store whose `_meta.json` exists but which
+lacks a shard, carries fewer tickers than stamped (a series lost from a shard that still exists) or misplaces a ticker stops the writer,
+as does an OTC line whose stored series is not a list of closes (since 04.12.2026; before, only a missing shard the writer needed did). Display-only: snapshots, board market caps and scores are unchanged (on 21.11.2026 none of the 495 rows was on a board).
 
 **China growth against the exchange (S11 Stufe 4, 22.11.2026):** for a China A-share the shown growth `g` is compared with the
 exchange store's revenues of the same two periods (`lib/shown-growth-check.js`, checkability from `lib/exchange-quarter-check.js` `evaluate`, both lines of a general company,
