@@ -62,6 +62,8 @@ const TW = [
   '2548.TW', '2501.TW',
   '8271.TW', '3131.TWO', '6531.TW', '5269.TW', '3260.TWO', '2449.TW',
   '2360.TW', '3017.TW', '6805.TW', '2451.TW', '2383.TW',
+  // 04.12.2026 gap fill: Phison (TPEx) had no annual figures in the dossier lane.
+  '8299.TWO',
 ];
 
 // ⛔ BEWUSST NICHT DABEI — und warum. Diese vier stehen ebenfalls in Karls Top 20, lassen sich
