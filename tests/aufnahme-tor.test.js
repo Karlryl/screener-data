@@ -189,3 +189,50 @@ test('wiring: main() replaces the new rows with the gate result before the persi
   const cap = src.indexOf('capNewTickerAdmission(newTickers, existing.size');
   assert.ok(gate > -1 && cap > -1 && gate < cap, 'the gate must run before the admission cap, otherwise dead symbols take slots');
 });
+
+// Size floor (04.12.2026): new rows with a known USD cap under the floor are dropped into `verworfen`.
+const RATES = { USD: 1, EUR: 1.1 };
+const sized = (symbol, marketCap, currency) => ({ ...live(symbol), marketCap, currency });
+const FLOOR = 800e6;
+const cands = (...t) => t.map((ticker) => ({ ticker, source: 'nasdaq-trader' }));
+
+test('size floor: under-floor row dropped with reason, above-floor and unknown-cap rows admitted', async () => {
+  const quote = async () => [sized('SMALL', 300e6, 'USD'), sized('BIG', 2e9, 'USD'),
+    sized('EURSM', 600e6, 'EUR'), sized('EURBIG', 900e6, 'EUR'), sized('NOCUR', 1e6, undefined), sized('ODDCUR', 1e6, 'XXX')];
+  const r = await aufnahmeTor(cands('SMALL', 'BIG', 'EURSM', 'EURBIG', 'NOCUR', 'ODDCUR'), one,
+    { quote, nowMs: NOW, minMcapUsd: FLOOR, rates: RATES });
+  assert.deepEqual(r.admitted.map((i) => i.ticker), ['BIG', 'EURBIG', 'NOCUR', 'ODDCUR'], 'unknown/unconvertible cap stays admitted');
+  assert.deepEqual(r.verworfen.map((x) => [x.ticker, x.grund, x.mcapUsd]), [['SMALL', 'unter-schwelle', 300e6], ['EURSM', 'unter-schwelle', 660e6]]);
+  assert.equal(r.verworfen[0].schwelleUsd, FLOOR);
+  assert.equal(r.rejected.length, 0, 'a size drop is no vendor refusal and no retry');
+});
+
+test('size floor: exempt tickers (verified successors) and a missing floor drop nothing', async () => {
+  const quote = async () => [sized('SMALL', 300e6, 'USD')];
+  const ex = await aufnahmeTor(cands('SMALL'), one, { quote, nowMs: NOW, minMcapUsd: FLOOR, rates: RATES, exempt: new Set(['SMALL']) });
+  assert.deepEqual(ex.admitted.map((i) => i.ticker), ['SMALL']);
+  const none = await aufnahmeTor(cands('SMALL'), one, { quote, nowMs: NOW });
+  assert.deepEqual(none.admitted.map((i) => i.ticker), ['SMALL'], 'break-once: without minMcapUsd the old behaviour (admit) returns');
+  assert.deepEqual(none.verworfen, []);
+});
+
+test('size floor protocol: verworfen is listed by name and leaves the retry list', () => {
+  const p = torProtokoll({ befragt: 2, admitted: [], ungeprueft: 0, rejected: [], verworfen: [{ ticker: 'SMALL', grund: 'unter-schwelle' }] },
+    [{ ticker: 'SMALL' }, { ticker: 'OTHER' }]);
+  assert.deepEqual(p.verworfen.map((x) => x.ticker), ['SMALL']);
+  assert.deepEqual(p.wiedervorlage.map((x) => x.ticker), ['OTHER']);
+});
+
+test('size floor real path: wendeAufnahmeTorAn drops under-floor new rows at MIN_MCAP_DISCOVERY and logs them', async () => {
+  const { MIN_MCAP_DISCOVERY } = require('../refresh-universe.js');
+  assert.equal(MIN_MCAP_DISCOVERY, FLOOR);
+  const quote = async () => [sized('SMALL', 300e6, 'USD'), sized('BIG', 2e9, 'USD'), sized('SUCC', 100e6, 'USD')];
+  const saved = [];
+  const realLog = console.log; console.log = () => {};
+  try {
+    const kept = await wendeAufnahmeTorAn(cands('SMALL', 'BIG', 'SUCC'), {}, 'memory',
+      { quote, nowMs: NOW, writeProtocol: (_, x) => saved.push(x), exempt: new Set(['SUCC']) });
+    assert.deepEqual(kept.map((i) => i.ticker), ['BIG', 'SUCC']);
+    assert.deepEqual(saved[0].tor3_aufnahmeQuote.verworfen.map((x) => x.ticker), ['SMALL']);
+  } finally { console.log = realLog; }
+});
