@@ -29,13 +29,14 @@ const beforeHashes = liveHashes();
 const OLD_DEADLINE = '2026-11-16', DAY_AFTER_OLD = '2026-11-17';
 // shares and reviewBy as renewed on 2026-11-04; seen = the count Yahoo implied that day (null: still the wrong count).
 // ISAE3.SA, 7911.T and 3018.TW were renewed again on 2026-12-04 (tests/hand-table-fristen-20261204.test.js); their current values stand here.
+// 285A.T, 8035.T and QH were renewed again on 2026-12-04 before the deadlines of 15.12. and 31.12.2026 (tests/hand-table-fristen-20261231.test.js).
 const ROWS = {
   'ISAE3.SA': { shares: 598235567, reviewBy: '2027-01-04', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
-  '285A.T': { shares: 1597905534, reviewBy: '2026-12-31', seen: 1597905577 },
-  '8035.T': { shares: 2280791810, reviewBy: '2026-12-31', seen: 2263548630 },
+  '285A.T': { shares: 1598768570, reviewBy: '2027-01-08', seen: 1597905577 },
+  '8035.T': { shares: 2262895610, reviewBy: '2027-02-15', seen: 2263548630 },
   '7911.T': { shares: 554280310, reviewBy: '2027-02-15', seen: 561108020 },
   '3018.TW': { shares: 75377715, reviewBy: '2027-03-31', seen: 75377712 },
-  QH: { shares: 2750893, reviewBy: '2026-12-15', seen: null },
+  QH: { shares: 2750940, reviewBy: '2027-01-15', seen: null },
 };
 const TICKERS = Object.keys(ROWS);
 // About 585.6 M ON equivalents: Yahoo's key-statistics web page read on 2026-11-04 showed 19.57 bn BRL, which matches the close of 2026-11-03 (33.42 BRL x 585.6 M).
@@ -105,11 +106,12 @@ test('no row that withholds on expiry still ends on the old deadline', () => {
 
 test('Kioxia: the count is net of treasury shares and the reason names the day and both numbers', () => {
   const row = guard.table['285A.T'];
-  assert.equal(row.shares, 1646307702 - 48402168);
-  assert.equal(row.sharesAsOf, '2026-09-30');
-  assert.match(row.reason, /Stückzahl zum 30\.09\.2026 laut Kioxia/);
+  // Renewed 04.12.2026 to the count of 30.11.2026 (1,646,307,702 - 48,402,168 was the count of 30.09.2026); the reason keeps those numbers.
+  assert.equal(row.shares, 1598768570);
+  assert.equal(row.sharesAsOf, '2026-11-30');
+  assert.match(row.reason, /Stückzahl zum 30\.11\.2026 laut Kioxia/);
   assert.ok(row.reason.includes('1.597.905.534') && row.reason.includes('1.646.307.702') && row.reason.includes('48.402.168'));
-  assert.equal(row.renewal.previousShares, 1644045264);
+  assert.equal(row.renewal.previousShares, 1646307702 - 48402168);
 });
 
 test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-12-03 (renewed again 2026-12-04)', () => {
