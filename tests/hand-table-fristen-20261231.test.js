@@ -84,8 +84,9 @@ test('the nine rows are renewed with the check of 2026-12-04 and its evidence', 
     assert.equal(r.newestCount, row.shares, t); assert.equal(r.newestCountAsOf, row.sharesAsOf, t);
     assert.ok(r.source.url.startsWith('https://') && r.source.quote && r.source.page && r.vendorSeen && r.reviewByReason, t);
     assert.ok(!/yahoo|finance\.|marketscreener|investing\.com/i.test(r.source.url), t + ': the source is the issuer or the exchange');
-    const mio = (row.shares / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    assert.ok(row.reason.includes(row.shares.toLocaleString('de-DE')) || row.reason.includes(mio + ' Mio.'), t + ': the reason names the count');
+    // The reason names the exact count; only 003535.KS is an approximation whose text prints the rounded equivalents, pinned as printed.
+    const printed = t === '003535.KS' ? 'aus 223,1 Mio. Gegenwerten' : 'aus ' + row.shares.toLocaleString('de-DE') + ' ';
+    assert.ok(row.reason.includes(printed), t + ': the reason names the count as ' + printed);
     assert.doesNotMatch(row.reason, /[–—]| - |kauf|verkauf/i, t);
   }
   // A changed count names the old one; an unchanged one does not.
