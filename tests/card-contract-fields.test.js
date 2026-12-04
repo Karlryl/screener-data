@@ -197,6 +197,25 @@ test('price store problems are named as such for the rows, with a warning, not a
   assert.equal(probe(kaputt).price12mReason, 'store-unreadable', 'an unreadable shard');
 });
 
+test('export reads the split-event sidecar: a matched split is adjusted, a broken sidecar keeps the jump withheld', () => {
+  const probe = (dir) => imKind({ FINDASH_PRICES_DIR: dir, FINDASH_SNAPSHOTS_DIR: snapDir },
+    `const e = require(${JSON.stringify(EXPORT)}); process.stdout.write(JSON.stringify(e.athUndKurs(${JSON.stringify(T)})));`);
+  const zeile = (out) => JSON.parse(out.split('\n').filter((l) => l.startsWith('{')).pop());
+  const dir = path.join(tmp, 'split-prices');
+  store.saveAll(dir, { [T]: [{ date: '2025-11-21', close: 90 }, { date: '2026-02-18', close: 90 }, { date: '2026-02-19', close: 30 }, { date: '2026-11-21', close: 33 }] });
+  assert.equal(zeile(probe(dir)).price12mReason, 'jump', 'without a sidecar: unknown, withheld (#166)');
+  store.saveSplitsDirty(dir, { [T]: { from: '2025-11-20', to: '2026-11-21', splits: [{ date: '2026-02-19', numerator: 3, denominator: 1 }] } }, [T]);
+  const r = zeile(probe(dir));
+  assert.equal(r.price12m.changePct, 10, JSON.stringify(r));
+  assert.equal(r.price12m.fromClose, 30);
+  const errs = []; exp.checkKartenFelder({ ticker: T, ...r }, 'row', errs);
+  assert.deepEqual(errs, [], 'the adjusted row passes the export check');
+  fs.writeFileSync(store.splitsPath(dir, store.shardOf(T)), '{broken');
+  const out = probe(dir);
+  assert.match(out, /::warning::\[card\] split events of shard/);
+  assert.equal(zeile(out).price12mReason, 'jump');
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`card-contract-fields: ${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

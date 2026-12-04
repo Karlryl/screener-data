@@ -197,7 +197,26 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
   if (arr.length > 400) arr.splice(0, arr.length - 400); // Tag 223c: in-place trim
 
   const latest = quotes[quotes.length - 1];
-  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency };
+  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency,
+    splitInfo: splitInfoOf(result, gmtoffset, minFetched, latest.date) };
+}
+
+// 04.12.2026: Yahoo's split events of THIS fetch (the default chart call already asks for
+// events 'div|split|earn'), dated on the exchange's own calendar like the bars (BH-002). They cover
+// exactly from..to; lib/price12m.js uses them to adjust a split the adjclose missed (8227.T,
+// 2026-02-19) and to show a real move that only looks like a split ratio. A malformed event drops
+// the ticker's whole entry (null = unknown: price12m then withholds split-like jumps, fail closed).
+// ponytail: events of older fetches are not carried over; the 400-day fetch covers the 12-month window.
+function splitInfoOf(result, gmtoffset, from, to) {
+  const raw = (result.events && result.events.splits) || [];
+  const splits = [];
+  for (const s of raw) {
+    const d = s && s.date != null ? new Date(s.date) : null;
+    if (!d || isNaN(d.getTime()) || !(s.numerator > 0) || !(s.denominator > 0) || !isFinite(s.numerator) || !isFinite(s.denominator)) return null;
+    splits.push({ date: exchangeLocalDate(d, gmtoffset), numerator: s.numerator, denominator: s.denominator });
+  }
+  splits.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return { from, to, splits };
 }
 
 // A7-fix (2026-07-10): Comparator fuer die stale-first-Pull-Reihenfolge. Benchmarks
@@ -293,6 +312,16 @@ async function main() {
   // Tag 294: track which tickers changed this run so checkpoints only rewrite the
   // shards that actually moved (saveDirty) — write-amplification stays low.
   const dirty = new Set();
+  // 04.12.2026: split-event sidecars (prices/history/splits-NN.json). Optional knowledge: an
+  // unreadable sidecar only makes its tickers "unknown" (price12m then withholds split-like jumps),
+  // so it never blocks the price pull; it is rewritten whole when one of its tickers is pulled.
+  const splitEvents = {};
+  for (let n = 0; n < priceStore.SHARD_COUNT; n++) {
+    try { Object.assign(splitEvents, priceStore.loadSplitsShard(args.out, n)); }
+    catch (e) { _log('WARN', `split events ${priceStore.splitsFilename(n)} unreadable (${e.message}) - its tickers start unknown`); }
+  }
+  const merkeSplits = (key, merged) => { if (merged.splitInfo) splitEvents[key] = merged.splitInfo; else delete splitEvents[key]; };
+  const speichern = (tickers) => { priceStore.saveSplitsDirty(args.out, splitEvents, tickers); };
 
   const todaysSnapshot = {};
   let ok = 0, failed = 0;
@@ -328,6 +357,7 @@ async function main() {
       // explicitly for provenance.
       todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
       history[stock.ticker] = merged.arr;
+      merkeSplits(stock.ticker, merged);
       dirty.add(stock.ticker); // Tag 294: this ticker's shard needs rewriting
       ok++;
     } catch (e) {
@@ -353,6 +383,7 @@ async function main() {
       // (each touched shard was written whole at some checkpoint) without
       // rewriting all 32 shards every 100 batches.
       const wrote = priceStore.saveDirty(args.out, history, dirty);
+      speichern(dirty);
       dirty.clear();
       _log('INFO', `Checkpoint: ${wrote.length} shards persistiert nach ${batchStart + CONCURRENCY} Tickern (${ok} ok)`);
     }
@@ -391,6 +422,7 @@ async function main() {
       if (merged) {
         todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
         history[key] = merged.arr;
+        merkeSplits(key, merged);
         dirty.add(key); // Tag 294: benchmark shard needs rewriting
         ok++;
         _log('INFO', `${key} dedicated pull: ${history[key].length} history entries`);
@@ -424,6 +456,7 @@ async function main() {
   } else {
     priceStore.saveAll(args.out, history);
   }
+  speichern(dirty); // after the series: a sidecar never claims days its shard does not hold yet
   _log('INFO', `Done: ${ok}/${wl.stocks.length} ok, ${failed} failed`);
 
   // 18.08.: Nachweis-Datei je Shard. Sie ist der WAECHTER-ANKER — fehlt sie im merge-Job,
@@ -452,7 +485,7 @@ async function main() {
   }
 }
 
-module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, parseConcurrency };
+module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, parseConcurrency, splitInfoOf };
 
 // A7-fix: nur als CLI ausfuehren; require (Unit-Test) darf main() NICHT starten.
 if (require.main === module) {

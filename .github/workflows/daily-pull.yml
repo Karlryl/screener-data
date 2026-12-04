@@ -994,6 +994,9 @@ jobs:
               if (!fs.existsSync(von)) continue;
               fs.copyFileSync(von, path.join('price-shard-out','history',name));
               kopiert++;
+              // Split-event sidecar of the same shard (optional: absent = unknown, never an error).
+              const sp=path.join('prices','history',store.splitsFilename(s));
+              if (fs.existsSync(sp)) fs.copyFileSync(sp, path.join('price-shard-out','history',store.splitsFilename(s)));
             }
             console.log('Store-Dateien fuer Shard '+i+': '+kopiert);
             if (kopiert===0) { console.log('::error::Shard '+i+' hat KEINE Store-Datei geschrieben — der Abruf hat nichts persistiert.'); process.exit(1); }
