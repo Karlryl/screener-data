@@ -60,6 +60,15 @@ test('the same rate keeps the old path: refill unchanged and without a rate note
   assert.equal(v(next.timeseries.opIncQ[k]), v(p.timeseries.opIncQ[k]));
   assert.equal(next.meta.reloadHistoryRetained.find(r => r.field === 'opIncQ').fxRescaled, undefined);
 });
+test('review 23.11. M1: a record of the statement-currency hand table keeps the identical-rate rule (no refill at a new rate)', () => {
+  for (const side of ['prior', 'next']) {
+    const p = prior(), next = candidate(p), k = p.timeseries.opIncQEnds.indexOf(END);
+    (side === 'prior' ? p : next).meta.statementCurrencyOriginal = 'BRL';
+    H.preserveReloadHistory(next, p);
+    assert.equal(next.timeseries.opIncQ[k], null, side);
+    assert.ok(next.meta.reloadHistoryGaps.some(g => g.field === 'opIncQ' && g.end === END && g.reason === 'statement-basis-unverified'), side);
+  }
+});
 test('no refill at a new rate: other original currency, a sibling revised in BRL, a cell with a marker', () => {
   const ccy = prior(), n1 = candidate(ccy); n1.meta.reportingCurrencyOriginal = 'EUR';
   H.preserveReloadHistory(n1, ccy);
@@ -106,6 +115,31 @@ test('break once: without the series check, the LOG.MC year is restored and the 
     lib.preserveReloadHistory(next, p); assert.equal(next.annual.annualRev[1], null, 'series check'); };
   run(H);
   assert.throws(() => run(libCopy("  const basisOK = seriesBasisAgrees(next, previous, rescale);", "  const basisOK = () => true;")), /series check/);
+});
+// Codex review 04.12.2026 (P1): Yahoo revised the revenue line by 0.4 % at every still observed quarter; the stored old
+// value must not fill the empty one (it mixed revised revenues with an old comparison base). Only float noise agrees.
+const restated = (factor) => {
+  const p = prior(); p.annual = {};
+  const next = candidate(p, { emptyField: 'revenueQ' }), k = next.timeseries.revenueQEnds.indexOf(END);
+  next.timeseries.revenueQ = next.timeseries.revenueQ.map((c, i) => c === null || i === k ? c : { value: v(c) * factor });
+  return { p, next, k };
+};
+test('a revenue line revised by 0.4 % restores nothing; float noise (1e-12) still restores', () => {
+  const { p, next, k } = restated(1.004);
+  H.preserveReloadHistory(next, p);
+  assert.equal(next.timeseries.revenueQ[k], null, 'revised series');
+  assert.ok(next.meta.reloadHistoryGaps.some(g => g.field === 'revenueQ' && g.end === END && g.reason === 'statement-basis-unverified'));
+  assert.equal(H.historyIsThinner(next, p), true, 'the reload stays rejected, the stored record stays');
+  const noise = restated(1 + 1e-12);
+  H.preserveReloadHistory(noise.next, noise.p);
+  assert.ok(Number.isFinite(v(noise.next.timeseries.revenueQ[noise.k])), 'float noise is no revision');
+});
+test('break once: with the former 0.5 % tolerance the revised series is restored and the check turns red', () => {
+  const run = lib => { const { p, next, k } = restated(1.004); lib.preserveReloadHistory(next, p);
+    assert.equal(next.timeseries.revenueQ[k], null, 'revision tolerance'); };
+  run(H);
+  assert.throws(() => run(libCopy('      if (Math.abs(a - b) > NATIVE_NOISE * Math.max(Math.abs(a), Math.abs(b))) ok = false;',
+    '      if (Math.abs(a - b) > 0.005 * Math.max(Math.abs(a), Math.abs(b))) ok = false;')), /revision tolerance/);
 });
 test('live module unchanged by this test run', () => assert.equal(sha(), liveBefore));
 
