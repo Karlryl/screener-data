@@ -64,7 +64,7 @@ async function main(opts = {}) {
   const store = before ? structuredClone(before) : N.emptyStore(mapping);
   N.extendAliases(store, mapping);
   const offline = opts.offline ? offlinePackage(opts.offline) : null;
-  const run = { fetchedAt: now, asOf, mode: offline ? 'offline-fixture' : 'live', calls: 0, attemptPolicy: 'source-pending-v1', parser: N.PARSER, recoveries: [],
+  const run = { fetchedAt: now, asOf, mode: offline ? 'offline-fixture' : 'live', calls: 0, attemptPolicy: 'source-pending-v1', parser: N.PARSER, empty: {}, recoveries: [],
     checked: [], attempted: [], read: [], lists: [], issues: [], pending: [], unresolvedAliases: mapping.unresolved };
   const id = now + '-' + crypto.randomUUID();
   const cache = new Map();
@@ -93,6 +93,8 @@ async function main(opts = {}) {
       const completed = (s.attempted || s.checked || []).includes(ticker) && !legacyFailure;
       if (completed) attempted = Math.max(attempted, time);
       if (completed && s.parser === N.PARSER) readByParser = true;
+      // Runs before parser 3 (12.11. and 04.12.2026) checked firms without quarters and gave no reason: re-read once.
+      if (completed && !s.empty && !store.companies[ticker] && !(s.issues || []).some(belongs)) pending = Math.max(pending, time + 1);
       if (legacyFailure || (!completed && (s.pending || []).some(belongs))) pending = Math.max(pending, time);
     }
     // A parser upgrade re-reads stored firms first (once per firm); otherwise the store stays mixed.
@@ -144,6 +146,8 @@ async function main(opts = {}) {
         const raw = offline ? offline.read(offline.manifest.lists[symbol])
           : (await dataRequest(url)).body.toString('utf8');
         const payload = JSON.parse(raw), filings = N.selectFilings(payload, symbol, asOf).slice(0, 8);
+        // A firm without consolidated quarters is recorded with its reason, never silently.
+        if (!filings.length) run.empty[ticker] = N.emptyReason(payload, asOf);
         run.lists.push({ ticker, url, sha256: hash(raw), entries: (payload.data || payload).length });
         for (const filing of filings) {
           if (offline && !offline.manifest.filings[filing.filingId]) {

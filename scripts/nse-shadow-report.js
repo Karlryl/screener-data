@@ -11,7 +11,16 @@ const { loadWatchlist } = require('../lib/watchlist-fs');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs');
 const { loadStore, DEFAULT_OUT } = require('./fetch-nse-quarters');
 const ROOT = path.resolve(__dirname, '..');
-const CATEGORIES = ['agree', 'disagree', 'nse-only', 'yahoo-only', 'unchecked'];
+const CATEGORIES = ['agree', 'disagree', 'nse-only', 'yahoo-only', 'standalone-only', 'unchecked'];
+
+/** Latest recorded reason why a fetched firm has no consolidated quarter, or null. */
+function emptyReasonOf(store, ticker) {
+  let best = null;
+  for (const s of Object.values(store.sources || {})) {
+    if (s.empty?.[ticker] && (!best || s.fetchedAt > best.at)) best = { at: s.fetchedAt, reason: s.empty[ticker] };
+  }
+  return best?.reason || null;
+}
 
 function yahooQuarters(snapshot) {
   const values = snapshot?.timeseries?.revenueQ, ends = snapshot?.timeseries?.revenueQEnds;
@@ -50,6 +59,8 @@ function compareTicker(ticker, snapshot, store, asOf, ends) {
   const baseError = !snapshot ? 'Snapshot fehlt' : meta.ticker !== ticker ? 'Snapshot-Ticker widerspricht Dateiname'
     : meta.reportingCurrencyOriginal !== 'INR' || meta.reportingCurrency !== 'USD' ? 'Yahoo-Waehrungsbasis ist nicht INR nach USD'
       : !Number.isFinite(fx) || fx <= 0 ? 'fxRateApplied fehlt oder ist ungueltig' : parsed.error;
+  // Fetched, but the firm files standalone figures only (never used here): its own category.
+  const standaloneOnly = canonical && !store.companies[canonical] && emptyReasonOf(store, canonical) === 'standalone-only';
   const rows = [];
   for (const end of ends) {
     const stored = observations[end] || [], nse = latestAvailable(stored, asOf), yahoo = parsed.quarters.get(end);
@@ -57,7 +68,8 @@ function compareTicker(ticker, snapshot, store, asOf, ends) {
     const hasYahoo = Number.isFinite(value) && value >= 0;
     const row = { ticker, canonical, periodEnd: end, category: 'unchecked', reason: null,
       nseINR: nse?.revenue ?? null, basis: null, yahooUSD: hasYahoo ? value : null, nseUSD: null, relativeDifference: null };
-    if (baseError) row.reason = baseError;
+    if (standaloneOnly) { row.category = 'standalone-only'; row.reason = 'NSE: nur Einzelabschluss gemeldet'; }
+    else if (baseError) row.reason = baseError;
     else if (!canonical) row.reason = 'Keine eindeutige NSE-Zuordnung';
     else if (stored.length && !nse) row.reason = 'Meldung erst ab folgendem NSE-Handelstag verwendbar';
     else if (yahoo?.error && hasYahoo) row.reason = yahoo.error;
@@ -143,8 +155,8 @@ function buildReport({ store, stocks, snapshotFor, cohort, asOf, current = '2026
 function render(report) {
   const percent = n => n == null ? 'nicht messbar' : (n * 100).toFixed(2).replace('.', ',') + ' %';
   const lines = ['# NSE-Schattenvergleich', '', `Stand ${report.asOf}; Zielquartal ${report.current}; keine Board-Aenderung.`, '',
-    '| Auswahl | agree | disagree | nse-only | yahoo-only | unchecked | Anteil agree |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |'];
+    `| Auswahl | ${CATEGORIES.join(' | ')} | Anteil agree |`,
+    `| --- | ${CATEGORIES.map(() => '---:').join(' | ')} | ---: |`];
   for (const [label, s] of [['Firmen, je Quartal einmal', report.companySummary],
     [`Beobachtungsliste (${report.watchlistTickers} Notierungen)`, report.watchlistSummary],
     [`Befund (${report.cohortTickers} Zeilen)`, report.cohortSummary]]) {
@@ -194,4 +206,4 @@ if (require.main === module) {
     main(opts);
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { yahooQuarters, latestAvailable, compareTicker, summarize, pairStatus, buildReport, render, main };
+module.exports = { emptyReasonOf, yahooQuarters, latestAvailable, compareTicker, summarize, pairStatus, buildReport, render, main };

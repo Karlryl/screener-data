@@ -434,3 +434,27 @@ test('excise basis is chosen once per firm by majority, never quarter by quarter
   const list = s.companies['ABDL.NS'].quarterly['2026-03-31']; list.unshift({ ...older, confirmedBy: [] });
   assert.equal(R.latestAvailable(list, '2026-12-04').parser, N.PARSER);
 });
+
+test('self-check status is recorded: passed with both totals, skipped (value kept) when OtherIncome is missing', () => {
+  assert.equal(N.parseQuarter(read(ABDL), abdlFiling).selfCheck, 'passed');
+  const noOther = changeLine(read(ABDL), '<in-capmkt:OtherIncome contextRef="OneD"', () => '');
+  const o = N.parseQuarter(noOther, abdlFiling);
+  assert.equal(o.selfCheck, 'skipped'); assert.equal(o.revenue, 19087683000);
+});
+
+test('a firm filing standalone only is a reason of its own and its own report category; figures are never used', () => {
+  const rows = list('LUPIN').data, standalone = rows.filter(r => r.consolidated !== 'Consolidated');
+  assert.equal(N.selectFilings({ data: standalone, totalCount: standalone.length }, 'LUPIN', '2026-11-12').length, 0);
+  assert.equal(N.emptyReason({ data: standalone }, '2026-11-12'), 'standalone-only');
+  assert.equal(N.emptyReason({ data: rows }, '2026-11-12'), 'no-filings');
+  assert.equal(N.emptyReason({ data: [] }, '2026-11-12'), 'no-filings');
+  // Standalone rows only after asOf do not count.
+  assert.equal(N.emptyReason({ data: standalone }, '2020-01-01'), 'no-filings');
+  const s = N.emptyStore(N.listingMap(stocks));
+  s.sources.r = { mode: 'live', fetchedAt: '2026-12-04T00:00:00Z', empty: { 'LUPIN.NS': 'standalone-only' } };
+  const rowsOut = R.compareTicker('LUPIN.NS', yahoo['LUPIN.NS'], s, '2026-11-11', ends);
+  assert.ok(rowsOut.every(r => r.category === 'standalone-only' && r.nseUSD == null));
+  assert.equal(R.summarize(rowsOut)['standalone-only'], rowsOut.length); assert.equal(R.summarize(rowsOut).comparable, 0);
+  s.sources.r.empty['LUPIN.NS'] = 'no-filings';
+  assert.ok(!R.compareTicker('LUPIN.NS', yahoo['LUPIN.NS'], s, '2026-11-11', ends).some(r => r.category === 'standalone-only'));
+});

@@ -156,7 +156,7 @@ test('successful quarters survive a later source outage and are reused on resume
 test('failed file stays pending even after a successful list; oldest attempt wins within pending', async () => {
   const stocks = [{ ticker: 'LUPIN.NS' }, { ticker: 'AAA.NS' }];
   const seed = N.emptyStore(N.listingMap(stocks));
-  seed.sources.old = { fetchedAt: '2026-11-10T00:00:00Z', attempted: ['AAA.NS'] };
+  seed.sources.old = { fetchedAt: '2026-11-10T00:00:00Z', attempted: ['AAA.NS'], empty: { 'AAA.NS': 'no-filings' } };
   const first = fixture({ stocks, seed });
   const net = network({ failAt: [4, 7], response: url => ({ body: Buffer.from(url.includes('/api/')
     ? JSON.stringify({ data: [current], totalCount: 1 }) : currentXml), headers: {} }) });
@@ -317,4 +317,29 @@ test('parser upgrade: stale firms are re-read first, once; a known filing on the
   await f.run({ ...second, symbols: 2, now: '2026-11-12T15:00:00Z' });
   assert.match(second.calls[2].url, /symbol=AAA&/, 'a re-read firm does not keep jumping the queue');
   assert.ok(!second.calls.some(c => c.url.includes('/corporate/')), 'same file, new host, current parser: no download');
+});
+
+test('a standalone-only firm is recorded with its reason; a silent empty from a parser-2 run is re-read once', async () => {
+  const stocks = [{ ticker: 'AAA.NS' }, { ticker: 'LUPIN.NS' }];
+  const standalone = originalList.data.filter(r => r.consolidated !== 'Consolidated');
+  const respond = url => ({ body: Buffer.from(JSON.stringify(url.includes('symbol=LUPIN&')
+    ? { data: standalone, totalCount: standalone.length } : { data: [], totalCount: 0 })), headers: {} });
+  const seed = N.emptyStore(N.listingMap(stocks));
+  seed.sources.p2 = { mode: 'live', parser: 2, fetchedAt: '2026-11-12T10:00:00Z', attempted: ['LUPIN.NS'], checked: ['LUPIN.NS'], issues: [] };
+  const f = fixture({ stocks, seed }), net = network({ response: respond });
+  const r = await f.run({ ...net, symbols: 1 });
+  assert.match(net.calls[2].url, /symbol=LUPIN&/, 'silent empty from a parser-2 run goes first');
+  assert.deepEqual(r.run.empty, { 'LUPIN.NS': 'standalone-only' }); assert.equal(r.ok, true);
+  assert.ok(!r.store.companies['LUPIN.NS'], 'standalone figures are never stored');
+  const next = network({ response: respond });
+  const r2 = await f.run({ ...next, symbols: 1, now: '2026-11-12T15:00:00Z' });
+  assert.match(next.calls[2].url, /symbol=AAA&/, 'with a recorded reason it rotates normally');
+  assert.deepEqual(r2.run.empty, { 'AAA.NS': 'no-filings' });
+  // 12.11.2026 runs carry no parser field at all (3MINDIA, ABBOTINDIA): same rule.
+  const legacy = N.emptyStore(N.listingMap(stocks));
+  legacy.sources.p1 = { mode: 'live', fetchedAt: '2026-11-12T10:00:00Z', checked: ['LUPIN.NS'], issues: [] };
+  const n3 = network({ response: respond });
+  const r3 = await fixture({ stocks, seed: legacy }).run({ ...n3, symbols: 1 });
+  assert.match(n3.calls[2].url, /symbol=LUPIN&/, 'silent empty from a run without parser field goes first');
+  assert.deepEqual(r3.run.empty, { 'LUPIN.NS': 'standalone-only' });
 });
