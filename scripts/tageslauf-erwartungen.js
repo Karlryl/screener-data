@@ -2,12 +2,19 @@
 'use strict';
 /**
  * Daily-run expectations: checks the predictions that number-changing PRs committed to
- * data-health/erwartungen.json against the published findash export, in seconds and without helpers.
+ * data-health/erwartungen.json and data-health/erwartungen/*.json against the published findash export, in seconds
+ * and without helpers.
+ *
+ * New entries go to data-health/erwartungen/pr<NNN>.json, one file per PR (a JSON array of entries in the format below;
+ * the name is free, only the .json ending counts). That ends the merge conflicts of one shared array. The old
+ * data-health/erwartungen.json keeps working unchanged; its entries come first, then the directory's files in name
+ * order. An id must be unique across all files (exit 2 otherwise); a file that does not parse is named in the error;
+ * a missing directory is fine. The directory is the --erwartungen file's path without its .json ending.
  *
  *   node scripts/tageslauf-erwartungen.js [--export <dir | https base url>] [--erwartungen <file>]
  *                                         [--datum YYYY-MM-DD] [--out <json file>]
  *
- * Defaults: the gh-pages export v1 and the committed file. An entry is due when gueltigAb <= the export's
+ * Defaults: the gh-pages export v1 and the committed files. An entry is due when gueltigAb <= the export's
  * data day (Europe/Berlin date of index.json generated_at), never the calendar date; --datum overrides that
  * day (for example to check yesterday's export against today's entries).
  * Exit 0: every due expectation is erfüllt or abgelaufen. Exit 1: at least one is nicht erfüllt or
@@ -84,6 +91,32 @@ function loader(base) {
     if (!cache.has(rel)) cache.set(rel, read(rel).then(JSON.parse));
     return cache.get(rel);
   };
+}
+
+/**
+ * Reads the expectation file plus every *.json of the directory next to it (same path without .json), the file first.
+ * @param {string} file Path of the main expectation file (must exist).
+ * @returns {object[]} All entries concatenated, not yet validated.
+ */
+function loadErwartungen(file) {
+  const parse = f => {
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (err) { throw new Error(`${path.basename(f)}: ${err.message}`); }
+  };
+  const dir = file.replace(/\.json$/i, '');
+  const extra = dir !== file && fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.endsWith('.json')).sort() : [];
+  const list = [], owner = new Map();
+  for (const [f, name] of [[file, path.basename(file)], ...extra.map(n => [path.join(dir, n), `${path.basename(dir)}/${n}`])]) {
+    const part = parse(f);
+    if (!Array.isArray(part)) throw new Error(`${name}: Erwartungsdatei ist kein Array`);
+    for (const x of part) {
+      const id = x && x.id;
+      if (typeof id !== 'string') { list.push(x); continue; } // validate() names the entry
+      if (owner.has(id) && owner.get(id) !== name) throw new Error(`Erwartung ${id}: id doppelt (${owner.get(id)} und ${name})`);
+      owner.set(id, name); // a duplicate inside one file is left to validate()
+      list.push(x);
+    }
+  }
+  return list;
 }
 
 /**
@@ -263,7 +296,7 @@ async function run({ exportBase, erwartungen, datum: override, tabelle }) {
   if (override !== undefined && !DATE.test(override)) return { code: 2, lines: ['--datum muss YYYY-MM-DD sein: ' + override], report: null };
   let list;
   try {
-    list = validate(JSON.parse(fs.readFileSync(erwartungen, 'utf8')));
+    list = validate(loadErwartungen(erwartungen));
   } catch (err) {
     return { code: 2, lines: ['Erwartungsdatei nicht prüfbar: ' + err.message], report: null };
   }
@@ -361,7 +394,8 @@ async function main(argv) {
   const out = at('--out') && path.resolve(at('--out'));
   const inside = (dir, p) => { const r = path.relative(dir, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
   // The report is the only write: never onto the expectation file or into a local export tree.
-  if (out && (out === opts.erwartungen || (!/^https?:\/\//.test(opts.exportBase) && inside(path.resolve(opts.exportBase), out)))) {
+  const erwDir = opts.erwartungen.replace(/\.json$/i, '');
+  if (out && (out === opts.erwartungen || (erwDir !== opts.erwartungen && inside(erwDir, out)) || (!/^https?:\/\//.test(opts.exportBase) && inside(path.resolve(opts.exportBase), out)))) {
     console.log('--out zeigt auf die Erwartungsdatei oder in den Export: ' + out);
     return 2;
   }
@@ -375,4 +409,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; });
-module.exports = { run, validate, main };
+module.exports = { run, validate, loadErwartungen, main };
