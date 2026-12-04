@@ -14,7 +14,8 @@ if (process.env.C10_COVERAGE_COPY) {
 const { fixture: makeFixture, snapshot, NOW } = require('./stale-quarter-reload.test.js');
 const { baseline, rows } = require('./reload-keep-history.test.js');
 const override = process.env.C10_PULL_COPY ? fs.readFileSync(process.env.C10_PULL_COPY, 'utf8') : null;
-const fixture = opts => makeFixture({ ...opts, ...(override ? { pullSource: override } : {}) });
+let makeFixtureOverride = null;
+const fixture = opts => makeFixture({ ...opts, ...(makeFixtureOverride ? { pullSource: makeFixtureOverride } : override ? { pullSource: override } : {}) });
 const cp = path.join(root, 'fundamentals-cache/OLD.json');
 const vals = a => a.map(x => x?.value ?? x);
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -56,10 +57,105 @@ cases['window-slide'] = async () => {
   ];
   const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows });
   const before = f.files.get(cp).toString(), m = await f.run();
-  assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_stale_quarter_reload_failed, 0);
-  assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), [110, 100, 90]);
-  assert.notEqual(f.files.get(cp).toString(), before, 'legitimate cache window slide must write');
+  // Class R (23.11.2026): this slide drops 2025-03-31, the year-ago quarter of the shown growth (Q1 2026), so the shown
+  // growth would move back; the reload is retained ('shown growth period regressed'). Keeping such a quarter is branch A.
+  assert.equal(m.results[0].status, 'reload-retained'); assert.equal(m.n_stale_quarter_reload_failed, 1);
+  assert.equal(m.results[0].fundamentalsRetainedReason, 'shown growth period regressed');
+  assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
+  assert.equal(f.files.get(cp).toString(), before, 'a retained reload leaves the cache');
 };
+// Class R (23.11.2026, 006800.KS): the newest quarter arrives without revenue; the shown growth must not move back.
+cases['shown-growth-regression'] = async () => {
+  const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
+    s.timeseries[field] = dates.map((_, i) => ({ value: 100 - i }));
+    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+    s.meta.statementPeriods[field] = dates.map(end => ({ ...s.meta.statementPeriods[field][0], end }));
+  }
+  const quarterlyRows = [{ date: '2026-06-30', grossProfit: 41, operatingIncome: 21, netIncome: 11 },
+    ...dates.map((date, i) => ({ date, totalRevenue: 100 - i, grossProfit: 40, operatingIncome: 20, netIncome: 10 }))];
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, quotePrice: 123, quoteMarketCap: 2e12 });
+  const m = await f.run();
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  const shown = leg(f.stored('OLD'));
+  assert.ok(!(shown.periodEnd < leg(s).periodEnd), 'shown period not older: ' + shown.periodEnd + ' vs ' + leg(s).periodEnd);
+  if (!makeFixtureOverride && !override) { assert.equal(m.results[0].status, 'reload-retained'); assert.equal(m.results[0].fundamentalsRetainedReason, 'shown growth period regressed'); }
+};
+cases['shown-growth-guard-break-once'] = async () => {
+  // In memory only: without the guard line the same reload moves the shown growth back to fiscal 2025.
+  const src = fs.readFileSync(path.join(root, 'pull-yahoo.js'), 'utf8'), lines = src.split(String.fromCharCode(10)).map(l => l.replace(/\r$/, ''));
+  const line = '        if (priorShown && nextShown && nextShown < priorShown) {';
+  assert.equal(lines.filter(l => l === line).length, 1, 'anchor');
+  const mutated = lines.map(l => l === line ? '        if (false) {' : l).join(String.fromCharCode(10));
+  await cases['shown-growth-regression']();
+  await assert.rejects(() => runWith(mutated, cases['shown-growth-regression']), /shown period not older/);
+};
+// Codex review 04.12.2026 (P1): the shown-growth guard read the annual leg before its evidence (priorStored) was set, so a
+// valid newer fiscal year from quoteSummary read as missing and the reload was rejected (Q1 2026 kept, 32.97 % instead of 33.76 %).
+cases['annual-evidence-before-period-check'] = async () => {
+  const ends = ['2022-06-30', '2023-06-30', '2024-06-30', '2025-06-30'], revenue = [67288383, 83268128, 136309155, 261655008];
+  const annualResponses = {
+    financials: ends.map((date, i) => ({ date, periodType: '12M', totalRevenue: revenue[i], operatingIncome: 1e6 + i, grossProfit: 10e6 + i, netIncome: 5e5 + i, costOfRevenue: 50e6 + i })),
+    'cash-flow': ends.map((date, i) => ({ date, periodType: '12M', operatingCashFlow: 20e6 + i, freeCashFlow: 15e6 + i, stockBasedCompensation: 1e5 + i })),
+    'balance-sheet': ends.map((date, i) => ({ date, periodType: 'instant', totalAssets: 1e9 + i, currentAssets: 2e8 + i, currentLiabilities: 1e8, totalDebt: 5e7 })),
+  };
+  const summary = rev => ({ price: { currency: 'USD', marketCap: 1e12, regularMarketPrice: 100 }, financialData: { financialCurrency: 'USD' }, quoteType: { quoteType: 'EQUITY' },
+    incomeStatementHistory: { incomeStatementHistory: [['2026-06-30', rev], ['2025-06-30', 261655010], ['2024-06-30', 0], ['2022-06-30', 0]]
+      .map(([endDate, totalRevenue]) => ({ endDate, totalRevenue, grossProfit: 0, netIncome: totalRevenue ? 9e6 : null })) } });
+  const warm = fixture({ snapshots: [snapshot('OLD')], manual: ['OLD'], annualResponses, summaryResponse: summary(347927740), newer: false });
+  warm.files.delete(cp);
+  assert.equal((await warm.run()).results[0].status, 'ok');
+  const prior = warm.stored('OLD');
+  prior.meta.asOf = '2026-09-26T03:00:00Z';
+  prior.meta.fundamentalsAsOf = prior.meta.fetchedAt = prior.meta.fundamentalsTimeseriesFetchedAt = '2026-09-20T02:17:00Z';
+  for (const series of Object.values(prior.meta.statementPeriods)) for (const p of series) if (p) p.fetchedAt = prior.meta.fetchedAt;
+  const f = fixture({ snapshots: [clone(prior)], annualResponses, summaryResponse: summary(350000000) });
+  const m = await f.run(), out = f.stored('OLD');
+  assert.equal(m.n_stale_quarter_selected, 1);
+  assert.equal(m.results[0].status, 'ok', 'valid newer data accepted: ' + m.results[0].fundamentalsRetainedReason);
+  assert.equal(out.timeseries.revenueQEnds[0], '2026-06-30');
+  assert.equal(out.meta.annualRevNewerYear.priorStored, 261655008);
+};
+cases['annual-evidence-break-once'] = async () => {
+  // In memory only: the evidence line moved back behind the checks (the reviewed order) rejects the same valid reload again.
+  const src = fs.readFileSync(path.join(root, 'pull-yahoo.js'), 'utf8'), lines = src.split(String.fromCharCode(10)).map(l => l.replace(/\r$/, ''));
+  const line = "        canonical.meta.annualRevNewerYear.priorStored = (r0 != null && typeof r0 === 'object' ? r0.value : r0) ?? null;";
+  const after = '      // Retaining an old schema or FX envelope would defeat those forced repairs.';
+  assert.equal(lines.filter(l => l === line).length, 1, 'anchor');
+  assert.equal(lines.filter(l => l === after).length, 1, 'anchor after the checks');
+  const mutated = lines.map(l => l === line ? '' : l === after ? "      if (canonical.meta.annualRevNewerYear) { const r0 = canonical.annual.annualRev?.[0];" + line.trim() + ' }\n' + l : l)
+    .join(String.fromCharCode(10));
+  await assert.rejects(() => runWith(mutated, cases['annual-evidence-before-period-check']), /valid newer data accepted/);
+};
+// Codex review 04.12.2026 (P1): the full pull path with a revenue line revised by 0.4 % and one old quarter empty. Before the
+// fix the stored quarter filled the hole at the new rate and the board showed 100.8 % instead of 100.0 %; now the reload is retained.
+cases['revised-series-no-refill'] = async () => {
+  const annual = rows();
+  for (const a of Object.values(annual)) for (const row of a) for (const k of Object.keys(row)) if (typeof row[k] === 'number') row[k] *= 1e7;
+  const dates = ['2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31', '2026-03-31'];
+  const quarters = dates.map((date, i) => ({ date, totalRevenue: (100 + i * 10) * 1e6, grossProfit: 40e6, operatingIncome: 20e6, netIncome: 10e6 }));
+  const summ = { price: { currency: 'USD', marketCap: 1e12, regularMarketPrice: 100 }, financialData: { financialCurrency: 'BRL' }, quoteType: { quoteType: 'EQUITY' } };
+  const warm = fixture({ snapshots: [snapshot('OLD')], annualResponses: annual, summaryResponse: summ, quarterlyRows: quarters, manual: ['OLD'] });
+  warm.files.delete(cp); warm.Y._FX_TO_USD.BRL = 0.18;
+  assert.equal((await warm.run()).results[0].status, 'ok');
+  const prior = warm.stored('OLD');
+  prior.meta.asOf = '2026-09-26T03:00:00Z';
+  prior.meta.fundamentalsAsOf = prior.meta.fetchedAt = prior.meta.fundamentalsTimeseriesFetchedAt = '2026-09-20T02:17:00Z';
+  for (const series of Object.values(prior.meta.statementPeriods)) for (const p of series) if (p) p.fetchedAt = prior.meta.fetchedAt;
+  const revised = quarters.map(row => ({ ...row, totalRevenue: row.totalRevenue * 1.004 }));
+  delete revised[1].totalRevenue;
+  revised.push({ date: '2026-06-30', totalRevenue: 220e6 * 1.004, grossProfit: 80e6, operatingIncome: 40e6, netIncome: 20e6 });
+  const f = fixture({ snapshots: [clone(prior)], annualResponses: annual, summaryResponse: summ, quarterlyRows: revised }); f.Y._FX_TO_USD.BRL = 0.2;
+  const m = await f.run(), out = f.stored('OLD');
+  assert.equal(m.results[0].status, 'reload-retained');
+  assert.equal(m.results[0].fundamentalsRetainedReason, 'shared-period fundamentals missing');
+  assert.equal(out.timeseries.revenueQEnds[0], prior.timeseries.revenueQEnds[0], 'stored record kept');
+  assert.ok(!(out.meta.reloadHistoryRetained || []).some(r => r.fxRescaled), 'no refill from the old basis');
+};
+async function runWith(pullSource, fn) {
+  const real = makeFixtureOverride; makeFixtureOverride = pullSource;
+  try { await fn(); } finally { makeFixtureOverride = real; }
+}
 cases['manual-shared-loss'] = async () => {
   const s = await baseline(), a = rows();
   a.financials[2].totalRevenue = 777; delete a.financials[2].operatingIncome;
@@ -222,11 +318,14 @@ cases['archive-no-noise'] = async () => {
   history.preserveReloadHistory(next, old);
   assert.equal(next.meta.reloadHistoryArchive, undefined);
 };
-cases['fx-rate-is-intentional'] = async () => {
+// Class R (23.11.2026): a new rate alone no longer blocks a refill (tests/reload-fx-refill.test.js); siblings that do not
+// match in the original currency at the new rate still do (here the USD values stayed equal while the rate doubled).
+cases['fx-rate-change-without-native-match'] = async () => {
   const old = await baseline(), next = clone(old);
   next.annual.annualSGA[1] = null; next.meta.fxRateApplied = 2;
   history.preserveReloadHistory(next, old);
   assert.equal(next.annual.annualSGA[1], null);
+  // The series check sees annualSGA itself off in the original currency, so the new-rate path is not open.
   assert(next.meta.reloadHistoryGaps.some(g => g.field === 'annualSGA' && g.reason === 'statement-basis-unverified'));
 };
 cases['warn-only-unsafe'] = async () => {
