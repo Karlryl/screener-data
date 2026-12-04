@@ -742,7 +742,7 @@
     "dependencySha256LF": {
       "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8"
     },
-    "goldenImpact": "None: no sealed trace is a Hong Kong listing.",
+    "goldenImpact": "None: the one sealed Hong Kong trace (3317.HK) keeps its table record unchanged; only new records are added (verify passes).",
     "evidence": "tests/hk-interim.test.js (committed filed table: each reading quotes the revenue line with both of its figures); node scripts/gqs00-freeze.js --verify.",
     "rollback": "Revert the table and this registration together."
   }

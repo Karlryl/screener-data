@@ -261,7 +261,7 @@ const carries = (quote, n) => Number.isInteger(n) && new RegExp('(^|[^0-9.])' + 
 const REVENUE_LINE = /^([^\x00-\x7F]+ )?(total )?(revenues?|turnover|operating revenue)\b/i;
 // The 12.11. readings of these seven quote the figures without the label the PDF prints beside them (text layer lost it,
 // or the total stands under a "Revenue" heading); the figures were checked against the HKEX pages on 23.11.2026 and are right.
-const LABEL_EXEMPT = new Set(['0694.HK', '0700.HK', '1357.HK', '1879.HK', '1956.HK', '2015.HK', '9880.HK']);
+const LABEL_EXEMPT = new Set(['0694.HK', '0700.HK', '1357.HK', '1879.HK', '1956.HK', '2015.HK', '9880.HK'].map((t) => t + '|2026-06-30')); // ticker|end: a later period of these firms is checked again
 function quoteProblems(records) {
   const out = [];
   for (const r of records) for (const x of r.readings) {
@@ -269,7 +269,7 @@ function quoteProblems(records) {
     // ponytail: no order rule, some filers print 2025 before 2026 (2015.HK); a swapped pair fails condition 6 against Eastmoney
     if (!carries(x.quote, x.current) || !carries(x.quote, x.prior)) out.push(id + ': figures not in quote');
     if (x.quote.includes('%')) out.push(id + ': growth column in quote (highlights, not the statement)');
-    if (!LABEL_EXEMPT.has(r.ticker) && (!REVENUE_LINE.test(x.quote) || /expense|cost|profit|income/i.test(x.quote.split(/\d/)[0]))) out.push(id + ': not a revenue line');
+    if (!LABEL_EXEMPT.has(r.ticker + '|' + r.end) && (!REVENUE_LINE.test(x.quote) || /expense|cost|profit|income/i.test(x.quote.split(/\d/)[0]))) out.push(id + ': not a revenue line');
   }
   return out;
 }
@@ -286,4 +286,9 @@ test('committed filed table: each reading quotes the revenue line with both of i
   assert.deepEqual(quoteProblems([r]), ['0020.HK A: not a revenue line']);
   r.readings[0].quote = q + ' 23.4%';
   assert.deepEqual(quoteProblems([r]), ['0020.HK A: growth column in quote (highlights, not the statement)']);
+  // the label exemption covers only the checked period: a later 0694.HK record with an expense label is caught
+  const later = structuredClone(records.find((x) => x.ticker === '0694.HK'));
+  later.end = '2027-06-30';
+  later.readings[0].quote = 'Selling and marketing expenses ' + later.readings[0].current + ' ' + later.readings[0].prior;
+  assert.ok(quoteProblems([later]).includes('0694.HK A: not a revenue line'));
 });
