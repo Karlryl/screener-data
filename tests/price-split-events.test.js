@@ -79,9 +79,28 @@ test('a partly adjusted base is withheld, never adjusted twice (558.SI: adjusted
   assert.equal(r.price12mReason, 'jump');
   // The same series with the raw stretch reaching back past the window start is consistent: adjusted to 0 %.
   assert.equal(price12mFor(R.map((b, i) => ({ date: b.date, close: i < 130 ? 100 : 80 })), null, ev).price12m.changePct, 0);
+  // Codex round 2: adjusted 100, raw from a boundary day on at 130 (= 1.25 x 104), event jump to 104. The boundary
+  // day (+30 %) misses the inverse-ratio band, so only a uniform-basis proof catches it: withheld, never +30 %.
+  const r2 = R.map((b, i) => ({ date: b.date, close: i < 125 ? 100 : i < 130 ? 130 : 104 }));
+  const w2 = price12mFor(r2, null, ev);
+  assert.equal(w2.price12m, null, 'shows ' + JSON.stringify(w2.price12m));
+  assert.equal(w2.price12mReason, 'jump');
+  // A pre-event day of half the event's log size or more is no proof of one basis, in either direction.
+  const down = R.map((b, i) => ({ date: b.date, close: i < 125 ? 100 : i < 130 ? 88 : 70.4 }));
+  assert.equal(price12mFor(down, null, ev).price12mReason, 'jump', '-12 % day before a 5:4 jump');
+  // Ordinary days before the jump (+-5 %) are a uniform basis: adjusted.
+  const calm = R.map((b, i) => ({ date: b.date, close: i < 130 ? (i === 60 || i === 61 ? 105 : 100) : 80 }));
+  assert.equal(price12mFor(calm, null, ev).price12m.changePct, 0);
   // Two jumps that both fit one event (+-1 day) are no consistent base either.
   const zwei = R.map((b, i) => ({ date: b.date, close: i < 130 ? 100 : i < 131 ? 50 : 25 }));
   assert.equal(price12mFor(zwei, null, { ...COVER, splits: [{ date: R[130].date, numerator: 2, denominator: 1 }] }).price12mReason, 'jump');
+});
+
+test('events count only from the fetch that wrote the newest bar: an older sidecar is unknown', () => {
+  const crash = reihe(130, 50);
+  const alt = { from: COVER.from, to: crash[crash.length - 2].date, splits: [] }; // yesterday's fetch, series moved on
+  assert.equal(price12mFor(crash, null, alt).price12mReason, 'jump', 'stale "no events" must not show -50 %');
+  assert.equal(price12mFor(crash, null, { ...alt, to: crash[crash.length - 1].date }).price12m.changePct, -50, 'same fetch: real move');
 });
 
 test('real move with events known: a -50 % day on a covered fetch without events is shown', () => {
@@ -140,6 +159,28 @@ test('puller: a sidecar write error warns and does not throw (price pull and sha
   let r; try { r = saveSplitsSafe(dir, { AAA: { from: '2026-01-02', to: '2026-11-20', splits: [] } }, ['AAA']); } finally { console.log = orig; }
   assert.equal(r, null);
   assert.ok(logs.some((l) => l.startsWith('::warning::split events not written')), logs.join(' | '));
+});
+
+test('workflow collect step: a directory at a sidecar path is skipped with a warning, prices are still carried', () => {
+  const { spawnSync } = require('node:child_process');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8');
+  const step = yml.slice(yml.indexOf('- name: Eigene Store-Dateien einsammeln'));
+  const m = /node -e "\n([\s\S]*?)\n\s*"\n/.exec(step);
+  assert.ok(m, 'collect script found');
+  const script = m[1].replace("require('./lib/price-history-store.js')", 'require(' + JSON.stringify(path.join(__dirname, '..', 'lib', 'price-history-store.js')) + ')');
+  const cwd = path.join(tmp, 'collect');
+  const own = Object.fromEntries(['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'].map((t) => [t, [{ date: '2026-11-20', close: 1 }]]));
+  store.saveAll(path.join(cwd, 'prices'), own);
+  fs.mkdirSync(store.splitsPath(path.join(cwd, 'prices'), 0), { recursive: true }); // directory where shard 0's sidecar goes
+  const good = Object.keys(own).find((t) => store.shardOf(t) % 4 === 0 && store.shardOf(t) !== 0);
+  if (good) store.saveSplitsDirty(path.join(cwd, 'prices'), { [good]: { from: '2026-01-02', to: '2026-11-20', splits: [] } }, [good]);
+  fs.mkdirSync(path.join(cwd, 'price-shard-out', 'history'), { recursive: true });
+  const r = spawnSync(process.execPath, ['-e', script], { cwd, env: { ...process.env, SHARD_IDX: '0', PRICE_SHARDS: '4' }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /::warning::split sidecar .*splits-00\.json not carried/);
+  const out = fs.readdirSync(path.join(cwd, 'price-shard-out', 'history'));
+  assert.equal(out.filter((f) => /^history-\d+\.json$/.test(f)).length, 8, 'all 8 own price shards carried: ' + out.join(','));
+  if (good) assert.ok(out.includes(store.splitsFilename(store.shardOf(good))), 'a regular sidecar is carried');
 });
 
 test('puller: chart events become exchange-local split entries covering exactly the fetched days', async () => {

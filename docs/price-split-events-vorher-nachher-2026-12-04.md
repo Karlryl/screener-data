@@ -1,6 +1,6 @@
 # 12-Monats-Kursänderung mit Yahoos Split-Ereignissen: Vorher/Nachher (04.12.2026)
 
-**Auf einen Blick:** Mit den Split-Ereignissen von Yahoo kommen alle sechs Zeilen zurück, die #166 zurückhielt: Shimamura (8227.T) bereinigt mit −6,1 %, die fünf echten Kursstürze bzw. -sprünge mit ihrem Wert. Eine bisher gezeigte Zeile wird dafür zurückgehalten (558.SI, Kursreihe nur teilweise bereinigt).
+**Auf einen Blick:** Mit den Split-Ereignissen von Yahoo kommen alle sechs Zeilen zurück, die #166 zurückhielt: Shimamura (8227.T) bereinigt mit −6,1 %, die fünf echten Kursstürze bzw. -sprünge mit ihrem Wert. Eine bisher gezeigte Zeile wird dafür zurückgehalten (558.SI, Kursreihe nur teilweise bereinigt). Unter den 1.280 abgerufenen Board-Zeilen sinkt die Zahl der leeren Werte (`jump`) von 17 auf 12: 6 kommen zurück, 1 wird neu zurückgehalten.
 
 - Gleicher Stand für beide Seiten: Kursspeicher der Spitze von main (`_meta.updatedAt` 2026-12-04T04:34Z), Datentag 2026-12-04. Vorher = `lib/price12m.js` von #166 ohne Ereignisse, nachher = dieselbe Funktion mit den Ereignissen eines frischen Abrufs vom 04.12.2026 (derselbe Chart-Aufruf wie im Tageslauf).
 - Abgerufen wurden die 17 Board-Zeilen mit `jump` und die 1.263 gezeigten Board-Zeilen mit einem Tagessprung nahe einem üblichen Split-Verhältnis außerhalb der #166-Liste (3:2, 5:4, 4:3, 5:2 …), zusammen 1.280 Ticker (1 Abruffehler). Die übrigen 8.423 Board-Zeilen können sich nur durch einen Split mit anderem Verhältnis ändern, gemessen wurde das nicht.
@@ -24,7 +24,9 @@ Gegenprobe 8227.T: Nikkei zeigt den Schluss vom 04.12.2026 mit 3.394 Yen wie der
 |---|---|---|---|---|
 | 558.SI | semiconductors, full/semiconductors | +67,6 % | jump | Gratisaktien 1 für 4 zum 09.01.2026 (SGX-Meldung, von Yahoo als Split 5:4 geführt). Yahoos adjclose ist nur teilweise bereinigt: bis 31.12.2025 schon auf neuem Niveau, 02. bis 07.01.2026 roh (Anstieg 1,268 am 02.01., Rückgang 0,789 am 08.01.). Eine Bereinigung aller Kurse vor dem Sprung hätte den Dezember doppelt bereinigt (+109,5 % statt richtig rund +67,6 %); bei so einer gemischten Grundlage wird der Wert zurückgehalten. Die alten +67,6 % waren richtig, weil Anfang und Ende des Fensters auf derselben Grundlage stehen. |
 
-Regel dazu: Bereinigt wird nur, wenn der ganze Fensterteil vor dem Sprung unbereinigt ist. Steigt die Reihe vorher an einem Tag um das Kehrverhältnis des Splits (dort endet eine Teilbereinigung) oder passen zwei Sprünge zum selben Ereignis, bleibt der Wert leer (`jump`).
+Regel dazu (Grundsatz: lieber ein leeres Feld als ein falsches): Bereinigt wird nur, wenn der ganze Fensterteil vor dem Sprung nachweislich auf einer einheitlichen, unbereinigten Grundlage steht. Bewegt sich die Reihe dort an einem Tag um die Hälfte des Split-Faktors oder mehr (gemessen im Logarithmus, für 5:4 also ab etwa ±12 %), kann dort eine Teilbereinigung enden; dann bleibt der Wert leer (`jump`). Dasselbe gilt, wenn zwei Sprünge zum selben Ereignis passen. Die Ereignisse zählen außerdem nur, wenn sie aus demselben Abruf stammen wie der neueste Kurs der Reihe; eine ältere Ereignisdatei (etwa weil ihr Neuschreiben scheiterte) gilt als unbekannt. Eine Teilstück-Bereinigung, die 558.SI wiederherstellen könnte, ist ein möglicher Folgeauftrag, nicht Teil dieses PR.
+
+Nachmessung am selben Abend (04.12.2026, ein Abruf für Kurse und Ereignisse zusammen, wie im Tageslauf, auf dem Speicher von oben): 8227.T −6,1 %, PRIM −46,4 %, GRAL +3,2 %, WGS −62,8 %, GPCR −39,1 %, ATVK −79,7 %, 558.SI leer (vorher +64,7 %). Die Werte weichen von der Tabelle oben ab, weil der Abruf einen neueren Kurs enthält.
 
 ## Was nicht bereinigt wird
 

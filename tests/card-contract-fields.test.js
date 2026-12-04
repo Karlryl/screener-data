@@ -222,6 +222,29 @@ test('export reads the split-event sidecar: a matched split is adjusted, a broke
   assert.equal(zeile(out).price12mReason, 'jump');
 });
 
+test('end to end: a failed sidecar rewrite leaves the old file, and the export treats it as unknown (no stale "no split")', () => {
+  const probe = (dir) => JSON.parse(imKind({ FINDASH_PRICES_DIR: dir, FINDASH_SNAPSHOTS_DIR: snapDir },
+    `const e = require(${JSON.stringify(EXPORT)}); process.stdout.write(JSON.stringify(e.athUndKurs(${JSON.stringify(T)})));`).split('\n').filter((l) => l.startsWith('{')).pop());
+  const { saveSplitsSafe } = require('../pull-historical-prices.js');
+  const dir = path.join(tmp, 'stale-sidecar');
+  // Yesterday: the 2:1 split day is already in the series, but Yahoo had not booked the event yet ("none").
+  const gestern = [{ date: '2025-11-20', close: 90 }, { date: '2026-11-19', close: 90 }, { date: '2026-11-20', close: 45 }];
+  store.saveAll(dir, { [T]: gestern });
+  store.saveSplitsDirty(dir, { [T]: { from: '2025-11-19', to: '2026-11-20', splits: [] } }, [T]);
+  // Today: one more bar, Yahoo now reports the split, but the sidecar rewrite fails.
+  store.saveAll(dir, { [T]: [...gestern, { date: '2026-11-23', close: 45 }] });
+  const orig = store.saveSplitsDirty;
+  store.saveSplitsDirty = () => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }); };
+  const logs = []; const log = console.log; console.log = (m) => logs.push(String(m));
+  try { saveSplitsSafe(dir, { [T]: { from: '2025-11-20', to: '2026-11-23', splits: [{ date: '2026-11-20', numerator: 2, denominator: 1 }] } }, [T]); }
+  finally { store.saveSplitsDirty = orig; console.log = log; }
+  assert.ok(logs.some((l) => l.startsWith('::warning::split events not written')));
+  assert.equal(store.loadSplitsShard(dir, store.shardOf(T))[T].to, '2026-11-20', 'the old file is still there');
+  const r = probe(dir);
+  assert.equal(r.price12m, null, 'a stale "no split" must not show -50 %: ' + JSON.stringify(r.price12m));
+  assert.equal(r.price12mReason, 'jump');
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`card-contract-fields: ${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
