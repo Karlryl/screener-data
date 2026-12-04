@@ -57,7 +57,8 @@ test('every row is in the table, sourced, dated and in plain German', () => {
   for (const t of [...held, ...corrected]) {
     const row = guard.holds[t] || guard.table[t];
     assert.ok(row.source.url.startsWith('https://') && row.source.quote && row.source.page, t + ': source');
-    assert.equal(row.verifiedAt, t === 'JXAMY' ? '2026-11-04' : '2026-11-01', t + ' (JXAMY: checked value corrected on 04.11.)');
+    // GLXY was renewed on 04.12.2026 (10-Q cover count of 06.11.2026, tests/hand-table-fristen-20261231.test.js).
+    assert.equal(row.verifiedAt, t === 'JXAMY' ? '2026-11-04' : t === 'GLXY' ? '2026-12-04' : '2026-11-01', t + ' (JXAMY: checked value corrected on 04.11.; GLXY renewed 04.12.)');
     assert.doesNotMatch(row.reason, /[–—]| - |kauf|verkauf/i, t + ': dash as punctuation or a trading word');
     assert.match(row.reason, /(\d{2}\.\d{2}\.\d{4})/, t + ': names its day');
   }
@@ -73,7 +74,7 @@ test('the count of rows is pinned; a row cannot leave together with its fixture'
     assert.equal(snapshots[t].expect.kind, 'correct', t);
     assert.ok(!guard.table[t] && !guard.holds[t] && classTickers.has(t), t + ': moved to the class sum, not left without any case');
   }
-  for (const t of corrected) assert.equal(guard.table[t].reviewBy, '2026-12-31', t);
+  for (const t of corrected) assert.equal(guard.table[t].reviewBy, t === 'GLXY' ? '2027-03-01' : '2026-12-31', t); // GLXY renewed on 04.12.2026
 });
 
 test('a reason names the checked value, so a changed number in the fixture or the row goes red', () => {
