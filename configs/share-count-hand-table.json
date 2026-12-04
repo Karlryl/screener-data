@@ -391,7 +391,7 @@
     "withholdUnverified": true
   },
   "SOFF.OL": {
-    "shares": 82346796,
+    "shares": 82346672,
     "sharesAsOf": "2026-09-24",
     "validFrom": "2026-10-01",
     "reviewBy": "2027-03-31",
@@ -399,7 +399,7 @@
       108605000
     ],
     "wrongSharesSeen": "snapshot of run 41027769596 (2026-10-30): marketCap 829,663,826 USD / price 7.63927815 USD = 108,605,000 shares; no filing supports that count",
-    "reason": "Börsenwert aus 82.346.796 Aktien berechnet: ausgegebene Aktien laut Solstad zum 24.09.2026. Yahoo rechnete am 30.10.2026 mit 108,6 Mio. Aktien, wofür es keinen Beleg gibt.",
+    "reason": "Börsenwert aus 82.346.672 Aktien berechnet: 82.346.796 ausgegebene Aktien laut Solstad zum 24.09.2026 abzüglich 124 eigener Aktien. Yahoo rechnete am 30.10.2026 mit 108,6 Mio. Aktien, wofür es keinen Beleg gibt.",
     "source": {
       "form": "Die Einladung von Solstad zur außerordentlichen Hauptversammlung vom 03.09.2026 nennt auf Seite 2 die ausgegebenen Aktien.",
       "url": "https://www.solstad.com/wp-content/uploads/2026/09/SOFF-EGM-Notice_2026.09.03.pdf",
@@ -412,15 +412,16 @@
     "renewal": {
       "checkedAt": "2026-12-04",
       "previousReviewBy": "2026-12-31",
-      "newestCount": 82346796,
+      "previousShares": 82346796,
+      "newestCount": 82346672,
       "newestCountAsOf": "2026-09-24",
       "differsFromRowPct": 0,
       "source": {
         "url": "https://www.solstad.com/wp-content/uploads/2026/09/2026.09-SOFF-ASA-EGM-Minutes.pdf",
         "quote": "Solstad Offshore ASA has issued 82,346,796 shares where the company (including subsidiaries) holds 124 treasury shares.",
-        "page": "Minutes of the extraordinary general meeting of 2026-09-24, page 1 (Norwegian and English columns). Oslo Børs news for SOFF from 2026-09-01 to 2026-12-04 list no share issue, merger or split; the buyback launched 2026-11-30 (up to 200,000 shares to 2027-01-31) changes treasury shares only"
+        "page": "Minutes of the extraordinary general meeting of 2026-09-24, page 1 (Norwegian and English columns): 82,346,796 issued minus 124 treasury shares = 82,346,672 voting shares, the count the row uses since this check (before: issued including treasury). Oslo Børs news for SOFF from 2026-09-01 to 2026-12-04 list no share issue, merger or split; the buyback launched 2026-11-30 (up to 200,000 shares to 2027-01-31) changes treasury shares only"
       },
-      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 5,945,429,504 NOK at price 72.20 NOK implies 82,346,669 shares (sharesOutstanding 82,346,672, the voting shares), inside the tolerance. The vendor is right again; the row stays as a guard against a relapse to 108,605,000.",
+      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 5,945,429,504 NOK at price 72.20 NOK implies 82,346,669 shares, 3 shares below this row (sharesOutstanding 82,346,672). The vendor is right again; the row stays as a guard against a relapse to 108,605,000.",
       "reviewByReason": "Only an announced share issue changes the issued count; the annual report for 2026 restates it (expected by 2027-03-31 with the Q4 report earlier). Read again at this date."
     },
     "withholdUnverified": true
@@ -429,7 +430,7 @@
     "shares": 223091000,
     "sharesAsOf": "2026-10-08",
     "validFrom": "2026-10-01",
-    "reviewBy": "2026-12-31",
+    "reviewBy": "2027-03-31",
     "wrongShares": [
       318070388
     ],
@@ -443,7 +444,21 @@
       "unit": "shares: (263,870,388 x 4,025 + 4,200,000 x 5,760 + 50,000,000 x 4,025) / 5,771 KRW = about 223.09 M equivalents",
       "crossCheck": "Half-year report https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260813001503 : 유통주식수는 보통주 213,870,388주, 우선주 4,200,000주"
     },
-    "verifiedAt": "2026-10-30",
+    "verifiedAt": "2026-12-04",
+    "renewal": {
+      "checkedAt": "2026-12-04",
+      "previousReviewBy": "2026-12-31",
+      "newestCount": 223091000,
+      "newestCountAsOf": "2026-10-08",
+      "differsFromRowPct": 0,
+      "source": {
+        "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261008800538",
+        "quote": "3) 실제발행주식수 - 기명식 보통주: 50,000,000주 - 기명식 전환우선주: 50,000,000주",
+        "page": "Issuance result of 2026-10-08 (유상증자 또는 주식관련사채 등의 발행결과), item 4: paid in 2026-10-08, new common listed 2026-10-22. Q3 report https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000432 (filed 2026-11-12): note 25 gives 214,547,775 common and 4,800,000 preferred issued and 677,387 / 600,000 held by the group at 30.09.2026; section XI.4 names the 10-08 issue as the only later event. No DART filing with a capital event from 2026-10-09 to 2026-12-04"
+      },
+      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 1,762,110,078,976 KRW at price 5,540 KRW implies 318,070,411 shares, the wrong count of this row (all classes at the preferred price). The row is still needed.",
+      "reviewByReason": "Quarterly reports omit the per-class share table (주식의 총수 등); the annual report for 2026 (due 2027-03-31) carries it. The price approximation keeps the closes of 2026-10-30 as in the row."
+    },
     "withholdUnverified": true
   },
   "GLXY": {
@@ -2396,12 +2411,12 @@
     "shares": 456365113,
     "sharesAsOf": "2026-10-30",
     "validFrom": "2026-10-31",
-    "reviewBy": "2026-12-31",
+    "reviewBy": "2027-03-15",
     "wrongShares": [
       415030722
     ],
     "wrongSharesSeen": "snapshot of run 41184535364 (2026-10-31): marketCap 3,025,573,888 USD, price 7.29 USD, 415,030,722 shares implied (the 10-Q cover count of 03.08.2026)",
-    "reason": "Börsenwert aus 456.365.113 Aktien berechnet: laut Deckblatt des Quartalsberichts von Cipher Digital (Quartal bis 30.09.2026) der Stand vom 30.10.2026, einschließlich der rund 40,7 Mio. Aktien aus dem Umtausch der Wandelanleihe vom 16.10.2026. Yahoo rechnet noch mit 415,0 Mio. Aktien vom 03.08.2026.",
+    "reason": "Börsenwert aus 456.365.113 Aktien berechnet: laut Deckblatt des Quartalsberichts von Cipher Digital (Quartal bis 30.09.2026) der Stand vom 30.10.2026, einschließlich der rund 40,7 Mio. Aktien aus dem Umtausch der Wandelanleihe vom 16.10.2026. Yahoo rechnete am 31.10.2026 noch mit 415,0 Mio. Aktien vom 03.08.2026.",
     "source": {
       "form": "Das Deckblatt des Quartalsberichts von Cipher Digital (Formular 10-Q, eingereicht am 02.11.2026) nennt die Aktienzahl.",
       "url": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm",
@@ -2411,7 +2426,21 @@
       "crossCheck": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm 7 (balance sheet, equity): 425,237,783 and 412,074,529 shares issued as of September 30, 2026 and December 31, 2025, respectively, and 415,092,825 and 404,963,061 shares outstanding",
       "checkerNote": "Two independent checkers on 2026-11-04, same count; no later 8-K or prospectus supplement with new shares found up to 2026-11-04. Treasury stock 10,144,958 at 30.09.2026 is outside the outstanding count. validFrom is 31.10.: the exchange of 16.10. was public in an 8-K that day; the exact count came with the 10-Q of 02.11."
     },
-    "verifiedAt": "2026-11-04",
+    "verifiedAt": "2026-12-04",
+    "renewal": {
+      "checkedAt": "2026-12-04",
+      "previousReviewBy": "2026-12-31",
+      "newestCount": 456365113,
+      "newestCountAsOf": "2026-10-30",
+      "differsFromRowPct": 0,
+      "source": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm",
+        "quote": "As of October 30, 2026, the registrant had 456,365,113 shares of Common Stock, $0.001 par value per share, outstanding.",
+        "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026, filed 2026-11-02). EDGAR index read 2026-12-04: after it only Forms 4, 13D/A and 13G/A, no 8-K, S-3 or 424B with new shares"
+      },
+      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 3,201,401,344 USD at price 7.015 USD implies 456,365,124 shares, equal to this row (sharesOutstanding 456,365,113). The vendor is right again; the row stays as a guard against a relapse to 415,030,722, and letting it run out would empty the market cap.",
+      "reviewByReason": "Next filing with a cover count: the 10-K for 2026 (due 2027-03-01 for a large accelerated filer); read again shortly after it."
+    },
     "withholdUnverified": true
   },
   "AT1.DE": {

@@ -4,9 +4,11 @@
 // - QH: 2,750,940 ordinary shares A+B+C of 12.11.2026 (6-K of 01.12.2026); the escrowed Series A convertible preferred shares stay out.
 // - AT1.DE: 1,130,497,513 of 30.09.2026 (9M report). - 2590.HK: 1,278,220,798 of 04.12.2026 (HKEX next day return, buyback netted).
 // - GLXY: 385,736,936 class A + B of 06.11.2026 (10-Q cover). - 285A.T: 1,598,768,570 of 30.11.2026 (TDnet notice of 04.12.2026).
-// - 8035.T: 2,262,895,610 of 30.11.2026 (30.09. count minus the November buyback). - SOFF.OL: 82,346,796 unchanged, EGM minutes of 24.09.2026.
-// Not renewed, no newer count than the row: CIFR (10-Q cover of 30.10.2026) and 003535.KS (capital increase of 08.10.2026). Both
-// withhold from the data day 01.01.2027; this test pins that, so the expiry is a decision and not an oversight.
+// - 8035.T: 2,262,895,610 of 30.11.2026 (30.09. count minus the November buyback).
+// - SOFF.OL: 82,346,672 = 82,346,796 issued minus 124 treasury shares (EGM minutes of 24.09.2026; before: issued including treasury).
+// - CIFR (10-Q cover count of 30.10.2026) and 003535.KS (capital increase of 08.10.2026): counts unchanged, no later filing changes them;
+//   renewed anyway (Codex value check of PR 163), because after reviewBy a withholdUnverified row empties the market cap even when
+//   the vendor is right, so letting them run out would take both firms off their boards.
 // Values run through the REAL lib/market-cap-guard.js on synthetic snapshots in the key shape of the pull. No wall clock.
 // Break-once on test data only: `node tests/hand-table-fristen-20261231.test.js --prove-red` puts the old date back on 2590.HK and must exit 1.
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -28,16 +30,18 @@ const ROWS = {
   GLXY: { shares: 189140238 + 196596698, reviewBy: '2027-03-01', old: '2026-12-31', fx: 1, px: 10.565 },
   '285A.T': { shares: 1598768570, reviewBy: '2027-01-08', old: '2026-12-31', fx: 0.0064, px: 62.36 },
   '8035.T': { shares: 2269837310 - 6941700, reviewBy: '2027-02-15', old: '2026-12-31', fx: 0.0064, px: 54.63 },
-  'SOFF.OL': { shares: 82346796, reviewBy: '2027-03-31', old: '2026-12-31', fx: 0.09, px: 6.498 },
+  'SOFF.OL': { shares: 82346796 - 124, reviewBy: '2027-03-31', old: '2026-12-31', fx: 0.09, px: 6.498 },
+  CIFR: { shares: 456365113, reviewBy: '2027-03-15', old: '2026-12-31', fx: 1, px: 7.015 },
+  '003535.KS': { shares: 223091000, reviewBy: '2027-03-31', old: '2026-12-31', fx: 0.00068, px: 3.77 },
 };
-// Counts the vendor implied on 2026-12-04 (marketCap / price of the Yahoo quote). Right again everywhere except 2590.HK.
-const SEEN = { QH: 2750940, 'AT1.DE': 1130497482, GLXY: 385736947, '285A.T': 1598174362, '8035.T': 2263569708, 'SOFF.OL': 82346669 };
-const SEEN_WRONG = { '2590.HK': 2153125603 };
-const NOT_RENEWED = { CIFR: { fx: 1, px: 7.015 }, '003535.KS': { fx: 0.00068, px: 3.77 } };
+const UNCHANGED = ['CIFR', '003535.KS'];
+// Counts the vendor implied on 2026-12-04 (marketCap / price of the Yahoo quote). Right again everywhere except 2590.HK and 003535.KS.
+const SEEN = { QH: 2750940, 'AT1.DE': 1130497482, GLXY: 385736947, '285A.T': 1598174362, '8035.T': 2263569708, 'SOFF.OL': 82346669, CIFR: 456365124 };
+const SEEN_WRONG = { '2590.HK': 2153125603, '003535.KS': 318070411 };
 const dayAfter = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
 
 /** Snapshot whose vendor market cap implies `count` shares on data day `day`, USD after conversion. */
-function packet(t, count, day, { fx, px } = ROWS[t] || NOT_RENEWED[t]) {
+function packet(t, count, day, { fx, px } = ROWS[t]) {
   const ccy = fx === 1 ? 'USD' : 'XXX';
   const asOf = day + 'T09:00:00.000Z';
   return {
@@ -67,7 +71,7 @@ if (process.argv.includes('--prove-red')) {
   process.exit(0);
 }
 
-test('the seven rows are renewed with the check of 2026-12-04 and its evidence', () => {
+test('the nine rows are renewed with the check of 2026-12-04 and its evidence', () => {
   for (const [t, want] of Object.entries(ROWS)) {
     const row = guard.table[t], r = row.renewal;
     assert.equal(row.withholdUnverified, true, t);
@@ -80,11 +84,13 @@ test('the seven rows are renewed with the check of 2026-12-04 and its evidence',
     assert.equal(r.newestCount, row.shares, t); assert.equal(r.newestCountAsOf, row.sharesAsOf, t);
     assert.ok(r.source.url.startsWith('https://') && r.source.quote && r.source.page && r.vendorSeen && r.reviewByReason, t);
     assert.ok(!/yahoo|finance\.|marketscreener|investing\.com/i.test(r.source.url), t + ': the source is the issuer or the exchange');
-    assert.ok(row.reason.includes(row.shares.toLocaleString('de-DE')), t + ': the reason names the count');
+    const mio = (row.shares / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    assert.ok(row.reason.includes(row.shares.toLocaleString('de-DE')) || row.reason.includes(mio + ' Mio.'), t + ': the reason names the count');
     assert.doesNotMatch(row.reason, /[–—]| - |kauf|verkauf/i, t);
   }
   // A changed count names the old one; an unchanged one does not.
-  for (const t of Object.keys(ROWS)) assert.equal('previousShares' in guard.table[t].renewal, t !== 'SOFF.OL', t);
+  for (const t of Object.keys(ROWS)) assert.equal('previousShares' in guard.table[t].renewal, !UNCHANGED.includes(t), t);
+  assert.equal(guard.table['SOFF.OL'].renewal.previousShares, 82346796);
   assert.equal(guard.table.GLXY.renewal.previousShares, 388479988);
   assert.equal(guard.table['8035.T'].renewal.previousShares, 2280791810);
 });
@@ -99,7 +105,7 @@ test('QH counts the ordinary shares only; a vendor count with the escrowed prefe
 
 test('after the old deadline each renewed row still corrects every known wrong vendor count', () => {
   for (const t of Object.keys(ROWS)) for (const wrong of guard.table[t].wrongShares) expectCorrects(t, wrong, dayAfter(ROWS[t].old));
-  expectCorrects('2590.HK', SEEN_WRONG['2590.HK'], '2027-01-01'); // the vendor count of 2026-12-04, 0.15 % from the recorded wrong one
+  for (const [t, wrong] of Object.entries(SEEN_WRONG)) expectCorrects(t, wrong, '2027-01-01'); // the vendor counts of 2026-12-04
 });
 
 test('the vendor counts seen on 2026-12-04 are confirmed, not multiplied', () => {
@@ -111,14 +117,14 @@ test('the vendor counts seen on 2026-12-04 are confirmed, not multiplied', () =>
   }
 });
 
-test('CIFR and 003535.KS are not renewed: still shown on 31.12.2026, withheld from 01.01.2027', () => {
-  for (const t of Object.keys(NOT_RENEWED)) {
+test('CIFR and 003535.KS keep their counts and stay shown after 31.12.2026, withheld only after the new deadline', () => {
+  for (const t of UNCHANGED) {
     const row = guard.table[t];
-    assert.equal(row.reviewBy, '2026-12-31', t);
-    const before = quiet(() => guard.prepareMarketCap(packet(t, row.wrongShares[0], '2026-12-31')));
-    assert.equal(before.marketCap.source, 'hand-table:shares', t);
-    const after = quiet(() => guard.prepareMarketCap(packet(t, row.shares, '2027-01-01')));
-    assert.equal(after.marketCap.value, null, t + ': even a right vendor value stays empty after reviewBy');
+    assert.equal(row.shares, row.renewal.newestCount, t);
+    const after = quiet(() => guard.prepareMarketCap(packet(t, row.wrongShares[0], '2027-01-01')));
+    assert.equal(after.marketCap.source, 'hand-table:shares', t + ': still corrected on 01.01.2027');
+    const expired = quiet(() => guard.prepareMarketCap(packet(t, row.shares, dayAfter(row.reviewBy))));
+    assert.equal(expired.marketCap.value, null, t + ': the new date still ends the row');
   }
 });
 

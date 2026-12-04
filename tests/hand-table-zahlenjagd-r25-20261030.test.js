@@ -119,7 +119,7 @@ test('a changed vendor value is never replaced by the old correction', () => {
 
 const CAP = {
   '2590.HK': { shares: 1278220798, usd: 990e6 }, // renewed 04.12.2026: buyback to 04.12.2026 netted (was 1,281,656,998 and 993 M)
-  'SOFF.OL': { shares: 82346796, usd: 629e6 },
+  'SOFF.OL': { shares: 82346672, usd: 629e6 }, // 04.12.2026: net of the 124 treasury shares of 24.09.2026 (was 82,346,796)
   '003535.KS': { shares: 223091000, usd: 963e6 },
 };
 const withImplied = (t, shares) => { const s = snap(t); s.marketCap.value = s.price.regularMarketPrice * shares; return s; };
