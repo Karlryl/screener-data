@@ -81,7 +81,7 @@ const { fcfMarginStmtFY, ladeBehoerdenJahre, behoerdenSchutz, SCHATTEN_GRUND } =
 const { isCalendarDay, MAX_FCF_MARGIN_PCT, fcfMargeVertrauenswuerdig } = require('../lib/fcf-ttm.js');
 const { annualPairsShadowForSnapshot } = require('./write-findash-export.js');
 // Card data contract 23.11.2026: ATH with its reason and the 12-month change from the same helpers as the boards.
-const { athUndKurs, checkKartenFelder } = require('./write-findash-export.js');
+const { athUndKurs, checkKartenFelder, warnePrice12mStand } = require('./write-findash-export.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow } = require('../lib/dup-issuer-shadow-table.js');
 const { shownGrowthMonth } = require('../lib/home-listing.js');
 
@@ -1244,6 +1244,7 @@ function check(opts = {}) {
   }
 
   fehler.push(...provenanceErrors(path.dirname(outDir), ['rule40/overview.json'], opts.requireProvenance));
+  warnePrice12mStand(); // card contract: report-only, the rule40 rows count into the same price12m/ath date check
   return { ok: fehler.length === 0, errors: fehler, rows: rows.length };
 }
 

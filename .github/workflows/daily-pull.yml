@@ -2208,6 +2208,7 @@ jobs:
       # differs from ath.lastDate. The boards never depend on this step.
       - name: Price store of the current pull for the card fields (fail-soft)
         run: |
+          set -o pipefail
           store="$RUNNER_TEMP/card-price-store"
           if rm -rf "$store" && mkdir -p "$store" &&
              git fetch --quiet --no-tags origin main &&

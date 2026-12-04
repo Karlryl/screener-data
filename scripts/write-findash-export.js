@@ -2246,8 +2246,10 @@ const ATH_REASON_CODES_EXPORT = Object.freeze([...(ATH_REASON_CODES || []), 'sta
 const _price12mNebenAth = { n: 0 };
 /** One warning when price12m and ath stand on different days (wrong price store in the run). @returns {number} count. */
 function warnePrice12mStand() {
-  if (_price12mNebenAth.n > 0) console.log(`::warning::[card] ${_price12mNebenAth.n} rows: price12m.toDate differs from ath.lastDate — the price store is not the one ath-state was advanced from (FINDASH_PRICES_DIR).`);
-  return _price12mNebenAth.n;
+  const n = _price12mNebenAth.n;
+  _price12mNebenAth.n = 0; // one report per check run, so repeated checks in one process do not add up
+  if (n > 0) console.log(`::warning::[card] ${n} rows: price12m.toDate differs from ath.lastDate — the price store is not the one ath-state was advanced from (FINDASH_PRICES_DIR).`);
+  return n;
 }
 
 // Belegbarkeits-Gate, BEIDE Richtungen — der eigentliche Waechter der Regel:
