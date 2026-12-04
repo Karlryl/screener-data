@@ -97,7 +97,7 @@
     "shares": 75377715,
     "sharesAsOf": "2026-10-11",
     "validFrom": "2026-10-10",
-    "reviewBy": "2026-11-30",
+    "reviewBy": "2027-03-31",
     "wrongShares": [
       75377715000
     ],
@@ -110,20 +110,20 @@
       "value": 75377715,
       "form": "Börsenregister der TWSE mit ausgegebenen Stammaktien"
     },
-    "verifiedAt": "2026-11-04",
+    "verifiedAt": "2026-12-04",
     "renewal": {
-      "checkedAt": "2026-11-04",
-      "previousReviewBy": "2026-11-16",
+      "checkedAt": "2026-12-04",
+      "previousReviewBy": "2026-11-30",
       "newestCount": 75377715,
-      "newestCountAsOf": "2026-11-03",
+      "newestCountAsOf": "2026-12-03",
       "differsFromRowPct": 0,
       "source": {
         "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
         "quote": "\"已發行普通股數或TDR原股發行股數\":\"75377715\"",
-        "page": "Company 3018, 出表日期 1151103"
+        "page": "Company 3018, 出表日期 1151203"
       },
-      "vendorSeen": "Yahoo quote and quoteSummary of 2026-11-04: sharesOutstanding 75,377,715; marketCap 739,455,360 at price 9.81 implies 75,377,712 shares, equal to this row. One day measured, so the row stays as a guard against a relapse to the count 1000 times too large.",
-      "reviewByReason": "The Q3 2026 consolidated report is due by 2026-11-14. The annual meeting of 2026-06-26 authorised a private placement of up to 52,000,000 shares in up to six tranches until 2027-06-26; none was completed by 2026-11-04 (MOPS announcements read to 2026-11-04). A completed tranche would move the count beyond the tolerance."
+      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 547,995,968 TWD at price 7.27 TWD implies 75,377,712 shares, equal to this row (sharesOutstanding 75,377,715). The row stays as a guard against a relapse to the count 1000 times too large.",
+      "reviewByReason": "Next periodic filing that restates the count: annual report 2026, due 2027-03-31. A completed private-placement tranche (authorised to 2027-06-26) would move the vendor count away from both row counts, so the guard withholds rather than mis-corrects."
     },
     "withholdUnverified": true
   },
@@ -243,51 +243,56 @@
     "withholdUnverified": true
   },
   "ISAE3.SA": {
-    "shares": 583349906,
-    "sharesAsOf": "2026-11-03",
+    "shares": 598235567,
+    "sharesAsOf": "2026-12-03",
     "validFrom": "2026-10-01",
-    "reviewBy": "2026-12-04",
+    "reviewBy": "2027-01-04",
     "wrongShares": [
       660801338,
       703327748
     ],
     "wrongSharesSeen": "snapshot of run 41027769596 (2026-10-30): marketCap 4,355,245,483 USD / price 6.59085415 USD = 660,801,338 shares at the ON price; 703,327,748 is the current ON plus PN total, the count the vendor is expected to move to",
-    "reason": "Börsenwert näherungsweise aus 583,3 Mio. Stammaktien-Gegenwerten berechnet: laut ISA Energia 238.170.004 Stammaktien und 465.157.744 Vorzugsaktien (Stand 30.09.2026), die Vorzugsaktien umgerechnet mit den Schlusskursen 24,80 und 33,42 BRL vom 03.11.2026. Yahoo bewertet alle Aktien zum Kurs der Stammaktie, obwohl die Vorzugsaktien rund 26 % tiefer notieren. Der Wert ist eine Näherung, weil sich das Kursverhältnis täglich ändert.",
+    "reason": "Börsenwert näherungsweise aus 598,2 Mio. Stammaktien-Gegenwerten berechnet: laut ISA Energia 238.170.004 Stammaktien und 465.157.744 Vorzugsaktien (Stand 30.11.2026), die Vorzugsaktien umgerechnet mit den Schlusskursen 26,69 und 34,48 BRL vom 03.12.2026. Yahoo bewertet alle Aktien zum Kurs der Stammaktie, obwohl die Vorzugsaktien rund 23 % tiefer notieren. Der Wert ist eine Näherung, weil sich das Kursverhältnis täglich ändert.",
     "source": {
       "form": "Die Ergebnismitteilung von ISA Energia für das dritte Quartal 2026 nennt in der Tabelle zum Kapitalmarkt Stammaktien und Vorzugsaktien (Stand 30.09.2026).",
       "url": "https://ri.isaenergiabrasil.com.br/pt/documentos/6796-Earnings-Release-3T26.pdf",
       "quote": "238.170.004 100,00% 465.157.744 100,00% 703.327.748 100,00%",
       "page": "Release de Resultados 3T26, Mercado de Capitais, share table (PDF page 23), data base 30/09/2026",
-      "unit": "shares: ON 238,170,004 + PN 465,157,744 x (24.80 / 33.42) = 583,349,906 ON equivalents",
-      "priceSource": "https://query1.finance.yahoo.com/v8/finance/chart/ISAE4.SA?range=1mo&interval=1d and https://query1.finance.yahoo.com/v8/finance/chart/ISAE3.SA?range=1mo&interval=1d, closes of 2026-11-03: 24.80 and 33.42 BRL (vendor data, no issuer quote exists for the ratio)",
+      "unit": "shares: ON 238,170,004 + PN 465,157,744 x (26.69 / 34.48) = 598,235,567 ON equivalents",
+      "priceSource": "https://query1.finance.yahoo.com/v8/finance/chart/ISAE4.SA?range=1mo&interval=1d and https://query1.finance.yahoo.com/v8/finance/chart/ISAE3.SA?range=1mo&interval=1d, closes of 2026-12-03: 26.69 and 34.48 BRL (vendor data, no issuer quote exists for the ratio)",
       "crossCheck": "ITR 3T26 note 15.1 (https://ri.isaenergiabrasil.com.br/pt/documentos/6808-3ITR26-ISA-ENERGIA-BRASIL-30.09.2026.pdf) and the shareholder page of 2026-10-14 give the same totals; Fato Relevante of 2026-07-23: primary offering of 44,444,444 PN; https://b3.com.br/data/files/36/72/EF/1E/1649F91094DCD8F9AC094EA8/Fato%20Relevante_Isa%20Energia_Preco_23.07.2026.pdf"
     },
-    "verifiedAt": "2026-11-04",
+    "verifiedAt": "2026-12-04",
     "renewal": {
-      "checkedAt": "2026-11-04",
-      "previousReviewBy": "2026-11-16",
-      "previousShares": 564711511,
-      "newestCount": 583349906,
-      "newestCountAsOf": "2026-11-03",
+      "checkedAt": "2026-12-04",
+      "previousReviewBy": "2026-12-04",
+      "previousShares": 583349906,
+      "newestCount": 598235567,
+      "newestCountAsOf": "2026-12-03",
       "differsFromRowPct": 0,
-      "vendorSeen": "Yahoo quote of 2026-11-04: marketCap 22,863,724,544 BRL at price 34.60 BRL implies 660,801,338 shares, the wrong count of this row (about 13 % above the sum of both classes at market prices). The row is still needed. The count changes with the price ratio, not with a filing: the old figure used the closes of 2026-10-29 (ratio 0.702), the closes of 2026-11-03 give ratio 0.742.",
-      "reviewByReason": "The two share counts are unchanged (ITR 3T26 of 2026-11-03) and the next filing that can change them is the annual report 2026 (by 2027-03-31). The price ratio of the two classes moved between 0.69 and 0.90 since August, so the approximation is renewed after one month."
+      "source": {
+        "url": "https://ri.isaenergiabrasil.com.br/pt/governanca-corporativa/composicao-acionaria-e-estrutura-societaria",
+        "quote": "dividido em 703.327.748 ações, sendo 238.170.004 ações ordinárias e 465.157.744 ações preferenciais",
+        "page": "Issuer IR page \"Composição acionária e estrutura societária\", marked \"Atualizado em 30 de novembro de 2026\"; the Q3 release (PDF page 23) gives the same totals. The market notices of 2026-11-30 (AXIA Energia) and 2026-12-02 (SPX) report holdings only, no issuance"
+      },
+      "vendorSeen": "Yahoo quote of 2026-12-04: ISAE3.SA marketCap 24,250,740,736 BRL at price 34.48 BRL implies 703,327,748 shares, the ON plus PN total priced at the ON price (second wrongShares entry, about 18 % above the class sum at market prices). The row is still needed.",
+      "reviewByReason": "The two share counts are unchanged (issuer page of 2026-11-30) and the next filing that can change them is the annual report 2026 (by 2027-03-31). The price ratio moved from 0.742 (2026-11-03) to 0.774 (2026-12-03), so the approximation is renewed after one month again."
     },
     "withholdUnverified": true
   },
   "7911.T": {
-    "shares": 561108010,
+    "shares": 554280310,
     "alsoRightShares": [
       589412480
     ],
-    "sharesAsOf": "2026-09-30",
+    "sharesAsOf": "2026-11-30",
     "validFrom": "2026-10-01",
-    "reviewBy": "2026-11-30",
+    "reviewBy": "2027-02-15",
     "wrongShares": [
       280554025
     ],
     "wrongSharesSeen": "snapshot of run 41027769596 (2026-10-30): marketCap 3,795,972,378 USD / price 13.53027239 USD = 280,554,025 shares, the pre-split count against a post-split price. Board history: about 589 million shares until at least 2026-10-24 (7.99 bn USD), about 280.5 million on 2026-10-27 to 2026-10-30. Snapshot of run 41184535364 (2026-10-31): Yahoo value 7,578,497,557 USD / price 13.50630695 USD = 561,108,050 shares, 40 shares from this row. Both 561 and 589 million are right counts, so both confirm.",
-    "reason": "Börsenwert aus 561.108.010 Aktien ohne eigene Aktien berechnet: 589.412.480 ausgegebene Aktien zum 01.10.2026 laut Toppan nach dem Aktiensplit von 1 zu 2, abzüglich der eigenen Aktien vom 30.09.2026 (14.152.235 vor dem Split einschließlich der Aktien im Treuhandbestand, also 28.304.470 danach). Yahoo rechnet den Kurs nach dem Split noch mit der alten Stückzahl.",
+    "reason": "Börsenwert aus 554.280.310 Aktien ohne eigene Aktien berechnet: 589.412.480 ausgegebene Aktien zum 01.10.2026 laut Toppan nach dem Aktiensplit von 1 zu 2, abzüglich der eigenen Aktien vom 30.09.2026 (28.304.470 nach dem Split einschließlich der Aktien im Treuhandbestand) und der im Oktober und November 2026 als eigene Aktien erworbenen 6.827.700 Aktien. Yahoo rechnete den Kurs nach dem Split zeitweise mit der alten Stückzahl.",
     "source": {
       "form": "Die Anlegerseite von Toppan nennt die ausgegebenen Aktien zum 01.10.2026 nach dem Aktiensplit von 1 zu 2; der Bericht über den Aktienrückkauf vom 15.10.2026 nennt die eigenen Aktien zum 30.09.2026.",
       "url": "https://www.holdings.toppan.com/ja/ir/stockinfo/status.html",
@@ -301,20 +306,21 @@
       "splitQuote": "株式分割後の発行済株式総数 | 589,412,480 株",
       "crossCheck": "Split notice of 2026-08-27: record date 2026-09-30, effective 2026-10-01, issued 294,706,240 before the split (TDnet mirror; the original PDF returned 403 or not found). Q1 FY3/2027 short report https://finance.biggo.jp/news/jpx_tdnet_140120260811517449 : 14,113,701 treasury including ESOP on 30.06.2026, which gives 561,185,078, 0.014 % away. Yahoo Finance Japan on 2026-10-30 https://finance.yahoo.co.jp/quote/7911.T states the market cap on 589,412,480 shares. Buyback continues (4,582,500 of 14,000,000 pre-split shares and 21.8 of 50 bn JPY by 30.09.2026): the yen limit leaves about 2.4 % of the shares by May 2027, inside the 3 % tolerance."
     },
-    "verifiedAt": "2026-11-04",
+    "verifiedAt": "2026-12-04",
     "renewal": {
-      "checkedAt": "2026-11-04",
-      "previousReviewBy": "2026-11-16",
-      "newestCount": 558175410,
-      "newestCountAsOf": "2026-10-31",
-      "differsFromRowPct": -0.52,
+      "checkedAt": "2026-12-04",
+      "previousReviewBy": "2026-11-30",
+      "previousShares": 561108010,
+      "newestCount": 554280310,
+      "newestCountAsOf": "2026-11-30",
+      "differsFromRowPct": 0,
       "source": {
-        "url": "https://japanir.jp/wp-content/uploads/2026/11/7911-20261102-01.pdf",
-        "quote": "取得した株式の総数 2,932,600 株",
-        "page": "Toppan Holdings, notice on the status of share repurchase of 2026-11-02 (TDnet mirror; the JPX original returned 403), page 1: shares bought 2026-10-01 to 2026-10-31 after the 1:2 split. 561,108,010 minus 2,932,600 = 558,175,410"
+        "url": "https://japanir.jp/wp-content/uploads/2026/12/7911-20261201-01.pdf",
+        "quote": "取得した株式の総数 3,895,100 株",
+        "page": "Toppan Holdings, notice on the status of share repurchase of 2026-12-01 (TDnet mirror), page 1: shares bought 2026-11-01 to 2026-11-30, contract basis. With the October notice (https://japanir.jp/wp-content/uploads/2026/11/7911-20261102-01.pdf, 2,932,600 shares): 561,108,010 minus 2,932,600 minus 3,895,100 = 554,280,310. Issued shares unchanged at 589,412,480 (issuer page https://www.holdings.toppan.com/ja/ir/stockinfo/status.html read 2026-12-04)"
       },
-      "vendorSeen": "Yahoo quote page of 2026-11-04: marketCap 1,167,665,790,976 JPY at price 2,081 JPY implies 561,108,020 shares, equal to this row; sharesOutstanding 561,108,010. Yahoo moved from 589 million to 280.5 million (pre-split) to 561.1 million within two weeks, so the row stays as a guard against a relapse.",
-      "reviewByReason": "The Q2 results (about 2026-11-13) and the October buyback report on EDINET (due 2026-11-16) fall on the old deadline; Yahoo is read again after both."
+      "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 1,021,548,560,384 JPY at price 1,840 JPY implies 555,189,435 shares, 0.16 % above this row (sharesOutstanding 555,189,443). The vendor is right again; the row stays as a guard against a relapse to the pre-split count.",
+      "reviewByReason": "Repurchases left under the programme to 2027-05-14: at most 12,007,300 shares or 14.25 bn JPY (about 7.7 million shares at 1,840 JPY, 1.4 %), inside the 3 % tolerance. Next periodic filing: Q3 FY3/2027 results, due 45 days after 2026-12-31 (2027-02-14 is a Sunday)."
     },
     "withholdUnverified": true
   },

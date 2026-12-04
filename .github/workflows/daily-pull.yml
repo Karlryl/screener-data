@@ -1695,10 +1695,20 @@ jobs:
           # anwenden — dasselbe fetch-vor-jedem-Versuch-Prinzip wie der bestehende
           # retry-rebase-Loop im "Commit Snapshots"-Schritt oben, hier ohne rebase
           # (gh-pages ist ein reiner Datei-Snapshot-Branch, kein Merge-Ziel).
+          # Untangle F003 (13.11.2026): the T568-F5 split of the board-history deploy below, here too. A failed
+          # fetch used to skip the reset and force-push this job's older clone; now a failed fetch with an
+          # existing origin/gh-pages goes to the next attempt. Guard: tests/ghpages-deploy-loops.test.js.
           for i in 1 2 3; do
             if [ "$i" -gt 1 ]; then
-              if git fetch origin gh-pages 2>/dev/null && git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-                git reset --hard origin/gh-pages
+              if git fetch origin gh-pages; then
+                if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
+                  git reset --hard origin/gh-pages
+                fi
+              # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+              elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+                echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
+                sleep $((5 * i))
+                continue
               fi
             fi
             mkdir -p outputs
@@ -2298,6 +2308,14 @@ jobs:
             node -e "const fs=require('node:fs'); const {isMetadataSnapshot}=require('./lib/snapshot-fs.js'); const n=fs.readdirSync(process.env.FINDASH_SNAPSHOTS_DIR||'snapshots').filter(f=>f.endsWith('.json')&&!isMetadataSnapshot(f)).length; const f=JSON.parse(fs.readFileSync('outputs/findash-export/v1/filter/universum.json','utf8')); if(n<1||f.snapshotCount!==n||f.rows.length!==n) throw new Error('Filter snapshot count mismatch'); console.log('[filter] snapshot count OK: '+n);"
           } || { rm -rf outputs/findash-export/v1/filter; echo "::warning::Filter-Universum konnte nicht erstellt oder geprueft werden; die taeglichen Boards werden trotzdem bereitgestellt."; false; } || true
 
+      # Untangle F002 (13.11.2026): share-count hand-table rows with withholdUnverified stop applying after their reviewBy and
+      # the market cap goes empty (lib/market-cap-guard.js). The deadline report ran in no workflow; here it surfaces every
+      # deadline within 30 days as a warning and in the step summary. Reporting only, never blocks the run.
+      - name: Report hand-table deadlines (reporting only)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/handtabellen-fristen-melden.js
+
       # A5/S2 (private research tab): raw valuation ratios per ticker next to filter/universum.json.
       # Display only, no rank, percentile, score or signal. FAIL-SOFT like the filter step: on any
       # failure only this file (and a leftover .tmp of it) is removed; universum.json, the boards and
@@ -2433,10 +2451,18 @@ jobs:
           # vor jedem weiteren Push-Versuch neu vom Remote holen, sonst ueberschreibt der
           # spaeter fertige von zwei parallelen Laeufen (manuell + geplant, seit Zeile
           # 48-50 gleichzeitig moeglich) den anderen blind.
+          # Untangle F003 (13.11.2026): same T568-F5 split as the merge deploy above; guard tests/ghpages-deploy-loops.test.js.
           for i in 1 2 3; do
             if [ "$i" -gt 1 ]; then
-              if git fetch origin gh-pages 2>/dev/null && git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-                git reset --hard origin/gh-pages
+              if git fetch origin gh-pages; then
+                if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
+                  git reset --hard origin/gh-pages
+                fi
+              # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+              elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+                echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
+                sleep $((5 * i))
+                continue
               fi
             fi
             mkdir -p outputs/hypergrowth
@@ -2722,8 +2748,9 @@ jobs:
               if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
                 git reset --hard origin/gh-pages
               fi
-            elif git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i), origin/gh-pages existiert aber — kein Force-Push vom minutenalten Klon, naechster Versuch."
+            # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+            elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
               sleep $((5 * i))
               continue
             fi
@@ -3009,8 +3036,10 @@ jobs:
       # bricht den Schritt, statt still aus der Statusmeldung zu fallen.
       # STARTED_AT: faellt der prep-Ausgang leer aus (prep abgebrochen, bevor sein erster
       # Schritt lief), wird die Zeit NICHT erfunden, sondern der Abschlusszeitpunkt
-      # eingesetzt. findash rendert started_at nicht; der Vertrag verlangt nur eine
-      # gueltige Zeitangabe mit Zone.
+      # eingesetzt. findash (seit ec1391a, 23.11.2026) liest started_at: es muss der
+      # Laufbeginn VOR dem Board-Deploy sein, daran waehlt findash den Text seines
+      # Hinweisbanners. Diesen Feldvertrag (Name, Bedeutung "Start des Laufs", gueltige
+      # Zeitangabe mit Zone) stabil halten; jede Aenderung erst mit findash abstimmen.
       - name: Statusmarker schreiben
         if: always()
         env:
@@ -3112,8 +3141,9 @@ jobs:
               if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
                 git reset --hard origin/gh-pages
               fi
-            elif git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
-              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i), origin/gh-pages existiert aber — kein Force-Push vom alten Klon, naechster Versuch."
+            # Untangle F003 R2: a failed fetch never pushes, unless ls-remote proves the branch absent (exit 2); the local ref proves nothing.
+            elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then
+              echo "::warning::git fetch origin gh-pages fehlgeschlagen (Versuch $i, ls-remote Exit $ls_rc) — kein Force-Push vom alten Klon, naechster Versuch."
               sleep $((5 * i))
               continue
             fi
