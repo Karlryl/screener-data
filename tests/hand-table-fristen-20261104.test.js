@@ -28,12 +28,13 @@ const beforeHashes = liveHashes();
 
 const OLD_DEADLINE = '2026-11-16', DAY_AFTER_OLD = '2026-11-17';
 // shares and reviewBy as renewed on 2026-11-04; seen = the count Yahoo implied that day (null: still the wrong count).
+// ISAE3.SA, 7911.T and 3018.TW were renewed again on 2026-12-04 (tests/hand-table-fristen-20261204.test.js); their current values stand here.
 const ROWS = {
-  'ISAE3.SA': { shares: 583349906, reviewBy: '2026-12-04', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
+  'ISAE3.SA': { shares: 598235567, reviewBy: '2027-01-04', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
   '285A.T': { shares: 1597905534, reviewBy: '2026-12-31', seen: 1597905577 },
   '8035.T': { shares: 2280791810, reviewBy: '2026-12-31', seen: 2263548630 },
-  '7911.T': { shares: 561108010, reviewBy: '2026-11-30', seen: 561108020 },
-  '3018.TW': { shares: 75377715, reviewBy: '2026-11-30', seen: 75377712 },
+  '7911.T': { shares: 554280310, reviewBy: '2027-02-15', seen: 561108020 },
+  '3018.TW': { shares: 75377715, reviewBy: '2027-03-31', seen: 75377712 },
   QH: { shares: 2750893, reviewBy: '2026-12-15', seen: null },
 };
 const TICKERS = Object.keys(ROWS);
@@ -89,10 +90,10 @@ test('the six rows are renewed: new date, checked on 2026-11-04, with the eviden
     assert.equal(row.shares, want.shares, t + ': count');
     assert.equal(row.reviewBy, want.reviewBy, t + ': this date forces the next look');
     assert.ok(row.reviewBy > OLD_DEADLINE, t);
-    assert.equal(row.verifiedAt, '2026-11-04', t);
+    assert.ok(row.verifiedAt >= '2026-11-04', t);
     assert.ok(row.source.url.startsWith('https://') && row.source.quote, t + ': source');
     const r = row.renewal;
-    assert.ok(r && r.checkedAt === '2026-11-04' && r.previousReviewBy === OLD_DEADLINE, t + ': renewal record');
+    assert.ok(r && r.checkedAt >= '2026-11-04' && r.previousReviewBy >= OLD_DEADLINE, t + ': renewal record');
     assert.ok(r.reviewByReason && r.vendorSeen && r.newestCount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.newestCountAsOf), t + ': renewal reason, vendor reading and newest count');
     assert.doesNotMatch(row.reason, /[–—]| - |kauf|verkauf/i, t + ': dash as punctuation or a trading word');
   }
@@ -111,11 +112,11 @@ test('Kioxia: the count is net of treasury shares and the reason names the day a
   assert.equal(row.renewal.previousShares, 1644045264);
 });
 
-test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-11-03', () => {
+test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-12-03 (renewed again 2026-12-04)', () => {
   const row = guard.table['ISAE3.SA'];
-  assert.equal(row.shares, Math.round(238170004 + 465157744 * (24.799999237060547 / 33.41999816894531)));
-  assert.match(row.reason, /Schlusskursen 24,80 und 33,42 BRL vom 03\.11\.2026/);
-  assert.equal(row.renewal.previousShares, 564711511);
+  assert.equal(row.shares, Math.round(238170004 + 465157744 * (26.690000534057617 / 34.47999954223633)));
+  assert.match(row.reason, /Schlusskursen 26,69 und 34,48 BRL vom 03\.12\.2026/);
+  assert.equal(row.renewal.previousShares, 583349906);
   // Both vendor counts that can come back stay recognised.
   assert.deepEqual([...row.wrongShares].sort(), [660801338, 703327748]);
 });

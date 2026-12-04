@@ -186,23 +186,24 @@ try {
     check(axes);
   });
   test('M4/N4 fixed clock: all six annual rows warn only in the last week, on deadline and afterwards', () => {
+    // Deadline renewed 04.12.2026 to 04.01.2027 (sources re-read, vendor still without FY2025).
     const report = (fn, datum) => fn({ tabelle: {}, universum: [], datum });
     const annualLines = r => r.zeilen.filter(l => l.includes('ergänzte Jahresstand'));
     const check = fn => {
-      const lines = annualLines(report(fn, '2026-11-27'));
+      const lines = annualLines(report(fn, '2026-12-28'));
       assert.equal(lines.length, 6);
-      for (const r of table.records) assert.ok(lines.some(l => l.includes(r.ticker) && l.includes('04.12.2026 (in 7 Tagen)') && l.includes('05.12.2026')
+      for (const r of table.records) assert.ok(lines.some(l => l.includes(r.ticker) && l.includes('04.01.2027 (in 7 Tagen)') && l.includes('05.01.2027')
         && l.includes('passender Währung, Einheit und Vergleichsbasis')));
-      for (const day of ['2026-11-04', '2026-11-26']) assert.equal(annualLines(report(fn, day)).length, 0);
+      for (const day of ['2026-12-04', '2026-12-27']) assert.equal(annualLines(report(fn, day)).length, 0);
     };
     check(fristen);
-    assert.equal(annualLines(report(fristen, '2026-11-03')).length, 0);
-    assert.ok(annualLines(report(fristen, '2026-12-04')).every(l => l.includes('(heute)')));
-    assert.ok(annualLines(report(fristen, '2026-12-05')).every(l => l.includes('seit 1 Tag überschritten')));
+    assert.equal(annualLines(report(fristen, '2026-12-03')).length, 0);
+    assert.ok(annualLines(report(fristen, '2027-01-04')).every(l => l.includes('(heute)')));
+    assert.ok(annualLines(report(fristen, '2027-01-05')).every(l => l.includes('seit 1 Tag überschritten')));
     mutate('lib/handtabellen-fristen.js', '  for (const r of sourcedAnnualTable.records) {', '  for (const r of []) {', m => check(m.fristen));
     mutate('lib/handtabellen-fristen.js', '  const annualWarningDays = Math.min(tage, 7);', '  const annualWarningDays = tage;', m => check(m.fristen));
     check(fristen);
-    for (const [day, status] of [['2026-12-04', 'available'], ['2026-12-05', 'review-expired']]) {
+    for (const [day, status] of [['2027-01-04', 'available'], ['2027-01-05', 'review-expired']]) {
       process.env.RUN_DATE_UTC = day; assert.equal(sourced.resolveSourcedAnnualYear(fixture()).status, status);
     }
     process.env.RUN_DATE_UTC = '2026-10-31';
