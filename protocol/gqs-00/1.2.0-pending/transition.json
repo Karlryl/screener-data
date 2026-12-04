@@ -601,7 +601,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "6bcd2d9dc06beb2671edb613575378188d5ea2cfb0a3586547e9676afe19bf9d",
+    "lib/exchange-quarter-check.js": "df7cb769ab9b4807ccd3a8e15282e151cec55b68a69b35e71fdd52bc20605e09",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8"
   },
@@ -745,5 +745,19 @@
     "goldenImpact": "None: the one sealed Hong Kong trace (3317.HK) keeps its table record unchanged; only new records are added (verify passes).",
     "evidence": "tests/hk-interim.test.js (committed filed table: each reading quotes the revenue line with both of its figures); node scripts/gqs00-freeze.js --verify.",
     "rollback": "Revert the table and this registration together."
+  },
+  "w7BrazilCvmFill20261204": {
+    "date": "2026-12-04",
+    "authority": "Wunschliste W7 (more firms, found correctly), lane sd-w7-brazil, draft PR for the blind review by the other AI: the CVM store (external-data/exchange-quarters/br.json, shadow since Tag 1555) joins the existing exchange fill path of China and Taiwan.",
+    "scope": "lib/exchange-quarter-check.js reads br.json beside cn.json and tw.json. For .SA listings only: revenue line DRE 3.01 per CVM company found through the store ticker map (FCA), single quarters from lib/exchange-quarter-store.js brSingleQuarters (filed three-month rows, Q4 as year minus nine months), BRL as filed times ESCALA_MOEDA. Same guards as China/Taiwan in the committed mode fill-only: only an empty or absent 2025-09-30 vendor cell, every vendor quarter within 0.1 % of the store, vendor 2025 quarters unchanged since board-history 2026-07-29, no restatement signal, general companies only (the financial DRE scheme of banks and insurers stays unchecked). Brazil November rule: the ITR 2026-09-30 must print the comparative for 01.07.-30.09.2025 (new store group comparatives, scripts/fetch-exchange-quarters.js) on the same basis and equal to the stored quarter, else no fill. Store age without the season limit (CVM rebuilds weekly). The listing index for other listings (exchangeSiblings) stays China/Taiwan, so lib/g31-recency.js and lib/stale-period.js see no new market. No file under src/scoring changes.",
+    "previousDependencySha256LF": {
+      "lib/exchange-quarter-check.js": "6bcd2d9dc06beb2671edb613575378188d5ea2cfb0a3586547e9676afe19bf9d"
+    },
+    "dependencySha256LF": {
+      "lib/exchange-quarter-check.js": "df7cb769ab9b4807ccd3a8e15282e151cec55b68a69b35e71fdd52bc20605e09"
+    },
+    "goldenImpact": "None: no sealed trace is a .SA listing; the sealed traces rebuild unchanged (verify passes).",
+    "evidence": "tests/exchange-quarter-check-br.test.js (real WEG cells: fill, every fail-closed branch, break-once on memory copies) and tests/fetch-exchange-quarters-br.test.js (comparatives kept apart, append-only). Before/after on the 04.12.2026 snapshots: docs/w7-brazil-cvm-vorher-nachher-2026-12-04.md (11 fills, 8 board rows change their own numbers).",
+    "rollback": "Delete br.json from loadStores (every BR row is then unchecked), or revert the source change and this registration together."
   }
 }

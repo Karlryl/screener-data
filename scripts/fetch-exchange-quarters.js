@@ -44,8 +44,9 @@
  *   observation that would be lost or changed throws and nothing is written. Writes are atomic.
  *
  *   Brazil   CVM dados abertos ITR/DFP zips (current and previous year ITR, current and previous two years DFP)
- *            plus FCA valor_mobiliario for the ticker map -> external-data/exchange-quarters/br.json. SHADOW ONLY: no
- *            reader loads br.json (lib/exchange-quarter-check.js loadStores reads cn and tw by name). A pass is
+ *            plus FCA valor_mobiliario for the ticker map -> external-data/exchange-quarters/br.json. W7 (04.12.2026):
+ *            read by lib/exchange-quarter-check.js (fill-only of an empty 2025-09-30 revenue cell, like CN and TW);
+ *            each document also keeps the year-ago comparative it prints (group comparatives). A pass is
  *            skipped while the last written pass is less than 6 days old (CVM rebuilds weekly), dry runs included;
  *            only --force-br overrides that; a failed pass writes nothing, so the next run fetches again.
  *            A 404 or a file without any document of the mapped companies is a named gap only for DFP of the
@@ -118,7 +119,8 @@ const ABOUT = {
     + 'with DT_REFER) the rows of the document own period for DRE 3.01, 3.03, 3.05, 3.11, 3.11.01 and DFC 6.01 in BRL '
     + '(value as filed times ESCALA_MOEDA), keyed "account DT_INI_EXERC", with VERSAO, DT_RECEB and the share counts '
     + 'of composicao_capital; consolidated when filed, else individual (basis). tickers maps Yahoo .SA tickers to '
-    + 'the CNPJ (FCA valor_mobiliario). Append-only. SHADOW: read by no scoring step.',
+    + 'the CNPJ (FCA valor_mobiliario). comparatives keeps per document the year-ago rows it prints (ORDEM_EXERC '
+    + 'PENÚLTIMO ending one year before DT_REFER), same keys. Append-only. Read by lib/exchange-quarter-check.js.',
 };
 
 const tag = (s) => String(s || '').slice(0, 10);
@@ -384,14 +386,15 @@ async function runTaiwan(ctx) {
 }
 
 // ── Brazil (CVM) ──────────────────────────────────────────────────────────────
-// sd-quellen 07.11.2026: SHADOW store only. lib/exchange-quarter-check.js loadStores() reads cn.json and
-// tw.json by name, nothing else reads br.json; no board number can change through this pass.
+// sd-quellen 07.11.2026, W7 04.12.2026: lib/exchange-quarter-check.js reads the store (fill-only, like CN and TW).
 // Source: CVM dados abertos (ODbL), ITR (quarters) and DFP (years) of companhias abertas, rebuilt weekly
 // by CVM (Last-Modified Sun 01.11.2026 10:43 UTC, measured 07.11.). Ticker map: FCA valor_mobiliario.
 const CVM_BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/';
 const BR_WEEKLY_MS = 6 * DAY_MS;
 const BR_CLASS = { 'Ações Ordinárias': 'ON', 'Ações Preferenciais': 'PN', Units: 'UNIT' };
 const BR_SCALE = { MIL: 1000, UNIDADE: 1 };
+/** Same day one year earlier (YYYY-MM-DD; 29 Feb becomes 28 Feb). @param {string} iso @returns {string} */
+const yearBefore = (iso) => { const y = Number(iso.slice(0, 4)) - 1, md = iso.slice(5); return y + '-' + (md === '02-29' ? '02-28' : md); };
 
 /** Download one CVM zip and return the wanted entries as latin1 text. A missing entry throws.
  * A 404 returns null (a year CVM has not opened yet), every other failure throws. */
@@ -467,7 +470,9 @@ function brTickerMap(rows, want) {
  * (ORDEM_EXERC ÚLTIMO, DT_FIM_EXERC = DT_REFER) for the BR_FIELDS accounts; consolidated when the
  * document has a non-zero consolidated 3.01 or 3.11, else individual; currency REAL only, scale MIL or UNIDADE;
  * an empty or unreadable number is skipped and counted (badNumbers), never 0.
- * @returns {{fresh: Array<[string,string,object]>, counts: object}} [cnpj, docKey, obs]
+ * W7: rows of the printed year-ago comparative (ORDEM_EXERC PENÚLTIMO, DT_FIM_EXERC one year before DT_REFER) of the same
+ * basis are returned apart as `prior` (null when the document prints none).
+ * @returns {{fresh: Array<[string,string,object,object|null]>, counts: object}} [cnpj, docKey, obs, prior]
  */
 function brObservations(kind, year, files, cnpjs) {
   const pre = kind.toLowerCase() + '_cia_aberta_';
@@ -493,8 +498,13 @@ function brObservations(kind, year, files, cnpjs) {
       if (!d || r.VERSAO !== d.VERSAO) continue;
       const b = rowsBy.get(k) || (rowsBy.set(k, {}), rowsBy.get(k));
       if (slot === 'cap') { b.cap = r; continue; }
-      if (!S.BR_FIELDS[r.CD_CONTA] || r.ORDEM_EXERC !== 'ÚLTIMO' || r.DT_FIM_EXERC !== r.DT_REFER) continue;
-      (b[slot] || (b[slot] = [])).push(r);
+      if (!S.BR_FIELDS[r.CD_CONTA]) continue;
+      // W7: the year-ago comparative the document prints (same accounts), kept apart from the document's own period
+      const own = r.ORDEM_EXERC === 'ÚLTIMO' && r.DT_FIM_EXERC === r.DT_REFER;
+      const prior = r.ORDEM_EXERC === 'PENÚLTIMO' && r.DT_FIM_EXERC === yearBefore(r.DT_REFER);
+      if (!own && !prior) continue;
+      const s = own ? slot : slot + 'Prior';
+      (b[s] || (b[s] = [])).push(r);
     }
   };
   add(f('DRE_con_'), 'dreCon'); add(f('DRE_ind_'), 'dreInd');
@@ -511,16 +521,22 @@ function brObservations(kind, year, files, cnpjs) {
     const has = (x) => !!(x && x.length);
     const basis = live(b.dreCon) ? 'con' : has(b.dreInd) ? 'ind' : has(b.dreCon) || has(b.dfcCon) ? 'con' : 'ind';
     const rows = basis === 'con' ? [...(b.dreCon || []), ...(b.dfcCon || [])] : [...(b.dreInd || []), ...(b.dfcInd || [])];
+    const priorRows = basis === 'con' ? [...(b.dreConPrior || []), ...(b.dfcConPrior || [])] : [...(b.dreIndPrior || []), ...(b.dfcIndPrior || [])];
     if (!rows.length) { counts.noRows += 1; continue; }
     if (rows.some((r) => r.MOEDA !== 'REAL')) { counts.otherCurrency += 1; continue; }
     if (rows.some((r) => !BR_SCALE[r.ESCALA_MOEDA])) { counts.otherScale += 1; continue; }
-    const vals = {};
+    const vals = {}, priorVals = {};
     let label = null, docBad = 0;
     for (const r of rows) {
       if (r.CD_CONTA === '3.01') label = r.DS_CONTA;   // the scheme label, even when the amount is empty (Codex R-pr115 F4)
       const v = r.VL_CONTA.trim() === '' ? NaN : Number(r.VL_CONTA) * BR_SCALE[r.ESCALA_MOEDA];
       if (!Number.isFinite(v)) { counts.badNumbers += 1; docBad += 1; continue; }   // a gap, never 0
       vals[r.CD_CONTA + ' ' + r.DT_INI_EXERC] = v;
+    }
+    // W7: a comparative in another currency or scale, or an unreadable one, is left out (a gap, never 0)
+    for (const r of priorRows) {
+      const v = r.MOEDA !== 'REAL' || !BR_SCALE[r.ESCALA_MOEDA] || r.VL_CONTA.trim() === '' ? NaN : Number(r.VL_CONTA) * BR_SCALE[r.ESCALA_MOEDA];
+      if (Number.isFinite(v)) priorVals[r.CD_CONTA + ' ' + r.DT_INI_EXERC] = v;
     }
     // Codex R-pr115 E2: a document whose kept numbers are all unreadable is no fresh observation (it would hide the stored one)
     if (!Object.keys(vals).length && docBad) { counts.unreadableDocs += 1; continue; }
@@ -530,7 +546,9 @@ function brObservations(kind, year, files, cnpjs) {
     const shares = c ? { on: n(c.QT_ACAO_ORDIN_CAP_INTEGR), pn: n(c.QT_ACAO_PREF_CAP_INTEGR),
       treasuryOn: n(c.QT_ACAO_ORDIN_TESOURO), treasuryPn: n(c.QT_ACAO_PREF_TESOURO) } : null;
     const obs = { basis, idDoc: d.ID_DOC, received: d.DT_RECEB, revenueLabel: label, shares, values, version: Number(d.VERSAO) };
-    fresh.push([d.CNPJ_CIA, kind + ' ' + d.DT_REFER, obs]);
+    const prior = Object.keys(priorVals).length ? { basis, idDoc: d.ID_DOC, received: d.DT_RECEB,
+      values: Object.fromEntries(Object.keys(priorVals).sort().map((x) => [x, priorVals[x]])), version: Number(d.VERSAO) } : null;
+    fresh.push([d.CNPJ_CIA, kind + ' ' + d.DT_REFER, obs, prior]);
     counts.docs += 1;
   }
   return { fresh, counts };
@@ -578,7 +596,8 @@ async function runBrazil(ctx) {
   const fetchedAt = now.toISOString();
   const src = 'br-' + stamp(fetchedAt);
   const next = prev ? clone(prev) : emptyStore('BR');
-  const st = { new: 0, confirmed: 0, changed: 0, docs: 0, noRows: 0, otherCurrency: 0, otherScale: 0, badNumbers: 0, unreadableDocs: 0, missingYears: [], versionRegressions: [] };
+  next.about = ABOUT.BR;   // W7: the description follows the code (not an observation, outside the append-only check)
+  const st = { new: 0, confirmed: 0, changed: 0, comparatives: { new: 0, confirmed: 0, changed: 0 }, docs: 0, noRows: 0, otherCurrency: 0, otherScale: 0, badNumbers: 0, unreadableDocs: 0, missingYears: [], versionRegressions: [] };
   for (const [kind, year] of plan) {
     const pre = kind.toLowerCase() + '_cia_aberta_';
     const z = await cvmZip(ctx, CVM_BASE + kind + '/DADOS/' + pre + year + '.zip', parts.map((p) => pre + p + year + '.csv'));
@@ -595,8 +614,13 @@ async function runBrazil(ctx) {
     // Codex R-pr115 E2: a file that is there but gives no document of the mapped companies is broken, unless CVM may
     // not have opened that year yet (the same window as the 404 gap); older years reading fine prove nothing.
     if (!counts.docs && !gapAllowed) throw new Error(kind + ' ' + year + ': no readable document for any of the ' + cnpjs.size + ' mapped companies');
-    for (const [cnpj, key, obs] of fresh) {
+    for (const [cnpj, key, obs, prior] of fresh) {
       const c = next.companies[cnpj] || (next.companies[cnpj] = { docs: {} });
+      if (prior) {   // W7: same append-only and version rules as the document's own rows
+        const plist = (c.comparatives || (c.comparatives = {}))[key] || (c.comparatives[key] = []);
+        const plast = plist[plist.length - 1];
+        if (!plast || docOrder(prior, plast) >= 0) st.comparatives[S.mergeObservation(plist, prior, { src, fetchedAt, updateDate: prior.received })] += 1;
+      }
       const list = c.docs[key] || (c.docs[key] = []);
       // Codex R-pr115 E3 / R2 P2-3: an older filing than the stored one (lower VERSAO, or the same VERSAO received
       // earlier) is a regression of the CVM file, not news; it is recorded in the source entry and never becomes the
