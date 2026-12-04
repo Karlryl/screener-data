@@ -51,6 +51,14 @@ const CURRENCIES = [
   // issuers report in PEN (BAP, IFS, CPAC); without the rate pull-yahoo drops them as
   // fx-unknown and the 30-day prune removed IFS and CPAC from the watchlist (run 47257070233).
   'PEN',  // Peruanischer Sol
+  // Same error class, same run: every other currency it logged as fx-unknown. Each Yahoo pair
+  // checked on 04.12.2026 (fresh quote, inverse pair consistent, plausible level).
+  'KZT',  // Kasachischer Tenge (Kaspi.kz, KSPI)
+  'GEL',  // Georgischer Lari (Lion Finance / Bank of Georgia, BGEO.L); Yahoo keeps no history
+          // for this pair, the quote matched the National Bank of Georgia within 0.4 %
+  'ISK',  // Islaendische Krone (Arion banki, Islandsbanki, Solid Clouds)
+  'MAD',  // Marokkanischer Dirham (Maroc Telecom, IAM.PA)
+  'PGK',  // Papua-Neuguinea-Kina (BSP Financial Group, BFL.AX)
 ];
 
 async function fetchFXRate(currency) {
