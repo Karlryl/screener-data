@@ -5551,6 +5551,15 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // A held packet goes through both retention guards below: they would keep the old figures without a count.
       const reportingHold = canonical.meta._reportingCcyHandTableConflict;
       if (reportingHold) keepHoldClock(canonical.meta, _parsedSnapshot && _parsedSnapshot.meta);
+      // Tag 1391: fingerprint the stored newest annual revenue the record was measured against
+      // (final value after FX, hand tables and reload history). The annual growth leg reads the
+      // record only while annualRev[0] still carries exactly this value - no period ends needed.
+      // Codex review 04.12.2026 (P1): set before the reload period checks below, which read the annual leg through it;
+      // set after them, a valid newer fiscal year read as missing and the reload was rejected as 'shown growth period regressed'.
+      if (canonical.meta.annualRevNewerYear) {
+        const r0 = canonical.annual.annualRev?.[0];
+        canonical.meta.annualRevNewerYear.priorStored = (r0 != null && typeof r0 === 'object' ? r0.value : r0) ?? null;
+      }
       if (reloadOnly && !reportingHold) {
         const annualEnd = a => (a?.annualRevEnds || []).filter((end, i) => end &&
           Number.isFinite(a.annualRev?.[i]?.value ?? a.annualRev?.[i]) && Date.parse(end) <= Date.now()).sort().pop() || null;
@@ -5576,13 +5585,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       if (reloadOnly && !reportingHold && require('./lib/reload-history.js').historyIsThinner(canonical, previousHistory)) {
         reloadStats.fetch_failed++;
         return await reloadFailed('shared-period fundamentals missing');
-      }
-      // Tag 1391: fingerprint the stored newest annual revenue the record was measured against
-      // (final value after FX, hand tables and reload history). The annual growth leg reads the
-      // record only while annualRev[0] still carries exactly this value - no period ends needed.
-      if (canonical.meta.annualRevNewerYear) {
-        const r0 = canonical.annual.annualRev?.[0];
-        canonical.meta.annualRevNewerYear.priorStored = (r0 != null && typeof r0 === 'object' ? r0.value : r0) ?? null;
       }
       // Retaining an old schema or FX envelope would defeat those forced repairs.
       // A summary without finite cap exits earlier via the existing missing-cap path, before this guard.

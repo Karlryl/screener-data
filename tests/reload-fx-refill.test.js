@@ -116,6 +116,31 @@ test('break once: without the series check, the LOG.MC year is restored and the 
   run(H);
   assert.throws(() => run(libCopy("  const basisOK = seriesBasisAgrees(next, previous, rescale);", "  const basisOK = () => true;")), /series check/);
 });
+// Codex review 04.12.2026 (P1): Yahoo revised the revenue line by 0.4 % at every still observed quarter; the stored old
+// value must not fill the empty one (it mixed revised revenues with an old comparison base). Only float noise agrees.
+const restated = (factor) => {
+  const p = prior(); p.annual = {};
+  const next = candidate(p, { emptyField: 'revenueQ' }), k = next.timeseries.revenueQEnds.indexOf(END);
+  next.timeseries.revenueQ = next.timeseries.revenueQ.map((c, i) => c === null || i === k ? c : { value: v(c) * factor });
+  return { p, next, k };
+};
+test('a revenue line revised by 0.4 % restores nothing; float noise (1e-12) still restores', () => {
+  const { p, next, k } = restated(1.004);
+  H.preserveReloadHistory(next, p);
+  assert.equal(next.timeseries.revenueQ[k], null, 'revised series');
+  assert.ok(next.meta.reloadHistoryGaps.some(g => g.field === 'revenueQ' && g.end === END && g.reason === 'statement-basis-unverified'));
+  assert.equal(H.historyIsThinner(next, p), true, 'the reload stays rejected, the stored record stays');
+  const noise = restated(1 + 1e-12);
+  H.preserveReloadHistory(noise.next, noise.p);
+  assert.ok(Number.isFinite(v(noise.next.timeseries.revenueQ[noise.k])), 'float noise is no revision');
+});
+test('break once: with the former 0.5 % tolerance the revised series is restored and the check turns red', () => {
+  const run = lib => { const { p, next, k } = restated(1.004); lib.preserveReloadHistory(next, p);
+    assert.equal(next.timeseries.revenueQ[k], null, 'revision tolerance'); };
+  run(H);
+  assert.throws(() => run(libCopy('      if (Math.abs(a - b) > NATIVE_NOISE * Math.max(Math.abs(a), Math.abs(b))) ok = false;',
+    '      if (Math.abs(a - b) > 0.005 * Math.max(Math.abs(a), Math.abs(b))) ok = false;')), /revision tolerance/);
+});
 test('live module unchanged by this test run', () => assert.equal(sha(), liveBefore));
 
 console.log(`reload-fx-refill: ${pass} passed, ${fail} failed`);
