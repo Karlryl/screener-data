@@ -50,15 +50,15 @@ function leg({ ticker, px, vendorShares, mcap = px * vendorShares }) {
 }
 // Recorded wrong vendor states (stored snapshots / board-history) and the issuer count each row must land on.
 const WRONG = {
-  QH: { px: 3.575, vendorShares: 88028561135, mcap: 314702102528, issuer: 2750893 },
+  QH: { px: 3.575, vendorShares: 88028561135, mcap: 314702102528, issuer: 2750940 }, // 04.12.2026: ordinary count of 12.11.2026 (was 2,750,893)
   '3018.TW': { px: 0.344654717, vendorShares: 75377715000, mcap: 25979284651.183506, issuer: 75377715 },
   ABTC: { px: 8.48, vendorShares: 121819713, mcap: 1033031104, issuer: 72819713 },
   ANDG: { px: 54.4, vendorShares: 18540410, mcap: 1008598336, issuer: 112887382 },
   JBS: { px: 12.029999732971191, vendorShares: 3289363863, mcap: 39571046400, issuer: 1070929187 },
   // Snapshots of run 39918190374 (2026-10-23), USD price after conversion: pre-split counts after the
   // 1:5 (TEL) and 1:3 (Kioxia) splits of 2026-10-01, and Lindt registered + participation counted 1:1.
-  '8035.T': { px: 60.22362584, vendorShares: 453967442, mcap: 27339565394.16052, issuer: 2280791810 },
-  '285A.T': { px: 81.2172074, vendorShares: 532635175, mcap: 43259141448.56342, issuer: 1597905534 }, // 04.11.2026: issued 1,646,307,702 minus treasury 48,402,168 (30.09.2026)
+  '8035.T': { px: 60.22362584, vendorShares: 453967442, mcap: 27339565394.16052, issuer: 2262895610 }, // 04.12.2026: November buyback deducted (was 2,280,791,810)
+  '285A.T': { px: 81.2172074, vendorShares: 532635175, mcap: 43259141448.56342, issuer: 1598768570 }, // 04.12.2026: outstanding excluding treasury of 30.11.2026 (04.11.2026: 1,597,905,534 = 1,646,307,702 minus 48,402,168)
   'LISN.SW': { px: 105231.18462, vendorShares: 1086190, mcap: 114301055775.69977, issuer: 229956 },
   // Snapshots of run 41027769596 (2026-10-30): Fastned at twice its share count, ISA Energia with all classes at the ON price,
   // Toppan with the pre-split count against a post-split price.
@@ -68,14 +68,14 @@ const WRONG = {
   // Snapshot of run 42356903064 (2026-11-07): JOJO with the announced, not yet effective 1:5 split on the unsplit price.
   'JOJO.BO': { px: 1.1692045314, vendorShares: 689614000, mcap: 806299871.8150574, issuer: 137922800 },
   // Ranks 11 to 25 of 30.10.2026: no filing supports the vendor count (Geekplus, Solstad); all classes at one price (InnoCare, Hanwha).
-  '2590.HK': { px: 0.7749991168, vendorShares: 2214575158, mcap: 1716293791.4556415, issuer: 1281656998 },
+  '2590.HK': { px: 0.7749991168, vendorShares: 2214575158, mcap: 1716293791.4556415, issuer: 1278220798 }, // 04.12.2026: buyback to 04.12.2026 netted (was 1,281,656,998)
   'SOFF.OL': { px: 7.639278149, vendorShares: 108605000, mcap: 829663826.409513, issuer: 82346796 },
   '003535.KS': { px: 4.318488288, vendorShares: 318070388, mcap: 1373583284.875775, issuer: 223091000 },
   // Check of 01.11.2026, snapshots of run 41184535364: Galaxy Digital with a count no report carries. The A and H rows of that check,
   // InnoCare and the Shandong Gold A line of #111 (600547.SS) left this table on 07.11.2026 for the class sum (configs/mcap-class-sum.json, tests/mcap-class-sum.test.js).
   // PR 89: the home line of Aroundtown, shown once the fixed home listing holds (snapshot of run 41184535364).
-  "AT1.DE": { px: 1.6179097851000002, vendorShares: 1035531042, mcap: 1675395805.785152, issuer: 1129930393 },
-  "GLXY": { px: 16, vendorShares: 589297344, mcap: 9428757504, issuer: 388479988 },
+  "AT1.DE": { px: 1.6179097851000002, vendorShares: 1035531042, mcap: 1675395805.785152, issuer: 1130497513 }, // 04.12.2026: count of 30.09.2026 (was 1,129,930,393)
+  "GLXY": { px: 16, vendorShares: 589297344, mcap: 9428757504, issuer: 385736936 }, // 04.12.2026: 10-Q cover count of 06.11.2026 (was 388,479,988)
   "CIFR": { px: 7.29, vendorShares: 415030722, mcap: 3025573888, issuer: 456365113 },
 };
 const TABLE = loadShareCountTable();

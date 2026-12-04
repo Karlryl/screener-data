@@ -9,7 +9,8 @@ const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { route } = require('../src/scoring/router.js');
 const before = JSON.stringify(fixtures);
 const qh = prepareSnapshot(fixtures.QH);
-assert.ok(Math.abs(qh.marketCap.value - 9834442.475) < 0.000001,
+// 2,750,940 ordinary shares of 12.11.2026 (6-K of 01.12.2026; 2,750,893 until the renewal of 04.12.2026) x 3.575 USD.
+assert.ok(Math.abs(qh.marketCap.value - 9834610.5) < 0.000001,
   `QH must use post-consolidation shares, got ${qh.marketCap.value}`);
 assert.equal(route(qh).reason, 'skipped-mcap');
 assert.equal(JSON.stringify(prepareSnapshot(fixtures.MSFT)), JSON.stringify(fixtures.MSFT), 'Real mega cap MSFT must stay unchanged');
@@ -49,7 +50,7 @@ check('correct cap, corrected ADS cases and stale provider share counts are unch
 check('idempotence, correct observation day and unknown count fail closed', () => {
   assert.deepEqual(guard.prepareMarketCap(qh), qh);
   for (const change of [s => { s.marketCap.value *= 1.5; }, s => { s.price.currencyUnit = 'CNY'; },
-    s => { s.marketCap.asOf = '2027-01-01'; }, s => { delete s.marketCap.asOf; delete s.meta.asOf; }]) {
+    s => { s.marketCap.asOf = new Date(Date.parse(guard.table.QH.reviewBy) + 864e5).toISOString().slice(0, 10); } /* the day after the row's reviewBy */, s => { delete s.marketCap.asOf; delete s.meta.asOf; }]) {
     const s = structuredClone(fixtures.QH); change(s);
     assert.equal(guard.prepareMarketCap(s).marketCap.value, null);
   }
@@ -91,7 +92,7 @@ check('normalized non-USD correction retains reproducible FX and source evidence
 check('real full mapper and FX converter feed both USD and same-currency TWD cases', () => {
   const pull = require('../pull-yahoo.js');
   for (const [ticker, currency, price, marketCap, expected] of [
-    ['QH', 'USD', 3.575, 314702102528, () => 9834442.475],
+    ['QH', 'USD', 3.575, 314702102528, () => 9834610.5], // 2,750,940 x 3.575 since the renewal of 04.12.2026
     // The TWD rate comes from the fx-rates.json the daily run refreshes; the fixed 0.031332247 turned the blocking lane red after
     // the refresh of 13.10.2026. The band still catches an inverted or missing rate.
     ['3018.TW', 'TWD', 11, 11 * 75377715000, rate => { assert.ok(rate > 0.02 && rate < 0.05, 'TWD/USD rate ' + rate); return 11 * rate * 75377715; }],

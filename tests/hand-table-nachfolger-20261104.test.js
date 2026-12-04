@@ -42,7 +42,8 @@ const NO_LINE_NOW = ['Caisse Régionale de Crédit Agricole Mutuel Alpes Provenc
 // Firms of this fixture that lose their last listing when the rows of 31.12.2026 run out (data day 01.01.2027). Only firms a row of
 // 01.11. or 04.11. touches are in the fixture: Tokyo Electron (8035.T, row of Tag 1526) falls too and is not in this list.
 // Since 07.11.2026 the A and H firms whose share-count rows ran out on 31.12.2026 carry the class sum, which has no such deadline.
-const EXPIRY_LOST = ['Beijing Geekplus Technology Co., Ltd.', 'Cipher Digital Inc.', 'Galaxy Digital', 'Kioxia Holdings Corporation'];
+// Geekplus, Galaxy and Kioxia were renewed on 04.12.2026 (tests/hand-table-fristen-20261231.test.js); Cipher Digital has no newer count than 30.10.2026.
+const EXPIRY_LOST = ['Cipher Digital Inc.'];
 
 const packet = (t, l, day) => {
   const s = { identifier: { primary: 'ISIN', value: 'TICKER:' + t }, timeseries: {}, annual: {}, meta: structuredClone(l.meta),
@@ -112,7 +113,7 @@ test('the shown listing of every firm carries the checked value within 3 %, or a
 test('Cipher Digital and Geekplus land on the checked count, JX Advanced Metals keeps the vendor value', () => {
   const near = (name, t) => { const s = shown(firms[name]); assert.equal(s.ticker, t, name); assert.ok(Math.abs(s.usd / firms[name].checkedUsd - 1) <= 0.005, name + ': ' + s.usd); };
   near('Cipher Digital Inc.', 'CIFR'); near('Beijing Geekplus Technology Co., Ltd.', '2590.HK'); near('JX Advanced Metals Corporation', '5016.T');
-  assert.equal(guard.table.CIFR.shares, 456365113); assert.equal(guard.table['2590.HK'].shares, 1281656998);
+  assert.equal(guard.table.CIFR.shares, 456365113); assert.equal(guard.table['2590.HK'].shares, 1278220798); // 2590.HK: 1,281,656,998 until the renewal of 04.12.2026
   assert.ok(guard.holds.JXAMY.reason.includes('16,76 Mrd. USD'));
 });
 
