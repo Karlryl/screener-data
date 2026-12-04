@@ -100,7 +100,7 @@ const RETRY_BASIS_MS = 2000;
 function istTransient(e) {
   const m = String((e && e.message) || '');
   if (/^HTTP (5\d\d|429)$/.test(m) || m === 'Zeitueberschreitung') return true;
-  return !!(e && typeof e.code === 'string' && /^E[A-Z]+$/.test(e.code));
+  return !!(e && typeof e.code === 'string' && /^E(?!RR_)[A-Z_]+$/.test(e.code));
 }
 
 /**
@@ -282,7 +282,11 @@ async function run() {
     const b = bloecke[i];
     let block;
     try { block = await holeMitWiederholung(BULK_URL, [b.von, Math.min(b.bis, gesamt - 1)]); }
-    catch (e) { console.error('Block ' + i + ' fehlgeschlagen: ' + e.message); kaputt += b.eintraege.length; await sleep(PAUSE_MS * 4); continue; }
+    catch (e) {
+      // A finally lost block already refuses the publish (zero tolerance), so stop instead of spending the step timeout.
+      console.error('Block ' + i + ' fehlgeschlagen: ' + e.message + '; Abbruch, die Veroeffentlichung ist ohnehin gesperrt');
+      kaputt += bloecke.slice(i).reduce((s, x) => s + x.eintraege.length, 0); break;
+    }
     for (const e of b.eintraege) {
       try {
         const roh = zip.entpackeEintrag(block.subarray(e.lfhOffset - b.von), e);
