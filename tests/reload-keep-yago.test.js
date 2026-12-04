@@ -92,8 +92,80 @@ test('break once: without the partner filter or without moving sibling ends, the
   const sib = lib => { const p = prior(), next = candidate(p); lib.preserveReloadHistory(next, p);
     assert.deepEqual(next.timeseries.grossProfitQEnds, next.timeseries.revenueQEnds, 'sibling ends move with revenue'); };
   sib(H);
-  assert.throws(() => sib(libCopy("      if (Array.isArray(nts[field + 'Ends'])) nts[field + 'Ends'] = [...nts[field + 'Ends'], end];",
-    "      if (field === 'revenueQ') nts[field + 'Ends'] = [...nts[field + 'Ends'], end];")), /sibling ends move with revenue/);
+  assert.throws(() => sib(libCopy("        if (Array.isArray(nts[field + 'Ends'])) nts[field + 'Ends'] = [...nts[field + 'Ends'], end];",
+    "        if (field === 'revenueQ') nts[field + 'Ends'] = [...nts[field + 'Ends'], end];")), /sibling ends move with revenue/);
+});
+// Live run of 04.12.2026 (tests/fixtures/reload-keep-yago-20261204.json: real candidates and stored records). On 23.11.
+// this branch rejected 385 reloads against 317 for #153; 66 of the 73 extra on netIncomeQ. Cause, measured on ELO.OL:
+// Yahoo's netIncomeQ has no own Ends and one undated trailing row (7 cells for 6 quarters); appending a kept quarter to
+// revenueQ made it as long as revenueQ, so it was suddenly dated by revenueQEnds and its empty last cell read as a lost
+// 2025-03-31 value (and the candidate's netIncomeQ could not be dated for the series-basis check at all).
+const G = require('./fixtures/reload-keep-yago-20261204.json');
+const real = t => ({ next: clone(G[t].pre), prev: clone(G[t].prev) });
+const qv = (s, f, e) => { const ts = s.timeseries, own = ts[f + 'Ends'];
+  const d = own || (ts[f].length === ts.revenueQ.length ? ts.revenueQEnds : s.meta.statementPeriods[f].map(p => p?.end));
+  const i = d.indexOf(e); return i < 0 ? undefined : v(ts[f][i]); };
+const restored = (p, n, f, e) => qv(p, f, e) / p.meta.fxRateApplied * n.meta.fxRateApplied;
+const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+test('ELO.OL (live 04.12.): #153 accepts, the unfixed keep rejected; now accepted and Q1 2025 kept whole, netIncomeQ in its undated slot', () => {
+  const { next, prev } = real('ELO.OL'), window = clone(next.timeseries);
+  H.preserveReloadHistory(next, prev);
+  assert.equal(H.historyIsThinner(next, prev), false);
+  assert.equal(next.timeseries.revenueQEnds.at(-1), '2025-03-31');
+  for (const f of Q) assert.ok(near(qv(next, f, '2025-03-31'), restored(prev, next, f, '2025-03-31')), f + ' 2025-03-31 restored at the new rate');
+  assert.equal(next.meta.statementPeriods.netIncomeQ[6].end, '2025-03-31', 'the slot is dated');
+  assert.deepEqual(next.timeseries.revenueQ.slice(0, 6), window.revenueQ, 'window revenue untouched');
+  assert.deepEqual(next.timeseries.netIncomeQ.slice(0, 6), window.netIncomeQ.slice(0, 6), 'window net income untouched');
+});
+test('COFORGE.NS (live 04.12.): a filled undated netIncomeQ slot equal to the stored Q2 2025 value is dated, Q1 2025 is appended', () => {
+  const { next, prev } = real('COFORGE.NS'), slot = next.timeseries.netIncomeQ[5];
+  assert.equal(H.historyIsThinner(next, prev), true, 'before: rejected');
+  H.preserveReloadHistory(next, prev);
+  assert.equal(H.historyIsThinner(next, prev), false);
+  assert.deepEqual(next.timeseries.revenueQEnds.slice(-2), ['2025-06-30', '2025-03-31']);
+  assert.equal(next.timeseries.netIncomeQ[5], slot, "Yahoo's own value stays");
+  assert.ok(near(v(slot), restored(prev, next, 'netIncomeQ', '2025-06-30')));
+  assert.ok(near(qv(next, 'netIncomeQ', '2025-03-31'), restored(prev, next, 'netIncomeQ', '2025-03-31')));
+});
+// Each guard once with its own mutation; the mutated module must fail the same check (test data only, sha256 compared).
+const kept = s => s.timeseries.revenueQEnds.length > 5;
+test('guard: a filled slot that differs from the stored value is not dated (break once)', () => {
+  const run = lib => { const { next, prev } = real('COFORGE.NS'); next.timeseries.netIncomeQ[5] = { value: v(next.timeseries.netIncomeQ[5]) * 1.1 };
+    lib.preserveReloadHistory(next, prev); assert.ok(!kept(next) && !next.meta.statementPeriods.netIncomeQ[5]?.end, 'foreign slot keeps nothing'); };
+  run(H);
+  assert.throws(() => run(libCopy('    if (rows.some(r => r.foreign)) break;', '    if (false) break;')), /foreign slot keeps nothing/);
+});
+test('guard: a dated longer sibling is never re-dated by a kept quarter (break once)', () => {
+  const run = lib => { const { next, prev } = real('ELO.OL');
+    next.timeseries.netIncomeQ[6] = { value: 5e6 }; next.meta.statementPeriods.netIncomeQ[6] = { end: '2024-12-31', duration: '3M' };
+    lib.preserveReloadHistory(next, prev); assert.ok(next.timeseries.revenueQEnds.length === 6, 'no re-dating'); };
+  run(H);
+  assert.throws(() => run(libCopy('      && nts[f].length === len + 1)) break;', '      && false)) break;')), /no re-dating/);
+});
+test('guard: a stored value that cannot be restored keeps the whole quarter out, never an empty cell over it (break once)', () => {
+  const run = lib => { const { next, prev } = real('COFORGE.NS');
+    next.timeseries.opIncQ[2] = { value: v(next.timeseries.opIncQ[2]) * 1.01 }; // Yahoo revised a shared quarter: basis changed
+    lib.preserveReloadHistory(next, prev);
+    for (const e of next.timeseries.revenueQEnds.slice(5)) for (const f of Q) if (Number.isFinite(qv(prev, f, e))) assert.ok(Number.isFinite(qv(next, f, e)), 'no lost value ' + f + ' ' + e);
+    assert.ok(!kept(next), 'quarter kept out'); };
+  run(H);
+  assert.throws(() => run(libCopy('    if (rows.some(r => r.lost)) continue;', '    if (false) continue;')), /no lost value|quarter kept out/);
+});
+test('guard: the candidate netIncomeQ is dated by its statement periods for the series-basis check (break once)', () => {
+  const run = lib => { const { next, prev } = real('ELO.OL'); lib.preserveReloadHistory(next, prev);
+    assert.ok(Number.isFinite(qv(next, 'netIncomeQ', '2025-03-31')), 'net income restored'); };
+  run(H);
+  assert.throws(() => run(libCopy('    const oe = datedEnds(o, previous.meta?.statementPeriods, field), ne = datedEnds(n, snap.sp, field);',
+    '    const oe = ends(o, field), ne = ends(n, field);')), /net income restored/);
+});
+test('guard: kept quarters that would make the record thinner are dropped again (break once)', () => {
+  // The stored netIncomeQ has one more (empty) cell than its statement periods: historyIsThinner still dates it by
+  // those periods, the keep step cannot, so a kept 2025-03-31 would be empty where the stored record shows a value.
+  const run = lib => { const { next, prev } = real('ELO.OL'); prev.timeseries.netIncomeQ = [...prev.timeseries.netIncomeQ, null];
+    lib.preserveReloadHistory(next, prev); assert.equal(lib.historyIsThinner(next, prev), false, 'never thinner than without keeping'); assert.ok(!kept(next) || next.timeseries.revenueQEnds.length === 6); };
+  run(H);
+  assert.throws(() => run(libCopy("    if ((next.timeseries?.revenueQEnds || []).length !== (was.ts.revenueQEnds || []).length && historyIsThinner(next, previous)",
+    '    if (false && historyIsThinner(next, previous)')), /never thinner/);
 });
 test('live module unchanged by this test run', () => assert.equal(sha(), liveBefore));
 
