@@ -89,11 +89,28 @@ function snap(ticker, mcap, meta = {}) {
     assert.strictEqual(wl.lastRefillAdded.length, 25);
     assert.ok(wl.stocks.slice(475).every((e) => e.added_via === 'smallcap-refill' && /^N\d+$/.test(e.ticker)));
   });
-  await check('(r4) an empty listing is a red step and writes nothing', async () => {
+  // Source failures add NOTHING (review 04.12.: a partial listing filled 475 -> 500, one failed
+  // quote batch next to a good one filled 475 -> 476). Green with a warning, see the script header.
+  async function sourceFailure(deps, fehler) {
     writeList(475);
     const before = fs.readFileSync(wlFile, 'utf8');
-    assert.strictEqual(await runMain([], { fetchListing: async () => new Map() }), 1);
-    assert.strictEqual(fs.readFileSync(wlFile, 'utf8'), before);
+    const rep = path.join(dir, 'rep-' + fehler + '.json');
+    assert.strictEqual(await runMain(['--report', rep], deps), 0);
+    assert.strictEqual(fs.readFileSync(wlFile, 'utf8'), before, 'list changed despite ' + fehler);
+    const r = JSON.parse(fs.readFileSync(rep, 'utf8'));
+    assert.strictEqual(r.fehler, fehler);
+    assert.strictEqual(r.geschrieben, false);
+  }
+  await check('(r4) an empty listing adds nothing', () => sourceFailure({ fetchListing: async () => new Map() }, 'listing-leer'));
+  await check('(r5) an incomplete listing adds nothing, even with enough candidates', () => {
+    const partial = new Map(listing); partial.partial = true;
+    return sourceFailure({ fetchListing: async () => partial }, 'listing-unvollstaendig');
+  });
+  await check('(r6) one failed 200-batch next to a good one adds nothing', () => {
+    const big = new Map(Array.from({ length: 300 }, (_, i) => ['N' + i, { name: 'New ' + i + ' Corp' }]));
+    let call = 0;
+    const flaky = async (batch) => { if (call++ === 0) throw new Error('Failed validation'); return quote(batch); };
+    return sourceFailure({ fetchListing: async () => big, quote: flaky }, 'quote-batch-fehler');
   });
 
   // Reconcile with band exits: the 02.12. situation and the hand-back.

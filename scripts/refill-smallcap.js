@@ -24,8 +24,15 @@
  *
  * Run: node scripts/refill-smallcap.js [--watchlist watchlist-smallcap.json]
  *        [--snapshots snapshots-smallcap] [--target 500] [--dry-run] [--report <file.json>]
- * Exit 0 = refilled, nothing needed, or fewer candidates than free slots (warning);
- * exit 1 = list unreadable or listing source delivered nothing (nothing written).
+ * Exit 0 = refilled, nothing needed, fewer candidates than free slots, or a source failure
+ *          (incomplete listing or any failed quote batch): then NOTHING is added, with ::warning::.
+ * Exit 1 = the small-cap list itself is unreadable.
+ *
+ * Why a source failure stays green (review 04.12.): adding nothing leaves the list exactly as it
+ * was, and the next daily run retries. A red exit here would also stop the reconcile in the same
+ * workflow step (bash -e) and block that day's removals and hand-back for an outage that damaged
+ * nothing. If the missing names matter, the reconcile's collapse guard goes red in the same step
+ * with its own message; that guard is the alarm, not this step.
  */
 const fs = require('fs');
 const path = require('path');
@@ -36,6 +43,7 @@ const { prefilterByMcap } = require('../discovery/mcap-prefilter.js');
 const { MAX_MCAP, MIN_MCAP } = require('../src/scoring/smallcap-route.js');
 const { classify, tickersOf, TARGET_SIZE } = require('./reconcile-smallcap.js');
 const { issuerKeyLoose } = require('../src/scoring/score.js');
+const YahooFinance = require('yahoo-finance2').default;
 
 const REPO = path.join(__dirname, '..');
 
@@ -149,16 +157,27 @@ async function main(deps = {}) {
     return 0;
   }
 
-  const listing = await (deps.fetchListing || fetchNasdaqAll)();
-  if (!listing || listing.size === 0) {
-    console.error('::error::Small-cap refill: the US listing source delivered no rows, nothing written.');
-    report.fehler = 'listing-leer';
+  // A partial source would not show which band names are missing, and the evenly spaced pick
+  // would shift onto a different subset. So: complete sources or nothing.
+  const quelleFehlt = (fehler, text) => {
+    console.log('::warning::Small-cap refill: ' + text + ' Nothing added; the next run retries.');
+    report.fehler = fehler;
     writeReport();
-    return 1;
-  }
+    return 0;
+  };
+  const listing = await (deps.fetchListing || fetchNasdaqAll)();
+  if (!listing || listing.size === 0) return quelleFehlt('listing-leer', 'the US listing source delivered no rows.');
+  if (listing.partial) return quelleFehlt('listing-unvollstaendig', 'the US listing is incomplete (nasdaqlisted or otherlisted failed).');
   const have = new Set(members);
   const symbols = [...listing.keys()].filter((s) => !have.has(s) && !isJunkSecurity(s, (listing.get(s) || {}).name || ''));
-  const { kept } = await prefilterByMcap(symbols, { minUsd: MIN_MCAP, quote: deps.quote });
+  // validateResult off, as in discovery/aufnahme-tor.js: one odd row otherwise fails its whole batch
+  // (4 of 30 batches on 04.12., every run); prefilterByMcap reads only symbol, quoteType,
+  // currency and marketCap and checks each itself.
+  let yf = null;
+  const quote = deps.quote || ((batch) => (yf || (yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] })))
+    .quote(batch, {}, { validateResult: false }));
+  const { kept, errors } = await prefilterByMcap(symbols, { minUsd: MIN_MCAP, quote });
+  if (errors > 0) return quelleFehlt('quote-batch-fehler', errors + ' Yahoo quote batch(es) failed.');
 
   const sel = selectRefill({
     members, memberNames: wl.stocks.map((e) => (e && e.name) || ''), marketCaps: kept, listing, target: args.target,

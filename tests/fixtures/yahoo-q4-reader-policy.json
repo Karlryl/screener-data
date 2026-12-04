@@ -59,6 +59,7 @@
   "scripts/qc-rho-k2.js": { "mode": "hook", "hook": "const universe = loadUniverse();", "reason": "Receives the corrected universe from the production scoring loader." },
   "scripts/rank-ic.js": { "mode": "exempt", "reason": "Forward evaluation consumes frozen PIT history; historical observations remain immutable." },
   "scripts/reconcile-smallcap.js": { "mode": "hook", "hook": "const r = route(prepareSnapshot(snapshot));", "reason": "Quarter-dependent route reasons must agree with the scoring input." },
+  "scripts/refill-smallcap.js": { "mode": "upstream", "reason": "PR 164 (04.12.2026): reads no quarterly value itself; it hands raw store snapshots to classify() of scripts/reconcile-smallcap.js, which prepares them (hook there), and imports score.js only for issuerKeyLoose on listing names." },
   "scripts/score-digest.js": { "mode": "exempt", "reason": "Explicit raw-input scoring differential research, not a production loader." },
   "scripts/freeze-smallcap-reference.js": { "mode": "hook", "hook": "loadSmallcapUniverse(store)", "reason": "The fixed small-cap reference learns from the corrected Smallcap scoring loader." },
   "scripts/t135-paritaetsluecke.js": { "mode": "hook", "hook": "rs.loadSmallcapUniverse(snap, watchlist)", "reason": "Both comparison arms use the corrected Smallcap scoring loader." },
