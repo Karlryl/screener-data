@@ -840,7 +840,7 @@ async function wendeAufnahmeTorAn(newTickers, protokoll, protokollPfad, opts = {
     tor = await aufnahmeTor(newTickers, (info) => {
       const sym = normalizeYahooSymbol(toYahooClassShare(info.ticker, _looksUS(info.exchange, info.source)));
       return [sym, ...caClassCandidates(sym)];
-    }, opts);
+    }, { minMcapUsd: MIN_MCAP_DISCOVERY, rates: _FX_RATES, ...opts });
   } catch (e) {
     console.warn('::warning::[aufnahme-tor] uebersprungen (' + e.message + '); neue Zeilen laufen ungeprueft in den Deckel.');
     return newTickers;
@@ -848,7 +848,7 @@ async function wendeAufnahmeTorAn(newTickers, protokoll, protokollPfad, opts = {
   const previous = protokoll && protokoll.tor3_aufnahmeQuote;
   const tor3 = torProtokoll(tor, previous && (previous.wiedervorlage || previous.abgelehnt) || []);
   console.log(`[aufnahme-tor] ${tor3.befragt} neue Kandidaten befragt, ${tor3.aufgenommen} aufgenommen, ` +
-    `abgelehnt: ${JSON.stringify(tor3.jeGrund)}, ungeprueft wegen ${tor.batchFehler} Batch-Fehlern: ${tor.ungeprueft}`);
+    `abgelehnt: ${JSON.stringify(tor3.jeGrund)}, unter Groessengrenze verworfen: ${tor3.verworfen.length}, ungeprueft wegen ${tor.batchFehler} Batch-Fehlern: ${tor.ungeprueft}`);
   if (tor.ungeprueft > 0) {
     console.warn('::warning::[aufnahme-tor] ' + tor.ungeprueft + ' neue Zeilen ungeprueft aufgenommen (' + tor.batchFehler + ' Batch-Fehler); tote Symbole koennen zurueckkommen und starten ihre 30-Tage-Uhr neu.');
   }
@@ -861,7 +861,7 @@ async function wendeAufnahmeTorAn(newTickers, protokoll, protokollPfad, opts = {
     (opts.writeProtocol || writeJsonAtomic)(protokollPfad, next);
     Object.assign(protokoll, next);
   } catch (e) {
-    if (tor.rejected.length) console.warn('::warning::[aufnahme-tor] Protokoll nicht geschrieben (' + e.message + '); die neuen Ablehnungen dieses Laufs werden nicht angewendet. Alle Kandidaten gehen in die Aufnahmepruefung zurueck.');
+    if (tor.rejected.length || tor.verworfen.length) console.warn('::warning::[aufnahme-tor] Protokoll nicht geschrieben (' + e.message + '); die neuen Ablehnungen dieses Laufs werden nicht angewendet. Alle Kandidaten gehen in die Aufnahmepruefung zurueck.');
     return newTickers;
   }
   return tor.admitted;
@@ -1954,7 +1954,9 @@ async function main() {
   console.log(`\nNew tickers: ${newTickers.length} (already-in: ${allTickers.size - newTickers.length})`);
 
   // W7 (30.10.2026): new rows need a live Yahoo quote. Before the cap, so dead symbols no longer take admission slots.
-  newTickers = await wendeAufnahmeTorAn(newTickers, ausschlussProtokoll, path.join(__dirname, 'data-health', 'entdeckungs-ausschluss.json'));
+  newTickers = await wendeAufnahmeTorAn(newTickers, ausschlussProtokoll, path.join(__dirname, 'data-health', 'entdeckungs-ausschluss.json'), {
+    // Verified successors (dead-tickers registry mappings) are never size-dropped.
+    exempt: new Set(Object.values((listingRegistry.w7_2026_10_30 || {}).mappings || {}).map(m => m.nachfolger)) });
 
   // BH-040: final persistence cap — see capNewTickerAdmission() above for the rationale.
   {
