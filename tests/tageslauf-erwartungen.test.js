@@ -330,6 +330,7 @@ test('invalid expectation file is exit 2, naming the entry', async () => {
     [{ op: 'contains', ticker: 'AAA', feld: 'name', muster: '' }, /contains braucht/],
     [{ op: 'eq', zaehle: 'gm', feld: 'aus', wert: 1, track: 'profitable', board: 'filter/universum' }, /track ist dort nicht erlaubt/],
     [{ op: 'eq', zaehle: '', feld: 'aus', wert: 0, board: 'filter/universum' }, /zaehle darf kein leerer Text sein/],
+    [{ op: 'eq', zaehle: '  ', feld: 'aus', wert: 0, board: 'filter/universum' }, /zaehle darf kein leerer Text sein/],
     [{ op: 'present', ticker: 'AAA', gueltigAb: '2026-10-24', gueltigBis: '2026-10-23' }, /gueltigBis ungültig oder vor gueltigAb/],
   ]) {
     const r = await verdicts([e(bad)]);
