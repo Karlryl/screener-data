@@ -39,6 +39,9 @@ function legacy(annualFin, annualBs, p) {
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log('PASS ' + name); }
 
+// The shard manifest as pull-yahoo.js writes it to disk (what merge-shard-manifests.js reads in CI).
+const shardManifest = f => JSON.parse(f.files.get(path.resolve(f.out, '_manifest.json')));
+
 async function outagePull(pullSource = source) {
   const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
   const bs = bsRows();
@@ -50,7 +53,7 @@ async function outagePull(pullSource = source) {
   // CI restores snapshots but no FTS cache: the snapshot is the only stored source.
   next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
   const m = await next.run(); assert.equal(m.results[0].status, 'ok');
-  return { m, out: next.stored('OLD'), logs: next.logs };
+  return { m, out: next.stored('OLD'), logs: next.logs, shard: shardManifest(next) };
 }
 
 // Outage pull with a stored snapshot whose period ends may differ from the answer's.
@@ -67,7 +70,7 @@ async function shiftedPull(storedYearShift) {
     manual: ['OLD'], now: NOW + 86400000 });
   next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
   const m = await next.run();
-  return { m, s, out: next.stored('OLD'), logs: next.logs };
+  return { m, s, out: next.stored('OLD'), logs: next.logs, shard: shardManifest(next) };
 }
 
 (async () => {
@@ -253,6 +256,97 @@ async function shiftedPull(storedYearShift) {
       const { out } = await outagePull(broken);
       assert.deepEqual(out.annual.annualShares, [100, 100, 100, 100]);
     }, /Expected values to be strictly deep-equal/);
+  });
+  // Opus review of #172 (P3-4): count only tickers whose snapshot was accepted and written.
+  async function smallCapOutagePull(pullSource = source) {
+    const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
+    const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], annualResponses: { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bsRows() },
+      manual: ['OLD'], now: NOW + 86400000, pullSource, summaryMarketCap: 1e6, quoteMarketCap: 1e6 });
+    next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
+    const m = await next.run();
+    return m;
+  }
+  await check('pullAll: a ticker dropped by the market-cap filter is not counted as carried (P3-4)', async () => {
+    const m = await smallCapOutagePull();
+    assert.equal(m.results[0].status, 'skipped-mcap');
+    assert.deepEqual([m._silentErrors.sharesAverageCarried, m._silentErrors.sharesBalanceFallback, m._silentErrors.sharesCarryBlocked], [0, 0, 0]);
+  });
+  await check('break-once (P3-4): counting before the snapshot is accepted goes red', async () => {
+    const anchor = '        pendingSharesTally = {';
+    assert.equal(source.split(anchor).length, 2, 'anchor must hit the one staging site');
+    const broken = source.replace(anchor, '        _sharesAverageCarriedTickers.push(stock.ticker);\n' + anchor);
+    await assert.rejects(async () => {
+      const m = await smallCapOutagePull(broken);
+      assert.equal(m._silentErrors.sharesAverageCarried, 0);
+    }, /Expected values to be strictly equal/);
+  });
+  await check('day-2 case (documented): a firm that fell back to the balance sheet on day 1 is not counted on day 2', async () => {
+    const day1 = await shiftedPull(5);
+    assert.equal(day1.m._silentErrors.sharesBalanceFallback, 1);
+    const bs = bsRows(); for (const r of bs) r.periodType = '12M';
+    const next = fixture({ snapshots: [day1.out], annualResponses: { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bs },
+      manual: ['OLD'], now: NOW + 2 * 86400000 });
+    next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
+    const m = await next.run();
+    assert.equal(m.results[0].status, 'ok');
+    assert.deepEqual([m._silentErrors.sharesAverageCarried, m._silentErrors.sharesBalanceFallback, m._silentErrors.sharesCarryBlocked], [0, 0, 0]);
+  });
+  // Opus review of #172 (P3-5): a carried series must not enter the local FTS cache.
+  const cacheKey = path.resolve(__dirname, '..', 'fundamentals-cache/OLD.json');
+  async function cacheAfter(outage, pullSource = source) {
+    const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
+    const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], annualResponses: { financials: outage ? finRows() : avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cacheKey);
+    const m = await next.run(); assert.equal(m.results[0].status, 'ok');
+    return { m, cache: next.files.get(cacheKey) };
+  }
+  await check('pullAll: a carried outage series is not written to the local FTS cache; a normal day still is (P3-5)', async () => {
+    const out = await cacheAfter(true);
+    assert.equal(out.m._silentErrors.sharesAverageCarried, 1);
+    assert.equal(out.cache, undefined, 'no cache entry with carried values');
+    const normal = await cacheAfter(false);
+    assert.equal(normal.m._silentErrors.sharesAverageCarried, 0);
+    assert.deepEqual(JSON.parse(normal.cache).payload.ftsAnnualShares, [100, 100, 100, 100], 'positive control: normal day writes the cache');
+  });
+  await check('break-once (P3-5): staging the cache for a carried series goes red', async () => {
+    const anchor = ' && !(sharesResolved.carried > 0)) pendingFTSCache =';
+    assert.equal(source.split(anchor).length, 2, 'anchor must hit the one cache-staging site');
+    const broken = source.replace(anchor, ') pendingFTSCache =');
+    await assert.rejects(async () => {
+      const out = await cacheAfter(true, broken);
+      assert.equal(out.cache, undefined);
+    }, /Expected values to be strictly equal/);
+  });
+  // Opus review of #172 (P3-2): the shard counters reach the merged manifest (real shard manifest from pullAll).
+  await check('merge-shard-manifests sums the three share counters; older shards without them add 0 (P3-2)', async () => {
+    const carried = (await outagePull()).shard;
+    const fallback = (await shiftedPull(5)).shard;
+    assert.equal(carried._silentErrors.sharesAverageCarried, 1);
+    const { mergeManifests } = require('../scripts/merge-shard-manifests.js');
+    const old = { ...carried }; delete old._silentErrors;
+    const merged = mergeManifests([carried, carried, fallback, old], 4, 4);
+    assert.equal(merged.n_shards_valid, 4, 'real pullAll manifests are valid shards');
+    assert.deepEqual(merged._silentErrors, { sharesAverageCarried: 2, sharesBalanceFallback: 1, sharesCarryBlocked: 0 });
+  });
+  await check('break-once (P3-2): a merge script that drops the counters goes red', async () => {
+    const scriptPath = path.join(__dirname, '..', 'scripts', 'merge-shard-manifests.js');
+    const mergeSource = fs.readFileSync(scriptPath, 'utf8');
+    const anchor = "    _silentErrors: Object.fromEntries(SHARES_OUTAGE_COUNTERS.map(key => [key, sum(key, '_silentErrors')])),\n";
+    assert.equal(mergeSource.split(anchor).length, 2, 'anchor must hit the whole line');
+    const Module = require('module'), broken = new Module(scriptPath, module);
+    broken.filename = scriptPath; broken.paths = Module._nodeModulePaths(path.dirname(scriptPath));
+    broken._compile(mergeSource.replace(anchor, ''), scriptPath);
+    const carried = (await outagePull()).shard;
+    await assert.rejects(async () => {
+      assert.equal(broken.exports.mergeManifests([carried], 1, 1)._silentErrors.sharesAverageCarried, 1);
+    }, /TypeError|Cannot read/);
   });
   console.log(`\nFTS shares outage carry: ${passed} PASS`);
 })().catch(e => { console.error('FAIL', e && e.stack || e); process.exit(1); });

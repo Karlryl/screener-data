@@ -113,6 +113,7 @@ const OPTIONAL_SHARD_COUNTERS = ['n_skipped_mcap', 'n_missing_mcap', 'n_skipped_
   ...SELECTOR_COUNTERS, ...QUARTER_RELOAD_COUNTERS];
 const { heldCounters, REVIEW_DAYS } = require('../lib/reporting-currency-hand-table.js');
 const Q4_COUNTERS = ['observed', 'corrected', 'missing', 'stale', 'alreadyCorrected'];
+const SHARES_OUTAGE_COUNTERS = ['sharesAverageCarried', 'sharesBalanceFallback', 'sharesCarryBlocked'];
 
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -218,6 +219,9 @@ function mergeManifests(shardManifests, fullUniverseSize, expectedShards) {
     n_missing_mcap: sum('n_missing_mcap'),
     n_ccy_missing_completely: sum('n_ccy_missing_completely'),
     yahooQ4HandTable: Object.fromEntries(Q4_COUNTERS.map(key => [key, sum(key, 'yahooQ4HandTable')])),
+    // Yahoo average-share outage (Tag 1608/1614): firms per shard that carried a stored average, fell back to the
+    // balance sheet or were blocked; pull-yahoo.js writes them under _silentErrors. Absent in older shards = 0.
+    _silentErrors: Object.fromEntries(SHARES_OUTAGE_COUNTERS.map(key => [key, sum(key, '_silentErrors')])),
     ...Object.fromEntries(SELECTOR_COUNTERS.map(k => [k, sum(k)])),
     ...Object.fromEntries(QUARTER_RELOAD_COUNTERS.map(k => [k, sum(k)])),
     _staleQuarterReload: { reason: QUARTER_RELOAD_REASON,
@@ -374,7 +378,7 @@ function run() {
   // einzigen Coverage-Alarm. Atomic write (tmp + rename) means the file is either
   // the complete previous version or the complete new one, never a half-written one.
   writeFileAtomic(path.join(snapDir, '_manifest.json'), JSON.stringify(merged));
-  console.log(`Merged manifest: n_ok=${merged.n_ok}/${merged.n_total} full=${merged.n_full} price-only=${merged.n_priceonly} failed=${merged.n_failed} partial=${merged.partial} shards=${merged.n_shards_present}/${merged.n_shards_expected} valid=${merged.n_shards_valid} invalid=${merged.n_shards_invalid} (on-disk snapshots=${onDisk}) adressierbar=${merged.n_addressable} (mcap-Skips ${merged.n_skipped_mcap}, Small-Cap-eigene ${merged.n_skipped_owned}, ccy-Skips ${merged.n_ccy_missing_completely}) unerklaert=${merged.n_addressable - merged.n_ok - merged.n_failed}`);
+  console.log(`Merged manifest: n_ok=${merged.n_ok}/${merged.n_total} full=${merged.n_full} price-only=${merged.n_priceonly} failed=${merged.n_failed} partial=${merged.partial} shards=${merged.n_shards_present}/${merged.n_shards_expected} valid=${merged.n_shards_valid} invalid=${merged.n_shards_invalid} (on-disk snapshots=${onDisk}) adressierbar=${merged.n_addressable} (mcap-Skips ${merged.n_skipped_mcap}, Small-Cap-eigene ${merged.n_skipped_owned}, ccy-Skips ${merged.n_ccy_missing_completely}) unerklaert=${merged.n_addressable - merged.n_ok - merged.n_failed} shares-outage(carried/balance-fallback/blocked)=${merged._silentErrors.sharesAverageCarried}/${merged._silentErrors.sharesBalanceFallback}/${merged._silentErrors.sharesCarryBlocked}`);
   console.log(`Missing-market-cap observations: ${merged.n_missing_mcap} (not counted as successful pulls)`);
   const blocked = merged.n_full_period_regression_blocked;
   const firstTickers = merged._fullPeriodRegressions.slice(0, 10).map(r => r.ticker).join(',');
