@@ -113,6 +113,16 @@ test('nicht messbar: missing board field is reported, never erfüllt; filter fee
   assert.ok(r.lines.some(l => l.includes('Feld g31Hinweis fehlt')));
 });
 
+test('zaehle: a text counts as a fragment of the row text or of any list element, an exact text still counts, numbers stay exact', async () => {
+  const root = exportTree();
+  const sentence = 'Wert gesperrt, weil der Schlusskurs seit dem 01.12.2026 unverändert ist (5 Handelstage).';
+  fs.writeFileSync(path.join(root, 'filter', 'universum.json'), JSON.stringify({ schema: 'findash-export/v1', rows: [
+    { t: 'A', rk: 1, aus: [sentence] }, { t: 'B', rk: 1, aus: sentence }, { t: 'C', rk: 2, aus: ['gm-implausible', 'anderer Grund'] }, { t: 'D', rk: 1, aus: [] }] }));
+  const z = (zaehle, feld = 'aus') => e({ zaehle, board: 'filter/universum', feld, op: 'eq', wert: 0 });
+  const r = await verdicts([z('weil der Schlusskurs seit dem'), z(sentence), z('gm-implausible'), z('Grund'), z('nicht vorhanden'), z(1, 'rk'), z(3, 'rk')], root);
+  assert.deepEqual(r.report.ergebnisse.map(x => x.teile[0].gemessen), [2, 2, 1, 1, 0, 3, 0]);
+});
+
 test('gruppe: one erfüllt member is enough, otherwise the group fails as one expectation', async () => {
   const r = await verdicts([
     e({ gruppe: 'g1', ticker: 'LEG.SW', feld: 'rankGrund', op: 'eq', wert: 'dupIssuer' }),

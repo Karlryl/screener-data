@@ -29,7 +29,8 @@
  *          "filter/universum", "overview") or "any" (all full/<branch> boards of index.json; the row
  *          must then exist exactly once across them).
  *   ticker | name  selects exactly one row (track narrows it); 0 or several rows fail a value check.
- *   zaehle  instead of a row: the measured value is the number of rows whose feld equals or contains it.
+ *   zaehle  instead of a row: the measured value is the number of rows whose feld equals or contains it
+ *          (a text counts as a fragment of the row's text, or of any element when feld is a list; numbers and booleans equal only).
  *          A row whose feld is absent makes the count nicht messbar, unless the entry sets optional: true,
  *          for a field the export carries only on some rows (ffoReason, revGrowthReason). Then such a row
  *          does not count, but a field that is gone from every row stays nicht messbar.
@@ -217,7 +218,9 @@ async function measure(e, load, index) {
     if (!values.length) return { urteil: NM, gemessen: `Feld ${e.feld} fehlt` };
     // P282: an unknown value must not leave the base; a column that fails on some rows would read as a clean count.
     if (values.length < all.length && e.optional !== true) return { urteil: NM, gemessen: `Feld ${e.feld} fehlt an ${all.length - values.length} von ${all.length} Zeilen` };
-    const n = values.filter(v => (Array.isArray(v) ? v.includes(e.zaehle) : v === e.zaehle)).length;
+    // A text entry counts as a fragment (the export carries whole sentences, often with a date); numbers and booleans stay exact.
+    const hit = x => (typeof e.zaehle === 'string' && typeof x === 'string' ? x.includes(e.zaehle) : x === e.zaehle);
+    const n = values.filter(v => (Array.isArray(v) ? v.some(hit) : hit(v))).length;
     return { urteil: holds(e, n) ? ERFUELLT : NICHT, gemessen: n };
   }
   const hits = [];
