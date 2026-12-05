@@ -13,7 +13,7 @@
 - Veröffentlichter Export vom 05.12.2026 (`generated_at` 2026-12-05T16:56:18Z), Board Zyklischer Konsum, Spur unprofitabel: ANDG Rang 47, `marketCap` 1.058.101.696 USD; im Filter-Feed P/S 1,1 und EV/Umsatz 2,2.
 - Snapshot von ANDG aus dem Artefakt `snapshots` des Tageslaufs 47534897135 (05.12.2026): Börsenwert 1.058.101.696 USD bei 53,63 USD, also 19.729.660,6 Aktien; `meta.sharesOutstanding` = `impliedSharesOutstanding` = 19.729.661; `meta._shareCountHandTableStale` = „vendor implies 19729661 shares, neither the issuer count 112887382 nor a known wrong count“.
 - Das Pull-Protokoll desselben Laufs enthält die Warnung „ANDG: share-count hand table row STALE, Yahoo market cap kept“ zweimal, aber nur im Protokoll der Abruf-Shards; im Bericht des Tageslaufs stand sie nirgends.
-- Quelle der Aktienzahl, 10-Q für das Quartal bis 30.09.2026 (eingereicht am 05.11.2026), Deckblatt: https://www.sec.gov/Archives/edgar/data/2065708/000206570826000009/andg-20260930.htm, wörtlich „As of November 5, 2026, there were 19,729,661 shares of the registrant’s Class A common stock“; dazu 94.346.043 Class-B-Aktien, zusammen 114.075.704.
+- Quelle der Aktienzahl, 10-Q für das Quartal bis 30.09.2026 (eingereicht am 12.11.2026, Stand der Aktienzahl 05.11.2026), Deckblatt: https://www.sec.gov/Archives/edgar/data/2065708/000206570826000009/andg-20260930.htm, wörtlich „As of November 5, 2026, there were 19,729,661 shares of the registrant’s Class A common stock“; dazu 94.346.043 Class-B-Aktien, zusammen 114.075.704.
 
 ## Ursache im Code
 
