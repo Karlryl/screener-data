@@ -2352,7 +2352,9 @@ jobs:
       # Untangle F002 (13.11.2026): share-count hand-table rows with withholdUnverified stop applying after their reviewBy and
       # the market cap goes empty (lib/market-cap-guard.js). The deadline report ran in no workflow; here it surfaces every
       # deadline within 30 days as a warning and in the step summary. Reporting only, never blocks the run.
-      - name: Report hand-table deadlines (reporting only)
+      # ANDG (05.12.2026): the same step names every market-cap hand-table row whose vendor value drifted out of the
+      # row's 3 % band (the row silently stopped correcting), read from the snapshots/ of this job.
+      - name: Report hand-table deadlines and drift (reporting only)
         continue-on-error: true
         timeout-minutes: 2
         run: node scripts/handtabellen-fristen-melden.js
