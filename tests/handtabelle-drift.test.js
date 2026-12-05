@@ -49,6 +49,14 @@ test('a withheld row is named with an empty value; an ADS row whose vendor count
   assert.match(r.zeilen[1], /ADS-Handtabelle, erwartete Anbieterzahl 1\.257\.137\.688 Stammaktien/);
 });
 
+test('an ADS row with a matching count but marketCap != price x shares names that ratio, never a deviation below 3 %', () => {
+  const r = drift({ tabelle: {}, adsTabelle: { HSAI: { ordinaryPerAds: 8, validFrom: '2026-07-10', yahooOrdinaryShares: 1257137688 } },
+    lese: lese({ HSAI: snap('HSAI', 12.98 * 1257137688 * 1.12, 12.98, { meta: { impliedSharesOutstanding: 1257137688 } }) }) });
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /Die Aktienzahl passt \(1\.257\.137\.688\), aber der Börsenwert des Anbieters ist das 1,12-Fache von Kurs mal Aktienzahl/);
+  assert.doesNotMatch(r.zeilen[0], /0 % daneben/);
+});
+
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
   const r = drift({ tabelle: { ANDG, ABTC: { shares: 72822306, wrongShares: [121819713], reviewBy: '2027-03-31' } }, lese: lese({ ANDG: snap('ANDG', 1e9, null) }) });
   assert.deepEqual(r.driftend, []);
@@ -68,6 +76,11 @@ test('CLI: a drifted row is a GitHub warning in the daily run, a missing snapsho
     const ok = cli(['--snapshots', path.join(tmp, 's')]);
     assert.equal(ok.status, 0);
     assert.match(ok.stdout, /^::warning title=Handtabelle Drift::Handtabelle greift nicht mehr: Andersen Group Inc\. \(ANDG\)/m);
+    const leer = path.join(tmp, 'leer'); fs.mkdirSync(leer);
+    const none = cli(['--snapshots', leer]);
+    assert.equal(none.status, 0);
+    assert.doesNotMatch(none.stdout, /Alle 0 messbaren/);
+    assert.match(none.stdout, /^::warning title=Handtabelle Drift::.*nichts messbar, keine Entwarnung\.$/m);
     const missing = cli(['--snapshots', path.join(tmp, 'fehlt')]);
     assert.equal(missing.status, 0);
     assert.match(missing.stdout, /^::warning title=Handtabelle Drift::.*nicht prüfbar .*keine Entwarnung\.$/m);
