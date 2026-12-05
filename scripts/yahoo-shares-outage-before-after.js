@@ -8,7 +8,9 @@
  * snapshot itself (one income row per stored period end, average field per stored basis, balance rows with
  * an outstanding count) and fed through the production resolver twice:
  *   without outage  - rows keep their averages (must reproduce the stored series exactly),
- *   with outage     - rows lose every average; stored = the snapshot (CI has no FTS cache).
+ *   with outage     - rows lose every average; stored = the snapshot (the FTS cache is never a source).
+ * The rebuilt answer labels income periods 12M (as pull-yahoo does for annual rows); a stored average with
+ * another or missing period length is therefore blocked (marked gap), and counted as blockedYears.
  * The outage series replaces annual.annualShares/annualSharesEnds and meta.statementPeriods.annualShares,
  * then the hypergrowth, quality and small-cap boards (lamp B included) are scored on both universes (same data day, same calibration
  * run, same firm list) and compared per ticker and per ranked row. Old code (Tag 219 mapping) is counted
@@ -52,21 +54,23 @@ function rebuild(s, outage, outstanding = 1) {
 }
 
 const series = { files: files.length, averageBasis: 0, reproduced: 0, notReproduced: [], newChangedValues: 0, newChangedTickers: [],
-  newChangedEnds: 0, carriedYears: 0, legacySwitchedTickers: 0 };
+  newChangedEnds: 0, carriedYears: 0, blockedYears: 0, blockedTickers: [], storedDurations: {}, legacySwitchedTickers: 0 };
 const replaced = new Map(), probe = new Map();
 for (const f of files) {
   const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   const a = s.annual && s.annual.annualShares, sp = s.meta && s.meta.statementPeriods && s.meta.statementPeriods.annualShares;
   if (!Array.isArray(a) || !Array.isArray(sp) || sp.length !== a.length || !sp.some(p => p && AVERAGE.has(p.basis))) continue;
   series.averageBasis++;
-  const stored = _storedAverageShares(s, null);
+  const stored = _storedAverageShares(s);
+  for (const p of sp) if (p && AVERAGE.has(p.basis)) series.storedDurations[p.duration ?? 'missing'] = (series.storedDurations[p.duration ?? 'missing'] || 0) + 1;
   const before = rebuild(s, false), during = rebuild(s, true);
   const noOutage = _resolveFTSAnnualShares(before.annualFin, before.annualBs, before.periods, stored);
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   if (same(noOutage.ftsAnnualShares, a.map(v => (typeof v === 'number' ? v : null)))) series.reproduced++;
   else series.notReproduced.push(s.meta.ticker);
   const outage = _resolveFTSAnnualShares(during.annualFin, during.annualBs, during.periods, stored);
-  series.carriedYears += outage.carried;
+  series.carriedYears += outage.carried; series.blockedYears += outage.blocked;
+  if (outage.blocked) series.blockedTickers.push(s.meta.ticker);
   const changed = outage.ftsAnnualShares.filter((v, i) => v !== noOutage.ftsAnnualShares[i]).length;
   const endsChanged = outage.sharesPeriods.filter((p, i) => p.end !== (sp[i] && sp[i].end)).length;
   series.newChangedValues += changed; series.newChangedEnds += endsChanged;
@@ -103,7 +107,9 @@ function boards(map) {
   const sc = scoreSmallcapUniverse(u, smallcapReference); lampeBNachruesten(sc, u);
   for (const [name, res] of [['hg', hg], ['qc', qc], ['sc', sc]]) for (const e of res) perTicker.set(name + ':' + e.ticker, JSON.stringify(e));
   const lampB = sc.filter(e => (e.lamps || []).includes('shareCountDilution')).length;
-  return { perTicker, lampB, ranked: JSON.stringify([produceRankings(hg, { topN: 100 }), produceRankings(qc, { topN: 100 }), produceRankings(sc, { topN: 100 })]) };
+  const scored = r => r.filter(e => e.action === 'route' && e.score !== null).length;
+  const counts = { shareGrowthRate: u.length, hg: hg.length, hgScored: scored(hg), qc: qc.length, qcScored: scored(qc), sc: sc.length, scScored: scored(sc) };
+  return { perTicker, lampB, counts, ranked: JSON.stringify([produceRankings(hg, { topN: 100 }), produceRankings(qc, { topN: 100 }), produceRankings(sc, { topN: 100 })]) };
 }
 const A = boards(null);
 const C = boards(replaced);
@@ -112,8 +118,8 @@ const diff = X => [...A.perTicker.keys()].filter(k => A.perTicker.get(k) !== X.p
 const changedRows = diff(C), probeRows = diff(B);
 const byBoard = rows => rows.reduce((o, k) => { const b = k.split(':')[0]; o[b] = (o[b] || 0) + 1; return o; }, {});
 const result = { series: { ...series, notReproduced: series.notReproduced.slice(0, 20), notReproducedCount: series.notReproduced.length,
-  newChangedTickers: series.newChangedTickers.slice(0, 20) },
-  boards: { scoredRows: A.perTicker.size, changedRows: changedRows.length, changedByBoard: byBoard(changedRows), changedExamples: changedRows.slice(0, 20),
+  newChangedTickers: series.newChangedTickers.slice(0, 20), blockedTickerCount: series.blockedTickers.length, blockedTickers: series.blockedTickers.slice(0, 20) },
+  boards: { rowsByKind: A.counts, comparedRows: A.perTicker.size, changedRows: changedRows.length, changedByBoard: byBoard(changedRows), changedExamples: changedRows.slice(0, 20),
     rankingsIdentical: A.ranked === C.ranked, lampB: { withoutOutage: A.lampB, outageNewCode: C.lampB, probe: B.lampB },
     sensitivityProbe: { changedRows: probeRows.length, changedByBoard: byBoard(probeRows), examples: probeRows.filter(k => !k.startsWith('shareGrowthRate:')).slice(0, 10), rankingsIdentical: A.ranked === B.ranked } } };
 console.log(JSON.stringify(result, null, 1));

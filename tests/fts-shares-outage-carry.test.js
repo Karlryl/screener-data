@@ -71,7 +71,7 @@ async function shiftedPull(storedYearShift) {
 }
 
 (async () => {
-  const strip = ({ carried, noAverage, ...rest }) => rest;
+  const strip = ({ carried, blocked, noAverage, ...rest }) => rest;
   await check('outage: stored averages kept per period end, no balance-sheet fallback', () => {
     const r = _resolveFTSAnnualShares(finRows(), bsRows(), periods(), _storedAverageShares(storedSnapshot([40, 30, 20, 10]), null));
     assert.deepEqual(r.ftsAnnualShares, [40, 30, 20, 10]);
@@ -110,14 +110,23 @@ async function shiftedPull(storedYearShift) {
       assert.equal(JSON.stringify(strip(r)), JSON.stringify(legacy(fin, bsRows(), periods())));
     }
   });
-  await check('cache fills only period ends the snapshot does not list; explicit gaps and object cells stay out', () => {
-    // 2022 is not listed in the snapshot at all; 2024 is a corrected object cell, 2023 an explicit gap.
+  await check('only the snapshot is a source; object cells, gaps and non-average bases stay out', () => {
     const snap = storedSnapshot([40, { value: 30, financialCorrection: {} }, null], 'diluted-average-shares', dates.slice(0, 3));
-    const cache = { ftsAnnualShares: [41, 31, 21, 11], ftsPeriods: { shares: dates.map(e => ({ ...period(e, 'basic-average-shares'), unit: 'shares' })) } };
-    const m = _storedAverageShares(snap, cache);
-    assert.deepEqual(dates.map(e => m.get(e) ? [m.get(e).value, m.get(e).from] : null), [[40, 'snapshot'], null, null, [11, 'fts-cache']]);
-    assert.equal(_storedAverageShares(null, cache).get(dates[1]).value, 31, 'without snapshot the cache is the stored source');
-    assert.equal(_storedAverageShares(null, null).size, 0);
+    const m = _storedAverageShares(snap, { ftsAnnualShares: [41, 31, 21, 11], ftsPeriods: { shares: dates.map(e => ({ ...period(e, 'basic-average-shares'), unit: 'shares' })) } });
+    assert.deepEqual([...m.keys()], [dates[0]]);
+    assert.equal(m.get(dates[0]).value, 40);
+    assert.equal(_storedAverageShares(null).size, 0, 'no snapshot, no stored source (the FTS cache is never read)');
+  });
+  await check('a stored average of another period length is a marked gap, never relabelled', () => {
+    const p6 = periods(); for (const p of p6.income) p.duration = '6M';
+    const r = _resolveFTSAnnualShares(finRows(), bsRows(), p6, _storedAverageShares(storedSnapshot([40, 30, 20, 10]), null));
+    assert.deepEqual(r.ftsAnnualShares, [null, null, null, null]);
+    assert.equal(r.carried, 0); assert.equal(r.blocked, 4);
+    assert(r.sharesPeriods.every(p => p.basis === 'shares-basis-unavailable' && p.carryBlocked === 'period-duration-mismatch'));
+    const noDuration = periods(); delete noDuration.income[1].duration;
+    const r2 = _resolveFTSAnnualShares(finRows(), bsRows(), noDuration, _storedAverageShares(storedSnapshot([40, 30, 20, 10]), null));
+    assert.deepEqual(r2.ftsAnnualShares, [40, null, 20, 10], 'missing duration evidence blocks that year');
+    assert.equal(r2.blocked, 1);
   });
   await check('pullAll: outage keeps snapshot averages end to end and counts the ticker', async () => {
     const { m, out, logs } = await outagePull();
@@ -166,8 +175,78 @@ async function shiftedPull(storedYearShift) {
     assert.equal(berlinDay(new Date('2026-12-19T23:30:00Z')), '2026-12-20');
     assert.equal(sharesCheck('NVDA', null, berlinDay(new Date('2026-12-19T23:30:00Z'))).level, 'fail');
   });
+  // Codex review 05.12.2026 (P2-1): three pulls around a 3:2 split; an older FTS cache must never
+  // top up the post-split snapshot with a pre-split year.
+  const splitResponse = (ends, avg, sparse = false) => ({
+    financials: ends.slice().reverse().map((date, i) => ({ date, totalRevenue: Number(date.slice(0, 4)) - 1900,
+      ...(sparse ? {} : { grossProfit: 30 }), ...(avg ? { dilutedAverageShares: avg[ends.length - 1 - i] } : {}) })),
+    'cash-flow': ends.slice().reverse().map(date => ({ date, operatingCashFlow: 10, freeCashFlow: 8 })),
+    'balance-sheet': ends.slice().reverse().map(date => ({ date, currentAssets: 5, totalAssets: 50, ordinarySharesNumber: 150 })),
+  });
+  async function splitSequence(pullSource = source) {
+    const cp = path.join(__dirname, '..', 'fundamentals-cache/OLD.json'), three = dates.slice(0, 3);
+    const run = async (snapshots, cache, annualResponses, now) => {
+      const f = fixture({ ...(snapshots ? { snapshots } : {}), annualResponses, manual: ['OLD'], now, env: { STALE_QUARTER_RELOAD: '' }, pullSource });
+      if (cache) f.files.set(cp, cache); else f.files.delete(cp);
+      const m = await f.run(); assert.equal(m.results[0].status, 'ok');
+      return { m, snap: f.stored('OLD'), cache: f.files.get(cp) };
+    };
+    const first = await run(null, null, splitResponse(three, [110, 100, 90]), NOW);
+    const middle = await run([first.snap], first.cache, splitResponse(three.slice(0, 2), [165, 150], true), NOW + 29 * 86400000);
+    assert.deepEqual(middle.snap.annual.annualShares, [165, 150]);
+    assert.deepEqual(JSON.parse(middle.cache).payload.ftsAnnualShares, [110, 100, 90], 'precondition: the pre-split cache survives');
+    return run([middle.snap], middle.cache, splitResponse(three, null), NOW + 30 * 86400000);
+  }
+  await check('pullAll: 3:2 split, then outage: no pre-split cache year is mixed in (P2-1)', async () => {
+    const { m, snap } = await splitSequence();
+    assert.deepEqual(snap.annual.annualShares, [165, 150, null]);
+    assert.deepEqual(snap.meta.statementPeriods.annualShares.map(p => p.carriedForward || null), ['snapshot', 'snapshot', null]);
+    assert.equal(m._silentErrors.sharesAverageCarried, 1);
+    const { shareGrowthRate } = require('../src/scoring/lamps.js');
+    assert(Math.abs(shareGrowthRate(snap) - 0.1) < 1e-12, 'growth on one share basis (10 %, not 38 %)');
+  });
+  await check('break-once (P2-1): with the cache as a top-up source the split sequence goes red', async () => {
+    const def = 'function _storedAverageShares(snapshot) {\n  const out = new Map();';
+    assert.equal(source.split(def).length, 2, 'anchor must hit the definition');
+    const broken = source.replace(def, def).replace('  return out;\n}\n\n/** Annual share series',
+      "  const c = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'fundamentals-cache', safeSnapshotFilename(snapshot.meta.ticker)), 'utf8')).payload; } catch { return null; } })();\n" +
+      "  (c?.ftsAnnualShares || []).forEach((v, i) => { const p = c.ftsPeriods?.shares?.[i]; if (typeof v === 'number' && p?.end && !out.has(p.end)) out.set(p.end, { value: v, period: p }); });\n" +
+      '  return out;\n}\n\n/** Annual share series');
+    assert.notEqual(broken, source, 'break must apply');
+    await assert.rejects(async () => {
+      const { snap } = await splitSequence(broken);
+      assert.deepEqual(snap.annual.annualShares, [165, 150, null]);
+    }, /Expected values to be strictly deep-equal/);
+  });
+  async function durationChange(pullSource = source) {
+    const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
+    const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const fin6 = finRows(); for (const r of fin6) r.periodType = '6M';
+    const next = fixture({ snapshots: [s], annualResponses: { financials: fin6, 'cash-flow': finRows(), 'balance-sheet': bsRows() },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
+    const m = await next.run(); const out = next.stored('OLD');
+    return { m, out, logs: next.logs };
+  }
+  await check('pullAll: a 12M stored average never comes out as a 6M average (P2-2)', async () => {
+    const { m, out, logs } = await durationChange();
+    assert(!(out.annual.annualShares || []).some(v => v != null), 'no share value under a 6M label');
+    assert(out.meta.statementPeriods.annualShares.every(p => p.duration === '6M' && p.basis === 'shares-basis-unavailable' && p.carryBlocked === 'period-duration-mismatch'));
+    assert.equal(m._silentErrors.sharesCarryBlocked, 1);
+    assert.equal(m._silentErrors.sharesAverageCarried, 0);
+    assert(logs.some(l => l.includes('kept as marked gaps (carryBlocked)') && l.includes('OLD')));
+  });
+  await check('break-once (P2-2): without the period-length check the 12M average is relabelled and the watcher goes red', async () => {
+    const line = "const sameDuration = (s, p) => typeof p.duration === 'string' && p.duration === s.period.duration;";
+    assert.equal(source.split(line).length, 2, 'anchor must hit the whole line');
+    const broken = source.replace(line, 'const sameDuration = () => true;');
+    const { out } = await durationChange(broken);
+    assert(out.annual.annualShares.some(v => v != null), 'broken source relabels the stored 12M value');
+  });
   await check('break-once: without the stored-average source the watcher goes red', async () => {
-    const call = '_storedAverageShares(_parsedSnapshot, cached && cached.payload)';
+    const call = '_storedAverageShares(_parsedSnapshot)';
     assert.equal(source.split(call).length, 2, 'anchor must hit the one production call site');
     const broken = source.replace(call, 'new Map()');
     await assert.rejects(async () => {
