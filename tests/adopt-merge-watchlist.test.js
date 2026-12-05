@@ -53,16 +53,36 @@ test('merge job: copies its watchlist into merge-handoff after the data commit',
   assert.match(m[upload].text, /\n\s+outputs\/merge-watchlist\.json\n/, 'merge-handoff does not carry outputs/merge-watchlist.json');
 });
 
-test('scoring job: swaps in the merge watchlist before the first reader', () => {
+test('merge job: the copy is gone before outputs/ is mirrored to gh-pages', () => {
+  const m = steps('merge');
+  const upload = idx(m, (s) => /name: merge-handoff\n/.test(s.text) && /upload-artifact/.test(s.text), 'merge-handoff upload');
+  const rm = idx(m, (s) => /\n\s+run: rm -f outputs\/merge-watchlist\.json\n/.test(s.text), 'removal of outputs/merge-watchlist.json');
+  assert.ok(rm > upload, 'the removal must follow the upload');
+  assert.match(m[rm].text, /\n\s+if: always\(\)\n/, 'the removal must also run after a failed upload');
+  // Every step that copies outputs/ somewhere (the Pages deploy: cp -r ../outputs/.) must come after the removal.
+  const publish = m.map((s, i) => (/cp -r \.\.\/outputs\//.test(s.text) ? i : -1)).filter((i) => i >= 0);
+  assert.ok(publish.length, 'the Pages deploy no longer copies outputs/: re-check where the copy could leak');
+  for (const i of publish) assert.ok(i > rm, 'step "' + m[i].name + '" publishes outputs/ while merge-watchlist.json is still there');
+});
+
+test('scoring job: swaps in the merge watchlist before any node step, restores it after the last reader', () => {
   const s = steps('scoring');
   const fetch = idx(s, (x) => /name: merge-handoff\n/.test(x.text) && /download-artifact/.test(x.text)
     && /path: \$\{\{ runner\.temp \}\}\/merge-handoff\n/.test(x.text), 'merge-handoff download into runner.temp');
   const swap = idx(s, (x) => /node scripts\/adopt-merge-watchlist\.js --from "\$RUNNER_TEMP\/merge-handoff\/outputs\/merge-watchlist\.json" --to watchlist\.json/.test(x.text), 'adopt step');
   assert.ok(fetch < swap, 'download must precede the swap');
   assert.ok(!/continue-on-error/.test(s[swap].text), 'the swap step falls back by itself; it must not hide a crash');
-  const readers = /live-universum-gate\.js|run-screener\.js|write-excluded-list\.js|write-filter-universe\.js|write-bewertung-export\.js|write-findash-export\.js/;
-  const first = idx(s, (x) => readers.test(x.text), 'first watchlist reader');
-  assert.ok(swap < first, 'step "' + s[first].name + '" reads the watchlist before the swap: it would score the run-start watchlist');
+  // Any node step may read watchlist.json, directly or through a required module: none before the swap.
+  const first = idx(s, (x) => /(^|[\s;&|(])node\s/m.test(x.text.replace(/^name: .*/, '')), 'first node step');
+  assert.equal(first, swap, 'step "' + s[first].name + '" runs node before the swap: it would see the run-start watchlist');
+  // The swapped tracked file goes back after every reader and before the vintage rebase (--autostash).
+  const restore = idx(s, (x) => /\n\s+run: git checkout -- watchlist\.json\n/.test(x.text), 'restore of watchlist.json');
+  assert.match(s[restore].text, /\n\s+if: always\(\)\n/, 'the restore must also run after a failed step');
+  const readers = /run-screener\.js|write-excluded-list\.js|write-filter-universe\.js|write-bewertung-export\.js|adopt-merge-watchlist\.js/;
+  s.forEach((x, i) => { if (readers.test(x.text)) assert.ok(i < restore, 'step "' + x.name + '" reads watchlist.json after the restore'); });
+  const rebases = s.map((x, i) => (/rebase --autostash/.test(x.text) ? i : -1)).filter((i) => i >= 0);
+  assert.ok(rebases.length, 'no autostash rebase found: re-check what the restore protects');
+  for (const i of rebases) assert.ok(i > restore, 'step "' + s[i].name + '" rebases with the swapped watchlist.json in the tree');
 });
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'adoptwl-'));

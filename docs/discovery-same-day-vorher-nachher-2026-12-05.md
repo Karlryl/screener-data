@@ -3,7 +3,7 @@
 > **Auf einen Blick**
 > - Ergebnis: Mit der Watchlist des merge-Jobs bewertet der Tageslauf die 35 Firmen, die er am selben Tag entdeckt und schon geladen hat, sofort statt einen Lauf später; auf den Vollboards kommen 6 Zeilen dazu, im Survival-Board 1.
 > - Die ersten 50 Plätze der HyperGrowth-Boards ändern sich kaum (2 Firmen rein, 2 raus, 22 Rangwechsel um höchstens 2 Plätze); die Small-Cap-Boards bleiben gleich.
-> - Andere Scores bleiben nicht ganz gleich: 1.201 von 13.358 verglichenen Zeilen verschieben sich um höchstens 0,3 Punkte, weil Faktoren gegen das ganze Universum normiert werden.
+> - Andere Scores bleiben nicht ganz gleich: 1.201 von 13.358 verglichenen Zeilen verschieben sich um höchstens 0,3 Punkte, fast alle, weil die neuen Firmen in ihre Vergleichsgruppen eingehen; 14 Firmen wechseln ihr Größenband.
 
 ## Was vorher passierte (Mechanismus, belegt)
 
@@ -14,7 +14,7 @@
 
 ## Was die Änderung tut
 
-Der merge-Job legt seine `watchlist.json` (Stand nach Entdeckung, Aufräumen, Rebase auf main und Dublettenbereinigung, also der gepushte Stand) als `outputs/merge-watchlist.json` in das Artefakt `merge-handoff`. Der Scoring-Job lädt sie vor dem ersten Leser und ersetzt damit die Watchlist des Checkouts (`scripts/adopt-merge-watchlist.js`). Fehlt die Datei, ist sie nicht lesbar oder hat sie weniger als 200 Zeilen, bleibt es beim bisherigen Verhalten, und der Lauf schreibt eine Warnung mit dem Grund.
+Der merge-Job legt seine `watchlist.json` (Stand nach Entdeckung, Aufräumen, Rebase auf main und Dublettenbereinigung, also der gepushte Stand) als `outputs/merge-watchlist.json` in das Artefakt `merge-handoff` und löscht die Kopie gleich nach dem Hochladen wieder, damit sie nicht mit `outputs/` auf gh-pages veröffentlicht wird. Der Scoring-Job lädt sie vor seinem ersten Node-Schritt und ersetzt damit die Watchlist des Checkouts (`scripts/adopt-merge-watchlist.js`). Fehlt die Datei, ist sie nicht lesbar oder hat sie weniger als 200 Zeilen, bleibt es beim bisherigen Verhalten, und der Lauf schreibt eine Warnung mit dem Grund. Nach dem letzten Leser (`write-bewertung-export.js`) stellt der Scoring-Job die Watchlist des Checkouts wieder her, damit der spätere Commit der Board-Historie sie nicht mitträgt.
 
 ## Wie gemessen wurde
 
@@ -52,7 +52,14 @@ Im Ausschlussbericht kommen 14 Zeilen dazu und 5 fallen weg. Die 5 sind keine St
 
 ### Scores anderer Firmen
 
-Nicht alle bleiben gleich: In den 52 Export-Dateien mit Scores ändern sich 1.201 von 13.358 verglichenen Zeilen, höchstens um 0,3 Punkte. Ursache (85 %): Einige Faktoren werden gegen das ganze Universum normiert, neue Mitglieder verschieben die Verteilung leicht (Beispiel 3105.TWO, Faktor `cycle` 0,856 auf 0,855). Das ist dasselbe, was heute einen Lauf später ohnehin geschieht; neu ist nur der Tag.
+Nicht alle bleiben gleich: In den 52 Export-Dateien mit Scores ändern sich 1.201 von 13.358 verglichenen Zeilen, höchstens um 0,3 Punkte.
+
+- 1.173 dieser Zeilen haben eine andere Kohortengröße (`cohortN`): Die neuen Firmen sind in ihre Vergleichsgruppe eingegangen, und die Achsen werden innerhalb dieser Gruppe als Perzentil gerechnet (vor allem Industrie, Materialien und Basiskonsum). Beispiel TDPOWERSYS.NS 94,2 auf 94,1, nur Kohortengröße und drei Achsen-Perzentile anders.
+- 26 Zeilen ändern sich über Werte, die aus dem ganzen Universum gelernt werden: die Schwelle des Faktors `cycle` (Beispiele 3105.TWO 0,856 auf 0,855, IVZ 0,518 auf 0,517) und die Kappungsgrenzen beim Wachstum (9917.HK, CYTK).
+- Bei 2 Zeilen ist kein geändertes Eingangsfeld sichtbar.
+- Ohne Score-Wirkung wechseln 14 Firmen (17 Zeilen) ihr Größenband, weil die Bandgrenzen aus den Quintilen des Universums gelernt werden, zum Beispiel MUSA large auf mega, 1797.HK mid auf large, BLKB small auf mid; die Bandgrenzen in der Übersicht ändern sich mit.
+
+Das ist dasselbe, was heute einen Lauf später ohnehin geschieht; neu ist nur der Tag.
 
 ## Grenzen
 
