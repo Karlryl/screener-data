@@ -11,7 +11,9 @@ const { loadWatchlist } = require('../lib/watchlist-fs');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs');
 const { loadStore, DEFAULT_OUT } = require('./fetch-nse-quarters');
 const ROOT = path.resolve(__dirname, '..');
-const CATEGORIES = ['agree', 'disagree', 'nse-only', 'yahoo-only', 'standalone-only', 'unchecked'];
+const CATEGORIES = ['agree', 'disagree', 'nse-only', 'yahoo-only', 'standalone-only', 'financial-template', 'unchecked'];
+// R2 leave-one-out: a quarter counts only when at least this many other comparable quarters of the firm all agree.
+const LOO_MIN_CONTROLS = 2;
 
 /** Latest recorded reason why a fetched firm has no consolidated quarter, or null. */
 function emptyReasonOf(store, ticker) {
@@ -101,17 +103,62 @@ function compareTicker(ticker, snapshot, store, asOf, ends) {
     row.relativeDifference = diff(row.nseUSD, row.yahooUSD);
     row.category = ok(row.relativeDifference) ? 'agree' : 'disagree';
   }
+  // R1: NBFC, bank and insurer templates define revenue differently from every vendor (e.g. income
+  // net of interest). Their rows leave the rate; legacyCategory keeps the old comparison.
+  if (canonical && N.financialTemplate(store.companies[canonical])) {
+    for (const row of rows) if (['agree', 'disagree', 'nse-only'].includes(row.category)) {
+      row.legacyCategory = row.category; row.category = 'financial-template';
+    }
+  }
   return rows;
 }
 
-function summarize(rows) {
-  const counts = Object.fromEntries(CATEGORIES.map(k => [k, rows.filter(r => r.category === k).length]));
+function summarize(rows, legacy = false) {
+  const cat = r => (legacy && r.legacyCategory) || r.category;
+  const counts = Object.fromEntries(CATEGORIES.map(k => [k, rows.filter(r => cat(r) === k).length]));
   const comparable = counts.agree + counts.disagree;
   return { ...counts, comparable, agreeShare: comparable ? counts.agree / comparable : null,
     thresholdPassed: comparable > 0 && counts.agree / comparable >= 0.95 };
 }
 
-function pairStatus(rows, current, yearAgo) {
+/** R2 leave-one-out per firm: hide one comparable quarter; it counts when at least LOO_MIN_CONTROLS other
+ * comparable quarters of the firm all agree, and hits when the hidden one agrees too. Scopes: newest
+ * (after the year-ago quarter) and yearAgo (the fill target); R3 drops restatement-flagged firms from
+ * yearAgo, as pairStatus never fills them there. Each scope has its own 95 % gate. */
+function leaveOneOut(byFirm, yearAgo, flagged) {
+  const scopes = { all: [], newest: [], yearAgo: [] };
+  for (const [ticker, rows] of byFirm) {
+    const comparable = rows.filter(r => r.category === 'agree' || r.category === 'disagree');
+    for (const hidden of comparable) {
+      const others = comparable.filter(r => r !== hidden);
+      if (others.length < LOO_MIN_CONTROLS || !others.every(r => r.category === 'agree')) continue;
+      const hit = { ticker, periodEnd: hidden.periodEnd, agree: hidden.category === 'agree' };
+      scopes.all.push(hit);
+      if (hidden.periodEnd > yearAgo) scopes.newest.push(hit);
+      if (hidden.periodEnd === yearAgo && !flagged.has(ticker)) scopes.yearAgo.push(hit);
+    }
+  }
+  const rate = list => {
+    const agree = list.filter(h => h.agree).length;
+    return { checked: list.length, agree, share: list.length ? agree / list.length : null,
+      thresholdPassed: list.length > 0 && agree / list.length >= 0.95,
+      misses: list.filter(h => !h.agree).map(h => h.ticker + ' ' + h.periodEnd) };
+  };
+  return Object.fromEntries(Object.entries(scopes).map(([k, list]) => [k, rate(list)]));
+}
+
+/** Restatement signal on the observations usable on asOf only (T7).
+ * @param {object} store NSE store @param {string|null} canonical @param {string} asOf */
+function restatementAt(store, canonical, asOf) {
+  const quarterly = {};
+  for (const [end, list] of Object.entries(store.companies[canonical]?.quarterly || {})) {
+    const o = latestAvailable(list, asOf);
+    if (o) quarterly[end] = [o];
+  }
+  return N.restatementSignal({ quarterly });
+}
+
+function pairStatus(rows, current, yearAgo, restatement = { flag: false }) {
   const a = rows.find(r => r.periodEnd === current), b = rows.find(r => r.periodEnd === yearAgo);
   const available = r => r && ['agree', 'nse-only', 'yahoo-only'].includes(r.category);
   const holes = [a, b].filter(r => r?.category === 'nse-only').length;
@@ -120,9 +167,15 @@ function pairStatus(rows, current, yearAgo) {
   const controls = rows.filter(r => ![current, yearAgo].includes(r.periodEnd) && (r.nseINR != null || r.yahooUSD != null));
   const pairedControls = [a, b].filter(r => r && r.category !== 'nse-only');
   const guards = controls.concat(pairedControls);
-  return { pairAvailable: available(a) && available(b), emptyQuarterCount: holes,
-    companyGatePassed: guards.length > 0 && guards.every(r => r.category === 'agree'),
-    wouldFillBeforeGlobalGate: available(a) && available(b) && holes === 1 && guards.length > 0 && guards.every(r => r.category === 'agree') };
+  // R2: at least LOO_MIN_CONTROLS agreeing controls, as in the leave-one-out measure.
+  const gate = guards.length >= LOO_MIN_CONTROLS && guards.every(r => r.category === 'agree');
+  const holePeriod = holes === 1 ? [a, b].find(r => r?.category === 'nse-only').periodEnd : null;
+  // R3: a firm that restated (restatementSignal) never fills its year-ago quarter.
+  const restated = holePeriod === yearAgo && restatement.flag === true;
+  return { pairAvailable: available(a) && available(b), emptyQuarterCount: holes, holePeriod,
+    restatementFlag: restatement.flag === true, restatementGap: restatement.gap ?? null,
+    companyGatePassed: gate,
+    wouldFillBeforeGlobalGate: available(a) && available(b) && holes === 1 && gate && !restated };
 }
 
 function buildReport({ store, stocks, snapshotFor, cohort, asOf, current = '2026-09-30' }) {
@@ -141,14 +194,24 @@ function buildReport({ store, stocks, snapshotFor, cohort, asOf, current = '2026
   const canonicalTickers = tickers.filter(t => store.aliases[t] === t);
   const canonicalRows = canonicalTickers.flatMap(t => byTicker.get(t));
   const companySummary = summarize(canonicalRows);
+  const restatement = new Map(canonicalTickers.map(t => [t, restatementAt(store, t, asOf)]));
+  const flagged = new Set([...restatement].filter(([, r]) => r.flag).map(([t]) => t));
+  const leave = leaveOneOut(new Map(canonicalTickers.map(t => [t, byTicker.get(t)])), yearAgo, flagged);
   const pairs = cohort.tickers.map(ticker => ({ ticker,
-    ...pairStatus(byTicker.get(ticker), current, yearAgo) }));
+    ...pairStatus(byTicker.get(ticker), current, yearAgo,
+      restatement.get(store.aliases[ticker]) || restatementAt(store, store.aliases[ticker], asOf)) }));
+  // Each fill is gated by the leave-one-out rate of its own scope (year-ago vs newest quarters).
+  const scopePassed = p => (p.holePeriod === yearAgo ? leave.yearAgo : leave.newest).thresholdPassed;
   return { mode: 'shadow', asOf, current, yearAgo, cohortDataDate: cohort.dataDate,
     cohortTickers: cohort.tickers.length, watchlistTickers: tickers.length, canonicalCompanies: canonicalTickers.length,
     watchlistSummary: summarize(watchlistRows), companySummary, cohortSummary: summarize(cohortRows),
+    // Old global rate (all firms incl. financial templates, every comparable quarter), for comparison only.
+    legacyCompanySummary: summarize(canonicalRows, true),
+    leaveOneOut: leave,
+    restatement: { checked: [...restatement.values()].filter(r => r.gap != null).length, flagged: [...flagged].sort() },
     pairAvailable: pairs.filter(p => p.pairAvailable).length,
     wouldFillBeforeGlobalGate: pairs.filter(p => p.wouldFillBeforeGlobalGate).length,
-    wouldFill: companySummary.thresholdPassed ? pairs.filter(p => p.wouldFillBeforeGlobalGate).length : 0,
+    wouldFill: pairs.filter(p => p.wouldFillBeforeGlobalGate && scopePassed(p)).length,
     step3Enabled: false, pairs, cohortRows, watchlistRows };
 }
 
@@ -158,12 +221,22 @@ function render(report) {
     `| Auswahl | ${CATEGORIES.join(' | ')} | Anteil agree |`,
     `| --- | ${CATEGORIES.map(() => '---:').join(' | ')} | ---: |`];
   for (const [label, s] of [['Firmen, je Quartal einmal', report.companySummary],
+    ['Alte Gesamtquote (mit Finanzvorlagen, nur zum Vergleich)', report.legacyCompanySummary],
     [`Beobachtungsliste (${report.watchlistTickers} Notierungen)`, report.watchlistSummary],
     [`Befund (${report.cohortTickers} Zeilen)`, report.cohortSummary]]) {
     lines.push(`| ${label} | ${CATEGORIES.map(k => s[k]).join(' | ')} | ${percent(s.agreeShare)} |`);
   }
-  lines.push('', `Septemberpaar vorhanden: ${report.pairAvailable}/${report.cohortTickers}.`,
-    `Mit allen Firmenkontrollen fuellbar: ${report.wouldFillBeforeGlobalGate}/${report.cohortTickers}; nach 95-%-Tor: ${report.wouldFill}/${report.cohortTickers}.`,
+  const loo = report.leaveOneOut;
+  lines.push('', '| Auslassprobe (mindestens 2 uebrige Quartale der Firma passen) | geprueft | agree | Anteil | 95-%-Tor |',
+    '| --- | ---: | ---: | ---: | --- |');
+  for (const [label, s] of [[`Neueste Quartale (nach ${report.yearAgo})`, loo.newest],
+    [`Vorjahresquartal ${report.yearAgo} (ohne Firmen mit Anpassungssignal)`, loo.yearAgo], ['Alle Quartale', loo.all]]) {
+    lines.push(`| ${label} | ${s.checked} | ${s.agree} | ${percent(s.share)} | ${s.thresholdPassed ? 'bestanden' : 'nicht bestanden'} |`);
+  }
+  lines.push('', `Anpassungssignal (Jahreswert minus Quartal gegen gespeicherte Vorquartale, 0,1 %): ${report.restatement.checked} Firmen pruefbar, `
+    + `${report.restatement.flagged.length} markiert: ${report.restatement.flagged.join(', ') || 'keine'}.`,
+  `Septemberpaar vorhanden: ${report.pairAvailable}/${report.cohortTickers}.`,
+    `Mit allen Firmenkontrollen fuellbar: ${report.wouldFillBeforeGlobalGate}/${report.cohortTickers}; nach dem 95-%-Tor des eigenen Zeitraums: ${report.wouldFill}/${report.cohortTickers}.`,
     'Der Anteil misst nur vergleichbare Firmenquartale. Fehlende Gegenwerte stehen getrennt in nse-only und yahoo-only; unchecked nennt den Grund.',
     'T7: Kein Wert am Meldetag. availableAfter beruecksichtigt Revisionen; der spaetere Leser muss den NSE-Handelskalender beachten.',
     'Schritt 3 ist nicht aktiviert. Ein kleiner Ausschnitt ersetzt keinen vollstaendigen Quellenlauf.', '');
@@ -206,4 +279,4 @@ if (require.main === module) {
     main(opts);
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { emptyReasonOf, yahooQuarters, latestAvailable, compareTicker, summarize, pairStatus, buildReport, render, main };
+module.exports = { emptyReasonOf, yahooQuarters, latestAvailable, compareTicker, summarize, leaveOneOut, restatementAt, pairStatus, buildReport, render, main };
