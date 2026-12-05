@@ -2,7 +2,7 @@ name: Exchange Quarters
 
 # Tag 1399 — fills the append-only store external-data/exchange-quarters/{cn,tw}.json with revenue
 # as printed by exchange-fed sources (China: Eastmoney GINCOME/SINCOME, Taiwan: MOPS t164sb04),
-# see scripts/fetch-exchange-quarters.js. NOTHING READS THE STORE YET; no board number can change.
+# see scripts/fetch-exchange-quarters.js. Readers of the store: see the W7 line below (br.json) and lib/exchange-quarter-check.js.
 # sd-quellen 07.11.2026: Brazil (CVM ITR/DFP open data) writes br.json in the same folder; a pass is skipped
 # while the last written one is younger than 6 days (only --force-br overrides; a failed pass writes nothing).
 # W7 (04.12.2026): lib/exchange-quarter-check.js reads br.json (fill-only of an empty 2025-09-30 revenue cell, like CN and TW);

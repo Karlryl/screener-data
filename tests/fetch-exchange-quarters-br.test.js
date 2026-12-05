@@ -370,8 +370,9 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
         const rel = d ? d + '/' + e.name : e.name;
         if (e.isDirectory()) { if (!/^(node_modules|\.git|snapshots|prices-max|board-history|picks-history|data-cache|external-data|tests\/fixtures)$/.test(rel)) walk(rel); continue; }
         if (!/\.(js|cjs|mjs|ya?ml)$/.test(e.name) || allowed.has(rel)) continue;
-        // a file NAME in code ('br.json', or 'br' + '.json'), not prose: comments may describe the store
-        if (/['"`]br\.json['"`]|['"`]br['"`]\s*\+\s*['"`]\.json/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) hits.push(rel);
+        // a file NAME in code ('br.json', a full path ending '/br.json', or 'br' + '.json'), not prose: comments may describe the store
+        // ponytail: names built from variables (m + '.json') are not caught
+        if (/['"`\/]br\.json['"`]|['"`]br['"`]\s*\+\s*['"`]\.json/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) hits.push(rel);
       }
     };
     walk('');

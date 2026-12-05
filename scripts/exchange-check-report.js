@@ -275,7 +275,7 @@ function main() {
   const B = boardsOf(outputs), A = activeOutputs ? boardsOf(activeOutputs) : null;
   const report = { schema: 'exchange-check-shadow/v1', generatedAt: new Date().toISOString(), mode: 'shadow',
     committedMode: X.policy.mode, tolerance: X.policy.tolerance, fillPeriods: X.policy.fillPeriods,
-    inputs: { snapshots: snapDir, outputs, activeOutputs, storeFetchedAt: Object.fromEntries(['cn', 'tw'].map(k =>
+    inputs: { snapshots: snapDir, outputs, activeOutputs, storeFetchedAt: Object.fromEntries(['cn', 'tw', 'br'].map(k =>
       [k, stores[k] ? Object.values(stores[k].sources).map(s => s.fetchedAt).sort().at(-1) : null])), baselineDate: baseline.date },
     warnings: [...stores.warnings, ...baseline.warnings, ...printed.warnings], counts: {}, boardRows: [], census: [], mustWithhold: null, gapBlockedBoardRows: null, twins: null };
   if (!B.lists) report.warnings.push('no exported lists under ' + path.join(outputs, 'findash-export', 'v1') + ': no board rows');
