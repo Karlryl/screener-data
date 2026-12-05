@@ -420,3 +420,64 @@ test('Codex R1 05.12. P2: a 53-week quarter pair 371 days apart next to the fisc
   assert.equal(leg.priorPeriodEnd, '2025-09-12');
   assert.equal(leg.sourcePeriodEnd, '2026-09-30', 'the fiscal year end still decides the selection');
 });
+
+// Opus pre-review of #85, 05.12.2026 (P3-1): a second quarter 2025 reported as 100 to 30.06. and derived as 110 to 28.06. from a
+// later half year (starts 01.04. and 31.03. are no clash of one span) is one quarter with two figures; both ends turn open from the
+// half year's filing on, and the reader takes neither as the year-ago quarter of Q2 2026 (121 against 110 gave 10 % instead of 21 %).
+test('Opus 05.12. P3-1: twin ends 28.06./30.06. with 110 and 100 both turn open; no fill takes either as the year-ago quarter, in both orders', () => {
+  const facts = [f('2025-01-01', '2025-03-31', 100, '2025-05-01'), f('2025-04-01', '2025-06-30', 100, '2025-08-01'), f('2025-07-01', '2025-09-30', 100, '2025-11-03'),
+    f('2025-01-01', '2025-12-31', 400, '2026-02-02', '10-K'), f('2026-01-01', '2026-03-31', 110, '2026-05-01'), f('2026-03-29', '2026-06-27', 121, '2026-08-03')];
+  const h1 = f('2025-01-01', '2025-06-28', 210, '2026-08-03');
+  const s = snapshot(['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'], [110, 100, 100, 100, 100], '2026-08-05');
+  assert.equal(run(s, store(P.pitSingleQuarters(facts, { asOf: '2026-08-05' }))).fill?.current, 121, 'premise: without the half year it fills');
+  for (const xs of both([...facts, h1])) {
+    const at = (asOf) => new Map(P.pitSingleQuarters(xs, { asOf }).map((q) => [q.end, q]));
+    assert.equal(at('2026-08-03').get('2025-06-30').derivation, 'reported-3M', 'not known yet on the filing day');
+    const qs = at('2026-08-05'), a = qs.get('2025-06-30'), b = qs.get('2025-06-28');
+    assert.equal(a.derivation, 'restatement-conflict');
+    assert.equal(b.derivation, 'restatement-conflict');
+    assert.equal(a.filed, '2026-08-03', 'dated by the half year');
+    assert.equal(a.conflictsWith.val, 110);
+    assert.equal(b.conflictsWith.val, 100);
+    assert.equal(run(s, store(P.pitSingleQuarters(xs, { asOf: '2026-08-05' }))).fill ?? null, null);
+  }
+});
+
+// P3-2 (a): figures that disagree in one quarter slot keep the year-minus-three-quarters way, so they reach the fourth quarter.
+// Dropping that way left the year minus the nine months to 28.09. (400 - 310 = 90) as the only way, against 100 over 30.09.
+test('Opus 05.12. P3-2a: third-quarter twins 28.09./30.09. (110, 100) next to a nine-month figure leave the fourth quarter open, not 90, in both orders', () => {
+  const facts = [f('2025-01-01', '2025-03-31', 100, '2025-05-01'), f('2025-04-01', '2025-06-30', 100, '2025-08-01'), f('2025-01-01', '2025-06-30', 200, '2025-08-01'),
+    f('2025-07-01', '2025-09-30', 100, '2025-11-03'), f('2025-01-01', '2025-09-28', 310, '2025-11-03'), f('2025-01-01', '2025-12-31', 400, '2026-02-02', '10-K')];
+  for (const xs of both(facts)) {
+    const q = q4Of(xs, '2026-02-04');
+    assert.equal(q?.derivation, 'restatement-conflict');
+    assert.equal(q.conflictsWith.val, 100);
+  }
+});
+
+// P3-2 (b): a slot head with a figure (Q2 100 to 29.06.) and a twin marker with the same figure (Q2 to 30.06. from a contested
+// half year 200/220 minus Q1 100): the marker takes the slot, so the fourth quarter is open instead of 400 - 300 = 100.
+test('Opus 05.12. P3-2b: a quarter head with a figure and a twin marker with the same figure open the fourth quarter, in both orders', () => {
+  const facts = [f('2025-01-01', '2025-03-31', 100, '2025-05-01'), f('2025-04-01', '2025-06-29', 100, '2025-08-01'), f('2025-01-01', '2025-06-30', 200, '2025-08-01'),
+    f('2025-01-01', '2025-06-30', 220, '2025-08-01', '10-Q/A'), f('2025-07-01', '2025-09-30', 100, '2025-11-03'), f('2025-01-01', '2025-12-31', 400, '2026-02-02', '10-K')];
+  for (const xs of both(facts)) {
+    const qs = new Map(P.pitSingleQuarters(xs, { asOf: '2026-02-04' }).map((q) => [q.end, q]));
+    assert.equal(qs.get('2025-06-29').derivation, 'reported-3M', 'premise: the head keeps its figure');
+    assert.equal(qs.get('2025-06-30').derivation, 'restatement-conflict', 'premise: the twin is a marker');
+    assert.equal(qs.get('2025-06-30').val, 100, 'premise: with the same figure');
+    assert.equal(qs.get('2025-12-31').derivation, 'restatement-conflict');
+  }
+});
+
+// P3-5: a fill whose sourceEnd is no valid day keeps the quarter's own end as its source end (it was null, so the year could
+// never be judged newer).
+test('Opus 05.12. P3-5: an invalid sourceEnd of a fill falls back to the quarter end, not to null', () => {
+  const { quarterCandidate } = require('../lib/g31-recency.js');
+  const fill = { current: 121, prior: 100, end: '2026-09-30', priorEnd: '2025-09-30' };
+  for (const sourceEnd of ['2026-99-99', null, 'kaputt']) {
+    const q = quarterCandidate({ meta: { secQuarterFill: { ...fill, sourceEnd } } });
+    assert.equal(Math.round(q.pct), 21, String(sourceEnd));
+    assert.equal(q.sourcePeriodEnd, '2026-09-30', String(sourceEnd));
+  }
+  assert.equal(quarterCandidate({ meta: { secQuarterFill: { ...fill, sourceEnd: '2026-10-03' } } }).sourcePeriodEnd, '2026-10-03');
+});

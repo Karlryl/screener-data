@@ -4,7 +4,7 @@
 >
 > Mit #85 zeigen am Datentag 04.12.2026 101 Firmen auf den Vollboards ein neueres, bei der SEC eingereichtes Quartal statt des älteren Anbieterwerts; keine Zeile verliert ihr Wachstum, keine Firma verlässt ein Vollboard.
 >
-> - Alle anderen Zeilen bewegen sich nur über die Perzentilbasis (Score im Median 0,1, höchstens 0,6 Punkte; Rang im Median 1, höchstens 6 Plätze); alle 69 Ränge, die sich um mehr als 10 Plätze bewegen, gehören ergänzten Firmen.
+> - Alle anderen Zeilen bewegen sich nur über die Perzentilbasis (Score im Median 0,1, höchstens 0,6 Punkte; Rang im Median 1, höchstens 6 Plätze); alle 69 Zeilen (60 Notierungen), deren Rang sich um mehr als 10 Plätze bewegt, gehören ergänzten Firmen.
 > - Neun große Bewegungen sind gegen die eingereichten 10-Q und 10-K nachgerechnet, fünf davon mit einem zweiten, unabhängigen Leser direkt aus companyfacts; alle stimmen auf zwei Nachkommastellen.
 > - Die Korrekturen nach der ersten Codex-Prüfung (verschobenes Quartalsende, 53-Wochen-Quartal) ändern an diesem Datentag keine Zahl: alle 196 geänderten Wachstumszeilen sind gleich wie in der Messung vor den Korrekturen.
 
@@ -36,9 +36,9 @@
 | Vollboards: neueres Quartal / Geschäftsjahr wird viertes Quartal derselben Periode / Wachstum neu | 90 / 10 / 1 (FERG) |
 | Vollboards: älteres Quartal, Wachstum verloren | 0 / 0 (vier Enden liegen 4 bis 6 Tage vor dem bisherigen Geschäftsjahresende, dieselbe Periode) |
 | Filterliste: andere Wachstumszahl | 181 Zeilen (105 US-Notierungen, 76 andere Notierungen derselben Firmen) |
-| Scores geändert / Ränge geändert (alle Listen) | 2.267 / 3.925 |
-| Ränge um mehr als 10 Plätze | 69, alle bei ergänzten Firmen |
-| Scores um mehr als 1 Punkt | 84, alle bei ergänzten Firmen |
+| Scores geändert / Rangfelder geändert (alle Listen) | 2.267 / 3.926 (3.925 von Zahl zu Zahl, dazu FERG neu mit Rang 496) |
+| Ränge um mehr als 10 Plätze | 69 Zeilen (60 Notierungen), alle bei ergänzten Firmen |
+| Scores um mehr als 1 Punkt | 84 Zeilen (63 Notierungen), alle bei ergänzten Firmen |
 | Ergänzte Firmen, Vollboards | Score Median 1,4, größte Bewegung 29,1 Punkte (EROC); Rang Median 12, größte Bewegung 226 Plätze (ROK); 44 steigen, 51 fallen |
 | Übrige Firmen, Vollboards: Score Median / 99 % / Maximum | 0,1 / 0,3 / 0,6 Punkte (1.554 Zeilen) |
 | Übrige Firmen, Vollboards: Rang Median / 99 % / Maximum | 1 / 4 / 6 Plätze (2.952 Zeilen) |
