@@ -348,3 +348,75 @@ test('Codex R6: an hour 24 timestamp is no data day', () => {
   const s = snapshot(); s.meta.asOf = '2026-11-11T24:00:00Z'; s.meta.fetchedAt = s.meta.asOf;
   assert.equal(run(s, store(P.pitSingleQuarters([...hist, direct]))).fill ?? null, null);
 });
+
+// Codex R1 on #85 of 05.12.2026 (P1): an amendment that moves a quarter end by a day (30.06. to 29.06.) is the same quarter.
+const shiftYear = [f('2024-10-01', '2024-12-31', 80, '2025-02-03', '10-K'), f('2025-01-01', '2025-03-31', 100, '2025-05-01'),
+  f('2025-04-01', '2025-06-30', 100, '2025-08-01'), f('2025-07-01', '2025-09-30', 100, '2025-11-03'), f('2025-01-01', '2025-12-31', 400, '2026-02-02', '10-K')];
+const shiftSnap = (asOf) => { const s = snapshot(['2025-09-30', '2025-06-30', '2025-03-31', '2024-12-31'], [100, 100, 100, 80], asOf); s.meta.mostRecentQuarter = '2025-12-31'; return s; };
+const q4Of = (facts, asOf) => P.pitSingleQuarters(facts, { asOf }).find((q) => q.end === '2025-12-31');
+
+test('Codex R1 05.12. P1: a second-quarter amendment moved to 29.06. with another figure revokes the stored derived fourth quarter from its effective day on', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-r7-')), snaps = path.join(dir, 'snaps');
+  fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'REVIEWX.json'), JSON.stringify(shiftSnap('2026-03-03')));
+  const seed = store(P.pitSingleQuarters(shiftYear, { asOf: '2026-02-03' }));
+  assert.equal(seed.companies.REVIEWX.Revenues['2025-12-31'][0].derivation, 'year-minus-three-quarters');
+  fs.writeFileSync(path.join(dir, 'us.json'), JSON.stringify(seed));
+  const amended = [...shiftYear, f('2025-04-01', '2025-06-29', 110, '2026-03-02', '10-Q/A')];
+  for (const xs of both(amended)) {
+    const m = q4Of(xs, '2026-03-03');
+    assert.equal(m?.derivation, 'restatement-conflict', 'the fourth quarter is open');
+    assert.equal(m.filed, '2026-03-02', 'dated by the amendment');
+  }
+  const r = await main({ markets: ['us'], dir, tickers: [], priority: new Map(), usBoard: new Set(['REVIEWX']), snapshotDirs: [snaps], cikMap: {},
+    secTickers: async () => ({ REVIEWX: { cik: '0000000001' } }), secFacts: async () => ({ facts: { 'us-gaap': { Revenues: { units: { USD: amended } } } } }),
+    log: () => {}, now: () => new Date('2026-03-03T09:00:00Z') });
+  assert.equal(r.exitCode, 0);
+  const next = JSON.parse(fs.readFileSync(path.join(dir, 'us.json'), 'utf8'));
+  S.assertAppendOnly(seed, next);
+  assert.ok(next.companies.REVIEWX.Revenues['2025-12-31'].some((o) => o.derivation === 'restatement-conflict' && o.filed === '2026-03-02'), 'a dated marker was appended');
+  assert.equal(run(shiftSnap('2026-03-02'), next).fill?.current, 100, 'before the effective day (03.03.) the derived Q4 still counts');
+  assert.equal(run(shiftSnap('2026-03-03'), next).fill ?? null, null, 'from the effective day on the old Q4 no longer fills');
+});
+
+test('Codex R1 05.12. P1 control: the same second-quarter figure filed again with the end 29.06. is one quarter, the fourth quarter stays 100', () => {
+  for (const xs of both([...shiftYear, f('2025-04-01', '2025-06-29', 100, '2026-03-02', '10-Q/A')])) {
+    const q = q4Of(xs, '2026-03-03');
+    assert.equal(q.derivation, 'year-minus-three-quarters');
+    assert.equal(q.val, 100);
+  }
+});
+
+test('Codex R1 05.12. P1 withdrawal: a fourth quarter a later filing leaves without any derivation gets a marker dated by that filing, naming the withdrawn figure', () => {
+  // Two second quarters with ends one day apart and starts six days apart are no clash of one period, but they disagree, so no
+  // three quarters tile the year any more; the fourth quarter of 100 derived on 02.02. is withdrawn on 02.03.
+  const amended = [...shiftYear, f('2025-03-26', '2025-06-29', 110, '2026-03-02', '10-Q/A')];
+  for (const xs of both(amended)) {
+    assert.equal(q4Of(xs, '2026-03-02').val, 100, 'not known yet on the filing day');
+    assert.equal(q4Of(xs, '2026-03-02').derivation, 'year-minus-three-quarters');
+    const m = q4Of(xs, '2026-03-03');
+    assert.equal(m?.derivation, 'restatement-conflict');
+    assert.equal(m.filed, '2026-03-02');
+    assert.deepEqual(m.conflictsWith, { val: 100, filed: '2026-02-02', accn: 'test' });
+  }
+});
+
+// Codex R1 on #85 of 05.12.2026 (P2): a 53-week quarter pair (18.09.2026 against 12.09.2025, 371 days) whose end lies within
+// 15 days of the vendor's fiscal year end (30.09.) stays a valid pair; the year end only decides that the quarter is not older.
+test('Codex R1 05.12. P2: a 53-week quarter pair 371 days apart next to the fiscal year end 30.09. shows the quarter (32 %), not the year (10 %)', () => {
+  const R = require('../lib/rev-growth-basis.js');
+  const obs = (start, end, val, filed) => ({ start, val, filed, form: '10-K', days: (Date.parse(end) - Date.parse(start)) / 864e5, derivation: 'reported-3M', confirmedBy: [] });
+  const st = { schemaVersion: 1, market: 'US', currency: 'USD', unit: 1, sources: {}, companies: { REVIEWX: { cik: '0000000001', Revenues: {
+    '2026-09-18': [obs('2026-06-12', '2026-09-18', 132, '2026-11-02')], '2025-09-12': [obs('2025-06-13', '2025-09-12', 100, '2025-11-03')],
+    '2026-06-12': [obs('2026-03-13', '2026-06-12', 90, '2026-08-03')], '2026-03-13': [obs('2025-12-12', '2026-03-13', 80, '2026-05-04')] } } } };
+  const s = snapshot(['2026-06-12', '2026-03-13', '2025-09-12'], [90, 80, 100], '2026-11-04');
+  s.annual = { annualRev: [440, 400], annualRevEnds: ['2026-09-30', '2025-09-30'] };
+  const out = X.applyExchangeCheck(s, { mode: 'fill-only', usFill: true, context: { stores: { us: st }, baseline: { rows: new Map() } } });
+  assert.equal(out.result.fill.sourceEnd, '2026-09-30');
+  const leg = R.revGrowthLeg(out.snapshot);
+  assert.equal(leg.basis, 'quarter');
+  assert.equal(Math.round(leg.pct), 32);
+  assert.equal(leg.periodEnd, '2026-09-18');
+  assert.equal(leg.priorPeriodEnd, '2025-09-12');
+  assert.equal(leg.sourcePeriodEnd, '2026-09-30', 'the fiscal year end still decides the selection');
+});

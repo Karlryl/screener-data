@@ -469,6 +469,7 @@
     "scope": "lib/g31-recency.js quarterCandidate reads meta.secQuarterFill, a read-time record of a filed SEC quarter the vendor lacks (lib/exchange-quarter-check.js, policy usFill). Only the shared growth leg moves; no file under src/scoring changes and the vendor series stays untouched. The record carries its own source end: within the end tolerance of the vendor fiscal year it is that end (same period end), so the quarter leads as on an equal end; a fiscal year truly newer means no record at all.",
     "goldenImpact": "None: golden snapshots carry no such record.",
     "dependencyNote": "Codex R4 on #85 (P2-S): lib/sec-pit.js derives the SEC quarters and decides when a filing is known (knownOn), so it is a required dependency of the seal like lib/exchange-quarter-check.js; a changed fingerprint turns verify() red.",
+    "fixCodexR1of20261205": "Codex R1 on #85 head e418732a (NOT APPROVED 99 %): lib/sec-pit.js treats quarter ends within three days as one quarter when it derives a fourth quarter (a marker among them opens the fourth quarter, agreeing figures count once) and gives every end that had a figure on an earlier filing day and has none now a restatement-conflict marker dated by that filing; lib/g31-recency.js judges the period gate of a SEC fill on the filed ends and uses the vendor fiscal year end only for the newer-period choice. Hashes of lib/sec-pit.js, lib/g31-recency.js and lib/exchange-quarter-check.js (merge with main d03e8d0273) recomputed; golden traces unchanged (verify).",
     "review": "Build registration only; Codex decides on the draft.",
     "rollback": "Set usFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
   },
@@ -604,13 +605,13 @@
   "dependencyFiles": {
     "configs/home-listing.json": "eac85125840a9d4b78c4f001eec349fdb72d3fa1d7feffb1d479dcae63f3ac6b",
     "lib/home-listing.js": "4a834a29722ab66cafa69f20c2a621502f6f1718c54bf39a2d1146c38c1de000",
-    "lib/g31-recency.js": "998c2db0128d4648b087d7dcdd3481fe6bbf85f5cb107d06d192b19b0b48d154",
+    "lib/g31-recency.js": "41ad86ce44a0db3c8806974eec54fcfb6d8a97620bb44a6d0366bdd19b4c2d69",
     "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "c15b1ab93f20c4fbc7421106d96ebfbdecbbbaa632632d6687b2690120f91e99",
     "lib/exchange-quarter-check.js": "5b84dd8174010cf7bf9bae0f591af1a5a1223c1599b38aacd2c47e9acae82dac",
-    "lib/sec-pit.js": "e26c826f4916d2f8debcdafca6aa8d0c67cd36d77bb64656e84b330bfee3a574",
+    "lib/sec-pit.js": "f6f6fbc31a6dc44fdcaf7cb4efe144d6e2f0e84d66fc092ea710ed9ecacc638e",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
