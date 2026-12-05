@@ -7,7 +7,8 @@
  * the other's push with `git rebase origin/main`; the two inserts sit in different hunks, so
  * git merges both cleanly and the same symbol ends up twice (CBIO, IBEX, NVCT on 05.12.2026).
  * Both push loops run this script right after a successful rebase, on the integrated content,
- * and amend the commit if it changed the file. The merge rule is refresh-universe.js
+ * and commit a change as a separate "chore: dedup watchlist.json" commit (never --amend: the
+ * rebase may have dropped the run's own commit, and HEAD is then another writer's). The merge rule is refresh-universe.js
  * kollabiereYahooDubletten (R1-SK-010).
  *
  * Usage: node scripts/dedup-watchlist.js [--watchlist watchlist.json]
