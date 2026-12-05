@@ -1338,6 +1338,20 @@ jobs:
                 echo "::warning::Rebase failed on attempt $i — aborting cleanly (preserves local commit)"
                 git rebase --abort || true
               else
+                # 05.12.2026 (CBIO/IBEX/NVCT): smallcap-pull.yml appends hand-back rows to
+                # watchlist.json, discovery inserts them in ticker order; the rebase merges both
+                # hunks cleanly and the symbol stands twice. Collapse on the integrated content,
+                # every attempt. A failure must not cost the day's data commit, so it is an
+                # ::error:: and the push goes on; R1-SK-010 turns the next run red anyway.
+                # Waechter: tests/watchlist-push-race.test.js
+                if node scripts/dedup-watchlist.js; then
+                  if ! git diff --quiet -- watchlist.json; then
+                    git add watchlist.json
+                    git commit --amend --no-edit
+                  fi
+                else
+                  echo "::error::dedup-watchlist failed — watchlist.json may hold duplicate yahoo_symbol rows"
+                fi
                 COMMIT_SHA=$(git rev-parse HEAD)
               fi
               if git push; then

@@ -952,6 +952,16 @@ function repariereAdrBestand(stocks, adrPairs) {
 // beim Class-Share-Collapse ("keep the dash/Yahoo-valid ticker"). Gibt es die nicht, bleibt
 // die erste Zeile (stabil, reihenfolgetreu). Komplementaere Metadaten wandern vorher auf den
 // Ueberlebenden, damit kein Wissen verloren geht.
+// Race fix (05.12.2026, CBIO/IBEX/NVCT): two workflows added the same symbol independently and
+// git merged both rows. Among equally pullable rows the earliest added_at wins (a row without
+// added_at predates stamping and counts as earliest), added_via is the union of all rows, and
+// missingSnapshotSince survives only if every row of the group had it (a row the pruner never
+// saw has no clock to inherit). Also run at push time by scripts/dedup-watchlist.js.
+/**
+ * Collapse watchlist rows that share a yahoo_symbol into one row (R1-SK-010).
+ * @param {Array<object>} stocks watchlist rows (survivor rows are mutated in place)
+ * @returns {{stocks: Array<object>, dropped: number, merged: string[]}} kept rows, dropped count, collapsed symbols
+ */
 function kollabiereYahooDubletten(stocks) {
   const nachSymbol = new Map();
   for (const s of stocks) {
@@ -961,10 +971,22 @@ function kollabiereYahooDubletten(stocks) {
     nachSymbol.get(k).push(s);
   }
   const dropSet = new Set();
+  const merged = [];
   let dropped = 0;
+  const zeitpunkt = (s) => (typeof s.added_at === 'string' && s.added_at) || '';
   for (const [sym, zeilen] of nachSymbol) {
     if (zeilen.length < 2) continue;
-    const ueberlebt = zeilen.find((s) => String(s.ticker || '').toUpperCase() === sym) || zeilen[0];
+    merged.push(sym);
+    const pullbar = zeilen.filter((s) => String(s.ticker || '').toUpperCase() === sym);
+    // reduce keeps the first row on ties: stable and order-faithful.
+    const ueberlebt = (pullbar.length ? pullbar : zeilen)
+      .reduce((a, b) => (zeitpunkt(b) < zeitpunkt(a) ? b : a));
+    const via = [];
+    for (const s of [ueberlebt, ...zeilen]) {
+      for (const v of String(s.added_via || '').split(',')) if (v && !via.includes(v)) via.push(v);
+    }
+    if (via.length) ueberlebt.added_via = via.join(',');
+    if (!zeilen.every((s) => s.missingSnapshotSince)) delete ueberlebt.missingSnapshotSince;
     // "kein Name" heisst hier auch: der Name IST nur das Symbol (Platzhalter aus einem
     // Discovery-Kanal ohne Klarnamen). Sonst behielte der Ueberlebende den Platzhalter,
     // waehrend der Klarname mit der verworfenen Zeile verschwindet — pull-yahoo nutzt
@@ -981,7 +1003,7 @@ function kollabiereYahooDubletten(stocks) {
       dropped++;
     }
   }
-  return { stocks: dropSet.size > 0 ? stocks.filter((s) => !dropSet.has(s)) : stocks, dropped };
+  return { stocks: dropSet.size > 0 ? stocks.filter((s) => !dropSet.has(s)) : stocks, dropped, merged };
 }
 
 function entferneWhenIssuedBestand(stocks) {
@@ -2098,7 +2120,9 @@ async function main() {
   {
     const r = kollabiereYahooDubletten(wlRaw.stocks);
     wlRaw.stocks = r.stocks;
-    if (r.dropped) console.log('  Yahoo-Dubletten-Collapse: ' + r.dropped + ' Zeile(n) entfernt (gleiches yahoo_symbol, gleiche Daten).');
+    // Counted as a collapse so a run whose only change is this repair still writes the file.
+    collapsed += r.dropped;
+    if (r.dropped) console.log('  Yahoo-Dubletten-Collapse: ' + r.dropped + ' Zeile(n) entfernt (gleiches yahoo_symbol, gleiche Daten): ' + r.merged.join(', '));
   }
 
   // Task 0.12 (b): tote Bestandszeilen austragen (in-place-Repair, analog ADR-Dedup).
