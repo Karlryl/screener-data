@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-04T05:02:51.411Z",
+  "generatedAt": "2026-12-05T16:59:23.236Z",
   "spec": "Ledger 2.8 §1–§4/§8; raw∧residual je Board×Horizont; Schwellen 28d>0,03 und 84d>0,05; BY je eingefrorener Manifestgeneration",
-  "vintagesTotal": 82,
+  "vintagesTotal": 83,
   "vintagesExcluded": [
     "2026-07-14",
     "2026-07-15",
@@ -484,6 +484,66 @@
       "date": "2026-12-04",
       "board": "it-services",
       "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "consumer-discretionary",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "consumer-staples",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "energy",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "health-care",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "industrials",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "it-services",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "materials",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "real-estate",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "semiconductors",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "software-comm-services",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "tech-hardware",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
+    },
+    {
+      "date": "2026-12-05",
+      "board": "utilities",
+      "reason": "gate-suspect: p99-delta-exceeds-threshold"
     }
   ],
   "boards": {
@@ -539,8 +599,8 @@
             {
               "date": "2026-11-03",
               "n": 1152,
-              "icRaw": 0.1371184861106499,
-              "icResid": 0.11691299965984019,
+              "icRaw": 0.13685850078850642,
+              "icResid": 0.1167845748747506,
               "nResid": 963,
               "quota": {
                 "ok": 1152,
@@ -555,17 +615,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 1,
-          "mde": 0.2257,
-          "meanICRaw": 0.0145,
+          "mde": 0.2254,
+          "meanICRaw": 0.0144,
           "meanICResid": 0.0188,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.12,
-            "hi": 0.1017
+            "lo": -0.1199,
+            "hi": 0.1015
           },
           "ci90Resid": {
             "lo": -0.0904,
-            "hi": 0.0884
+            "hi": 0.0883
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -630,7 +690,8 @@
         "2026-11-06",
         "2026-11-07",
         "2026-11-12",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "consumer-staples": {
@@ -773,7 +834,8 @@
         "2026-10-30",
         "2026-11-05",
         "2026-11-06",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "energy": {
@@ -915,7 +977,8 @@
         "2026-10-29",
         "2026-10-30",
         "2026-11-05",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "financials": {
@@ -969,34 +1032,34 @@
             },
             {
               "date": "2026-11-03",
-              "n": 474,
-              "icRaw": 0.047229381159808424,
-              "icResid": 0.03362999635149205,
+              "n": 475,
+              "icRaw": 0.04391661783934082,
+              "icResid": 0.03435675559483078,
               "nResid": 383,
               "quota": {
-                "ok": 474,
+                "ok": 475,
                 "delisted": 0,
                 "shortened": 0,
                 "excluded_no_series": 1,
                 "excluded_no_entry": 6,
-                "excluded_stale_window": 1
+                "excluded_stale_window": 0
               }
             }
           ],
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.0739,
-          "meanICRaw": 0.0147,
-          "meanICResid": 0.0069,
+          "mde": 0.0732,
+          "meanICRaw": 0.0139,
+          "meanICResid": 0.0071,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.017,
-            "hi": 0.0503
+            "lo": -0.0179,
+            "hi": 0.0487
           },
           "ci90Resid": {
             "lo": -0.0388,
-            "hi": 0.0486
+            "hi": 0.0488
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1050,7 +1113,7 @@
         "2026-08-05/28": 0.009,
         "2026-09-05/28": 0.024,
         "2026-10-03/28": 0.015,
-        "2026-11-03/28": 0.017,
+        "2026-11-03/28": 0.015,
         "2026-08-05/84": 0.009
       },
       "datesExcluded": [
@@ -1204,7 +1267,8 @@
         "2026-11-05",
         "2026-11-06",
         "2026-11-12",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "industrials": {
@@ -1244,8 +1308,8 @@
             {
               "date": "2026-10-03",
               "n": 2163,
-              "icRaw": -0.10862512841479886,
-              "icResid": -0.06841849505212377,
+              "icRaw": -0.10862593654051851,
+              "icResid": -0.06841682103984065,
               "nResid": 1981,
               "quota": {
                 "ok": 2161,
@@ -1259,8 +1323,8 @@
             {
               "date": "2026-11-03",
               "n": 2037,
-              "icRaw": 0.05719849156141124,
-              "icResid": 0.0618276197942031,
+              "icRaw": 0.057245780356156524,
+              "icResid": 0.06198662429611228,
               "nResid": 1631,
               "quota": {
                 "ok": 2035,
@@ -1277,15 +1341,15 @@
           "nEff": 4,
           "mde": 0.1098,
           "meanICRaw": -0.036,
-          "meanICResid": -0.0114,
+          "meanICResid": -0.0113,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.0449,
-            "hi": -0.0257
+            "lo": -0.0463,
+            "hi": -0.0271
           },
           "ci90Resid": {
             "lo": -0.0194,
-            "hi": -0.0041
+            "hi": -0.004
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1294,13 +1358,13 @@
             {
               "date": "2026-08-05",
               "n": 2026,
-              "icRaw": -0.13830068692989123,
-              "icResid": -0.08401082832578734,
+              "icRaw": -0.13855179804636647,
+              "icResid": -0.0844536979542867,
               "nResid": 1858,
               "quota": {
-                "ok": 2005,
+                "ok": 2006,
                 "delisted": 0,
-                "shortened": 21,
+                "shortened": 20,
                 "excluded_no_series": 0,
                 "excluded_no_entry": 19,
                 "excluded_stale_window": 2
@@ -1311,16 +1375,16 @@
           "pendingWindows": 1,
           "nEff": 1,
           "mde": null,
-          "meanICRaw": -0.1383,
-          "meanICResid": -0.084,
+          "meanICRaw": -0.1386,
+          "meanICResid": -0.0845,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.1383,
-            "hi": -0.1383
+            "lo": -0.1386,
+            "hi": -0.1386
           },
           "ci90Resid": {
-            "lo": -0.084,
-            "hi": -0.084
+            "lo": -0.0845,
+            "hi": -0.0845
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         }
@@ -1351,7 +1415,8 @@
         "2026-11-06",
         "2026-11-07",
         "2026-11-12",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "it-services": {
@@ -1498,7 +1563,8 @@
         "2026-11-12",
         "2026-11-19",
         "2026-11-28",
-        "2026-12-04"
+        "2026-12-04",
+        "2026-12-05"
       ]
     },
     "materials": {
@@ -1553,8 +1619,8 @@
             {
               "date": "2026-11-03",
               "n": 998,
-              "icRaw": 0.12877992969228214,
-              "icResid": 0.0674004319179115,
+              "icRaw": 0.1287994205088542,
+              "icResid": 0.0675532718763654,
               "nResid": 794,
               "quota": {
                 "ok": 996,
@@ -1571,7 +1637,7 @@
           "nEff": 4,
           "mde": 0.1271,
           "meanICRaw": -0.0011,
-          "meanICResid": -0.0085,
+          "meanICResid": -0.0084,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0826,
@@ -1579,7 +1645,7 @@
           },
           "ci90Resid": {
             "lo": -0.0684,
-            "hi": 0.0223
+            "hi": 0.0224
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1645,7 +1711,8 @@
         "2026-11-06",
         "2026-11-07",
         "2026-11-12",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "real-estate": {
@@ -1789,7 +1856,8 @@
         "2026-10-30",
         "2026-11-06",
         "2026-11-13",
-        "2026-11-19"
+        "2026-11-19",
+        "2026-12-05"
       ]
     },
     "semiconductors": {
@@ -1935,7 +2003,8 @@
         "2026-11-06",
         "2026-11-12",
         "2026-11-13",
-        "2026-11-19"
+        "2026-11-19",
+        "2026-12-05"
       ]
     },
     "software-comm-services": {
@@ -2078,7 +2147,8 @@
         "2026-10-30",
         "2026-11-05",
         "2026-11-06",
-        "2026-11-13"
+        "2026-11-13",
+        "2026-12-05"
       ]
     },
     "survival": {
@@ -2349,7 +2419,8 @@
         "2026-11-06",
         "2026-11-12",
         "2026-11-13",
-        "2026-11-20"
+        "2026-11-20",
+        "2026-12-05"
       ]
     },
     "utilities": {
@@ -2497,11 +2568,12 @@
         "2026-11-12",
         "2026-11-13",
         "2026-11-19",
-        "2026-11-20"
+        "2026-11-20",
+        "2026-12-05"
       ]
     }
   },
-  "newestPriceDate": "2026-12-03",
+  "newestPriceDate": "2026-12-04",
   "schemaVersion": 2,
   "families": [
     {
@@ -2938,7 +3010,8 @@
           "2026-11-06",
           "2026-11-07",
           "2026-11-12",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -2959,7 +3032,8 @@
           "2026-10-30",
           "2026-11-05",
           "2026-11-06",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -2979,7 +3053,8 @@
           "2026-10-29",
           "2026-10-30",
           "2026-11-05",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -3024,7 +3099,8 @@
           "2026-11-05",
           "2026-11-06",
           "2026-11-12",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -3049,7 +3125,8 @@
           "2026-11-06",
           "2026-11-07",
           "2026-11-12",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -3074,7 +3151,8 @@
           "2026-11-12",
           "2026-11-19",
           "2026-11-28",
-          "2026-12-04"
+          "2026-12-04",
+          "2026-12-05"
         ]
       },
       {
@@ -3099,7 +3177,8 @@
           "2026-11-06",
           "2026-11-07",
           "2026-11-12",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -3121,7 +3200,8 @@
           "2026-10-30",
           "2026-11-06",
           "2026-11-13",
-          "2026-11-19"
+          "2026-11-19",
+          "2026-12-05"
         ]
       },
       {
@@ -3145,7 +3225,8 @@
           "2026-11-06",
           "2026-11-12",
           "2026-11-13",
-          "2026-11-19"
+          "2026-11-19",
+          "2026-12-05"
         ]
       },
       {
@@ -3166,7 +3247,8 @@
           "2026-10-30",
           "2026-11-05",
           "2026-11-06",
-          "2026-11-13"
+          "2026-11-13",
+          "2026-12-05"
         ]
       },
       {
@@ -3206,7 +3288,8 @@
           "2026-11-06",
           "2026-11-12",
           "2026-11-13",
-          "2026-11-20"
+          "2026-11-20",
+          "2026-12-05"
         ]
       },
       {
@@ -3232,7 +3315,8 @@
           "2026-11-12",
           "2026-11-13",
           "2026-11-19",
-          "2026-11-20"
+          "2026-11-20",
+          "2026-12-05"
         ]
       }
     ],
