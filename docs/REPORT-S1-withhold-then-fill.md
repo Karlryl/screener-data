@@ -1,12 +1,12 @@
 # S1: A-Aktien mit abweichendem Vorjahresquartal zurückhalten und auffüllen
 
 > **Auf einen Blick**
-> Am Datentag 21.11.2026 zeigen **12 A-Aktien** ihr Umsatzwachstum jetzt für Q3 2026 statt für das Geschäftsjahr 2025: Der falsche Q2-2025-Wert des Datenanbieters wird mit Hinweis ausgeblendet und das fehlende Q3 2025 aus der Börsenmeldung (Eastmoney) gefüllt, aber nur, wenn der CNINFO-Bericht zum 3. Quartal 2026 den Wert bestätigt. Alle 12 treffen das dort gedruckte Q3-Wachstum auf höchstens 0,014 Prozentpunkte.
+> Am Datentag 04.12.2026 zeigen **12 A-Aktien** ihr Umsatzwachstum jetzt für Q3 2026 statt für das Geschäftsjahr 2025: Der falsche Q2-2025-Wert des Datenanbieters wird mit Hinweis ausgeblendet und das fehlende Q3 2025 aus der Börsenmeldung (Eastmoney) gefüllt, aber nur, wenn der CNINFO-Bericht zum 3. Quartal 2026 den Wert bestätigt. Alle 12 treffen das dort gedruckte Q3-Wachstum auf höchstens 0,015 Prozentpunkte.
 >
-> - Top-Listen: 000880.SZ (Industrie profitabel) steigt von Rang 67 auf 39, 600150.SS (Industrie profitabel) fällt von 64 auf 185 und damit heraus (93,4 % → 13,9 %), dafür kommt 688392.SS auf Rang 100; 000564.SZ (Zyklischer Konsum unprofitabel) 71 → 68.
-> - Feste Kalibrierung: Keine andere Board-Zeile ändert ihren Score. Mit Schalter aus sind alle Boards identisch mit dem Code vorher (nur `generated_at` verschieden).
+> - Top-Listen: 000880.SZ (Industrie profitabel) steigt von Rang 77 auf 41 und kommt damit unter die ersten 50 (dafür fällt 603606.SS von 50 auf 51); 600150.SS (Industrie profitabel) fällt von 73 auf 204 und damit aus den ersten 100 (93,4 % → 13,9 %), dafür kommt 1229.TW auf Rang 100; 000564.SZ (Zyklischer Konsum unprofitabel) 74 → 72. In Rule of 40 tauscht 600150.SS (Rang 154) gegen 000880.SZ (Rang 200).
+> - Feste Kalibrierung: Keine andere Board-Zeile ändert ihren Score, Ränge anderer Firmen verschieben sich um höchstens 2 Plätze. Mit Schalter aus sind alle Boards bytegleich mit main.
 
-Stand 23.11.2026, gemessen auf dem Datentag 21.11.2026, Zählebene Ticker. Gebaut von Claude (Opus), Codex war leer; gestapelt auf PR #142 (Stand 15f25182, dieser auf PR #140). Der Schalter `withholdThenFill` steht im Arbeitsstand auf `true`; live geht er erst nach der Prüfung durch die andere KI. Fassung 2 nach der blinden Opus-Prüfung vom 23.11. (Abschnitt 5).
+Stand 05.12.2026 (Fassung 3), gemessen auf dem Datentag 04.12.2026, Zählebene Ticker. Gebaut von Claude (Opus), Codex war leer. PR #140 und #142 sind auf main; dieser Zweig hat main per Merge übernommen und ändert gegenüber main nur die Dateien von #147 (Abschnitt 6). Der Schalter `withholdThenFill` steht im Arbeitsstand auf `true`; live geht er erst nach der Prüfung durch die andere KI. Fassung 2 kam nach der blinden Opus-Prüfung vom 23.11. (Abschnitt 5), Fassung 3 ist die Nachmessung gegen main nach dem Merge.
 
 ## 1. Was sich ändert
 
@@ -25,38 +25,54 @@ Eingefüllt wird die Zahl, die der bisherige Weg ohnehin liefert (Eastmoney 9 Mo
 
 **Eigener Schalter:** `withholdThenFill` in `configs/exchange-quarter-policy.json`. `false` stellt das bisherige Ergebnis und den Snapshot exakt her.
 
-## 2. Vorher/Nachher am 21.11.
+## 2. Vorher/Nachher am 04.12. (Fassung 3)
 
-Gleiche Eingaben in beiden Armen: 15.772 Snapshots aus dem Zwischenspeicher des Laufs vom 21.11., Börsenspeicher `external-data/exchange-quarters/` des Zweigs (letzter China-Abruf 20.11.2026 21:33 UTC, CNINFO-Speicher des Zweigs), Juli-Stand `board-history/2026-07-29`, Uhr `RUN_DATE_UTC=2026-11-21`, derselbe Produktionsweg `prepareSnapshot` und `src/scoring/run-screener.js` mit fester Kalibrierung (Lineal des Arms „aus“ über `SCORING_REF_CALIB`, L15). Einziger Unterschied ist der Schalter. Nicht nachgestellt wurde der FCF-Schritt des Tageslaufs; er wirkt in beiden Armen gleich.
+**Vorher = main `d03e8d0273`** (mit #140 und #142), **Nachher = dieser Zweig**, jeder mit seinem eigenen Code und seiner Policy. Gleiche Eingaben in allen Armen: 16.139 Snapshots des grünen Laufs 47257070233 vom 04.12.2026 (der Lauf vom 05.12. ist gescheitert), Uhr 04.12.2026 04:30 UTC (nach dem jüngsten Snapshot, 04:08 UTC), Juli-Stand `board-history/2026-07-29`, Börsenspeicher, CNINFO-/MOPS-Speicher, Tabellen und Watchlist im Stand von main. Alle 16.214 gelesenen JSON-Eingaben haben in allen Armen denselben SHA-256, einzige Ausnahme ist `configs/exchange-quarter-policy.json` (der neue Schalter). Derselbe Produktionsweg `src/scoring/run-screener.js` bis zu den Board-Zeilen von `write-findash-export.js` und `write-rule40-export.js`. Nicht nachgestellt wurde der FCF-Schritt des Tageslaufs; er wirkt in beiden Armen gleich.
 
-| Prüfergebnis der 2.785 China- und Taiwan-Snapshots | Vorher | Nachher |
+Mit Schalter aus ist der Zweig bytegleich mit main: alle Boards (Digest `a5fa2ffe…`), die Kalibrierung (`8bf25014…`) und Wachstum, Füllung und Zurückhaltung aller 2.983 China- und Taiwan-Aktien.
+
+| Gezeigter Wachstumszeitraum der China-Aktien | Vorher (main) | Nachher |
 |---|---:|---:|
-| would-fill | 2.001 | **2.013** |
-| would-withhold | 129 | **117** |
-| would-withhold-growth | 3 | 3 |
-| agree | 461 | 461 |
-| unchecked | 191 | 191 |
+| Q3 2026 | 2.035 | **2.047** |
+| Geschäftsjahr 2025 | 221 | **209** |
+| Q2 2026 | 406 | 406 |
+| übrige (Q1 2026, neueres Jahr, kein Wachstum) | 13 | 13 |
 
-Alle 12 Wechsel sind A-Aktien (5 Shanghai, 7 Shenzhen), Taiwan ist nicht betroffen. Bei allen 12 wird Q2 2025 zurückgehalten und Q3 2025 gefüllt; der gezeigte Zeitraum wechselt von Geschäftsjahr 2025 auf Q3 2026. Die Wachstumszahl ändert sich im Median um 15,9 Punkte, höchstens um 79,5 Punkte.
+Taiwan ändert sich nicht (264 Q3 2026, 16 Q2 2026, 19 Geschäftsjahr 2025, 7 Q1 2026, 2 ohne Wachstum, vorher wie nachher). Genau **12 A-Aktien** (5 Shanghai, 7 Shenzhen) ändern sich, dieselben 12 wie am 21.11. Bei allen 12 wird Q2 2025 zurückgehalten und Q3 2025 mit CNINFO-Beleg gefüllt; der gezeigte Zeitraum wechselt von Geschäftsjahr 2025 auf Q3 2026. Die Wachstumszahl ändert sich im Median um 15,9 Punkte, höchstens um 79,5 Punkte.
 
-| Ticker | Board (Spur) | Rang vorher → nachher | Wachstum vorher (GJ 2025) | nachher (Q3 2026) | CNINFO gedruckt |
+| Ticker | Board (Spur) | Rang vorher → nachher (feste Kalibrierung) | Wachstum vorher (GJ 2025) | nachher (Q3 2026) | CNINFO gedruckt |
 |---|---|---|---:|---:|---:|
-| 000880.SZ | Industrie (profitabel), Top-Liste | 67 → 39 | 46,5 % | 72,8 % | 72,76 % |
-| 600150.SS | Industrie (profitabel), Top-Liste | 64 → 185 | 93,4 % | 13,9 % | 13,88 % |
-| 000564.SZ | Zyklischer Konsum (unprofitabel), Top-Liste | 71 → 68 | 1,5 % | −16,2 % | −16,19 % |
-| 000595.SZ | Industrie (profitabel) | 1585 → 708 | 6,0 % | 31,5 % | 31,47 % |
-| 000410.SZ | Industrie (profitabel) | 1680 → 931 | 1,0 % | 33,8 % | 33,78 % |
-| 000425.SZ | Industrie (profitabel) | 722 → 494 | 8,4 % | 9,8 % | 9,81 % |
-| 000061.SZ | Basiskonsum (profitabel) | 190 → 500 | 13,4 % | −13,8 % | −13,8 % |
-| 600056.SS | Gesundheit (profitabel) | 437 → 480 | 0,3 % | −8,9 % | −8,86 % |
-| 600362.SS | Rohstoffe (profitabel) | 438 → 501 | 5,4 % | −2,7 % | −2,75 % |
-| 000422.SZ | Rohstoffe (profitabel) | 832 → 838 | 1,0 % | −13,2 % | −13,17 % |
-| 600131.SS | Versorger (profitabel) | 239 → 286 | 2,0 % | −5,3 % | −5,32 % |
-| 600027.SS | Versorger (profitabel) | 313 → 306 | −10,9 % | −12,5 % | −12,51 % |
+| 000880.SZ | Industrie (profitabel), Top-Liste | 77 → 41 | 46,5 % | 72,8 % | 72,76 % |
+| 600150.SS | Industrie (profitabel), Top-Liste | 73 → 204 | 93,4 % | 13,9 % | 13,88 % |
+| 000564.SZ | Zyklischer Konsum (unprofitabel), Top-Liste | 74 → 72 | 1,5 % | −16,2 % | −16,19 % |
+| 000595.SZ | Industrie (profitabel) | 1.618 → 737 | 6,0 % | 31,5 % | 31,47 % |
+| 000410.SZ | Industrie (profitabel) | 1.705 → 953 | 1,0 % | 33,8 % | 33,78 % |
+| 000425.SZ | Industrie (profitabel) | 790 → 544 | 8,4 % | 9,8 % | 9,81 % |
+| 000061.SZ | Basiskonsum (profitabel) | 191 → 494 | 13,4 % | −13,8 % | −13,8 % |
+| 600056.SS | Gesundheit (profitabel) | 436 → 471 | 0,3 % | −8,9 % | −8,86 % |
+| 600362.SS | Rohstoffe (profitabel) | 459 → 512 | 5,4 % | −2,7 % | −2,75 % |
+| 000422.SZ | Rohstoffe (profitabel) | 852 → 859 | 1,0 % | −13,2 % | −13,17 % |
+| 600131.SS | Versorger (profitabel) | 229 → 274 | 2,0 % | −5,3 % | −5,32 % |
+| 600027.SS | Versorger (profitabel) | 303 → 297 | −11,0 % | −12,5 % | −12,51 % |
 
-Nebenwirkung auf alle anderen Board-Zeilen: kein Score ändert sich, Ränge verschieben sich nur durch die 12 Firmen um höchstens 2 Plätze. Mit neu gelernter Kalibrierung je Arm, wie im Tageslauf, wären es Score-Änderungen von höchstens 0,4 Punkten.
+Die größte Abweichung zum gedruckten Wert hat 000564.SZ mit 0,014 Prozentpunkten (Rundung des gedruckten Prozentsatzes).
 
-Gegenüber Fassung 1 fallen 10 Firmen weg, weil ihr CNINFO-Bericht nicht im Speicher liegt oder nach der Projektregel nicht bestätigt: 000060.SZ, 002320.SZ, 300498.SZ, 600397.SS, 600761.SS, 601158.SS, 601228.SS, 603268.SS, 603298.SS, 603786.SS. Sie zeigen weiter das Geschäftsjahr 2025. Eine falsche Zahl war bei ihnen nicht belegt; sie kommen dazu, sobald ihr Bericht gelesen ist.
+| Vergleich | HyperGrowth Top-50 rein / raus | HG-Rangänderungen | HG-Scores geändert | Rule of 40 Top-50 rein / raus | R40-Rangänderungen |
+|---|---:|---:|---:|---:|---:|
+| Füllung allein (Kalibrierung von main festgehalten) | **1 / 1** | 1.781 | 12 (nur die 12) | **0 / 0** | 46 |
+| Neukalibrierung allein | 1 / 1 | 1.063 | 1.154 | 0 / 0 | 0 |
+| Beides, wie im Tageslauf | 1 / 1 | 2.090 | 1.163 | 0 / 0 | 46 |
+
+- Top-50 mit fester Kalibrierung: Industrie profitabel 000880.SZ rein (77 → 41), 603606.SS raus (50 → 51). Mit Neukalibrierung fällt statt 603606.SS die indische APARINDS.NS (49 → 51) heraus; die Neukalibrierung allein tauscht genau diese beiden.
+- Top-100: 600150.SS fällt heraus (73 → 204), 1229.TW rückt nach (101 → 100, mit Neukalibrierung 99). Mit Neukalibrierung zusätzlich Basiskonsum profitabel 3038.T rein (101 → 100), EEE.AT raus (100 → 101), keine der 12 Firmen.
+- Rule of 40: Die Liste behält 499 Zeilen; 600150.SS (Rang 154) fällt heraus, 000880.SZ kommt auf Rang 200. Kein Wechsel unter den ersten 50.
+- Branchen-Boards, übrige Zeilen: Mit fester Kalibrierung ändert keine andere Zeile ihren Score, Ränge verschieben sich nur durch die 12 Firmen um höchstens 2 Plätze. Mit Neukalibrierung ändern 1.151 andere HyperGrowth-Zeilen und 12 Rule-of-40-Zeilen ihren Score um höchstens 0,3 Punkte, Ränge anderer Firmen um höchstens 6 Plätze.
+
+Weiter auf dem Geschäftsjahr 2025 bleiben die 10 Firmen, die seit Fassung 2 am fehlenden oder nicht bestätigenden CNINFO-Bericht scheitern: 000060.SZ, 002320.SZ, 300498.SZ, 600397.SS, 600761.SS, 601158.SS, 601228.SS, 603268.SS, 603298.SS, 603786.SS. Eine falsche Zahl war bei ihnen nicht belegt.
+
+Die Messung vom 21.11. (Fassung 2, auf dem Zweig von #142) fand dieselben 12 Firmen mit denselben Wachstumswerten; die Ränge haben sich seither mit den neuen Tagesdaten verschoben (etwa 000880.SZ damals 67 → 39). Damals kam 688392.SS in die Top-100, jetzt 1229.TW.
+
+Arbeitsdateien: `C:\Users\Anwender\.codex\t\s1t\vn\` (`reproduce.cjs`, `compare.cjs`, `comparison.json`, je Arm `<arm>.json` und `<arm>-inputs.json`).
 
 ## 3. Grenzen
 
@@ -76,3 +92,11 @@ Gegenüber Fassung 1 fallen 10 Firmen weg, weil ihr CNINFO-Bericht nicht im Spei
 ## 5. Blinde Opus-Prüfung vom 23.11. und was daraus wurde
 
 Urteil APPROVE MIT AUFLAGEN (75 %), Bericht `C:\Users\Anwender\.codex\reports\diener3-2026-11-23\review-147.md`. Umgesetzt: Druckbeleg-Pflicht für S1 (M1, 22 → 12 Firmen), Quartal im Hinweistext (M2), bei gescheitertem Einfügen bleibt der Snapshot unverändert (N1), Berichtszahlen und Kommentare berichtigt (N3, N4). Offen und hier vermerkt: Test für die Auffüllperioden-Bedingung (N2), Zählweise des Nachstell-Berichts (N5).
+
+## 6. Fassung 3 vom 05.12.2026: Merge mit main und Nachmessung
+
+#140 (Tag 1605) und #142 (Tag 1607, `d03e8d0273`) sind auf main. Der PR zielt jetzt auf main; main wurde per Merge übernommen (kein Rebase, kein erzwungenes Überschreiben). Zehn Dateien standen im Konflikt: `configs/exchange-quarter-policy.json`, `data-health/erwartungen.json`, `docs/REPORT-K2-cn-printed-fill.md`, `docs/REPORT-K2-tw-printed-fill.md`, `docs/exchange-quarter-check.md`, `lib/exchange-quarter-check.js`, `protocol/gqs-00/1.2.0-pending/transition.json`, `scripts/cn-printed-parser.js`, `tests/cn-printed-parser.test.js`, `tests/exchange-quarter-check.test.js`. Gelöst wurde jede, indem der Stand von main genommen und nur der eigene Unterschied von #147 (`357b6b6f..fa8aeba5`) wieder aufgespielt wurde. Danach ändert der Zweig gegenüber main nur diese Dateien: Policy, `lib/exchange-quarter-check.js`, `scripts/exchange-check-report.js`, `tests/exchange-quarter-check.test.js`, `docs/exchange-quarter-check.md`, diesen Bericht, den GQS-00-Eintrag und `data-health/erwartungen/pr147.json`.
+
+- GQS-00: Der Eintrag `s1WithholdThenFill20261123` führt den Hash von `lib/exchange-quarter-check.js` von `a3922e31…` (main) auf `5c7d9415…`; in `dependencyFiles` steht dieser neue Hash, der Parser-Hash bleibt der von main (`cfd6c98c…`). `node scripts/gqs00-freeze.js --verify` läuft durch (8.908 Zeilen, 0 Abweichungen).
+- Erwartungen: Die vier `s1ww-*`-Einträge stehen jetzt in `data-health/erwartungen/pr147.json` (`erwartungen.json` ist wieder gleich main), mit den Werten vom 04.12. und gültig vom Datentag 08.12.2026 bis 15.12.2026. Das setzt einen Merge vor dem nächsten Tageslauf am 08.12. voraus (Cron Dienstag bis Samstag); bei einem späteren Merge werden beide Daten beim Merge verschoben. Am Export vom 04.12. sind alle vier erwartungsgemäß noch nicht erfüllt (000880.SZ und 600150.SS zeigen dort 2025, 46,51 % und 93,39 %).
+- Tests nach dem Merge: `tests/exchange-quarter-check.test.js` 59 grün, `tests/exchange-check-report.test.js`, `tests/tageslauf-erwartungen.test.js` (20/20), `tests/jsdoc-exports.test.js`, `tests/scoring/gqs00-freeze.test.js` und `tests/gqs00-sourcehash-wachposten.test.js` grün. Das volle Test-Gate läuft im PR-Check.
