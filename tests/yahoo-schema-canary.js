@@ -155,6 +155,35 @@ function checkType(value, kind) {
   }
 }
 
+// Average shares: a WARNING during the Yahoo outage of 05.12.2026 (no dilutedAverageShares /
+// basicAverageShares for any ticker), a hard failure again after SHARES_OUTAGE_WARN_UNTIL.
+// pull-yahoo does not corrupt silently meanwhile: _resolveFTSAnnualShares keeps the stored
+// average of the same period end and counts the tickers (_silentErrors.sharesAverageCarried,
+// sharesBalanceFallback). Intended warn state with owner and an expiry of at most 14 days
+// (core rule); renewing it needs a new dated decision, never a silent extension.
+const SHARES_OUTAGE_WARN_UNTIL = '2026-12-19';
+const SHARES_OUTAGE_OWNER = 'screener-master';
+function berlinDay(now = new Date()) {
+  return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+}
+/** Classify the latest average-share value of one anchor.
+ * @param {string} anchor Anchor ticker.
+ * @param {*} value dilutedAverageShares or basicAverageShares of the latest FTS row.
+ * @param {string} day Berlin calendar day YYYY-MM-DD.
+ * @returns {{level: string, message: string|null}} ok, warn (until the expiry day inclusive) or fail.
+ */
+function sharesCheck(anchor, value, day) {
+  if (_finite(value)) return { level: 'ok', message: null };
+  const what = anchor + '.FTS.financials.shares (dilutedAverageShares/basicAverageShares) missing, got ' + JSON.stringify(value);
+  if (day <= SHARES_OUTAGE_WARN_UNTIL) {
+    return { level: 'warn', message: what + ' — Yahoo average-share outage since 05.12.2026, warning until ' +
+      SHARES_OUTAGE_WARN_UNTIL + ' (owner ' + SHARES_OUTAGE_OWNER + '): pull-yahoo keeps stored averages ' +
+      '(_silentErrors.sharesAverageCarried); new fiscal years stay without share count until Yahoo serves them again' };
+  }
+  return { level: 'fail', message: 'ALARM an Karl: ' + what + ' — the Yahoo average-share outage of 05.12.2026 lasts past ' +
+    SHARES_OUTAGE_WARN_UNTIL + ' (owner ' + SHARES_OUTAGE_OWNER + '); stored averages are aging and new fiscal years have no share count' };
+}
+
 // Sentinel thrown by a yf call when Yahoo is unreachable. Distinguishes the
 // exit(2) "retry the whole run" path from genuine drift (exit 1).
 class YahooUnreachable extends Error {
@@ -236,9 +265,11 @@ async function checkAnchor(anchor, failures, warnings) {
     failures.push(anchor + ': fundamentalsTimeSeries(financials) returned an empty array (rows.length===0) — drift');
   } else {
     const r = finRows[finRows.length - 1];  // latest = oldest-first array's last
+    const shares = sharesCheck(anchor, _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares'), berlinDay());
+    if (shares.level === 'ok') console.log('  OK   ' + (anchor + '.FTS.financials.shares').padEnd(56) + ' (finite)');
+    else (shares.level === 'warn' ? warnings : failures).push(shares.message);
     const fields = [
       ['totalRevenue', _ftsValue(r, 'totalRevenue', 'TotalRevenue')],
-      ['shares',       _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares')],
       ['SGA',          _ftsValue(r, 'sellingGeneralAndAdministration', 'SellingGeneralAndAdministration')]
     ];
     for (const [name, val] of fields) {
@@ -476,6 +507,8 @@ if (require.main === module) {
 
 module.exports = {
   SCHEMA_EXPECTATIONS, MODULES, ANCHORS, getPath, checkType, _ftsValue,
+  // Outage 05.12.2026: dated warn state of the average-share check, testable without network.
+  sharesCheck, berlinDay, SHARES_OUTAGE_WARN_UNTIL, SHARES_OUTAGE_OWNER,
   // T576: der Screener-Kanarienvogel — Formpruefung netzfrei pruefbar.
   SCREENER_ANKER, SCREENER_FELDER, pruefeScreenerForm, screenerHinweise
 };
