@@ -208,13 +208,13 @@ function sandkasten({ zusatzIgnore = '', schreibeM1M9 = true, gestern = false } 
  *  `run:`-Bloecke setzt (`bash --noprofile --norc -eo pipefail {0}`). Nachsichtiger zu fahren
  *  hiesse, den Block unter anderen Regeln zu pruefen als er laeuft: ein unkontrollierter
  *  Befehl, der in Produktion den Schritt abbricht, liefe hier einfach weiter. */
-function fahre(work, text, veroeffentlichen = 'true', lauftag = '') {
+function fahre(work, text, veroeffentlichen = 'true', lauftag = '', extraEnv = {}) {
   const f = path.join(work, '..', 'block-' + Math.random().toString(36).slice(2) + '.sh');
   fs.writeFileSync(f, text);
   return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', f.replace(/\\/g, '/')], {
     cwd: work, encoding: 'utf8',
     env: { ...process.env, VEROEFFENTLICHEN: veroeffentlichen, GITHUB_REF: 'refs/heads/main',
-      NUR_RECHNEN: 'false', RUN_DATE_UTC: lauftag },
+      NUR_RECHNEN: 'false', RUN_DATE_UTC: lauftag, ...extraEnv },
   });
 }
 
@@ -320,6 +320,28 @@ test('B8 GEGENPROBE zu B7: frisch geschriebene Dateien warnen NICHT', () => {
   assert.equal(w.status, 0);
   assert.ok(!w.stdout.includes('::warning::'),
     'die Frische-Pruefung warnt auch am Tag des eigenen Commits:\n' + w.stdout);
+});
+
+test('B9 UHR/ZEITZONE: ein Commit knapp nach Mitternacht Ortszeit ist der Lauftag (UTC), keine Warnung', () => {
+  // Der Lauftag ist UTC (RUN_DATE_UTC), `--date=short` formatiert aber in der Ortszeit: auf dem
+  // Rechner in Berlin (UTC+1) stand zwischen 00:00 und 01:00 der Commit-Tag einen Tag vor dem
+  // Lauftag, B8 war dort rot (05.12.2026). Fester Commit-Zeitpunkt statt Uhr der Maschine.
+  // Git schreibt den Offset der Commit-Zeit in den Commit; `%cd` zeigt dann die Ortszeit dieses
+  // Offsets. Daher der Offset im Commit-Datum selbst (+0100 = Berlin im Winter, +0000 = UTC).
+  for (const off of [1, 0]) {
+    for (const h of [0, 12, 22, 23]) {
+      const u = new Date(Date.UTC(2026, 11, 4, h, 30));
+      const l = new Date(u.getTime() + off * 3600000).toISOString().slice(0, 19);
+      const instant = l + (off ? '+0100' : '+0000');
+      const env = { GIT_COMMITTER_DATE: instant, GIT_AUTHOR_DATE: instant };
+      const { work } = sandkasten({ gestern: true });
+      const c = fahre(work, runBlock(COMMIT_SCHRITT), 'true', '2026-12-04', env);
+      assert.equal(c.status, 0, 'Commit-Block fehlgeschlagen: ' + c.stdout + c.stderr);
+      const w = fahre(work, runBlock(WACHE_SCHRITT), 'true', '2026-12-04', env);
+      assert.equal(w.status, 0);
+      assert.ok(!w.stdout.includes('::warning::'), instant + ': falsche Warnung:\n' + w.stdout);
+    }
+  }
 });
 
 console.log('\nm10-persistenz-wache.test.js: ' + pass + ' ok, ' + fail + ' fail');
