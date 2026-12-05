@@ -38,6 +38,8 @@ on:
 
 # Karl-Entscheid 27.07.2026 (Frage 1 = A): der Reconcile darf die Small-Cap-Liste
 # woechentlich selbst aufraeumen. Er committet AUSSCHLIESSLICH watchlist-smallcap.json.
+# Since 04.12.2026 also: the refill tops the list back up to 500, and a band leaver that the
+# reconcile removes is handed back to watchlist.json (only appended rows, never removals there).
 #
 # ⚠ KORREKTUR (unabhaengige Pruefung 27.07.): hier stand contents: write auf WORKFLOW-Ebene.
 # Das gibt auch den vier Abruf-Shards einen Schreib-Token, den sie nie brauchen — die ziehen
@@ -302,8 +304,15 @@ jobs:
       # sondern eine Beruhigung. Sie feuert nur, wenn wirklich etwas nicht stimmt (ein Viertel
       # der Liste auf einmal, oder ein Verlust von mehr als 5 % in einem Lauf) — dann gehoert der
       # Lauf rot, auch an einem Tag, an dem nur der Bericht laeuft.
+      # REFILL (04.12.2026): nothing refilled the list, so it only shrank (494 on 17.10., 475 on
+      # 28.11.) until the collapse guard refused ordinary band exits and the run stayed red from
+      # 02.12. on. The refill runs FIRST and every day (it only adds names, removals stay weekly),
+      # so the guard keeps measuring the retained names and is not relaxed.
+      # Selection = the builder's rule (US listing, market cap inside the band), see the header of
+      # scripts/refill-smallcap.js. Waechter: tests/smallcap-refill.test.js
       - name: Small-Cap Reconciliation (Auflagen 4+5)
         run: |
+          node scripts/refill-smallcap.js --report smallcap-refill.json
           if [ "$(date -u +%u)" = "6" ]; then
             echo "Samstag — Reconcile schreibt."
             node scripts/reconcile-smallcap.js --max-remove-pct 40 --report smallcap-reconcile.json
@@ -330,7 +339,7 @@ jobs:
           fi
           git config user.name "yahoo-pull-bot"
           git config user.email "yahoo-pull-bot@users.noreply.github.com"
-          git add watchlist-smallcap.json
+          git add watchlist-smallcap.json watchlist.json
           if git diff --staged --quiet; then
             echo "Keine Aenderung an der Small-Cap-Liste."
           else
@@ -352,7 +361,11 @@ jobs:
                 const z = {};
                 for (const e of weg) z[e.grund] = (z[e.grund] || 0) + 1;
                 const g = Object.entries(z).sort((a,b) => b[1]-a[1]).map(([k,v]) => k + '=' + v).join(', ');
-                console.log(r.vorher + ' -> ' + r.nachher + ', ' + weg.length + ' entfernt' + (g ? ' (' + g + ')' : ''));
+                let neu = 0;
+                try { const f = require('./smallcap-refill.json'); neu = f.geschrieben ? f.hinzugefuegt.length : 0; } catch (_) {}
+                const zurueck = Array.isArray(r.zurueckgegeben) ? r.zurueckgegeben.length : 0;
+                console.log((neu ? neu + ' aufgefuellt, ' : '') + r.vorher + ' -> ' + r.nachher + ', ' + weg.length + ' entfernt' + (g ? ' (' + g + ')' : '')
+                  + (zurueck ? ', ' + zurueck + ' an watchlist.json zurueckgegeben' : ''));
               } catch (e) { console.log('Bericht nicht lesbar'); }
             ")
             git commit -m "chore: small-cap reconcile $(date -u +%F) — $zeile"
@@ -382,7 +395,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: smallcap-reconcile
-          path: smallcap-reconcile.json
+          path: |
+            smallcap-reconcile.json
+            smallcap-refill.json
           if-no-files-found: warn
           retention-days: 30
 
