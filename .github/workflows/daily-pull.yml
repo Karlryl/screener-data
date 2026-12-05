@@ -1342,8 +1342,9 @@ jobs:
                 # watchlist.json, discovery inserts them in ticker order; the rebase merges both
                 # hunks cleanly and the symbol stands twice. Collapse on the integrated content,
                 # every attempt. A failure must not cost the day's data commit, so it is an
-                # ::error:: and the push goes on; the next refresh collapses it anyway (unlike
-                # smallcap-pull.yml, no exit 1 after the push: a red step here would skip the rest
+                # ::error:: and the push goes on; the R1-SK-010 test in the next run's pre-pull
+                # blocking gate turns that run red before refresh-universe.js could collapse it
+                # (unlike smallcap-pull.yml, no exit 1 after the push: a red step here would skip the rest
                 # of the merge job, the merge-handoff upload included, and scoring needs merge
                 # success, so one duplicate row would cost the day's boards).
                 # A separate commit, never --amend: when the rebase drops this run's commit as
