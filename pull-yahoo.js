@@ -260,6 +260,9 @@ let _corruptYoungSnapshots = 0; // a young cached snapshot failed to JSON.parse 
 let _schemaProbeErrors = 0;   // Melder geworfen und als "aktuell" gewertet
 let _schemaStaleCount = 0;    // wie oft der Melder im Lauf gefeuert hat
 let _ftsCacheParseErrors = 0;   // an FTS cache file failed to JSON.parse (treated as cache-miss)
+// Outage 05.12.2026: tickers whose fresh FTS answer lacked average shares for a year and kept the
+// stored average of the same period end (_resolveFTSAnnualShares). Not an error, but must be visible.
+let _sharesAverageCarriedTickers = [];
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
 // (Schraegstrich vor .MX entfernt) loggt zwar WARN, ging aber sonst in ~21k
@@ -2979,6 +2982,78 @@ function _mapFTSAnnualShares(annualFin, annualBs) {
   return { ftsAnnualShares, ftsAnnualSharesBasic };
 }
 
+// Yahoo outage 05.12.2026: FTS stopped serving dilutedAverageShares/basicAverageShares for
+// every ticker while revenue and the balance sheet stayed. _mapFTSAnnualShares then fell back
+// to balance-sheet period-end counts, so each re-fetched ticker silently switched its share
+// definition while untouched tickers kept averages (buyback yield, dilution lamp and the
+// shares-basis markers read one mixed series). The stored average-based value of the same
+// period end is kept instead. No year is invented: a year without stored average stays null.
+const AVERAGE_SHARE_BASES = new Set(['diluted-average-shares', 'basic-average-shares']);
+
+/** Average-based annual share counts already stored, keyed by period end (snapshot before cache).
+ * @param {object|null} snapshot Last persisted snapshot of the ticker.
+ * @param {object|null} cachePayload Payload of the ticker's FTS cache file.
+ * @returns {Map<string, {value: number, period: object, from: string}>} Stored values by period end.
+ */
+function _storedAverageShares(snapshot, cachePayload) {
+  const out = new Map();
+  const add = (values, periods, from) => (Array.isArray(values) ? values : []).forEach((v, i) => {
+    const p = Array.isArray(periods) ? periods[i] : null;
+    // Plain numbers only: a corrected or withheld cell is an object and must never be replayed raw.
+    if (typeof v === 'number' && Number.isFinite(v) && p && p.end && AVERAGE_SHARE_BASES.has(p.basis) && !out.has(p.end)) {
+      out.set(p.end, { value: v, period: p, from });
+    }
+  });
+  add(snapshot?.annual?.annualShares, snapshot?.meta?.statementPeriods?.annualShares, 'snapshot');
+  add(cachePayload?.ftsAnnualShares, cachePayload?.ftsPeriods?.shares, 'fts-cache');
+  return out;
+}
+
+/** Annual share series and its period identity from one fresh FTS answer.
+ * Years without an average in the answer take the stored average of the same period end,
+ * but only while every year present on both sides agrees (a split restatement blocks it).
+ * Without stored average history the result is the unchanged Tag 219 mapping.
+ * @param {object[]} annualFin FTS income rows, oldest first.
+ * @param {object[]} annualBs FTS balance rows, oldest first.
+ * @param {{income: object[], balance: object[]}} periods Statement periods per module, latest first.
+ * @param {Map} [stored] Output of _storedAverageShares.
+ * @returns {{ftsAnnualShares: Array, ftsAnnualSharesBasic: Array, sharesPeriods: object[], carried: number}} Series, periods and the number of carried years.
+ */
+function _resolveFTSAnnualShares(annualFin, annualBs, periods, stored) {
+  const { ftsAnnualShares, ftsAnnualSharesBasic } = _mapFTSAnnualShares(annualFin, annualBs);
+  const incomeRows = (annualFin || []).slice().reverse();
+  const incomePeriods = periods.income || [];
+  const average = _ftsExtractByYear(annualFin, ['dilutedAverageShares', 'basicAverageShares']);
+  const incomeBasis = i => _ftsValue(incomeRows[i], 'dilutedAverageShares') != null ? 'diluted-average-shares'
+    : _ftsValue(incomeRows[i], 'basicAverageShares') != null ? 'basic-average-shares' : 'shares-basis-unavailable';
+  const storedAt = i => (stored && incomePeriods[i] && incomePeriods[i].end ? stored.get(incomePeriods[i].end) : null) || null;
+  const agrees = average.every((v, i) => {
+    const s = storedAt(i);
+    return v == null || !s || Math.abs(v - s.value) <= 1e-9 * Math.max(Math.abs(v), Math.abs(s.value));
+  });
+  const carry = agrees ? average.map((v, i) => (v == null ? storedAt(i) : null)) : [];
+  if (carry.some(Boolean)) {
+    return {
+      ftsAnnualShares: average.map((v, i) => (carry[i] ? carry[i].value : v)),
+      ftsAnnualSharesBasic,
+      // Presence flag (T2): the carried cell keeps its stored basis and fetch time and says where it came from.
+      sharesPeriods: incomePeriods.map((p, i) => (carry[i]
+        ? { ...p, unit: 'shares', basis: carry[i].period.basis, fetchedAt: carry[i].period.fetchedAt || p.fetchedAt,
+          carriedForward: carry[i].period.carriedForward || carry[i].from }
+        : { ...p, unit: 'shares', basis: incomeBasis(i) })),
+      carried: carry.filter(Boolean).length,
+    };
+  }
+  const sharesFromIncome = average.some(v => v != null);
+  return {
+    ftsAnnualShares, ftsAnnualSharesBasic,
+    sharesPeriods: ((sharesFromIncome ? periods.income : periods.balance) || []).map((p, i) => ({
+      ...p, unit: 'shares', basis: sharesFromIncome ? incomeBasis(i) : 'outstanding-shares',
+    })),
+    carried: 0,
+  };
+}
+
 function _readFTSAnnualSharesFromCache(cached) {
   const payload = (cached && cached.payload) || {};
   return {
@@ -3806,6 +3881,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _schemaProbeErrors = 0;
   _schemaStaleCount = 0;
   _ftsCacheParseErrors = 0;
+  _sharesAverageCarriedTickers = [];
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -4038,7 +4114,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         n_skipped_owned: (watchlist._skippedOwned || 0),
         n_failed: failures.length,
         yahooQ4HandTable: q4Counts(),
-        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized },
+        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length },
         partial: true
       };
       const mPath = _slimManifestPath(outputDir);   // same rule as the final write
@@ -4841,17 +4917,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // annualFin and 'depreciationAndAmortization' on annualCash.
         ftsAnnualSGA = _ftsExtractByYear(fts.annualFin, ['sellingGeneralAndAdministration', 'SellingGeneralAndAdministration']);
         ftsAnnualDepreciation = _ftsExtractByYear(fts.annualCash, ['depreciationAndAmortization', 'depreciationAmortizationDepletion', 'DepreciationAndAmortization']);
-        ({ ftsAnnualShares, ftsAnnualSharesBasic } = _mapFTSAnnualShares(
-          fts.annualFin, fts.annualBs));
-        const sharesFromIncome = _ftsExtractByYear(fts.annualFin,
-          ['dilutedAverageShares', 'basicAverageShares']).some(v => v != null);
-        const shareRows = (sharesFromIncome ? fts.annualFin : fts.annualBs).slice().reverse();
-        ftsPeriods.shares = (sharesFromIncome ? ftsPeriods.income : ftsPeriods.balance).map((p, i) => ({
-          ...p, unit: 'shares', basis: sharesFromIncome
-            ? _ftsValue(shareRows[i], 'dilutedAverageShares') != null ? 'diluted-average-shares'
-              : _ftsValue(shareRows[i], 'basicAverageShares') != null ? 'basic-average-shares' : 'shares-basis-unavailable'
-            : 'outstanding-shares',
-        }));
+        // Outage 05.12.2026: years without an average in this answer keep the stored average
+        // (snapshot, then FTS cache) instead of switching to balance-sheet period-end counts.
+        const sharesResolved = _resolveFTSAnnualShares(fts.annualFin, fts.annualBs, ftsPeriods,
+          _storedAverageShares(_parsedSnapshot, cached && cached.payload));
+        ({ ftsAnnualShares, ftsAnnualSharesBasic } = sharesResolved);
+        ftsPeriods.shares = sharesResolved.sharesPeriods;
+        if (sharesResolved.carried > 0) _sharesAverageCarriedTickers.push(stock.ticker);
         // F-1 (Karl-Mandat 03.08.2026): Ausschuettungen an Aktionaere. KEIN zusaetzlicher
         // Netzabruf — fts.annualCash traegt das komplette Cash-Flow-Modul bereits (Z.~1515),
         // es wurden bisher nur SBC/Capex/D&A daraus gelesen.
@@ -5868,8 +5940,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   const skippedMcapFinal = countSkippedMcap(results);
   // TASK 0.11: surface the silent-error tally in the run log so it is visible even on a
   // clean run (the manifest carries it too, but the log survives regardless of write path).
-  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized };
+  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length };
   _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized}`);
+  if (_sharesAverageCarriedTickers.length) _log('WARN', `Average shares missing in Yahoo FTS for at least one year: ${_sharesAverageCarriedTickers.length} tickers kept the stored average share count of that period end (no balance-sheet fallback), e.g. ${_sharesAverageCarriedTickers.slice(0, 10).join(', ')}`);
   const manifest = {
     pulled_at: new Date().toISOString(),
     watchlist_version: watchlist._meta && watchlist._meta.version,
@@ -6371,9 +6444,9 @@ module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalize
   _quarterSeriesMisaligned, _mapFTSQuarterlyNI,
   // 03.08.2026: die FTS-Extraktion als Seam, damit Tests sie AUSFUEHREN koennen statt den
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
-  _ftsExtractByYear, _mapFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
-  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized }),
-  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; },
+  _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
+  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length }),
+  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = []; },
   _removeStaleFiles,
   // audit fix BH-042/BH-047: pure decisions fuer TDD.
   shouldRetryKosdaq, nextNotFoundState,

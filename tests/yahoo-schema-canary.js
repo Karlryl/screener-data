@@ -236,9 +236,21 @@ async function checkAnchor(anchor, failures, warnings) {
     failures.push(anchor + ': fundamentalsTimeSeries(financials) returned an empty array (rows.length===0) — drift');
   } else {
     const r = finRows[finRows.length - 1];  // latest = oldest-first array's last
+    // Average shares are a WARNING since the outage of 05.12.2026 (Yahoo served no
+    // dilutedAverageShares/basicAverageShares for any ticker). pull-yahoo no longer corrupts
+    // silently there: _resolveFTSAnnualShares keeps the stored average of the same period end
+    // instead of switching to balance-sheet counts and counts the tickers
+    // (_silentErrors.sharesAverageCarried). The missing series stays loud, but does not block.
+    const shares = _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares');
+    if (_finite(shares)) {
+      console.log('  OK   ' + (anchor + '.FTS.financials.shares').padEnd(56) + ' (finite)');
+    } else {
+      warnings.push(anchor + '.FTS.financials.shares (dilutedAverageShares/basicAverageShares) missing, got ' +
+        JSON.stringify(shares) + ' — Yahoo average-share outage: pull-yahoo keeps stored averages ' +
+        '(_silentErrors.sharesAverageCarried); new fiscal years stay without share count until Yahoo serves them again');
+    }
     const fields = [
       ['totalRevenue', _ftsValue(r, 'totalRevenue', 'TotalRevenue')],
-      ['shares',       _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares')],
       ['SGA',          _ftsValue(r, 'sellingGeneralAndAdministration', 'SellingGeneralAndAdministration')]
     ];
     for (const [name, val] of fields) {
