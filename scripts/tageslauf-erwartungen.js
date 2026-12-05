@@ -146,7 +146,7 @@ function validate(list) {
     if (!OPS.includes(e.op)) bad('op unbekannt: ' + e.op);
     const selectors = ['ticker', 'name', 'zaehle'].filter(k => e[k] !== undefined);
     if (selectors.length !== 1) bad('genau eines von ticker, name, zaehle nötig');
-    if (e.zaehle === '') bad('zaehle darf kein leerer Text sein (er wäre Fragment jeder Zeile)');
+    if (typeof e.zaehle === 'string' && !e.zaehle.trim()) bad('zaehle darf kein leerer Text sein (er wäre Fragment jeder Zeile)');
     if (e.zaehle !== undefined && !['between', 'eq'].includes(e.op)) bad('zaehle nur mit between oder eq');
     if (e.zaehle !== undefined && e.track !== undefined) bad('zaehle zählt alle Zeilen, track ist dort nicht erlaubt');
     if (e.optional !== undefined && (e.optional !== true || e.zaehle === undefined)) bad('optional nur als true und nur mit zaehle');
