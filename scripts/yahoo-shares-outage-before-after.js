@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { _resolveFTSAnnualShares, _storedAverageShares, _mapFTSAnnualShares } = require('../pull-yahoo.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { scoreUniverse, produceRankings } = require('../src/scoring/score.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { qualityRoute } = require('../src/scoring/quality-route.js');
@@ -31,7 +32,7 @@ const smallcapReference = loadSmallcapReference();
 const dir = process.argv[2];
 if (!dir || !fs.existsSync(dir)) { console.error('usage: <snapshot dir> [out.json]'); process.exit(2); }
 const AVERAGE = new Set(['diluted-average-shares', 'basic-average-shares']);
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_')).sort();
+const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).sort();
 
 function rebuild(s, outage, outstanding = 1) {
   const sp = s.meta.statementPeriods.annualShares;
