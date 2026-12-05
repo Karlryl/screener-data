@@ -1,21 +1,21 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-04T04:59:22.429Z",
+  "generated_at": "2026-12-05T16:56:18.165Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 84.7,
-    "generated_at": "2026-12-04T04:34:20.931Z",
-    "honest_coverage_pct": 97.6,
-    "n_addressable": 16357,
-    "n_ok": 15958,
-    "n_total": 18848,
-    "n_failed": 76,
+    "coverage_pct": 84.9,
+    "generated_at": "2026-12-05T16:36:33.792Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16301,
+    "n_ok": 15996,
+    "n_total": 18841,
+    "n_failed": 79,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 16128,
+  "generatedFromSnapshots": 16095,
   "branches": [
     "consumer-discretionary",
     "consumer-staples",
@@ -48,70 +48,70 @@
   },
   "counts": {
     "consumer-discretionary": {
-      "profitable": 1023,
-      "unprofitable": 90
+      "profitable": 1025,
+      "unprofitable": 89
     },
     "consumer-staples": {
-      "profitable": 548,
+      "profitable": 553,
       "unprofitable": 0
     },
     "energy": {
-      "profitable": 339,
+      "profitable": 340,
       "unprofitable": 28
     },
     "financials": {
-      "profitable": 427,
-      "unprofitable": 36
+      "profitable": 428,
+      "unprofitable": 35
     },
     "health-care": {
-      "profitable": 661,
-      "unprofitable": 295
+      "profitable": 660,
+      "unprofitable": 294
     },
     "industrials": {
-      "profitable": 1859,
-      "unprofitable": 169
+      "profitable": 1852,
+      "unprofitable": 160
     },
     "it-services": {
-      "profitable": 155,
+      "profitable": 153,
       "unprofitable": 0
     },
     "materials": {
-      "profitable": 980,
+      "profitable": 981,
       "unprofitable": 0
     },
     "real-estate": {
-      "profitable": 518,
+      "profitable": 517,
       "unprofitable": 0
     },
     "semiconductors": {
-      "profitable": 294,
-      "unprofitable": 77
+      "profitable": 291,
+      "unprofitable": 75
     },
     "software-comm-services": {
-      "profitable": 504,
+      "profitable": 502,
       "unprofitable": 121
     },
     "tech-hardware": {
-      "profitable": 548,
-      "unprofitable": 103
+      "profitable": 542,
+      "unprofitable": 99
     },
     "utilities": {
       "profitable": 329,
       "unprofitable": 7
     }
   },
-  "survivalCount": 95,
+  "survivalCount": 98,
   "excluded": {
-    "balance-sheet-bank": 734,
-    "data-suspect": 1143,
-    "dup-issuer": 2492,
-    "insurer": 311,
+    "balance-sheet-bank": 737,
+    "data-suspect": 1101,
+    "dup-issuer": 2514,
+    "insurer": 310,
     "mortgage-reit": 11,
-    "no-axes": 27,
+    "no-axes": 29,
     "no-sector": 80,
-    "non-operating-rev": 168,
-    "non-us": 1746,
-    "telecom": 210
+    "non-operating-rev": 167,
+    "non-us": 1756,
+    "telecom": 211
   },
   "profitSplit": {
     "consumer-discretionary": true,
