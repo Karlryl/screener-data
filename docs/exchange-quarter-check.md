@@ -116,12 +116,12 @@ path; `false` restores the previous result and snapshot exactly. Measurement: `d
 ### Withhold then fill (S1, switch `withholdThenFill`)
 
 `withholdThenFill: true` covers a company whose only vendor/exchange disagreements are acceleration legs: no level
-pair, no fill-period cell (the 22 A-shares of 21.11.2026 had Yahoo's Q2-2025 off Eastmoney and Q3-2025 empty, so the
-board fell back to fiscal 2025). Those cells are withheld with the usual `exchange-pair-mismatch` marker and the
+pair, no fill-period cell (of the 22 A-shares of 21.11.2026 with Yahoo's Q2-2025 off Eastmoney and Q3-2025 empty, so the
+board fell back to fiscal 2025, 12 carry the printed proof below and change; the other 10 stay blocked). Those cells are withheld with the usual `exchange-pair-mismatch` marker and the
 acceleration reason, and the fill check above runs on that withheld state with every guard unchanged. Only if it
 yields a fill does the result become `would-fill` with a non-empty `withhold` (and `fill.afterWithhold` naming the
 withheld periods); `applyResult` then withholds first and fills second, also in `fill-only` mode. A blocked fill
-leaves the result `would-withhold` and the snapshot untouched, exactly as before. Since the withheld cell is the one the July baseline would otherwise vouch for, the fill also needs the printed proof of the next year's Q3 report (CNINFO `printedCheck`, MOPS `twPrintedCheck`); without it `withholdThenFillBlocked` records why (review 23.11.). The withheld cell's reason names its quarter ("Vorjahresquartal 2. Quartal 2025 ausgeblendet: …"). `false` restores the previous result
+leaves the result `would-withhold` and the snapshot untouched, exactly as before. Since the withheld cell is the one the July baseline would otherwise vouch for, the fill also needs the printed proof of the next year's Q3 report (CNINFO `printedCheck`, MOPS `twPrintedCheck`); without it `withholdThenFillBlocked` records why (review 23.11.). S1 also needs the K2 switch of its market (China `printedQ3Check`, Taiwan `printedQ3CheckTw`): with that switch off S1 does nothing for that market (`withholdThenFillBlocked: printed-switch-off`) and the other market is unaffected (review 05.12., N-b). The withheld cell's reason names its quarter ("Vorjahresquartal 2. Quartal 2025 ausgeblendet: …"). `false` restores the previous result
 and snapshot exactly. Measurement: `docs/REPORT-S1-withhold-then-fill.md`.
 
 Store age is measured per company: the newest run that read one of the company's own keys again (China: a
@@ -141,7 +141,7 @@ Both reasons carry `whyText`; `no-own-read` also carries the sorted unique `noDa
 - level pair: "Quartalsvergleich ausgeblendet: Das Vorjahresquartal des Datenanbieters weicht von der Börsenmeldung ab (vermutlich berichtigte Vorjahreszahlen). Gezeigt wird der Jahreswert."
 - level pair, no annual figure: "Quartalsvergleich ausgeblendet: Das Vorjahresquartal des Datenanbieters weicht von der Börsenmeldung ab (vermutlich berichtigte Vorjahreszahlen). Ein Jahreswert liegt nicht vor, deshalb wird kein Umsatzwachstum gezeigt."
 - delivered fill-period quarter off the exchange: "Quartalsumsatz ausgeblendet: Der nachgelieferte Wert des Datenanbieters weicht von der Börsenmeldung ab. Das Quartal wird nicht verwendet."
-- other pair: "Vorjahresquartal ausgeblendet: Der Wert des Datenanbieters weicht von der Börsenmeldung ab (vermutlich berichtigte Vorjahreszahlen). Er zählt nicht zur Beschleunigung des Umsatzwachstums."
+- other pair: "Vorjahresquartal ausgeblendet: Der Wert des Datenanbieters weicht von der Börsenmeldung ab (berichtigte Vorjahreszahlen oder ein Fehler des Anbieters). Er zählt nicht zur Beschleunigung des Umsatzwachstums."
 - growth withheld: "Umsatzwachstum ausgeblendet: Vorjahresquartal und Jahreswerte des Datenanbieters weichen von der Börsenmeldung ab oder sind nicht prüfbar (vermutlich berichtigte Vorjahreszahlen)."
 - fill: "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025)."
 - printed-check fill (K2), inverted printed growth (842 of 844 fills on 21.11.): the fill text plus "Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (-44,44 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 31.10.2026) selbst angibt."; printed prior quarter: "… Der Wert entspricht dem im CNINFO-Bericht … gedruckten Vorjahresquartal."

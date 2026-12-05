@@ -960,10 +960,10 @@ test('K2-TW printed check: switch off restores the previous no-baseline result e
 
 // ── S1 withhold then fill (policy.withholdThenFill) ──────────────────────────
 // 000002.SZ with its Q1-2025 vendor cell off the exchange by 5 %: only the acceleration pair Q1-2026/Q1-2025 is mixed,
-// Q3-2025 is empty and otherwise fillable (the 22 A-shares of 21.11.2026 have this shape with Q2-2025).
+// Q3-2025 is empty and otherwise fillable (the 12 A-shares of 21.11.2026 with a printed Q3 proof have this shape with Q2-2025).
 const accelRaw = () => scaleCell(base(), '2025-03-31', 1.05);
 const accelOff = () => { const s = accelRaw(); s.meta.fetchedAt = '2026-10-29T09:00:00.000Z'; return s; };
-// Review 23.11. (M1): S1 needs the CNINFO print of Q3 2026; July baseline row present, as for the 22 real cases.
+// Review 23.11. (M1): S1 needs the CNINFO print of Q3 2026; July baseline row present, as for the 12 real cases.
 const S1CTX = (() => { const c = printedCase(); return { ...ctxOf(c.st, F.baseline), printed: c.ctx.printed }; })();
 const wtfLib = on => twLib(s => s, { withholdThenFill: on });
 test('S1 withhold then fill: an acceleration-only mismatch is withheld and Q3-2025 filled in fill-only mode', () => {
@@ -1028,6 +1028,49 @@ test('S1 withhold then fill: a broken gate or a fill without its withhold turns 
   noProof(X);
   assert.throws(() => noProof(mutant('      if (proof?.agree) {', '      if (true) {')), /no proof, no S1/);
   breaks++;
+});
+
+// Review 05.12. (N-a): Taiwan branch of S1 (6446.TW: Q1-2025 vendor cell 5 % off, July row present, Q3-2025 empty).
+// The MOPS 115Q3 season (twPrintedCase) is the printed proof; without it S1 stays blocked.
+function twS1Case({ season = true } = {}) {
+  const c = twPrintedCase({ season }), s = scaleCell(snap('6446.TW'), '2025-03-31', 1.05);
+  return { s, ctx: ctxOf(c.st, F.baseline) };
+}
+const twS1 = (lib, c = twS1Case()) => lib.applyExchangeCheck(clone(c.s), { mode: 'fill-only', context: c.ctx });
+test('S1 Taiwan: with the MOPS-printed prior-year quarter the Q1-2025 cell is withheld and Q3-2025 filled; without it nothing changes', () => {
+  const c = twS1Case(), r = twS1(X, c);
+  assert.equal(r.result.category, 'would-fill'); assert.deepEqual(r.result.withhold.map(w => w.period), ['2025-03-31']);
+  assert.equal(r.result.fill.period, '2025-09-30'); assert.deepEqual(r.result.fill.afterWithhold, ['2025-03-31']);
+  assert.equal(r.result.fill.printedCheck.source, 'MOPS'); assert.equal(r.result.fill.printedCheck.agree, true);
+  assert.match(r.result.fill.reason, /MOPS-Bericht zum 3\. Quartal 2026 \(Saison 115Q3/);
+  const ends = r.snapshot.timeseries.revenueQEnds;
+  assert.equal(v(r.snapshot.timeseries.revenueQ[ends.indexOf('2025-03-31')]), null, 'withheld');
+  assert.equal(r.snapshot.timeseries.revenueQ[ends.indexOf('2025-09-30')].exchangeFill.nativeValue, 3893772 * 1000);
+  const n = twS1Case({ season: false }), rn = twS1(X, n);
+  assert.equal(rn.result.category, 'would-withhold'); assert.equal(rn.result.fill, null);
+  assert.equal(rn.result.withholdThenFillBlocked, 'no-printed-report');
+  assert.equal(serial(rn.snapshot), serial(n.s), 'blocked: snapshot untouched');
+});
+test('S1 Taiwan: a broken MOPS proof turns red (break once)', () => {
+  const noPrint = lib => assert.equal(twS1(lib, twS1Case({ season: false })).result.category, 'would-withhold', 'no MOPS print, no S1');
+  noPrint(X);
+  const line = '        : twPrintedCheck(s, x, nextYear, inner.fill.nativeValue, agree);';
+  assert.throws(() => noPrint(mutant(line, "        : { agree: true, status: 'agree', source: 'MOPS', season: '115Q3', printed: '0', line: 'x', column: 'x' };")), /no MOPS print, no S1/);
+  breaks++;
+});
+// Review 05.12. (N-b): S1 needs the K2 switch of its own market only.
+test('S1 K2 coupling: each K2 switch off disables S1 for its market only', () => {
+  const cn = { s: accelOff(), ctx: S1CTX }, tw = twS1Case();
+  const cat = (lib, c) => lib.applyExchangeCheck(clone(c.s), { mode: 'fill-only', context: c.ctx });
+  const cnOff = twLib(s => s, { printedQ3Check: false }), twOff = twLib(s => s, { printedQ3CheckTw: false });
+  assert.equal(cat(X, cn).result.category, 'would-fill'); assert.equal(cat(X, tw).result.category, 'would-fill');
+  const a = cat(cnOff, cn); // the printed store is in the context, the switch alone must stop S1
+  assert.equal(a.result.category, 'would-withhold'); assert.equal(a.result.withholdThenFillBlocked, 'printed-switch-off');
+  assert.equal(serial(a.snapshot), serial(cn.s)); assert.equal(cat(cnOff, tw).result.category, 'would-fill', 'Taiwan unaffected');
+  const b = cat(twOff, tw);
+  assert.equal(b.result.category, 'would-withhold'); assert.equal(b.result.withholdThenFillBlocked, 'printed-switch-off');
+  assert.equal(serial(b.snapshot), serial(tw.s)); assert.equal(cat(twOff, cn).result.category, 'would-fill', 'China unaffected');
+  assert.match(JSON.parse(fs.readFileSync(path.join(ROOT, 'configs/exchange-quarter-policy.json'), 'utf8')).withholdThenFillReason, /K2 switch of its market/);
 });
 
 test('live files unchanged by this test run', () => {
