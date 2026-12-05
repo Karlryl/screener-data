@@ -379,6 +379,15 @@ jobs:
                 echo "rebase fehlgeschlagen (Versuch $i) — vermutlich Konflikt an watchlist-smallcap.json"
                 sleep $((5 * i)); continue
               fi
+              # 05.12.2026 (CBIO/IBEX/NVCT): the daily run may have added a handed-back symbol
+              # after this run read watchlist.json; the rebase merges both rows cleanly. Collapse
+              # on the integrated content before every push. Waechter: tests/watchlist-push-race.test.js
+              if ! node scripts/dedup-watchlist.js; then
+                echo "::error::dedup-watchlist fehlgeschlagen — watchlist.json kann doppelte yahoo_symbol-Zeilen enthalten"
+              elif ! git diff --quiet -- watchlist.json; then
+                git add watchlist.json
+                git commit --amend --no-edit
+              fi
               if git push origin HEAD:main; then erfolg=1; echo "Small-Cap-Liste committet"; break; fi
               echo "push fehlgeschlagen (Versuch $i)"
               sleep $((5 * i))
