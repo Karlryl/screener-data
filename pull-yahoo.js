@@ -4829,6 +4829,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance;
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
+      let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let ftsPeriods = {};
       if (useCache && cached.payload) {
         ftsPeriods = cached.payload.ftsPeriods || {};
@@ -4941,9 +4942,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const sharesResolved = _resolveFTSAnnualShares(fts.annualFin, fts.annualBs, ftsPeriods, storedShares);
         ({ ftsAnnualShares, ftsAnnualSharesBasic } = sharesResolved);
         ftsPeriods.shares = sharesResolved.sharesPeriods;
-        if (sharesResolved.carried > 0) _sharesAverageCarriedTickers.push(stock.ticker);
-        if (sharesResolved.blocked > 0) _sharesCarryBlockedTickers.push(stock.ticker);
-        if (!sharesResolved.carried && !sharesResolved.blocked && sharesResolved.noAverage && (storedShares.size > 0 || !_parsedSnapshot)) _sharesBalanceFallbackTickers.push(stock.ticker);
+        // P3-4 (Opus review of #172): staged here, counted after writeFileAtomic(outPath) below, so a ticker that fails
+        // later or is filtered out (market cap) never counts. Known gap: a firm that fell back to the balance sheet on
+        // day 1 already stores 'outstanding-shares', so on day 2 storedShares is empty and it is not counted again.
+        pendingSharesTally = {
+          carried: sharesResolved.carried > 0,
+          blocked: sharesResolved.blocked > 0,
+          balanceFallback: !sharesResolved.carried && !sharesResolved.blocked && sharesResolved.noAverage && (storedShares.size > 0 || !_parsedSnapshot),
+        };
         // F-1 (Karl-Mandat 03.08.2026): Ausschuettungen an Aktionaere. KEIN zusaetzlicher
         // Netzabruf — fts.annualCash traegt das komplette Cash-Flow-Modul bereits (Z.~1515),
         // es wurden bisher nur SBC/Capex/D&A daraus gelesen.
@@ -4985,7 +4991,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           (fts.annualBs || []).length === 0
         );
         // Stage only. A rejected answer must never poison the next full pull.
-        if (!ftsFailure.failedSeries && !ftsFailure.allEmpty) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
+        // P3-5: a carried series is never cached; a later local cache hit would replay it without the counters.
+        if (!ftsFailure.failedSeries && !ftsFailure.allEmpty && !(sharesResolved.carried > 0)) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
             quarterlyFetchedAt, quarterlyClockSource, ftsPeriods,
             ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD,
             ftsQuarterlyNI, ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares,
@@ -5730,6 +5737,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       retainStalePriceHold(canonical, _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,
         _holdRunDay(asOf));
       writeFileAtomic(outPath, JSON.stringify(canonical));
+      if (pendingSharesTally) {
+        if (pendingSharesTally.carried) _sharesAverageCarriedTickers.push(stock.ticker);
+        if (pendingSharesTally.blocked) _sharesCarryBlockedTickers.push(stock.ticker);
+        if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.push(stock.ticker);
+      }
       if (pendingFTSCache && !require('./lib/reload-history.js').cacheIsThinner(pendingFTSCache.payload, cached?.payload)) {
         try { _writeFTSCache(cachePath, FTS_CACHE_VERSION, pendingFTSCache.partial, pendingFTSCache.payload); }
         catch (e) { _log('WARN', 'FTS cache write failed for ' + stock.ticker + ': ' + e.message); }
