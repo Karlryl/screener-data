@@ -1,4 +1,5 @@
 {
+  "scripts/nse-shadow-report.js": { "mode": "exempt", "reason": "Read-only shadow comparison of NSE quarterly revenue against original snapshot revenueQ; writes no value into any snapshot, score or export." },
   "lib/g31-recency.js": { "mode": "upstream", "reason": "P184 production export and scoring callers supply prepared snapshots; additive shadows never change a live value, and scoring variants require an explicit synchronous measurement scope." },
   "lib/stale-period.js": { "mode": "upstream", "reason": "Stufe 4 label (22.11.2026): reads no snapshot file itself (its only file read is earnings-calendar.json, report dates); the three export writers pass the snapshot they already prepared (write-findash-export.js snapAbleitungenFuer and write-rule40-export.js through prepareYahooQ4Snapshot, write-filter-universe.js through prepareSnapshot); it reads quarterly ends and values only to name a newer published period, never a value." },
   "lib/hk-interim.js": { "mode": "upstream", "reason": "sd-halbjahr HK interim pair (12.11.2026): lib/g31-recency.js g31Shadow calls it with prepared snapshots; it imports norm only to read the annual revenue row for its size check and reads no quarterly array." },
@@ -59,6 +60,7 @@
   "scripts/qc-rho-k2.js": { "mode": "hook", "hook": "const universe = loadUniverse();", "reason": "Receives the corrected universe from the production scoring loader." },
   "scripts/rank-ic.js": { "mode": "exempt", "reason": "Forward evaluation consumes frozen PIT history; historical observations remain immutable." },
   "scripts/reconcile-smallcap.js": { "mode": "hook", "hook": "const r = route(prepareSnapshot(snapshot));", "reason": "Quarter-dependent route reasons must agree with the scoring input." },
+  "scripts/refill-smallcap.js": { "mode": "upstream", "reason": "PR 164 (04.12.2026): reads no quarterly value itself; it hands raw store snapshots to classify() of scripts/reconcile-smallcap.js, which prepares them (hook there), and imports score.js only for issuerKeyLoose on listing names." },
   "scripts/score-digest.js": { "mode": "exempt", "reason": "Explicit raw-input scoring differential research, not a production loader." },
   "scripts/freeze-smallcap-reference.js": { "mode": "hook", "hook": "loadSmallcapUniverse(store)", "reason": "The fixed small-cap reference learns from the corrected Smallcap scoring loader." },
   "scripts/t135-paritaetsluecke.js": { "mode": "hook", "hook": "rs.loadSmallcapUniverse(snap, watchlist)", "reason": "Both comparison arms use the corrected Smallcap scoring loader." },

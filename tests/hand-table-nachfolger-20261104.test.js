@@ -42,7 +42,8 @@ const NO_LINE_NOW = ['Caisse Régionale de Crédit Agricole Mutuel Alpes Provenc
 // Firms of this fixture that lose their last listing when the rows of 31.12.2026 run out (data day 01.01.2027). Only firms a row of
 // 01.11. or 04.11. touches are in the fixture: Tokyo Electron (8035.T, row of Tag 1526) falls too and is not in this list.
 // Since 07.11.2026 the A and H firms whose share-count rows ran out on 31.12.2026 carry the class sum, which has no such deadline.
-const EXPIRY_LOST = ['Beijing Geekplus Technology Co., Ltd.', 'Cipher Digital Inc.', 'Galaxy Digital', 'Kioxia Holdings Corporation'];
+// Geekplus, Galaxy, Kioxia and Cipher Digital were renewed on 04.12.2026 (tests/hand-table-fristen-20261231.test.js): no firm of this set runs out on 31.12.2026.
+const EXPIRY_LOST = [];
 
 const packet = (t, l, day) => {
   const s = { identifier: { primary: 'ISIN', value: 'TICKER:' + t }, timeseries: {}, annual: {}, meta: structuredClone(l.meta),
@@ -112,7 +113,7 @@ test('the shown listing of every firm carries the checked value within 3 %, or a
 test('Cipher Digital and Geekplus land on the checked count, JX Advanced Metals keeps the vendor value', () => {
   const near = (name, t) => { const s = shown(firms[name]); assert.equal(s.ticker, t, name); assert.ok(Math.abs(s.usd / firms[name].checkedUsd - 1) <= 0.005, name + ': ' + s.usd); };
   near('Cipher Digital Inc.', 'CIFR'); near('Beijing Geekplus Technology Co., Ltd.', '2590.HK'); near('JX Advanced Metals Corporation', '5016.T');
-  assert.equal(guard.table.CIFR.shares, 456365113); assert.equal(guard.table['2590.HK'].shares, 1281656998);
+  assert.equal(guard.table.CIFR.shares, 456365113); assert.equal(guard.table['2590.HK'].shares, 1278220798); // 2590.HK: 1,281,656,998 until the renewal of 04.12.2026
   assert.ok(guard.holds.JXAMY.reason.includes('16,76 Mrd. USD'));
 });
 
@@ -137,6 +138,8 @@ test('the daily deadline report names every one of them as falling off the board
   const universum = Object.values(firms).flatMap(f => Object.values(f.lines).map(l => l.export).filter(Boolean));
   const { zeilen } = fristen({ tabelle, universum, datum: '2026-12-01' });
   const line = zeilen.find(z => z.startsWith('Frist 31.12.2026'));
+  // With nothing expiring on 31.12.2026 the report has no line for that day; otherwise every lost firm must be named in it.
+  if (!EXPIRY_LOST.length) { assert.equal(line, undefined, 'a report line for 31.12.2026 although no row ends then'); return; }
   assert.ok(line, 'no report line for 31.12.2026');
   for (const name of EXPIRY_LOST) {
     // A firm reads "Name (tickers; board rank; fällt vom Board[, es sei denn ...])".

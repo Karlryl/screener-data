@@ -5,7 +5,7 @@
 >
 > - Von den **998 sichtbaren Q2/FY-Zielzeilen** sind jetzt alle abgerufen, **850 erkannt, 844 agree**. Sichtbares Wachstum der 2.490 A-Aktien: Q3 2026 **1.164 → 2.008**, Q2 2026 **1.100 → 257**, FY2025 213 → 212.
 > - Alle **698 bisher erkannten Ergebnisse** bleiben bei der Nachrechnung bytegleich. Mit Schalter aus sind alle 2.490 A-Aktien-Snapshots und alle Boards bytegleich mit dem heutigen Code.
-> - Boards: In den 26 HyperGrowth-Listen wechseln **51** Top-50-Plätze, in Rule of 40 **4**. Die größten Sprünge kommen von Firmen, deren Q3 deutlich anders wuchs als Q2 (etwa 003043.SZ von Rang 29 auf 1.342, Wachstum 45,73 % → -14,75 %).
+> - Boards, nachgemessen am 04.12. mit fester Kalibrierung (Abschnitt 2g): Allein durch die Füllung wechseln in den 26 HyperGrowth-Listen **46** Top-50-Plätze, in Rule of 40 **2**; die Neukalibrierung im Tageslauf bewegt zusätzlich 5 HyperGrowth-Top-50-Plätze und 6.945 angezeigte HyperGrowth-Scores. Die größten Sprünge kommen von Firmen, deren Q3 deutlich anders wuchs als Q2 (etwa 003043.SZ von Rang 29 auf 1.342, Wachstum 45,73 % → -14,75 %). Die früheren 51 / 4 in 2c enthielten die Neukalibrierung.
 
 Stand 22.11.2026, gemessen auf dem Datentag 21.11.2026, Zählebene Ticker. Der Schalter `printedQ3Check` steht im Arbeitsstand auf `true`; live geht er erst nach der Prüfung durch die andere KI. Der frühere, am Tor gestoppte Lauf steht unverändert im Anhang.
 
@@ -89,7 +89,7 @@ Füllungen: Juli-Weg unverändert **1.086**, neu **844** `printed-check` (839 da
 | HyperGrowth, 26 Listen | 51 / 51 | 7.241 |
 | Rule of 40 | 4 / 4 | 476 |
 
-Größte Bewegungen mit neuer Füllung: 003043.SZ HyperGrowth Industrie profitabel 29 → 1.342, 688678.SS 40 → 1.439, 002039.SZ Versorger 2 → 284, 688198.SS Gesundheit 483 → 25, 301150.SZ Industrie 305 → 38. Rule of 40: rein TINS.JK, 300975.SZ, 300497.SZ (253 → 45), 688485.SS (neu gelistet, Rang 42); raus 300153.SZ (42 → 68), 688535.SS (48 → 51), 301099.SZ (49 → 126), 000155.SZ (50 → nicht mehr gelistet). Ein Teil der Wechsel um Rang 50 betrifft nicht gefüllte Firmen; das folgt aus der neuen Kalibrierung.
+Größte Bewegungen mit neuer Füllung: 003043.SZ HyperGrowth Industrie profitabel 29 → 1.342, 688678.SS 40 → 1.439, 002039.SZ Versorger 2 → 284, 688198.SS Gesundheit 483 → 25, 301150.SZ Industrie 305 → 38. Rule of 40: rein TINS.JK, 300975.SZ, 300497.SZ (253 → 45), 688485.SS (neu gelistet, Rang 42); raus 300153.SZ (42 → 68), 688535.SS (48 → 51), 301099.SZ (49 → 126), 000155.SZ (50 → nicht mehr gelistet). Ein Teil der Wechsel um Rang 50 betrifft nicht gefüllte Firmen; das folgt aus der neuen Kalibrierung. Diese Tabelle mischt Füllung und Neukalibrierung; die getrennte Messung steht in 2g.
 
 ## 2d. Zehn Belege
 
@@ -132,6 +132,33 @@ Die blinde Prüfung fand keinen Zahlenfehler; nachgebessert wurden Text, Bericht
 - Gleicher Datenstand vorher und nachher (2.490 A-Aktien-Snapshots, Schalter an, Bibliothek von `edba4aa724` gegen die nachgebesserte): wieder 844 Füllungen (842 Veränderungsrate, 2 gedruckter angepasster Vorjahreswert); nach Herausnehmen von Begründungstext und `printedCheck.growth` sind alle Snapshots und Ergebnisse byte-gleich.
 
 Arbeitsdateien außerhalb des Repos: PDF- und Textcache unter `C:\Users\Anwender\AppData\Local\Temp\k2-cn-printed-cache-20261122` (`pdf-cache`, `replay-pdf-cache`, neu `table-cache`).
+
+## 2g. Nachbesserung nach der Codex-Prüfung (04.12.)
+
+Die blinde Codex-Prüfung von `181fb77647` gab nicht frei (99 %) und fand zwei Punkte.
+
+**P1 Parser.** Der Tabellenweg nahm die letzte Zahl zwischen Quartals- und 9M-Umsatz als Wachstum. In einer Tabelle mit Einheit 万元, gedrucktem Vorjahresquartal `400.00` (4 Mio. CNY) und leerer Wachstumszelle las er `400.00` als +400 % und hätte damit einen falschen Eastmoney-Wert von 2 Mio. CNY bestätigt. Jetzt gilt in `parseTableRow`:
+
+- Steht über der Zeile eine Vorjahresspalte (`2025 7-9` und `2025 1-9`), muss die Zeile Vorjahresbetrag und Wachstum tragen; eine einzelne Zelle ist der Vorjahresbetrag, die Zeile wird zur Lücke `growth-column-missing`.
+- Ein Wachstum ohne eigenes `%` braucht eine alleinstehende `(%)`-Kopfzelle, die nach der vorigen Zelle und spätestens an der Wachstumszelle beginnt (so setzt `pdftotext -table` diese Köpfe in den echten Berichten). Liegt der `(%)`-Kopf weiter rechts, gehört er zu einer leeren Spalte, und die Zahl ist ein Betrag: Lücke `growth-unit-unknown`. Vorher galt eine solche Prüfung nur für SZ und ohne Position.
+- Regel und Zelle werden nur strenger; ein angenommener Wert, eine Einheit oder ein Band kann sich nicht ändern. Der Layout-Weg (v1 bis v3) ist unverändert.
+
+Nachrechnung: 1.360 der 1.440 Beobachtungen im Store wurden aus ihren Texten neu gelesen, mit altem und neuem Parser. 278 fehlende Texte wurden neu geladen (PDF- und Text-SHA-256 wie im Store); von 36 Cachetexten mit abweichendem Hash wurden 35 frisch geladen und stimmen dann mit dem Store überein, ebenfalls ohne Änderung. Der 36., 000063.SZ, war nicht abrufbar; er ist ein v1-Layoutergebnis ohne Tabellentext, das der geänderte Tabellenweg nicht erreicht. Ergebnis: **0 geänderte Ergebnisse**, darunter alle 309 Tabellenweg-Treffer und **alle 844 Füllungen**. Die übrigen 80 sind gespeicherte Lücken: 77 ohne Tabellentext und drei ohne abrufbare Meldung (000016.SZ, 600559.SS, 603757.SS); ein strengerer Tabellenweg kann keine von ihnen ändern. Neue Tests: der Fall des Prüfers, dieselbe Zeile ohne lesbare Spaltenköpfe, ohne jeden Prozentbeleg, und eine richtig gedruckte Vorjahreszeile, die weiter erkannt wird; Break-once im Speicher (beide Sperren entfernt → rot, Parserdatei vorher und nachher gleicher SHA-256).
+
+**P2 Vorher/Nachher mit fester Kalibrierung.** 2c rechnete jeden Arm mit eigener Kalibrierung und mischte so Füllung und Neukalibrierung. Neu gerechnet mit Codex' Replay-Skripten auf dem Code von `f1d76a82` (P1-Stand, vor dem Merge von main am 04.12., der unter anderem die Export-Schreiber ändert):
+
+- Eingaben in allen Armen gleich: 15.769 Snapshots des Laufs 44891236922 (15.768 nach dem Watchlist-Schnitt), Uhr 21.11.2026 11:22:31 UTC, Juli-Vintage 2026-07-29, cn.json SHA-256 `21157600…`. Alle gemeinsam gelesenen Eingaben haben in allen Armen denselben Hash; Arm „an“ liest zusätzlich cn-printed.json (`8b2fa6af…`). Eingabe-Digest aus `0fa44597…`, an `6a51ce6e…`.
+- Arm „aus“: Boards bytegleich mit dem Code vor #140 (Board-Digest `cf9811fc…`, wie in Codex' Prüfung). Kalibrierung aus `efddc63d…`, neu kalibriert an `887baa63…`.
+
+| Vergleich | HyperGrowth Top-50 rein / raus | HG-Rangänderungen | HG-Scores geändert | Rule of 40 Top-50 rein / raus | R40-Rangänderungen |
+|---|---:|---:|---:|---:|---:|
+| Füllung allein (aus → an, Kalibrierung von „aus“ festgehalten) | **46 / 46** | 7.071 | 827 | **2 / 2** | 389 |
+| Neukalibrierung allein (an fest → an neu) | 5 / 5 | 5.523 | 6.945 | 0 / 0 | 93 |
+| Beides, wie im Tageslauf (aus → an neu) | 49 / 49 | 7.183 | 7.107 | 2 / 2 | 408 |
+
+Die Zeilen addieren sich nicht. Die früheren 51 / 4 aus 2c wurden mit dem damaligen cn.json (`80eebf9a…`) gerechnet und sind auf dem heutigen Stand nicht exakt nachstellbar. Beispiele mit fester Kalibrierung, HyperGrowth: 003043.SZ Industrie profitabel 29 → 1.342, 002039.SZ Versorger 2 → 284, 301150.SZ Industrie 308 → 38, 688198.SS Gesundheit 482 → 25. Rule of 40: rein 688485.SS und 300497.SZ (246 → 44), raus 300153.SZ und 301099.SZ.
+
+**Erwartungen.** Fünf Einträge für den ersten Datentag nach dem Merge (`data-health/erwartungen.json`, pr 140, gültig 05.12. bis 12.12.): 003043.SZ Basis Quartal, Zeitraum bis 30.09.2026 und Wachstum zwischen -17,70 und -11,79 %; 301150.SZ zwischen 51,50 und 77,26 %; 002039.SZ zwischen -49,84 und -33,22 %. Am Export vom 04.12. stehen alle drei auf ihrem Board (Industrie bzw. Versorger, profitabel) mit dem Juniquartal; vier der fünf Einträge sind dort heute nicht erfüllt, nur die Basis „quarter“ gilt schon.
 
 ---
 

@@ -101,6 +101,20 @@ function ageDays(asOf, now) {
  * damit der Test ohne Dateisystem und ohne Netz auskommt.
  * Rueckgabe: { entscheidung: 'entfernen'|'behalten', grund, mcap }
  */
+/**
+ * Route of a store snapshot and whether its industry marks a non-operating vehicle (fund, shell,
+ * asset manager, BDC). Shared by classify() and the refill's admission check, which applies it
+ * also to an old snapshot: the industry is a property of the company, not of a fresh price.
+ * @param {object} snapshot store snapshot
+ * @returns {{r: object, nonOp: boolean, vehikel: boolean}} route result, non-operating-rev, vehicle industry
+ */
+function vehikelPruefung(snapshot) {
+  const r = route(prepareSnapshot(snapshot));
+  const nonOp = r.action === 'exclude' && r.reason === 'non-operating-rev';
+  const industrie = String((snapshot.meta && snapshot.meta.industry) || '').toLowerCase();
+  return { r, nonOp, vehikel: nonOp && NON_OPERATING_VEHICLE_INDUSTRY.test(industrie) };
+}
+
 function classify(snapshot, opts) {
   const maxAgeDays = opts.maxAgeDays;
   const now = opts.now;
@@ -167,12 +181,9 @@ function classify(snapshot, opts) {
   // Entfernt wird deshalb nur, wenn die INDUSTRIE das Vehikel ausweist (Fonds, Shell,
   // Asset-Manager, BDC) — eine Eigenschaft der Gesellschaft, keine Eigenschaft einer
   // Umsatzreihe. Alles andere wird BERICHTET.
-  const r = route(prepareSnapshot(snapshot));
-  if (r.action === 'exclude' && r.reason === 'non-operating-rev') {
-    const industrie = String((meta && meta.industry) || '').toLowerCase();
-    if (NON_OPERATING_VEHICLE_INDUSTRY.test(industrie)) {
-      return { entscheidung: 'entfernen', grund: 'nicht-operativ', mcap };
-    }
+  const { r, nonOp, vehikel } = vehikelPruefung(snapshot);
+  if (nonOp) {
+    if (vehikel) return { entscheidung: 'entfernen', grund: 'nicht-operativ', mcap };
     return { entscheidung: 'behalten', grund: 'auffaellige-umsatzreihe-aber-operative-branche', mcap };
   }
   if (r.action !== 'route') return { entscheidung: 'behalten', grund: 'route-' + (r.reason || r.action), mcap };
@@ -267,6 +278,12 @@ function main({ operational = true } = {}) {
   // Sperre gegriffen und NICHTS geschrieben hatte. Ein Bericht, der etwas anderes sagt als
   // die Wirklichkeit, ist schlimmer als keiner. Jetzt steht der tatsaechliche Ausgang drin.
   const geschrieben = !gesperrt && !args.dryRun && entfernt.length > 0;
+  // Hand-back (04.12.2026): a name that left the band upward belongs to the main universe.
+  // While it sat on this list the main pull skipped it (pull-yahoo.js ueberspringtSmallcapTicker:
+  // on the list, no main snapshot), and prune-watchlist.js dropped its main row after 30 days
+  // without a snapshot (CBIO, IBEX, NVCT on 04.12.). Removing it here alone would lose it from
+  // both universes, so it goes back into watchlist.json in the same write.
+  const zurueckgeben = zurueckgabeZeilen(entfernt, mainTickers, entries, now);
   if (args.report) {
     const rep = {
       erzeugt: new Date(now).toISOString(),
@@ -277,6 +294,8 @@ function main({ operational = true } = {}) {
       dryRun: !!args.dryRun,
       entfernt: geschrieben ? entfernt : [],
       wuerde_entfernen: geschrieben ? [] : entfernt,
+      zurueckgegeben: geschrieben ? zurueckgeben.map((z) => z.ticker) : [],
+      wuerde_zurueckgeben: geschrieben ? [] : zurueckgeben.map((z) => z.ticker),
       gruende,
       auflage6_ueberschneidung: { anzahl: ueberschneidung.length, tickers: ueberschneidung.slice(0, 2000) },
       hinweis: 'entfernt = tatsaechlich geschrieben. wuerde_entfernen = nur vorgeschlagen (dry-run oder Sperre).',
@@ -297,6 +316,17 @@ function main({ operational = true } = {}) {
   }
   if (args.dryRun) { console.log('  (dry-run — nichts geschrieben)'); return; }
   if (!entfernt.length) { console.log('  Nichts zu tun.'); return; }
+
+  if (zurueckgeben.length) {
+    // Main list first: if the small-cap write below failed, the name would sit in both lists
+    // (harmless, the next reconcile removes it again); the reverse order could lose it.
+    // Same shape as the file read above; only rows are appended, nothing else changes.
+    if (Array.isArray(mainWatchlist)) mainWatchlist.push(...zurueckgeben);
+    else mainWatchlist.stocks.push(...zurueckgeben);
+    writeFileAtomic(args.mainWatchlist, JSON.stringify(mainWatchlist, null, 2));
+    console.log('  An das Hauptuniversum zurueckgegeben: ' + zurueckgeben.map((z) => z.ticker).join(', ')
+      + ' -> ' + args.mainWatchlist);
+  }
 
   let out;
   if (wrapped) {
@@ -319,6 +349,29 @@ function main({ operational = true } = {}) {
   console.log('  Geschrieben: ' + args.watchlist);
 }
 
+/**
+ * Main-watchlist rows for names that left the small-cap band upward and are not in the
+ * main universe (pure; the caller writes them only together with the removal).
+ * @param {Array<{ticker: string, grund: string}>} entfernt removals of this run
+ * @param {Set<string>} mainTickers tickers already in watchlist.json
+ * @param {Array<object|string>} entries current small-cap list rows (source of name/symbol)
+ * @param {number} now timestamp in ms
+ * @returns {Array<object>} rows to append to watchlist.json
+ */
+function zurueckgabeZeilen(entfernt, mainTickers, entries, now) {
+  const zeile = new Map(entries.map((e) => (typeof e === 'string' ? [e, { ticker: e }] : [e && e.ticker, e || {}])));
+  const at = new Date(now).toISOString();
+  return entfernt
+    .filter((x) => x.grund === 'band-austritt-oben' && !mainTickers.has(x.ticker))
+    .map((x) => {
+      const e = zeile.get(x.ticker) || {};
+      // exchange_hint 'US': the small-cap list holds US listings only (NASDAQ-Trader source);
+      // refresh-universe.js reads it as a US row.
+      return { ticker: x.ticker, yahoo_symbol: e.yahoo_symbol || x.ticker, name: e.name || x.ticker,
+        exchange_hint: 'US', added_via: 'smallcap-band-exit', added_at: at };
+    });
+}
+
 if (require.main === module) main();
 
-module.exports = { classify, parseArgs, tickersOf, main, TARGET_SIZE, MIN_RETAINED_RATIO };
+module.exports = { classify, vehikelPruefung, parseArgs, tickersOf, zurueckgabeZeilen, main, TARGET_SIZE, MIN_RETAINED_RATIO };

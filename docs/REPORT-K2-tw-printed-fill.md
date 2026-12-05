@@ -1,12 +1,13 @@
 # K2-TW: Vorjahresquartal für Taiwan aus dem MOPS-Bericht belegt
 
 > **Auf einen Blick**
-> Am Datentag 21.11.2026 füllt der neue Weg **27 Quartale Q3 2025** bei Taiwan-Aktien, die bisher nur am fehlenden Juli-Stand (`no-baseline`) scheiterten; **24** davon zeigen jetzt Q3 2026 statt Q2 2026, und alle 24 Wachstumswerte treffen das Wachstum aus den beiden MOPS-Zahlen auf 0,01 Prozentpunkte.
+> Neu gemessen am 05.12.2026 gegen main mit #140 (Abschnitt 7), gleicher Datentag 21.11.2026: Der neue Weg füllt **30 Quartale Q3 2025** bei Taiwan-Aktien, die bisher nur am fehlenden Juli-Stand (`no-baseline`) scheiterten; **27** davon zeigen jetzt Q3 2026 statt Q2 2026, und alle 27 Wachstumswerte sind gleich dem Wachstum aus den beiden MOPS-Zahlen.
 >
-> - Taiwan-Zeilen nach gezeigtem Zeitraum (286 Snapshots): Q3 2026 **197 → 221**, Q2 2026 **56 → 32**, alles andere unverändert. Mit Schalter aus sind alle 286 Taiwan-Snapshots und alle Boards bytegleich mit dem heutigen Code.
-> - Boards (feste Kalibrierung, Nachtrag 23.11.): 2464.TW Industrie unprofitabel 42 → 11, 3563.TW Halbleiter profitabel 47 → 9, 2421.TW Industrie profitabel 57 → 38, 4919.TW Halbleiter unprofitabel 51 → 49; neu in der Top-Liste Halbleiter profitabel 2455.TW (74) und 2441.TW (75), heraus 8016.TW und 300236.SZ. Keine Zeile außerhalb Taiwans ändert ihren Score.
+> - Taiwan-Zeilen nach gezeigtem Zeitraum (286 Snapshots): Q3 2026 **200 → 227**, Q2 2026 **59 → 32**, alles andere unverändert.
+> - Boards mit fester Kalibrierung: in zwei HyperGrowth-Listen je ein Top-50-Wechsel (Industrie profitabel 2421.TW rein, 6532.T raus; Halbleiter unprofitabel 4919.TW rein, 688691.SS raus), Rule of 40 keiner. 2464.TW Industrie unprofitabel 42 → 11, 3563.TW Halbleiter profitabel 47 → 9. Keine Zeile außerhalb Taiwans ändert ihren Score. Mit der täglichen Neukalibrierung kommt ein dritter Wechsel dazu (Halbleiter profitabel 232140.KQ rein, 300373.SZ raus), der keine Taiwan-Firma betrifft.
+> - Die Zahlen vom 22./23.11. (27 Füllungen, 24 sichtbar, Q3 197 → 221) sind überholt; sie wurden vor #140 und mit einem älteren MOPS-Speicher gerechnet und stehen unten unverändert.
 
-Stand 22.11.2026, gemessen auf dem Datentag 21.11.2026, Zählebene Ticker. Gebaut von einem Claude-Opus-Helfer (Codex war leer), gestapelt auf PR #140. Der Schalter `printedQ3CheckTw` steht im Arbeitsstand auf `true`; live geht er erst nach der Prüfung durch die andere KI.
+Stand 22.11.2026 (Abschnitte 1 bis 6), Nachmessung 05.12.2026 (Abschnitt 7), gemessen auf dem Datentag 21.11.2026, Zählebene Ticker. Gebaut von einem Claude-Opus-Helfer (Codex war leer), gestapelt auf PR #140. Der Schalter `printedQ3CheckTw` steht im Arbeitsstand auf `true`; live geht er erst nach der Prüfung durch die andere KI.
 
 ## 1. Was sich ändert
 
@@ -26,7 +27,7 @@ Der Begründungstext am Wert nennt MOPS, die Saison und die Stelle im Bericht, e
 
 **Eigener Schalter:** `printedQ3CheckTw` in `configs/exchange-quarter-policy.json`, getrennt von `printedQ3Check` (China). So lässt sich Taiwan zurückschalten, ohne den China-Weg anzufassen, und umgekehrt; die Tests prüfen beide Richtungen. `false` stellt das heutige Verhalten exakt her.
 
-## 2. Vorher/Nachher am 21.11.
+## 2. Vorher/Nachher am 21.11. (überholt, gerechnet vor #140; neue Messung in Abschnitt 7)
 
 Gleiche Eingaben in allen drei Armen: 15.769 Snapshots aus dem Zwischenspeicher des Laufs vom 21.11., Juli-Stand `board-history/2026-07-29`, MOPS-Speicher `external-data/exchange-quarters/tw.json` unverändert, derselbe Produktionsweg `prepareSnapshot`, Uhr 21.11.2026 11:22:31 UTC, jeder Arm mit eigener Kalibrierung wie im Tageslauf. Arm „heute“ ist der Code vor dieser Änderung, Arm „aus“ der neue Code mit Schalter aus: beide gleich (Digest der 286 vorbereiteten Taiwan-Snapshots `c2820f11…`, Digest aller Boards `e2141939…`).
 
@@ -88,3 +89,33 @@ Beispiel 2464.TW: 2.789.153 / 1.627.461 − 1 = 71,38 %, gleich dem neuen Board-
 ## 6. Nachtrag 23.11.2026 nach der blinden Opus-Prüfung
 
 Urteil APPROVE MIT AUFLAGEN (85 %). Umgesetzt: Begründungstext mit deutscher Lesart des Betrags und Jahr der taiwanischen Zählung (M2); Tageslauf-Erwartungen für 2464.TW und 3563.TW (M1); Absichtlich-rot-Prüfungen erkennen einen fehlenden Anker (N3); drei neue Tests für Lesung am Snapshot-Tag, fehlende erste Lesung und Vorrang von `asOf` (N4); Board-Ränge mit fester Kalibrierung neu gemessen (N6, oben eingetragen). Welche Zellen gefüllt werden, ändert sich dadurch nicht. `tests/exchange-quarter-check.test.js` 54 grün.
+
+## 7. Nachmessung 05.12.2026 gegen main mit #140
+
+#140 ist als Tag 1605 (`8db2ffe08d`) auf main. Dieser Zweig hat main per Merge übernommen (`f9a71715`); gegenüber main ändert er nur die sieben Dateien von #142. Gemessen wurde neu, mit **Vorher = main `8db2ffe08d`** und **Nachher = dieser Zweig**, beide mit ihrer eingecheckten Policy (China-Schalter an, Taiwan-Schalter nur im Zweig).
+
+Gleiche Eingaben in allen Armen: 15.769 Snapshots des Laufs 44891236922 (15.768 nach dem Watchlist-Schnitt), Uhr 21.11.2026 11:22:31 UTC, Juli-Stand 2026-07-29, Speicher und Tabellen im Stand von main. Alle 15.844 gelesenen JSON-Eingaben haben in beiden Armen denselben SHA-256, einzige Ausnahme ist `configs/exchange-quarter-policy.json` (der neue Schalter). Board-Digest vorher `3ddcfa8c…`, Kalibrierung vorher `887baa63…`, neu kalibriert nachher `d85b17e4…`. Mit Taiwan-Schalter aus ist der Zweig bytegleich mit main (alle Boards, Digest `3ddcfa8c…`, und alle 286 Taiwan-Wachstumswerte).
+
+| Gezeigter Wachstumszeitraum der 286 Taiwan-Aktien | Vorher (main) | Nachher |
+|---|---:|---:|
+| Q3 2026 | 200 | **227** |
+| Q2 2026 | 59 | **32** |
+| Geschäftsjahr 2025 | 19 | 19 |
+| Q1 2026 | 7 | 7 |
+| kein Wachstum | 1 | 1 |
+
+Füllungen mit MOPS-Abdruck: **30** (vorher 0). Genau **27** Firmen ändern ihr Wachstum, alle mit neuer Füllung, und bei allen 27 ist das neue Wachstum gleich dem Wachstum aus den beiden MOPS-Zahlen 115年第3季 und 114年第3季 (größte Abweichung 1,1 · 10⁻¹³ Prozentpunkte). Bei 1773.TW, 3006.TW und 3035.TW schließt die Füllung nur die Lücke, das gezeigte Wachstum bleibt. Gegenüber dem 22.11. sind es drei Füllungen mehr, weil der MOPS-Speicher `tw.json` auf main inzwischen neuere Abrufe enthält (`13e6064b` → `0b2cb33b`); das ist die Eingabe, nicht der Code.
+
+Die 27: 1434.TW, 1477.TW, 2006.TW, 2015.TW, 2421.TW, 2441.TW, 2455.TW, 2464.TW, 2548.TW, 2633.TW, 3163.TWO, 3211.TWO, 3563.TW, 3596.TW, 4919.TW, 4966.TWO, 5289.TWO, 5469.TW, 5903.TWO, 6191.TW, 6271.TW, 6278.TW, 6592.TW, 8016.TW, 8070.TW, 8422.TW, 9933.TW.
+
+| Vergleich | HyperGrowth Top-50 rein / raus | HG-Rangänderungen | HG-Scores geändert | Rule of 40 Top-50 rein / raus | R40-Rangänderungen |
+|---|---:|---:|---:|---:|---:|
+| Füllung allein (Kalibrierung von main festgehalten) | **2 / 2** | 2.321 | 26 | **0 / 0** | 242 |
+| Neukalibrierung allein | 1 / 1 | 1.540 | 1.584 | 0 / 0 | 0 |
+| Beides, wie im Tageslauf | 3 / 3 | 2.652 | 1.595 | 0 / 0 | 242 |
+
+Top-50-Wechsel mit fester Kalibrierung: Industrie profitabel 2421.TW rein (57 → 38), 6532.T raus; Halbleiter unprofitabel 4919.TW rein (51 → 49), 688691.SS raus. Mit Neukalibrierung zusätzlich Halbleiter profitabel 232140.KQ rein, 300373.SZ raus (keine Taiwan-Firma). Mit fester Kalibrierung ändert keine Zeile außerhalb Taiwans ihren Score.
+
+Größte Bewegungen (feste Kalibrierung): 9933.TW Industrie profitabel 1.430 → 373, 3211.TWO Industrie profitabel 332 → 1.005, 8422.TW Industrie profitabel 711 → 185, 2015.TW Grundstoffe 838 → 535, 1477.TW zyklischer Konsum 634 → 375, 2464.TW Industrie unprofitabel 42 → 11 und Rule of 40 442 → 226, 3563.TW Halbleiter profitabel 47 → 9 und neu in Rule of 40 (Rang 378), 2441.TW Halbleiter profitabel 181 → 75.
+
+Erwartungen: Die vier Einträge für 2464.TW und 3563.TW stehen jetzt in `data-health/erwartungen/pr142.json` (`erwartungen.json` ist wieder gleich main), gültig ab dem Datentag 08.12.2026 bis 15.12.2026. Angenommen ist ein Merge nach dem Lauf vom 05.12.; bei einem früheren Merge sind die Einträge am 05.12. noch nicht fällig und greifen ab dem 08.12. trotzdem. Am Export vom 04.12. stehen beide auf ihrem Board mit Q2 2026 (32,56 % und 8,10 %); alle vier Einträge sind dort heute nicht erfüllt.
