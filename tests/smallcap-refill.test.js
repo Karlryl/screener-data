@@ -169,6 +169,14 @@ function snap(ticker, mcap, meta = {}) {
     }
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(base, 'rep.json'), 'utf8')).zurueckgegeben, ['CBIO']);
   });
+  await check('(h4) hand-back skips a symbol the main list already holds under another ticker', () => {
+    const base = fixture(496, ['CBIO', 'NVCT'], []);
+    fs.writeFileSync(path.join(base, 'main.json'), JSON.stringify({ stocks: [{ ticker: 'CBIO.OLD', yahoo_symbol: 'cbio' }] }, null, 2));
+    const r = reconcile(base);
+    assert.strictEqual(r.code, 0, r.out);
+    const main = JSON.parse(fs.readFileSync(path.join(base, 'main.json'), 'utf8'));
+    assert.deepStrictEqual(R.tickersOf(main), ['CBIO.OLD', 'NVCT'], 'CBIO handed back although its yahoo_symbol is present');
+  });
   await check('(h2) dry-run and a blocked run leave watchlist.json untouched', () => {
     for (const [n, extra] of [[496, ['--dry-run']], [471, []]]) {
       const base = fixture(n, ['CBIO'], ['X1']);
