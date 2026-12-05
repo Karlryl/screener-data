@@ -31,6 +31,8 @@
  *   ticker | name  selects exactly one row (track narrows it); 0 or several rows fail a value check.
  *   zaehle  instead of a row: the measured value is the number of rows whose feld equals or contains it
  *          (a text counts as a fragment of the row's text, or of any element when feld is a list; numbers and booleans equal only).
+ *          A text token must be unique as a fragment: it also counts every row whose text merely contains it
+ *          (a token "AB" counts "AB" and "ABC"), so pick one that no other value of the field contains.
  *          A row whose feld is absent makes the count nicht messbar, unless the entry sets optional: true,
  *          for a field the export carries only on some rows (ffoReason, revGrowthReason). Then such a row
  *          does not count, but a field that is gone from every row stays nicht messbar.
@@ -144,6 +146,7 @@ function validate(list) {
     if (!OPS.includes(e.op)) bad('op unbekannt: ' + e.op);
     const selectors = ['ticker', 'name', 'zaehle'].filter(k => e[k] !== undefined);
     if (selectors.length !== 1) bad('genau eines von ticker, name, zaehle nötig');
+    if (e.zaehle === '') bad('zaehle darf kein leerer Text sein (er wäre Fragment jeder Zeile)');
     if (e.zaehle !== undefined && !['between', 'eq'].includes(e.op)) bad('zaehle nur mit between oder eq');
     if (e.zaehle !== undefined && e.track !== undefined) bad('zaehle zählt alle Zeilen, track ist dort nicht erlaubt');
     if (e.optional !== undefined && (e.optional !== true || e.zaehle === undefined)) bad('optional nur als true und nur mit zaehle');
@@ -273,7 +276,8 @@ function fmt(v, unit = '') {
   return JSON.stringify(v);
 }
 function describe(e) {
-  const who = e.ticker ?? (e.name !== undefined ? `„${e.name}“` : `Zeilen mit ${label(e.feld)} = ${e.zaehle}`);
+  const who = e.ticker ?? (e.name !== undefined ? `„${e.name}“`
+    : `Zeilen mit ${label(e.feld)} ${typeof e.zaehle === 'string' ? `enthält „${e.zaehle}“` : '= ' + e.zaehle}`);
   const where = named(BOARDS, e.board) + (e.track ? ' ' + named(TRACKS, e.track) : '');
   const feld = e.zaehle !== undefined ? 'Anzahl' : label(e.feld);
   const unit = unitOf(e);
