@@ -77,6 +77,7 @@ function kosdaqTarget(symbol, quote) {
 
 /**
  * prefilterByMcap(symbols) -> { kept: Map<yahooSymbol, marketCapUsd> nur fuer >= MIN_USD,
+ *                               errors: number of quote batches that threw (their symbols stay unanswered),
  *                               answered: Set<yahooSymbol> die Yahoo ueberhaupt beantwortet hat,
  *                               unpriceable: Set<yahooSymbol> beantwortet MIT positivem marketCap,
  *                                 aber ohne positive endliche Rate fuer die Handelswaehrung
@@ -185,7 +186,7 @@ async function prefilterByMcap(symbols, opts = {}) {
     ? `; Sub-Einheit-Notierungen (Kurs in Pence/Cent/Agorot, Marktwert in Hauptwaehrung): ${subunitCounts}, groesster ${subunit.largest.symbol} $${(subunit.largest.usd / 1e9).toFixed(1)}B`
     : '; Sub-Einheit-Notierungen: keine';
   console.log(`[mcap-prefilter] ${symbols.length} geprueft (${checked} beantwortet, ${errors} Batch-Fehler, ${renamed.size} KOSDAQ .KS->.KQ, ${unpriceable.size} unbewertbar/FX-Luecke) -> ${kept.size} >= $${(minUsd / 1e9).toFixed(1)}B${subunitSummary}`);
-  return { kept, answered, renamed, unpriceable, belowUsd, nichtAktie, subunit };
+  return { kept, answered, renamed, unpriceable, belowUsd, nichtAktie, subunit, errors };
 }
 
 module.exports = { prefilterByMcap, toUsd, kosdaqTarget, isUnpriceable };
