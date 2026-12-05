@@ -1440,7 +1440,8 @@ jobs:
               # geprueft. Bewusst nur ::warning::: ob eine fehlende Tageszeile den Lauf ROT
               # machen soll, ist eine Methodik-Weiche (M1 ist per Urteil ausdruecklich
               # fail-soft, "reine Messung") — die gehoert vors Gericht, nicht in eine Wache.
-              tag=$(git log -1 --format='%cd' --date=short -- "$f")
+              # UTC wie der Lauftag: --date=short zeigt sonst die Ortszeit des Commit-Offsets.
+              tag=$(TZ=UTC git log -1 --format='%cd' --date=format-local:%Y-%m-%d -- "$f")
               echo "ok: $f ist committet (letzter Commit $(git log -1 --format='%h' -- "$f") vom $tag)."
               if [ -n "$RUN_DATE_UTC" ] && [ "$tag" != "$RUN_DATE_UTC" ]; then
                 echo "::warning::$f traegt den Commit vom $tag, der Lauf ist vom $RUN_DATE_UTC — dieser Lauf hat an der Datei NICHTS geaendert. Entweder ist die Messung fail-soft ausgefallen (dann steht ihr ::warning:: weiter oben) oder sie hat byte-gleichen Inhalt erzeugt. Persistenz ist in Ordnung, die Tageszeile ist es moeglicherweise nicht."
