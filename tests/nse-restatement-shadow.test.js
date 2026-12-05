@@ -102,6 +102,10 @@ function world() {
   }
   // E and G restated their June quarter (YTD in September exceeds the stored June by 10 %).
   for (const t of ['E.NS', 'G.NS']) Object.assign(store.companies[t].quarterly['2026-09-30'][0], { ytdStart: '2026-04-01', ytdRevenue: 210 });
+  // A and F are checked and clean (YTD = June + September); B is clean on a calendar half year.
+  // C (too few quarters) and D (financial template) stay unchecked.
+  for (const t of ['A.NS', 'F.NS']) Object.assign(store.companies[t].quarterly['2026-09-30'][0], { ytdStart: '2026-04-01', ytdRevenue: 200 });
+  Object.assign(store.companies['B.NS'].quarterly['2026-06-30'][0], { ytdStart: '2026-01-01', ytdRevenue: 200 });
   const snapshots = Object.fromEntries(Object.entries(firms).map(([t, q]) => {
     const ends = Object.keys(q).filter(e => q[e][1] != null);
     return [t, { meta: { ticker: t, reportingCurrencyOriginal: 'INR', reportingCurrency: 'USD', fxRateApplied: 1,
@@ -127,6 +131,7 @@ test('leave-one-out counts exactly per scope; financial templates leave the rate
   assert.deepEqual([r.companySummary.agree, r.companySummary.disagree], [22, 1]);
   assert.deepEqual([r.legacyCompanySummary.agree, r.legacyCompanySummary.disagree], [25, 1]);
   assert.deepEqual(r.restatement.flagged, ['E.NS', 'G.NS']);
+  assert.deepEqual([r.restatement.checked, r.restatement.unchecked, r.restatement.ytdIssue], [5, 2, 0]);
   // Break on test data: one disagreeing A quarter removes A's other five hidden quarters from the pool.
   const w = world(); w.snapshots['A.NS'].timeseries.revenueQ[3] = 90;
   const broken = report(w);
@@ -141,8 +146,9 @@ test('pairStatus: a restatement flag never fills the year-ago quarter; each fill
   assert.equal(g.restatementFlag, true); assert.equal(g.wouldFillBeforeGlobalGate, false);
   assert.equal(r.wouldFillBeforeGlobalGate, 1);
   assert.equal(r.wouldFill, 0, 'year-ago scope is below 95 %');
-  // Break on test data: without the restatement, G fills like F.
-  const w = world(); delete w.store.companies['G.NS'].quarterly['2026-09-30'][0].ytdRevenue;
+  assert.equal(f.restatementState, 'clean'); assert.equal(g.restatementState, 'restated');
+  // Break on test data: with a clean restatement check, G fills like F.
+  const w = world(); w.store.companies['G.NS'].quarterly['2026-09-30'][0].ytdRevenue = 200;
   assert.equal(report(w).wouldFillBeforeGlobalGate, 2);
   // Fewer than two agreeing controls never fill (R2).
   const thin = world(); delete thin.store.companies['F.NS'].quarterly['2026-03-31'];
@@ -153,6 +159,22 @@ test('pairStatus: a restatement flag never fills the year-ago quarter; each fill
   thin.snapshots['F.NS'].timeseries.revenueQ.splice(0, 1); thin.snapshots['F.NS'].timeseries.revenueQEnds.splice(0, 1);
   thin.snapshots['F.NS'].meta.statementPeriods.revenueQ.splice(0, 1);
   assert.equal(report(thin).pairs.find(p => p.ticker === 'F.NS').wouldFillBeforeGlobalGate, false, 'one control is too few');
+});
+
+test('R3 three states: an unchecked firm (no year-to-date value) is neither filled nor in the year-ago scope', () => {
+  // restatementSignal cannot run without YTD and returns {flag: false, gap: null}; that is not clean.
+  const w = world(); delete w.store.companies['G.NS'].quarterly['2026-09-30'][0].ytdRevenue;
+  w.store.companies['G.NS'].quarterly['2026-09-30'][0].ytdIssue = 'no YTD context';
+  const r = report(w), g = r.pairs.find(p => p.ticker === 'G.NS');
+  assert.equal(g.restatementState, 'unchecked'); assert.equal(g.wouldFillBeforeGlobalGate, false);
+  assert.equal(r.wouldFillBeforeGlobalGate, 1); assert.equal(r.restatementUnchecked, 1);
+  assert.deepEqual([r.restatement.unchecked, r.restatement.ytdIssue], [3, 1]);
+  assert.match(R.render(r), /3 ungeprueft \(fuellen nie\), 1 mit unlesbarem Jahreswert/);
+  // An unchecked A leaves the year-ago scope; only B's clean year-ago quarter remains.
+  const a = world(); delete a.store.companies['A.NS'].quarterly['2026-09-30'][0].ytdRevenue;
+  assert.deepEqual(counts(report(a).leaveOneOut.yearAgo), [1, 0]);
+  assert.deepEqual([R.restatementState({ flag: false, gap: null }), R.restatementState({ flag: false, gap: 0 }),
+    R.restatementState({ flag: true, gap: 0.1 })], ['unchecked', 'clean', 'restated']);
 });
 
 test('the India fill stays off: the exchange-quarter step returns no result for NSE or BSE rows in any mode', () => {

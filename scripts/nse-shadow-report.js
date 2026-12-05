@@ -155,8 +155,14 @@ function restatementAt(store, canonical, asOf) {
     const o = latestAvailable(list, asOf);
     if (o) quarterly[end] = [o];
   }
-  return N.restatementSignal({ quarterly });
+  const ytdIssues = Object.values(quarterly).filter(([o]) => o.ytdIssue != null).length;
+  return { ...N.restatementSignal({ quarterly }), ytdIssues };
 }
+
+/** Three states of the restatement signal: only a computed gap without flag is clean.
+ * restatementSignal returns {flag: false, gap: null} when it cannot run; that is unchecked, never clean.
+ * @param {object} r restatementSignal result */
+const restatementState = r => r?.flag === true ? 'restated' : Number.isFinite(r?.gap) ? 'clean' : 'unchecked';
 
 function pairStatus(rows, current, yearAgo, restatement = { flag: false }) {
   const a = rows.find(r => r.periodEnd === current), b = rows.find(r => r.periodEnd === yearAgo);
@@ -170,10 +176,11 @@ function pairStatus(rows, current, yearAgo, restatement = { flag: false }) {
   // R2: at least LOO_MIN_CONTROLS agreeing controls, as in the leave-one-out measure.
   const gate = guards.length >= LOO_MIN_CONTROLS && guards.every(r => r.category === 'agree');
   const holePeriod = holes === 1 ? [a, b].find(r => r?.category === 'nse-only').periodEnd : null;
-  // R3: a firm that restated (restatementSignal) never fills its year-ago quarter.
-  const restated = holePeriod === yearAgo && restatement.flag === true;
+  // R3: only a firm checked and clean fills its year-ago quarter; restated or unchecked never does.
+  const state = restatementState(restatement);
+  const restated = holePeriod === yearAgo && state !== 'clean';
   return { pairAvailable: available(a) && available(b), emptyQuarterCount: holes, holePeriod,
-    restatementFlag: restatement.flag === true, restatementGap: restatement.gap ?? null,
+    restatementFlag: restatement.flag === true, restatementState: state, restatementGap: restatement.gap ?? null,
     companyGatePassed: gate,
     wouldFillBeforeGlobalGate: available(a) && available(b) && holes === 1 && gate && !restated };
 }
@@ -196,7 +203,9 @@ function buildReport({ store, stocks, snapshotFor, cohort, asOf, current = '2026
   const companySummary = summarize(canonicalRows);
   const restatement = new Map(canonicalTickers.map(t => [t, restatementAt(store, t, asOf)]));
   const flagged = new Set([...restatement].filter(([, r]) => r.flag).map(([t]) => t));
-  const leave = leaveOneOut(new Map(canonicalTickers.map(t => [t, byTicker.get(t)])), yearAgo, flagged);
+  // Year-ago scope holds checked-and-clean firms only, as pairStatus fills nothing else there.
+  const notClean = new Set([...restatement].filter(([, r]) => restatementState(r) !== 'clean').map(([t]) => t));
+  const leave = leaveOneOut(new Map(canonicalTickers.map(t => [t, byTicker.get(t)])), yearAgo, notClean);
   const pairs = cohort.tickers.map(ticker => ({ ticker,
     ...pairStatus(byTicker.get(ticker), current, yearAgo,
       restatement.get(store.aliases[ticker]) || restatementAt(store, store.aliases[ticker], asOf)) }));
@@ -208,10 +217,13 @@ function buildReport({ store, stocks, snapshotFor, cohort, asOf, current = '2026
     // Old global rate (all firms incl. financial templates, every comparable quarter), for comparison only.
     legacyCompanySummary: summarize(canonicalRows, true),
     leaveOneOut: leave,
-    restatement: { checked: [...restatement.values()].filter(r => r.gap != null).length, flagged: [...flagged].sort() },
+    restatement: { checked: [...restatement.values()].filter(r => restatementState(r) !== 'unchecked').length, flagged: [...flagged].sort(),
+      unchecked: [...restatement.values()].filter(r => restatementState(r) === 'unchecked').length,
+      ytdIssue: [...restatement.values()].filter(r => r.ytdIssues > 0).length },
     pairAvailable: pairs.filter(p => p.pairAvailable).length,
     wouldFillBeforeGlobalGate: pairs.filter(p => p.wouldFillBeforeGlobalGate).length,
     wouldFill: pairs.filter(p => p.wouldFillBeforeGlobalGate && scopePassed(p)).length,
+    restatementUnchecked: pairs.filter(p => p.restatementState === 'unchecked').length,
     step3Enabled: false, pairs, cohortRows, watchlistRows };
 }
 
@@ -234,9 +246,10 @@ function render(report) {
     lines.push(`| ${label} | ${s.checked} | ${s.agree} | ${percent(s.share)} | ${s.thresholdPassed ? 'bestanden' : 'nicht bestanden'} |`);
   }
   lines.push('', `Anpassungssignal (Jahreswert minus Quartal gegen gespeicherte Vorquartale, 0,1 %): ${report.restatement.checked} Firmen pruefbar, `
-    + `${report.restatement.flagged.length} markiert: ${report.restatement.flagged.join(', ') || 'keine'}.`,
+    + `${report.restatement.flagged.length} markiert: ${report.restatement.flagged.join(', ') || 'keine'}, `
+    + `${report.restatement.unchecked} ungeprueft (fuellen nie), ${report.restatement.ytdIssue} mit unlesbarem Jahreswert.`,
   `Septemberpaar vorhanden: ${report.pairAvailable}/${report.cohortTickers}.`,
-    `Mit allen Firmenkontrollen fuellbar: ${report.wouldFillBeforeGlobalGate}/${report.cohortTickers}; nach dem 95-%-Tor des eigenen Zeitraums: ${report.wouldFill}/${report.cohortTickers}.`,
+    `Mit allen Firmenkontrollen fuellbar: ${report.wouldFillBeforeGlobalGate}/${report.cohortTickers}; nach dem 95-%-Tor des eigenen Zeitraums: ${report.wouldFill}/${report.cohortTickers}; ohne pruefbares Anpassungssignal: ${report.restatementUnchecked}.`,
     'Der Anteil misst nur vergleichbare Firmenquartale. Fehlende Gegenwerte stehen getrennt in nse-only und yahoo-only; unchecked nennt den Grund.',
     'T7: Kein Wert am Meldetag. availableAfter beruecksichtigt Revisionen; der spaetere Leser muss den NSE-Handelskalender beachten.',
     'Schritt 3 ist nicht aktiviert. Ein kleiner Ausschnitt ersetzt keinen vollstaendigen Quellenlauf.', '');
@@ -279,4 +292,4 @@ if (require.main === module) {
     main(opts);
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { emptyReasonOf, yahooQuarters, latestAvailable, compareTicker, summarize, leaveOneOut, restatementAt, pairStatus, buildReport, render, main };
+module.exports = { emptyReasonOf, yahooQuarters, latestAvailable, compareTicker, summarize, leaveOneOut, restatementAt, restatementState, pairStatus, buildReport, render, main };
