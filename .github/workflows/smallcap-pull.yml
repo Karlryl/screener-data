@@ -379,12 +379,31 @@ jobs:
                 echo "rebase fehlgeschlagen (Versuch $i) — vermutlich Konflikt an watchlist-smallcap.json"
                 sleep $((5 * i)); continue
               fi
+              # 05.12.2026 (CBIO/IBEX/NVCT): the daily run may have added a handed-back symbol
+              # after this run read watchlist.json; the rebase merges both rows cleanly. Collapse
+              # on the integrated content before every push. Waechter: tests/watchlist-push-race.test.js
+              # A separate commit, never --amend: the rebase drops this run's commit when its patch
+              # is already upstream, and amending would then rewrite another writer's tip (push
+              # rejected three times). A failed dedup still pushes the reconcile, then turns the
+              # step red below so the duplicate is seen the same day.
+              dedup_fehler=0
+              if ! node scripts/dedup-watchlist.js; then
+                echo "::error::dedup-watchlist fehlgeschlagen — watchlist.json kann doppelte yahoo_symbol-Zeilen enthalten"
+                dedup_fehler=1
+              elif ! git diff --quiet -- watchlist.json; then
+                git add watchlist.json
+                git commit -m "chore: dedup watchlist.json"
+              fi
               if git push origin HEAD:main; then erfolg=1; echo "Small-Cap-Liste committet"; break; fi
               echo "push fehlgeschlagen (Versuch $i)"
               sleep $((5 * i))
             done
             if [ "$erfolg" != "1" ]; then
               echo "::error::Small-Cap-Reconcile: die aufgeraeumte Liste konnte nach 3 Versuchen NICHT gepusht werden. Die Entfernungen sind NICHT wirksam — der naechste Lauf wiederholt sie. Bitte nachsehen, warum der Push scheitert."
+              exit 1
+            fi
+            if [ "$dedup_fehler" = "1" ]; then
+              echo "::error::Small-Cap-Liste gepusht, aber dedup-watchlist ist gescheitert — watchlist.json kann doppelte yahoo_symbol-Zeilen enthalten (R1-SK-010)."
               exit 1
             fi
           fi
