@@ -7,16 +7,22 @@
  * universe and prints every deadline line as a GitHub warning plus the step summary. Reporting only: exit code is always 0,
  * a missing input is named, never read as an all-clear. It never invents or extends a share count.
  *
- *   node scripts/handtabellen-fristen-melden.js [--universum <filter/universum.json>] [--tabelle <share-count table>] [--datum YYYY-MM-DD] [--tage 30]
+ * Drift (05.12.2026, ANDG): it also names every market-cap hand-table row whose vendor value no longer matches the row
+ * (lib/handtabellen-fristen.js drift), read from today's snapshots (--snapshots, default FINDASH_SNAPSHOTS_DIR or snapshots).
+ *
+ *   node scripts/handtabellen-fristen-melden.js [--universum <filter/universum.json>] [--tabelle <share-count table>] [--ads <ADS table>]
+ *     [--snapshots <dir>] [--datum YYYY-MM-DD] [--tage 30]
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { fristen } = require('../lib/handtabellen-fristen.js');
+const { fristen, drift } = require('../lib/handtabellen-fristen.js');
+const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULTS = {
   universum: path.join(ROOT, 'outputs', 'findash-export', 'v1', 'filter', 'universum.json'),
   tabelle: path.join(ROOT, 'configs', 'share-count-hand-table.json'),
+  ads: path.join(ROOT, 'configs', 'ads-hand-table.json'),
 };
 
 const arg = (argv, name) => { const i = argv.indexOf('--' + name); return i >= 0 ? argv[i + 1] : undefined; };
@@ -47,7 +53,18 @@ function melden(argv, env) {
   const r = fristen({ tabelle, universum, datum, tage });
   const lines = r.zeilen.map(z => (/^(Frist|Hinweis|Warnung)/.test(z) ? `::warning title=Handtabelle Fristen::${z}` : z));
   if (!r.zeilen.length) lines.push(`Keine Frist der Aktienzahl-Handtabelle in den nächsten ${tage} Tagen (Datentag ${datum}).`);
-  return { lines, faellt: r.faellt.length };
+  let d = null;
+  try {
+    const dir = arg(argv, 'snapshots') || env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
+    if (!fs.statSync(dir).isDirectory()) throw new Error(`${dir} ist kein Ordner`);
+    const lese = t => { try { return read(path.join(dir, safeSnapshotFilename(t))); } catch (err) { if (err.code === 'ENOENT') return null; throw err; } };
+    d = drift({ tabelle, adsTabelle: read(arg(argv, 'ads') || DEFAULTS.ads), lese, universum });
+    lines.push(...d.zeilen.map(z => (/^Handtabelle greift nicht mehr/.test(z) ? `::warning title=Handtabelle Drift::${z}` : z)));
+    if (!d.driftend.length) lines.push(`Alle ${d.geprueft - d.nichtMessbar.length} messbaren Zeilen der Börsenwert-Handtabellen passen zum heutigen Anbieterwert (Datentag ${datum}).`);
+  } catch (err) {
+    lines.push(`::warning title=Handtabelle Drift::Ob die Börsenwert-Handtabellen noch zum Anbieterwert passen, ist heute nicht prüfbar (${err.message}); das ist keine Entwarnung.`);
+  }
+  return { lines, faellt: r.faellt.length, driftend: d ? d.driftend.length : null };
 }
 
 if (require.main === module) {
@@ -56,7 +73,7 @@ if (require.main === module) {
   catch (err) { out = { lines: [`::warning title=Handtabelle Fristen::Fristenbericht fehlgeschlagen (${err.message}); das ist keine Entwarnung.`] }; }
   for (const l of out.lines) console.log(l);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ['### Fristen der Aktienzahl-Handtabelle', '', ...out.lines.map(l => '- ' + l.replace(/^::warning title=[^:]*::/, '')), ''].join('\n') + '\n'); }
+    try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ['### Fristen und Drift der Börsenwert-Handtabellen', '', ...out.lines.map(l => '- ' + l.replace(/^::warning title=[^:]*::/, '')), ''].join('\n') + '\n'); }
     catch (err) { console.log(`::warning::Step-Summary nicht schreibbar (${err.message})`); }
   }
   process.exitCode = 0;
