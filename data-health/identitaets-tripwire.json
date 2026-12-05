@@ -30,25 +30,25 @@
     "BENENNEN waere eine neue Erkennungs-Semantik und damit Methodik: die gehoert vor ein",
     "Gericht, nicht in eine Meldeform."
   ],
-  "stand": "2026-12-04",
-  "gelesen": 16139,
+  "stand": "2026-12-05",
+  "gelesen": 16130,
   "unlesbar": 0,
   "messebene": "vor den Umbenennungs-Stufen U2/U3/T179 dieses Laufs",
   "zaehlung": {
-    "ankerA": 1649,
+    "ankerA": 1656,
     "ankerA_ausgenommen": 22,
-    "ankerA_ohneBasis": 512,
+    "ankerA_ohneBasis": 523,
     "ankerA_klassen": 11,
     "ankerB": 38,
     "ankerB_klassen": 2
   },
   "ankerA": {
     "ausgefallen": false,
-    "gemeldet": 1649,
+    "gemeldet": 1656,
     "klassen": [
       {
         "klasse": "Groessenordnung 1e0",
-        "gemeldet": 1172,
+        "gemeldet": 1176,
         "gelistet": 5,
         "beispiele": [
           {
@@ -120,7 +120,7 @@
       },
       {
         "klasse": "Groessenordnung 1e-1",
-        "gemeldet": 381,
+        "gemeldet": 383,
         "gelistet": 5,
         "beispiele": [
           {
@@ -156,7 +156,7 @@
             "name": "Fairvest Limited",
             "nameSource": "longName",
             "schluessel": "fairvestltd",
-            "fingerabdruck": "[2179211000,2034340000,1920938000,1981421000]|null",
+            "fingerabdruck": "[0,2179211000,2034340000,1920938000]|null",
             "shares": 62718658,
             "jahresAktien": 1698070229,
             "gegenstueck": null,
@@ -192,7 +192,7 @@
       },
       {
         "klasse": "Groessenordnung 1e+1",
-        "gemeldet": 38,
+        "gemeldet": 39,
         "gelistet": 5,
         "beispiele": [
           {
@@ -210,13 +210,13 @@
           },
           {
             "anker": "A",
-            "wert": 22.3582781908725,
+            "wert": 22.42649566819019,
             "ticker": "6949.TW",
             "name": "Pell Bio-Med Technology Co., Ltd.",
             "nameSource": "longName",
             "schluessel": "pellbiomedtechnologycoltd",
             "fingerabdruck": "[31424000,19631000,18033000,17157000]|null",
-            "shares": 1311000000,
+            "shares": 1315000000,
             "jahresAktien": 58636000,
             "gegenstueck": null,
             "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
@@ -336,7 +336,7 @@
       },
       {
         "klasse": "Groessenordnung 1e+2",
-        "gemeldet": 9,
+        "gemeldet": 8,
         "gelistet": 5,
         "beispiele": [
           {
@@ -367,19 +367,6 @@
           },
           {
             "anker": "A",
-            "wert": 100,
-            "ticker": "NMPGY",
-            "name": "Navios Maritime Holdings Inc.",
-            "nameSource": "longName",
-            "schluessel": "naviosmaritimeholdingsinc",
-            "fingerabdruck": "[482449000,546132000,463049000,419782000]|null",
-            "shares": 2282645000,
-            "jahresAktien": 22826450,
-            "gegenstueck": null,
-            "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
-          },
-          {
-            "anker": "A",
             "wert": 87.0816027117765,
             "ticker": "1TTD.MI",
             "name": "The Trade Desk, Inc.",
@@ -395,6 +382,19 @@
             "anker": "A",
             "wert": 87.0816027117765,
             "ticker": "TT8.DE",
+            "name": "The Trade Desk, Inc.",
+            "nameSource": "longName",
+            "schluessel": "tradedeskinc",
+            "fingerabdruck": "[2896284000,2444831000,1946120000,1577795000]|null",
+            "shares": 429792121,
+            "jahresAktien": 4935510,
+            "gegenstueck": null,
+            "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
+          },
+          {
+            "anker": "A",
+            "wert": 87.0816027117765,
+            "ticker": "TTD",
             "name": "The Trade Desk, Inc.",
             "nameSource": "longName",
             "schluessel": "tradedeskinc",
@@ -525,6 +525,39 @@
         ]
       },
       {
+        "klasse": "Groessenordnung 1e+5",
+        "gemeldet": 2,
+        "gelistet": 2,
+        "beispiele": [
+          {
+            "anker": "A",
+            "wert": 65282.068321973384,
+            "ticker": "AZUL3.SA",
+            "name": "Azul S.A.",
+            "nameSource": "longName",
+            "schluessel": "azulsa",
+            "fingerabdruck": "[21640393000,19526208000,18554425000,15948067000]|null",
+            "shares": 402268105,
+            "jahresAktien": 6162,
+            "gegenstueck": null,
+            "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
+          },
+          {
+            "anker": "A",
+            "wert": 32641.03424212918,
+            "ticker": "AZUL",
+            "name": "Azul S.A.",
+            "nameSource": "longName",
+            "schluessel": "azulsa",
+            "fingerabdruck": "[21640393000,19526208000,18554425000,15948067000]|null",
+            "shares": 201134053,
+            "jahresAktien": 6162,
+            "gegenstueck": null,
+            "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
+          }
+        ]
+      },
+      {
         "klasse": "Groessenordnung 1e-4",
         "gemeldet": 2,
         "gelistet": 2,
@@ -552,26 +585,6 @@
             "fingerabdruck": "[4482000000,3653000000,3572000000,2573000000]|null",
             "shares": 64651,
             "jahresAktien": 258000000,
-            "gegenstueck": null,
-            "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
-          }
-        ]
-      },
-      {
-        "klasse": "Groessenordnung 1e+5",
-        "gemeldet": 1,
-        "gelistet": 1,
-        "beispiele": [
-          {
-            "anker": "A",
-            "wert": 32641.03424212918,
-            "ticker": "AZUL",
-            "name": "Azul S.A.",
-            "nameSource": "longName",
-            "schluessel": "azulsa",
-            "fingerabdruck": "[21640393000,19526208000,18554425000,15948067000]|null",
-            "shares": 201134053,
-            "jahresAktien": 6162,
             "gegenstueck": null,
             "gegenstueckGrund": "Selbstwiderspruch EINER Zeile — dieser Anker hat strukturell kein Partner-Bein"
           }
