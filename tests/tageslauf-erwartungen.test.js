@@ -226,7 +226,7 @@ test('Erwartung column: German label with the raw field name, unknown fields raw
     '| PR 99: GONE · Energie · Zeile fehlt | keine Zeile',
     '| PR 99: AAA · Energie · Zeile vorhanden | 1 Zeile(n)',
     '| PR 99: AAA · Energie · name enthält „AAA“ | AAA AG',
-    '| PR 99: Zeilen mit Ausschluss- oder Warncode (aus) = gm-implausible · Filter-Universum · Anzahl = 2 | 2',
+    '| PR 99: Zeilen mit Ausschluss- oder Warncode (aus) enthält „gm-implausible“ · Filter-Universum · Anzahl = 2 | 2',
   ]);
 });
 
@@ -329,6 +329,7 @@ test('invalid expectation file is exit 2, naming the entry', async () => {
     [{ op: 'contains', ticker: 'AAA', feld: 'name', wert: '' }, /contains braucht einen nicht leeren wert/],
     [{ op: 'contains', ticker: 'AAA', feld: 'name', muster: '' }, /contains braucht/],
     [{ op: 'eq', zaehle: 'gm', feld: 'aus', wert: 1, track: 'profitable', board: 'filter/universum' }, /track ist dort nicht erlaubt/],
+    [{ op: 'eq', zaehle: '', feld: 'aus', wert: 0, board: 'filter/universum' }, /zaehle darf kein leerer Text sein/],
     [{ op: 'present', ticker: 'AAA', gueltigAb: '2026-10-24', gueltigBis: '2026-10-23' }, /gueltigBis ungültig oder vor gueltigAb/],
   ]) {
     const r = await verdicts([e(bad)]);

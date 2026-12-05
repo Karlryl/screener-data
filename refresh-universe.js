@@ -1035,9 +1035,8 @@ function repariereBursaBestand(stocks, codes) {
 }
 
 function sollUniverseSchreiben(delta) {
-  // Review-Fix (PR #43): yahooDropped bewusst NICHT im Gate — vor diesem PR schrieb
-  // ein reiner Yahoo-Dubletten-Lauf die Watchlist nicht ("Nothing to add..."), und
-  // dieser PR aendert das Verhalten normaler Instrumente nicht (Invariante).
+  // No separate yahooDropped key: since Tag 1609 (05.12.2026) main() adds the Yahoo-duplicate
+  // collapse to `collapsed`, so a run whose only change is that collapse writes the file too.
   return ['newTickers', 'repaired', 'collapsed', 'adrDropped', 'deadDropped', 'whenIssuedDropped', 'bursaRepaired']
     .some((key) => Number(delta && delta[key]) > 0);
 }

@@ -14,6 +14,11 @@
  * dedup call removed shows the race itself still produces two rows (mechanism, and proof that
  * the watcher can turn red).
  *
+ * FOLLOW-UP (blind review of #174): when the rebase drops the run's own commit as already
+ * upstream, HEAD is another writer's commit; the dedup must then land as a separate commit, never
+ * as --amend (that rewrote the foreign tip, every push was rejected, the step went red). And a
+ * failed dedup in smallcap-pull.yml still pushes the reconcile but ends the step red.
+ *
  * Run: node tests/watchlist-push-race.test.js   (Exit 0/1)
  */
 const assert = require('node:assert/strict');
@@ -76,13 +81,8 @@ const HANDBACK = { ticker: 'CBIO', yahoo_symbol: 'CBIO', name: 'Crescent Biophar
 const BEFORE = ['B00', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07'];
 const AFTER = ['D00', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07'];
 
-/**
- * Seed a remote, let both writers add CBIO, push in `order`, return the remote watchlist rows.
- * @param {string[]} order writers in push order ('daily', 'smallcap')
- * @param {boolean} [ohneDedup] run the blocks with the dedup call removed (control)
- */
-function race(order, ohneDedup) {
-  const dir = fs.mkdtempSync(path.join(TMP, 'r-'));
+/** Bare remote plus a seeded main; returns the remote path. @param {string} dir work dir @param {object[]} stocks watchlist rows */
+function seedRemote(dir, stocks) {
   const remote = path.join(dir, 'remote.git');
   git(dir, 'init', '-q', '--bare', '-b', 'main', remote);
   const seed = path.join(dir, 'seed');
@@ -91,9 +91,21 @@ function race(order, ohneDedup) {
   fs.mkdirSync(path.join(seed, 'scripts'));
   fs.writeFileSync(path.join(seed, 'scripts', 'dedup-watchlist.js'),
     'process.exitCode = require(' + JSON.stringify(DEDUP) + ').main(process.argv.slice(2));\n');
-  write(path.join(seed, 'watchlist.json'), { stocks: [...BEFORE, ...AFTER].map(row), lastUniverseRefresh: '2026-12-04T03:27:09.885Z' });
+  write(path.join(seed, 'watchlist.json'), { stocks, lastUniverseRefresh: '2026-12-04T03:27:09.885Z' });
   write(path.join(seed, 'watchlist-smallcap.json'), { stocks: [row('CBIO'), row('S1')] });
   git(seed, 'add', '-A'); git(seed, 'commit', '-q', '-m', 'seed'); git(seed, 'push', '-q', '-u', 'origin', 'main');
+  return remote;
+}
+
+/**
+ * Seed a remote, let both writers add CBIO, push in `order`, return the remote watchlist rows.
+ * @param {string[]} order writers in push order ('daily', 'smallcap')
+ * @param {string} [ersatz] command that replaces the dedup call ('true' = control without dedup, 'false' = dedup fails)
+ * @param {string} [rot] writer whose block must exit non-zero
+ */
+function race(order, ersatz, rot) {
+  const dir = fs.mkdtempSync(path.join(TMP, 'r-'));
+  const remote = seedRemote(dir, [...BEFORE, ...AFTER].map(row));
 
   const daily = path.join(dir, 'daily'); const smallcap = path.join(dir, 'smallcap');
   git(dir, 'clone', '-q', remote, daily); git(dir, 'clone', '-q', remote, smallcap);
@@ -107,9 +119,43 @@ function race(order, ohneDedup) {
   write(path.join(smallcap, 'watchlist.json'), m);
   write(path.join(smallcap, 'watchlist-smallcap.json'), { stocks: [row('S1')] });
 
-  const strip = (s) => (ohneDedup ? s.replace(/node scripts\/dedup-watchlist\.js/g, 'true') : s);
-  for (const w of order) bash(w === 'daily' ? daily : smallcap, strip(w === 'daily' ? DAILY : SMALLCAP));
+  const strip = (s) => (ersatz ? s.replace(/node scripts\/dedup-watchlist\.js/g, ersatz) : s);
+  for (const w of order) {
+    const lauf = () => bash(w === 'daily' ? daily : smallcap, strip(w === 'daily' ? DAILY : SMALLCAP));
+    if (w === rot) assert.throws(lauf, undefined, w + ' block ended green although the dedup failed');
+    else lauf();
+  }
   return JSON.parse(git(dir, '--git-dir', remote, 'show', 'main:watchlist.json')).stocks;
+}
+
+/**
+ * The writer's own change is already upstream (another writer pushed the identical patch) and
+ * origin/main already holds a CBIO duplicate. The rebase drops the writer's commit; the block
+ * must still push a merged row on top of the foreign tip without rewriting it.
+ * @param {'daily'|'smallcap'} w writer whose real push block runs
+ * @returns {{stocks: object[], fremdErhalten: boolean}} remote rows, whether the foreign tip is an ancestor of main
+ */
+function droppedOwnCommit(w) {
+  const dir = fs.mkdtempSync(path.join(TMP, 'd-'));
+  const remote = seedRemote(dir, [...BEFORE, ...AFTER].map(row));
+  const mine = path.join(dir, 'mine'); const other = path.join(dir, 'other');
+  git(dir, 'clone', '-q', remote, mine); git(dir, 'clone', '-q', remote, other);
+  const change = (cwd) => (w === 'daily'
+    ? fs.writeFileSync(path.join(cwd, 'data.txt'), 'same bytes\n')
+    : write(path.join(cwd, 'watchlist-smallcap.json'), { stocks: [row('S1')] }));
+  change(other);
+  git(other, 'add', '-A'); git(other, 'commit', '-q', '-m', 'same patch');
+  const o = read(path.join(other, 'watchlist.json'));
+  o.stocks = [...o.stocks, DISCOVERY, HANDBACK];
+  write(path.join(other, 'watchlist.json'), o);
+  git(other, 'add', '-A'); git(other, 'commit', '-q', '-m', 'duplicate from a writer without dedup');
+  git(other, 'push', '-q', 'origin', 'main');
+  const fremd = git(other, 'rev-parse', 'HEAD').trim();
+  change(mine);
+  bash(mine, w === 'daily' ? DAILY : SMALLCAP);
+  let fremdErhalten = true;
+  try { git(dir, '--git-dir', remote, 'merge-base', '--is-ancestor', fremd, 'main'); } catch (e) { fremdErhalten = false; }
+  return { stocks: JSON.parse(git(dir, '--git-dir', remote, 'show', 'main:watchlist.json')).stocks, fremdErhalten };
 }
 
 function expectOneMerged(stocks) {
@@ -122,11 +168,23 @@ function expectOneMerged(stocks) {
 }
 
 test('mechanism (control): without the dedup call the rebase merges both rows', () => {
-  const cbio = race(['smallcap', 'daily'], true).filter((s) => s.yahoo_symbol === 'CBIO');
+  const cbio = race(['smallcap', 'daily'], 'true').filter((s) => s.yahoo_symbol === 'CBIO');
   assert.equal(cbio.length, 2, 'the race no longer reproduces; the watcher below would measure nothing');
 });
 test('hand-back pushed first, daily run integrates: one CBIO row', () => expectOneMerged(race(['smallcap', 'daily'])));
 test('daily run pushed first, hand-back integrates: one CBIO row', () => expectOneMerged(race(['daily', 'smallcap'])));
+for (const w of ['daily', 'smallcap']) {
+  test(w + ': own commit dropped by the rebase, origin holds a duplicate: separate dedup commit, foreign tip kept', () => {
+    const r = droppedOwnCommit(w);
+    assert.ok(r.fremdErhalten, 'the foreign tip was rewritten');
+    expectOneMerged(r.stocks);
+  });
+}
+test('smallcap: a failed dedup still pushes the reconcile, then the step is red', () => {
+  const stocks = race(['daily', 'smallcap'], 'false', 'smallcap');
+  assert.equal(stocks.filter((s) => s.yahoo_symbol === 'CBIO').length, 2, 'control: without dedup both rows stay');
+  assert.equal(stocks.length, BEFORE.length + AFTER.length + 2, 'the reconcile push did not land');
+});
 
 test('dedup-watchlist: unchanged file is not rewritten, invalid file exits 1', () => {
   const dir = fs.mkdtempSync(path.join(TMP, 'u-'));
