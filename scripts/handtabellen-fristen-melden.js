@@ -62,6 +62,7 @@ function melden(argv, env) {
     lines.push(...d.zeilen.map(z => (/^Handtabelle greift nicht mehr/.test(z) ? `::warning title=Handtabelle Drift::${z}` : z)));
     const messbar = d.geprueft - d.nichtMessbar.length;
     if (!d.driftend.length && messbar > 0) lines.push(`Alle ${messbar} messbaren Zeilen der Börsenwert-Handtabellen passen zum heutigen Anbieterwert (Datentag ${datum}).`);
+    else if (!d.driftend.length && !d.geprueft) lines.push(`::warning title=Handtabelle Drift::Die Börsenwert-Handtabellen enthalten keine Zeilen, es gibt nichts zu prüfen (Datentag ${datum}); keine Entwarnung.`);
     else if (!d.driftend.length) lines.push(`::warning title=Handtabelle Drift::Heute ist keine der ${d.geprueft} Zeilen der Börsenwert-Handtabellen messbar (Datentag ${datum}); nichts messbar, keine Entwarnung.`);
   } catch (err) {
     lines.push(`::warning title=Handtabelle Drift::Ob die Börsenwert-Handtabellen noch zum Anbieterwert passen, ist heute nicht prüfbar (${err.message}); das ist keine Entwarnung.`);

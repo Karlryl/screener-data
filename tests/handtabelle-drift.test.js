@@ -49,12 +49,28 @@ test('a withheld row is named with an empty value; an ADS row whose vendor count
   assert.match(r.zeilen[1], /ADS-Handtabelle, erwartete Anbieterzahl 1\.257\.137\.688 Stammaktien/);
 });
 
+const HSAI = { ordinaryPerAds: 8, validFrom: '2026-07-10', yahooOrdinaryShares: 1257137688 };
+const hsai = (shares, faktor) => drift({ tabelle: {}, adsTabelle: { HSAI }, lese: lese({ HSAI: snap('HSAI', 12.98 * shares * faktor, 12.98, { meta: { impliedSharesOutstanding: shares } }) }) });
+
 test('an ADS row with a matching count but marketCap != price x shares names that ratio, never a deviation below 3 %', () => {
-  const r = drift({ tabelle: {}, adsTabelle: { HSAI: { ordinaryPerAds: 8, validFrom: '2026-07-10', yahooOrdinaryShares: 1257137688 } },
-    lese: lese({ HSAI: snap('HSAI', 12.98 * 1257137688 * 1.12, 12.98, { meta: { impliedSharesOutstanding: 1257137688 } }) }) });
+  const r = hsai(1257137688, 1.12);
   assert.equal(r.driftend.length, 1);
-  assert.match(r.zeilen[0], /Die Aktienzahl passt \(1\.257\.137\.688\), aber der Börsenwert des Anbieters ist das 1,12-Fache von Kurs mal Aktienzahl/);
+  assert.match(r.zeilen[0], /Der Börsenwert des Anbieters ist das 1,12-Fache von Kurs mal Aktienzahl \(1\.257\.137\.688\); erlaubt sind 3 % Abweichung/);
   assert.doesNotMatch(r.zeilen[0], /0 % daneben/);
+});
+
+test('an ADS row whose count moved +5 % but whose price x shares ratio is 1.12 names the ratio, not a 5 % share drift', () => {
+  const r = hsai(Math.round(1257137688 * 1.05), 1.12);
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /das 1,12-Fache von Kurs mal Aktienzahl/);
+  assert.doesNotMatch(r.zeilen[0], /5 % daneben|\(erlaubt sind 3 %\)/);
+});
+
+test('an ADS row whose vendor counts ADS equivalents (count / 8) with ratio 1 names the scale change', () => {
+  const r = hsai(Math.round(1257137688 / 8), 1);
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /Der Anbieter zählt nicht mehr Stammaktien, sondern heute 157.142.211 statt rund 1.257.137.688/);
+  assert.doesNotMatch(r.zeilen[0], /Fache|daneben/);
 });
 
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
