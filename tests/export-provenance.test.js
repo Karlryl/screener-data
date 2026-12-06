@@ -449,7 +449,7 @@ test('share-count cap is the applier calculation with separate price, shares and
   const [price, shares, vendor] = cap.derivation.inputIds.map(id => f.manifest.records.find(r => r.id === id));
   assert.equal(JSON.stringify(s), before);
   assert.equal(cap.sourceType, 'calculation'); assert.equal(cap.derivation.methodId, 'marketCapFromShares');
-  assert.equal(cap.normalizedValue, 6450385007.48); assert.equal(cap.normalizedValue, f.row.marketCap);
+  assert.equal(cap.normalizedValue, 6518285726.559999); assert.equal(cap.normalizedValue, f.row.marketCap); // 05.12.2026: ANDG row renewed to 114,075,704 shares (was 6450385007.48)
   assert.equal(vendor.normalizedValue * (shares.normalizedValue / (vendor.normalizedValue / price.normalizedValue)), cap.normalizedValue);
   assert.equal(cap.missingReason, null); assert.equal(cap.quote, null); assert.equal(cap.retrievedAt, null);
   assert.equal(price.sourceType, 'vendor'); assert.equal(price.provider, 'Yahoo Finance');
@@ -461,7 +461,7 @@ test('share-count cap is the applier calculation with separate price, shares and
   assert.equal(shares.correctionCaseId, 'hand-table:shares:ANDG');
   for (const mutate of [
     x => { x.price.regularMarketPrice++; }, x => { delete x.price; },
-    x => { x.marketCap.yahooValue++; }, x => { x.marketCap.value++; },
+    x => { x.marketCap.yahooValue *= 1.1; }, x => { x.marketCap.value++; }, // 05.12.2026: +1 on the vendor cap still reproduces price x shares exactly with 114,075,704 shares (roundoff only), 10 % leaves the fingerprint
     x => { x._pullModeAt = '2026-10-02T09:00:00Z'; },
     x => { x.marketCap.asOf = '2026-10-02T09:00:00Z'; },
     x => { x.meta.tradingCurrency = 'EUR'; },
@@ -529,7 +529,7 @@ test('share-count application versus table membership; statement scope and missi
 test('P142 German source titles reach the manifest without the former English descriptions', () => {
   const statements = loadStatementCurrencyTable();
   assert.equal(statements['PBR-A'].source, 'Die Konzernabschlüsse in den SEC-Formularen 20-F/6-K sind in US-Dollar dargestellt; der Umsatz 2024 von 91.416 Mio. USD entspricht dem unverarbeiteten Jahreswert von Yahoo.');
-  assert.equal(loadShareCountTable().ANDG.source.form, 'Der Prospekt im Formular 424B4 vom 2026-08-20 mit der Zugangsnummer 0001193125-26-359181 beschreibt das Angebot im Abschnitt „The offering“.');
+  assert.equal(loadShareCountTable().ANDG.source.form, 'Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 (eingereicht am 2026-11-05) nennt die Aktienzahl beider Klassen.');
   for (const [ticker, entry] of Object.entries(statements)) {
     const s = snapshot(); s.meta.ticker = ticker; s.meta.reportingCurrency = entry.yahooFinancialCurrency;
     s.annual.annualRev = [100, 90]; s.metrics = { revenueTTM: 500 };

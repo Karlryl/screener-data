@@ -52,9 +52,9 @@ function leg({ ticker, px, vendorShares, mcap = px * vendorShares }) {
 const WRONG = {
   QH: { px: 3.575, vendorShares: 88028561135, mcap: 314702102528, issuer: 2750940 }, // 04.12.2026: ordinary count of 12.11.2026 (was 2,750,893)
   '3018.TW': { px: 0.344654717, vendorShares: 75377715000, mcap: 25979284651.183506, issuer: 75377715 },
-  ABTC: { px: 8.48, vendorShares: 121819713, mcap: 1033031104, issuer: 72819713 },
-  ANDG: { px: 54.4, vendorShares: 18540410, mcap: 1008598336, issuer: 112887382 },
-  JBS: { px: 12.029999732971191, vendorShares: 3289363863, mcap: 39571046400, issuer: 1070929187 },
+  ABTC: { px: 8.48, vendorShares: 121819713, mcap: 1033031104, issuer: 72822306 }, // 05.12.2026: 10-Q cover of 02.11.2026 (was 72,819,713)
+  ANDG: { px: 54.4, vendorShares: 18540410, mcap: 1008598336, issuer: 114075704 }, // 05.12.2026: 10-Q cover of 05.11.2026 (was 112,887,382)
+  JBS: { px: 12.029999732971191, vendorShares: 3289363863, mcap: 39571046400, issuer: 1071859412 }, // 05.12.2026: 10-Q cover of 30.09.2026 (was 1,070,929,187)
   // Snapshots of run 39918190374 (2026-10-23), USD price after conversion: pre-split counts after the
   // 1:5 (TEL) and 1:3 (Kioxia) splits of 2026-10-01, and Lindt registered + participation counted 1:1.
   '8035.T': { px: 60.22362584, vendorShares: 453967442, mcap: 27339565394.16052, issuer: 2262895610 }, // 04.12.2026: November buyback deducted (was 2,280,791,810)
@@ -123,11 +123,19 @@ pruefe('presence: every recorded wrong state is corrected to price x issuer coun
   }
 });
 
-pruefe('presence: ABTC lands below the daily pull floor of 800 m USD (leaves the universe), ANDG near 6.1 bn', () => {
+// 05.12.2026: the vendor's Class A count of ANDG grew 18,540,410 -> 19,729,661 (6.4 %) and the row stopped correcting; the
+// second recorded wrong state (snapshot of run 47534897135) must be corrected too.
+pruefe('presence: ANDG second wrong state (Class A after redemptions, 05.12.2026) is corrected to price x issuer count', () => {
+  const s = leg({ ticker: 'ANDG', px: 53.63, vendorShares: 19729661, mcap: 1058101696 });
+  assert.strictEqual(applyShareCountTable(s, 'ANDG', 53.63, TABLE).status, 'corrected');
+  assert.ok(Math.abs(s.marketCap.value / (53.63 * TABLE.ANDG.shares) - 1) < 1e-9, String(s.marketCap.value));
+});
+
+pruefe('presence: ABTC lands below the daily pull floor of 800 m USD (leaves the universe), ANDG near 6.2 bn', () => {
   const a = leg({ ticker: 'ABTC', ...WRONG.ABTC }); applyShareCountTable(a, 'ABTC', 8.48, TABLE);
   assert.ok(a.marketCap.value < 8e8, String(a.marketCap.value));
   const n = leg({ ticker: 'ANDG', ...WRONG.ANDG }); applyShareCountTable(n, 'ANDG', 54.4, TABLE);
-  assert.ok(Math.abs(n.marketCap.value / 6.141e9 - 1) < 0.001, String(n.marketCap.value));
+  assert.ok(Math.abs(n.marketCap.value / 6.2057e9 - 1) < 0.001, String(n.marketCap.value));
 });
 
 pruefe('absence: JBS on a right day (1,070,910,861 vendor count) is confirmed and byte-identical', () => {
@@ -245,7 +253,7 @@ pruefe('wiring: the helper pull-yahoo.js calls at both marketCap sites applies t
   const py = require('../pull-yahoo.js');
   const s = leg({ ticker: 'ABTC', ...WRONG.ABTC });
   assert.strictEqual(py._applyAdsHandTable(s, 'ABTC', 8.48).status, 'corrected');
-  assert.ok(Math.abs(s.marketCap.value - 8.48 * 72819713) < 1);
+  assert.ok(Math.abs(s.marketCap.value - 8.48 * 72822306) < 1);
   // The price-only site refuses on 'stale' from either table (pinned verbatim in ads-verhaeltnis-waechter).
   assert.strictEqual(py._applyAdsHandTable(leg({ ticker: 'ABTC', px: 8.48, vendorShares: 130000000 }), 'ABTC', 8.48).status, 'stale');
   assert.strictEqual(py._applyAdsHandTable(leg({ ticker: 'HSAI', px: 16.25, vendorShares: 1257137688 }), 'HSAI', 16.25).status, 'corrected');

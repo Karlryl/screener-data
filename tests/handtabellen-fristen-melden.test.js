@@ -25,7 +25,8 @@ test('a withholdUnverified row inside the window becomes a GitHub warning naming
   const r = run(['--tabelle', path.join(tmp, 't.json'), '--universum', path.join(tmp, 'u.json'), '--datum', '2026-11-13']);
   assert.equal(r.code, 0);
   assert.match(r.out, /^::warning title=Handtabelle Fristen::Frist 30\.11\.2026 \(in 17 Tagen\).*Acme Corp \(ACME; Energie Rang 7; fällt vom Board/m);
-  assert.doesNotMatch(r.out, /KEEP/);
+  // The drift report below names every table row it cannot measure (KEEP has no snapshot); no deadline line may name it.
+  assert.doesNotMatch(r.out.split('\n').filter(l => !l.startsWith('Nicht messbar heute')).join('\n'), /KEEP/);
 });
 
 test('the committed table: every withholdUnverified row of the next deadline is reported as a warning (default inputs)', () => {

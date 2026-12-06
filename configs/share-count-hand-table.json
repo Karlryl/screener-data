@@ -10,53 +10,89 @@
     "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out."
   ],
   "ABTC": {
-    "shares": 72819713,
-    "sharesAsOf": "2026-07-30",
-    "reviewBy": "2026-11-16",
+    "shares": 72822306,
+    "sharesAsOf": "2026-11-02",
+    "reviewBy": "2027-03-31",
     "wrongShares": [
       121819713
     ],
     "wrongSharesSeen": "Yahoo impliedSharesOutstanding and marketCap / price in the snapshot of run 36839128456 (2026-10-01): 1,033,031,104 USD at 8.48 USD",
     "source": {
-      "url": "https://www.sec.gov/Archives/edgar/data/1755953/000119312526329472/abtc-20260630.htm",
-      "form": "Das Deckblatt des Formulars 10-Q für die Periode bis 2026-06-30 mit der Zugangsnummer 0001193125-26-329472 nennt die Aktienzahl nach der Zusammenlegung von 15 Aktien zu einer Aktie am 2026-07-02.",
-      "quote": "As of July 30, 2026, the registrant had 24,004,726 shares of Class A common stock, 48,814,987 shares of Class B common stock, and no shares of Class C common stock outstanding",
+      "url": "https://www.sec.gov/Archives/edgar/data/1755953/000119312526447413/abtc-20260930.htm",
+      "form": "Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 nennt die Aktienzahl aller Klassen.",
+      "quote": "As of November 2, 2026, the registrant had 26,810,553 shares of Class A common stock, 46,011,753 shares of Class B common stock, and no shares of Class C common stock outstanding.",
       "unit": "shares (Class A + Class B)"
     },
-    "verifiedAt": "2026-10-02"
+    "verifiedAt": "2026-12-05",
+    "renewal": {
+      "checkedAt": "2026-12-05",
+      "previousReviewBy": "2026-11-16",
+      "previousShares": 72819713,
+      "previousSharesAsOf": "2026-07-30",
+      "previousSource": "https://www.sec.gov/Archives/edgar/data/1755953/000119312526329472/abtc-20260630.htm",
+      "newestCount": 72822306,
+      "newestCountAsOf": "2026-11-02",
+      "differsFromRowPct": 0,
+      "vendorSeen": "Daily run 47534897135 (2026-12-05): the row applied (warning only: past reviewBy), the market cap of 0.34 bn USD was below the 0.8 bn floor, so ABTC has no snapshot and no board row. The row stays as a guard for a return above the floor.",
+      "reviewByReason": "Next periodic filing that restates the count: annual report 10-K for 2026, non-accelerated filer (10-Q cover), due 90 days after 2026-12-31 = 2027-03-31."
+    }
   },
   "ANDG": {
-    "shares": 112887382,
-    "sharesAsOf": "2026-08-20",
-    "reviewBy": "2026-11-16",
+    "shares": 114075704,
+    "sharesAsOf": "2026-11-05",
+    "reviewBy": "2027-03-31",
     "wrongShares": [
-      18540410
+      18540410,
+      19729661
     ],
-    "wrongSharesSeen": "Yahoo sharesOutstanding = impliedSharesOutstanding = Class A only in the snapshot of run 36839128456 (2026-10-01): 1,008,598,336 USD at 54.40 USD",
+    "wrongSharesSeen": "Yahoo sharesOutstanding = impliedSharesOutstanding = Class A only: 18,540,410 in the snapshot of run 36839128456 (2026-10-01, 1,008,598,336 USD at 54.40 USD); 19,729,661 in the snapshot of run 47534897135 (2026-12-05, 1,058,101,696 USD at 53.63 USD), equal to the Class A count of the Q3 10-Q cover after redemptions of Class B units",
     "source": {
-      "url": "https://www.sec.gov/Archives/edgar/data/2065708/000119312526359181/d132575d424b4.htm",
-      "form": "Der Prospekt im Formular 424B4 vom 2026-08-20 mit der Zugangsnummer 0001193125-26-359181 beschreibt das Angebot im Abschnitt „The offering“.",
-      "quote": "Total Class A common stock and Class B common stock to be outstanding immediately after this offering 112,887,382 shares",
-      "unit": "shares (Class A + Class B; each Class B share is paired with a Class X Umbrella Unit redeemable for one Class A share)",
-      "crossCheck": "10-Q Q2 2026 (accession 0001193125-26-346921) cover: 13,613,285 Class A + 99,375,168 Class B = 112,988,453 as of August 5, 2026 (0.09 % apart)"
+      "url": "https://www.sec.gov/Archives/edgar/data/2065708/000206570826000009/andg-20260930.htm",
+      "form": "Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 (eingereicht am 2026-11-05) nennt die Aktienzahl beider Klassen.",
+      "quote": "As of November 5, 2026, there were 19,729,661 shares of the registrant’s Class A common stock, par value $0.0001 and 94,346,043 shares of the registrant’s Class B common stock, par value $0.0001, outstanding.",
+      "unit": "shares (Class A + Class B; each Class B share is paired with a Class X Umbrella Unit redeemable for one Class A share)"
     },
-    "verifiedAt": "2026-10-02"
+    "verifiedAt": "2026-12-05",
+    "renewal": {
+      "checkedAt": "2026-12-05",
+      "previousReviewBy": "2026-11-16",
+      "previousShares": 112887382,
+      "previousSharesAsOf": "2026-08-20",
+      "previousSource": "https://www.sec.gov/Archives/edgar/data/2065708/000119312526359181/d132575d424b4.htm",
+      "newestCount": 114075704,
+      "newestCountAsOf": "2026-11-05",
+      "differsFromRowPct": 1.05,
+      "vendorSeen": "Yahoo quote of 2026-12-04 in the snapshot of run 47534897135: marketCap 1,058,101,696 USD at 53.63 USD implies 19,729,661 shares (Class A only), 6.4 % away from the old wrong count 18,540,410, so the row had stopped correcting and the board showed the Class A value. The new Class A count is added as a second wrong count.",
+      "reviewByReason": "Next periodic filing that restates both counts: annual report 10-K for 2026, non-accelerated filer (10-Q cover), due 90 days after 2026-12-31 = 2027-03-31. Redemptions of Class B units move the Class A count further in between; the daily drift report (scripts/handtabellen-fristen-melden.js) names the row as soon as the vendor count leaves the 3 % band."
+    }
   },
   "JBS": {
-    "shares": 1070929187,
-    "sharesAsOf": "2026-06-30",
-    "reviewBy": "2026-11-16",
+    "shares": 1071859412,
+    "sharesAsOf": "2026-09-30",
+    "reviewBy": "2027-03-01",
     "wrongShares": [
       3289363700
     ],
     "wrongSharesSeen": "board-history pit.marketCap / close on 2026-09-17 (39,669,727,232 / 12.06) and 2026-09-22 (39,571,046,400 / 12.03); on the other days the vendor implies 1,070,910,8xx (confirmed)",
     "source": {
-      "url": "https://www.sec.gov/Archives/edgar/data/1791942/000179194226000004/jbsay-20260630.htm",
-      "form": "Das Deckblatt des Formulars 10-Q für die Periode bis 2026-06-30 mit der Zugangsnummer 0001791942-26-000004 nennt die Aktienzahl.",
-      "quote": "As of June 30, 2026, there were 776,086,920 Class A common shares, par value of €0.01 per share, and 294,842,267 Class B common shares, par value of €0.10 per share, outstanding.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1791942/000179194226000011/jbsay-20260930.htm",
+      "form": "Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 nennt die Aktienzahl beider Klassen.",
+      "quote": "As of September 30, 2026, there were 777,017,145 Class A common shares, par value of €0.01 per share, and 294,842,267 Class B common shares, par value of €0.10 per share, outstanding.",
       "unit": "shares (Class A + Class B)"
     },
-    "verifiedAt": "2026-10-02"
+    "verifiedAt": "2026-12-05",
+    "renewal": {
+      "checkedAt": "2026-12-05",
+      "previousReviewBy": "2026-11-16",
+      "previousShares": 1070929187,
+      "previousSharesAsOf": "2026-06-30",
+      "previousSource": "https://www.sec.gov/Archives/edgar/data/1791942/000179194226000004/jbsay-20260630.htm",
+      "newestCount": 1071859412,
+      "newestCountAsOf": "2026-09-30",
+      "differsFromRowPct": 0.09,
+      "vendorSeen": "Yahoo quote of 2026-12-04 in the snapshot of run 47534897135: marketCap 43,353,812,992 USD at 13.18 USD implies 3,289,363,656 shares (the known wrong count), corrected by the row; impliedSharesOutstanding 1,070,910,861 (0.09 % below the new count).",
+      "reviewByReason": "Next periodic filing that restates the count: annual report 10-K for 2026, large accelerated filer (10-Q cover), due 60 days after 2026-12-31 = 2027-03-01."
+    }
   },
   "QH": {
     "shares": 2750940,
