@@ -13,7 +13,7 @@ const WRITER = path.join(__dirname, '..', 'scripts', 'write-findash-export.js');
 const MUTANTS = {
   // Whole line of each guard, whatever the line ending.
   'export-guard': [/^ *: snap\?\.marketCap\?\.belowFloor === true \? `Gemessener Börsenwert .*`  ?: null,(?=\r?$)/m, '      : null,', /floor exit must not reach a board/],
-  'check-guard': [/^ *if \(mk\.namedReasons != null\) \{(?=\r?$)/m, '  if (false) {', /--check must catch a wrong reason list/],
+  'check-guard': [/^ *if \(mk\.namedReasons != null && !onlyUnreadable\) \{(?=\r?$)/m, '  if (false) {', /--check must catch a wrong reason list/],
   'reference-guard': [/^ *if \(mk\.reference != null && .*\{(?=\r?$)/m, '  if (false) {', /--check must catch a floor that left the fixed reference/],
   'not-monitored-guard': [/^ *if \(notMonitored != null && .*;(?=\r?$)/m, '', /--check must catch a group named without its reason/],
   'sign-basis-guard': [/^ *const badSignBasis = .*;(?=\r?$)/m, '  const badSignBasis = () => false;', /--check must catch a sign basis without axis, a valid sign or its values/],
@@ -98,6 +98,10 @@ console.log = console.warn = () => {}; console.error = (...a) => errors.push(a.j
 const noStore = index(1.01).namedReasons;
 fs.mkdirSync(dir);
 const emptyStore = index(1.01).namedReasons;
+// Every snapshot corrupt: the named files must survive (F3 follow-up), nothing else is claimed.
+fs.writeFileSync(path.join(dir, 'CORRUPT.json'), '{"meta":');
+const allBad = index(1.01).namedReasons;
+fs.rmSync(path.join(dir, 'CORRUPT.json'));
 const [a, b] = wl.slice(0, 2).map(s => s.ticker);
 fs.writeFileSync(path.join(dir, a + '.json'), JSON.stringify(scored(a, 4e8)));
 fs.writeFileSync(path.join(dir, b + '.json'), JSON.stringify({ ...scored(b, 2.3e8), marketCap: { value: 2.3e8, asOf: fresh, belowFloor: true, floorUsd: 3e8 } }));
@@ -141,6 +145,8 @@ assert(stale(clockKept).includes(a), 'the clock of a held row still counts for t
 assert(!stale(clockKept).includes(heldNewest), 'a row a guard holds must not be listed: it carries the newest day');
 console.log('PASS a row a guard holds stands in no list and its clock still counts; an empty value without a guard, a hold not yet valid and a row with the same clock stay');
 assert.equal(noStore, null, 'no store means no statement'); assert.equal(emptyStore, null, 'an empty store means no statement');
+assert.deepEqual(Object.keys(allBad ?? {}), ['unreadable'], 'all snapshots corrupt: only the unreadable list is stated');
+assert.deepEqual(allBad.unreadable.map(u => u.file), ['CORRUPT.json'], 'all snapshots corrupt: the file is still named');
 assert.deepEqual(filled.belowFloor.map(r => r.ticker), [b]);
 assert.equal(Object.hasOwn(filled, 'unreadable'), false, 'valid data: no unreadable key');
 assert.deepEqual(withBad.unreadable.map(u => u.file), ['CORRUPT.json'], 'F3: a corrupt small-cap snapshot is named');
@@ -170,6 +176,14 @@ broke('count off by one', c => { c.counts.belowFloor++; });
 broke('row without a reason', c => { delete c.belowFloor[0].reasonDe; });
 broke('missing list', c => { delete c.aboveBand; });
 broke('thin coverage against the sealed count', () => {}, { 'smallcap-thin-coverage': 2 });
+// F3 follow-up: the unreadable list is checked too (entries carry file, not ticker).
+assert.deepEqual(check(withBad), [], 'a clean unreadable list must pass');
+assert.deepEqual(check(allBad, {}), [], 'the unreadable-only shape must pass');
+broke('unreadable entry without a file', c => { c.unreadable = [{ reasonDe: 'x' }]; });
+broke('unreadable entry without a reason', c => { c.unreadable = [{ file: 'A.json' }]; });
+broke('unreadable not a list', c => { c.unreadable = 'A.json'; });
+broke('unreadable list empty', c => { c.unreadable = []; });
+assert.equal(check({ unreadable: [{ reasonDe: 'x' }] }, {}).length > 0, true, 'the unreadable-only shape is checked too');
 console.log('PASS --check catches a wrong count, a row without a reason, a missing list and a drift against the sealed count');
 
 // --check: the floor in force is the floor of the fixed reference.
