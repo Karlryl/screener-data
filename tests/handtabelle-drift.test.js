@@ -137,24 +137,41 @@ test('a share-count violation inside the half-share rounding window never prints
   assert.ok(printedPct(r.zeilen[0]) > 3);
 });
 
-// Review of #186 (N1, N2): the guard is loaded lazily; a failed load is "not measurable", and the guard's reason is named.
-test('a guard that cannot be loaded makes a strict row not measurable with a German reason, never a crash or a pass (N1)', () => {
+// Review of #186 (N1, N2, round 2): the whole printed report line is checked, not only the reason field.
+const dayLabel = d => d.split('-').reverse().join('.');
+const qhLine = (asOf, unit) => {
+  const row = require('../lib/market-cap-guard.js').table.QH;
+  const s = { meta: { ticker: 'QH', name: 'QH', tradingCurrencyOriginal: 'USD' }, marketCap: { value: row.shares * 5, source: 'yahoo_quoteSummary', ...(asOf ? { asOf } : {}) },
+    price: { regularMarketPrice: 5, currencyUnit: unit } };
+  const r = drift({ tabelle: { QH: row }, lese: lese({ QH: s }) });
+  assert.deepEqual(r.driftend, []);
+  return r.zeilen.at(-1);
+};
+const nm = grund => new RegExp('^Nicht messbar heute \\(1 Zeilen der Börsenwert-Handtabellen\\): QH \\(' + grund + '\\)\\.$');
+test('a held strict row names its real cause in one short sentence without doubled parentheses (N2)', () => {
+  const reviewBy = dayLabel(require('../lib/market-cap-guard.js').table.QH.reviewBy);
+  const base = 'die Zahl passt, aber der Wächter hält den Börsenwert zurück, weil ';
+  const cases = [['no data day', qhLine(undefined, 'USD'), 'der Datentag fehlt'],
+    ['past reviewBy', qhLine('2099-01-01T10:00:00Z', 'USD'), 'die Frist ' + reviewBy.replace(/\./g, '\\.') + ' überschritten ist'],
+    ['price not in USD', qhLine('2026-12-05T10:00:00Z', 'TWD'), 'kein Kurs in USD belegt ist']];
+  for (const [name, line, cause] of cases) {
+    assert.match(line, nm(base + cause), name + ': ' + line);
+    assert.ok(line.length < 200, name + ' line too long: ' + line.length);
+    assert.doesNotMatch(line, /Börsenwert nicht verlässlich/, name);
+    assert.match(line, /QH \([^()]*\)\.$/, name + ": no parentheses inside the row bracket");
+  }
+});
+
+test('a guard that cannot be loaded makes a strict row "nicht prüfbar", never a crash, a pass or a claimed hold (N1)', () => {
   const key = require.resolve('../lib/market-cap-guard.js'), saved = require.cache[key];
-  require.cache[key] = { id: key, filename: key, loaded: true, get exports() { throw new Error('Handtabelle ungültig'); } };
+  require.cache[key] = { id: key, filename: key, loaded: true, get exports() { throw new Error('Handtabelle ungültig (QH)'); } };
   try {
     const row = { shares: 100e6, wrongShares: [200e6], withholdUnverified: true, reviewBy: '2027-01-01' };
     const r = drift({ tabelle: { X: row }, lese: lese({ X: snap('X', 10 * 100e6, 10) }) });
     assert.deepEqual(r.driftend, []);
-    assert.match(r.nichtMessbar[0].grund, /der Wächter ließ sich nicht laden: Handtabelle ungültig/);
+    assert.match(r.zeilen.at(-1), /^Nicht messbar heute \(1 Zeilen der Börsenwert-Handtabellen\): X \(nicht prüfbar, weil sich der Wächter nicht laden ließ: Handtabelle ungültig QH\)\.$/);
+    assert.doesNotMatch(r.zeilen.at(-1), /hält den Börsenwert zurück/);
   } finally { if (saved) require.cache[key] = saved; else delete require.cache[key]; }
-});
-
-test('the held-row reason names the own reason of the guard and has no doubled parentheses (N2)', () => {
-  const guard = require('../lib/market-cap-guard.js'), row = guard.table.QH;
-  const s = { meta: { ticker: 'QH', name: 'QH', tradingCurrencyOriginal: 'USD' }, marketCap: { value: row.shares * 5, source: 'yahoo_quoteSummary', asOf: '2099-01-01T10:00:00Z' }, price: { regularMarketPrice: 5, currencyUnit: 'USD' } };
-  const g = drift({ tabelle: { QH: row }, lese: lese({ QH: s }) }).nichtMessbar[0].grund;
-  assert.match(g, /weil: Börsenwert nicht verlässlich/);
-  assert.doesNotMatch(g, /\)\)|\(.*\(/);
 });
 
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
