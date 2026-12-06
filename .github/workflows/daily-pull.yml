@@ -1569,6 +1569,18 @@ jobs:
       # geschrieben, ebenfalls gitignored) fehlte in diesem Handoff -> write-findash-
       # export.js sah im scoring-Job IMMER coverage:null, unabhaengig vom echten
       # Coverage-Stand. Aus derselben Quelle wie ath-state/macro-regime mitgeben.
+      # 05.12.2026 (run 47534897135, CPAC/IFS): scoring checks out github.sha, the run-start
+      # commit, and run-screener.js filters the snapshots by that watchlist; firms discovered in
+      # prep were pulled but reached the boards one run later. Hand scoring the watchlist as this
+      # job leaves it (prep refresh, prune, rebase on main, dedup: the pushed state). Written
+      # after "Commit Snapshots", so it never enters the main commit; outputs/ is mirrored to
+      # gh-pages by "Deploy to GitHub Pages" below, so the step after the upload removes it.
+      # Reader: scripts/adopt-merge-watchlist.js. Waechter: tests/adopt-merge-watchlist.test.js
+      - name: Hand the merge-job watchlist to scoring
+        run: |
+          mkdir -p outputs
+          cp watchlist.json outputs/merge-watchlist.json
+
       - name: Upload merge→scoring handoff (ath-state + macro-regime + coverage-status)
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1578,8 +1590,16 @@ jobs:
             external-data/ath-state.json
             outputs/macro-regime.json
             outputs/coverage-status.json
+            outputs/merge-watchlist.json
           if-no-files-found: warn
           retention-days: 1
+
+      # The handoff copy is for scoring only: "Deploy to GitHub Pages" copies all of outputs/ to
+      # gh-pages, and a second public watchlist there is nobody's request. always(), so a failed
+      # upload cannot leave it behind for the deploy.
+      - name: Remove the merge-job watchlist copy before the Pages deploy
+        if: always()
+        run: rm -f outputs/merge-watchlist.json
 
       # Tag 168: Pipeline Health Check nach Commit (blockt Deploy, nicht den Data-Commit).
       # ── SAMMEL-ALARM: die vier Daten-Waechter ins rote X (28.07.) ────────────────
@@ -2011,6 +2031,23 @@ jobs:
           restore-keys: |
             last-good-disk-scoring-f12-
 
+      # Same-day discovery (05.12.2026): the checkout's watchlist.json is the run-start commit's;
+      # take the merge job's instead, before the first node step of this job (the readers are
+      # run-screener.js, write-excluded-list.js, write-filter-universe.js, write-bewertung-export.js).
+      # Its own download path keeps the handoff files below where they land today. Fail closed:
+      # a missing or implausible file keeps the checkout's watchlist with a ::warning::.
+      # The swapped tracked file stays uncommitted: the scoring job only stages named paths, and
+      # "Restore the checkout watchlist" puts it back after the last reader.
+      - name: Fetch the merge-job watchlist (merge-handoff)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: merge-handoff
+          path: ${{ runner.temp }}/merge-handoff
+
+      - name: Score with the merge-job watchlist
+        run: node scripts/adopt-merge-watchlist.js --from "$RUNNER_TEMP/merge-handoff/outputs/merge-watchlist.json" --to watchlist.json
+
       # audit BH-003: die vier Live-Universum-Anker-Suiten (score.integration/
       # quality-board/phase/score-breakdown) liefen nach dem synthetischen Pre-Pull-
       # Gate (leeres snapshots/ -> die Suiten skippen dort sauber) in KEINEM weiteren
@@ -2372,6 +2409,14 @@ jobs:
             node scripts/write-bewertung-export.js --check &&
             node -e "const fs=require('node:fs'); const {isMetadataSnapshot}=require('./lib/snapshot-fs.js'); const n=fs.readdirSync(process.env.FINDASH_SNAPSHOTS_DIR||'snapshots').filter(f=>f.endsWith('.json')&&!isMetadataSnapshot(f)).length; const f=JSON.parse(fs.readFileSync('outputs/findash-export/v1/filter/bewertung.json','utf8')); if(n<1||f.snapshotCount!==n||f.rows.length>n) throw new Error('Bewertung snapshot count mismatch'); console.log('[bewertung] snapshot count OK: '+n);"
           } || { rm -rf outputs/findash-export/v1/filter/bewertung.json*; echo "::warning::bewertung.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
+
+      # write-bewertung-export.js above is the last watchlist reader of this job. Put the checkout's
+      # watchlist.json back, so the board-history vintage rebase (--autostash) never carries the
+      # merge-job copy swapped in by "Score with the merge-job watchlist". always(): also after a
+      # failed step. Waechter: tests/adopt-merge-watchlist.test.js
+      - name: Restore the checkout watchlist
+        if: always()
+        run: git checkout -- watchlist.json
 
       # A5/P240 (private research tab): the last two adjusted closes per filter-universe ticker, so that findash can
       # book a daily total return (dividends included) instead of a market-cap step. Display only: no rank,
