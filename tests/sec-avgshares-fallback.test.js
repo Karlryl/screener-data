@@ -46,7 +46,8 @@ const resolvedFixture = () => ({
     p('2023-12-31', { basis: D, carriedForward: 'snapshot' })],
   carried: 2, blocked: 0, noAverage: true,
 });
-const storedFixture = (basis = D) => new Map([['2024-12-31', { value: 129205000, period: p('2024-12-31', { basis }) }],
+// Stored values as the 2025 10-K reports its prior year (diluted 129,205,000, basic 125,281,000): the M1 anchor holds.
+const storedFixture = (basis = D) => new Map([['2024-12-31', { value: basis === B ? 125281000 : 129205000, period: p('2024-12-31', { basis }) }],
   ['2023-12-31', { value: 123020000, period: p('2023-12-31', { basis }) }]]);
 const ctx = (over = {}) => ({ ticker: 'HPK', stored: storedFixture(), outstanding: 126000000, now: '2026-12-06T04:00:00.000Z',
   cik: () => '0001792849', getFacts: async () => FACTS, ...over });
@@ -58,13 +59,17 @@ const bs = ends => ends.slice().reverse().map((date, i) => ({ date, ordinaryShar
 const summary = { price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
   quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Energy', industry: 'Oil & Gas E&P' },
   defaultKeyStatistics: { sharesOutstanding: 126000000 } };
-async function pull({ pullSource = PULL_SOURCE, flag = '' } = {}) {
+async function pull(opts = {}) {
   const first = fixture({ annualResponses: { financials: fin(ENDS_OLD, [129205000, 123020000, 115000000]), 'cash-flow': fin(ENDS_OLD), 'balance-sheet': bs(ENDS_OLD) },
     summaryResponse: summary });
-  await first.run(); const s = first.stored('OLD');
+  await first.run();
+  return pullFrom(first.stored('OLD'), opts);
+}
+/** One outage run on top of a stored snapshot (day = days after the fixture clock; avg = Yahoo averages are back). */
+async function pullFrom(s, { pullSource = PULL_SOURCE, flag = '', day = 1, avg = null } = {}) {
   s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
-  const next = fixture({ snapshots: [s], annualResponses: { financials: fin(ENDS_NEW), 'cash-flow': fin(ENDS_NEW), 'balance-sheet': bs(ENDS_NEW) },
-    summaryResponse: summary, manual: ['OLD'], now: NOW + 86400000, pullSource,
+  const next = fixture({ snapshots: [s], annualResponses: { financials: fin(ENDS_NEW, avg), 'cash-flow': fin(ENDS_NEW), 'balance-sheet': bs(ENDS_NEW) },
+    summaryResponse: summary, manual: ['OLD'], now: NOW + day * 86400000, pullSource,
     env: { STALE_QUARTER_RELOAD: 'local', SEC_AVG_SHARES_FALLBACK: flag } });
   next.files.delete(path.join(ROOT, 'fundamentals-cache/OLD.json'));
   const m = await next.run(); assert.equal(m.results[0].status, 'ok');
@@ -98,7 +103,7 @@ lib.cikOf = t => (t === 'OLD' ? '0001792849' : null);
     assert.equal(l.pickAnnualAverage(f53, '2025-12-31', D).value, 125330000, '53-week year (369 days) accepted');
   };
   await check('wrong duration (6 months under a 10-K) rejected, 53-week year accepted', () => wrongDuration(lib));
-  await check('break-once: no duration check goes red', () => redOnce('days(r) >= MIN_DAYS && days(r) <= MAX_DAYS', 'true', wrongDuration));
+  await check('break-once: no duration check goes red', () => redOnce('return d >= MIN_DAYS && d <= MAX_DAYS;', 'return true;', wrongDuration));
 
   const tenQ = l => {
     assert(rows(FACTS).some(r => r.end === '2025-09-30' && r.form === '10-Q'), 'precondition: recorded 10-Q facts for 2025-09-30');
@@ -140,7 +145,10 @@ lib.cikOf = t => (t === 'OLD' ? '0001792849' : null);
     for (const [over, reason] of [[{ outstanding: 126000 }, 'outside-outstanding-bound'],          // unit error class (MCD, CAMT)
       [{ outstanding: 126000000 * 20 }, 'outside-outstanding-bound'],                               // ADS class
       [{ outstanding: null }, 'no-outstanding-reference'],
-      [{ stored: new Map([['2024-12-31', { value: 129205000 * 5, period: p('2024-12-31', { basis: D }) }]]) }, 'outside-previous-year-bound']]) { // Up-C class (CVNA)
+      // Up-C class (CVNA): the 10-K prior year matches (anchor holds), the new year jumps 5x -> the band is the second guard.
+      [{ outstanding: 125330000 * 5, getFacts: async () => { const f = clone(FACTS); for (const r of rows(f)) if (r.end === '2025-12-31') r.val *= 5; return f; } }, 'outside-previous-year-bound'],
+      // The stored series on another basis than the 10-K: the anchor rejects before the band.
+      [{ stored: new Map([['2024-12-31', { value: 129205000 * 5, period: p('2024-12-31', { basis: D }) }]]) }, 'comparative-mismatch']]) {
       const r = await l.fillFromSec(resolvedFixture(), ctx(over));
       assert.equal(r.filled, 0, reason); assert.deepEqual(r.rejected, [reason]);
       assert.equal(r.resolved.ftsAnnualShares[0], null, 'fail-closed: no value');
@@ -168,6 +176,50 @@ lib.cikOf = t => (t === 'OLD' ? '0001792849' : null);
     assert.deepEqual((await real.fillFromSec(resolvedFixture(), ctx({ getFacts: async () => { throw new Error('HTTP 429'); } }))).rejected, ['fetch-failed']);
   });
 
+  // --- review M1: the prior year in the SAME 10-K anchors the new year to the stored basis ---------------
+  const ACC = '0001437749-26-007770';
+  // The 10-K restated for a split after the stored values: every value of that filing times k (stored stays unadjusted).
+  const restated = k => { const f = clone(FACTS); for (const c of Object.values(f.facts['us-gaap'])) for (const r of c.units.shares || []) if (r.accn === ACC) r.val = Math.round(r.val * k); return f; };
+  const anchor = async l => {
+    assert(rows(FACTS).some(r => r.accn === ACC && r.end === '2024-12-31' && r.val === 129205000), 'precondition: the 2025 10-K reports 2024 = stored value');
+    for (const k of [1.5, 2]) {   // 3:2 and 2:1 split during the outage: the bands alone would fill (+45 %, +94 %)
+      const out = 126000000 * k, f = restated(k);
+      assert.equal(l.implausible(f.facts['us-gaap'].WeightedAverageNumberOfDilutedSharesOutstanding.units.shares.find(r => r.accn === ACC && r.end === '2025-12-31').val, out, 129205000), null, 'precondition: inside both bands at k=' + k);
+      const r = await l.fillFromSec(resolvedFixture(), ctx({ getFacts: async () => f, outstanding: out }));
+      assert.equal(r.filled, 0, 'split ' + k); assert.deepEqual(r.rejected, ['comparative-mismatch']);
+      assert.equal(r.resolved.ftsAnnualShares[0], null); assert.equal(r.resolved.sharesPeriods[0].secFallbackRejected, 'comparative-mismatch');
+    }
+    // ATRO-like class/basis shift: stored series 1.2x the 10-K basis -> the bands would show a false 19 % drop.
+    const atro = new Map([...storedFixture()].map(([e, v]) => [e, { ...v, value: Math.round(v.value * 1.2) }]));
+    assert.deepEqual((await l.fillFromSec(resolvedFixture(), ctx({ stored: atro }))).rejected, ['comparative-mismatch']);
+    // AMCR-like: reverse split 1:5 BEFORE the stored values (stored already adjusted) plus a merger (+46 %): fills.
+    const amcr = clone(FACTS); for (const c of Object.values(amcr.facts['us-gaap'])) for (const r of c.units.shares || []) r.val = Math.round(r.val / 5);
+    for (const r of rows(amcr)) if (r.end === '2025-12-31') r.val = Math.round(129205000 / 5 * 1.46);
+    const st5 = new Map([...storedFixture()].map(([e, v]) => [e, { ...v, value: Math.round(v.value / 5) }]));
+    const ok = await l.fillFromSec(resolvedFixture(), ctx({ getFacts: async () => amcr, stored: st5, outstanding: 126000000 / 5 * 1.46 }));
+    assert.equal(ok.filled, 1); assert.equal(ok.resolved.ftsAnnualShares[0], Math.round(129205000 / 5 * 1.46));
+    // Tolerance edge and a filing without the prior year.
+    assert.equal(l.comparativeMismatch(FACTS, D, ACC, '2024-12-31', 129205000 * 1.019), null, '1.9 % inside');
+    assert.equal(l.comparativeMismatch(FACTS, D, ACC, '2024-12-31', 129205000 * 1.03), 'comparative-mismatch', '3 % outside');
+    const lone = clone(FACTS); for (const c of Object.values(lone.facts['us-gaap'])) c.units.shares = c.units.shares.filter(r => !(r.accn === ACC && r.end === '2024-12-31'));
+    assert.deepEqual((await l.fillFromSec(resolvedFixture(), ctx({ getFacts: async () => lone }))).rejected, ['no-comparative']);
+  };
+  await check('M1 anchor: split 1.5/2 and ATRO-like shift rejected, AMCR-like reverse split fills, no prior year -> gap', () => anchor(lib));
+  await check('break-once: no anchor goes red', () => redOnce('const anchor = comparativeMismatch(facts, basis, hit.accession, newest[0], previous);', 'const anchor = null;', anchor));
+
+  // --- review N2: latest filing wins, two values on the same filing day are ambiguous ---------------------
+  const latestWins = l => {
+    const f = clone(FACTS), base = rows(f).find(r => r.accn === ACC && r.end === '2025-12-31');
+    rows(f).push({ ...base, val: 125400000, form: '10-K/A', filed: '2026-04-20', accn: 'amend-1' });
+    const h = l.pickAnnualAverage(f, '2025-12-31', D);
+    assert.equal(h.value, 125400000); assert.equal(h.accession, 'amend-1'); assert.equal(h.form, '10-K/A');
+    const g = clone(FACTS); rows(g).push({ ...rows(g).find(r => r.accn === ACC && r.end === '2025-12-31'), val: 125999000, accn: 'same-day' });
+    assert.equal(l.pickAnnualAverage(g, '2025-12-31', D).reason, 'ambiguous');
+  };
+  await check('latest filing wins (10-K/A with another value); two values on the same filing day -> ambiguous', () => latestWins(lib));
+  await check('break-once: all filings instead of the latest goes red', () => redOnce('const latest = annual.filter(r => String(r.filed) === filed);', 'const latest = annual;', latestWins));
+  await check('break-once: no ambiguity check goes red', () => redOnce("  if (new Set(latest.map(r => r.val)).size > 1) return { reason: 'ambiguous' };", '', latestWins));
+
   // --- pull level: flag on fills and counts; flag off is byte-identical to origin/main ---------------
   await check('pullAll with the flag on: snapshot carries the SEC year and source, shard counter 1', async () => {
     fetchCalls = 0;
@@ -188,8 +240,49 @@ lib.cikOf = t => (t === 'OLD' ? '0001792849' : null);
     } finally { lib.fillFromSec = saved; }
   });
 
+  // --- review M2: provenance and counting survive the next run, until Yahoo delivers the year again ------
+  const twoRuns = async pullSource => {
+    const d1 = await pull({ flag: '1' });
+    fetchCalls = 0;
+    const d2 = await pullFrom(d1.out, { flag: '1', day: 2, pullSource });
+    assert.deepEqual(d2.out.annual.annualShares, [125330000, 129205000, 123020000]);
+    const c = d2.out.meta.statementPeriods.annualShares[0];
+    assert.equal(c.carriedForward, 'sec-companyfacts', 'day 2: still marked as SEC-sourced');
+    assert.deepEqual(c.secSource, d1.out.meta.statementPeriods.annualShares[0].secSource, 'day 2: secSource kept');
+    assert.equal(d2.out.meta.statementPeriods.annualShares[1].carriedForward, 'snapshot', 'Yahoo years stay snapshot carries');
+    assert.equal(d2.shard._silentErrors.sharesSecFallbackCarried, 1); assert.equal(d2.shard._silentErrors.sharesSecFallback, 0);
+    assert.equal(fetchCalls, 0, 'day 2: nothing left to fetch');
+    const d3 = await pullFrom(d2.out, { flag: '1', day: 3, pullSource });
+    assert.equal(d3.out.meta.statementPeriods.annualShares[0].secSource.accession, ACC, 'day 3: still kept');
+    assert.equal(d3.shard._silentErrors.sharesSecFallbackCarried, 1);
+    const back = await pullFrom(d3.out, { flag: '1', day: 4, avg: [125500000, 129205000, 123020000], pullSource });
+    assert.equal(back.out.annual.annualShares[0], 125500000, 'Yahoo delivers the year again: its value wins');
+    assert.equal(back.out.meta.statementPeriods.annualShares[0].secSource, undefined);
+    assert.equal(back.shard._silentErrors.sharesSecFallbackCarried, 0);
+    return d2;
+  };
+  const d2 = await twoRuns(PULL_SOURCE); passed++; console.log('PASS M2: SEC year keeps carriedForward and secSource over runs 2 and 3, counted as sharesSecFallbackCarried, dropped once Yahoo delivers');
+  const carryAnchor = "(carry[i].period.carriedForward === 'sec-companyfacts' && carry[i].period.secSource\n";
+  assert.equal(PULL_SOURCE.split(carryAnchor).length, 2, 'anchor must hit once');
+  await assert.rejects(async () => twoRuns(PULL_SOURCE.replace(carryAnchor, '(false\n')), assert.AssertionError);
+  passed++; console.log('PASS break-once: a carry that rebuilds the period as "snapshot" goes red');
+  const mergeM2 = merge => assert.equal(merge([d2.shard, d2.shard], 2, 2)._silentErrors.sharesSecFallbackCarried, 2);
+  {
+    const mergePath = path.join(ROOT, 'scripts', 'merge-shard-manifests.js'), src = fs.readFileSync(mergePath, 'utf8');
+    mergeM2(require(mergePath).mergeManifests); passed++; console.log('PASS merge-shard-manifests sums sharesSecFallbackCarried');
+    const a = ", 'sharesSecFallbackCarried'];"; assert.equal(src.split(a).length, 2, 'anchor must hit once');
+    const m = new Module(mergePath, module); m.filename = mergePath; m.paths = Module._nodeModulePaths(path.dirname(mergePath));
+    m._compile(src.replace(a, '];'), mergePath);
+    assert.throws(() => mergeM2(m.exports.mergeManifests), assert.AssertionError); passed++; console.log('PASS break-once: a merge list without sharesSecFallbackCarried goes red');
+  }
+
   let mainSource = null;
-  try { mainSource = execFileSync('git', ['show', 'origin/main:pull-yahoo.js'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 }); } catch { /* no git */ }
+  try { mainSource = execFileSync('git', ['show', 'origin/main:pull-yahoo.js'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* no git: SKIP below */ }
+  // Review N1: without origin/main, or once this branch is merged (main == this file), the comparison proves nothing:
+  // it is reported as SKIP, never as a pass.
+  let mainSkip = !mainSource ? 'origin/main not readable (shallow checkout or export)'
+    : mainSource === PULL_SOURCE ? 'origin/main pull-yahoo.js equals this file (already merged)' : null;
+  if (mainSkip) mainSource = null;
   const flagOff = async l => {
     const saved = lib.enabled; lib.enabled = l.enabled;
     try {
@@ -203,12 +296,14 @@ lib.cikOf = t => (t === 'OLD' ? '0001792849' : null);
         const main = await pull({ pullSource: mainSource, flag: '' });
         const at = [...now.text].findIndex((ch, i) => ch !== main.text[i]);
         assert.equal(at === -1 && now.text.length === main.text.length, true, 'flag off: snapshot byte-identical to origin/main, first difference at ' + at + ': ' + now.text.slice(Math.max(0, at - 80), at + 80) + ' | main: ' + main.text.slice(Math.max(0, at - 80), at + 80));
-        const strip = m => { const se = { ...m._silentErrors }; delete se.sharesSecFallback; delete se.sharesSecFallbackRejected; return { ...m, _silentErrors: se }; };
-        assert.deepEqual(strip(now.shard), strip(main.shard), 'flag off: manifest equal apart from the two new zero counters');
+        const strip = m => { const se = { ...m._silentErrors }; delete se.sharesSecFallback; delete se.sharesSecFallbackRejected; delete se.sharesSecFallbackCarried; return { ...m, _silentErrors: se }; };
+        assert.deepEqual(strip(now.shard), strip(main.shard), 'flag off: manifest equal apart from the three new zero counters');
+        assert.deepEqual([now.shard._silentErrors.sharesSecFallback, now.shard._silentErrors.sharesSecFallbackRejected, now.shard._silentErrors.sharesSecFallbackCarried], [0, 0, 0]);
       }
     } finally { lib.enabled = saved; }
   };
-  await check('flag off (default): byte-identical to origin/main, no SEC request' + (mainSource ? '' : ' (origin/main not readable: main comparison skipped)'), () => flagOff(lib));
+  await check('flag off (default): flag "true" equals off, no SEC request' + (mainSource ? ', byte-identical to origin/main' : ''), () => flagOff(lib));
+  if (mainSkip) console.log('SKIP flag off vs origin/main: ' + mainSkip + '; this run does NOT prove byte identity with main');
   await check('break-once: a flag that is always on goes red', () => redOnce("return env.SEC_AVG_SHARES_FALLBACK === '1';", 'return true;', flagOff));
 
   // --- merge-shard-manifests sums the new counters ------------------------------------------------

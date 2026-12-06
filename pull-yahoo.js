@@ -272,6 +272,8 @@ let _sharesCarryBlockedTickers = new Set();
 // tickers whose candidate year stayed a gap, with the reasons (fail-closed, counted, never silent).
 let _sharesSecFallbackTickers = new Set();
 let _sharesSecRejectedTickers = new Map();
+// Tickers carrying a year that an earlier run filled from SEC (source kept on the period; review M2).
+let _sharesSecCarriedTickers = new Set();
 const _secAvgShares = require('./lib/sec-avg-shares-fallback.js');
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
@@ -3032,7 +3034,7 @@ function _storedAverageShares(snapshot) {
  * @param {object[]} annualBs FTS balance rows, oldest first.
  * @param {{income: object[], balance: object[]}} periods Statement periods per module, latest first.
  * @param {Map} [stored] Output of _storedAverageShares.
- * @returns {{ftsAnnualShares: Array, ftsAnnualSharesBasic: Array, sharesPeriods: object[], carried: number, blocked: number, noAverage: boolean}} Series, periods, carried and blocked years and the outage flag.
+ * @returns {{ftsAnnualShares: Array, ftsAnnualSharesBasic: Array, sharesPeriods: object[], carried: number, secCarried: number, blocked: number, noAverage: boolean}} Series, periods, carried (of them SEC-sourced) and blocked years and the outage flag.
  */
 function _resolveFTSAnnualShares(annualFin, annualBs, periods, stored) {
   const { ftsAnnualShares, ftsAnnualSharesBasic } = _mapFTSAnnualShares(annualFin, annualBs);
@@ -3051,11 +3053,14 @@ function _resolveFTSAnnualShares(annualFin, annualBs, periods, stored) {
       // from; a blocked cell is a marked gap, never the stored value under another period length.
       sharesPeriods: incomePeriods.map((p, i) => (carry[i]
         ? { ...p, unit: 'shares', basis: carry[i].period.basis, fetchedAt: carry[i].period.fetchedAt || p.fetchedAt,
-          carriedForward: 'snapshot' }
+          // Review M2 (06.12.2026): a year filled from SEC keeps its source on every later carry until Yahoo delivers it again.
+          ...(carry[i].period.carriedForward === 'sec-companyfacts' && carry[i].period.secSource
+            ? { carriedForward: 'sec-companyfacts', secSource: carry[i].period.secSource } : { carriedForward: 'snapshot' }) }
         : match[i]
           ? { ...p, unit: 'shares', basis: 'shares-basis-unavailable', carryBlocked: 'period-duration-mismatch' }
           : { ...p, unit: 'shares', basis: 'shares-basis-unavailable' })),
       carried: carry.filter(Boolean).length,
+      secCarried: carry.filter(c => c && c.period.carriedForward === 'sec-companyfacts' && c.period.secSource).length,
       blocked: match.filter((s, i) => s && !carry[i]).length,
       noAverage,
     };
@@ -3070,6 +3075,7 @@ function _resolveFTSAnnualShares(annualFin, annualBs, periods, stored) {
         : 'outstanding-shares',
     })),
     carried: 0,
+    secCarried: 0,
     blocked: 0,
     noAverage,
   };
@@ -3907,6 +3913,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _sharesCarryBlockedTickers = new Set();
   _sharesSecFallbackTickers = new Set();
   _sharesSecRejectedTickers = new Map();
+  _sharesSecCarriedTickers = new Set();
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -4139,7 +4146,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         n_skipped_owned: (watchlist._skippedOwned || 0),
         n_failed: failures.length,
         yahooQ4HandTable: q4Counts(),
-        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size },
+        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size, sharesSecFallbackCarried: _sharesSecCarriedTickers.size },
         partial: true
       };
       const mPath = _slimManifestPath(outputDir);   // same rule as the final write
@@ -4972,6 +4979,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           balanceFallback: !sharesResolved.carried && !sharesResolved.blocked && sharesResolved.noAverage && (storedShares.size > 0 || !_parsedSnapshot),
           secFallback: !!(secShares && secShares.filled),
           secRejected: secShares ? secShares.rejected : [],
+          secCarried: sharesResolved.secCarried > 0,
         };
         // F-1 (Karl-Mandat 03.08.2026): Ausschuettungen an Aktionaere. KEIN zusaetzlicher
         // Netzabruf — fts.annualCash traegt das komplette Cash-Flow-Modul bereits (Z.~1515),
@@ -5768,6 +5776,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.add(stock.ticker);
         if (pendingSharesTally.secFallback) _sharesSecFallbackTickers.add(stock.ticker);
         if (pendingSharesTally.secRejected.length) _sharesSecRejectedTickers.set(stock.ticker, pendingSharesTally.secRejected);
+        if (pendingSharesTally.secCarried) _sharesSecCarriedTickers.add(stock.ticker);
       }
       if (pendingFTSCache && !require('./lib/reload-history.js').cacheIsThinner(pendingFTSCache.payload, cached?.payload)) {
         try { _writeFTSCache(cachePath, FTS_CACHE_VERSION, pendingFTSCache.partial, pendingFTSCache.payload); }
@@ -5999,11 +6008,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   const skippedMcapFinal = countSkippedMcap(results);
   // TASK 0.11: surface the silent-error tally in the run log so it is visible even on a
   // clean run (the manifest carries it too, but the log survives regardless of write path).
-  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size };
-  _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.size} sharesBalanceFallback=${_sharesBalanceFallbackTickers.size} sharesCarryBlocked=${_sharesCarryBlockedTickers.size} sharesSecFallback=${_sharesSecFallbackTickers.size} sharesSecFallbackRejected=${_sharesSecRejectedTickers.size}`);
+  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size, sharesSecFallbackCarried: _sharesSecCarriedTickers.size };
+  _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.size} sharesBalanceFallback=${_sharesBalanceFallbackTickers.size} sharesCarryBlocked=${_sharesCarryBlockedTickers.size} sharesSecFallback=${_sharesSecFallbackTickers.size} sharesSecFallbackRejected=${_sharesSecRejectedTickers.size} sharesSecFallbackCarried=${_sharesSecCarriedTickers.size}`);
   if (_sharesAverageCarriedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesAverageCarriedTickers.size} tickers kept the stored average share count of the same period end (no balance-sheet fallback), e.g. ${[..._sharesAverageCarriedTickers].slice(0, 10).join(', ')}`);
   if (_sharesCarryBlockedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesCarryBlockedTickers.size} tickers have years whose stored average has another period length than the answer; kept as marked gaps (carryBlocked), e.g. ${[..._sharesCarryBlockedTickers].slice(0, 10).join(', ')}`);
   if (_sharesSecFallbackTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesSecFallbackTickers.size} tickers filled a new fiscal year from SEC 10-K weighted-average shares (source on the period), e.g. ${[..._sharesSecFallbackTickers].slice(0, 10).join(', ')}`);
+  if (_sharesSecCarriedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesSecCarriedTickers.size} tickers carry a year filled from SEC 10-K facts in an earlier run (secSource kept), e.g. ${[..._sharesSecCarriedTickers].slice(0, 10).join(', ')}`);
   if (_sharesSecRejectedTickers.size) { const why = {}; for (const rs of _sharesSecRejectedTickers.values()) for (const r of rs) why[r] = (why[r] || 0) + 1;
     _log('WARN', `SEC average-share fallback left ${_sharesSecRejectedTickers.size} tickers with a gap (fail-closed), reasons ${JSON.stringify(why)}, e.g. ${[..._sharesSecRejectedTickers.keys()].slice(0, 10).join(', ')}`); }
   if (_sharesBalanceFallbackTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesBalanceFallbackTickers.size} tickers fell back to balance-sheet period-end counts (no snapshot, or no stored average for the answer's period ends), e.g. ${[..._sharesBalanceFallbackTickers].slice(0, 10).join(', ')}`);
@@ -6509,8 +6519,8 @@ module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalize
   // 03.08.2026: die FTS-Extraktion als Seam, damit Tests sie AUSFUEHREN koennen statt den
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
   _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
-  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size }),
-  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); _sharesSecFallbackTickers = new Set(); _sharesSecRejectedTickers = new Map(); },
+  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, sharesSecFallback: _sharesSecFallbackTickers.size, sharesSecFallbackRejected: _sharesSecRejectedTickers.size, sharesSecFallbackCarried: _sharesSecCarriedTickers.size }),
+  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); _sharesSecFallbackTickers = new Set(); _sharesSecRejectedTickers = new Map(); _sharesSecCarriedTickers = new Set(); },
   _removeStaleFiles,
   // audit fix BH-042/BH-047: pure decisions fuer TDD.
   shouldRetryKosdaq, nextNotFoundState,
