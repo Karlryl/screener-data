@@ -113,7 +113,7 @@ const OPTIONAL_SHARD_COUNTERS = ['n_skipped_mcap', 'n_missing_mcap', 'n_skipped_
   ...SELECTOR_COUNTERS, ...QUARTER_RELOAD_COUNTERS];
 const { heldCounters, REVIEW_DAYS } = require('../lib/reporting-currency-hand-table.js');
 const Q4_COUNTERS = ['observed', 'corrected', 'missing', 'stale', 'alreadyCorrected'];
-const SHARES_OUTAGE_COUNTERS = ['sharesAverageCarried', 'sharesBalanceFallback', 'sharesCarryBlocked'];
+const SHARES_OUTAGE_COUNTERS = ['sharesAverageCarried', 'sharesBalanceFallback', 'sharesCarryBlocked', 'sharesSecFallback', 'sharesSecFallbackRejected'];
 
 function isPlainObject(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -383,7 +383,7 @@ function run() {
   // einzigen Coverage-Alarm. Atomic write (tmp + rename) means the file is either
   // the complete previous version or the complete new one, never a half-written one.
   writeFileAtomic(path.join(snapDir, '_manifest.json'), JSON.stringify(merged));
-  console.log(`Merged manifest: n_ok=${merged.n_ok}/${merged.n_total} full=${merged.n_full} price-only=${merged.n_priceonly} failed=${merged.n_failed} partial=${merged.partial} shards=${merged.n_shards_present}/${merged.n_shards_expected} valid=${merged.n_shards_valid} invalid=${merged.n_shards_invalid} (on-disk snapshots=${onDisk}) adressierbar=${merged.n_addressable} (mcap-Skips ${merged.n_skipped_mcap}, Small-Cap-eigene ${merged.n_skipped_owned}, ccy-Skips ${merged.n_ccy_missing_completely}) unerklaert=${merged.n_addressable - merged.n_ok - merged.n_failed} shares-outage(carried/balance-fallback/blocked)=${merged._silentErrors.sharesAverageCarried}/${merged._silentErrors.sharesBalanceFallback}/${merged._silentErrors.sharesCarryBlocked}`);
+  console.log(`Merged manifest: n_ok=${merged.n_ok}/${merged.n_total} full=${merged.n_full} price-only=${merged.n_priceonly} failed=${merged.n_failed} partial=${merged.partial} shards=${merged.n_shards_present}/${merged.n_shards_expected} valid=${merged.n_shards_valid} invalid=${merged.n_shards_invalid} (on-disk snapshots=${onDisk}) adressierbar=${merged.n_addressable} (mcap-Skips ${merged.n_skipped_mcap}, Small-Cap-eigene ${merged.n_skipped_owned}, ccy-Skips ${merged.n_ccy_missing_completely}) unerklaert=${merged.n_addressable - merged.n_ok - merged.n_failed} shares-outage(carried/balance-fallback/blocked/sec-filled/sec-rejected)=${merged._silentErrors.sharesAverageCarried}/${merged._silentErrors.sharesBalanceFallback}/${merged._silentErrors.sharesCarryBlocked}/${merged._silentErrors.sharesSecFallback}/${merged._silentErrors.sharesSecFallbackRejected}`);
   console.log(`Missing-market-cap observations: ${merged.n_missing_mcap} (not counted as successful pulls)`);
   const blocked = merged.n_full_period_regression_blocked;
   const firstTickers = merged._fullPeriodRegressions.slice(0, 10).map(r => r.ticker).join(',');
