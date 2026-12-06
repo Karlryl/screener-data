@@ -344,5 +344,21 @@ test('B9 UHR/ZEITZONE: ein Commit knapp nach Mitternacht Ortszeit ist der Laufta
   }
 });
 
+test('B9 SPIEGEL: 00:30 Ortszeit (+0100) ist 23:30 UTC des Vortags -> die Wache MUSS warnen', () => {
+  // Gegenrichtung zu B9: ohne sie bestuende B9 auch mit einer Wache, die Ortszeit-Tage
+  // vergleicht oder gar nicht mehr warnt. 2026-12-04T00:30+0100 ist 2026-12-03T23:30Z,
+  // also ein Commit-Tag VOR dem UTC-Lauftag 2026-12-04.
+  const instant = '2026-12-04T00:30:00+0100';
+  const env = { GIT_COMMITTER_DATE: instant, GIT_AUTHOR_DATE: instant };
+  const { work } = sandkasten({ gestern: true });
+  const c = fahre(work, runBlock(COMMIT_SCHRITT), 'true', '2026-12-04', env);
+  assert.equal(c.status, 0, 'Commit-Block fehlgeschlagen: ' + c.stdout + c.stderr);
+  const w = fahre(work, runBlock(WACHE_SCHRITT), 'true', '2026-12-04', env);
+  assert.equal(w.status, 0, 'ein alter Commit-Tag ist eine Warnung, kein roter Lauf');
+  for (const f of [M1, M9]) {
+    assert.ok(w.stdout.includes('::warning::' + f), instant + ': keine Warnung fuer ' + f + ':\n' + w.stdout);
+  }
+});
+
 console.log('\nm10-persistenz-wache.test.js: ' + pass + ' ok, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

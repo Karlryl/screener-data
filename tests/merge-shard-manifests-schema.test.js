@@ -166,6 +166,23 @@ test('present optional counters reject unsafe values', () => {
   }
 });
 
+test('_silentErrors must be a plain object with non-negative safe integer share-outage counters', () => {
+  for (const [name, value] of [['null', null], ['array', []], ['string', '0'], ['number', 3], ['Map', new Map()]]) {
+    assertQuarantined(valid({ _silentErrors: value }), `_silentErrors container: ${name}`);
+  }
+  for (const field of ['sharesAverageCarried', 'sharesBalanceFallback', 'sharesCarryBlocked']) {
+    for (const [name, value] of [['undefined', undefined], ['string', '1'], ['null', null], ['negative', -1],
+      ['fraction', 0.5], ['unsafe integer', Number.MAX_SAFE_INTEGER + 1], ['NaN', NaN], ['object', {}]]) {
+      assertQuarantined(valid({ _silentErrors: { [field]: value } }), `_silentErrors.${field}: ${name}`);
+    }
+  }
+  // Counter direction: a valid block (unrelated keys, partial counters) stays valid and is summed.
+  const merged = mergeManifests([valid({ _silentErrors: { sharesAverageCarried: 2, other: 'x' } }),
+    valid({ _silentErrors: { sharesCarryBlocked: 1 } })], 100, 2);
+  assert.equal(merged.n_shards_invalid, 0);
+  assert.deepEqual(merged._silentErrors, { sharesAverageCarried: 2, sharesBalanceFallback: 0, sharesCarryBlocked: 1 });
+});
+
 test('classification counters must add up to n_ok without overflowing', () => {
   assertQuarantined(valid({ n_ok: 3 }), 'classification mismatch');
   assertQuarantined(valid({
