@@ -87,6 +87,47 @@ test('a factor just outside the limit (1.0304) prints the violation, never "3 %"
   assert.match(hsai(1257137688, 0.9).zeilen[0], /liegt 10,0 % unter Kurs mal Aktienzahl/);
 });
 
+// Class check (review of #185, a and b): whatever the sentence prints next to the 3 % limit must be above the limit.
+const printedPct = line => Number(/(?:liegt|rechnet heute mit [\d.]+,) ([\d.]+(?:,\d+)?) % (?:über|unter|daneben)/.exec(line)[1].replace(/\./g, '').replace(',', '.'));
+const sharesAt = faktor => drift({ tabelle: { X: { shares: 100e6, wrongShares: [200e6], reviewBy: '2027-01-01' } },
+  lese: lese({ X: snap('X', 10 * 100e6 * faktor, 10) }) });
+test('a deviation just above the 3 % limit never prints as the limit itself, on ADS and on share-count rows (class)', () => {
+  const up = [1.03004, 1.0300004, 1.0304, 1.03 + 1e-9, 1.0305, 1.04];
+  const down = [0.96996, 0.9695, 0.9];
+  for (const f of [...up, ...down]) {
+    const ads = hsai(1257137688, f).zeilen[0];
+    assert.ok(printedPct(ads) > 3, 'ADS factor ' + f + ': ' + ads.slice(100, 200));
+    // Share-count rows measure against the nearest count, a/b - 1 (the ratio of the vendor count to the row count).
+    const r = sharesAt(f), line = r.zeilen[0];
+    if (Math.abs(f - 1) * 100 > 3 && r.driftend.length) assert.ok(printedPct(line) > 3, 'shares factor ' + f + ': ' + line.slice(100, 220));
+  }
+  assert.match(sharesAt(1.0304).zeilen[0], /103\.040\.000, 3,04 % daneben \(erlaubt sind 3 %\)/);
+  assert.match(hsai(1257137688, 1.03004).zeilen[0], /liegt 3,004 % über Kurs mal Aktienzahl/);
+});
+
+test('the drift result documents zaehltStammaktien and carries it for ADS rows only (B1/2b)', () => {
+  assert.equal(hsai(Math.round(1257137688 / 8), 1.12).driftend[0].zaehltStammaktien, false);
+  assert.equal(hsai(1257137688, 1.12).driftend[0].zaehltStammaktien, true);
+  assert.equal(sharesAt(1.2).driftend[0].zaehltStammaktien, null);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'handtabellen-fristen.js'), 'utf8'), /@returns[^\n]*zaehltStammaktien/);
+});
+
+// Review of #181 (3): the drift report must not call a strict row fine that the production guard holds.
+test('a strict row the guard holds (past reviewBy, or no USD price) is never fine, even when its share count matches', () => {
+  const guard = require('../lib/market-cap-guard.js');
+  const row = guard.table.QH; // a real withholdUnverified row: the guard only knows its own table
+  const qh = (asOf, unit) => ({ meta: { ticker: 'QH', name: 'QH', tradingCurrencyOriginal: 'USD' },
+    marketCap: { value: row.shares * 5, source: 'yahoo_quoteSummary', asOf }, price: { regularMarketPrice: 5, currencyUnit: unit } });
+  const run = s => drift({ tabelle: { QH: row }, lese: lese({ QH: s }) });
+  const ok = run(qh('2026-12-05T10:00:00Z', 'USD'));
+  assert.deepEqual([ok.driftend.length, ok.nichtMessbar.length], [0, 0], 'positive control: inside reviewBy, USD price, matching count is fine');
+  for (const [name, s] of [['past reviewBy', qh('2099-01-01T10:00:00Z', 'USD')], ['price not in USD', qh('2026-12-05T10:00:00Z', 'TWD')]]) {
+    const r = run(s);
+    assert.deepEqual(r.nichtMessbar.map(n => n.ticker), ['QH'], name);
+    assert.match(r.zeilen.at(-1), /QH \(die Zahl passt, aber der Wächter hält den Börsenwert zurück/, name);
+  }
+});
+
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
   const r = drift({ tabelle: { ANDG, ABTC: { shares: 72822306, wrongShares: [121819713], reviewBy: '2027-03-31' } }, lese: lese({ ANDG: snap('ANDG', 1e9, null) }) });
   assert.deepEqual(r.driftend, []);

@@ -342,30 +342,54 @@ async function shiftedPull(storedYearShift, pullSource = source) {
     await assert.rejects(async () => assert.equal((await durationChange(broken)).cache, undefined), /Expected values to be strictly equal/);
     await assert.rejects(async () => assert.equal((await shiftedPull(5, broken)).cache, undefined), /Expected values to be strictly equal/);
   });
-  // Review of #178 (P3): a ticker processed twice in one run (retry) counts once per counter.
-  async function twicePull(pullSource = source) {
-    const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
-    const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
-    await first.run(); const s = first.stored('OLD');
-    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
-    const next = fixture({ snapshots: [s], annualResponses: { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bsRows() },
-      manual: ['OLD'], now: NOW + 86400000, pullSource });
+  // Review of #178 (P3): a ticker processed twice in one run (retry) counts once per counter. kind picks the counter:
+  // carried (outage, stored averages kept), blocked (stored 12M average vs a 6M answer), fallback (balance-sheet counts).
+  async function twicePull(pullSource = source, kind = 'carried') {
+    let stored, annualResponses;
+    if (kind === 'fallback') {
+      const shifted = dates.map(d => String(Number(d.slice(0, 4)) - 5) + d.slice(4));
+      const avg = shifted.slice().reverse().map((date, i) => ({ date, totalRevenue: 100 + i, dilutedAverageShares: 100 }));
+      const bsOld = shifted.slice().reverse().map((date, i) => ({ date, ordinarySharesNumber: 200 + i }));
+      const first = fixture({ annualResponses: { financials: avg, 'cash-flow': avg.map(r => ({ date: r.date, operatingCashFlow: 1 })), 'balance-sheet': bsOld } });
+      await first.run(); stored = first.stored('OLD');
+      const bs = bsRows(); for (const r of bs) r.periodType = '12M';
+      delete bs[1].ordinarySharesNumber;
+      annualResponses = { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bs };
+    } else {
+      const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
+      const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
+      await first.run(); stored = first.stored('OLD');
+      const fin = finRows(); if (kind === 'blocked') for (const r of fin) r.periodType = '6M';
+      annualResponses = { financials: fin, 'cash-flow': finRows(), 'balance-sheet': bsRows() };
+    }
+    stored.meta.fundamentalsTimeseriesFetchedAt = stored.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [stored], annualResponses, manual: ['OLD'], now: NOW + 86400000, pullSource });
     next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
     const row = { ticker: 'OLD', yahoo_symbol: 'OLD', name: 'OLD' };
     const m = await next.Y.pullAll({ stocks: [row, row], _pullShard: null, _meta: { version: 'b6-fixture' } }, next.out, 0);
     return { m, logs: next.logs };
   }
-  await check('pullAll: the same ticker pulled twice counts once per counter (P3-6)', async () => {
-    const { m, logs } = await twicePull();
-    assert.equal(m.results.length, 2, 'precondition: both rows were processed');
-    assert.deepEqual([m._silentErrors.sharesAverageCarried, m._silentErrors.sharesBalanceFallback, m._silentErrors.sharesCarryBlocked], [1, 0, 0]);
-    assert(logs.some(l => l.includes('sharesAverageCarried=1 ')));
-  });
-  await check('break-once (P3-6): counting with push instead of a Set goes red', async () => {
+  const counters = m => [m._silentErrors.sharesAverageCarried, m._silentErrors.sharesBalanceFallback, m._silentErrors.sharesCarryBlocked];
+  for (const [kind, expected, set] of [['carried', [1, 0, 0], '_sharesAverageCarriedTickers'], ['fallback', [0, 1, 0], '_sharesBalanceFallbackTickers'], ['blocked', [0, 0, 1], '_sharesCarryBlockedTickers']]) {
+    await check('pullAll: the same ticker pulled twice counts once per counter, ' + kind + ' (P3-6)', async () => {
+      const { m, logs } = await twicePull(source, kind);
+      assert.equal(m.results.length, 2, 'precondition: both rows were processed');
+      assert.deepEqual(counters(m), expected);
+      if (kind === 'carried') assert(logs.some(l => l.includes('sharesAverageCarried=1 ')));
+    });
+    // A retry does not recount a blocked or fallback series (the first visit already wrote the marked snapshot), so only the
+    // carried counter can double on a retry; for the other two the break is the lost counter: the test must see each of the three.
+    await check('break-once (P3-6): without the ' + kind + ' counter the watcher goes red', async () => {
+      const anchor = set + '.add(stock.ticker)';
+      assert.equal(source.split(anchor).length, 2, 'anchor must hit the one counting site');
+      const broken = source.replace(anchor, 'void 0');
+      await assert.rejects(async () => assert.deepEqual(counters((await twicePull(broken, kind)).m), expected), /Expected values to be strictly deep-equal/);
+    });
+  }
+  await check('break-once (P3-6): counting carried with a per-visit key instead of a Set goes red', async () => {
     const anchor = '_sharesAverageCarriedTickers.add(stock.ticker)';
-    assert.equal(source.split(anchor).length, 2, 'anchor must hit the one counting site');
     const broken = source.replace(anchor, '(_sharesAverageCarriedTickers.add(stock.ticker + "#" + _sharesAverageCarriedTickers.size))');
-    await assert.rejects(async () => assert.equal((await twicePull(broken)).m._silentErrors.sharesAverageCarried, 1), /Expected values to be strictly equal/);
+    await assert.rejects(async () => assert.deepEqual(counters((await twicePull(broken, 'carried')).m), [1, 0, 0]), /Expected values to be strictly deep-equal/);
   });
   // Opus review of #172 (P3-2): the shard counters reach the merged manifest (real shard manifest from pullAll).
   await check('merge-shard-manifests sums the three share counters; older shards without them add 0 (P3-2)', async () => {
