@@ -128,6 +128,35 @@ test('a strict row the guard holds (past reviewBy, or no USD price) is never fin
   }
 });
 
+// Review of #186 (M1): the percent comes from the unrounded vendor count, the number the applier decides on.
+test('a share-count violation inside the half-share rounding window never prints as the limit (M1)', () => {
+  const b = 2750940, count = 1.03 * b + 0.25; // 3,000009 % over the row count; rounded to whole shares it would sit inside 3 %
+  const r = drift({ tabelle: { X: { shares: b, wrongShares: [200e6], reviewBy: '2027-01-01' } }, lese: lese({ X: snap('X', 10 * count, 10) }) });
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /3,0000\d+ % daneben \(erlaubt sind 3 %\)/);
+  assert.ok(printedPct(r.zeilen[0]) > 3);
+});
+
+// Review of #186 (N1, N2): the guard is loaded lazily; a failed load is "not measurable", and the guard's reason is named.
+test('a guard that cannot be loaded makes a strict row not measurable with a German reason, never a crash or a pass (N1)', () => {
+  const key = require.resolve('../lib/market-cap-guard.js'), saved = require.cache[key];
+  require.cache[key] = { id: key, filename: key, loaded: true, get exports() { throw new Error('Handtabelle ungültig'); } };
+  try {
+    const row = { shares: 100e6, wrongShares: [200e6], withholdUnverified: true, reviewBy: '2027-01-01' };
+    const r = drift({ tabelle: { X: row }, lese: lese({ X: snap('X', 10 * 100e6, 10) }) });
+    assert.deepEqual(r.driftend, []);
+    assert.match(r.nichtMessbar[0].grund, /der Wächter ließ sich nicht laden: Handtabelle ungültig/);
+  } finally { if (saved) require.cache[key] = saved; else delete require.cache[key]; }
+});
+
+test('the held-row reason names the own reason of the guard and has no doubled parentheses (N2)', () => {
+  const guard = require('../lib/market-cap-guard.js'), row = guard.table.QH;
+  const s = { meta: { ticker: 'QH', name: 'QH', tradingCurrencyOriginal: 'USD' }, marketCap: { value: row.shares * 5, source: 'yahoo_quoteSummary', asOf: '2099-01-01T10:00:00Z' }, price: { regularMarketPrice: 5, currencyUnit: 'USD' } };
+  const g = drift({ tabelle: { QH: row }, lese: lese({ QH: s }) }).nichtMessbar[0].grund;
+  assert.match(g, /weil: Börsenwert nicht verlässlich/);
+  assert.doesNotMatch(g, /\)\)|\(.*\(/);
+});
+
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
   const r = drift({ tabelle: { ANDG, ABTC: { shares: 72822306, wrongShares: [121819713], reviewBy: '2027-03-31' } }, lese: lese({ ANDG: snap('ANDG', 1e9, null) }) });
   assert.deepEqual(r.driftend, []);
