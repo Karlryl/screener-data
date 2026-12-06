@@ -57,7 +57,7 @@ async function outagePull(pullSource = source) {
 }
 
 // Outage pull with a stored snapshot whose period ends may differ from the answer's.
-async function shiftedPull(storedYearShift) {
+async function shiftedPull(storedYearShift, pullSource = source) {
   const shifted = dates.map(d => String(Number(d.slice(0, 4)) - storedYearShift) + d.slice(4));
   const avg = shifted.slice().reverse().map((date, i) => ({ date, totalRevenue: 100 + i, dilutedAverageShares: 100 }));
   const bsOld = shifted.slice().reverse().map((date, i) => ({ date, ordinarySharesNumber: 200 + i }));
@@ -67,10 +67,10 @@ async function shiftedPull(storedYearShift) {
   const bs = bsRows(); for (const r of bs) r.periodType = '12M';
   delete bs[1].ordinarySharesNumber;   // a balance-sheet hole (2023) stays a hole
   const next = fixture({ snapshots: [s], annualResponses: { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bs },
-    manual: ['OLD'], now: NOW + 86400000 });
+    manual: ['OLD'], now: NOW + 86400000, pullSource });
   next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
   const m = await next.run();
-  return { m, s, out: next.stored('OLD'), logs: next.logs, shard: shardManifest(next) };
+  return { m, s, out: next.stored('OLD'), logs: next.logs, shard: shardManifest(next), cache: next.files.get(path.join(__dirname, '..', 'fundamentals-cache/OLD.json')) };
 }
 
 (async () => {
@@ -231,7 +231,7 @@ async function shiftedPull(storedYearShift) {
       manual: ['OLD'], now: NOW + 86400000, pullSource });
     next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
     const m = await next.run(); const out = next.stored('OLD');
-    return { m, out, logs: next.logs };
+    return { m, out, logs: next.logs, cache: next.files.get(path.join(__dirname, '..', 'fundamentals-cache/OLD.json')) };
   }
   await check('pullAll: a 12M stored average never comes out as a 6M average (P2-2)', async () => {
     const { m, out, logs } = await durationChange();
@@ -277,7 +277,7 @@ async function shiftedPull(storedYearShift) {
   await check('break-once (P3-4): counting before the snapshot is accepted goes red', async () => {
     const anchor = '        pendingSharesTally = {';
     assert.equal(source.split(anchor).length, 2, 'anchor must hit the one staging site');
-    const broken = source.replace(anchor, '        _sharesAverageCarriedTickers.push(stock.ticker);\n' + anchor);
+    const broken = source.replace(anchor, '        _sharesAverageCarriedTickers.add(stock.ticker);\n' + anchor);
     await assert.rejects(async () => {
       const m = await smallCapOutagePull(broken);
       assert.equal(m._silentErrors.sharesAverageCarried, 0);
@@ -316,13 +316,56 @@ async function shiftedPull(storedYearShift) {
     assert.deepEqual(JSON.parse(normal.cache).payload.ftsAnnualShares, [100, 100, 100, 100], 'positive control: normal day writes the cache');
   });
   await check('break-once (P3-5): staging the cache for a carried series goes red', async () => {
-    const anchor = ' && !(sharesResolved.carried > 0)) pendingFTSCache =';
+    const anchor = ' && !sharesOutageSeries) pendingFTSCache =';
     assert.equal(source.split(anchor).length, 2, 'anchor must hit the one cache-staging site');
     const broken = source.replace(anchor, ') pendingFTSCache =');
     await assert.rejects(async () => {
       const out = await cacheAfter(true, broken);
       assert.equal(out.cache, undefined);
     }, /Expected values to be strictly equal/);
+  });
+  // Review of #178 (P3): blocked and balance-sheet-fallback series must skip the local FTS cache too.
+  await check('pullAll: a blocked (carryBlocked) series is not written to the local FTS cache (P3-5b)', async () => {
+    const { m, cache } = await durationChange();
+    assert.equal(m._silentErrors.sharesCarryBlocked, 1);
+    assert.equal(cache, undefined, 'no cache entry for a blocked series');
+  });
+  await check('pullAll: a balance-sheet-fallback series is not written to the local FTS cache (P3-5b)', async () => {
+    const { m, cache } = await shiftedPull(5);
+    assert.equal(m._silentErrors.sharesBalanceFallback, 1);
+    assert.equal(cache, undefined, 'no cache entry for a fallback series');
+  });
+  await check('break-once (P3-5b): the old carried-only condition lets blocked and fallback series into the cache', async () => {
+    const anchor = 'const sharesOutageSeries = pendingSharesTally.carried || pendingSharesTally.blocked || pendingSharesTally.balanceFallback;';
+    assert.equal(source.split(anchor).length, 2, 'anchor must hit the one definition');
+    const broken = source.replace(anchor, 'const sharesOutageSeries = pendingSharesTally.carried;');
+    await assert.rejects(async () => assert.equal((await durationChange(broken)).cache, undefined), /Expected values to be strictly equal/);
+    await assert.rejects(async () => assert.equal((await shiftedPull(5, broken)).cache, undefined), /Expected values to be strictly equal/);
+  });
+  // Review of #178 (P3): a ticker processed twice in one run (retry) counts once per counter.
+  async function twicePull(pullSource = source) {
+    const avg = finRows(); for (const r of avg) r.dilutedAverageShares = 100;
+    const first = fixture({ annualResponses: { financials: avg, 'cash-flow': finRows(), 'balance-sheet': bsRows() } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], annualResponses: { financials: finRows(), 'cash-flow': finRows(), 'balance-sheet': bsRows() },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(path.join(__dirname, '..', 'fundamentals-cache/OLD.json'));
+    const row = { ticker: 'OLD', yahoo_symbol: 'OLD', name: 'OLD' };
+    const m = await next.Y.pullAll({ stocks: [row, row], _pullShard: null, _meta: { version: 'b6-fixture' } }, next.out, 0);
+    return { m, logs: next.logs };
+  }
+  await check('pullAll: the same ticker pulled twice counts once per counter (P3-6)', async () => {
+    const { m, logs } = await twicePull();
+    assert.equal(m.results.length, 2, 'precondition: both rows were processed');
+    assert.deepEqual([m._silentErrors.sharesAverageCarried, m._silentErrors.sharesBalanceFallback, m._silentErrors.sharesCarryBlocked], [1, 0, 0]);
+    assert(logs.some(l => l.includes('sharesAverageCarried=1 ')));
+  });
+  await check('break-once (P3-6): counting with push instead of a Set goes red', async () => {
+    const anchor = '_sharesAverageCarriedTickers.add(stock.ticker)';
+    assert.equal(source.split(anchor).length, 2, 'anchor must hit the one counting site');
+    const broken = source.replace(anchor, '(_sharesAverageCarriedTickers.add(stock.ticker + "#" + _sharesAverageCarriedTickers.size))');
+    await assert.rejects(async () => assert.equal((await twicePull(broken)).m._silentErrors.sharesAverageCarried, 1), /Expected values to be strictly equal/);
   });
   // Opus review of #172 (P3-2): the shard counters reach the merged manifest (real shard manifest from pullAll).
   await check('merge-shard-manifests sums the three share counters; older shards without them add 0 (P3-2)', async () => {
