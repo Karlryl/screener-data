@@ -1678,7 +1678,9 @@ function smallcapNamedReasons(coverageFloor) {
     return null;
   }).filter(Boolean);
   if (unreadable.length) console.warn(`::warning::findash-export: ${unreadable.length} Small-Cap-Snapshot(s) unlesbar: ${unreadable.map(u => u.file).join(', ')}`);
-  if (!rows.length) return null;
+  // Every snapshot corrupt: the lists cannot be built, but the named files must not vanish with them. The shape
+  // carries only `unreadable`; the boards are untouched (the scoring pass aborts on its own parse-fail share).
+  if (!rows.length) return unreadable.length ? { unreadable } : null;
   const watchlist = path.join(ROOT, 'watchlist-smallcap.json');
   // A row a guard holds shows no value, so no sentence about its size or its last value is true of it. The reader the
   // scoring pass uses decides, whichever guard holds the row; its pull clock still counts for the store's newest day.
@@ -2803,7 +2805,11 @@ function validateSmallcapIndex(mk, errs) {
   if (Array.isArray(mk.boards)) checkProfitSplit(mk, mk.boards, require('../src/scoring/formulas/smallcap'), kind, errs);
   // Optional, additive: every counted firm carries a stated reason, and the named thin-coverage firms
   // are exactly the ones the sealed pass counted.
-  if (mk.namedReasons != null) {
+  // `unreadable` entries name a file, not a firm: { file, reasonDe }. The shape { unreadable } alone (every snapshot
+  // corrupt) has no reason lists and nothing to compare with the sealed count.
+  if (mk.namedReasons != null && mk.namedReasons.unreadable !== undefined && (!Array.isArray(mk.namedReasons.unreadable) || !mk.namedReasons.unreadable.length || mk.namedReasons.unreadable.some(u => !u?.file || typeof u.reasonDe !== 'string' || !u.reasonDe.trim()))) errs.push(`${kind}: namedReasons.unreadable`);
+  const onlyUnreadable = mk.namedReasons != null && Object.keys(mk.namedReasons).join() === 'unreadable';
+  if (mk.namedReasons != null && !onlyUnreadable) {
     for (const k of ['belowFloor', 'aboveBand', 'noFreshValue', 'thinCoverage']) {
       const list = mk.namedReasons[k];
       if (!Array.isArray(list) || list.length !== mk.namedReasons.counts?.[k] || list.some(r => !r.ticker || !r.reasonDe)) errs.push(`${kind}: namedReasons.${k}`);
