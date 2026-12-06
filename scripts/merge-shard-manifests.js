@@ -144,6 +144,11 @@ function hasValidShardCounters(manifest) {
     if (!isPlainObject(q4) || Q4_COUNTERS.some(field =>
       Object.hasOwn(q4, field) && !isNonNegativeSafeInteger(q4[field]))) return false;
   }
+  if (Object.hasOwn(manifest, '_silentErrors')) {
+    const se = manifest._silentErrors;
+    if (!isPlainObject(se) || SHARES_OUTAGE_COUNTERS.some(field =>
+      Object.hasOwn(se, field) && !isNonNegativeSafeInteger(se[field]))) return false;
+  }
   if (Object.hasOwn(manifest, 'n_full_period_regression_blocked') || Object.hasOwn(manifest, '_fullPeriodRegressions')) {
     const rows = manifest._fullPeriodRegressions, seen = new Set();
     const end = v => v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
