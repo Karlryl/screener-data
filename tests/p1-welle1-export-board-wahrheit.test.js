@@ -103,6 +103,21 @@ test('F-CGPT-024 E2E: buildQuality exportiert bei frischem Marker den Marker, ke
     'das Board des Vorlaufs wurde erneut publiziert');
 });
 
+// F4: ein defekter _failed-Marker bleibt ein Ausfall und sagt, dass sein Grund unlesbar ist.
+for (const [label, build, dirKey, outKey] of [['quality', wfe.buildQuality, 'qualityDir', 'qoutDir'], ['smallcap', wfe.buildSmallcap, 'smallcapDir', 'scoutDir']]) {
+  test(`F4: defekter ${label}/_failed-Marker behaelt einen Grund`, () => {
+    const src = tmpdir('f4-src-'), out = tmpdir('f4-out-');
+    fs.writeFileSync(path.join(src, '_failed'), '{"reason":');
+    const warn = console.warn; const warned = []; console.warn = (m) => warned.push(String(m));
+    let r; try { r = build(null, { [dirKey]: src, [outKey]: out }); } finally { console.warn = warn; }
+    assert.equal(r.failed, true);
+    const m = JSON.parse(fs.readFileSync(path.join(out, '_failed'), 'utf8'));
+    assert.equal(m.markerUnreadable, true);
+    assert.match(m.reason, /unlesbar/);
+    assert.ok(warned.some(w => /_failed unlesbar/.test(w)), 'eigene Warnzeile fehlt');
+  });
+}
+
 // ── F-CGPT-040: "nicht da" und "da, aber unlesbar" sind nicht dasselbe ───────────────
 // readJSONOrNull liefert fuer beides null; der Optional-Zweig (`if (!idx) return []`)
 // macht daraus in beiden Faellen "kein Verstoss". --check bescheinigt damit einem

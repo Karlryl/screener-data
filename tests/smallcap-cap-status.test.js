@@ -102,6 +102,10 @@ const [a, b] = wl.slice(0, 2).map(s => s.ticker);
 fs.writeFileSync(path.join(dir, a + '.json'), JSON.stringify(scored(a, 4e8)));
 fs.writeFileSync(path.join(dir, b + '.json'), JSON.stringify({ ...scored(b, 2.3e8), marketCap: { value: 2.3e8, asOf: fresh, belowFloor: true, floorUsd: 3e8 } }));
 const filled = index(1.01).namedReasons;
+// F3: a snapshot that cannot be read is named, not dropped without a trace; valid data carries no such key.
+fs.writeFileSync(path.join(dir, 'CORRUPT.json'), '{"meta":');
+const withBad = index(1.01).namedReasons;
+fs.rmSync(path.join(dir, 'CORRUPT.json'));
 
 // The export guard on the real mapper, same two directions.
 const mapped = t => writer.mapBoardRow(boardZeile({ ticker: t, name: t, score: 50, marketCap: 4e8, ipoRecency: 'mature', profitStreak: null, coverageAxes: '7/7', track: 'profitable', revGrowthYoYPct: null }), 0, 'smallcap', 3e8);
@@ -138,6 +142,10 @@ assert(!stale(clockKept).includes(heldNewest), 'a row a guard holds must not be 
 console.log('PASS a row a guard holds stands in no list and its clock still counts; an empty value without a guard, a hold not yet valid and a row with the same clock stay');
 assert.equal(noStore, null, 'no store means no statement'); assert.equal(emptyStore, null, 'an empty store means no statement');
 assert.deepEqual(filled.belowFloor.map(r => r.ticker), [b]);
+assert.equal(Object.hasOwn(filled, 'unreadable'), false, 'valid data: no unreadable key');
+assert.deepEqual(withBad.unreadable.map(u => u.file), ['CORRUPT.json'], 'F3: a corrupt small-cap snapshot is named');
+assert.match(withBad.unreadable[0].reasonDe, /unlesbar/);
+assert.deepEqual(withBad.belowFloor.map(r => r.ticker), [b], 'F3: the other lists are unchanged');
 assert.deepEqual(filled.thinCoverage.map(r => r.ticker), [a], 'the scored firm under the coverage floor must be named');
 assert.equal(filled.counts.thinCoverage, 1); assert.match(filled.thinCoverage[0].reasonDe, /^Zu wenig belegte Kennzahlen: Abdeckung [\d,]+ unter der festen Grenze 1,010\.$/);
 console.log('PASS named reasons on a real small store: none without a store, floor exit and thin coverage named');
