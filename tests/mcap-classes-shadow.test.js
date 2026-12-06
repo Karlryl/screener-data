@@ -86,6 +86,17 @@ test('(b) missing H snapshot or class input stays null and never falls back to v
   assert.equal(row.marketCapClassesDeviationPct, null);
 });
 
+test('(b2) an unreadable class snapshot is reported as unreadable, not as missing (F6)', () => {
+  const dir = path.dirname(writeFixture('unreadable/688428.SS.json', snapshots['688428.SS']));
+  fs.writeFileSync(path.join(dir, '9969.HK.json'), '{"meta":');
+  writer.ladeMcapClassesRegistry(REGISTRY, dir);
+  const row = writer.mapBoardRow(board.profitable[0], 0);
+  assert.equal(row.marketCapClassesShadow.value, null);
+  assert.match(row.marketCapClassesShadow.reason, /9969\.HK: Snapshot unlesbar/);
+  assert.doesNotMatch(row.marketCapClassesShadow.reason, /Snapshot fehlt/);
+  assert.equal(row.marketCapClassesDeviationPct, null);
+});
+
 test('(c) unregistered USD control has no shadow keys', () => {
   writer.ladeMcapClassesRegistry(REGISTRY, SNAPSHOTS);
   for (const mapper of ['mapBoardRow', 'mapOverviewRow', 'mapSurvivalRow']) {
