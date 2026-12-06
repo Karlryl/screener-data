@@ -5577,7 +5577,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // Tag 133c: data-quality grade — A/B/C/D nach Anteil fehlender kritischer Felder.
       const previousHistory = _parsedSnapshot && yahooQ4.applyKnownCases(_parsedSnapshot).snapshot;
       if (previousHistory) {
-        require('./lib/reload-history.js').preserveReloadHistory(canonical, previousHistory);
+        // Class R (A): only the stale-quarter reload keeps year-ago quarters that slid out of Yahoo's window (measured on
+        // the reload set); an ordinary or manual full pull (voll_pull_ticker, never reloadOnly) keeps none.
+        require('./lib/reload-history.js').preserveReloadHistory(canonical, previousHistory, { keepSlidQuarters: !!reloadOnly });
         const unsafeGaps = (canonical.meta.reloadHistoryGaps || []).filter(g => ['statement-basis-unverified', 'period-revised'].includes(g.reason));
         if (unsafeGaps.length) _log('WARN', `${stock.ticker}: Historische Werte mit abweichender Aussagebasis; ${unsafeGaps.length} Luecken mit Grund im Snapshot`);
       }
