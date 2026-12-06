@@ -601,7 +601,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "a3922e313d56b41e1a1d8481fc328cc5118812d63f13203ecfc71921774989cb",
+    "lib/exchange-quarter-check.js": "29c1d866c063432913ae9926a2d5d3fee01cba13b104dbfb2323b40d80cb4dc8",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
@@ -796,5 +796,21 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "reviewFix": "23.11.2026 after the Opus blind review: the reason quotes the printed figure and adds its German reading and the ROC year; tests for the read-day branches; no change to which cells fill.",
     "rollback": "Set printedQ3CheckTw to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
+  },
+  "w7BrazilCvmFill20261204": {
+    "date": "2026-12-04",
+    "authority": "Wunschliste W7 (more firms, found correctly), lane sd-w7-brazil, draft PR for the blind review by the other AI: the CVM store (external-data/exchange-quarters/br.json, shadow since Tag 1555) joins the existing exchange fill path of China and Taiwan.",
+    "scope": "lib/exchange-quarter-check.js reads br.json beside cn.json and tw.json. For .SA listings only: revenue line DRE 3.01 per CVM company found through the store ticker map (FCA), single quarters from lib/exchange-quarter-store.js brSingleQuarters (filed three-month rows, Q4 as year minus nine months), BRL as filed times ESCALA_MOEDA. Same guards as China/Taiwan in the committed mode fill-only: only an empty or absent 2025-09-30 vendor cell, every vendor quarter within 0.1 % of the store, vendor 2025 quarters unchanged since board-history 2026-07-29, no restatement signal, general companies only (the financial DRE scheme of banks and insurers stays unchecked). Brazil November rule: the ITR 2026-09-30 must print the comparative for 01.07.-30.09.2025 (new store group comparatives, scripts/fetch-exchange-quarters.js) from exactly the stored filing (document id, version, receipt), on the same basis and equal to the stored quarter to the real (no tolerance between two CVM filings, Codex R-pr167), else no fill. Store age without the season limit (CVM rebuilds weekly). The listing index for other listings (exchangeSiblings) stays China/Taiwan, so lib/g31-recency.js and lib/stale-period.js see no new market. No file under src/scoring changes.",
+    "previousDependencySha256LF": {
+      "lib/exchange-quarter-check.js": "a3922e313d56b41e1a1d8481fc328cc5118812d63f13203ecfc71921774989cb"
+    },
+    "dependencySha256LF": {
+      "lib/exchange-quarter-check.js": "29c1d866c063432913ae9926a2d5d3fee01cba13b104dbfb2323b40d80cb4dc8"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "mergeNote": "05.12.2026: main (K2 China #140, K2 Taiwan #142, Tag 1608) merged into the PR branch; previous hash = main's registered k2TwPrintedFill20261122 hash, the W7 diff re-applied on top and rehashed.",
+    "goldenImpact": "None: no sealed trace is a .SA listing; the sealed traces rebuild unchanged (verify passes).",
+    "evidence": "tests/exchange-quarter-check-br.test.js (real WEG cells: fill, every fail-closed branch, break-once on memory copies) and tests/fetch-exchange-quarters-br.test.js (comparatives kept apart, append-only). Before/after on the 04.12.2026 snapshots: docs/w7-brazil-cvm-vorher-nachher-2026-12-04.md (11 fills, 8 board rows change their own numbers).",
+    "rollback": "Delete br.json from loadStores (every BR row is then unchecked), or revert the source change and this registration together."
   }
 }

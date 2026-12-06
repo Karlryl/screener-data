@@ -73,7 +73,8 @@ function itr(year, { wegV2 = false, bankUsd = false, dreHead = DRE, patch = (x) 
   const v2 = wegV2 ? 2 : 1;
   const d = [
     row(WEG, year + '-03-31', 1, 'ÚLTIMO', year + '-01-01', year + '-03-31', '3.01', '9468313'),
-    row(WEG, year + '-03-31', 1, 'PENÚLTIMO', (year - 1) + '-01-01', (year - 1) + '-03-31', '3.01', '10078571'),   // comparative: not kept
+    row(WEG, year + '-03-31', 1, 'PENÚLTIMO', (year - 1) + '-01-01', (year - 1) + '-03-31', '3.01', '10078571'),   // comparative: kept apart (W7)
+    row(WEG, year + '-03-31', 1, 'PENÚLTIMO', (year - 1) + '-01-01', (year - 1) + '-12-31', '3.01', '1'),   // not the year-ago period: dropped
     row(WEG, year + '-06-30', 1, 'ÚLTIMO', year + '-04-01', year + '-06-30', '3.01', '10143555'),
     row(WEG, year + '-06-30', 1, 'ÚLTIMO', year + '-01-01', year + '-06-30', '3.01', '19611868'),
     row(WEG, year + '-09-30', 1, 'ÚLTIMO', year + '-07-01', year + '-09-30', '3.01', '10000000'),
@@ -358,25 +359,48 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
     assert.match(compareTicker({ ...snap, meta: { ...snap.meta, ticker: 'BBAS3.SA' } }, bank, 0.01).unchecked, /financial DRE scheme/);
   });
 
-  await t('shadow guarantee: no code outside the BR pass and its report opens br.json; loadStores reads cn and tw only', () => {
+  await t('W7 readers: only the BR pass, its report and lib/exchange-quarter-check.js open br.json; loadStores reads it', () => {
     // tests/cn-printed.helpers.js and tests/fetch-cn-printed.test.js only hash br.json / write a sentinel to prove the CN printed pass never touches it; they never parse it.
-    const allowed = new Set(['scripts/fetch-exchange-quarters.js', 'scripts/br-shadow-report.js', 'tests/fetch-exchange-quarters-br.test.js', 'tests/cn-printed.helpers.js', 'tests/fetch-cn-printed.test.js']);
+    const allowed = new Set(['scripts/fetch-exchange-quarters.js', 'scripts/br-shadow-report.js', 'tests/fetch-exchange-quarters-br.test.js', 'tests/cn-printed.helpers.js', 'tests/fetch-cn-printed.test.js',
+      'tests/exchange-quarter-check-br.test.js', 'tests/exchange-check-report.test.js',
+      'tests/nse-quarters-recovery.test.js']);   // W7: the reader itself is lib/exchange-quarter-check.js (loadStores, checked below); the India guard test only lists the file names loadStores opens on a virtual fs
     const hits = [];
     const walk = (d) => {
       for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
         const rel = d ? d + '/' + e.name : e.name;
         if (e.isDirectory()) { if (!/^(node_modules|\.git|snapshots|prices-max|board-history|picks-history|data-cache|external-data|tests\/fixtures)$/.test(rel)) walk(rel); continue; }
         if (!/\.(js|cjs|mjs|ya?ml)$/.test(e.name) || allowed.has(rel)) continue;
-        // a file NAME in code ('br.json', or 'br' + '.json'), not prose: comments may describe the store
-        if (/['"`]br\.json['"`]|['"`]br['"`]\s*\+\s*['"`]\.json/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) hits.push(rel);
+        // a file NAME in code ('br.json', a full path ending '/br.json', or 'br' + '.json'), not prose: comments may describe the store
+        // ponytail: names built from variables (m + '.json') are not caught
+        if (/['"`\/]br\.json['"`]|['"`]br['"`]\s*\+\s*['"`]\.json/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) hits.push(rel);
       }
     };
     walk('');
-    assert.deepEqual(hits, [], 'br.json is read somewhere: the store is no longer a shadow, this needs the formula path first');
+    assert.deepEqual(hits, [], 'br.json is read by a new reader: that reader needs the formula path first');
     const X = require('../lib/exchange-quarter-check.js');
     const withBr = tmpDir();
-    fs.writeFileSync(path.join(withBr, 'br.json'), JSON.stringify({ schemaVersion: 1, market: 'BR', currency: 'BRL', companies: {}, sources: {} }));
-    assert.deepEqual(Object.keys(X.loadStores(withBr)).sort(), ['cn', 'tw', 'warnings'], 'an existing br.json is not loaded');
+    fs.writeFileSync(path.join(withBr, 'br.json'), JSON.stringify({ schemaVersion: 1, market: 'BR', currency: 'BRL', unit: 1, tickers: {}, companies: {}, sources: {} }));
+    const st = X.loadStores(withBr);
+    assert.deepEqual(Object.keys(st).sort(), ['br', 'cn', 'tw', 'warnings']);
+    assert.equal(st.br.market, 'BR', 'lib/exchange-quarter-check.js loads br.json (W7)');
+  });
+
+  await t('W7: each document keeps the year-ago comparative it prints (ORDEM PENÚLTIMO ending one year earlier), apart from its own rows', async () => {
+    const dir = tmpDir();
+    assert.equal((await run(dir, cvm())).exitCode, 0);
+    const c = JSON.parse(fs.readFileSync(path.join(dir, 'br.json'), 'utf8')).companies[WEG];
+    const own = c.docs['ITR 2026-03-31'].at(-1), prior = c.comparatives['ITR 2026-03-31'].at(-1);
+    assert.deepEqual(Object.keys(own.values).filter((k) => k.startsWith('3.01')), ['3.01 2026-01-01'], 'own rows: the comparative never enters values');
+    assert.deepEqual(prior.values, { '3.01 2025-01-01': 10078571000 }, 'the year-ago quarter in BRL (MIL x 1000); a row of another end is dropped');
+    assert.equal(prior.basis, own.basis);
+    assert.equal(prior.received, own.received);
+    assert.equal(prior.confirmedBy.length, 1);
+    // append-only: a second pass confirms, a changed comparative is a second observation, never an overwrite
+    const before = JSON.stringify(c.comparatives);
+    assert.equal((await run(dir, cvm(), '2026-11-08T15:00:00Z', { forceBr: true })).exitCode, 0);
+    const c2 = JSON.parse(fs.readFileSync(path.join(dir, 'br.json'), 'utf8')).companies[WEG];
+    assert.equal(c2.comparatives['ITR 2026-03-31'].length, 1);
+    assert.equal(JSON.stringify(c2.comparatives['ITR 2026-03-31'][0].values), JSON.stringify(JSON.parse(before)['ITR 2026-03-31'][0].values));
   });
 
   // ── Codex R-pr115 (12.11.2026): F1 to F4, each red on 086b4eb475 ──────────────────────────────────────────
@@ -493,6 +517,25 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
     assert.deepEqual(st.companies[WEG].docs['ITR 2026-06-30'].map((o) => o.version), [1, 2], 'version 2 stays current');
     assert.equal(back.results[0].versionRegressions.length, 1);
     assert.match(Object.values(st.sources).find((s) => s.versionRegressions).versionRegressions[0], /ITR 2026-06-30 v1 2026-07-22 < v2 2026-08-30/);
+  });
+
+  await t('Codex R-pr167 P2-2: a regressed filing (lower VERSAO) stores neither its own rows nor its comparative', async () => {
+    const dir = tmpDir();
+    // the stored ITR 2026-06-30 is version 2 (no year-ago rows); the later file falls back to version 1, which prints one
+    assert.equal((await run(dir, cvm({ itr2026: { wegV2: true } }))).exitCode, 0);
+    assert.deepEqual(brOf(dir).companies[WEG].docs['ITR 2026-06-30'].map((o) => o.version), [2]);
+    assert.equal(brOf(dir).companies[WEG].comparatives?.['ITR 2026-06-30'], undefined, 'precondition: no comparative yet');
+    const v1 = (d) => [...d, row(WEG, '2026-06-30', 1, 'PENÚLTIMO', '2025-04-01', '2025-06-30', '3.01', '9000000')];
+    const back = await run(dir, cvm({ itr2026: { patch: v1 } }), '2026-11-14T15:00:00Z');
+    assert.equal(back.exitCode, 0, JSON.stringify(back.results));
+    assert.equal(back.results[0].versionRegressions.length, 1, 'the regression is logged');
+    const st = brOf(dir).companies[WEG];
+    assert.deepEqual(st.docs['ITR 2026-06-30'].map((o) => o.version), [2], 'version 2 stays current');
+    assert.equal(st.comparatives?.['ITR 2026-06-30'], undefined, 'no comparative from the regressed version 1');
+    // the same version-1 file into an empty store does keep the comparative (the row is readable, only the order blocks it)
+    const fresh = tmpDir();
+    assert.equal((await run(fresh, cvm({ itr2026: { patch: v1 } }))).exitCode, 0);
+    assert.deepEqual(brOf(fresh).companies[WEG].comparatives['ITR 2026-06-30'].map((o) => [o.version, o.values]), [[1, { '3.01 2025-04-01': 9000000000 }]]);
   });
 
   // ── Codex R-pr115 R2 (12.11.2026): each red on 2d118a701c ─────────────────────────────────────────────────

@@ -128,7 +128,7 @@ function fillOnlyReport(outFile) {
   const printed = X.policy.printedQ3Check ? X.loadPrinted(dirs.store) : { store: undefined, warnings: [] };
   if (stores.warnings.length || baseline.warnings.length || printed.warnings.length) throw new Error([...stores.warnings, ...baseline.warnings, ...printed.warnings].join('; '));
   // ponytail: the printed store is read through X.loadPrinted only (the shadow guard test allows no other reader), so it is not in the input hashes.
-  for (const k of ['cn', 'tw']) read(path.join(dirs.store, k + '.json'));
+  for (const k of ['cn', 'tw', 'br']) read(path.join(dirs.store, k + '.json'));   // W7: br.json is an input too
   for (const f of fs.readdirSync(path.join(dirs['board-history'], baseline.date)).filter(f => f.endsWith('.json')).sort()) {
     read(path.join(dirs['board-history'], baseline.date, f));
   }
@@ -275,7 +275,7 @@ function main() {
   const B = boardsOf(outputs), A = activeOutputs ? boardsOf(activeOutputs) : null;
   const report = { schema: 'exchange-check-shadow/v1', generatedAt: new Date().toISOString(), mode: 'shadow',
     committedMode: X.policy.mode, tolerance: X.policy.tolerance, fillPeriods: X.policy.fillPeriods,
-    inputs: { snapshots: snapDir, outputs, activeOutputs, storeFetchedAt: Object.fromEntries(['cn', 'tw'].map(k =>
+    inputs: { snapshots: snapDir, outputs, activeOutputs, storeFetchedAt: Object.fromEntries(['cn', 'tw', 'br'].map(k =>
       [k, stores[k] ? Object.values(stores[k].sources).map(s => s.fetchedAt).sort().at(-1) : null])), baselineDate: baseline.date },
     warnings: [...stores.warnings, ...baseline.warnings, ...printed.warnings], counts: {}, boardRows: [], census: [], mustWithhold: null, gapBlockedBoardRows: null, twins: null };
   if (!B.lists) report.warnings.push('no exported lists under ' + path.join(outputs, 'findash-export', 'v1') + ': no board rows');
