@@ -262,12 +262,12 @@ let _schemaStaleCount = 0;    // wie oft der Melder im Lauf gefeuert hat
 let _ftsCacheParseErrors = 0;   // an FTS cache file failed to JSON.parse (treated as cache-miss)
 // Outage 05.12.2026: tickers whose fresh FTS answer lacked average shares for a year and kept the
 // stored average of the same period end (_resolveFTSAnnualShares). Not an error, but must be visible.
-let _sharesAverageCarriedTickers = [];
+let _sharesAverageCarriedTickers = new Set();
 // Same outage, answers without any average that still fell back to balance-sheet period-end counts
 // although the ticker had stored averages (period ends did not match) or no snapshot at all.
-let _sharesBalanceFallbackTickers = [];
+let _sharesBalanceFallbackTickers = new Set();
 // Same outage, years whose stored average matched the end day but not the period length: kept as a marked gap.
-let _sharesCarryBlockedTickers = [];
+let _sharesCarryBlockedTickers = new Set();
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
 // (Schraegstrich vor .MX entfernt) loggt zwar WARN, ging aber sonst in ~21k
@@ -3897,9 +3897,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _schemaProbeErrors = 0;
   _schemaStaleCount = 0;
   _ftsCacheParseErrors = 0;
-  _sharesAverageCarriedTickers = [];
-  _sharesBalanceFallbackTickers = [];
-  _sharesCarryBlockedTickers = [];
+  _sharesAverageCarriedTickers = new Set();
+  _sharesBalanceFallbackTickers = new Set();
+  _sharesCarryBlockedTickers = new Set();
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -4132,7 +4132,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         n_skipped_owned: (watchlist._skippedOwned || 0),
         n_failed: failures.length,
         yahooQ4HandTable: q4Counts(),
-        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length, sharesBalanceFallback: _sharesBalanceFallbackTickers.length, sharesCarryBlocked: _sharesCarryBlockedTickers.length },
+        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size },
         partial: true
       };
       const mPath = _slimManifestPath(outputDir);   // same rule as the final write
@@ -4991,8 +4991,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           (fts.annualBs || []).length === 0
         );
         // Stage only. A rejected answer must never poison the next full pull.
-        // P3-5: a carried series is never cached; a later local cache hit would replay it without the counters.
-        if (!ftsFailure.failedSeries && !ftsFailure.allEmpty && !(sharesResolved.carried > 0)) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
+        // P3-5: a carried, blocked or balance-sheet-fallback series is never cached; a later local cache hit would replay it
+        // without the counters. Normal days (answer with averages) have all three flags off and cache as before.
+        const sharesOutageSeries = pendingSharesTally.carried || pendingSharesTally.blocked || pendingSharesTally.balanceFallback;
+        if (!ftsFailure.failedSeries && !ftsFailure.allEmpty && !sharesOutageSeries) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
             quarterlyFetchedAt, quarterlyClockSource, ftsPeriods,
             ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD,
             ftsQuarterlyNI, ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares,
@@ -5738,9 +5740,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         _holdRunDay(asOf));
       writeFileAtomic(outPath, JSON.stringify(canonical));
       if (pendingSharesTally) {
-        if (pendingSharesTally.carried) _sharesAverageCarriedTickers.push(stock.ticker);
-        if (pendingSharesTally.blocked) _sharesCarryBlockedTickers.push(stock.ticker);
-        if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.push(stock.ticker);
+        if (pendingSharesTally.carried) _sharesAverageCarriedTickers.add(stock.ticker);
+        if (pendingSharesTally.blocked) _sharesCarryBlockedTickers.add(stock.ticker);
+        if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.add(stock.ticker);
       }
       if (pendingFTSCache && !require('./lib/reload-history.js').cacheIsThinner(pendingFTSCache.payload, cached?.payload)) {
         try { _writeFTSCache(cachePath, FTS_CACHE_VERSION, pendingFTSCache.partial, pendingFTSCache.payload); }
@@ -5972,11 +5974,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   const skippedMcapFinal = countSkippedMcap(results);
   // TASK 0.11: surface the silent-error tally in the run log so it is visible even on a
   // clean run (the manifest carries it too, but the log survives regardless of write path).
-  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length, sharesBalanceFallback: _sharesBalanceFallbackTickers.length, sharesCarryBlocked: _sharesCarryBlockedTickers.length };
-  _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.length} sharesBalanceFallback=${_sharesBalanceFallbackTickers.length} sharesCarryBlocked=${_sharesCarryBlockedTickers.length}`);
-  if (_sharesAverageCarriedTickers.length) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesAverageCarriedTickers.length} tickers kept the stored average share count of the same period end (no balance-sheet fallback), e.g. ${_sharesAverageCarriedTickers.slice(0, 10).join(', ')}`);
-  if (_sharesCarryBlockedTickers.length) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesCarryBlockedTickers.length} tickers have years whose stored average has another period length than the answer; kept as marked gaps (carryBlocked), e.g. ${_sharesCarryBlockedTickers.slice(0, 10).join(', ')}`);
-  if (_sharesBalanceFallbackTickers.length) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesBalanceFallbackTickers.length} tickers fell back to balance-sheet period-end counts (no snapshot, or no stored average for the answer's period ends), e.g. ${_sharesBalanceFallbackTickers.slice(0, 10).join(', ')}`);
+  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size };
+  _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.size} sharesBalanceFallback=${_sharesBalanceFallbackTickers.size} sharesCarryBlocked=${_sharesCarryBlockedTickers.size}`);
+  if (_sharesAverageCarriedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesAverageCarriedTickers.size} tickers kept the stored average share count of the same period end (no balance-sheet fallback), e.g. ${[..._sharesAverageCarriedTickers].slice(0, 10).join(', ')}`);
+  if (_sharesCarryBlockedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesCarryBlockedTickers.size} tickers have years whose stored average has another period length than the answer; kept as marked gaps (carryBlocked), e.g. ${[..._sharesCarryBlockedTickers].slice(0, 10).join(', ')}`);
+  if (_sharesBalanceFallbackTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesBalanceFallbackTickers.size} tickers fell back to balance-sheet period-end counts (no snapshot, or no stored average for the answer's period ends), e.g. ${[..._sharesBalanceFallbackTickers].slice(0, 10).join(', ')}`);
   const manifest = {
     pulled_at: new Date().toISOString(),
     watchlist_version: watchlist._meta && watchlist._meta.version,
@@ -6479,8 +6481,8 @@ module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalize
   // 03.08.2026: die FTS-Extraktion als Seam, damit Tests sie AUSFUEHREN koennen statt den
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
   _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
-  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.length, sharesBalanceFallback: _sharesBalanceFallbackTickers.length, sharesCarryBlocked: _sharesCarryBlockedTickers.length }),
-  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = []; _sharesBalanceFallbackTickers = []; _sharesCarryBlockedTickers = []; },
+  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size }),
+  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); },
   _removeStaleFiles,
   // audit fix BH-042/BH-047: pure decisions fuer TDD.
   shouldRetryKosdaq, nextNotFoundState,

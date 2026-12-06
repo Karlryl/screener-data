@@ -66,6 +66,16 @@ test('valid JSON with the wrong shape is named as not checkable, never as "no de
   }
 });
 
+test('empty hand tables are named as nothing to check, never as all-clear (B3)', () => {
+  fs.writeFileSync(path.join(tmp, 't-leer.json'), JSON.stringify({ _holds: {} })); fs.writeFileSync(path.join(tmp, 'a-leer.json'), JSON.stringify({}));
+  fs.writeFileSync(path.join(tmp, 'u-leer.json'), JSON.stringify({ rows: [] })); fs.mkdirSync(path.join(tmp, 's-leer'), { recursive: true });
+  const r = run(['--tabelle', path.join(tmp, 't-leer.json'), '--ads', path.join(tmp, 'a-leer.json'), '--universum', path.join(tmp, 'u-leer.json'),
+    '--snapshots', path.join(tmp, 's-leer'), '--datum', '2026-11-13']);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /^::warning title=Handtabelle Drift::Die Börsenwert-Handtabellen enthalten keine Zeilen, es gibt nichts zu prüfen \(Datentag 2026-11-13\); keine Entwarnung\.$/m);
+  assert.doesNotMatch(r.out, /Alle \d+ messbaren/);
+});
+
 test('the scoring job runs the report after the filter universe and before the deploy, and it can never fail the run', () => {
   const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n');
   const scoring = yml.slice(yml.indexOf('\n  scoring:\n'), yml.indexOf('\n  druckenmiller-guard:\n'));

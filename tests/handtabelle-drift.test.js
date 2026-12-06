@@ -55,15 +55,15 @@ const hsai = (shares, faktor) => drift({ tabelle: {}, adsTabelle: { HSAI }, lese
 test('an ADS row with a matching count but marketCap != price x shares names that ratio, never a deviation below 3 %', () => {
   const r = hsai(1257137688, 1.12);
   assert.equal(r.driftend.length, 1);
-  assert.match(r.zeilen[0], /Der Börsenwert des Anbieters ist das 1,12-Fache von Kurs mal Aktienzahl \(1\.257\.137\.688\); erlaubt sind 3 % Abweichung/);
+  assert.match(r.zeilen[0], /Der Börsenwert des Anbieters liegt 12,0 % über Kurs mal Aktienzahl \(1\.257\.137\.688\), mehr als die erlaubten 3 %/);
   assert.doesNotMatch(r.zeilen[0], /0 % daneben/);
 });
 
 test('an ADS row whose count moved +5 % but whose price x shares ratio is 1.12 names the ratio, not a 5 % share drift', () => {
   const r = hsai(Math.round(1257137688 * 1.05), 1.12);
   assert.equal(r.driftend.length, 1);
-  assert.match(r.zeilen[0], /das 1,12-Fache von Kurs mal Aktienzahl/);
-  assert.doesNotMatch(r.zeilen[0], /5 % daneben|\(erlaubt sind 3 %\)/);
+  assert.match(r.zeilen[0], /liegt 12,0 % über Kurs mal Aktienzahl/);
+  assert.doesNotMatch(r.zeilen[0], /5 % daneben|\(erlaubt sind 3 %\)|außerdem/, 'count within the ADS scale: only the factor is a cause');
 });
 
 test('an ADS row whose vendor counts ADS equivalents (count / 8) with ratio 1 names the scale change', () => {
@@ -71,6 +71,20 @@ test('an ADS row whose vendor counts ADS equivalents (count / 8) with ratio 1 na
   assert.equal(r.driftend.length, 1);
   assert.match(r.zeilen[0], /Der Anbieter zählt nicht mehr Stammaktien, sondern heute 157.142.211 statt rund 1.257.137.688/);
   assert.doesNotMatch(r.zeilen[0], /Fache|daneben/);
+});
+
+test('an ADS row violating both causes (factor off and vendor counts ADS equivalents) names both (B1)', () => {
+  const r = hsai(Math.round(1257137688 / 8), 1.12);
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /liegt 12,0 % über Kurs mal Aktienzahl \(157\.142\.211\), mehr als die erlaubten 3 %; außerdem zählt der Anbieter nicht mehr Stammaktien, sondern heute 157\.142\.211 statt rund 1\.257\.137\.688/);
+});
+
+test('a factor just outside the limit (1.0304) prints the violation, never "3 %" read as inside the limit (B2)', () => {
+  const r = hsai(1257137688, 1.0304);
+  assert.equal(r.driftend.length, 1);
+  assert.match(r.zeilen[0], /liegt 3,04 % über Kurs mal Aktienzahl .*mehr als die erlaubten 3 %/);
+  assert.doesNotMatch(r.zeilen[0], /Fache/);
+  assert.match(hsai(1257137688, 0.9).zeilen[0], /liegt 10,0 % unter Kurs mal Aktienzahl/);
 });
 
 test('no snapshot or no price is "not measurable", never drift and never silently fine', () => {
