@@ -417,6 +417,14 @@ function fcfAnzeigeAus(snap) {
 
 function readJSON(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 function readJSONOrNull(p) { try { return readJSON(p); } catch (_) { return null; } }
+// Like readJSONOrNull, but a file that exists and cannot be parsed is marked, so "missing" and "unreadable" stay apart (F6).
+function readJSONOrUnreadable(p) { try { return readJSON(p); } catch (e) { return e.code === 'ENOENT' ? null : { _unreadable: true }; } }
+// The _failed marker carries the reason of a failed pass. A corrupt marker keeps the pass failed and says so (F4).
+function readFailedMarker(p, label) {
+  try { const m = readJSON(p); if (m && typeof m === 'object' && !Array.isArray(m)) return m; } catch (_) { /* reported below */ }
+  console.warn(`::warning::findash-export: ${label}/_failed unlesbar — Ausfallgrund geht verloren, Pass bleibt als FAILED markiert.`);
+  return { reason: 'Fehlermarker unlesbar (beschaedigt); der urspruengliche Ausfallgrund ist nicht mehr lesbar', markerUnreadable: true };
+}
 
 // ---- Waehrungs-Waechter (Waehrungs-Chunk 4a, 16.08.2026, Karl-Freigabe) -----------
 // WARUM HIER: das ist die Engstelle, durch die JEDE Zeile muss, bevor Karl sie sieht.
@@ -465,7 +473,7 @@ function ergaenzeMarketCapClassesShadow(out, snapshotStore = 'main') {
   if (!entry) return out;
   if (!_mcapClassesCache.has(entry)) {
     const snapshots = Object.fromEntries(entry.classes.map(({ ticker }) =>
-      [ticker, readJSONOrNull(path.join(_mcapClassesDir, safeSnapshotFilename(ticker)))]));
+      [ticker, readJSONOrUnreadable(path.join(_mcapClassesDir, safeSnapshotFilename(ticker)))]));
     _mcapClassesCache.set(entry, computeClassesShadow(entry, snapshots));
   }
   out.marketCapClassesShadow = _mcapClassesCache.get(entry);
@@ -1562,7 +1570,7 @@ function buildQuality(coverage, opts = {}) {
   const qoutDir = opts.qoutDir || QOUT_DIR;
   const mode = qualityExportMode(qualityDir);
   if (mode === 'failed') {
-    const failed = readJSONOrNull(path.join(qualityDir, '_failed')) || {};
+    const failed = readFailedMarker(path.join(qualityDir, '_failed'), 'quality');
     // T2: symmetrisch zum export-Zweig (X4/Tag 349) — qoutDir ERST leeren, DANN neu schreiben.
     // Sonst blieben Board-Dateien + index.json eines FRUEHEREN erfolgreichen Laufs liegen,
     // validateQualityExport/Deploy haetten sie stillschweigend als gueltig weiterserviert.
@@ -1661,8 +1669,15 @@ function smallcapNamedReasons(coverageFloor) {
   let files;
   try { files = fs.readdirSync(SMALLCAP_SNAP_DIR); }
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
-  const rows = files.filter(f => f.endsWith('.json') && !isMetadataSnapshot(f))
-    .map(f => readJSONOrNull(path.join(SMALLCAP_SNAP_DIR, f))).filter(Boolean);
+  // A snapshot that cannot be read is dropped from every count (run-screener counts it as parseFail); name it here (F3).
+  const unreadable = [];
+  const rows = files.filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).map(f => {
+    const v = readJSONOrNull(path.join(SMALLCAP_SNAP_DIR, f));
+    if (v) return v;
+    unreadable.push({ file: f, reasonDe: `Snapshot ${f} unlesbar oder beschaedigt: die Firma fehlt in allen Begruendungslisten.` });
+    return null;
+  }).filter(Boolean);
+  if (unreadable.length) console.warn(`::warning::findash-export: ${unreadable.length} Small-Cap-Snapshot(s) unlesbar: ${unreadable.map(u => u.file).join(', ')}`);
   if (!rows.length) return null;
   const watchlist = path.join(ROOT, 'watchlist-smallcap.json');
   // A row a guard holds shows no value, so no sentence about its size or its last value is true of it. The reader the
@@ -1677,7 +1692,7 @@ function smallcapNamedReasons(coverageFloor) {
     .map(e => ({ ticker: e.ticker, name: e.name ?? null, coverageWeight: e.coverageWeight, coverageFloor,
       reasonDe: `Zu wenig belegte Kennzahlen: Abdeckung ${String(e.coverageWeight).replace('.', ',')} unter der festen Grenze ${coverageFloor.toFixed(3).replace('.', ',')}.` }))
     .sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
-  return { ...status, counts: { ...status.counts, thinCoverage: thin.length }, thinCoverage: thin };
+  return { ...status, counts: { ...status.counts, thinCoverage: thin.length }, thinCoverage: thin, ...(unreadable.length ? { unreadable } : {}) };
 }
 
 function buildSmallcapIndex(coverage, smallcapDir) {
@@ -1723,7 +1738,7 @@ function buildSmallcap(coverage, opts = {}) {
   const scoutDir = opts.scoutDir || SCOUT_DIR;
   const mode = smallcapExportMode(smallcapDir);
   if (mode === 'failed') {
-    const failed = readJSONOrNull(path.join(smallcapDir, '_failed')) || {};
+    const failed = readFailedMarker(path.join(smallcapDir, '_failed'), 'smallcap');
     fs.rmSync(scoutDir, { recursive: true, force: true });
     fs.mkdirSync(scoutDir, { recursive: true });
     writeJsonAtomic(path.join(scoutDir, '_failed'), { schema: SCHEMA, generated_at: new Date().toISOString(), ...failed });
