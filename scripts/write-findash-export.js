@@ -247,8 +247,6 @@ const SCHEMA = 'findash-export/v1';
 // T194: the fast HG board is a top-100 view per track. Keep that delivery limit
 // explicit in the payload and cross-check it against index.json's full-cohort counts.
 const BOARD_TRACK_CAP = 100;
-// W21 (draft): length of the overview list = run-screener topN 100 x 2 (score.js produceRankings).
-const OVERVIEW_CAP = 2 * BOARD_TRACK_CAP;
 const COHORT_TRACKS = Object.freeze(['profitable', 'unprofitable']);
 const BRANCHES = [
   'consumer-discretionary', 'consumer-staples', 'energy', 'financials',
@@ -986,11 +984,20 @@ function ladeDupIssuerShadowTable(file) {
 }
 
 // Ein Anwender fuer alle drei Zeilen-Mapper — drei Kopien derselben Regel laufen auseinander.
-function verwerfeMarketCap(row, snapshotStore = 'main', floor) {
+/**
+ * Why a row's market cap disqualifies it from the export, without side effects.
+ * @param {{ticker: string}} row Engine row. @param {string} [snapshotStore] main|smallcap. @param {number} [floor] USD floor.
+ * @returns {string|null} German reason, or null when the row stays.
+ */
+function marketCapVerwerfGrund(row, snapshotStore = 'main', floor) {
   const evidence = snapAbleitungenFuer(row.ticker, snapshotStore);
   const minimum = floor ?? (snapshotStore === 'smallcap' ? require('../configs/market-cap-floors.json').smallcapUsd : marketCapGuard.marketCapFloor());
-  const reason = evidence.marketCapRejected || (Number.isFinite(evidence.correctedMarketCap) && evidence.correctedMarketCap < minimum
+  return evidence.marketCapRejected || (Number.isFinite(evidence.correctedMarketCap) && evidence.correctedMarketCap < minimum
     ? `Belegter Börsenwert ${evidence.correctedMarketCap} USD liegt unter der Mindestgröße ${minimum} USD.` : null);
+}
+
+function verwerfeMarketCap(row, snapshotStore = 'main', floor) {
+  const reason = marketCapVerwerfGrund(row, snapshotStore, floor);
   if (!reason) return false;
   _mcapVerworfen++;
   console.error(`::error::${row.ticker}: Exportzeile verworfen. ${reason}`);
@@ -1364,8 +1371,8 @@ function buildBoard(id, coverage, opts = {}) {
     boardStatus: boardStatusOf(id),                 // 'core' (Court-PASSED) | 'diagnostic' (unbewiesen, 2.1)
     coverage,                                       // {status,degraded,blocked,coverage_pct} | null
     mcapBounds: readMcapBounds(),                   // [p20,p40,p60,p80] USD | null — macht mcapBand lesbar
-    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), id + '.profitable', { ...rangOpts, ranking: opts.rankings?.profitable }),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), id + '.unprofitable', { ...rangOpts, ranking: opts.rankings?.unprofitable }),
+    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.profitable', { ...rangOpts, ranking: opts.rankings?.profitable }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.unprofitable', { ...rangOpts, ranking: opts.rankings?.unprofitable }),
   };
   if (opts.deliveryMode) {
     board.cohortDelivery = cohortDeliveryFor(id, board, opts.deliveryMode, opts.cohortCounts);
@@ -1392,6 +1399,7 @@ function exportMcapKlasse(row) {
 function buildSplitBoard(id, coverage, source, rankings) {
   const teile = Object.fromEntries(COHORT_TRACKS.map(track => [track, teileNachGroesse(source[track], exportMcapKlasse)]));
   const liste = (teil) => buildBoard(id, coverage, {
+    label: teil === 'small' ? id + '.smallcap' : id, // W21: rank warnings name the list
     sourceBoard: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track][teil].slice(0, BOARD_TRACK_CAP)])),
     rankings,
     deliveryMode: 'topN',
@@ -1401,17 +1409,28 @@ function buildSplitBoard(id, coverage, source, rankings) {
   const klein = liste('small');
   board.profitableSmallcap = klein.profitable;
   board.unprofitableSmallcap = klein.unprofitable;
-  board.smallcapSplit = splitKopf({ cohortDelivery: klein.cohortDelivery });
+  board.smallcapSplit = splitKopf({ cohortDelivery: klein.cohortDelivery,
+    ohneKlasse: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track].main.filter(r => exportMcapKlasse(r) === null).length])) });
   return board;
 }
 
-// Overview: the engine writes overview-full.json (uncapped) only with the switch on.
-function buildSplitOverview(coverage) {
-  const { main, small } = teileNachGroesse(readJSON(path.join(HG_DIR, 'overview-full.json')), exportMcapKlasse);
-  const liste = (rows, wo) => vergebeRaenge(rows.slice(0, OVERVIEW_CAP).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
+// Overview: the engine writes w21/overview-full.json (uncapped, not published) only with the switch on.
+// Bound to the same run: its head must be overview.json of that run in the same order (a stale file from an
+// earlier run fails here). The list length follows overview.json (engine topN x 2), not a constant here.
+function buildSplitOverview(coverage, hgDir = HG_DIR) {
+  const capped = readJSON(path.join(hgDir, 'overview.json'));
+  const voll = readJSON(path.join(hgDir, 'w21', 'overview-full.json'));
+  const kopf = voll.slice(0, capped.length).map(r => r.ticker);
+  if (kopf.length !== capped.length || kopf.some((t, i) => t !== capped[i].ticker)) {
+    throw new Error('[findash-export] W21: w21/overview-full.json does not start with overview.json of the same run (stale or foreign file).');
+  }
+  const { main, small } = teileNachGroesse(voll, exportMcapKlasse);
+  const liste = (rows, wo) => vergebeRaenge(rows.slice(0, capped.length).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
+  const bleibt = (r) => !marketCapVerwerfGrund(r); // totals: cohort before the cap, after the market cap discard
   return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
     rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap'),
-    smallcapSplit: splitKopf({ rowsTotal: main.length, rowsSmallcapTotal: small.length }) };
+    smallcapSplit: splitKopf({ rowsTotal: main.filter(bleibt).length, rowsSmallcapTotal: small.filter(bleibt).length,
+      ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length }) };
 }
 
 // Guard for every split file: no small cap on a main list, only small caps on a small-cap list, no ticker
@@ -2683,6 +2702,12 @@ function validateFile(mk, kind, errs, opts = {}) {
       const rankingS = tickerSet(mk.rowsSmallcap);
       (mk.rowsSmallcap || []).forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
       checkSmallcapSplit(mk.rows, mk.rowsSmallcap, 'overview', errs);
+      for (const [liste, feld] of [[mk.rows, 'rowsTotal'], [mk.rowsSmallcap || [], 'rowsSmallcapTotal']]) {
+        const total = mk.smallcapSplit && mk.smallcapSplit[feld];
+        if (!Number.isInteger(total) || total < liste.length) errs.push(`overview.smallcapSplit.${feld}=${JSON.stringify(total)} below ${liste.length} delivered rows`);
+      }
+      checkScoreScale(mk.rowsSmallcap || [], 'overview.smallcap', errs, false, opts.file);
+      (mk.rowsSmallcap || []).forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview.smallcap[${i}]: newerPeriod outside its contract`); });
     }
     return;
   }
@@ -2702,7 +2727,8 @@ function validateFile(mk, kind, errs, opts = {}) {
   const rankingU = opts.rankings?.unprofitable || tickerSet(mk.unprofitable);
   (mk.profitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.profitable[${i}]`, errs, rankingP));
   (mk.unprofitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.unprofitable[${i}]`, errs, rankingU));
-  const alleZeilen = [].concat(mk.profitable || [], mk.unprofitable || []);
+  // W21 draft: the small-cap lists (absent without the switch) get the same homogeneity, period and scale checks.
+  const alleZeilen = [].concat(mk.profitable || [], mk.unprofitable || [], mk.profitableSmallcap || [], mk.unprofitableSmallcap || []);
   checkFeldHomogen(alleZeilen, 'einmalertragPrognose', kind, errs);
   checkFeldHomogen(alleZeilen, 'einmalertragBewertbarkeit', kind, errs);
   checkFeldHomogen(alleZeilen, 'shareDilution', kind, errs);
@@ -2722,7 +2748,9 @@ function validateFile(mk, kind, errs, opts = {}) {
   checkScoreDescending(mk.unprofitable, `${kind}.unprofitable`, errs);
   if ('smallcapSplit' in mk) { // W21 draft: the small-cap lists carry their own delivery and ranks
     const klein = { cohortDelivery: mk.smallcapSplit && mk.smallcapSplit.cohortDelivery, profitable: mk.profitableSmallcap, unprofitable: mk.unprofitableSmallcap };
-    validateCohortDelivery(klein, kind, errs, { mode: 'topN' });
+    const eKlein = []; // kind stays the file id (it names full/<id>.json); messages say which list
+    validateCohortDelivery(klein, kind, eKlein, { mode: 'topN' });
+    errs.push(...eKlein.map(e => 'smallcap list: ' + e));
     for (const track of COHORT_TRACKS) {
       const rows = klein[track];
       (rows || []).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(rows)));

@@ -9,6 +9,7 @@
  *   (d) changes anything with the switch off (produceRankings returns the same object as before).
  * It RUNS the split code (lib/smallcap-split.js, the export writer's board split and --check guard,
  * the rule40 split) on fixture rows; nothing reads the production snapshots or outputs.
+ *   (e) splits AFTER a cap (main list shorter than its cap although enough non-small rows exist).
  *
  * Usage:  node tests/w21-smallcap-split.test.js   (Exit 0/1)
  */
@@ -110,21 +111,117 @@ check('(a) --check guard turns red when a small cap sits on the main list or a t
   assert.ok(errs.some((e) => /C: mcapKlasse null on the small-cap list/.test(e)), errs.join(' | '));
 });
 
-check('(a)(b)(c) rule40 split: off-board USD market cap classified by the same bounds, null market cap stays main', () => {
-  const r40rows = [
-    { ticker: 'R1', rank: 1, mcapKlasse: 'large', marketCap: 5e10 },
-    { ticker: 'R2', rank: 2, mcapKlasse: null, marketCap: 9e8 },   // off-board, USD-traded: small
-    { ticker: 'R3', rank: 3, mcapKlasse: null, marketCap: null },  // off-board, no proven size: main
-    { ticker: 'R4', rank: 4, mcapKlasse: 'small', marketCap: 1.5e9 },
-    { ticker: 'R5', rank: 5, mcapKlasse: 'mid', marketCap: 2e9 },  // exactly 2.0 bn is mid (half-open)
-  ];
-  const input = r40rows.map((r) => ({ ...r }));
-  const ov = r40.teileRule40({ rows: r40rows });
-  const klasse = (r) => r.mcapKlasse ?? (r.marketCap == null ? null : r.marketCap < 2e9 ? 'small' : 'mid');
-  assertSplit(input, { main: ov.rows, small: ov.rowsSmallcap }, klasse);
-  assert.deepEqual(ov.rows.map((r) => [r.ticker, r.rank]), [['R1', 1], ['R3', 2], ['R5', 3]]);
-  assert.deepEqual(ov.rowsSmallcap.map((r) => [r.ticker, r.rank]), [['R2', 1], ['R4', 2]]);
-  assert.equal(ov.smallcapSplit.unterUsd, 2e9);
+// ---- Split BEFORE the cap (review R1 S1/M3): small caps on top of a list longer than the cap ----------
+const snap = (t) => fs.writeFileSync(path.join(FIXTURE_DIR, safeSnapshotFilename(t)), JSON.stringify({
+  meta: { ticker: t, name: 'Fixture ' + t, tradingCurrency: 'USD', tradingCurrencyAssumed: false }, timeseries: {} }));
+/** n rows, the first nSmall of them small caps, score-descending. */
+function langeListe(prefix, n, nSmall) {
+  return Array.from({ length: n }, (_, i) => {
+    const t = prefix + String(i).padStart(4, '0'); snap(t);
+    const k = i < nSmall ? 'small' : 'mid';
+    return { ticker: t, formulaId: 'energy', score: 99 - i * 0.01, track: 'profitable', lamps: [], overview: null,
+      overviewKind: null, overviewValue: null, overviewCompanion: null, name: 'Fixture ' + t, coverageAxes: '7/7', cohortN: n, cohortFallback: false, coverageWeight: 1, marketCap: MC[k], mcapKlasse: k };
+  });
+}
+const mitSchalter = (fn) => { process.env.W21_SMALLCAP_SPLIT = '1'; try { return fn(); } finally { delete process.env.W21_SMALLCAP_SPLIT; } };
+
+check('(e) board: 60 small caps above 100 mid caps -> main list still delivers 100 (split before the cap)', () => {
+  const lang = langeListe('B', 160, 60);
+  const board = wx.buildSplitBoard('energy', null, { profitable: lang, unprofitable: [] },
+    { profitable: new Set(lang.map((r) => r.ticker)), unprofitable: new Set() });
+  assert.equal(board.profitable.length, 100, 'main list lost rows: the split ran after the cap');
+  assert.ok(board.profitable.every((r) => r.mcapKlasse === 'mid'));
+  assert.equal(board.profitableSmallcap.length, 60);
+  assert.equal(board.cohortDelivery.profitable.total, 100);
+  assert.equal(board.smallcapSplit.cohortDelivery.profitable.total, 60);
+  const errs = [];
+  wx.validateFile(board, 'energy', errs, { deliveryMode: 'topN', cohortCounts: { profitable: 100, unprofitable: 0 } });
+  assert.deepEqual(errs.filter((e) => /small|Smallcap|main list/i.test(e)), [], errs.join(' | '));
+  // validateFile turns red on a leaky file: a small cap moved onto the main list
+  const leck = JSON.parse(JSON.stringify(board));
+  leck.profitable.push({ ...leck.profitableSmallcap[0], rank: 101 });
+  const e2 = [];
+  wx.validateFile(leck, 'energy', e2, { deliveryMode: 'topN', cohortCounts: { profitable: 101, unprofitable: 0 } });
+  assert.ok(e2.some((e) => /small cap on the main list/.test(e)), e2.join(' | '));
+});
+
+check('(e) overview: 150 small caps above 250 mid caps -> main list keeps the overview length; stale file refused', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-hg-'));
+  try {
+    const lang = langeListe('O', 400, 150);
+    fs.mkdirSync(path.join(dir, 'w21'));
+    fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify(lang));
+    fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(lang.slice(0, 200)));
+    const ov = wx.buildSplitOverview(null, dir);
+    assert.equal(ov.rows.length, 200, 'main overview lost rows: the split ran after the cap');
+    assert.ok(ov.rows.every((r) => r.mcapKlasse === 'mid'));
+    assert.equal(ov.rowsSmallcap.length, 150);
+    assert.equal(ov.smallcapSplit.rowsTotal, 250);
+    assert.equal(ov.smallcapSplit.rowsSmallcapTotal, 150);
+    const errs = [];
+    wx.validateFile(ov, 'overview', errs, {});
+    assert.deepEqual(errs.filter((e) => /small|main list|Total/i.test(e)), [], errs.join(' | '));
+    const leck = JSON.parse(JSON.stringify(ov));
+    leck.rows.push({ ...leck.rowsSmallcap[0], rank: 201, score: 0 });
+    const e2 = [];
+    wx.validateFile(leck, 'overview', e2, {});
+    assert.ok(e2.some((e) => /small cap on the main list/.test(e)), e2.join(' | '));
+    // a file from another run (different head) is refused instead of read
+    fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(lang.slice(1, 201)));
+    assert.throws(() => wx.buildSplitOverview(null, dir), /same run/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+/** Rule of 40 candidates in one group ('other'): nSmall small caps (higher r40) above nMid mid caps, all off-board. */
+function r40Kandidaten(nSmall, nMid) {
+  return Array.from({ length: nSmall + nMid }, (_, i) => {
+    const t = 'R' + String(i).padStart(4, '0');
+    return { ticker: t, branch: 'energy', track: 'profitable', onBoard: false, row: null, meta: { longName: 'Fixture ' + t },
+      marketCap: i < nSmall ? 1.5e9 : 5e9, industry: 'Oil & Gas E&P', wachstumRoh: 10, fcfMarginPct: i < nSmall ? 90 : 50,
+      ebitdaMarginPct: null, quartalsEnde: '2026-09-30', wachstumBein: null };
+  });
+}
+
+check('(e) rule40: 100 small caps above 350 mid caps -> main group keeps its 300-row pot (split before the pots)', () => {
+  const kand = r40Kandidaten(100, 350);
+  const aus = r40.baueZeilen(structuredClone(kand));
+  assert.ok(!('rowsSmallcap' in aus), 'switch off: no split');
+  const an = mitSchalter(() => r40.baueZeilen(structuredClone(kand)));
+  assert.equal(an.rows.length, 300, 'main list lost rows: the split ran after the pot cap');
+  assert.ok(an.rows.every((r) => r40.klasseR40(r) === 'mid'));
+  assert.equal(an.rowsSmallcap.length, 100);
+  assert.deepEqual(an.rowsSmallcap.map((r) => r.rank).slice(0, 3), [1, 2, 3], 'own ranks');
+  assert.equal(an.smallcapTotals.rowsTotal, 350);
+  assert.equal(an.smallcapTotals.rowsSmallcapTotal, 100);
+});
+
+check('(a)(c) rule40 class: board name keeps the export class (guard null stays main), off-board by USD size', () => {
+  assert.equal(r40.klasseR40({ onBoard: true, mcapKlasse: null, marketCap: 9e8 }), null, 'guard-corrected board row stays main, as on HG');
+  assert.equal(r40.klasseR40({ onBoard: true, mcapKlasse: 'small', marketCap: 1.5e9 }), 'small');
+  assert.equal(r40.klasseR40({ onBoard: false, marketCap: 9e8 }), 'small');
+  assert.equal(r40.klasseR40({ onBoard: false, marketCap: null }), null, 'no proven size: main list (T2)');
+  assert.equal(r40.klasseR40({ onBoard: false, marketCap: 2e9 }), 'mid', 'exactly 2.0 bn is mid');
+});
+
+check('(a) rule40 --check turns red on a leaky file and on a total below the list', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-r40-'));
+  try {
+    const out = path.join(dir, 'rule40');
+    fs.mkdirSync(out);
+    const huelle = { schema: r40.SCHEMA, generated_at: '2026-12-05T00:00:00.000Z', coverage: null };
+    fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ ...huelle, boardStatus: {}, counts: {} }));
+    fs.writeFileSync(path.join(out, 'overview.json'), JSON.stringify({ ...huelle,
+      rows: [{ ticker: 'A', rank: 1, onBoard: true, mcapKlasse: 'small' }],
+      rowsSmallcap: [{ ticker: 'B', rank: 1, onBoard: true, mcapKlasse: 'mid' }, { ticker: 'A', rank: 2, onBoard: true, mcapKlasse: 'small' }],
+      smallcapSplit: { rowsTotal: 0, rowsSmallcapTotal: 2 } }));
+    const { errors } = r40.check({ v1Dir: dir, outDir: out });
+    const alle = errors.join(' | ');
+    assert.ok(/A\): Small Cap auf der Hauptliste/.test(alle), alle);
+    assert.ok(/B\): keine Small Cap/.test(alle), alle);
+    assert.ok(/Ticker A steht zweimal/.test(alle), alle);
+    assert.ok(/rowsTotal 0 passt nicht/.test(alle), alle);
+    assert.ok(/Small-Cap-Zeile 0 \(B\): Pflichtfeld/.test(alle), 'content checks must run over the small-cap list too: ' + alle);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });

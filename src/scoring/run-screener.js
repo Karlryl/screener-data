@@ -603,8 +603,13 @@ function run(topN) {
   // passt hier nicht — survival bleibt flach, der Writer behandelt Arrays wie Kohorten-Listen.
   writeJsonAtomic(path.join(FULL_DIR, 'survival.json'), ranked.survival, { indent: 0 });
   writeJsonAtomic(path.join(OUT_DIR, 'overview.json'), ranked.overview);
-  // W21 (draft, switch off by default): the uncapped overview for the size split in the export.
-  if (ranked.overviewFull) writeJsonAtomic(path.join(OUT_DIR, 'overview-full.json'), ranked.overviewFull, { indent: 0 });
+  // W21 (draft, switch off by default): the uncapped overview for the size split in the export. In a subfolder:
+  // daily-pull.yml publishes only outputs/hypergrowth/*.json (flat) and the vintage writer reads full/, so the
+  // file never reaches gh-pages and never joins the frozen board family.
+  if (ranked.overviewFull) {
+    fs.mkdirSync(path.join(OUT_DIR, 'w21'), { recursive: true });
+    writeJsonAtomic(path.join(OUT_DIR, 'w21', 'overview-full.json'), ranked.overviewFull, { indent: 0 });
+  }
   writeJsonAtomic(path.join(OUT_DIR, 'survival.json'), ranked.survival);
   // audit/fix (Court Fall 7, F6/F46): index.json byte-deterministisch machen. Die Key-Reihenfolge
   // von branches/counts/excluded erbte von fs.readdirSync (OS-abhaengig -> CI-ubuntu != Windows).
