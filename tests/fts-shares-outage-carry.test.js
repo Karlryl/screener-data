@@ -74,7 +74,7 @@ async function shiftedPull(storedYearShift, pullSource = source) {
 }
 
 (async () => {
-  const strip = ({ carried, blocked, noAverage, ...rest }) => rest;
+  const strip = ({ carried, secCarried, blocked, noAverage, ...rest }) => rest;
   await check('outage: stored averages kept per period end, no balance-sheet fallback', () => {
     const r = _resolveFTSAnnualShares(finRows(), bsRows(), periods(), _storedAverageShares(storedSnapshot([40, 30, 20, 10]), null));
     assert.deepEqual(r.ftsAnnualShares, [40, 30, 20, 10]);
@@ -400,7 +400,7 @@ async function shiftedPull(storedYearShift, pullSource = source) {
     const old = { ...carried }; delete old._silentErrors;
     const merged = mergeManifests([carried, carried, fallback, old], 4, 4);
     assert.equal(merged.n_shards_valid, 4, 'real pullAll manifests are valid shards');
-    assert.deepEqual(merged._silentErrors, { sharesAverageCarried: 2, sharesBalanceFallback: 1, sharesCarryBlocked: 0 });
+    assert.deepEqual(merged._silentErrors, { sharesAverageCarried: 2, sharesBalanceFallback: 1, sharesCarryBlocked: 0, sharesSecFallback: 0, sharesSecFallbackRejected: 0, sharesSecFallbackCarried: 0 });
   });
   await check('break-once (P3-2): a merge script that drops the counters goes red', async () => {
     const scriptPath = path.join(__dirname, '..', 'scripts', 'merge-shard-manifests.js');
