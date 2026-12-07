@@ -468,7 +468,7 @@ test('store missing, unreadable or old: unchecked plus one warning, never a fail
   assert.notEqual(path.resolve(dir), path.join(ROOT, 'external-data', 'exchange-quarters'));
   fs.writeFileSync(path.join(dir, 'cn.json'), '{"schemaVersion":1,"market":"CN"'); // truncated
   const st = X.loadStores(dir);
-  assert.equal(st.cn, null); assert.equal(st.tw, null); assert.equal(st.warnings.length, 2);
+  assert.equal(st.cn, null); assert.equal(st.tw, null); assert.equal(st.br, null); assert.equal(st.warnings.length, 3); // W7: br.json too
   assert.equal(res(base(), { stores: st, baseline: CTX.baseline }).why, 'store-missing');
   const old = base(); old.meta.fetchedAt = '2026-10-11T09:00:00.000Z'; assert.equal(res(old).why, 'store-old'); // 9 days
   const ok = base(); ok.meta.fetchedAt = '2026-10-09T09:00:00.000Z'; assert.equal(res(ok).category, 'would-fill');

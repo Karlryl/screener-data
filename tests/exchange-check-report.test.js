@@ -39,6 +39,9 @@ write(path.join(v1, 'full', 'real-estate.json'), { profitable: ranked([...board,
 write(path.join(v1, 'excluded.json'), { rows: [{ ticker: '6949.TW' }] });
 write(path.join(v1, 'rule40', 'overview.json'), { rows: [] });
 write(path.join(store, 'cn.json'), F.store.cn); write(path.join(store, 'tw.json'), F.store.tw);
+// W7: an empty Brazil store (the fixture has no .SA row); without the file loadStores warns and the fill-only CLI stops
+const BR_EMPTY = { schemaVersion: 1, market: 'BR', currency: 'BRL', unit: 1, tickers: {}, sources: {}, companies: {} };
+write(path.join(store, 'br.json'), BR_EMPTY);
 // K2: with printedQ3Check on, the reports load the printed store like defaultContext (an empty valid one here).
 const emptyPrinted = { schemaVersion: 1, market: 'CN-PRINTED', currency: 'CNY', shadow: true, sources: {}, companies: {} };
 write(path.join(store, 'cn-printed.json'), emptyPrinted);
@@ -102,7 +105,7 @@ test('missing store: rows unchecked plus a warning, exit 0', () => {
     '--outputs', outputs, '--store', empty, '--board-history', bh], { encoding: 'utf8', timeout: 120000 });
   assert.equal(r2.status, 0, r2.stderr);
   const j = JSON.parse(fs.readFileSync(o2, 'utf8'));
-  assert.equal(j.warnings.length, 3); // cn, tw and (switch on) the printed store
+  assert.equal(j.warnings.length, 4); // cn, tw, (W7) br and (switch on) the printed store
   assert.ok(j.warnings.some(w => /cn-printed.json unreadable/.test(w)), JSON.stringify(j.warnings));
   assert.ok(Object.keys(j.counts.board).every(k => k === 'unchecked(store-missing)'));
 });
@@ -115,6 +118,7 @@ test('store older than the limit: rows unchecked(store-old) plus one warning, ex
     for (const c of Object.values(st.companies)) for (const list of Object.values(c.ytd || c.seasons)) for (const o of list) for (const x of o.confirmedBy) x.fetchedAt = '2026-01-01T00:00:00.000Z';
     write(path.join(old, k + '.json'), st);
   }
+  write(path.join(old, 'br.json'), BR_EMPTY);
   const r3 = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'exchange-check-report.js'), '--out', o3, '--snapshots', snaps,
     '--outputs', outputs, '--store', old, '--board-history', bh], { encoding: 'utf8', timeout: 120000 });
   assert.equal(r3.status, 0, r3.stderr);
@@ -140,6 +144,7 @@ test('no-own-read report: distinct counts, German text and codes; only the old o
   }
   write(path.join(mixedSnaps, '_manifest.json'), { pulled_at: '2026-10-20T09:00:00.000Z' });
   for (const k of ['cn', 'tw']) write(path.join(mixedStore, k + '.json'), st[k]);
+  write(path.join(mixedStore, 'br.json'), BR_EMPTY);
   write(path.join(mixedStore, 'cn-printed.json'), emptyPrinted);
   write(path.join(mixedOutputs, 'findash-export', 'v1', 'real-estate.json'),
     { generated_at: '2026-10-20T09:00:00.000Z', profitable: ranked(ts), unprofitable: [] });

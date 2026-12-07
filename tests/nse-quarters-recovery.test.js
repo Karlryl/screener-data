@@ -294,7 +294,8 @@ test('shadow boundary permits only the two tools and smoke workflow; injected sc
     paths.push(path.basename(file)); const e = new Error('virtual absent store'); e.code = 'ENOENT'; throw e;
   } } });
   exchange.loadStores(dir);
-  assert.deepEqual(paths, ['cn.json', 'tw.json'], 'Dynamic production loader must not read the India store');
+  // W7 (#167): the loader also reads the Brazil store; the India store stays unread.
+  assert.deepEqual(paths, ['cn.json', 'tw.json', 'br.json'], 'Dynamic production loader must not read the India store');
 });
 
 test('parser upgrade: stale firms are re-read first, once; a known filing on the new host is not fetched again', async () => {
