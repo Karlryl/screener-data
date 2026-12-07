@@ -606,7 +606,7 @@
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
-    "lib/smallcap-split.js": "60178e86de597a2fdfc575780ae155c6ae0ac38aff31bbfff0e2f1504d2c7bac"
+    "lib/smallcap-split.js": "3f3be0c3f8c95e1d2ed52118e38c8d3e32d52068def8ce87cff4c843679f03f7"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -817,7 +817,7 @@
       "src/scoring/run-screener.js": "db5df2dcafc0afca48a42037768c5487d48d3411b39cdfe31dd58574e522c2a2"
     },
     "dependencyFiles": {
-      "lib/smallcap-split.js": "60178e86de597a2fdfc575780ae155c6ae0ac38aff31bbfff0e2f1504d2c7bac"
+      "lib/smallcap-split.js": "3f3be0c3f8c95e1d2ed52118e38c8d3e32d52068def8ce87cff4c843679f03f7"
     },
     "dependencyNote": "lib/smallcap-split.js is a new runtime dependency of run-screener.js (only the switch: write overview-full.json or not); no score effect.",
     "goldenImpact": "verify() rebuilds the 25 golden traces unchanged; the option only adds an output key and a file.",
