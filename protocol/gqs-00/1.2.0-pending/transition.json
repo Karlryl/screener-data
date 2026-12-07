@@ -75,12 +75,12 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "12524b090177496e334c739bf17f42373d11625ad4cd4544b7716ac9a7daf0fa",
+    "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
     "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
     "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
-    "src/scoring/run-screener.js": "db5df2dcafc0afca48a42037768c5487d48d3411b39cdfe31dd58574e522c2a2",
+    "src/scoring/run-screener.js": "18f7d824a0c04602a0f6df8d89e0d80cb7b3b380872488242846d8aa1f036f24",
     "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
@@ -796,5 +796,20 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "reviewFix": "23.11.2026 after the Opus blind review: the reason quotes the printed figure and adds its German reading and the ROC year; tests for the read-day branches; no change to which cells fill.",
     "rollback": "Set printedQ3CheckTw to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
+  },
+  "w21SmallcapSplitDraft": {
+    "date": "2026-12-07",
+    "authority": "W21 owner request 19.11.2026 (main boards without small caps, small caps as their own list); draft PR for blind review by the other AI, switch off by default.",
+    "scope": "score.js: produceRankings returns overviewFull (the already sorted overview before the cap) only when opts.overviewFull is set. run-screener.js: passes overviewFull = W21_SMALLCAP_SPLIT=1 and then writes outputs/hypergrowth/overview-full.json. No score, axis, weight, threshold, cohort or rank changes; with the switch off both outputs are unchanged.",
+    "files": [
+      "src/scoring/score.js",
+      "src/scoring/run-screener.js"
+    ],
+    "sourceSha256LF": {
+      "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+      "src/scoring/run-screener.js": "18f7d824a0c04602a0f6df8d89e0d80cb7b3b380872488242846d8aa1f036f24"
+    },
+    "evidence": "tests/w21-smallcap-split.test.js (d): produceRankings without the option is JSON-identical to before; with it only the overviewFull key is added.",
+    "review": "Build registration only; independent release review by Codex remains required. No merge by the builder."
   }
 }

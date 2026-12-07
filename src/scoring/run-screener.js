@@ -17,6 +17,7 @@ function readScoringSnapshot(file) {
   return prepareYahooQ4Snapshot(JSON.parse(fs.readFileSync(file, 'utf8')));
 }
 const { scoreUniverse, produceRankings, calibrationDrift, quantile, MIN_COHORT_N, tickerOf } = require('./score.js');
+const { smallcapSplitOn } = require('../../lib/smallcap-split.js');
 const formulas = require('./formulas/index.js');
 // 3.1 QC-Board (DIAGNOSTIC, additiv): eigener Membership-Router + eigene Formel-Registry + Board-Status.
 const { qualityRoute } = require('./quality-route.js');
@@ -556,7 +557,7 @@ function run(topN) {
   // 02.08. — Karl-Entscheid: die Uebersicht wird NICHT mehr nach Marktwert beschnitten
   // (vorher: alles ab 200 Mrd. raus). Groesse ordnet jetzt ein, statt auszuschliessen —
   // findash zeigt fuenf Kohorten-Reiter auf Basis der mcapKlasse je Zeile.
-  const ranked = produceRankings(results, { topN: topN || 100 });
+  const ranked = produceRankings(results, { topN: topN || 100, overviewFull: smallcapSplitOn() });
   const proKlasse = {};
   for (const e of results) if (e.action === 'route' && e.mcapKlasse) proKlasse[e.mcapKlasse] = (proKlasse[e.mcapKlasse] || 0) + 1;
   console.log(`[run-screener] Uebersicht ohne Groessen-Grenze. Geroutet je Groessenklasse: ${['micro', 'small', 'mid', 'large', 'mega'].map((k) => `${k} ${proKlasse[k] || 0}`).join(' · ')}`);
@@ -602,6 +603,8 @@ function run(topN) {
   // passt hier nicht — survival bleibt flach, der Writer behandelt Arrays wie Kohorten-Listen.
   writeJsonAtomic(path.join(FULL_DIR, 'survival.json'), ranked.survival, { indent: 0 });
   writeJsonAtomic(path.join(OUT_DIR, 'overview.json'), ranked.overview);
+  // W21 (draft, switch off by default): the uncapped overview for the size split in the export.
+  if (ranked.overviewFull) writeJsonAtomic(path.join(OUT_DIR, 'overview-full.json'), ranked.overviewFull, { indent: 0 });
   writeJsonAtomic(path.join(OUT_DIR, 'survival.json'), ranked.survival);
   // audit/fix (Court Fall 7, F6/F46): index.json byte-deterministisch machen. Die Key-Reihenfolge
   // von branches/counts/excluded erbte von fs.readdirSync (OS-abhaengig -> CI-ubuntu != Windows).

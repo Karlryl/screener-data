@@ -47,6 +47,7 @@ const { captureSnapshot, writeProvenance, provenanceErrors, writeProvenanceFailu
 const { boardStatus: boardStatusOf } = require('../src/scoring/board-status.js'); // 2.1: core|diagnostic per board
 const { TIERS } = require('../src/scoring/profit-tier.js'); // 1.2: profitTier-Enum
 const { mcapKlasseOf } = require('../src/scoring/score.js'); // validateGeo: the size class must follow marketCap
+const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf } = require('../lib/smallcap-split.js'); // W21 draft, off by default
 // P89 SHADOW (master decision on review finding 2): the class table is validated strictly
 // (lib throws, the PR check tests this exact file), but a shadow table must never abort the
 // live daily export. On a load/validation error every row gets rankGrundShadow = null and the
@@ -246,6 +247,8 @@ const SCHEMA = 'findash-export/v1';
 // T194: the fast HG board is a top-100 view per track. Keep that delivery limit
 // explicit in the payload and cross-check it against index.json's full-cohort counts.
 const BOARD_TRACK_CAP = 100;
+// W21 (draft): length of the overview list = run-screener topN 100 x 2 (score.js produceRankings).
+const OVERVIEW_CAP = 2 * BOARD_TRACK_CAP;
 const COHORT_TRACKS = Object.freeze(['profitable', 'unprofitable']);
 const BRANCHES = [
   'consumer-discretionary', 'consumer-staples', 'energy', 'financials',
@@ -1370,6 +1373,61 @@ function buildBoard(id, coverage, opts = {}) {
   return board;
 }
 
+// ---- W21 small-cap split (draft, switch W21_SMALLCAP_SPLIT=1, off by default) -----------------
+// The size class the export row WILL carry: the mapper nulls marketCap and mcapKlasse when the market cap
+// guard corrected the value or the USD conversion is not proven (ergaenzeWaehrungsbeleg). The same function
+// runs here on a throwaway row; its watchdog counters are restored so the 25 % stop counts real rows only.
+function exportMcapKlasse(row) {
+  const vorher = waehrungsWaechterBilanz();
+  try {
+    return ergaenzeWaehrungsbeleg({ ticker: row.ticker, marketCap: row.marketCap ?? null, mcapBand: null, mcapKlasse: row.mcapKlasse ?? null }).mcapKlasse ?? null;
+  } finally {
+    setzeWaehrungsWaechterBilanz(vorher);
+  }
+}
+
+// Main lists without small caps and the small caps as their own lists, both cut from the FULL cohort
+// before the cap. Same rows, same scores; each list gets its own ranks and its own cohortDelivery.
+// The issuer dedup still looks at the whole cohort track (rankings), as on the unsplit board.
+function buildSplitBoard(id, coverage, source, rankings) {
+  const teile = Object.fromEntries(COHORT_TRACKS.map(track => [track, teileNachGroesse(source[track], exportMcapKlasse)]));
+  const liste = (teil) => buildBoard(id, coverage, {
+    sourceBoard: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track][teil].slice(0, BOARD_TRACK_CAP)])),
+    rankings,
+    deliveryMode: 'topN',
+    cohortCounts: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track][teil].length])),
+  });
+  const board = liste('main');
+  const klein = liste('small');
+  board.profitableSmallcap = klein.profitable;
+  board.unprofitableSmallcap = klein.unprofitable;
+  board.smallcapSplit = splitKopf({ cohortDelivery: klein.cohortDelivery });
+  return board;
+}
+
+// Overview: the engine writes overview-full.json (uncapped) only with the switch on.
+function buildSplitOverview(coverage) {
+  const { main, small } = teileNachGroesse(readJSON(path.join(HG_DIR, 'overview-full.json')), exportMcapKlasse);
+  const liste = (rows, wo) => vergebeRaenge(rows.slice(0, OVERVIEW_CAP).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
+  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
+    rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap'),
+    smallcapSplit: splitKopf({ rowsTotal: main.length, rowsSmallcapTotal: small.length }) };
+}
+
+// Guard for every split file: no small cap on a main list, only small caps on a small-cap list, no ticker
+// on both. Runs in --check; a file without smallcapSplit is not touched.
+function checkSmallcapSplit(mainRows, smallRows, kind, errs) {
+  if (!Array.isArray(smallRows)) { errs.push(`${kind}: smallcap list not array`); return; }
+  const main = new Set();
+  (mainRows || []).forEach((r, i) => { main.add(r && r.ticker); if (r && istSmallcap(r.mcapKlasse)) errs.push(`${kind}[${i}] ${r.ticker}: small cap on the main list`); });
+  smallRows.forEach((r, i) => {
+    if (!r || !istSmallcap(r.mcapKlasse)) errs.push(`${kind}.smallcap[${i}] ${r && r.ticker}: mcapKlasse ${JSON.stringify(r && r.mcapKlasse)} on the small-cap list`);
+    if (r && main.has(r.ticker)) errs.push(`${kind}.smallcap[${i}] ${r.ticker}: also on the main list`);
+  });
+  checkRankSequence(smallRows, `${kind}.smallcap`, errs);
+  checkScoreDescending(smallRows, `${kind}.smallcap`, errs);
+}
+
 // ---- Vollboards (19.08.2026) ---------------------------------------------------------
 // Schreibt je Branche die UNGEKAPPTE Kohorte nach <OUT_DIR>/full/<id>.json, indent 0
 // (maschinell nachgeladen, ~5x groesser als das gekappte Board — genau wie die Quelle in
@@ -1451,6 +1509,7 @@ function buildFullBoards(coverage, opts = {}) {
 }
 
 function buildOverview(coverage) {
+  if (smallcapSplitOn()) return buildSplitOverview(coverage); // W21 draft, off by default
   const o = readJSON(path.join(HG_DIR, 'overview.json'));
   return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(), rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), 'overview') };
 }
@@ -1825,6 +1884,11 @@ function build(seam = {}) {
   fs.mkdirSync(OUT_DIR, { recursive: true }); // writeJsonAtomic does NOT create the dir
   const opts = { assertFinite: true };         // fail loud on a NaN/Inf, never silent-null (A-lib-08)
   for (const id of BRANCHES) {
+    if (smallcapSplitOn()) { // W21 draft, off by default
+      const rankings = Object.fromEntries(COHORT_TRACKS.map(track => [track, tickerSet(sourceBoards[id][track])]));
+      writeJsonAtomic(path.join(OUT_DIR, id + '.json'), buildSplitBoard(id, coverage, sourceBoards[id], rankings), opts);
+      continue;
+    }
     writeJsonAtomic(path.join(OUT_DIR, id + '.json'), buildBoard(id, coverage, {
       sourceBoard: Object.fromEntries(COHORT_TRACKS.map(track => [track, sourceBoards[id][track].slice(0, BOARD_TRACK_CAP)])),
       rankings: Object.fromEntries(COHORT_TRACKS.map(track => [track, tickerSet(sourceBoards[id][track])])), // brief sd-dup: one ranking = the full cohort
@@ -1876,7 +1940,7 @@ function build(seam = {}) {
   }
   if (provenanceFiles) provenancePaths.forEach((file, i) => {
     const board = provenanceFiles[i];
-    for (const rows of [board.rows, board.profitable, board.unprofitable]) if (Array.isArray(rows)) rows.forEach(g31Last);
+    for (const rows of [board.rows, board.profitable, board.unprofitable, board.rowsSmallcap, board.profitableSmallcap, board.unprofitableSmallcap]) if (Array.isArray(rows)) rows.forEach(g31Last);
     writeJsonAtomic(path.join(OUT_DIR, file), board, { assertFinite: true, indent: 2 });
   });
   reportCycleRampDeadline(OUT_DIR);
@@ -2615,6 +2679,11 @@ function validateFile(mk, kind, errs, opts = {}) {
     checkScoreDescending(mk.rows, 'overview.rows', errs);  // R2.18 (b) — overview.json is globally score-desc
     checkScoreScale(mk.rows, kind, errs, false, opts.file);
     mk.rows.forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview[${i}]: newerPeriod outside its contract`); });
+    if ('smallcapSplit' in mk) { // W21 draft
+      const rankingS = tickerSet(mk.rowsSmallcap);
+      (mk.rowsSmallcap || []).forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
+      checkSmallcapSplit(mk.rows, mk.rowsSmallcap, 'overview', errs);
+    }
     return;
   }
   // board file: branch (Pflicht, = filename) + profitable/unprofitable arrays of BoardRow.
@@ -2651,6 +2720,15 @@ function validateFile(mk, kind, errs, opts = {}) {
   checkScoreDescending(mk.profitable, `${kind}.profitable`, errs);
   checkRankSequence(mk.unprofitable, `${kind}.unprofitable`, errs);
   checkScoreDescending(mk.unprofitable, `${kind}.unprofitable`, errs);
+  if ('smallcapSplit' in mk) { // W21 draft: the small-cap lists carry their own delivery and ranks
+    const klein = { cohortDelivery: mk.smallcapSplit && mk.smallcapSplit.cohortDelivery, profitable: mk.profitableSmallcap, unprofitable: mk.unprofitableSmallcap };
+    validateCohortDelivery(klein, kind, errs, { mode: 'topN' });
+    for (const track of COHORT_TRACKS) {
+      const rows = klein[track];
+      (rows || []).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(rows)));
+      checkSmallcapSplit(mk[track], rows, `${kind}.${track}`, errs);
+    }
+  }
 }
 
 // Validate the ON-DISK export (what CI just wrote). Missing/unreadable file = breach.
@@ -2666,10 +2744,12 @@ function validateExport(outDir = OUT_DIR, opts = {}) {
     const mk = readJSONOrNull(path.join(outDir, id + '.json'));
     if (!mk) { errs.push(`${id}: missing/unreadable`); continue; }
     const full = readJSONOrNull(path.join(outDir, 'full', id + '.json')); // missing full/ is flagged by validateFullExport
+    // W21 draft: on a split board the main lists are measured against the cohort without its small caps.
+    const zahl = cohortCountsForValidation(counts, id), klein = mk.smallcapSplit && mk.smallcapSplit.cohortDelivery;
     validateFile(mk, id, errs, {
       file: id + '.json',
       deliveryMode: 'topN',
-      cohortCounts: cohortCountsForValidation(counts, id),
+      cohortCounts: klein && zahl ? Object.fromEntries(COHORT_TRACKS.map(track => [track, zahl[track] - (klein[track] ? klein[track].total : NaN)])) : zahl,
       rankings: full ? { profitable: tickerSet(full.profitable), unprofitable: tickerSet(full.unprofitable) } : undefined,
     });
   }
@@ -3102,6 +3182,8 @@ module.exports = {
   // Vollboards (19.08.) als Seam: tests/scoring/export-vollboard.test.js FUEHRT Bau und
   // Pruefung auf Tmp-Verzeichnissen aus, statt den Quelltext nach Schreibmustern abzusuchen.
   buildFullBoards, validateFullExport, buildBoard,
+  // W21 draft (switch W21_SMALLCAP_SPLIT=1, off by default): tests/w21-smallcap-split.test.js runs these.
+  buildSplitBoard, buildSplitOverview, checkSmallcapSplit, exportMcapKlasse,
   // T194: machine-readable top/full delivery contract and its two-way guard.
   cohortDeliveryFor, validateCohortDelivery, BOARD_TRACK_CAP,
   validateQualityExport, validateQualityIndex, buildQuality, qualityExportMode,

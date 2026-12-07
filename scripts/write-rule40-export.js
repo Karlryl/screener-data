@@ -65,7 +65,8 @@ const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-kno
 const { beurteileWaehrungsbeleg, checkRevGrowthBasis, checkOverviewPeriods, checkValueFlags, rankGrundShadowFor, ergaenzeMarketCapClassesShadow, ladeMcapClassesRegistry } = require('./write-findash-export.js'); // P89: guarded shadow lookup; P88: class-wise market value shadow
 const { norm, metricVal, jahresVergleichIdx } = require('../src/scoring/snapshot.js');
 const { fcfMarginValid } = require('../src/scoring/engine.js');
-const { winsorTailBounds, issuerDedupGroups, issuerDedupComparator, isDataSuspect, routeEntry, dedupCoverage } = require('../src/scoring/score.js');
+const { winsorTailBounds, issuerDedupGroups, issuerDedupComparator, isDataSuspect, routeEntry, dedupCoverage, mcapKlasseOf } = require('../src/scoring/score.js');
+const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf } = require('../lib/smallcap-split.js'); // W21 draft, off by default
 const scoringFormulas = require('../src/scoring/formulas/index.js');
 const { newestQtrSuspect, annualCurrencyLeak } = require('../src/scoring/lamps.js');
 const { route } = require('../src/scoring/router.js');
@@ -927,6 +928,24 @@ function buildOverview(index, rows) {
   };
 }
 
+/**
+ * W21 (draft, switch W21_SMALLCAP_SPLIT=1, off by default): rows without small caps, the small caps as
+ * rowsSmallcap, each renumbered from 1 in r40 order. Board names carry the main export's checked class;
+ * an off-board name carries a USD market cap or null, so its class comes from the same bounds (score.js)
+ * and null stays on the main list. index.json counts keep counting both lists.
+ * @param {object} overview Built overview, mutated. @returns {object} The same overview.
+ */
+const klasseR40 = (r) => r.mcapKlasse ?? (istZahl(r.marketCap) ? mcapKlasseOf(r.marketCap) : null);
+function teileRule40(overview) {
+  const { main, small } = teileNachGroesse(overview.rows, klasseR40);
+  main.forEach((r, i) => { r.rank = i + 1; });
+  small.forEach((r, i) => { r.rank = i + 1; });
+  overview.rows = main;
+  overview.rowsSmallcap = small;
+  overview.smallcapSplit = splitKopf({ rowsTotal: main.length, rowsSmallcapTotal: small.length });
+  return overview;
+}
+
 function buildIndex(index, rows, meta) {
   const boardStatus = { [BOARD_ID]: BOARD_STATUS };
   for (const r of rows) boardStatus[r.formulaId] = BOARD_STATUS;
@@ -1078,11 +1097,11 @@ function build(opts = {}) {
       + ') — ein leeres Brett waere eine Aussage, die niemand belegt hat.');
   }
   applyDupIssuerShadowRows(rows, dupIssuerShadow);
-  const overview = buildOverview(index, rows);
   const indexDatei = buildIndex(index, rows, {
     bounds, kandidaten: kandidaten.length, gelesen, abgewiesen, aufBrett, ueber40,
     grossExportiert, kleinExportiert, grossVorKappung, kleinVorKappung, universeBasis: 'routed',
   });
+  const overview = smallcapSplitOn() ? teileRule40(buildOverview(index, rows)) : buildOverview(index, rows); // W21 draft
   schreibeBrett(outDir, overview, indexDatei);
   let annotated;
   try {
@@ -1102,6 +1121,7 @@ function build(opts = {}) {
   }
   if (annotated) {
     annotated.rows.forEach(g31Last);
+    if (annotated.rowsSmallcap) annotated.rowsSmallcap.forEach(g31Last); // W21 draft
     writeJsonAtomic(path.join(outDir, 'overview.json'), annotated);
   }
   return { outDir, rows: rows.length, kandidaten: kandidaten.length, gelesen, abgewiesen, bounds, ueber40, aufBrett };
@@ -1243,6 +1263,16 @@ function check(opts = {}) {
       + Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length) + ' (' + (100 * EBITDA_GRUND_MAX_ANTEIL) + ' %): eher sind Yahoos Quartalszahlen gestoert als so viele Margen falsch.');
   }
 
+  if ('smallcapSplit' in overview) { // W21 draft: no small cap on the main list, only small caps beside it, own ranks
+    const klein = Array.isArray(overview.rowsSmallcap) ? overview.rowsSmallcap : [];
+    if (!Array.isArray(overview.rowsSmallcap)) melde('[rule40] rowsSmallcap ist kein Array.');
+    rows.forEach((r, i) => { if (istSmallcap(klasseR40(r))) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): Small Cap auf der Hauptliste.'); });
+    klein.forEach((r, i) => {
+      if (!istSmallcap(klasseR40(r))) melde('[rule40] Small-Cap-Zeile ' + i + ' (' + r.ticker + '): keine Small Cap.');
+      if (gesehen.has(r.ticker)) melde('[rule40] Ticker ' + r.ticker + ' steht auf beiden Listen.');
+      if (r.rank !== i + 1) melde('[rule40] Small-Cap-Zeile ' + i + ' (' + r.ticker + '): rank ' + r.rank + ' statt ' + (i + 1) + '.');
+    });
+  }
   fehler.push(...provenanceErrors(path.dirname(outDir), ['rule40/overview.json'], opts.requireProvenance));
   warnePrice12mStand(); // card contract: report-only, the rule40 rows count into the same price12m/ath date check
   return { ok: fehler.length === 0, errors: fehler, rows: rows.length };
@@ -1308,6 +1338,7 @@ module.exports = {
   R40_MIN, TOP_N, TOP_N_LARGE, DISPLAY_LARGE_MCAP_USD, MIN_BASE_QUARTER_SHARE, MIN_BASE_YEAR_SHARE, MAX_FISCAL_AGE_DAYS, MAX_FCF_MARGIN_PCT,
   MIN_WINSOR_SAMPLE, SEKTOR_AUSSCHLUSS,
   REQUIRED_OVERVIEW_ROW, PASSTHROUGH_FIELDS,
+  teileRule40, // W21 draft seam (tests/w21-smallcap-split.test.js)
   basisQuartal, basisJahr, einheitenVerdacht, ebitdaMargePct, ebitdaUnterBetriebsergebnis, ebitdaGrund, EBITDA_GRUND, EBITDA_GRUND_MAX_ANTEIL, r40GruppeVon, datenSuspekt, mcapBelegt,
   neuestesQuartalsEnde, fcfMargeVertrauenswuerdig, r40SchattenTor, r40SchattenZeile,
   sammleKandidaten, baueZeilen, buildOverview, buildIndex,

@@ -1573,7 +1573,11 @@ function produceRankings(results, opts = {}) {
   });
   // 02.08.: hier stand der Groessen-Filter (s. Begruendung oben). Die Uebersicht wird jetzt
   // nur noch sortiert und gekappt — kein Marktwert entscheidet mehr ueber Sichtbarkeit.
-  return { branches, overview: overview.slice(0, topN * 2).map(stripRaw), survival, excluded, full };
+  const out = { branches, overview: overview.slice(0, topN * 2).map(stripRaw), survival, excluded, full };
+  // W21 (draft, lib/smallcap-split.js): the uncapped, sorted overview, only when asked for. The export
+  // splits it by size class before the cap; without the option the result is unchanged.
+  if (opts.overviewFull) out.overviewFull = overview.map(stripRaw);
+  return out;
 }
 
 // 2.9 Slice 2: Drift-Waechter. KS-Distanz (max |CDF|-Differenz) je Kohorte/Achse zwischen dem
