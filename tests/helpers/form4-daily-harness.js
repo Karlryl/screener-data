@@ -15,7 +15,12 @@ const CALENDAR = path.join(ROOT, 'configs/edgar-holidays.json');
 
 function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
   env = {}, responses = {}, hits = {}, source = fs.readFileSync(SCRIPT, 'utf8'),
-  byTicker = {}, parse = () => [], formType = '4' } = {}) {
+  byTicker = {}, parse = () => [], formType = '4', listed = null, listings = {} } = {}) {
+  // Directory listings, titled like SEC's. `listed` is the quarter listing: null = every day
+  // of the quarter is listed; an array of YYYYMMDD = only those; a number = that HTTP status.
+  // `listings` overrides any folder by its path below daily-index/ ('2027/QTR1/', '2027/', ''):
+  // a number = HTTP status, a string = raw 200 body, an array = the href entries listed.
+  // Defaults: a year folder lists QTR1-4, the root lists 1993-2030.
   const requests = [], writes = [], logs = [], order = [];
   const attempts = new Map();
   const initial = { lastIndexedDate: cursor, byTicker };
@@ -51,17 +56,37 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
       get(url, options, callback) {
         requests.push(url);
         const match = /\/form\.(\d{8})\.idx$/.exec(url);
-        assert.ok(match || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1\//.test(url),
+        const dir = /\/daily-index\/((\d{4})\/(?:QTR([1-4])\/)?)?$/.exec(url);
+        assert.ok(match || dir || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1\//.test(url),
           'Unexpected HTTP request: ' + url);
         const date = match && match[1];
-        const reply = date ? (responses[date] ?? 200) : 200;
+        const rel = dir ? (dir[1] ?? '') : null;
+        const own = dir && Object.hasOwn(listings, rel);
+        const spec = dir ? (own ? listings[rel] : dir[3] ? listed : null) : null;
+        const reply = date ? (responses[date] ?? 200) : typeof spec === 'number' ? spec : 200;
         const attempt = attempts.get(date) ?? 0;
         attempts.set(date, attempt + 1);
         const status = Array.isArray(reply) ? reply[Math.min(attempt, reply.length - 1)] : reply;
-        const body = date
-          ? Array.from({ length: hits[date] ?? 1 }, (_, i) =>
-            `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n')
-          : '<ownershipDocument/>';
+        let body = '<ownershipDocument/>';
+        if (date) {
+          body = Array.from({ length: hits[date] ?? 1 }, (_, i) =>
+            `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n');
+        } else if (dir && typeof spec === 'string') {
+          body = spec;
+        } else if (dir) {
+          let entries;
+          if (Array.isArray(spec)) entries = own ? spec : spec.map(d => `form.${d}.idx`);
+          else if (dir[3]) {
+            entries = [];
+            for (let t = Date.UTC(+dir[2], (dir[3] - 1) * 3, 1); new Date(t).getUTCMonth() < dir[3] * 3 &&
+              new Date(t).getUTCFullYear() === +dir[2]; t += 86400000) {
+              entries.push(`form.${new Date(t).toISOString().slice(0, 10).replace(/-/g, '')}.idx`);
+            }
+          } else if (dir[2]) entries = ['QTR1/', 'QTR2/', 'QTR3/', 'QTR4/'];
+          else entries = Array.from({ length: 38 }, (_, i) => `${1993 + i}/`);
+          body = `<title>Directory listing of daily-index/${rel}</title>\n` +
+            entries.map(e => `<tr><td><a href="${e}">${e}</a></td></tr>`).join('\n');
+        }
         const request = new EventEmitter();
         request.setTimeout = () => request;
         request.destroy = () => {};
