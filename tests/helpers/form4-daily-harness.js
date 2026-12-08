@@ -15,7 +15,9 @@ const CALENDAR = path.join(ROOT, 'configs/edgar-holidays.json');
 
 function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
   env = {}, responses = {}, hits = {}, source = fs.readFileSync(SCRIPT, 'utf8'),
-  byTicker = {}, parse = () => [], formType = '4' } = {}) {
+  byTicker = {}, parse = () => [], formType = '4', listed = null } = {}) {
+  // Quarter directory listing: null = every day of the quarter is listed (published);
+  // an array of YYYYMMDD = only those; a number = the listing itself answers that HTTP status.
   const requests = [], writes = [], logs = [], order = [];
   const attempts = new Map();
   const initial = { lastIndexedDate: cursor, byTicker };
@@ -51,17 +53,25 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
       get(url, options, callback) {
         requests.push(url);
         const match = /\/form\.(\d{8})\.idx$/.exec(url);
-        assert.ok(match || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1\//.test(url),
+        const dir = /\/daily-index\/(\d{4})\/QTR([1-4])\/$/.exec(url);
+        assert.ok(match || dir || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1\//.test(url),
           'Unexpected HTTP request: ' + url);
         const date = match && match[1];
-        const reply = date ? (responses[date] ?? 200) : 200;
+        const reply = date ? (responses[date] ?? 200) : dir && typeof listed === 'number' ? listed : 200;
         const attempt = attempts.get(date) ?? 0;
         attempts.set(date, attempt + 1);
         const status = Array.isArray(reply) ? reply[Math.min(attempt, reply.length - 1)] : reply;
-        const body = date
-          ? Array.from({ length: hits[date] ?? 1 }, (_, i) =>
-            `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n')
-          : '<ownershipDocument/>';
+        let body = '<ownershipDocument/>';
+        if (date) {
+          body = Array.from({ length: hits[date] ?? 1 }, (_, i) =>
+            `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n');
+        } else if (dir) {
+          const days = [];
+          for (let t = Date.UTC(+dir[1], (dir[2] - 1) * 3, 1); new Date(t).getUTCMonth() < dir[2] * 3 &&
+            new Date(t).getUTCFullYear() === +dir[1]; t += 86400000) days.push(new Date(t).toISOString().slice(0, 10).replace(/-/g, ''));
+          body = (Array.isArray(listed) ? listed : days)
+            .map(d => `<a href="form.${d}.idx">form.${d}.idx</a>`).join('\n');
+        }
         const request = new EventEmitter();
         request.setTimeout = () => request;
         request.destroy = () => {};

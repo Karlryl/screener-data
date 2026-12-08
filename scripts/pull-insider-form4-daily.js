@@ -82,6 +82,8 @@ const MAX_CATCHUP_DAYS = 60;
 
 const DAILY_INDEX_URL = (y, q, ymd) =>
   `https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${q}/form.${ymd}.idx`;
+const DAILY_INDEX_DIR_URL = (y, q) =>
+  `https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${q}/`;
 const SUBMISSION_TXT_URL = (cik, accDotted) =>
   `https://www.sec.gov/Archives/edgar/data/${cik}/${accDotted}.txt`;
 
@@ -223,6 +225,29 @@ function annotateStaleIndex403(date, error) {
 }
 function indexNachreichbar(dateYmd, jetzt = Date.now(), karenzTage = INDEX_KARENZ_TAGE) {
   return (jetzt - parseYmd(dateYmd).getTime()) < karenzTage * 86400000;
+}
+
+// SEC answers a daily index that is not posted yet with HTTP 403, not 404 (reproduced
+// 08.12.2026: form.20261207.idx -> 403 while the QTR4 listing showed only 1201-1204),
+// so a 403 alone cannot tell "not published yet" from a real block. The quarter
+// directory listing can: read it once per quarter and run (same UA, same throttle).
+// Returns true/false for listed/unlisted, or null when the listing itself failed
+// (403/5xx/timeout) -> caller keeps the old behaviour and fetches the index.
+const quarterListings = new Map(); // 'YYYY-Qn' -> listing body or null
+async function indexListed(y, q, date) {
+  const key = y + '-Q' + q;
+  if (!quarterListings.has(key)) {
+    let body = null;
+    try { body = (await httpGet(DAILY_INDEX_DIR_URL(y, q))).body ?? null; }
+    catch (e) {
+      console.warn('[' + date + '] daily-index listing ' + key + ' unavailable (' + e.message +
+        ') — fetching the index without it');
+    }
+    await sleep(RATE_DELAY_MS);
+    quarterListings.set(key, body);
+  }
+  const body = quarterListings.get(key);
+  return body == null ? null : body.includes('form.' + date + '.idx');
 }
 
 // Darf der "bis hier ist alles indiziert"-Cursor auf `date` gesetzt werden?
@@ -530,6 +555,16 @@ async function main() {
     const d = parseYmd(date);
     const q = quarterOf(d.getUTCMonth() + 1);
     const url = DAILY_INDEX_URL(d.getUTCFullYear(), q, date);
+
+    // Only a recent day can still be posted; an older unlisted day keeps the old path
+    // (fetch, 403 = error + stale-gap annotation) because then something is really missing.
+    if (indexNachreichbar(date) && await indexListed(d.getUTCFullYear(), q, date) === false) {
+      cursorContiguous = false; // not done: the cursor stays and the next run retries the day
+      console.warn('::warning::[' + date + '] form.' + date + '.idx is not in the SEC quarter ' +
+        'listing yet (not published) — no error; cursor stays on ' + (lastIndexedDate || 'null') +
+        ', the next run retries the day.');
+      continue;
+    }
 
     let idxRes;
     try { idxRes = await httpGet(url); }
