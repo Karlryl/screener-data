@@ -184,6 +184,33 @@ function sharesCheck(anchor, value, day) {
     SHARES_OUTAGE_WARN_UNTIL + ' (owner ' + SHARES_OUTAGE_OWNER + '); stored averages are aging and new fiscal years have no share count' };
 }
 
+// Revenue: a WARNING during the Yahoo outage of 08.12.2026 (FTS serves no totalRevenue for any ticker,
+// operatingRevenue stays), a hard failure again after REVENUE_OUTAGE_WARN_UNTIL. Both fields missing is
+// a hard failure at once. pull-yahoo meanwhile keeps the stored revenue of each period and fills a new
+// period only from anchored operatingRevenue (_resolveFTSRevenue, WARN line "Yahoo FTS without totalRevenue").
+// Same rule as the shares warn state: expiry of at most 14 days, a renewal needs a new dated decision.
+const REVENUE_OUTAGE_WARN_UNTIL = '2026-12-22';
+const REVENUE_OUTAGE_OWNER = 'screener-master';
+/** Classify the latest revenue values of one anchor.
+ * @param {string} anchor Anchor ticker.
+ * @param {*} total totalRevenue of the latest FTS row.
+ * @param {*} operating operatingRevenue of the same row.
+ * @param {string} day Berlin calendar day YYYY-MM-DD.
+ * @returns {{level: string, message: string|null}} ok, warn (total missing, operating present, until the expiry day inclusive) or fail.
+ */
+function revenueCheck(anchor, total, operating, day) {
+  if (_finite(total)) return { level: 'ok', message: null };
+  const what = anchor + '.FTS.financials.totalRevenue expected finite number, got ' + JSON.stringify(total);
+  if (!_finite(operating)) return { level: 'fail', message: what + ', and operatingRevenue is missing too (' + JSON.stringify(operating) + ')' };
+  if (day <= REVENUE_OUTAGE_WARN_UNTIL) {
+    return { level: 'warn', message: what + ' — Yahoo totalRevenue outage since 08.12.2026, operatingRevenue present; warning until ' +
+      REVENUE_OUTAGE_WARN_UNTIL + ' (owner ' + REVENUE_OUTAGE_OWNER + '): pull-yahoo keeps stored revenue per period and fills new ' +
+      'periods only from anchored operatingRevenue; rejected periods stay empty' };
+  }
+  return { level: 'fail', message: 'ALARM an Karl: ' + what + ' — the Yahoo totalRevenue outage of 08.12.2026 lasts past ' +
+    REVENUE_OUTAGE_WARN_UNTIL + ' (owner ' + REVENUE_OUTAGE_OWNER + '); new periods depend on operatingRevenue and the anchors age' };
+}
+
 // Sentinel thrown by a yf call when Yahoo is unreachable. Distinguishes the
 // exit(2) "retry the whole run" path from genuine drift (exit 1).
 class YahooUnreachable extends Error {
@@ -268,8 +295,10 @@ async function checkAnchor(anchor, failures, warnings) {
     const shares = sharesCheck(anchor, _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares'), berlinDay());
     if (shares.level === 'ok') console.log('  OK   ' + (anchor + '.FTS.financials.shares').padEnd(56) + ' (finite)');
     else (shares.level === 'warn' ? warnings : failures).push(shares.message);
+    const revenue = revenueCheck(anchor, _ftsValue(r, 'totalRevenue', 'TotalRevenue'), _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'), berlinDay());
+    if (revenue.level === 'ok') console.log('  OK   ' + (anchor + '.FTS.financials.totalRevenue').padEnd(56) + ' (finite)');
+    else (revenue.level === 'warn' ? warnings : failures).push(revenue.message);
     const fields = [
-      ['totalRevenue', _ftsValue(r, 'totalRevenue', 'TotalRevenue')],
       ['SGA',          _ftsValue(r, 'sellingGeneralAndAdministration', 'SellingGeneralAndAdministration')]
     ];
     for (const [name, val] of fields) {
@@ -509,6 +538,8 @@ module.exports = {
   SCHEMA_EXPECTATIONS, MODULES, ANCHORS, getPath, checkType, _ftsValue,
   // Outage 05.12.2026: dated warn state of the average-share check, testable without network.
   sharesCheck, berlinDay, SHARES_OUTAGE_WARN_UNTIL, SHARES_OUTAGE_OWNER,
+  // Outage 08.12.2026: dated warn state of the revenue check.
+  revenueCheck, REVENUE_OUTAGE_WARN_UNTIL, REVENUE_OUTAGE_OWNER,
   // T576: der Screener-Kanarienvogel — Formpruefung netzfrei pruefbar.
   SCREENER_ANKER, SCREENER_FELDER, pruefeScreenerForm, screenerHinweise
 };

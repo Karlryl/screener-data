@@ -162,10 +162,11 @@ test('Tag 436: --rate-limit wird als Ticker-Budget auf die Requests verteilt', (
     'Gate wird wieder mit dem rohen rateLimitMs armiert - das ist der BH-043-Durchsatzfehler');
   assert.ok(/_yfGateSleepMs = rateLimitMs \/ YF_REQUESTS_PER_TICKER;/.test(src),
     'Gate muss das Ticker-Budget auf die Requests je Ticker verteilen');
+  // +1 retry path, +1 revenue outage probe (once per run, not per ticker: _revenueOutageProbe, 08.12.2026).
   const gates = (src.match(/await acquireYfSlot\(\)/g) || []).length;
-  assert.equal(gates, YF_REQUESTS_PER_TICKER + 1,
-    gates + " acquireYfSlot()-Stellen, erwartet " + (YF_REQUESTS_PER_TICKER + 1)
-    + " (6 Requests + 1 Retry-Pfad) - Konstante mitziehen!");
+  assert.equal(gates, YF_REQUESTS_PER_TICKER + 2,
+    gates + " acquireYfSlot()-Stellen, erwartet " + (YF_REQUESTS_PER_TICKER + 2)
+    + " (6 Requests + 1 Retry-Pfad + 1 Umsatz-Ausfall-Probe je Lauf) - Konstante mitziehen!");
 });
 console.log(`\nbh-b06-pullyahoo.test.js: ${pass} ok, ${fail} fail`);
   process.exit(fail ? 1 : 0);

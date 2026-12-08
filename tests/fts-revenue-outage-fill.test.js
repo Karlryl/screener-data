@@ -1,0 +1,527 @@
+'use strict';
+// Watcher for the Yahoo totalRevenue outage of 08.12.2026: FTS serves operatingRevenue only. A row without
+// totalRevenue keeps the stored revenue of its period and fills a new period from operatingRevenue only behind
+// a same-series anchor (the two newest earlier stored periods within 0.5 %) that quoteSummary does not contradict;
+// the board check retains the ticker when a stored period would still move (merge winner flip, review r1 S1).
+// Outage mode is a run-level state (review r2 M2): outside it every firm maps as before the outage.
+// Synthetic data only; the break-once runs use a copied production source in memory, never the live file.
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { _storedRevenue, _resolveFTSRevenue, mapFTSToAnnual, mapFTSToQuarterly, REVENUE_FILL_SOURCE: SRC } = require('../pull-yahoo.js');
+const { revenueCheck, REVENUE_OUTAGE_WARN_UNTIL } = require('./yahoo-schema-canary.js');
+const { fixture, NOW } = require('./stale-quarter-reload.test.js');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'pull-yahoo.js'), 'utf8');
+const period = (end, duration, currency) => ({ end, duration, currency, unit: 'currency', basis: 'yahoo-statement',
+  fetchedAt: '2026-12-01T03:00:00.000Z' });
+// Stored snapshot; series lists are [end, cell] latest first, cells as the pipeline stores them (after FX).
+function snap({ annual = [], quarterly = [], fx = 1, currency = 'USD', conflicts = null, qDuration = '3M' } = {}) {
+  return {
+    meta: { ticker: 'T', fxConverted: true, fxRateApplied: fx, reportingCurrency: 'USD', reportingCurrencyOriginal: currency,
+      statementPeriods: { annualRev: annual.map(([e]) => period(e, '12M', currency)), revenueQ: quarterly.map(([e]) => period(e, qDuration, currency)) },
+      ...(conflicts ? { annualIncomeConflicts: conflicts } : {}) },
+    annual: { annualRev: annual.map(([, c]) => c), annualRevEnds: annual.map(([e]) => e) },
+    timeseries: { revenueQ: quarterly.map(([, c]) => c), revenueQEnds: quarterly.map(([e]) => e) },
+  };
+}
+// FTS rows latest first, as the mappers see them after their reverse.
+const rows = list => list.map(([date, f]) => ({ date, ...f }));
+const resolve = (s, list, series = 'annual', currency = 'USD') =>
+  _resolveFTSRevenue(rows(list), { outage: true, stored: _storedRevenue(s, series), currency }, series === 'annual' ? '12M' : '3M');
+const v = c => (c == null ? null : c.value);
+
+let passed = 0;
+async function check(name, fn) { await fn(); passed++; console.log('PASS ' + name); }
+
+(async () => {
+  const base = snap({ annual: [['2025-12-31', { value: 200 }], ['2024-12-31', { value: 180 }]] });
+
+  await check('stored period keeps its stored value, never operatingRevenue', () => {
+    const r = resolve(base, [['2025-12-31', { operatingRevenue: 190 }], ['2024-12-31', { operatingRevenue: 180 }]]);
+    assert.deepEqual(r.cells, [{ value: 200 }, { value: 180 }]);
+    assert.equal(r.fill.carried.size, 2);
+    assert.deepEqual([r.fill.filled.length, r.fill.rejected.length], [0, 0]);
+  });
+
+  await check('new period filled when both anchors match within 0.5 %', () => {
+    const r = resolve(base, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 200.9 }],
+      ['2024-12-31', { operatingRevenue: 180 }]]);
+    assert.deepEqual(r.cells[0], { value: 230, source: SRC });
+    assert.deepEqual(r.cells.slice(1), [{ value: 200 }, { value: 180 }], 'anchors keep their stored values');
+    assert.deepEqual(r.fill.filled[0].anchors.map(a => a.end), ['2025-12-31', '2024-12-31']);
+    assert(Math.abs(r.fill.filled[0].anchors[0].delta - 0.0045) < 1e-9);
+  });
+
+  await check('CZR-like definition gap (-11 %) rejects the new period', () => {
+    const czr = snap({ annual: [['2025-12-31', { value: 11486e6 }], ['2024-12-31', { value: 11245e6 }]] });
+    const r = resolve(czr, [['2026-12-31', { operatingRevenue: 10.3e9 }], ['2025-12-31', { operatingRevenue: 11486e6 * 0.89 }],
+      ['2024-12-31', { operatingRevenue: 11245e6 * 0.89 }]]);
+    assert.equal(r.cells[0], null);
+    assert.equal(r.fill.rejected.length, 1);
+    assert(r.fill.rejected[0].anchors.every(a => Math.abs(a.delta + 0.11) < 1e-9));
+  });
+
+  await check('both anchors must pass: one match plus one 0.6 % miss rejects', () => {
+    const r = resolve(base, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 200 }],
+      ['2024-12-31', { operatingRevenue: 180 * 1.006 }]]);
+    assert.equal(r.cells[0], null);
+  });
+
+  await check('a single earlier stored period decides alone; none at all rejects', () => {
+    const one = snap({ annual: [['2025-12-31', { value: 200 }]] });
+    assert.deepEqual(resolve(one, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 200 }]]).cells[0], { value: 230, source: SRC });
+    assert.equal(resolve(one, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 210 }]]).cells[0], null);
+    // No snapshot at all, and a period older than every stored one: nothing to anchor on.
+    const none = resolve(null, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 200 }]]);
+    assert.deepEqual(none.cells, [null, null]);
+    assert.equal(none.fill.rejected.length, 2);
+    assert.equal(resolve(base, [['2025-12-31', { operatingRevenue: 200 }], ['2023-12-31', { operatingRevenue: 150 }]]).cells[1], null);
+  });
+
+  await check('per row (review r1 M1): a row with totalRevenue takes it, a row without it keeps the stored value', () => {
+    const r = resolve(base, [['2026-12-31', { totalRevenue: 240, operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 200 }],
+      ['2024-12-31', { totalRevenue: 181, operatingRevenue: 180 }]]);
+    assert.deepEqual(r.cells, [{ value: 240 }, { value: 200 }, { value: 181 }], 'partial return: the returned rows win, the rest is carried');
+    assert.equal(r.fill.carried.size, 1);
+    // Rows without totalRevenue that answer no operatingRevenue either are no outage evidence: mapped as before.
+    const plain = resolve(base, [['2026-12-31', { totalRevenue: 240 }], ['2025-12-31', { netIncome: 5 }]]);
+    assert.deepEqual(plain.cells, [{ value: 240 }, null]);
+    assert.equal(plain.fill, null);
+    // A series with totalRevenue in every row maps as without context, even in an outage run (no _revenueFill key).
+    const fin = [{ date: '2024-12-31', totalRevenue: 180, operatingIncome: 20 }, { date: '2025-12-31', totalRevenue: 200, operatingIncome: 25 }];
+    assert.equal(JSON.stringify(mapFTSToAnnual(fin, [], { outage: true, stored: _storedRevenue(base, 'annual'), currency: 'USD' })),
+      JSON.stringify(mapFTSToAnnual(fin, [])));
+  });
+
+  await check('quoteSummary (review r1 M2): a fill it contradicts by more than 0.5 % is rejected; rejections carry their reason', () => {
+    const list = op => [['2026-12-31', { operatingRevenue: op }], ['2025-12-31', { operatingRevenue: 200 }], ['2024-12-31', { operatingRevenue: 180 }]];
+    const withQs = (s, l, q) => _resolveFTSRevenue(rows(l), { outage: true, stored: _storedRevenue(s, 'annual'), currency: 'USD',
+      quoteSummary: new Map([['2026-12-31', q]]) }, '12M');
+    assert.deepEqual(withQs(base, list(230), 230 * 1.004).cells[0], { value: 230, source: SRC }, 'within 0.5 %: filled');
+    const off = withQs(base, list(230), 230 * 1.006);
+    assert.equal(off.cells[0], null);
+    assert.deepEqual([off.fill.rejected[0].reason, off.fill.rejected[0].quoteSummary], ['quotesummary-mismatch', 230 * 1.006]);
+    assert.equal(withQs(base, list(230), 0).cells[0].value, 230, 'a quoteSummary 0 is no evidence');
+    assert.equal(withQs(snap(), list(230), 230).fill.rejected[0].reason, 'no-anchor');
+    assert.equal(resolve(base, [['2026-12-31', { operatingRevenue: 230 }], ['2025-12-31', { operatingRevenue: 210 }]]).fill.rejected[0].reason, 'anchor-mismatch');
+  });
+
+  await check('null never becomes 0: missing or literal-0 operatingRevenue and plain stored gaps stay null', () => {
+    const gap = snap({ annual: [['2025-12-31', { value: 200 }], ['2024-12-31', null], ['2023-12-31', { value: 170 }]] });
+    const r = resolve(gap, [['2026-12-31', { operatingRevenue: 0 }], ['2025-12-31', { operatingRevenue: 200 }],
+      ['2024-12-31', {}], ['2023-12-31', { operatingRevenue: 170 }]]);
+    assert.deepEqual(r.cells, [null, { value: 200 }, null, { value: 170 }]);
+    assert(!r.cells.some(c => c && c.value === 0));
+  });
+
+  await check('an earlier fill is kept with its source but never anchors', () => {
+    const s = snap({ annual: [['2026-12-31', { value: 230, source: SRC }], ['2025-12-31', { value: 200 }], ['2024-12-31', { value: 180 }]] });
+    const r = resolve(s, [['2027-12-31', { operatingRevenue: 260 }], ['2026-12-31', { operatingRevenue: 230 }],
+      ['2025-12-31', { operatingRevenue: 200 }], ['2024-12-31', { operatingRevenue: 180 }]]);
+    assert.deepEqual(r.cells[1], { value: 230, source: SRC });
+    assert.deepEqual(r.fill.filled[0].anchors.map(a => a.end), ['2025-12-31', '2024-12-31']);
+  });
+
+  await check('FX: a stored USD value is carried and anchored in the native currency', () => {
+    const fx = 0.006269003;
+    const s = snap({ fx, currency: 'JPY', annual: [['2026-03-31', { value: 207023e6 * fx }], ['2025-03-31', { value: 168207e6 * fx }]] });
+    const r = resolve(s, [['2027-03-31', { operatingRevenue: 250000e6 }], ['2026-03-31', { operatingRevenue: 207023e6 }],
+      ['2025-03-31', { operatingRevenue: 168207e6 }]], 'annual', 'JPY');
+    assert(Math.abs(r.cells[1].value / 207023e6 - 1) < 1e-12);
+    assert.deepEqual(r.cells[0], { value: 250000e6, source: SRC });
+    // Another statement identity (currency changed) is neither carried nor filled.
+    const other = resolve(s, [['2027-03-31', { operatingRevenue: 250000e6 }], ['2026-03-31', { operatingRevenue: 207023e6 }]], 'annual', 'USD');
+    assert.deepEqual(other.cells, [null, null]);
+    assert.equal(other.fill.blocked, 1);
+  });
+
+  await check('hand-table cells carry the replaced vendor value; a conflict year carries the recorded FTS value', () => {
+    const s = snap({ annual: [
+      ['2025-12-31', { value: 90, financialCorrection: { originalNativeValue: 130, replacementNativeValue: 90 } }],
+      ['2024-12-31', { value: null, financialMissing: { reasonCode: 'metric-held', originalVendorRow: { value: 120 } } }],
+      ['2023-12-31', { value: 100 }]],
+    conflicts: [{ end: '2023-12-31', quoteSummary: 100, fts: 110 }] });
+    const r = resolve(s, [['2026-12-31', { operatingRevenue: 140 }], ['2025-12-31', { operatingRevenue: 130 }],
+      ['2024-12-31', { operatingRevenue: 120 }], ['2023-12-31', { operatingRevenue: 110 }]]);
+    assert.deepEqual(r.cells.slice(1).map(v), [130, 120, 110]);
+    // Anchors compare against the stored BOARD value: corrected 90 vs 130 and held null both fail.
+    assert.equal(r.cells[0], null);
+    // A held cell without the vendor value it replaced stays empty and is counted.
+    const held = snap({ annual: [['2025-12-31', { value: null, financialMissing: { reasonCode: 'metric-held' } }]] });
+    assert.equal(resolve(held, [['2025-12-31', { operatingRevenue: 120 }]]).fill.carryNull, 1);
+  });
+
+  await check('stored context: statement-currency FX, Q4 vendor value, duplicate ends and holds (review r1 L1)', () => {
+    const sc = snap({ annual: [['2025-12-31', { value: 100 }]] });
+    Object.assign(sc.meta, { statementCurrencyOriginal: 'JPY', statementFxRateApplied: 0.5 });
+    assert.equal(_storedRevenue(sc, 'annual').get('2025-12-31').board, 200, 'the statement-currency table rate, not fxRateApplied');
+    assert.equal(_storedRevenue(snap({ quarterly: [['2025-12-31', { value: 30, yahooQ4Correction: { originalVendorNativeValue: 40 } }]] }), 'quarterly').get('2025-12-31').carry, 40);
+    assert.equal(_storedRevenue(snap({ annual: [['2025-12-31', { value: 1 }], ['2025-12-31', { value: 2 }]] }), 'annual').size, 0, 'an end stored twice is ambiguous');
+    assert.equal(_storedRevenue({ ...base, meta: { ...base.meta, _reportingCcyHold: true } }, 'annual').size, 0, 'a held record proves no native value');
+  });
+
+  await check('a stored period FTS did not answer stays null; a conflict year counts as answered', () => {
+    const s = snap({ annual: [['2025-12-31', { value: 200 }], ['2024-12-31', { value: 180 }], ['2023-12-31', { value: 170 }]],
+      conflicts: [{ end: '2024-12-31', quoteSummary: 180, fts: 175 }] });
+    const r = resolve(s, [['2025-12-31', { operatingRevenue: 200 }], ['2024-12-31', {}], ['2023-12-31', { netIncome: 5 }]]);
+    assert.deepEqual(r.cells, [{ value: 200 }, { value: 175 }, null], '2023 came from quoteSummary: not added to the FTS bundle');
+    assert.deepEqual([r.fill.carried.size, r.fill.uncovered], [2, 1]);
+  });
+
+  await check('quarterly: placeholders stay, revenueQ and revenueQEnds stay index-aligned', () => {
+    const s = snap({ quarterly: [['2026-06-30', { value: 30 }], ['2026-03-31', { value: 28 }], ['2025-12-31', { value: 27 }]] });
+    // Oldest first, as Yahoo serves them. 2025-09-30 is an inner row without revenue; 2026-09-30 is new.
+    const q = [{ date: '2025-09-30', operatingIncome: 5 }, { date: '2025-12-31', operatingRevenue: 27, operatingIncome: 5 },
+      { date: '2026-03-31', operatingRevenue: 28, operatingIncome: 6 }, { date: '2026-06-30', operatingRevenue: 30, operatingIncome: 6 },
+      { date: '2026-09-30', operatingRevenue: 31, operatingIncome: 7 }];
+    const b = mapFTSToQuarterly(q, { outage: true, stored: _storedRevenue(s, 'quarterly'), currency: 'USD' });
+    assert.deepEqual(b.revenueQEnds, ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30']);
+    assert.deepEqual(b.revenueQ, [{ value: 31, source: SRC }, { value: 30 }, { value: 28 }, { value: 27 }, null]);
+    assert.equal(b.revenueQ.length, b.opIncQ.length);
+    assert.deepEqual(b._revenueFill.filled[0].anchors.map(a => a.end), ['2026-06-30', '2026-03-31']);
+    // A semi-annual stored series never anchors or fills a 3M answer.
+    const half = snap({ qDuration: '6M', quarterly: [['2026-06-30', { value: 60 }], ['2025-12-31', { value: 55 }]] });
+    const h = mapFTSToQuarterly(q, { outage: true, stored: _storedRevenue(half, 'quarterly'), currency: 'USD' });
+    assert(!h.revenueQ.some(c => c != null));
+  });
+
+  await check('canary: totalRevenue missing with operatingRevenue warns until ' + REVENUE_OUTAGE_WARN_UNTIL + ', then fails', () => {
+    assert.equal(revenueCheck('NVDA', 1, null, '2026-12-08').level, 'ok');
+    assert.equal(revenueCheck('NVDA', null, 96221e6, '2026-12-08').level, 'warn');
+    assert.equal(revenueCheck('NVDA', null, 96221e6, REVENUE_OUTAGE_WARN_UNTIL).level, 'warn');
+    const late = revenueCheck('NVDA', null, 96221e6, '2026-12-23');
+    assert.equal(late.level, 'fail');
+    assert.match(late.message, /^ALARM an Karl/);
+    assert.equal(revenueCheck('NVDA', null, null, '2026-12-08').level, 'fail', 'both missing fails at once');
+  });
+
+  // End to end through the real pullAll (virtual files, fake Yahoo). quoteSummary reports a 10 % lower revenue
+  // basis (a bank-like conflict); FTS wins on five years against four, so the snapshot holds the FTS values.
+  const years = ['2025', '2024', '2023', '2022', '2021'];
+  const ftsRev = { 2026: 1260, 2025: 1200, 2024: 1100, 2023: 1000, 2022: 900, 2021: 800 };
+  const fin = (ys, withTotal) => ys.slice().reverse().map(y => ({ date: y + '-12-31', operatingRevenue: ftsRev[y],
+    ...(withTotal ? { totalRevenue: ftsRev[y] } : {}), operatingIncome: ftsRev[y] / 10, grossProfit: ftsRev[y] / 2, netIncome: ftsRev[y] / 20 }));
+  const qs = ys => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
+    quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Financial Services', industry: 'Banks' },
+    incomeStatementHistory: { incomeStatementHistory: ys.map(y => ({ endDate: y + '-12-31', totalRevenue: ftsRev[y] * 0.9, operatingIncome: ftsRev[y] / 12 })) } });
+  const cachePath = path.join(__dirname, '..', 'fundamentals-cache/OLD.json');
+  // The fixture's quarters (2025-12-31: 90, 2026-06-30: 100) come back with operatingRevenue only on the outage day.
+  const opQuarters = [{ date: '2025-12-31', operatingRevenue: 90, grossProfit: 30, operatingIncome: 15, netIncome: 8 },
+    { date: '2026-06-30', operatingRevenue: 100, grossProfit: 40, operatingIncome: 20, netIncome: 10 }];
+  // Normal day, then outage day; quoteSummary of the outage day without 2026 unless qsOutage says otherwise.
+  async function outagePull(pullSource = source, qsOutage = qs(years.slice(0, 4)), truncate = false) {
+    const first = fixture({ summaryResponse: qs(years.slice(0, 4)), annualResponses: { financials: fin(years, true), 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], summaryResponse: qsOutage, quarterlyRows: opQuarters,
+      annualResponses: { financials: fin(['2026', ...years], false), 'cash-flow': [], 'balance-sheet': [] },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);   // CI restores snapshots, never the FTS cache
+    const snapPath = [...next.files.keys()].find(k => k.includes('b6-virtual') && k.endsWith('OLD.json'));
+    if (truncate) next.files.set(snapPath, next.files.get(snapPath).subarray(0, 900));
+    const m = await next.run();
+    let out = null; try { out = next.stored('OLD'); } catch (e) { /* still truncated */ }
+    return { s, m, status: (m.results[0] || {}).status, out, logs: next.logs, cache: next.files.get(path.resolve(cachePath)) };
+  }
+
+  await check('pullAll: stored years keep their FTS values, the new year is anchored, no basis switch to quoteSummary', async () => {
+    const { s, m, status, out, logs, cache } = await outagePull();
+    assert.equal(status, 'ok');
+    assert.deepEqual(s.annual.annualRev.map(v), [1200, 1100, 1000, 900, 800], 'precondition: FTS won on the normal day');
+    assert(s.meta.annualIncomeConflicts.length >= 4, 'precondition: the conflict is recorded');
+    assert.deepEqual(out.annual.annualRevEnds, ['2026-12-31', ...years.map(y => y + '-12-31')]);
+    assert.deepEqual(out.annual.annualRev.map(v), [1260, 1200, 1100, 1000, 900, 800]);
+    assert.equal(out.annual.annualRev[0].source, SRC);
+    assert(out.annual.annualRev.slice(1).every(c => Object.keys(c).join() === 'value'), 'kept cells stay plain');
+    assert.deepEqual(out.meta.statementPeriods.annualRev.map(p => p.carriedForward || null), [null, 'snapshot', 'snapshot', 'snapshot', 'snapshot', 'snapshot']);
+    assert.equal(out.meta.statementPeriods.annualRev[1].fetchedAt, s.meta.statementPeriods.annualRev[0].fetchedAt);
+    assert.deepEqual(out.meta.statementPeriods.revenueQ.map(p => p.carriedForward || null), ['snapshot', 'snapshot'], 'quarters are stamped too');
+    assert(out.meta.annualIncomeConflicts.length >= 4, 'the conflict stays visible');
+    assert.equal(cache, undefined, 'an outage bundle is never cached');
+    assert(logs.some(l => l.includes('Yahoo FTS without totalRevenue: 1 tickers; on the board 7 stored periods unchanged, 1 new periods filled')));
+    assert.deepEqual([m._silentErrors.revenueOutageTickers, m._silentErrors.revenueOutageKept, m._silentErrors.revenueOutageFilled,
+      m._silentErrors.revenueOutageGuardRetained], [1, 7, 1, 0], 'board counters in the manifest');
+  });
+
+  await check('break-once: without the stored context the guard has to retain the ticker, the new year is lost', async () => {
+    const call = "mapFTSToAnnual(fts.annualFin, fts.annualCash, revenueCtx('annual'))";
+    assert.equal(source.split(call).length, 2, 'anchor must hit the one production call site');
+    const { status, out, m } = await outagePull(source.replace(call, 'mapFTSToAnnual(fts.annualFin, fts.annualCash, null)'));
+    assert.equal(status, 'price-only', 'the quoteSummary basis would have won; the board check keeps the stored values');
+    assert.deepEqual(out.annual.annualRev.map(v), [1200, 1100, 1000, 900, 800]);
+    assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
+  });
+
+  await check('pullAll (review r1 M2): quoteSummary 10 % off the new year rejects its fill; stored years stay', async () => {
+    const { status, out, m } = await outagePull(source, qs(['2026', ...years.slice(0, 3)]));
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v).filter(x => x != null), [1200, 1100, 1000, 900, 800], 'no 2026 value, nothing moved');
+    assert.equal(m._silentErrors.revenueOutageQuoteSummaryMismatch, 1);
+    const ctx = "quoteSummary: series === 'annual' ? qsRevenue(";
+    assert.equal(source.split(ctx).length, 2, 'anchor must hit the one context site');
+    const broken = await outagePull(source.replace(ctx, "quoteSummary: null && series === 'annual' ? qsRevenue("), qs(['2026', ...years.slice(0, 3)]));
+    assert.equal(broken.out.annual.annualRev[0].value, 1260, 'break-once: without the quoteSummary context the contradicted fill lands');
+  });
+
+  // Review r1 S1: the merge picks its winner by revenue period count, and the outage can move that count either way.
+  // (a) the oldest stored FTS year comes back without any field: FTS 4 against quoteSummary 4 at a 10 % lower basis.
+  // (b) quoteSummary won (denser) and holds a conflict year; a filled new year makes FTS win 5:4.
+  const flipRev = { 2026: 1300, 2025: 1200, 2024: 1100, 2023: 1000, 2022: 900, 2021: 800 };
+  const flipQs = (ys, f, sector = 'Financial Services') => ({ ...qs([]), summaryProfile: { sector, industry: 'X' },
+    incomeStatementHistory: { incomeStatementHistory: ys.map(y => ({ endDate: y + '-12-31', totalRevenue: flipRev[y] * f(y),
+      operatingIncome: flipRev[y] / 10, grossProfit: flipRev[y] / 2, netIncome: flipRev[y] / 20 })) } });
+  const flipRow = (y, total, bare) => (bare ? { date: y + '-12-31' } : { date: y + '-12-31', operatingRevenue: flipRev[y],
+    ...(total ? { totalRevenue: flipRev[y] } : {}), operatingIncome: flipRev[y] / 10, grossProfit: flipRev[y] / 2, netIncome: flipRev[y] / 20 });
+  const flipCases = {
+    a: { qs: flipQs(['2025', '2024', '2023', '2022'], () => 0.9), normal: ['2021', '2022', '2023', '2024', '2025'].map(y => flipRow(y, true)),
+      outage: ['2021', '2022', '2023', '2024', '2025'].map(y => flipRow(y, false, y === '2021')), moved: [1080, 990, 900, 810] },
+    b: { qs: flipQs(['2025', '2024', '2023', '2022'], y => (y === '2022' ? 1.1 : 1), 'Technology'),
+      normal: ['2022', '2023', '2024', '2025'].map(y => ({ date: y + '-12-31', operatingRevenue: flipRev[y], totalRevenue: flipRev[y], netIncome: flipRev[y] / 20 })),
+      outage: ['2022', '2023', '2024', '2025', '2026'].map(y => ({ date: y + '-12-31', operatingRevenue: flipRev[y], netIncome: flipRev[y] / 20 })), moved: [1300, 1200, 1100, 1000, 900] },
+    n: { qs: flipQs(['2025', '2024', '2023', '2022'], () => 0.9), qsOutage: flipQs(['2026', '2025', '2024', '2023'], () => 0.9),
+      normal: ['2021', '2022', '2023', '2024', '2025'].map(y => flipRow(y, true)), outage: ['2022', '2023', '2024', '2025', '2026'].map(y => flipRow(y, false)) },
+  };
+  async function flipPull(kind, pullSource = source) {
+    const c = flipCases[kind];
+    const first = fixture({ summaryResponse: c.qs, annualResponses: { financials: c.normal, 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], summaryResponse: c.qsOutage || c.qs, annualResponses: { financials: c.outage, 'cash-flow': [], 'balance-sheet': [] },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { s, m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  const guardLine = '} else if (check.moved.length) {';
+  for (const kind of ['a', 'b']) {
+    await check(`pullAll (review r1 S1 ${kind}): a merge winner flip is caught, the stored revenue stays, price only`, async () => {
+      const { s, m, status, out, logs } = await flipPull(kind);
+      if (kind === 'a') assert.deepEqual(s.annual.annualRev.map(v), [1200, 1100, 1000, 900, 800], 'precondition: FTS won on the normal day');
+      else assert(Math.abs(s.annual.annualRev[3].value / 990 - 1) < 1e-9 && s.meta.annualIncomeConflicts.length === 1, 'precondition: quoteSummary won with one conflict year');
+      assert.equal(status, 'price-only');
+      assert.deepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v));
+      assert.equal(out.meta.fundamentalsRetainedReason, m.results[0].fundamentalsRetainedReason);
+      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/);
+      assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
+      assert(logs.some(l => l.includes('1 tickers retained by the revenue guard')));
+    });
+    await check(`break-once (review r1 S1 ${kind}): without the board check the stored revenue moves`, async () => {
+      assert.equal(source.split(guardLine).length, 2, 'anchor must hit the one guard branch');
+      const { status, out } = await flipPull(kind, source.replace(guardLine, '} else if (false) {'));
+      assert.equal(status, 'ok');
+      assert.deepEqual(out.annual.annualRev.map(v), flipCases[kind].moved);
+    });
+  }
+
+  // Review r1 M1: totalRevenue returns for the newest year only; the older rows still answer operatingRevenue only.
+  async function partialPull(pullSource = source) {
+    const first = fixture({ summaryResponse: flipQs(['2025', '2024', '2023', '2022'], () => 0.9),
+      annualResponses: { financials: ['2021', '2022', '2023', '2024', '2025'].map(y => flipRow(y, true)), 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], summaryResponse: flipQs(['2026', '2025', '2024', '2023'], () => 0.9),
+      annualResponses: { financials: ['2022', '2023', '2024', '2025', '2026'].map(y => flipRow(y, y === '2026')), 'cash-flow': [], 'balance-sheet': [] },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { s, m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  await check('pullAll (review r1 M1): a partial return of totalRevenue keeps the stored years and takes the returned year', async () => {
+    const { s, status, out, logs } = await partialPull();
+    assert.deepEqual(s.annual.annualRev.map(v), [1200, 1100, 1000, 900, 800], 'precondition');
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1300, 1200, 1100, 1000, 900], 'FY2021 leaves at the old end only');
+    assert(logs.some(l => l.includes('Yahoo FTS without totalRevenue: 1 tickers')), 'the outage stays visible in the run log');
+  });
+  await check('break-once (review r1 M1): deciding per series lets the partial return switch the basis', async () => {
+    const rule = 'total.every(v => v == null) || total.some((v, i) => v == null && op[i] != null)';
+    assert.equal(source.split(rule).length, 2, 'anchor must hit the one outage rule');
+    const { status, out } = await partialPull(source.replace(rule, 'total.every(v => v == null)').replace(guardLine, '} else if (false) {'));
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1170, 1080, 990, 900], 'quoteSummary basis, -10 %');
+  });
+
+  // Review r2 M1: a truncated snapshot counts as no snapshot and self-heals with a full pull, outage or not.
+  const m1Line = 'if (pendingRevenueTally.length && !reportingHold && _parsedSnapshot) {';
+  await check('pullAll (review r2 M1): a truncated snapshot self-heals on an outage day', async () => {
+    const { status, out } = await outagePull(source, undefined, true);
+    assert.equal(status, 'ok');
+    assert(out && out.annual, 'the snapshot is rewritten and parses');
+    assert.equal(source.split(m1Line).length, 2, 'anchor must hit the one guard condition');
+    const broken = await outagePull(source.replace(m1Line, 'if (pendingRevenueTally.length && !reportingHold && _priorSnapshotText) {'), undefined, true);
+    assert.deepEqual([broken.m.results.length, broken.out], [0, null], 'break-once: reading the unparsed text fails the ticker every day');
+  });
+
+  // Review r2 M2: outage mode is decided once per run. A normal day maps like main even for a firm whose quarterly
+  // rows never carry revenue (BRVE/SMMT-like): FY2025 restated 1200 -> 1230 and the new FY2026 reach the board.
+  const runLine = '&& await _revenueOutageRunState();';
+  async function normalDay(pullSource = source) {
+    const row = (y, r) => ({ date: y + '-12-31', totalRevenue: r, operatingRevenue: r, operatingIncome: r / 10, grossProfit: r / 2, netIncome: r / 20 });
+    const bare = ['2025-09-30', '2025-12-31', '2026-03-31', '2026-06-30'].map(date => ({ date, netIncome: -5, operatingIncome: -6 }));
+    const fin = list => ({ financials: list, 'cash-flow': [], 'balance-sheet': [] });
+    const first = fixture({ manual: ['OLD'], env: {}, quarterlyRows: bare, annualResponses: fin([row(2022, 900), row(2023, 1000), row(2024, 1100), row(2025, 1200)]) });
+    first.files.delete(cachePath); await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], quarterlyRows: bare, annualResponses: fin([row(2023, 1000), row(2024, 1100), row(2025, 1230), row(2026, 1300)]),
+      manual: ['OLD'], env: {}, now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  await check('pullAll (review r2 M2): a normal day maps like main although one series never carries totalRevenue', async () => {
+    const { m, status, out, logs } = await normalDay();
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1300, 1230, 1100, 1000]);
+    assert.equal(m._silentErrors.revenueOutageTickers, 0);
+    assert(logs.some(l => l.includes('Yahoo revenue outage: off for this run')));
+    assert.equal(source.split(runLine).length, 2, 'anchor must hit the one run-state call');
+    assert.equal((await normalDay(source.replace(runLine, '&& true;'))).status, 'price-only', 'break-once: deciding per series holds the firm');
+  });
+  await check('pullAll (review r2 M2): the run where totalRevenue returns updates a held firm', async () => {
+    const held = await flipPull('a');
+    assert.equal(held.status, 'price-only', 'precondition: held on the outage day');
+    const back = fixture({ snapshots: [held.out], summaryResponse: flipCases.a.qs, manual: ['OLD'], now: NOW + 2 * 86400000,
+      annualResponses: { financials: ['2022', '2023', '2024', '2025', '2026'].map(y => flipRow(y, true)), 'cash-flow': [], 'balance-sheet': [] } });
+    back.files.delete(cachePath);
+    const m = await back.run();
+    assert.equal(m.results[0].status, 'ok');
+    assert.deepEqual(back.stored('OLD').annual.annualRev.map(v), [1300, 1200, 1100, 1000, 900]);
+    assert.equal(m._silentErrors.revenueOutageTickers, 0);
+  });
+  await check('pullAll (review r2 M2): a quarterly-only outage puts the run in outage too', async () => {
+    const annual = () => ({ financials: fin(years, true), 'cash-flow': [], 'balance-sheet': [] });
+    const first = fixture({ summaryResponse: qs(years.slice(0, 4)), annualResponses: annual() });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], summaryResponse: qs(years.slice(0, 4)), quarterlyRows: opQuarters, annualResponses: annual(),
+      manual: ['OLD'], now: NOW + 86400000 });
+    next.files.delete(cachePath);
+    await next.run();
+    assert(next.logs.some(l => l.includes('Yahoo revenue outage: on for this run (NVDA quarterly')));
+    assert.deepEqual(next.stored('OLD').meta.statementPeriods.revenueQ.map(p => p.carriedForward || null), ['snapshot', 'snapshot']);
+  });
+  await check('pullAll (review r2 M2): no probe answer keeps the outage handling on', async () => {
+    const { s } = await flipPull('a');
+    const c = flipCases.a;
+    const next = fixture({ snapshots: [s], manual: ['OLD'], now: NOW + 86400000,
+      providersByTicker: { OLD: { summary: c.qs, financials: c.outage, 'cash-flow': [], 'balance-sheet': [], quarters: opQuarters } } });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    assert.equal(m.results[0].status, 'price-only');
+    assert(next.logs.some(l => l.includes('no probe answer, outage handling stays on')));
+  });
+
+  // Review r2 M3: the new year's fill is rejected (quoteSummary 10 % apart), the oldest stored year leaves the FTS
+  // window; nothing stored moves, so the ticker is written with an empty 2026.
+  const shiftLine = "const endsAfter = ends.filter(e => typeof e === 'string' && _isoDay(e) === e).sort()";
+  await check('pullAll (review r2 M3): an empty new period still shifts the window, the ticker is written', async () => {
+    const { s, status, out } = await flipPull('n');
+    assert.deepEqual(s.annual.annualRev.map(v), [1200, 1100, 1000, 900, 800], 'precondition');
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRevEnds.slice(0, 1).concat(out.annual.annualRev.map(v)), ['2026-12-31', null, 1200, 1100, 1000, 900]);
+    assert.equal(source.split(shiftLine).length, 2, 'anchor must hit the one window line');
+    assert.equal((await flipPull('n', source.replace(shiftLine, 'const endsAfter = [...after.keys()].sort()'))).status, 'price-only',
+      'break-once: counting only valued ends holds the ticker');
+  });
+  await check('board check (review r2 L1): a lost period without a newer one and a 1 % move both count as moved', () => {
+    const { _revenueBoardCheck } = require('../pull-yahoo.js');
+    const prior = snap({ annual: [['2025-12-31', { value: 1200 }], ['2024-12-31', { value: 1100 }], ['2023-12-31', { value: 1000 }]] });
+    assert.deepEqual(_revenueBoardCheck(prior, snap({ annual: [['2025-12-31', { value: 1200 }], ['2024-12-31', { value: 1100 }]] })).moved.map(x => x.end), ['2023-12-31']);
+    assert.deepEqual(_revenueBoardCheck(prior, snap({ annual: [['2025-12-31', { value: 1212 }], ['2024-12-31', { value: 1100 }], ['2023-12-31', { value: 1000 }]] })).moved.map(x => x.end), ['2025-12-31']);
+  });
+
+  // Review r2 L1: a forced currency repair (stale currency envelope) is written even when stored revenue moves.
+  await check('pullAll (review r2 L1): the board check stands aside for a forced currency repair', async () => {
+    const probe = '? _existingSnapshotMissingCurrencyNormalization(_parsedSnapshot)';
+    assert.equal(source.split(probe).length, 2, 'anchor must hit the one probe call');
+    const { status, out, logs } = await flipPull('a', source.replace(probe, '? true'));
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), flipCases.a.moved);
+    assert(logs.some(l => l.includes('revenue outage guard skipped for a forced currency repair')));
+  });
+
+  // Review r2 L1: the quarterly quoteSummary cross-check. A new quarter 2026-09-30 anchored on both stored quarters,
+  // quoteSummary 10 % apart: rejected; without the quarterly quoteSummary map it would land.
+  await check('pullAll (review r2 L1): quoteSummary 10 % off a new quarter rejects its fill', async () => {
+    const q3 = { date: '2026-09-30', operatingRevenue: 110, grossProfit: 44, operatingIncome: 22, netIncome: 11 };
+    const qsQ = { ...qs(years.slice(0, 4)), incomeStatementHistoryQuarterly: { incomeStatementHistory: [{ endDate: '2026-09-30', totalRevenue: 121, operatingIncome: 22 }] } };
+    const run = async pullSource => {
+      const first = fixture({ summaryResponse: qs(years.slice(0, 4)), annualResponses: { financials: fin(years, true), 'cash-flow': [], 'balance-sheet': [] } });
+      await first.run(); const s = first.stored('OLD');
+      s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+      const next = fixture({ snapshots: [s], summaryResponse: qsQ, quarterlyRows: [...opQuarters, q3], pullSource,
+        annualResponses: { financials: fin(years, false), 'cash-flow': [], 'balance-sheet': [] }, manual: ['OLD'], now: NOW + 86400000 });
+      next.files.delete(cachePath);
+      const m = await next.run(), out = next.stored('OLD');
+      return { m, q: out.timeseries.revenueQEnds.map((e, i) => [e, v(out.timeseries.revenueQ[i])]) };
+    };
+    const { m, q } = await run(source);
+    assert.equal(m._silentErrors.revenueOutageQuoteSummaryMismatch, 1);
+    assert(!q.some(([e, x]) => e === '2026-09-30' && x === 110), 'the contradicted fill stays out');
+    const map = ': qsRevenue(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds) });';
+    assert.equal(source.split(map).length, 2, 'anchor must hit the quarterly map');
+    const broken = await run(source.replace(map, ': new Map() });'));
+    assert(broken.q.some(([e, x]) => e === '2026-09-30' && x === 110), 'break-once: without the quarterly map the fill lands');
+  });
+
+  await check('manifest: every revenue outage counter is in _silentErrors and merged across shards', () => {
+    const { REVENUE_OUTAGE_COUNTERS } = require('../scripts/merge-shard-manifests.js');
+    const keys = Object.keys(require('../pull-yahoo.js')._silentErrorCounts()).filter(k => k.startsWith('revenueOutage'));
+    assert.deepEqual(keys.sort(), REVENUE_OUTAGE_COUNTERS.slice().sort());
+  });
+
+  // NBTX-like (pipeline replay 08.12.): FTS answered three years, quoteSummary four at a 10 % higher basis, so
+  // quoteSummary won and the snapshot holds its values; the oldest FTS row has no revenue at all.
+  const nb = { 2025: 1200, 2024: 1100, 2023: 1000, 2022: 900 };
+  const nbFin = withTotal => ['2022', '2023', '2024', '2025'].map(y => (y === '2022' ? { date: '2022-12-31', netIncome: 5 }
+    : { date: y + '-12-31', operatingRevenue: nb[y], ...(withTotal ? { totalRevenue: nb[y] } : {}),
+      operatingIncome: nb[y] / 10, grossProfit: nb[y] / 2, netIncome: nb[y] / 20 }));
+  const nbQs = { ...qs([]), incomeStatementHistory: { incomeStatementHistory: ['2025', '2024', '2023', '2022']
+    .map(y => ({ endDate: y + '-12-31', totalRevenue: nb[y] * 1.1, operatingIncome: nb[y] / 12 })) } };
+  async function uncoveredPull(pullSource = source) {
+    const first = fixture({ summaryResponse: nbQs, annualResponses: { financials: nbFin(true), 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], summaryResponse: nbQs, annualResponses: { financials: nbFin(false), 'cash-flow': [], 'balance-sheet': [] },
+      manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { s, status: m.results[0].status, out: next.stored('OLD') };
+  }
+
+  await check('pullAll: a stored year FTS never answered stays out of the FTS bundle, quoteSummary keeps winning (NBTX-like)', async () => {
+    const { s, status, out } = await uncoveredPull();
+    assert.deepEqual(s.annual.annualRev.map(v), ['2025', '2024', '2023', '2022'].map(y => nb[y] * 1.1), 'precondition: quoteSummary won four years against three');
+    assert.equal(status, 'ok', 'written, not merely retained by the board check');
+    assert.deepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v), 'every stored year keeps its board value');
+  });
+
+  await check('break-once: carrying the year FTS never answered flips the winner; the board check catches it, without it stored years move', async () => {
+    const line = 'if (!st[i].recorded && !op[i]) { fill.uncovered++; return null; }';
+    assert.equal(source.split(line).length, 2, 'anchor must hit the one rule line');
+    const { s, status } = await uncoveredPull(source.replace(line, ''));
+    assert.equal(status, 'price-only', 'second line of defence: the board check retains the ticker');
+    const { out } = await uncoveredPull(source.replace(line, '').replace(guardLine, '} else if (false) {'));
+    assert.notDeepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v));
+  });
+
+  await check('break-once: staging the cache for an outage bundle goes red', async () => {
+    const guard = 'if (!pendingRevenueTally.length && !ftsFailure.failedSeries';
+    assert.equal(source.split(guard).length, 2, 'anchor must hit the one cache-staging site');
+    const { cache } = await outagePull(source.replace(guard, 'if (!ftsFailure.failedSeries'));
+    assert.notEqual(cache, undefined, 'the broken copy caches the outage bundle');
+  });
+
+  await check('break-once: a wide anchor tolerance would fill the CZR-like period', async () => {
+    const line = 'const REVENUE_ANCHOR_TOLERANCE = 0.005;';
+    assert.equal(source.split(line).length, 2, 'anchor must hit the whole line');
+    const B = fixture({ pullSource: source.replace(line, 'const REVENUE_ANCHOR_TOLERANCE = 0.2;') }).Y;   // in-memory copy
+    const czr = snap({ annual: [['2025-12-31', { value: 100 }], ['2024-12-31', { value: 100 }]] });
+    const r = B._resolveFTSRevenue(rows([['2026-12-31', { operatingRevenue: 95 }], ['2025-12-31', { operatingRevenue: 89 }],
+      ['2024-12-31', { operatingRevenue: 89 }]]), { outage: true, stored: B._storedRevenue(czr, 'annual'), currency: 'USD' }, '12M');
+    assert.notEqual(r.cells[0], null, 'the broken copy fills what the live code rejects');
+  });
+
+  console.log(`\n${passed} checks passed`);
+})().catch(e => { console.error('FAIL', e && e.stack || e); process.exit(1); });
