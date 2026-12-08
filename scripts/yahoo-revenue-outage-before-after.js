@@ -66,8 +66,9 @@ for (const s of sample) {
     const stored = Y._storedRevenue(snap, series);
     const quoteSummary = !canon ? new Map() : series === 'annual' ? qsRevenue(canon.annual && canon.annual.annualRev, canon.annual && canon.annual.annualRevEnds)
       : qsRevenue(canon.timeseries && canon.timeseries.revenueQ, canon.timeseries && canon.timeseries.revenueQEnds);
-    const mapped = series === 'annual' ? Y.mapFTSToAnnual(rows, answer(s.ticker, 'annual', 'cash-flow') || [], { stored, currency, quoteSummary })
-      : Y.mapFTSToQuarterly(rows, { stored, currency, quoteSummary });
+    // outage: the run-level state of pull-yahoo (_revenueOutageRunState); the recording is an outage day.
+    const mapped = series === 'annual' ? Y.mapFTSToAnnual(rows, answer(s.ticker, 'annual', 'cash-flow') || [], { outage: true, stored, currency, quoteSummary })
+      : Y.mapFTSToQuarterly(rows, { outage: true, stored, currency, quoteSummary });
     const values = series === 'annual' ? mapped.annualRev : mapped.revenueQ;
     const ends = series === 'annual' ? mapped.annualRevEnds : mapped.revenueQEnds;
     const fill = mapped._revenueFill, st = res[series];

@@ -3095,9 +3095,9 @@ function _readFTSAnnualSharesFromCache(cached) {
 // quoteSummary, whose revenue basis differs for 7,419 of 16,125 stored firms (meta.annualIncomeConflicts,
 // snapshots of 05.12.), so boards would silently switch basis. operatingRevenue matched the stored
 // revenue within 0.5 % in 93.1 % of firm-periods, but not for every firm (CZR -11 %, SUZB3.SA +20 %;
-// measurement yahoo-revenue-1208). Only for a series in outage (no row carries totalRevenue, or a row answers
-// operatingRevenue without it), and there only for the rows without totalRevenue; a row with it takes it
-// (partial return, review r1 M1):
+// measurement yahoo-revenue-1208). Only in a run in outage (_revenueOutageRunState, review r2 M2), there only for a
+// series with the outage shape (_revenueOutageShape), and there only for the rows without totalRevenue; a row with
+// it takes it (partial return, review r1 M1):
 //  1. a period the last snapshot holds keeps its stored value, in native currency: the stored vendor
 //     value (hand-table cells: the value the table replaced; annual: the recorded FTS value of a
 //     conflict year), never operatingRevenue. Only where FTS answered that period: its row carries
@@ -3169,10 +3169,54 @@ function _storedRevenue(snapshot, series) {
   return out;
 }
 
+/** Outage shape of one FTS series: no row carries totalRevenue, or a row answers operatingRevenue without it.
+ * Some firms' series never carry totalRevenue (BRVE, SMMT, PDIDB.AX in the 08.12. recording), so the shape alone
+ * is no outage evidence; _revenueOutageRunState decides the run (review r2 M2).
+ * @param {Array<object>} rows FTS financials rows.
+ * @returns {boolean} true when the series has the outage shape.
+ */
+function _revenueOutageShape(rows) {
+  const total = rows.map(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue'));
+  const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
+  return rows.length > 0 && (total.every(v => v == null) || total.some((v, i) => v == null && op[i] != null));
+}
+
+// Review r2 M2: outage mode is a run-level state, not a per-series one. The run is in outage when an anchor of the
+// schema canary answers a financials row (annual or quarterly, any row, so a partial return still counts) with
+// operatingRevenue but without totalRevenue. Asked once per pullAll and only after a ticker's FTS answer has the
+// outage shape, so a normal day with totalRevenue everywhere never asks. No anchor answers: the outage handling stays
+// on (it retains or leaves empty, never writes a wrong number). Once the anchors carry totalRevenue again, that same
+// run maps every firm exactly as before the outage, held firms included.
+const REVENUE_OUTAGE_PROBE = ['NVDA', 'TSM'];
+let _revenueOutageRun = null;   // per pullAll: Promise<boolean>
+async function _revenueOutageProbe() {
+  const period1 = new Date(Date.now() - 5 * 365 * 86400 * 1000), period2 = new Date();
+  let answered = 0;
+  for (const symbol of REVENUE_OUTAGE_PROBE) {
+    for (const type of ['annual', 'quarterly']) {
+      let rows;
+      try {
+        await acquireYfSlot();
+        rows = await _withAbortTimeout(signal => yf.fundamentalsTimeSeries(symbol, { period1, period2, type, module: 'financials' },
+          { fetchOptions: { signal } }), 60000, symbol + '/revenue-probe');
+      } catch (e) { _log('WARN', `revenue outage probe ${symbol} ${type} failed: ${e.message}`); continue; }
+      if (!Array.isArray(rows) || !rows.length) continue;
+      answered++;
+      const row = rows.find(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue') == null && Number.isFinite(_ftsValue(r, 'operatingRevenue', 'OperatingRevenue')));
+      if (row) { _log('WARN', `Yahoo revenue outage: on for this run (${symbol} ${type} ${_isoDay(row.date)} operatingRevenue without totalRevenue)`); return true; }
+    }
+  }
+  _log(answered ? 'INFO' : 'WARN', answered ? `Yahoo revenue outage: off for this run (${answered} probe series carry totalRevenue)`
+    : 'Yahoo revenue outage: no probe answer, outage handling stays on for this run');
+  return !answered;
+}
+const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _revenueOutageProbe());
+
 /** Revenue cells of one FTS series (see REVENUE_FILL_SOURCE).
  * @param {object[]} rows FTS rows, latest first.
- * @param {{stored?: Map, currency?: string, quoteSummary?: Map<string, number>}} [ctx] _storedRevenue of the same series;
- *   the answer's reporting currency; quoteSummary revenue of the same series by period end (native).
+ * @param {{outage?: boolean, stored?: Map, currency?: string, quoteSummary?: Map<string, number>}} [ctx] outage: the
+ *   run-level state (_revenueOutageRunState), without it the series maps as before the outage; _storedRevenue of the same
+ *   series; the answer's reporting currency; quoteSummary revenue of the same series by period end (native).
  * @param {string} duration Default period length of the series ('12M' annual, '3M' quarterly).
  * @returns {{cells: Array, fill: ?{carried: Map, filled: object[], rejected: object[], blocked: number, uncovered: number,
  *   carryNull: number}}} cells index-aligned to rows; fill only for a series in outage (carried: cell -> stored period;
@@ -3182,7 +3226,7 @@ function _storedRevenue(snapshot, series) {
 function _resolveFTSRevenue(rows, ctx, duration) {
   const total = rows.map(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue'));
   const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
-  const outage = rows.length && (total.every(v => v == null) || total.some((v, i) => v == null && op[i] != null));
+  const outage = ctx && ctx.outage === true && _revenueOutageShape(rows);   // ctx.outage: the run-level state
   if (!outage) return { cells: total.map(v => (v != null ? { value: v } : null)), fill: null };
   const stored = (ctx && ctx.stored) || new Map(), qs = (ctx && ctx.quoteSummary) || new Map();
   const fresh = _statementPeriods(rows.map(r => r || {}), duration, ctx && ctx.currency, null);
@@ -3248,7 +3292,11 @@ function _revenueBoardCheck(prior, next) {
   const out = { kept: 0, filled: 0, moved: [] };
   for (const series of ['annual', 'quarterly']) {
     const before = _storedRevenue(prior, series), after = _storedRevenue(next, series);
-    const endsAfter = [...after.keys()].sort(), newestBefore = [...before.keys()].sort().pop() || '';
+    // Window from every period end of the candidate, empty cells included: a new period whose fill was rejected
+    // still pushes the oldest stored one out (review r2 M3).
+    const block = series === 'annual' ? next && next.annual : next && next.timeseries;
+    const ends = (block && block[series === 'annual' ? 'annualRevEnds' : 'revenueQEnds']) || [];
+    const endsAfter = ends.filter(e => typeof e === 'string' && _isoDay(e) === e).sort(), newestBefore = [...before.keys()].sort().pop() || '';
     const shifted = end => endsAfter.length && endsAfter[endsAfter.length - 1] > newestBefore && end < endsAfter[0];
     for (const [end, x] of before) {
       const y = after.get(end), a = y ? y.board : null;
@@ -4087,6 +4135,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _sharesBalanceFallbackTickers = new Set();
   _sharesCarryBlockedTickers = new Set();
   _revenueOutage = _newRevenueOutage();
+  _revenueOutageRun = null;
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -5111,7 +5160,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // quoteSummary revenue of the same series (native, before the merge) rejects a fill it contradicts (review r1 M2).
         const qsRevenue = (cells, ends) => new Map((ends || []).map((end, i) => [end, cells && cells[i] != null && typeof cells[i] === 'object' ? cells[i].value : cells && cells[i]])
           .filter(([end, v]) => typeof end === 'string' && Number.isFinite(v)));
-        const revenueCtx = series => ({ stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency,
+        const outageRun = (_revenueOutageShape(fts.annualFin || []) || _revenueOutageShape(fts.quarterlyFin || [])) && await _revenueOutageRunState();
+        const revenueCtx = series => ({ outage: outageRun, stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency,
           quoteSummary: series === 'annual' ? qsRevenue(canonical.annual.annualRev, canonical.annual.annualRevEnds)
             : qsRevenue(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds) });
         ftsAnnual = mapFTSToAnnual(fts.annualFin, fts.annualCash, revenueCtx('annual'));
@@ -5942,7 +5992,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // a held packet (own retention) and a forced currency repair (the stored envelope is the error being repaired).
       // A schema repair is retained: missing newer fields cost less than a switched revenue basis, and 18 snapshots
       // without any balance row stay schema-stale for good (T182), so exempting them would disarm the guard there.
-      if (pendingRevenueTally.length && !reportingHold && _priorSnapshotText) {
+      if (pendingRevenueTally.length && !reportingHold && _parsedSnapshot) {   // a corrupt snapshot self-heals (review r2 M1)
         const check = _revenueBoardCheck(JSON.parse(_priorSnapshotText), canonical);
         const moved = check.moved.slice(0, 3).map(m => `${m.series} ${m.end} ${m.before} -> ${m.after}`).join(', ');
         if (check.moved.length && staleCurrency) {
