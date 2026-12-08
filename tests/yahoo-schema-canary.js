@@ -211,6 +211,20 @@ function revenueCheck(anchor, total, operating, day) {
     REVENUE_OUTAGE_WARN_UNTIL + ' (owner ' + REVENUE_OUTAGE_OWNER + '); new periods depend on operatingRevenue and the anchors age' };
 }
 
+/** Row the revenue check classifies (review #189 r3 L2): the latest annual row, unless it carries totalRevenue and an
+ * older annual row or any quarterly row still answers operatingRevenue without it. Such a row keeps pull-yahoo's
+ * run-level probe in outage mode, so it carries the same dated warning and deadline.
+ * @param {object[]} annual FTS annual financials rows, oldest first.
+ * @param {object[]} quarterly FTS quarterly financials rows.
+ * @returns {object} The row to pass to revenueCheck.
+ */
+function revenueRow(annual, quarterly) {
+  const latest = annual[annual.length - 1];
+  if (!_finite(_ftsValue(latest, 'totalRevenue', 'TotalRevenue'))) return latest;
+  return [...annual, ...(quarterly || [])].find(r => !_finite(_ftsValue(r, 'totalRevenue', 'TotalRevenue')) &&
+    _finite(_ftsValue(r, 'operatingRevenue', 'OperatingRevenue'))) || latest;
+}
+
 // Sentinel thrown by a yf call when Yahoo is unreachable. Distinguishes the
 // exit(2) "retry the whole run" path from genuine drift (exit 1).
 class YahooUnreachable extends Error {
@@ -295,7 +309,15 @@ async function checkAnchor(anchor, failures, warnings) {
     const shares = sharesCheck(anchor, _ftsValue(r, 'dilutedAverageShares', 'basicAverageShares'), berlinDay());
     if (shares.level === 'ok') console.log('  OK   ' + (anchor + '.FTS.financials.shares').padEnd(56) + ' (finite)');
     else (shares.level === 'warn' ? warnings : failures).push(shares.message);
-    const revenue = revenueCheck(anchor, _ftsValue(r, 'totalRevenue', 'TotalRevenue'), _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'), berlinDay());
+    let qRows;
+    try {
+      qRows = await yf.fundamentalsTimeSeries(anchor, { period1, period2, type: 'quarterly', module: 'financials' });
+    } catch (e) {
+      throw new YahooUnreachable('fundamentalsTimeSeries(' + anchor + ', quarterly financials) threw: ' + e.message);
+    }
+    const rr = revenueRow(finRows, Array.isArray(qRows) ? qRows : []);
+    const revenue = revenueCheck(rr === r ? anchor : anchor + ' (older or quarterly row)', _ftsValue(rr, 'totalRevenue', 'TotalRevenue'),
+      _ftsValue(rr, 'operatingRevenue', 'OperatingRevenue'), berlinDay());
     if (revenue.level === 'ok') console.log('  OK   ' + (anchor + '.FTS.financials.totalRevenue').padEnd(56) + ' (finite)');
     else (revenue.level === 'warn' ? warnings : failures).push(revenue.message);
     const fields = [
@@ -539,7 +561,9 @@ module.exports = {
   // Outage 05.12.2026: dated warn state of the average-share check, testable without network.
   sharesCheck, berlinDay, SHARES_OUTAGE_WARN_UNTIL, SHARES_OUTAGE_OWNER,
   // Outage 08.12.2026: dated warn state of the revenue check.
-  revenueCheck, REVENUE_OUTAGE_WARN_UNTIL, REVENUE_OUTAGE_OWNER,
+  revenueCheck, revenueRow, REVENUE_OUTAGE_WARN_UNTIL, REVENUE_OUTAGE_OWNER,
+  // Review #189 r3 L2: checkAnchor with a stubbed client, so the row choice is tested through its wiring.
+  yf, checkAnchor,
   // T576: der Screener-Kanarienvogel — Formpruefung netzfrei pruefbar.
   SCREENER_ANKER, SCREENER_FELDER, pruefeScreenerForm, screenerHinweise
 };
