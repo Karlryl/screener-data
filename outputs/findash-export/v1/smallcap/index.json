@@ -1,106 +1,70 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-05T16:56:24.127Z",
+  "generated_at": "2026-12-08T18:56:24.907Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 84.9,
-    "generated_at": "2026-12-05T16:36:33.792Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16301,
-    "n_ok": 15996,
-    "n_total": 18841,
-    "n_failed": 79,
+    "coverage_pct": 84.8,
+    "generated_at": "2026-12-08T18:32:05.115Z",
+    "honest_coverage_pct": 97.9,
+    "n_addressable": 16297,
+    "n_ok": 15949,
+    "n_total": 18802,
+    "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 406,
+  "generatedFromSnapshots": 429,
   "boards": [
-    "smallcap-consumer-discretionary",
     "smallcap-consumer-staples",
-    "smallcap-energy",
     "smallcap-financials",
-    "smallcap-health-care",
     "smallcap-industrials",
-    "smallcap-materials",
-    "smallcap-real-estate",
-    "smallcap-semiconductors",
     "smallcap-software-comm-services",
     "smallcap-utilities"
   ],
   "boardStatus": {
-    "smallcap-consumer-discretionary": "diagnostic",
     "smallcap-consumer-staples": "diagnostic",
-    "smallcap-energy": "diagnostic",
     "smallcap-financials": "diagnostic",
-    "smallcap-health-care": "diagnostic",
     "smallcap-industrials": "diagnostic",
-    "smallcap-materials": "diagnostic",
-    "smallcap-real-estate": "diagnostic",
-    "smallcap-semiconductors": "diagnostic",
     "smallcap-software-comm-services": "diagnostic",
     "smallcap-utilities": "diagnostic"
   },
   "counts": {
-    "smallcap-consumer-discretionary": {
-      "profitable": 11,
-      "unprofitable": 8
-    },
     "smallcap-consumer-staples": {
-      "profitable": 8,
+      "profitable": 1,
       "unprofitable": 0
-    },
-    "smallcap-energy": {
-      "profitable": 8,
-      "unprofitable": 4
     },
     "smallcap-financials": {
-      "profitable": 7,
-      "unprofitable": 3
-    },
-    "smallcap-health-care": {
-      "profitable": 13,
-      "unprofitable": 27
-    },
-    "smallcap-industrials": {
-      "profitable": 21,
-      "unprofitable": 12
-    },
-    "smallcap-materials": {
-      "profitable": 9,
-      "unprofitable": 0
-    },
-    "smallcap-real-estate": {
-      "profitable": 12,
-      "unprofitable": 0
-    },
-    "smallcap-semiconductors": {
-      "profitable": 1,
+      "profitable": 6,
       "unprofitable": 1
     },
+    "smallcap-industrials": {
+      "profitable": 1,
+      "unprofitable": 0
+    },
     "smallcap-software-comm-services": {
-      "profitable": 24,
-      "unprofitable": 7
+      "profitable": 2,
+      "unprofitable": 0
     },
     "smallcap-utilities": {
-      "profitable": 4,
+      "profitable": 2,
       "unprofitable": 0
     }
   },
   "excluded": {
-    "balance-sheet-bank": 62,
-    "data-suspect": 6,
-    "insurer": 8,
-    "mortgage-reit": 5,
-    "no-axes": 1,
-    "no-revenue": 29,
+    "balance-sheet-bank": 63,
+    "insurer": 9,
+    "mortgage-reit": 6,
+    "no-axes": 16,
+    "no-revenue": 47,
     "no-sector": 3,
+    "non-operating-rev": 8,
     "smallcap-mcap-missing": 10,
-    "smallcap-mcap-out-of-band": 70,
-    "smallcap-thin-coverage": 22,
+    "smallcap-mcap-out-of-band": 82,
+    "smallcap-thin-coverage": 163,
     "telecom": 5,
-    "unrouted": 5
+    "unrouted": 4
   },
   "withheldMarketCaps": [
     {
@@ -122,6 +86,11 @@
       "ticker": "ISSC",
       "name": "Innovative Solutions and Support Inc",
       "reasonDe": "Börsenwert nicht verlässlich: ISSC ist das alte Kürzel von Innovative Aerosystems. Die Aktie wurde unter diesem Kürzel zuletzt am 17.08.2026 gehandelt und läuft seit dem 18.08.2026 als IA. Unter ISSC gibt es seitdem keinen aktuellen Kurs und keinen Börsenwert mehr."
+    },
+    {
+      "ticker": "LEGO",
+      "name": "Legato Merger Corp. IV",
+      "reasonDe": "Letzte Kursmeldung von Yahoo vom 24.11.2026, älter als 7 Wochentage (Montag bis Freitag). Der Börsenwert wird nicht gezeigt und kommt von selbst zurück, sobald Yahoo eine aktuelle Kursmeldung liefert. Tageskurse können neuer sein, und eine alte Kursmeldung allein belegt kein Handelsende."
     },
     {
       "ticker": "LXFR",
@@ -165,7 +134,7 @@
     }
   ],
   "coverageFloor": 0.58,
-  "coverageFloorLive": 0.48300000000000004,
+  "coverageFloorLive": 0.17,
   "reference": {
     "version": "2026-10-31.1",
     "dataDay": "2026-10-31",
@@ -173,9 +142,9 @@
     "coverageFloor": 0.58,
     "renewalDue": true,
     "drift": {
-      "maxKs": 0.465,
+      "maxKs": 1,
       "ksThreshold": 0.15,
-      "axesDrifted": 49
+      "axesDrifted": 89
     },
     "notMonitored": [
       {
@@ -225,752 +194,875 @@
     ]
   },
   "profitSplit": {
-    "smallcap-consumer-discretionary": true,
     "smallcap-consumer-staples": false,
-    "smallcap-energy": true,
     "smallcap-financials": true,
-    "smallcap-health-care": true,
     "smallcap-industrials": true,
-    "smallcap-materials": false,
-    "smallcap-real-estate": false,
-    "smallcap-semiconductors": true,
     "smallcap-software-comm-services": true,
     "smallcap-utilities": true
   },
   "namedReasons": {
     "counts": {
-      "belowFloor": 88,
-      "aboveBand": 3,
+      "belowFloor": 105,
+      "aboveBand": 2,
       "noFreshValue": 1,
-      "thinCoverage": 22
+      "thinCoverage": 163
     },
     "belowFloor": [
       {
+        "ticker": "ADUR",
+        "name": "Aduro Clean Technologies Inc.",
+        "marketCapUsd": 287280608,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "AGMB",
+        "name": "AgomAb Therapeutics NV",
+        "marketCapUsd": 285145792,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "AIOT",
+        "name": "PowerFleet, Inc.",
+        "marketCapUsd": 298929088,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
         "ticker": "ALLO",
         "name": "Allogene Therapeutics, Inc.",
-        "marketCapUsd": 235874944,
+        "marketCapUsd": 204450352,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "ALT",
+        "name": "Altimmune, Inc.",
+        "marketCapUsd": 280208832,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ALTI",
         "name": "AlTi Global, Inc.",
-        "marketCapUsd": 211235104,
+        "marketCapUsd": 197047664,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "API",
         "name": "Agora, Inc.",
-        "marketCapUsd": 283241760,
+        "marketCapUsd": 277746048,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ARTV",
         "name": "Artiva Biotherapeutics, Inc.",
-        "marketCapUsd": 203166976,
+        "marketCapUsd": 197729408,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "AUTL",
         "name": "Autolus Therapeutics plc",
-        "marketCapUsd": 264396048,
+        "marketCapUsd": 234033264,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "BBW",
         "name": "Build-A-Bear Workshop, Inc.",
-        "marketCapUsd": 235668864,
+        "marketCapUsd": 246263504,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "BETR",
         "name": "Better Home & Finance Holding Company",
-        "marketCapUsd": 203971824,
+        "marketCapUsd": 217684224,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "BMM",
         "name": "Blue Moon Metals Inc.",
-        "marketCapUsd": 294155712,
+        "marketCapUsd": 283728544,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "BNTC",
+        "name": "Benitec Biopharma Inc.",
+        "marketCapUsd": 289674752,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "BRBI",
         "name": "BRBI BR Partners S.A.",
-        "marketCapUsd": 192404624,
+        "marketCapUsd": 188992256,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-07",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 07.12.2026"
       },
       {
         "ticker": "BTBT",
         "name": "Bit Digital, Inc.",
-        "marketCapUsd": 205813232,
+        "marketCapUsd": 197327952,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "CABA",
         "name": "Cabaletta Bio, Inc.",
-        "marketCapUsd": 241606832,
+        "marketCapUsd": 204254848,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "CCOI",
         "name": "Cogent Communications Holdings, Inc.",
-        "marketCapUsd": 135690304,
+        "marketCapUsd": 134410192,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "CGC",
         "name": "Canopy Growth Corporation",
-        "marketCapUsd": 216758976,
+        "marketCapUsd": 196930992,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "CLPT",
         "name": "ClearPoint Neuro, Inc.",
-        "marketCapUsd": 237842672,
+        "marketCapUsd": 224059328,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "CTRN",
+        "name": "Citi Trends, Inc.",
+        "marketCapUsd": 294132288,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "CURR",
         "name": "CURRENC Group Inc.",
-        "marketCapUsd": 272844992,
+        "marketCapUsd": 261616784,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "DDD",
         "name": "3D Systems Corporation",
-        "marketCapUsd": 237485776,
+        "marketCapUsd": 221169984,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "DGXX",
         "name": "Digi Power X Inc.",
-        "marketCapUsd": 234234048,
+        "marketCapUsd": 200772048,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "EBS",
         "name": "Emergent BioSolutions Inc.",
-        "marketCapUsd": 272500480,
+        "marketCapUsd": 265302336,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "EDIT",
         "name": "Editas Medicine, Inc.",
-        "marketCapUsd": 294788896,
+        "marketCapUsd": 265464368,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "EH",
         "name": "EHang Holdings Limited",
-        "marketCapUsd": 172168960,
+        "marketCapUsd": 179753488,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "EIKN",
+        "name": "Eikon Therapeutics, Inc.",
+        "marketCapUsd": 270388608,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ELA",
         "name": "Envela Corporation",
-        "marketCapUsd": 282007872,
+        "marketCapUsd": 284856448,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "ENTA",
+        "name": "Enanta Pharmaceuticals, Inc.",
+        "marketCapUsd": 289692864,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "EPRX",
+        "name": "Eupraxia Pharmaceuticals Inc.",
+        "marketCapUsd": 199450352,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FBYD",
         "name": "Falcon's Beyond Global, Inc.",
-        "marketCapUsd": 268285744,
+        "marketCapUsd": 253763872,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FCCO",
         "name": "First Community Corporation",
-        "marketCapUsd": 291127328,
+        "marketCapUsd": 286427168,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FLXS",
         "name": "Flexsteel Industries, Inc.",
-        "marketCapUsd": 278269504,
+        "marketCapUsd": 269612608,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FVCB",
         "name": "FVCBankcorp, Inc.",
-        "marketCapUsd": 277366048,
+        "marketCapUsd": 275472448,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FVRR",
         "name": "Fiverr International Ltd.",
-        "marketCapUsd": 264475056,
+        "marketCapUsd": 277995136,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "FWDI",
         "name": "Forward Industries, Inc.",
-        "marketCapUsd": 268749984,
+        "marketCapUsd": 223958336,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "GASS",
         "name": "StealthGas Inc.",
-        "marketCapUsd": 261638448,
+        "marketCapUsd": 274151584,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "GCO",
+        "name": "Genesco Inc.",
+        "marketCapUsd": 279268128,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "GEMI",
         "name": "Gemini Space Station, Inc.",
-        "marketCapUsd": 183435904,
+        "marketCapUsd": 189987200,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "IHRT",
         "name": "iHeartMedia, Inc.",
-        "marketCapUsd": 52514232,
+        "marketCapUsd": 57692892,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "IMSR",
         "name": "Terrestrial Energy Inc.",
-        "marketCapUsd": 295707648,
+        "marketCapUsd": 245363168,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "IMXI",
         "name": "International Money Express, Inc.",
-        "marketCapUsd": 165603328,
+        "marketCapUsd": 158501728,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "KREF",
+        "name": "KKR Real Estate Finance Trust Inc.",
+        "marketCapUsd": 281946720,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "KRUS",
         "name": "Kura Sushi USA, Inc.",
-        "marketCapUsd": 284032320,
+        "marketCapUsd": 243438912,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "KYTX",
         "name": "Kyverna Therapeutics, Inc.",
-        "marketCapUsd": 297143232,
+        "marketCapUsd": 278050208,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "LAND",
         "name": "Gladstone Land Corporation",
-        "marketCapUsd": 286382176,
+        "marketCapUsd": 268199200,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "LDI",
         "name": "loanDepot, Inc.",
-        "marketCapUsd": 282225280,
+        "marketCapUsd": 243131952,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "LE",
         "name": "Lands' End, Inc.",
-        "marketCapUsd": 188014576,
+        "marketCapUsd": 189774464,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "LRMR",
+        "name": "Larimar Therapeutics, Inc.",
+        "marketCapUsd": 289837888,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "LSAK",
         "name": "Lesaka Technologies, Inc.",
-        "marketCapUsd": 267404816,
+        "marketCapUsd": 288606816,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "LWAY",
         "name": "Lifeway Foods, Inc.",
-        "marketCapUsd": 294611776,
+        "marketCapUsd": 289029280,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "LXEO",
+        "name": "Lexeo Therapeutics, Inc.",
+        "marketCapUsd": 291829824,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "MNRO",
         "name": "Monro, Inc.",
-        "marketCapUsd": 223361008,
+        "marketCapUsd": 198925984,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "MRAM",
         "name": "Everspin Technologies, Inc.",
-        "marketCapUsd": 292447584,
+        "marketCapUsd": 272329536,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "MVBF",
         "name": "MVB Financial Corp.",
-        "marketCapUsd": 297680160,
+        "marketCapUsd": 283830048,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "MYFW",
         "name": "First Western Financial, Inc.",
-        "marketCapUsd": 284954976,
+        "marketCapUsd": 281632480,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NEWT",
         "name": "NewtekOne, Inc.",
-        "marketCapUsd": 287346048,
+        "marketCapUsd": 275794464,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NKLR",
         "name": "Terra Innovatum Global N.V.",
-        "marketCapUsd": 166944160,
+        "marketCapUsd": 133776456,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NMG",
         "name": "Nouveau Monde Graphite Inc.",
-        "marketCapUsd": 273268768,
+        "marketCapUsd": 253453312,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NNDM",
         "name": "Nano Dimension Ltd.",
-        "marketCapUsd": 227966304,
+        "marketCapUsd": 210125456,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NOA",
         "name": "North American Construction Group Ltd.",
-        "marketCapUsd": 253745824,
+        "marketCapUsd": 248943056,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NODK",
         "name": "NI Holdings, Inc.",
-        "marketCapUsd": 292454944,
+        "marketCapUsd": 289611648,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "NREF",
         "name": "NexPoint Real Estate Finance, Inc.",
-        "marketCapUsd": 262128496,
+        "marketCapUsd": 249690064,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "OEC",
         "name": "Orion S.A.",
-        "marketCapUsd": 145482704,
+        "marketCapUsd": 148089472,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "OFIX",
         "name": "Orthofix Medical Inc.",
-        "marketCapUsd": 251080368,
+        "marketCapUsd": 265753888,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "OPI",
         "name": "Office Properties Income Trust",
-        "marketCapUsd": 283860064,
+        "marketCapUsd": 272663712,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "OPTU",
         "name": "Optimum Communications, Inc.",
-        "marketCapUsd": 277224448,
+        "marketCapUsd": 266716000,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ORN",
         "name": "Orion Group Holdings, Inc.",
-        "marketCapUsd": 278515840,
+        "marketCapUsd": 262256208,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "OWLS",
         "name": "Obook Holdings Inc.",
-        "marketCapUsd": 171366816,
+        "marketCapUsd": 130733448,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PACK",
         "name": "Ranpak Holdings Corp.",
-        "marketCapUsd": 271943040,
+        "marketCapUsd": 232052336,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PAMT",
         "name": "PAMT CORP",
-        "marketCapUsd": 194431072,
+        "marketCapUsd": 189123456,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PESI",
         "name": "Perma-Fix Environmental Services, Inc.",
-        "marketCapUsd": 280341696,
+        "marketCapUsd": 260059408,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PINE",
         "name": "Alpine Income Property Trust, Inc.",
-        "marketCapUsd": 297815104,
+        "marketCapUsd": 292432864,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PLAY",
         "name": "Dave & Buster's Entertainment, Inc.",
-        "marketCapUsd": 208983872,
+        "marketCapUsd": 194180832,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PRE",
         "name": "Prenetics Global Limited",
-        "marketCapUsd": 206265552,
+        "marketCapUsd": 194557024,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "PSFE",
         "name": "Paysafe Limited",
-        "marketCapUsd": 140152112,
+        "marketCapUsd": 132307776,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "RCKT",
         "name": "Rocket Pharmaceuticals, Inc.",
-        "marketCapUsd": 288083520,
+        "marketCapUsd": 264634848,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "REI",
         "name": "Ring Energy, Inc.",
-        "marketCapUsd": 258298960,
+        "marketCapUsd": 260539600,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "RM",
         "name": "Regional Management Corp.",
-        "marketCapUsd": 276296448,
+        "marketCapUsd": 273970144,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "RMR",
         "name": "The RMR Group Inc.",
         "marketCapUsd": 274418528,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "RNGR",
         "name": "Ranger Energy Services, Inc.",
-        "marketCapUsd": 264531904,
+        "marketCapUsd": 256591200,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ROMA",
         "name": "Roma Green Finance Limited",
-        "marketCapUsd": 296631584,
+        "marketCapUsd": 271614432,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "RR",
         "name": "Richtech Robotics Inc.",
-        "marketCapUsd": 157593872,
+        "marketCapUsd": 134138240,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SEG",
         "name": "Seaport Entertainment Group Inc.",
-        "marketCapUsd": 252245200,
+        "marketCapUsd": 243259376,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SERV",
         "name": "Serve Robotics Inc.",
-        "marketCapUsd": 215317648,
+        "marketCapUsd": 206520384,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SFIX",
         "name": "Stitch Fix, Inc.",
-        "marketCapUsd": 287055840,
+        "marketCapUsd": 277571616,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SHOE",
         "name": "Shoe Station Group Inc.",
-        "marketCapUsd": 282439872,
+        "marketCapUsd": 269119776,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SLI",
         "name": "Standard Lithium Ltd.",
-        "marketCapUsd": 286269632,
+        "marketCapUsd": 262825152,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SPCE",
         "name": "Virgin Galactic Holdings, Inc.",
-        "marketCapUsd": 201737040,
+        "marketCapUsd": 175784256,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "SPIR",
+        "name": "Spire Global, Inc.",
+        "marketCapUsd": 283269664,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SSII",
         "name": "SS Innovations International, Inc.",
-        "marketCapUsd": 288976320,
+        "marketCapUsd": 248800576,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SUJA",
         "name": "Suja Life, Inc.",
-        "marketCapUsd": 231750080,
+        "marketCapUsd": 202209664,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "SUPX",
         "name": "SuperX AI Technology Limited",
-        "marketCapUsd": 167907216,
+        "marketCapUsd": 157965360,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "TLRY",
+        "name": "Tilray Brands, Inc.",
+        "marketCapUsd": 283013088,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "TMQ",
         "name": "Trilogy Metals Inc.",
-        "marketCapUsd": 286550720,
+        "marketCapUsd": 248464864,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "TMS",
+        "name": "Teamshares Inc.",
+        "marketCapUsd": 282381504,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "TTRX",
         "name": "Turn Therapeutics Inc.",
-        "marketCapUsd": 214926112,
+        "marketCapUsd": 204531392,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
+      },
+      {
+        "ticker": "TWI",
+        "name": "Titan International, Inc.",
+        "marketCapUsd": 281038560,
+        "floorUsd": 300000000,
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "URG",
         "name": "Ur-Energy Inc.",
-        "marketCapUsd": 187049488,
+        "marketCapUsd": 159396784,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "VRRM",
         "name": "Verra Mobility Corporation",
-        "marketCapUsd": 206732704,
+        "marketCapUsd": 212813072,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
-        "ticker": "WRN",
-        "name": "Western Copper and Gold Corporation",
-        "marketCapUsd": 298684576,
+        "ticker": "XFOR",
+        "name": "X4 Pharmaceuticals, Inc.",
+        "marketCapUsd": 268048080,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "XNET",
         "name": "Xunlei Limited",
-        "marketCapUsd": 197365968,
+        "marketCapUsd": 191815824,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "XPER",
         "name": "Xperi Inc.",
-        "marketCapUsd": 272900896,
+        "marketCapUsd": 270215808,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "XRX",
         "name": "Xerox Holdings Corporation",
-        "marketCapUsd": 94452520,
+        "marketCapUsd": 106842288,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       },
       {
         "ticker": "ZURA",
         "name": "Zura Bio Limited",
-        "marketCapUsd": 96325408,
+        "marketCapUsd": 87400856,
         "floorUsd": 300000000,
-        "date": "2026-12-04",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 04.12.2026"
+        "date": "2026-12-08",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 08.12.2026"
       }
     ],
     "aboveBand": [
       {
-        "ticker": "CBIO",
-        "name": "Crescent Biopharma, Inc.",
-        "marketCapUsd": 1269200000,
-        "date": "2026-12-05",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 05.12.2026"
+        "ticker": "MLAB",
+        "name": "Mesa Laboratories, Inc.",
+        "marketCapUsd": 806685120,
+        "date": "2026-12-08",
+        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 08.12.2026"
       },
       {
-        "ticker": "IBEX",
-        "name": "IBEX Limited",
-        "marketCapUsd": 820164416,
-        "date": "2026-12-05",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 05.12.2026"
-      },
-      {
-        "ticker": "NVCT",
-        "name": "Nuvectis Pharma, Inc.",
-        "marketCapUsd": 815017152,
-        "date": "2026-12-05",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 05.12.2026"
+        "ticker": "YEXT",
+        "name": "Yext, Inc.",
+        "marketCapUsd": 937523584,
+        "date": "2026-12-08",
+        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 08.12.2026"
       }
     ],
     "noFreshValue": [
@@ -978,38 +1070,234 @@
         "ticker": "LND",
         "name": "BrasilAgro - Companhia Brasileira de Propriedades Agrícolas",
         "marketCapUsd": null,
-        "date": "2026-12-05",
-        "reasonDe": "Der Abruf am 05.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
+        "date": "2026-12-08",
+        "reasonDe": "Der Abruf am 08.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
       }
     ],
     "thinCoverage": [
       {
-        "ticker": "ARVN",
-        "name": "Arvinas, Inc.",
-        "coverageWeight": 0.14,
+        "ticker": "ACCO",
+        "name": "Acco Brands Corporation",
+        "coverageWeight": 0.34,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ASMB",
-        "name": "Assembly Biosciences, Inc.",
-        "coverageWeight": 0.14,
+        "ticker": "ACTG",
+        "name": "Acacia Research Corporation",
+        "coverageWeight": 0.34,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ASPI",
-        "name": "ASP Isotopes Inc.",
-        "coverageWeight": 0.17,
+        "ticker": "ADV",
+        "name": "Advantage Solutions Inc.",
+        "coverageWeight": 0.38,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "AGNT",
+        "name": "AGNT, Inc",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "AHRT",
+        "name": "AH REALTY TRUST INC",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "AMCX",
+        "name": "AMC Global Media Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ANGO",
+        "name": "AngioDynamics, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "AQST",
+        "name": "Aquestive Therapeutics, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ASIX",
+        "name": "AdvanSix Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ASPN",
+        "name": "Aspen Aerogels, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
       },
       {
         "ticker": "ASTL",
         "name": "Algoma Steel Group Inc.",
-        "coverageWeight": 0.33,
+        "coverageWeight": 0.29,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,33 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "BALY",
+        "name": "Bally's Corporation",
+        "coverageWeight": 0.09,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,09 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "BBCP",
+        "name": "Concrete Pumping Holdings, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "BWAY",
+        "name": "BrainsWay Ltd.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CARL",
+        "name": "Carlsmed, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CCCC",
+        "name": "C4 Therapeutics, Inc.",
+        "coverageWeight": 0.04,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CCSI",
+        "name": "Consensus Cloud Solutions, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CDRO",
+        "name": "Codere Online Luxembourg, S.A.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CERS",
+        "name": "Cerus Corporation",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CGNT",
+        "name": "Cognyte Software Ltd.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CLNE",
+        "name": "Clean Energy Fuels Corp.",
+        "coverageWeight": 0.19,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CMCO",
+        "name": "Columbus McKinnon Corporation",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CRMD",
+        "name": "CorMedix Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CRNC",
+        "name": "Cerence Inc.",
+        "coverageWeight": 0.18,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,18 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CSHR",
+        "name": "CoinShares PLC",
+        "coverageWeight": 0.51,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,51 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CV",
+        "name": "CapsoVision, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "CWCO",
+        "name": "Consolidated Water Co. Ltd.",
+        "coverageWeight": 0.13,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "DCTH",
+        "name": "Delcath Systems, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "DDL",
+        "name": "Dingdong (Cayman) Limited",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "DIN",
+        "name": "Dine Brands Global, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "DNUT",
+        "name": "Krispy Kreme, Inc.",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "EBF",
+        "name": "Ennis, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
       },
       {
         "ticker": "ECC",
@@ -1019,18 +1307,67 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ERII",
-        "name": "Energy Recovery, Inc.",
-        "coverageWeight": 0.14,
+        "ticker": "ECX",
+        "name": "ECARX Holdings Inc.",
+        "coverageWeight": 0.23,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "EGY",
+        "name": "VAALCO Energy, Inc.",
+        "coverageWeight": 0.19,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ELMT",
+        "name": "The Elmet Group Co.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "EOLS",
+        "name": "Evolus, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ESEA",
+        "name": "Euroseas Ltd.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ETD",
+        "name": "Ethan Allen Interiors Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "EVH",
+        "name": "Evolent Health, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
       },
       {
         "ticker": "EVMN",
         "name": "Evommune, Inc.",
-        "coverageWeight": 0.1,
+        "coverageWeight": 0.37,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,1 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "EVO",
+        "name": "Evotec SE",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
       },
       {
         "ticker": "FAC",
@@ -1047,18 +1384,333 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "FPH",
-        "name": "Five Point Holdings, LLC",
-        "coverageWeight": 0.21,
+        "ticker": "FENC",
+        "name": "Fennec Pharmaceuticals Inc.",
+        "coverageWeight": 0.24,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,21 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "NML",
-        "name": "Neuberger Berman Income Funds - Neuberger Energy Infrastructure and Income Fund Inc.",
-        "coverageWeight": 0.48,
+        "ticker": "FIP",
+        "name": "FTAI Infrastructure Inc.",
+        "coverageWeight": 0.15,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FLGT",
+        "name": "Fulgent Genetics, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FNKO",
+        "name": "Funko, Inc.",
+        "coverageWeight": 0.23,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FPH",
+        "name": "Five Point Holdings, LLC",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FPI",
+        "name": "Farmland Partners Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FSTR",
+        "name": "L.B. Foster Company",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FVR",
+        "name": "FrontView REIT, Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "FWRD",
+        "name": "Forward Air Corporation",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "GAU",
+        "name": "Galiano Gold Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "GEVO",
+        "name": "Gevo, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "GNE",
+        "name": "Genie Energy Ltd.",
+        "coverageWeight": 0.13,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "GOOD",
+        "name": "Gladstone Commercial Corporation",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "GYRE",
+        "name": "Gyre Therapeutics, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "HNRG",
+        "name": "Hallador Energy Company",
+        "coverageWeight": 0.13,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "HNST",
+        "name": "The Honest Company, Inc.",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "HPP",
+        "name": "Hudson Pacific Properties, Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "IIIV",
+        "name": "i3 Verticals, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ILPT",
+        "name": "Industrial Logistics Properties Trust",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "IPI",
+        "name": "Intrepid Potash, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ITRG",
+        "name": "Integra Resources Corp.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "JBI",
+        "name": "Janus International Group, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "JOUT",
+        "name": "Johnson Outdoors Inc.",
+        "coverageWeight": 0.23,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "KE",
+        "name": "Kimball Electronics, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "KELYA",
+        "name": "Kelly Services, Inc.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "KMDA",
+        "name": "Kamada Ltd.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "KNOP",
+        "name": "KNOT Offshore Partners LP",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "KRNT",
+        "name": "Kornit Digital Ltd.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "LEGH",
+        "name": "Legacy Housing Corporation",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "LOCO",
+        "name": "El Pollo Loco Holdings, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "LYEL",
+        "name": "Lyell Immunopharma, Inc.",
+        "coverageWeight": 0.04,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MASS",
+        "name": "908 Devices Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MBUU",
+        "name": "Malibu Boats, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MCFT",
+        "name": "MasterCraft Boat Holdings, Inc.",
+        "coverageWeight": 0.5,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,5 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MDXG",
+        "name": "MiMedx Group, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MOBI",
+        "name": "Mobia Medical, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MTLS",
+        "name": "Materialise NV",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "MYGN",
+        "name": "Myriad Genetics, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NEXN",
+        "name": "Nexxen International Ltd.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NGS",
+        "name": "Natural Gas Services Group, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NGVC",
+        "name": "Natural Grocers by Vitamin Cottage, Inc.",
+        "coverageWeight": 0.17,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NPCE",
+        "name": "NeuroPace, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NRC",
+        "name": "NRC Health",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NRDS",
+        "name": "NerdWallet, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "NVRI",
+        "name": "Enviri Corporation",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OABI",
+        "name": "OmniAb, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OCGN",
+        "name": "Ocugen, Inc.",
+        "coverageWeight": 0.04,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
         "ticker": "OCS",
@@ -1068,46 +1720,249 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "PFL",
-        "name": "PIMCO Income Strategy Fund",
-        "coverageWeight": 0.48,
+        "ticker": "OFRM",
+        "name": "Once Upon A Farm, PBC",
+        "coverageWeight": 0.17,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OIS",
+        "name": "Oil States International, Inc.",
+        "coverageWeight": 0.19,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OLP",
+        "name": "One Liberty Properties, Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OOMA",
+        "name": "Ooma, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OTLY",
+        "name": "Oatly Group AB (publ)",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OVID",
+        "name": "Ovid Therapeutics Inc.",
+        "coverageWeight": 0.04,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "OXM",
+        "name": "Oxford Industries, Inc.",
+        "coverageWeight": 0.23,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PANL",
+        "name": "Pangaea Logistics Solutions Ltd.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PBYI",
+        "name": "Puma Biotechnology, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PERI",
+        "name": "Perion Network Ltd.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PHR",
+        "name": "Phreesia, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PKOH",
+        "name": "Park-Ohio Holdings Corp.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PLTK",
+        "name": "Playtika Holding Corp.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PNRG",
+        "name": "PrimeEnergy Resources Corporation",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
       },
       {
         "ticker": "PRLD",
         "name": "Prelude Therapeutics Incorporated",
-        "coverageWeight": 0.51,
+        "coverageWeight": 0.04,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,51 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "PRTA",
-        "name": "Prothena Corporation plc",
-        "coverageWeight": 0.14,
+        "ticker": "PRTH",
+        "name": "Priority Technology Holdings, Inc.",
+        "coverageWeight": 0.38,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "PTLO",
+        "name": "Portillo's Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
       },
       {
         "ticker": "QNC",
         "name": "Quantum eMotion Corp.",
-        "coverageWeight": 0.31,
+        "coverageWeight": 0.15,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,31 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
       },
       {
         "ticker": "QTTB",
         "name": "Q32 Bio Inc.",
-        "coverageWeight": 0.1,
+        "coverageWeight": 0.04,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,1 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "RGNX",
-        "name": "REGENXBIO Inc.",
-        "coverageWeight": 0.14,
+        "ticker": "QUAD",
+        "name": "Quad/Graphics, Inc.",
+        "coverageWeight": 0.34,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RCKY",
+        "name": "Rocky Brands, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "REAX",
+        "name": "Real REMAX Group Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RIGL",
+        "name": "Rigel Pharmaceuticals, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RLGT",
+        "name": "Radiant Logistics, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RMNI",
+        "name": "Rimini Street, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RPAY",
+        "name": "Repay Holdings Corporation",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RSVR",
+        "name": "Reservoir Media, Inc.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RXT",
+        "name": "Rackspace Technology, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "RYAM",
+        "name": "Rayonier Advanced Materials Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SBC",
+        "name": "SBC Medical Group Holdings Incorporated",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SCHL",
+        "name": "Scholastic Corporation",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SD",
+        "name": "SandRidge Energy, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SHIP",
+        "name": "Seanergy Maritime Holdings Corp",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SLDP",
+        "name": "Solid Power, Inc.",
+        "coverageWeight": 0.09,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,09 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SLGL",
+        "name": "Sol-Gel Technologies Ltd.",
+        "coverageWeight": 0.21,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,21 unter der festen Grenze 0,580."
       },
       {
         "ticker": "SLRC",
@@ -1117,25 +1972,249 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "VLGEA",
-        "name": "Village Super Market, Inc.",
+        "ticker": "SMC",
+        "name": "Summit Midstream Corporation",
         "coverageWeight": 0.4,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "VVR",
-        "name": "Invesco Senior Income Trust",
-        "coverageWeight": 0.48,
+        "ticker": "SNDL",
+        "name": "SNDL Inc.",
+        "coverageWeight": 0.32,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "XFOR",
-        "name": "X4 Pharmaceuticals, Inc.",
-        "coverageWeight": 0.14,
+        "ticker": "SOPH",
+        "name": "SOPHiA GENETICS SA",
+        "coverageWeight": 0.24,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SPRY",
+        "name": "ARS Pharmaceuticals, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SPT",
+        "name": "Sprout Social, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "SRTA",
+        "name": "Strata Critical Medical, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "STRZ",
+        "name": "Starz Entertainment Corp.",
+        "coverageWeight": 0.28,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,28 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TATT",
+        "name": "TAT Technologies Ltd.",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TBI",
+        "name": "TrueBlue, Inc.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TCMD",
+        "name": "Tactile Systems Technology, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TITN",
+        "name": "Titan Machinery Inc.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TLS",
+        "name": "Telos Corporation",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TRC",
+        "name": "Tejon Ranch Co.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TRVG",
+        "name": "trivago N.V.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "TWIN",
+        "name": "Twin Disc, Incorporated",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "UHT",
+        "name": "Universal Health Realty Income Trust",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ULH",
+        "name": "Universal Logistics Holdings, Inc.",
+        "coverageWeight": 0.29,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "USNA",
+        "name": "USANA Health Sciences, Inc.",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VALN",
+        "name": "Valneva SE",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VALU",
+        "name": "Value Line, Inc.",
+        "coverageWeight": 0.16,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,16 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VITL",
+        "name": "Vital Farms, Inc.",
+        "coverageWeight": 0.32,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VMD",
+        "name": "Viemed Healthcare, Inc.",
+        "coverageWeight": 0.39,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VREX",
+        "name": "Varex Imaging Corporation",
+        "coverageWeight": 0.21,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,21 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VTEX",
+        "name": "VTEX",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "VTS",
+        "name": "Vitesse Energy, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "WHK",
+        "name": "WhiteHawk Minerals Corp.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "WLKP",
+        "name": "Westlake Chemical Partners LP",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "WNC",
+        "name": "Wabash National Corporation",
+        "coverageWeight": 0.34,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "WOOF",
+        "name": "Petco Health and Wellness Company, Inc.",
+        "coverageWeight": 0.4,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "WTI",
+        "name": "W&T Offshore, Inc.",
+        "coverageWeight": 0.19,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "XMAX",
+        "name": "XMax Inc.",
+        "coverageWeight": 0.15,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "XRN",
+        "name": "Chiron Real Estate Inc.",
+        "coverageWeight": 0.37,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ZIP",
+        "name": "ZipRecruiter, Inc.",
+        "coverageWeight": 0.38,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ZKH",
+        "name": "ZKH Group Limited",
+        "coverageWeight": 0.23,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
+      },
+      {
+        "ticker": "ZVRA",
+        "name": "Zevra Therapeutics, Inc.",
+        "coverageWeight": 0.24,
+        "coverageFloor": 0.58,
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
       }
     ]
   }
