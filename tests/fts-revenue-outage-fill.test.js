@@ -193,6 +193,8 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(revenueRow([row('2024-12-31', 90, 90), row('2025-12-31', 110, 110)], [row('2026-09-30', null, 30)]).date, '2026-09-30');
     assert.equal(revenueRow([row('2024-12-31', 90, 90), row('2025-12-31', 110, 110)], []).date, '2025-12-31', 'all back: the latest row, ok');
     assert.equal(revenueRow([row('2024-12-31', null, 90), row('2025-12-31', null, null)], []).date, '2025-12-31', 'latest row without both: fails as before');
+    assert.equal(revenueRow([{ date: '2021-12-31' }, row('2024-12-31', null, null), row('2025-12-31', 110, 110)], [{ date: '2025-06-30' }]).date,
+      '2025-12-31', 'a row with neither revenue field is never picked (review #190 L1: TSM 2021-12-31 and 2025-06-30 live)');
     const r = revenueRow(annual, []);
     assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2026-12-23').level, 'fail', 'the deadline fires on a partial return');
   });
@@ -318,7 +320,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     return { s, m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
   }
   const guardLine = '} else if (check.moved.length) {';
-  const evidenceLine = 'rows.some(_revenueOutageRow)';   // review r3 L1: a row without totalRevenue is evidence on its own
+  // review r3 L1: a row without totalRevenue is evidence on its own, but only at a stored period (review #190 M1)
+  const storedLine = ' && ctx.stored instanceof Map && ctx.stored.has(_isoDay(r.date))';
+  const evidenceLine = 'rows.some(r => _revenueOutageRow(r)' + storedLine + ')';
   for (const kind of ['a', 'b']) {
     await check(`pullAll (review r1 S1 ${kind}): a merge winner flip is caught, the stored revenue stays, price only`, async () => {
       const { s, m, status, out, logs } = await flipPull(kind);
@@ -405,6 +409,38 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(source.split(evidenceLine).length, 2, 'anchor must hit the one evidence rule');
     assert.equal((await normalDay(source.replace(evidenceLine, 'rows.some(() => _revenueOutageShape(rows))'))).status, 'price-only',
       'break-once: a series without any revenue field as evidence of its own holds the firm (review r2 M2)');
+  });
+  // Review #190 M1: a normal day (probe off) where OLD has one sparse quarterly row with operatingRevenue only at a
+  // period never stored (ALA.TO 2025-09-30 was empty before the outage). Not evidence: FY2025 1200 -> 1230 and the new
+  // FY2026 reach the board as on main.
+  async function sparseNormalDay(pullSource = source) {
+    const row = (y, r) => ({ date: y + '-12-31', totalRevenue: r, operatingRevenue: r, operatingIncome: r / 10, grossProfit: r / 2, netIncome: r / 20 });
+    const day1 = [row('2022', 900), row('2023', 1000), row('2024', 1100), row('2025', 1200)];
+    const day2 = [row('2023', 1000), row('2024', 1100), row('2025', 1230), row('2026', 1300)];
+    const qsOf = list => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
+      quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Health Care', industry: 'Biotechnology' },
+      incomeStatementHistory: { incomeStatementHistory: list.slice().reverse().map(r => ({ endDate: r.date, totalRevenue: r.totalRevenue,
+        operatingIncome: r.operatingIncome, grossProfit: r.grossProfit, netIncome: r.netIncome })) } });
+    const full = ['2025-12-31', '2026-03-31', '2026-06-30'].map((date, i) => ({ date, totalRevenue: 300 + 10 * i, operatingRevenue: 300 + 10 * i, netIncome: 15, operatingIncome: 30 }));
+    const quarters = [{ date: '2025-09-30', operatingRevenue: 290 }, ...full];
+    const anchor = { summary: qsOf(day1), financials: day1, 'cash-flow': [], 'balance-sheet': [], quarters: full };
+    const providers = fin => ({ NVDA: anchor, TSM: anchor, OLD: { summary: qsOf(fin), financials: fin, 'cash-flow': [], 'balance-sheet': [], quarters } });
+    const first = fixture({ providersByTicker: providers(day1), manual: ['OLD'], env: {} });
+    first.files.delete(cachePath); await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], providersByTicker: providers(day2), manual: ['OLD'], env: {}, now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  await check('pullAll (review #190 M1): a sparse operatingRevenue-only row at a never-stored period is no evidence on a normal day', async () => {
+    const { m, status, out, logs } = await sparseNormalDay();
+    assert(logs.some(l => l.includes('Yahoo revenue outage: off for this run')), 'precondition: the probe says off');
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1300, 1230, 1100, 1000]);
+    assert.equal(m._silentErrors.revenueOutageTickers, 0);
+    assert.equal(source.split(storedLine).length, 2, 'anchor must hit the one stored-period condition');
+    assert.equal((await sparseNormalDay(source.replace(storedLine, ''))).status, 'price-only', 'break-once: any such row as evidence holds the firm');
   });
   await check('pullAll (review r2 M2): the run where totalRevenue returns updates a held firm', async () => {
     const held = await flipPull('a');

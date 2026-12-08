@@ -3096,9 +3096,9 @@ function _readFTSAnnualSharesFromCache(cached) {
 // snapshots of 05.12.), so boards would silently switch basis. operatingRevenue matched the stored
 // revenue within 0.5 % in 93.1 % of firm-periods, but not for every firm (CZR -11 %, SUZB3.SA +20 %;
 // measurement yahoo-revenue-1208). Only for a series with a row that answers operatingRevenue without totalRevenue
-// (_revenueOutageRow, review r3 L1), or in a run in outage (_revenueOutageRunState, review r2 M2) for a series with
-// the outage shape (_revenueOutageShape); there only for the rows without totalRevenue; a row with it takes it
-// (partial return, review r1 M1):
+// at a period the last snapshot holds (_revenueOutageRow, review r3 L1, #190 M1), or in a run in outage
+// (_revenueOutageRunState, review r2 M2) for a series with the outage shape (_revenueOutageShape); there only for
+// the rows without totalRevenue; a row with it takes it (partial return, review r1 M1):
 //  1. a period the last snapshot holds keeps its stored value, in native currency: the stored vendor
 //     value (hand-table cells: the value the table replaced; annual: the recorded FTS value of a
 //     conflict year), never operatingRevenue. Only where FTS answered that period: its row carries
@@ -3172,8 +3172,8 @@ function _storedRevenue(snapshot, series) {
 
 /** Outage shape of one FTS series: no row carries totalRevenue, or a row answers operatingRevenue without it.
  * Some firms' series never carry totalRevenue (BRVE, SMMT, PDIDB.AX in the 08.12. recording), so the shape alone
- * is no outage evidence; _revenueOutageRunState decides the run (review r2 M2). A row of _revenueOutageRow is evidence
- * on its own (review r3 L1).
+ * is no outage evidence; _revenueOutageRunState decides the run (review r2 M2). A row of _revenueOutageRow at a
+ * stored period is evidence on its own (review r3 L1, #190 M1).
  * @param {Array<object>} rows FTS financials rows.
  * @returns {boolean} true when the series has the outage shape.
  */
@@ -3186,7 +3186,8 @@ function _revenueOutageShape(rows) {
 // A row that answers operatingRevenue without totalRevenue: the outage itself, evidence on its own (Yahoo dropped one
 // field of a row that has revenue). A series with such a row takes the outage path even when the run-level probe says
 // off, so a staggered return (anchors first) keeps the protection (review r3 L1). Rows without any revenue field
-// (BRVE-like) are no evidence; for them only the run decides (review r2 M2).
+// (BRVE-like) are no evidence; for them only the run decides (review r2 M2). The resolver counts such a row only at a
+// period the last snapshot holds (review #190 M1); the probe and the canary count any such row of the anchors.
 const _revenueOutageRow = r => _ftsValue(r, 'totalRevenue', 'TotalRevenue') == null && Number.isFinite(_ftsValue(r, 'operatingRevenue', 'OperatingRevenue'));
 
 // Review r2 M2: outage mode is a run-level state, not a per-series one. The run is in outage when an anchor of the
@@ -3223,8 +3224,8 @@ const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _
 /** Revenue cells of one FTS series (see REVENUE_FILL_SOURCE).
  * @param {object[]} rows FTS rows, latest first.
  * @param {{outage?: boolean, stored?: Map, currency?: string, quoteSummary?: Map<string, number>}} [ctx] outage: the
- *   run-level state (_revenueOutageRunState); without it only a series with a _revenueOutageRow takes the outage path,
- *   and without ctx every series maps as before the outage; _storedRevenue of the same
+ *   run-level state (_revenueOutageRunState); without it only a series with a _revenueOutageRow at a stored period
+ *   takes the outage path, and without ctx every series maps as before the outage; _storedRevenue of the same
  *   series; the answer's reporting currency; quoteSummary revenue of the same series by period end (native).
  * @param {string} duration Default period length of the series ('12M' annual, '3M' quarterly).
  * @returns {{cells: Array, fill: ?{carried: Map, filled: object[], rejected: object[], blocked: number, uncovered: number,
@@ -3235,7 +3236,10 @@ const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _
 function _resolveFTSRevenue(rows, ctx, duration) {
   const total = rows.map(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue'));
   const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
-  const outage = ctx && (rows.some(_revenueOutageRow) || (ctx.outage === true && _revenueOutageShape(rows)));   // ctx.outage: the run-level state
+  // Evidence only at a period the last snapshot holds (review #190 M1): Yahoo dropped totalRevenue it had delivered. A sparse
+  // operatingRevenue-only row of a never-stored period (ALA.TO 2025-09-30, empty before the outage) is no evidence.
+  const outage = ctx && (rows.some(r => _revenueOutageRow(r) && ctx.stored instanceof Map && ctx.stored.has(_isoDay(r.date))) ||
+    (ctx.outage === true && _revenueOutageShape(rows)));   // ctx.outage: the run-level state
   if (!outage) return { cells: total.map(v => (v != null ? { value: v } : null)), fill: null };
   const stored = (ctx && ctx.stored) || new Map(), qs = (ctx && ctx.quoteSummary) || new Map();
   const fresh = _statementPeriods(rows.map(r => r || {}), duration, ctx && ctx.currency, null);
