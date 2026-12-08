@@ -44,16 +44,67 @@ test('a listed day that still answers 403 stays an error (total failure when not
 });
 
 test('listing failure keeps the old behaviour: index fetched, 403 is a total failure', async () => {
-  for (const status of [403, 500]) {
+  // 403/404 ask the year listing, which lists QTR4/ by default -> the quarter exists -> loud.
+  for (const status of [403, 404, 500]) {
     const r = await loadDaily({ ...base, listed: status, responses: { '20261207': 403 } }).run();
     assert.deepEqual(r.indexDates, ['20261207'], 'status ' + status);
     assert.equal(r.exit, 1, 'status ' + status);
     assert.equal(r.cursor, '20261204');
-    assert.match(r.logs.join('\n'), /listing 2026-Q4 unavailable/);
+    assert.match(r.logs.join('\n'), new RegExp('listing /2026/QTR4/ unavailable \\(.*' + status));
   }
   const ok = await loadDaily({ ...base, listed: 403 }).run();
   assert.equal(ok.exit, 0, 'a failed listing alone is no error when the index itself loads');
   assert.equal(ok.cursor, '20261207');
+});
+
+test('a skipped day blocks the cursor although a later listed day is fetched', async () => {
+  // Guards the `cursorContiguous = false` in the skip branch: without it the cursor jumps
+  // to 20261208 and 20261207 is never fetched again.
+  const r = await loadDaily({ ...base, now: '2026-12-09T23:00:00Z', listed: [...POSTED, '20261208'] }).run();
+  assert.deepEqual(r.indexDates, ['20261208'], 'the later listed day is still fetched');
+  assert.equal(r.cursor, '20261204', 'the cursor must not pass the unpublished 20261207');
+  assert.equal(r.exit, 0);
+});
+
+test('a 200 body that is not the real directory listing counts as no listing (loud)', async () => {
+  for (const body of ['', '<html><title>Request Rate Threshold Exceeded</title></html>',
+    '<title>Directory listing of daily-index/2026/</title>']) {
+    const r = await loadDaily({ ...base, listed: body, responses: { '20261207': 403 } }).run();
+    assert.deepEqual(r.indexDates, ['20261207'], JSON.stringify(body));
+    assert.equal(r.exit, 1, JSON.stringify(body));
+    assert.match(r.logs.join('\n'), /listing \/2026\/QTR4\/ is not a valid directory listing/);
+  }
+});
+
+test('quarter start: a missing QTRn folder means nothing of that quarter is published (05.01.2027)', async () => {
+  const q1 = { now: '2027-01-05T07:00:00Z', cursor: '20261231', responses: { '20270104': 403 } };
+  // In January the year folder is missing too: the root listing decides.
+  for (const listings of [
+    { '2027/QTR1/': 403, '2027/': 404, '': ['2025/', '2026/'] },
+    { '2027/QTR1/': 404, '2027/': ['QTR4/'] },
+  ]) {
+    const r = await loadDaily({ ...q1, listings }).run();
+    assert.equal(r.exit, 0, JSON.stringify(listings));
+    assert.deepEqual(r.indexDates, [], 'the index of a quarter that does not exist yet is not requested');
+    assert.equal(r.cursor, '20270101', 'holiday 01.01. advances, 04.01. stays open');
+    assert.match(r.logs.join('\n'), /has no (2027\/|QTR1\/) yet/);
+  }
+  // The parent lists the folder, fails, or is no valid listing: old loud behaviour.
+  for (const listings of [
+    { '2027/QTR1/': 403 },
+    { '2027/QTR1/': 403, '2027/': 404, '': 500 },
+    { '2027/QTR1/': 403, '2027/': 404, '': '<html>blocked</html>' },
+    { '2027/QTR1/': 403, '2027/': 500 },
+  ]) {
+    const r = await loadDaily({ ...q1, listings }).run();
+    assert.equal(r.exit, 1, JSON.stringify(listings));
+    assert.deepEqual(r.indexDates, ['20270104'], JSON.stringify(listings));
+  }
+  // Q2-Q4 never consult the root.
+  const q4 = await loadDaily({ ...base, listings: { '2026/QTR4/': 404, '2026/': ['QTR1/', 'QTR2/', 'QTR3/'] } }).run();
+  assert.equal(q4.exit, 0);
+  assert.equal(q4.cursor, '20261204');
+  assert.ok(!q4.requests.some(u => /daily-index\/$/.test(u)));
 });
 
 test('an unlisted day older than the grace period keeps the old fetch-and-error path', async () => {
