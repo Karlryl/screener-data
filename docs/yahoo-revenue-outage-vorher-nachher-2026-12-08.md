@@ -1,7 +1,7 @@
-> **Auf einen Blick: Mit der Änderung behält während des Yahoo-Umsatzausfalls jede gespeicherte Umsatzperiode ihren Wert (0 von 3.165 Perioden in einer Stichprobe von 400 Firmen verändert), und neue Perioden kommen nur dazu, wenn der Ersatzwert an den (bis zu zwei) letzten gespeicherten Perioden derselben Firma auf 0,5 % genau stimmt.**
+> **Auf einen Blick: Mit der Änderung behält während des Yahoo-Umsatzausfalls jede gespeicherte Umsatzperiode ihren Wert auf dem Board (0 von 3.165 Perioden in einer Stichprobe von 400 Firmen verändert), und neue Perioden kommen nur dazu, wenn der Ersatzwert an den (bis zu zwei) letzten gespeicherten Perioden derselben Firma auf 0,5 % genau stimmt und Yahoos zweiter Endpunkt (quoteSummary) für dieselbe Periode nicht mehr als 0,5 % abweicht.**
 >
-> - Neu gefüllt wurden 5 Perioden (1 Geschäftsjahr, 4 Quartale); alle 5 stimmen mit dem Umsatz aus Yahoos zweitem Endpunkt (quoteSummary) überein (4 exakt, ELD.AX −0,27 %). 4 neue Perioden blieben leer, weil es keine ältere gespeicherte Periode zum Abgleich gab.
-> - Die Umsatzwachstumszahl ändert sich bei 386 von 396 Firmen nicht; bei 10 Firmen kommt sie aus einem neueren Zeitraum, nie aus einem veränderten alten Wert.
+> - Neu gefüllt wurden 5 Perioden (1 Geschäftsjahr, 4 Quartale); alle 5 stimmen mit quoteSummary überein (4 exakt, ELD.AX −0,27 %). 4 neue Perioden blieben leer, weil es keine ältere gespeicherte Periode zum Abgleich gab.
+> - Eine Schlussprüfung vergleicht vor dem Schreiben jede gespeicherte Umsatzperiode mit dem neuen Stand; würde sich eine ändern, bleibt die Firma beim alten Stand und bekommt nur Kurs und Börsenwert neu. In der Stichprobe traf das 1 Firma (BRVE, gespeicherter Umsatz 0, der sonst leer geworden wäre).
 > - Ohne die Änderung (Stand `main`, dieselbe Aufzeichnung) hätten 98 Firmen gespeicherte Umsätze verändert oder verloren (zum Beispiel ICBC −3 bis −4 % durch den Wechsel auf die quoteSummary-Basis), und 257 Firmen wären am Wächter für Periodenrückschritte hängen geblieben.
 
 # Yahoo revenue outage 08.12.2026: before/after
@@ -12,41 +12,46 @@ Since 08.12.2026 Yahoo's fundamentals-timeseries endpoint (FTS) serves no `total
 
 ## What the change does
 
-Only when an FTS series carries no `totalRevenue` in any row (the outage); otherwise the mapping is byte-identical to `main`, so a returning `totalRevenue` wins automatically.
+A series is in outage when no row carries `totalRevenue`, or a row answers `operatingRevenue` without it. Then each row decides for itself (review round 1, M1): a row with `totalRevenue` takes it (a returning `totalRevenue` wins, also when it comes back for some rows only); a row without it follows the rules below. A series with `totalRevenue` in every row that answers revenue maps exactly as on `main`.
 
-1. **Stored period** (same period end, same statement identity duration/currency/unit/basis as the last snapshot): the FTS bundle keeps the stored value in native currency (stored value / applied FX), never `operatingRevenue`. Hand-table cells carry the vendor value the table replaced (the table re-applies on its exact fingerprint); an annual conflict year carries the recorded FTS value from `meta.annualIncomeConflicts`, so merge winner and conflict record stay as on 05.12. Only periods FTS actually answered are carried: the row has `operatingRevenue`, or a conflict record holds its FTS value. A stored value FTS never had came from quoteSummary; carrying it would add a period FTS lacked and flip the merge (found in this replay at NBTX: three stored years moved by 9 to 61 % before the rule; the rule has a break-once in the test).
-2. **New period**: `operatingRevenue` only if the up to two newest earlier stored periods of the same firm and series that carry `operatingRevenue` match their stored board value within 0.5 %. No such period: rejected. Earlier fills never anchor.
+1. **Stored period** (same period end, same statement identity duration/currency/unit/basis as the last snapshot): the FTS bundle keeps the stored value in native currency (stored value / applied FX), never `operatingRevenue`. Hand-table cells carry the vendor value the table replaced (the table re-applies on its exact fingerprint); an annual conflict year carries the recorded FTS value from `meta.annualIncomeConflicts`. Only periods FTS actually answered are carried: the row has `operatingRevenue`, or a conflict record holds its FTS value. A stored value FTS never had came from quoteSummary; carrying it would add a period FTS lacked and flip the merge (found in the replay at NBTX).
+2. **New period**: `operatingRevenue` only if the up to two newest earlier stored periods of the same firm and series that carry `operatingRevenue` match their stored board value within 0.5 %, and quoteSummary does not report the same period end more than 0.5 % apart (review round 1, M2). Otherwise rejected, with the reason `no-anchor`, `anchor-mismatch` or `quotesummary-mismatch`. Earlier fills never anchor.
 3. Everything else stays null: never 0 (a literal 0 never fills), never an estimate.
+4. **Board check** (review round 1, S1): the merge against quoteSummary picks its winner by the number of revenue periods, and the outage can move that number either way (a stored FTS year without an answer; a filled new year). Before the snapshot is written, `_revenueBoardCheck` compares every stored revenue period of the last snapshot with the candidate (native, after merge, hand tables and FX). A stored period may only leave at the old end of a series that gained a newer period (window shift). Any other change or loss keeps the stored fundamentals and updates price and market cap only, like the full-pull period guard (`fundamentalsRetainedReason` in German; on a stale-quarter reload: `reload-failed`). Exceptions: a held reporting-currency packet (own retention) and a forced currency repair (the stored envelope is the error being repaired; a warning line names the periods). A forced schema repair is retained, because 18 snapshots without any balance row stay schema-stale for good (T182).
 
-Field names (T4): a filled cell is `{value, source: 'yahoo-fts-operatingRevenue-anchored'}` in `annual.annualRev[i]` / `timeseries.revenueQ[i]` (new value of the existing cell key `source`); a carried period gets `carriedForward: 'snapshot'` and keeps its original `fetchedAt` in `meta.statementPeriods.annualRev[i]` / `revenueQ[i]` (same key as the shares outage). Internal, not persisted: bundle key `_revenueFill`. Outage bundles are not written to the local FTS cache. Run log: one WARN line `Yahoo FTS without totalRevenue: …` with kept / filled / rejected / blocked / uncovered counts. Canary `tests/yahoo-schema-canary.js`: `totalRevenue` missing with `operatingRevenue` present is a dated warning until 2026-12-22 inclusive (owner `screener-master`), afterwards a failure with "ALARM an Karl"; both missing fails at once.
+Field names (T4): a filled cell is `{value, source: 'yahoo-fts-operatingRevenue-anchored'}` in `annual.annualRev[i]` / `timeseries.revenueQ[i]` (new value of the existing cell key `source`); a carried period gets `carriedForward: 'snapshot'` and keeps its original `fetchedAt` in `meta.statementPeriods.annualRev[i]` / `revenueQ[i]` (same key as the shares outage). Internal, not persisted: bundle key `_revenueFill`. Outage bundles are not written to the local FTS cache. New manifest fields in `_silentErrors` (per shard, summed by `scripts/merge-shard-manifests.js`): `revenueOutageTickers`, `revenueOutageKept`, `revenueOutageFilled`, `revenueOutageGuardRetained`, `revenueOutageGuardPeriods`, `revenueOutageNoAnchor`, `revenueOutageAnchorMismatch`, `revenueOutageQuoteSummaryMismatch`, `revenueOutageBlocked`, `revenueOutageUncovered`, `revenueOutageCarryNull`. Kept and filled are board outcomes (after the board check), the rejection counts are decisions of the FTS bundle. Run log: one WARN line `Yahoo FTS without totalRevenue: …`; the merged manifest line adds `revenue-outage(tickers/kept/filled/guard-retained/rejected)`. Canary `tests/yahoo-schema-canary.js`: `totalRevenue` missing with `operatingRevenue` present is a dated warning until 2026-12-22 inclusive (owner `screener-master`), afterwards a failure with "ALARM an Karl"; both missing fails at once.
 
 ## Method
 
 - **Sample:** the 400 firms of the measurement (`sample.json`, mulberry32 seed 20261208, stratified by region × sector, 201 strata, √-proportional, ≥ 1 per stratum).
 - **Stored history ("before"):** snapshots of the last good daily run 47534897135 (05.12.2026, artifact `snapshots`), local copy `snap0512\`.
-- **One fresh fetch, reused for both sides:** a real `pullAll` against live Yahoo on 08.12.2026 15:21–15:29 MEZ recorded every Yahoo answer (2,402 calls: 400 × FTS financials annual/quarterly, cash-flow, balance-sheet, quoteSummary, quote; 56 quoteSummary validator rejects with their coerced payload so the pipeline's salvage path replays exactly). 3,504 FTS income rows, 0 with `totalRevenue`. A first recording was discarded unused because it had not kept the validator payloads.
-- **Pipeline replay ("after"):** the real `pullAll` of this branch and of `origin/main` (no fix), each fed only from the recording, clock frozen at the recording start, forced full pull (`FUNDAMENTALS_MAX_AGE_DAYS=0`), virtual files, the 05.12. snapshots as previous state. Revenue is compared per period end in native currency (`_storedRevenue`: value / applied FX); the growth figure with `lib/rev-growth-basis.js revGrowthLeg` (the export's labelling path; the 05.12. values reproduce the live export exactly for the five fill firms). Harness: `C:\Users\Anwender\.codex\t\yahoo-revenue-1208\replay\pipeline-replay.js`, comparison `diff.js`.
-- **Mapper level:** `node scripts/yahoo-revenue-outage-before-after.js <recording.json> <snapshot dir> <sample.json> [out.json]` runs the production `mapFTSToAnnual` / `mapFTSToQuarterly` with the stored context on the same recording (exit 1 if a stored value changes).
+- **One fresh fetch, reused for every side:** a real `pullAll` against live Yahoo on 08.12.2026 15:21–15:29 MEZ recorded every Yahoo answer (2,402 calls: 400 × FTS financials annual/quarterly, cash-flow, balance-sheet, quoteSummary, quote; 56 quoteSummary validator rejects with their coerced payload so the pipeline's salvage path replays exactly). 3,504 FTS income rows, 0 with `totalRevenue`. A first recording was discarded unused because it had not kept the validator payloads.
+- **Pipeline replay ("after"):** the real `pullAll` of this branch and of `origin/main` (no fix), each fed only from the recording, clock frozen at the recording start, forced full pull (`FUNDAMENTALS_MAX_AGE_DAYS=0`), virtual files, the 05.12. snapshots as previous state. Revenue is compared per period end in native currency (`_storedRevenue`: value / applied FX); the growth figure with `lib/rev-growth-basis.js revGrowthLeg` (the export's labelling path). Harness: `C:\Users\Anwender\.codex\t\yahoo-revenue-1208\replay\pipeline-replay.js`, comparison `diff.js`. This replay is the evidence for the board.
+- **Mapper level:** `node scripts/yahoo-revenue-outage-before-after.js <recording.json> <snapshot dir> <sample.json> [out.json]` runs the production `mapFTSToAnnual` / `mapFTSToQuarterly` with the stored and quoteSummary context on the same recording. Its "0 changed" is near-certain by construction (the bundle carries the stored value) and cannot see a merge winner flip; it is a consistency check of the resolver only.
 
-## Results
+## Results (code after review round 1)
 
-### Pipeline replay, branch (396 firms written; 4 skipped as small caps on both sides: SXE.AX, AUTN.SW, ECOR3.SA, 1333.HK)
+### Pipeline replay, branch (396 firms reached the write; 4 skipped as small caps on both sides: SXE.AX, AUTN.SW, ECOR3.SA, 1333.HK)
 
 | Stored periods (05.12.) | Annual | Quarterly | Total |
 |---|---|---|---|
 | compared | 1,558 | 1,607 | 3,165 |
-| same value | 1,551 | 1,605 | 3,156 |
+| same value | 1,552 | 1,605 | 3,157 |
 | held hand-table cell, still held (null) | 5 | 2 | 7 |
 | **value changed** | **0** | **0** | **0** |
-| no longer on the series | 2 | 0 | 2 |
+| left at the old end (window shift) | 1 | 0 | 1 |
 
-The two periods no longer on the series: ELD.AX FY 2022-09-30 drops out of the four-year window because FY 2026-09-30 arrives (fill below); BRVE FY 2025-12-31 stored 0 (pre-revenue firm, no `operatingRevenue` in any row) is empty now, exactly as on `main`.
+The one period no longer on the series: ELD.AX FY 2022-09-30 drops out of the four-year window because FY 2026-09-30 arrives (fill below). BRVE (pre-revenue firm, stored annual revenue 0, no `operatingRevenue` in any row) would have lost its stored 0; the board check retained the firm instead (price-only update). Against the replay before review round 1, 399 of 400 snapshots are identical apart from the quality timestamp; only BRVE differs.
 
-Run log line of the replay: `Yahoo FTS without totalRevenue: 396 tickers; 3017 stored periods kept, 5 new periods filled from anchored operatingRevenue, 4 new periods left empty by the anchor, 0 stored periods with another statement identity left empty, 13 stored periods without an FTS answer left to quoteSummary`.
+Run log line of the replay: `Yahoo FTS without totalRevenue: 396 tickers; on the board 3163 stored periods unchanged, 5 new periods filled from anchored operatingRevenue; 1 tickers retained by the revenue guard (1 stored periods would have moved, e.g. BRVE 2025-12-31); new periods left empty: 4 without an earlier anchor, 0 anchor off by more than 0.5 %, 0 off quoteSummary by more than 0.5 % (…); 0 stored periods with another statement identity, 12 stored periods without an FTS answer left to quoteSummary, 0 hand-table cells without a vendor value left empty`.
 
-New periods on the boards' series: 5 filled (below), 4 new quarters from quoteSummary as on any day, 4 rejected by the anchor (RY FY 2022-10-31, AJB.L FY 2022-09-30, ALA.TO Q 2025-09-30, TGN.RO Q 2025-03-31: periods older than every stored one, so no earlier anchor; they stay empty).
+New periods on the boards' series: 5 filled (below), 4 new quarters from quoteSummary as on any day, 4 rejected without an earlier anchor (RY FY 2022-10-31, AJB.L FY 2022-09-30, ALA.TO Q 2025-09-30, TGN.RO Q 2025-03-31: periods older than every stored one; they stay empty).
 
-Growth figure (`revGrowthLeg`): 386 firms unchanged, **0 moved on the same period**, 10 moved to a newer period: the 5 fills, 4 with other new data (a quoteSummary period or a recorded newer fiscal year: 002647.SZ, 2638.HK, ITB.DE, DPLM.L), and 139130.KS, whose newest quarter row 2026-09-30 has no `operatingRevenue` (stays empty), so its figure falls back to FY 2025 (−0.16 %, labelled with its period) instead of Q2 2026 (+7.45 %).
+Growth figure (`revGrowthLeg`): 386 firms unchanged, **0 moved on the same period with the same source**, 10 show another figure:
+- 4 newer quarter from a fill (MBRF3.SA, 6645.T, AFG.OL, MTG-B.ST) and 1 newer quarter from quoteSummary (002647.SZ, FY 2025 → Q2 2026);
+- ELD.AX: same fiscal year 2026-09-30, now from the filled value instead of the recorded newer-year record (+25.58 % → +25.24 %);
+- 3 firms without a growth figure on 05.12. get one (2638.HK, ITB.DE, DPLM.L);
+- 139130.KS falls back to an **older** period: its newest quarter row 2026-09-30 has no `operatingRevenue` and stays empty, so the figure moves from Q2 2026 (+7.45 %) to FY 2025 (−0.16 %, labelled with its period). `main` does the same.
 
 ### All filled periods (fewer than 20 exist; anchor delta = operatingRevenue / stored board value − 1)
 
@@ -58,19 +63,36 @@ Growth figure (`revGrowthLeg`): 386 firms unchanged, **0 moved on the same perio
 | AFG.OL | quarter | 2026-09-30 | 8,881,000,000 NOK | 8,881,000,000 (0.000 %) | 2026-06-30 0.000 %, 2026-03-31 0.000 % | +15.93 % (Q2) → +13.82 % (Q3) |
 | MTG-B.ST | quarter | 2026-09-30 | 2,988,000,000 SEK | 2,988,000,000 (0.000 %) | 2026-06-30 0.000 %, 2026-03-31 0.000 % | +1.86 % (Q2) → +0.03 % (Q3) |
 
+All five pass the quoteSummary check (ELD.AX −0.267 % is inside 0.5 %).
+
 ### Mapper level (same recording, 399 firms answered; VITL.TO resolves only through the pipeline's TSX class probe)
 
-Stored periods in the answer: annual 1,565, quarterly 1,476; carried with the stored value 1,561 + 1,468 (of them 113 + 5 with a hand-table or conflict vendor value that differs from the board value and is re-applied downstream), **changed 0**, not answered by FTS 5 + 8. New periods: 33 annual, 73 quarterly; filled 1 + 4, rejected without anchor 2 + 2, no `operatingRevenue` 30 + 67 (mostly rows older than the stored window). The 12 more carried periods than in the pipeline line belong to the 4 small caps the pipeline skips after mapping.
+Stored periods in the answer: annual 1,565, quarterly 1,476; carried with the stored value 1,561 + 1,468 (of them 113 + 5 with a hand-table or conflict vendor value that differs from the board value and is re-applied downstream), changed 0 (by construction, see Method), not answered by FTS 5 + 8. New periods: 33 annual, 73 quarterly; filled 1 + 4, rejected without anchor 2 + 2, anchor mismatch 0, quoteSummary mismatch 0, no `operatingRevenue` 30 + 67 (mostly rows older than the stored window).
 
 ### Without the fix (`origin/main`, same recording)
 
 257 of 396 firms hit the full-pull period-regression guard (the FTS bundle without revenue loses its periods), only 139 were written. Across all firms, 133 stored periods changed value and 149 disappeared (98 firms), for example 601398.SS (ICBC) quarters −3.4 % and −4.3 %, WCP.TO −3.0 %: the silent switch to the quoteSummary basis. The real daily run does not even get there: the canary stops it.
 
+### Synthetic cases of review round 1 (test data, real `pullAll`, `tests/fts-revenue-outage-fill.test.js`)
+
+| Case | Without the round-1 fixes | Now |
+|---|---|---|
+| S1 (a): oldest stored FTS year comes back without any field, FTS 4 against quoteSummary 4 at a 10 % lower basis | stored 1200/1100/1000/900/800 → 1080/990/900/810, log said "kept" | retained, stored values unchanged, counted as guard-retained |
+| S1 (b): quoteSummary had won with one conflict year; a filled new year makes FTS win 5:4 | conflict year 990 → 900 (−9.1 %) | retained, stored values unchanged |
+| M1: `totalRevenue` returns for the newest year only | stored years → quoteSummary basis (−10 %), no warning line | stored years kept, the returned year taken, warning line present |
+| M2: quoteSummary reports the new year 10 % apart | filled | rejected (`quotesummary-mismatch`), stored years unchanged |
+
+Each case has a break-once in the test that removes the fix on an in-memory source copy and shows the old movement.
+
 ## Limits and open points
 
-- **Trailing (TTM) revenue:** `lib/fcf-ttm.js` reads FTS `trailingTotalRevenue`, which Yahoo also dropped. The `yahoo-fts-ttm` FCF margin therefore keeps its last stored entry and ages out after 100 days (`vendor-no-ttm`). Follow-up: read `trailingOperatingRevenue` behind the same anchor. Not changed here.
-- **Second tier quoteSummary:** quoteSummary still serves `totalRevenue` (375 of 396 firms in the measurement) and sometimes a newer quarter than FTS (NVDA 2026-10-31). Using it as an anchored source for new periods is a follow-up, out of scope.
-- **Manifest counters:** the counts are in the run log only (WARN line), not in `_silentErrors` and not merged by `scripts/merge-shard-manifests.js`. Follow-up if the outage lasts.
-- **Anchor blind spots** (from the measurement): a single-quarter definitional jump the anchor cannot see (PAGS, SMR, CLF) and borderline 0.5–1 % cases. In this replay no fill was off against quoteSummary by more than 0.27 %.
-- A stored period FTS did not answer (13 in the replay) is left to quoteSummary, as on a normal day without that row; the value can then come from quoteSummary.
+- **Retained firms stay on their old figures** for as long as the board check finds a moving stored period (BRVE in the sample: 1 of 396). They are counted (`revenueOutageGuardRetained`, run log, merged manifest line) and carry the German reason in `fundamentalsRetainedReason`. The check also runs on a normal day for a series without any `totalRevenue` row; there it can hold back a genuine restatement by quoteSummary.
+- **quoteSummary check and conflict-basis firms:** a firm whose FTS and quoteSummary bases differ systematically (banks, insurers) gets no fill when quoteSummary reports the new period, even if the anchors match; the period stays empty until `totalRevenue` returns. A ratio-consistent check (quoteSummary/stored at the anchors against quoteSummary/operatingRevenue at the new period) would keep those fills; follow-up.
+- **Trailing (TTM) revenue:** `lib/fcf-ttm.js` reads FTS `trailingTotalRevenue`, which Yahoo also dropped. The `yahoo-fts-ttm` FCF margin therefore keeps its last stored entry and ages out after 100 days (`vendor-no-ttm`). Follow-up: read `trailingOperatingRevenue` behind the same anchor.
+- **Second tier quoteSummary:** quoteSummary still serves `totalRevenue` (375 of 396 firms in the measurement) and sometimes a newer quarter than FTS (NVDA 2026-10-31). Using it as an anchored source for new periods is a follow-up.
+- **Provenance in the export:** `source` sits in the snapshot cell only; the export and findash do not mark a filled value yet (G2 "Quelle und Stand vermerkt"). Follow-up.
+- **Duplicate stored period ends** (review L5): an end stored twice is dropped from the stored context and then counts as a new period, so it could be filled. Rare; follow-up.
+- **Anchor blind spots** (from the measurement): a single-quarter definitional jump the anchor cannot see (PAGS, SMR, CLF) is now caught when quoteSummary reports that quarter; without a quoteSummary value it is not.
+- A stored period FTS did not answer (12 in the replay) is left to quoteSummary, as on a normal day without that row; the board check then confirms the board value did not move.
+- Side finding, not from this change: GFI gets quarters 2015 to 2021 from quoteSummary in ZAR magnitude under USD on `main` and on the branch alike (review L7); separate check.
 - The replay uses the clone's `fx-rates.json` (05.12.) and a frozen clock; price-driven fields are not compared, revenue is compared in native currency.

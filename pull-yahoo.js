@@ -269,8 +269,17 @@ let _sharesBalanceFallbackTickers = new Set();
 // Same outage, years whose stored average matched the end day but not the period length: kept as a marked gap.
 let _sharesCarryBlockedTickers = new Set();
 // Outage 08.12.2026: FTS answers without totalRevenue (_resolveFTSRevenue). Periods, not tickers, so the
-// anchor's reject rate per run is visible in the log; counted after the snapshot is written.
-let _revenueOutage = { tickers: new Set(), carried: 0, filled: 0, rejected: 0, blocked: 0, uncovered: 0, rejectedExamples: [] };
+// anchor's reject rate per run is visible; kept/filled are board outcomes (_revenueBoardCheck), counted after the
+// write; guardRetained/guardPeriods: tickers retained because stored revenue would have moved (review r1 S1, M3).
+const _newRevenueOutage = () => ({ tickers: new Set(), kept: 0, filled: 0, guardRetained: 0, guardPeriods: 0, noAnchor: 0,
+  anchorMismatch: 0, quoteSummaryMismatch: 0, blocked: 0, uncovered: 0, carryNull: 0, rejectedExamples: [], guardExamples: [] });
+let _revenueOutage = _newRevenueOutage();
+// Manifest _silentErrors fields (summed per shard by scripts/merge-shard-manifests.js REVENUE_OUTAGE_COUNTERS).
+const _revenueOutageCounters = () => ({ revenueOutageTickers: _revenueOutage.tickers.size, revenueOutageKept: _revenueOutage.kept,
+  revenueOutageFilled: _revenueOutage.filled, revenueOutageGuardRetained: _revenueOutage.guardRetained,
+  revenueOutageGuardPeriods: _revenueOutage.guardPeriods, revenueOutageNoAnchor: _revenueOutage.noAnchor,
+  revenueOutageAnchorMismatch: _revenueOutage.anchorMismatch, revenueOutageQuoteSummaryMismatch: _revenueOutage.quoteSummaryMismatch,
+  revenueOutageBlocked: _revenueOutage.blocked, revenueOutageUncovered: _revenueOutage.uncovered, revenueOutageCarryNull: _revenueOutage.carryNull });
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
 // (Schraegstrich vor .MX entfernt) loggt zwar WARN, ging aber sonst in ~21k
@@ -3086,7 +3095,9 @@ function _readFTSAnnualSharesFromCache(cached) {
 // quoteSummary, whose revenue basis differs for 7,419 of 16,125 stored firms (meta.annualIncomeConflicts,
 // snapshots of 05.12.), so boards would silently switch basis. operatingRevenue matched the stored
 // revenue within 0.5 % in 93.1 % of firm-periods, but not for every firm (CZR -11 %, SUZB3.SA +20 %;
-// measurement yahoo-revenue-1208). Only for an answer without ANY totalRevenue in the series:
+// measurement yahoo-revenue-1208). Only for a series in outage (no row carries totalRevenue, or a row answers
+// operatingRevenue without it), and there only for the rows without totalRevenue; a row with it takes it
+// (partial return, review r1 M1):
 //  1. a period the last snapshot holds keeps its stored value, in native currency: the stored vendor
 //     value (hand-table cells: the value the table replaced; annual: the recorded FTS value of a
 //     conflict year), never operatingRevenue. Only where FTS answered that period: its row carries
@@ -3096,9 +3107,11 @@ function _readFTSAnnualSharesFromCache(cached) {
 //     in the FTS bundle, as on a normal day without that row;
 //  2. a new period takes operatingRevenue only if the (up to) two newest earlier stored periods of the
 //     same series that carry operatingRevenue match their stored board value within 0.5 %; without
-//     such a period it is rejected. Earlier fills never anchor. A fill carries REVENUE_FILL_SOURCE;
+//     such a period it is rejected. Earlier fills never anchor. A fill is also rejected when quoteSummary
+//     reports the same period end more than 0.5 % apart (review r1 M2). A fill carries REVENUE_FILL_SOURCE;
 //  3. everything else stays null: never 0, never an estimate.
-// An answer with totalRevenue in any row maps exactly as before, so its return wins without a switch.
+// A series with totalRevenue in every row that answers revenue maps exactly as before. The merge against
+// quoteSummary counts periods, so the outage can still flip its winner; _revenueBoardCheck guards the result.
 const REVENUE_FILL_SOURCE = 'yahoo-fts-operatingRevenue-anchored';
 const REVENUE_ANCHOR_TOLERANCE = 0.005;
 const REVENUE_ANCHOR_PERIODS = 2;
@@ -3158,26 +3171,30 @@ function _storedRevenue(snapshot, series) {
 
 /** Revenue cells of one FTS series (see REVENUE_FILL_SOURCE).
  * @param {object[]} rows FTS rows, latest first.
- * @param {{stored?: Map, currency?: string}} [ctx] _storedRevenue of the same series; the answer's reporting currency.
+ * @param {{stored?: Map, currency?: string, quoteSummary?: Map<string, number>}} [ctx] _storedRevenue of the same series;
+ *   the answer's reporting currency; quoteSummary revenue of the same series by period end (native).
  * @param {string} duration Default period length of the series ('12M' annual, '3M' quarterly).
- * @returns {{cells: Array, fill: ?{carried: Map, filled: object[], rejected: object[], blocked: number, uncovered: number}}} cells
- *   index-aligned to rows; fill only for an answer without totalRevenue (carried: cell -> stored period; filled/rejected with
- *   anchors; uncovered: stored periods FTS did not answer, left null).
+ * @returns {{cells: Array, fill: ?{carried: Map, filled: object[], rejected: object[], blocked: number, uncovered: number,
+ *   carryNull: number}}} cells index-aligned to rows; fill only for a series in outage (carried: cell -> stored period;
+ *   filled/rejected with anchors, rejected with reason 'no-anchor', 'anchor-mismatch' or 'quotesummary-mismatch';
+ *   uncovered: stored periods FTS did not answer, left null; carryNull: hand-table cells without a vendor value, left null).
  */
 function _resolveFTSRevenue(rows, ctx, duration) {
   const total = rows.map(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue'));
-  if (!rows.length || total.some(v => v != null)) return { cells: total.map(v => (v != null ? { value: v } : null)), fill: null };
-  const stored = (ctx && ctx.stored) || new Map();
+  const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
+  const outage = rows.length && (total.every(v => v == null) || total.some((v, i) => v == null && op[i] != null));
+  if (!outage) return { cells: total.map(v => (v != null ? { value: v } : null)), fill: null };
+  const stored = (ctx && ctx.stored) || new Map(), qs = (ctx && ctx.quoteSummary) || new Map();
   const fresh = _statementPeriods(rows.map(r => r || {}), duration, ctx && ctx.currency, null);
   const sameStatement = (a, b) => ['duration', 'currency', 'unit', 'basis'].every(k => a[k] != null && a[k] === b[k]);
-  const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
   const hit = fresh.map(p => (p.end && stored.get(p.end)) || null);
   const st = hit.map((s, i) => (s && sameStatement(s.period, fresh[i]) ? s : null));
-  const fill = { carried: new Map(), filled: [], rejected: [], blocked: 0, uncovered: 0 };
+  const fill = { carried: new Map(), filled: [], rejected: [], blocked: 0, uncovered: 0, carryNull: 0 };
   const cells = rows.map((r, i) => {
+    if (total[i] != null) return { value: total[i] };   // a returning totalRevenue wins in its row
     if (st[i]) {
       if (!st[i].recorded && !op[i]) { fill.uncovered++; return null; }   // FTS did not answer this period (rule 1)
-      if (st[i].carry == null) return null;
+      if (st[i].carry == null) { fill.carryNull++; return null; }
       const cell = st[i].filled ? { value: st[i].carry, source: REVENUE_FILL_SOURCE } : { value: st[i].carry };
       fill.carried.set(cell, st[i].period);
       return cell;
@@ -3189,8 +3206,11 @@ function _resolveFTSRevenue(rows, ctx, duration) {
       .filter(j => end && fresh[j].end && fresh[j].end < end && st[j] && !st[j].filled && op[j] != null)
       .sort((a, b) => fresh[b].end.localeCompare(fresh[a].end)).slice(0, REVENUE_ANCHOR_PERIODS)
       .map(j => ({ end: fresh[j].end, operatingRevenue: op[j], stored: st[j].board, delta: st[j].board ? op[j] / st[j].board - 1 : null }));
-    const row = { end, value: op[i], anchors };
-    if (anchors.length && anchors.every(a => a.delta != null && Math.abs(a.delta) <= REVENUE_ANCHOR_TOLERANCE)) {
+    const q = qs.get(end), row = { end, value: op[i], anchors, quoteSummary: Number.isFinite(q) && q !== 0 ? q : null };
+    row.reason = !anchors.length ? 'no-anchor'
+      : !anchors.every(a => a.delta != null && Math.abs(a.delta) <= REVENUE_ANCHOR_TOLERANCE) ? 'anchor-mismatch'
+        : row.quoteSummary != null && Math.abs(op[i] / row.quoteSummary - 1) > REVENUE_ANCHOR_TOLERANCE ? 'quotesummary-mismatch' : null;
+    if (!row.reason) {
       fill.filled.push(row);
       return { value: op[i], source: REVENUE_FILL_SOURCE };
     }
@@ -3214,6 +3234,31 @@ function _stampCarriedRevenue(values, periods, field, fill) {
     const s = fill.carried.get(values[i]);
     return s && p ? { ...p, fetchedAt: s.fetchedAt || p.fetchedAt, carriedForward: 'snapshot' } : p;
   });
+}
+
+/** Board-level check of the revenue outage (review r1 S1): every stored revenue period of the last snapshot must
+ * reach the board unchanged (native, after hand tables). A stored period may only leave at the old end of a series
+ * that gained a newer period (window shift).
+ * @param {object} prior Last persisted snapshot.
+ * @param {object} next Candidate snapshot after merge, hand tables and FX.
+ * @returns {{kept: number, filled: number, moved: Array<{series: string, end: string, before: ?number, after: ?number}>}}
+ *   kept: stored periods unchanged; filled: new periods on the board that carry REVENUE_FILL_SOURCE; moved: the rest.
+ */
+function _revenueBoardCheck(prior, next) {
+  const out = { kept: 0, filled: 0, moved: [] };
+  for (const series of ['annual', 'quarterly']) {
+    const before = _storedRevenue(prior, series), after = _storedRevenue(next, series);
+    const endsAfter = [...after.keys()].sort(), newestBefore = [...before.keys()].sort().pop() || '';
+    const shifted = end => endsAfter.length && endsAfter[endsAfter.length - 1] > newestBefore && end < endsAfter[0];
+    for (const [end, x] of before) {
+      const y = after.get(end), a = y ? y.board : null;
+      if (!y && shifted(end)) continue;
+      if (y && (a === x.board || (x.board != null && a != null && Math.abs(a / x.board - 1) <= 1e-6))) out.kept++;
+      else out.moved.push({ series, end, before: x.board, after: a });
+    }
+    for (const [end, y] of after) if (!before.has(end) && y.filled) out.filled++;
+  }
+  return out;
 }
 
 function _writeFTSCache(cachePath, cacheVersion, ftsPartial, payload) {
@@ -4041,7 +4086,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _sharesAverageCarriedTickers = new Set();
   _sharesBalanceFallbackTickers = new Set();
   _sharesCarryBlockedTickers = new Set();
-  _revenueOutage = { tickers: new Set(), carried: 0, filled: 0, rejected: 0, blocked: 0, uncovered: 0, rejectedExamples: [] };
+  _revenueOutage = _newRevenueOutage();
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -4131,6 +4176,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     .filter(([ticker]) => fs.existsSync(path.join(outputDir, safeSnapshotFilename(ticker))))
     .map(([ticker, meta]) => holdRow(ticker, meta, new Date().toISOString().slice(0, 10))));
   const fullPeriodReasonDe = 'Die neue Yahoo-Antwort enthält ein älteres Berichtsquartal oder Geschäftsjahr als gespeichert. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
+  const revenueGuardReasonDe = 'Yahoo liefert seit dem 08.12.2026 keinen Gesamtumsatz (totalRevenue); mit der neuen Antwort hätten sich gespeicherte Umsätze geändert. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
   // audit fix BH-043: (re)arm the shared per-request spacing gate for this run.
   //
   // Tag 436 (Dosis-Korrektur zu BH-043): BH-043 hat die GLIEDERUNG richtig gestellt
@@ -4274,7 +4320,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         n_skipped_owned: (watchlist._skippedOwned || 0),
         n_failed: failures.length,
         yahooQ4HandTable: q4Counts(),
-        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size },
+        _silentErrors: { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, ..._revenueOutageCounters() },
         partial: true
       };
       const mPath = _slimManifestPath(outputDir);   // same rule as the final write
@@ -4973,6 +5019,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let pendingFTSCache = null;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
+      let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
       let ftsPeriods = {};
       if (useCache && cached.payload) {
         ftsPeriods = cached.payload.ftsPeriods || {};
@@ -5061,7 +5108,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (ftsFailure.allEmpty) _ftsAllEmptyTickers++;
         // Outage 08.12.2026: an answer without totalRevenue keeps the stored revenue of each period and
         // fills a new period only from anchored operatingRevenue (_resolveFTSRevenue). Snapshot only, never the cache.
-        const revenueCtx = series => ({ stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency });
+        // quoteSummary revenue of the same series (native, before the merge) rejects a fill it contradicts (review r1 M2).
+        const qsRevenue = (cells, ends) => new Map((ends || []).map((end, i) => [end, cells && cells[i] != null && typeof cells[i] === 'object' ? cells[i].value : cells && cells[i]])
+          .filter(([end, v]) => typeof end === 'string' && Number.isFinite(v)));
+        const revenueCtx = series => ({ stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency,
+          quoteSummary: series === 'annual' ? qsRevenue(canonical.annual.annualRev, canonical.annual.annualRevEnds)
+            : qsRevenue(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds) });
         ftsAnnual = mapFTSToAnnual(fts.annualFin, fts.annualCash, revenueCtx('annual'));
         for (const [name, rows, duration] of [
           ['income', fts.annualFin, '12M'], ['cash', fts.annualCash, '12M'],
@@ -5884,6 +5936,38 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           }
         }
       }
+      // Outage 08.12.2026 (review r1 S1): the FTS/quoteSummary merge picks its winner by period count, which the outage
+      // moves either way (a stored FTS period without an answer, a new filled period). Every stored revenue period must
+      // reach the board unchanged; otherwise the stored fundamentals stay, as with the period guard above. Exceptions:
+      // a held packet (own retention) and a forced currency repair (the stored envelope is the error being repaired).
+      // A schema repair is retained: missing newer fields cost less than a switched revenue basis, and 18 snapshots
+      // without any balance row stay schema-stale for good (T182), so exempting them would disarm the guard there.
+      if (pendingRevenueTally.length && !reportingHold && _priorSnapshotText) {
+        const check = _revenueBoardCheck(JSON.parse(_priorSnapshotText), canonical);
+        const moved = check.moved.slice(0, 3).map(m => `${m.series} ${m.end} ${m.before} -> ${m.after}`).join(', ');
+        if (check.moved.length && staleCurrency) {
+          console.warn(`::warning::${stock.ticker} revenue outage guard skipped for a forced currency repair: ${check.moved.length} stored revenue period(s) move (${moved})`);
+        } else if (check.moved.length) {
+          _revenueOutage.tickers.add(stock.ticker);
+          _revenueOutage.guardRetained++; _revenueOutage.guardPeriods += check.moved.length;
+          if (_revenueOutage.guardExamples.length < 10) _revenueOutage.guardExamples.push(stock.ticker + ' ' + check.moved[0].end);
+          console.warn(`::warning::${stock.ticker} revenue outage guard: ${check.moved.length} stored revenue period(s) would move (${moved}); retaining fundamentals, updating price only`);
+          if (reloadOnly) {
+            reloadStats.fetch_failed++;
+            return await reloadFailed('stored revenue would move during the Yahoo revenue outage');
+          }
+          const prior = JSON.parse(_priorSnapshotText);
+          prior.meta = prior.meta || {};
+          prior.meta.fundamentalsRetainedReason = revenueGuardReasonDe;
+          const r = await _priceOnlyUpdate(stock, outputDir, prior, {
+            regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
+            marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
+            regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+          });
+          results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });
+          return;
+        } else pendingRevenueBoard = check;
+      }
       _stampFullPullPrice(canonical, _y(yahoo.price, 'regularMarketPrice'));
       // The price-only attempt may have mutated its parsed input before falling back; use the pristine stored text.
       retainStalePriceHold(canonical, _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,
@@ -5894,11 +5978,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (pendingSharesTally.blocked) _sharesCarryBlockedTickers.add(stock.ticker);
         if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.add(stock.ticker);
       }
+      if (pendingRevenueTally.length) _revenueOutage.tickers.add(stock.ticker);
+      if (pendingRevenueBoard) { _revenueOutage.kept += pendingRevenueBoard.kept; _revenueOutage.filled += pendingRevenueBoard.filled; }
       for (const f of pendingRevenueTally) {
-        _revenueOutage.tickers.add(stock.ticker);
-        _revenueOutage.carried += f.carried.size; _revenueOutage.filled += f.filled.length;
-        _revenueOutage.rejected += f.rejected.length; _revenueOutage.blocked += f.blocked; _revenueOutage.uncovered += f.uncovered;
-        if (f.rejected.length && _revenueOutage.rejectedExamples.length < 10) _revenueOutage.rejectedExamples.push(stock.ticker + ' ' + f.rejected[0].end);
+        for (const x of f.rejected) {
+          _revenueOutage[{ 'no-anchor': 'noAnchor', 'anchor-mismatch': 'anchorMismatch', 'quotesummary-mismatch': 'quoteSummaryMismatch' }[x.reason]]++;
+        }
+        _revenueOutage.blocked += f.blocked; _revenueOutage.uncovered += f.uncovered; _revenueOutage.carryNull += f.carryNull;
+        if (f.rejected.length && _revenueOutage.rejectedExamples.length < 10) _revenueOutage.rejectedExamples.push(stock.ticker + ' ' + f.rejected[0].end + ' ' + f.rejected[0].reason);
       }
       if (pendingFTSCache && !require('./lib/reload-history.js').cacheIsThinner(pendingFTSCache.payload, cached?.payload)) {
         try { _writeFTSCache(cachePath, FTS_CACHE_VERSION, pendingFTSCache.partial, pendingFTSCache.payload); }
@@ -6130,11 +6217,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   const skippedMcapFinal = countSkippedMcap(results);
   // TASK 0.11: surface the silent-error tally in the run log so it is visible even on a
   // clean run (the manifest carries it too, but the log survives regardless of write path).
-  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size };
+  const _silentErrors = { lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, ..._revenueOutageCounters() };
   _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.size} sharesBalanceFallback=${_sharesBalanceFallbackTickers.size} sharesCarryBlocked=${_sharesCarryBlockedTickers.size}`);
   if (_sharesAverageCarriedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesAverageCarriedTickers.size} tickers kept the stored average share count of the same period end (no balance-sheet fallback), e.g. ${[..._sharesAverageCarriedTickers].slice(0, 10).join(', ')}`);
   if (_sharesCarryBlockedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesCarryBlockedTickers.size} tickers have years whose stored average has another period length than the answer; kept as marked gaps (carryBlocked), e.g. ${[..._sharesCarryBlockedTickers].slice(0, 10).join(', ')}`);
-  if (_revenueOutage.tickers.size) _log('WARN', `Yahoo FTS without totalRevenue: ${_revenueOutage.tickers.size} tickers; ${_revenueOutage.carried} stored periods kept, ${_revenueOutage.filled} new periods filled from anchored operatingRevenue, ${_revenueOutage.rejected} new periods left empty by the anchor, ${_revenueOutage.blocked} stored periods with another statement identity left empty, ${_revenueOutage.uncovered} stored periods without an FTS answer left to quoteSummary${_revenueOutage.rejectedExamples.length ? '; rejected e.g. ' + _revenueOutage.rejectedExamples.join(', ') : ''}`);
+  { const o = _revenueOutage;
+    if (o.tickers.size) _log('WARN', `Yahoo FTS without totalRevenue: ${o.tickers.size} tickers; on the board ${o.kept} stored periods unchanged, ${o.filled} new periods filled from anchored operatingRevenue; ${o.guardRetained} tickers retained by the revenue guard (${o.guardPeriods} stored periods would have moved${o.guardExamples.length ? ', e.g. ' + o.guardExamples.join(', ') : ''}); new periods left empty: ${o.noAnchor} without an earlier anchor, ${o.anchorMismatch} anchor off by more than 0.5 %, ${o.quoteSummaryMismatch} off quoteSummary by more than 0.5 %${o.rejectedExamples.length ? ' (e.g. ' + o.rejectedExamples.join(', ') + ')' : ''}; ${o.blocked} stored periods with another statement identity, ${o.uncovered} stored periods without an FTS answer left to quoteSummary, ${o.carryNull} hand-table cells without a vendor value left empty`); }
   if (_sharesBalanceFallbackTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesBalanceFallbackTickers.size} tickers fell back to balance-sheet period-end counts (no snapshot, or no stored average for the answer's period ends), e.g. ${[..._sharesBalanceFallbackTickers].slice(0, 10).join(', ')}`);
   const manifest = {
     pulled_at: new Date().toISOString(),
@@ -6639,9 +6727,9 @@ module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalize
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
   _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
   // Outage 08.12.2026: revenue fallback seams (tests/fts-revenue-outage-fill.test.js).
-  _storedRevenue, _resolveFTSRevenue, _stampCarriedRevenue, REVENUE_FILL_SOURCE,
-  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size }),
-  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); },
+  _storedRevenue, _resolveFTSRevenue, _stampCarriedRevenue, _revenueBoardCheck, REVENUE_FILL_SOURCE,
+  _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size, ..._revenueOutageCounters() }),
+  _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); _revenueOutage = _newRevenueOutage(); },
   _removeStaleFiles,
   // audit fix BH-042/BH-047: pure decisions fuer TDD.
   shouldRetryKosdaq, nextNotFoundState,
