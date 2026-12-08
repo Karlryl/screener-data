@@ -268,6 +268,9 @@ let _sharesAverageCarriedTickers = new Set();
 let _sharesBalanceFallbackTickers = new Set();
 // Same outage, years whose stored average matched the end day but not the period length: kept as a marked gap.
 let _sharesCarryBlockedTickers = new Set();
+// Outage 08.12.2026: FTS answers without totalRevenue (_resolveFTSRevenue). Periods, not tickers, so the
+// anchor's reject rate per run is visible in the log; counted after the snapshot is written.
+let _revenueOutage = { tickers: new Set(), carried: 0, filled: 0, rejected: 0, blocked: 0, uncovered: 0, rejectedExamples: [] };
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
 // (Schraegstrich vor .MX entfernt) loggt zwar WARN, ging aber sonst in ~21k
@@ -3078,6 +3081,141 @@ function _readFTSAnnualSharesFromCache(cached) {
   };
 }
 
+// Yahoo outage 08.12.2026: FTS stopped serving totalRevenue (annual, quarterly and trailing rows) for
+// every ticker; operatingRevenue stays. An FTS income bundle without revenue loses the merge to
+// quoteSummary, whose revenue basis differs for 7,419 of 16,125 stored firms (meta.annualIncomeConflicts,
+// snapshots of 05.12.), so boards would silently switch basis. operatingRevenue matched the stored
+// revenue within 0.5 % in 93.1 % of firm-periods, but not for every firm (CZR -11 %, SUZB3.SA +20 %;
+// measurement yahoo-revenue-1208). Only for an answer without ANY totalRevenue in the series:
+//  1. a period the last snapshot holds keeps its stored value, in native currency: the stored vendor
+//     value (hand-table cells: the value the table replaced; annual: the recorded FTS value of a
+//     conflict year), never operatingRevenue. Only where FTS answered that period: its row carries
+//     operatingRevenue, or a conflict record holds its FTS value. A stored value FTS never had came from
+//     quoteSummary; carried into the FTS bundle it would add a period FTS lacked and flip the merge
+//     winner (NBTX, pipeline replay 08.12.: three stored years moved 9-61 %). Such a period stays null
+//     in the FTS bundle, as on a normal day without that row;
+//  2. a new period takes operatingRevenue only if the (up to) two newest earlier stored periods of the
+//     same series that carry operatingRevenue match their stored board value within 0.5 %; without
+//     such a period it is rejected. Earlier fills never anchor. A fill carries REVENUE_FILL_SOURCE;
+//  3. everything else stays null: never 0, never an estimate.
+// An answer with totalRevenue in any row maps exactly as before, so its return wins without a switch.
+const REVENUE_FILL_SOURCE = 'yahoo-fts-operatingRevenue-anchored';
+const REVENUE_ANCHOR_TOLERANCE = 0.005;
+const REVENUE_ANCHOR_PERIODS = 2;
+
+/** Vendor value (native) a hand-table cell replaced; the tables run before the FX pass.
+ * @param {object} cell Stored revenue cell carrying yahooQ4Correction, financialCorrection or financialMissing.
+ * @returns {?number} Native vendor value, or null when the cell proves none.
+ */
+function _vendorNativeRevenue(cell) {
+  for (let row = cell, depth = 0; row != null && depth < 5; depth++) {
+    if (typeof row !== 'object') return Number.isFinite(row) ? row : null;
+    const q4 = row.yahooQ4Correction, fc = row.financialCorrection, fm = row.financialMissing;
+    if (q4) return Number.isFinite(q4.originalVendorNativeValue) ? q4.originalVendorNativeValue : null;
+    if (fc) return Number.isFinite(fc.originalNativeValue) ? fc.originalNativeValue : null;
+    if (!fm) return Number.isFinite(row.value) ? row.value : null;
+    row = fm.originalVendorRow;
+  }
+  return null;
+}
+
+/** Stored revenue of one series of the last persisted snapshot, keyed by period end, native currency
+ * (stored value divided by the factor _convertSnapshotToUSD applied to that series). Plain null cells
+ * are not stored: their period counts as new. Only the snapshot is a source, never the FTS cache.
+ * @param {object|null} snapshot Last persisted snapshot of the ticker.
+ * @param {'annual'|'quarterly'} series Revenue series.
+ * @returns {Map<string, {carry: ?number, board: ?number, period: object, filled: boolean, recorded: boolean}>} carry:
+ *   value the FTS bundle keeps; board: stored board value (anchor reference); filled: the cell was an earlier fill;
+ *   recorded: a conflict record holds the FTS value of the period (FTS answered it).
+ */
+function _storedRevenue(snapshot, series) {
+  const out = new Map(), m = snapshot && snapshot.meta;
+  // A held, stale or unconverted record proves no native value.
+  if (!m || m.fxConverted !== true || m._reportingCcyHold || m._reportingCcyHandTableConflict || m._statementCcyHandTableStale) return out;
+  const annual = series === 'annual', field = annual ? 'annualRev' : 'revenueQ';
+  const block = annual ? snapshot.annual : snapshot.timeseries;
+  // Statement-currency hand table: its series were scaled by statementFxRateApplied (watch-annual-spikes reads it the same way).
+  const stmt = /^[A-Z]{3}$/.test(m.statementCurrencyOriginal || '') && (annual || m.statementCurrencySeries !== 'annual');
+  const fx = stmt ? m.statementFxRateApplied : m.fxRateApplied;
+  const values = block && block[field], ends = block && block[field + 'Ends'], periods = m.statementPeriods && m.statementPeriods[field];
+  if (!(Number.isFinite(fx) && fx > 0) || !Array.isArray(values) || !Array.isArray(ends) || !Array.isArray(periods)) return out;
+  const conflicts = new Map(annual ? (m.annualIncomeConflicts || []).filter(c => c && Number.isFinite(c.fts)).map(c => [c.end, c.fts]) : []);
+  const seen = new Set(), twice = new Set();
+  values.forEach((cell, i) => {
+    const end = ends[i], p = periods[i], obj = cell != null && typeof cell === 'object';
+    const v = obj ? cell.value : cell;
+    const marked = obj && !!(cell.yahooQ4Correction || cell.financialCorrection || cell.financialMissing);
+    if (typeof end !== 'string' || _isoDay(end) !== end || !p || p.end !== end || (!marked && !Number.isFinite(v))) return;
+    if (seen.has(end)) twice.add(end);
+    seen.add(end);
+    const board = Number.isFinite(v) ? v / fx : null;
+    out.set(end, { carry: conflicts.has(end) ? conflicts.get(end) : marked ? _vendorNativeRevenue(cell) : board,
+      board, period: p, filled: obj && cell.source === REVENUE_FILL_SOURCE, recorded: conflicts.has(end) });
+  });
+  for (const end of twice) out.delete(end);   // an end stored twice is ambiguous
+  return out;
+}
+
+/** Revenue cells of one FTS series (see REVENUE_FILL_SOURCE).
+ * @param {object[]} rows FTS rows, latest first.
+ * @param {{stored?: Map, currency?: string}} [ctx] _storedRevenue of the same series; the answer's reporting currency.
+ * @param {string} duration Default period length of the series ('12M' annual, '3M' quarterly).
+ * @returns {{cells: Array, fill: ?{carried: Map, filled: object[], rejected: object[], blocked: number, uncovered: number}}} cells
+ *   index-aligned to rows; fill only for an answer without totalRevenue (carried: cell -> stored period; filled/rejected with
+ *   anchors; uncovered: stored periods FTS did not answer, left null).
+ */
+function _resolveFTSRevenue(rows, ctx, duration) {
+  const total = rows.map(r => _ftsValue(r, 'totalRevenue', 'TotalRevenue'));
+  if (!rows.length || total.some(v => v != null)) return { cells: total.map(v => (v != null ? { value: v } : null)), fill: null };
+  const stored = (ctx && ctx.stored) || new Map();
+  const fresh = _statementPeriods(rows.map(r => r || {}), duration, ctx && ctx.currency, null);
+  const sameStatement = (a, b) => ['duration', 'currency', 'unit', 'basis'].every(k => a[k] != null && a[k] === b[k]);
+  const op = rows.map(r => { const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue'); return Number.isFinite(v) ? v : null; });
+  const hit = fresh.map(p => (p.end && stored.get(p.end)) || null);
+  const st = hit.map((s, i) => (s && sameStatement(s.period, fresh[i]) ? s : null));
+  const fill = { carried: new Map(), filled: [], rejected: [], blocked: 0, uncovered: 0 };
+  const cells = rows.map((r, i) => {
+    if (st[i]) {
+      if (!st[i].recorded && !op[i]) { fill.uncovered++; return null; }   // FTS did not answer this period (rule 1)
+      if (st[i].carry == null) return null;
+      const cell = st[i].filled ? { value: st[i].carry, source: REVENUE_FILL_SOURCE } : { value: st[i].carry };
+      fill.carried.set(cell, st[i].period);
+      return cell;
+    }
+    if (hit[i]) { fill.blocked++; return null; }   // stored under another statement identity: neither kept nor filled
+    if (op[i] == null || op[i] === 0) return null;   // a literal 0 is vendor padding, never a fill (T2)
+    const end = fresh[i].end;
+    const anchors = fresh.map((p, j) => j)
+      .filter(j => end && fresh[j].end && fresh[j].end < end && st[j] && !st[j].filled && op[j] != null)
+      .sort((a, b) => fresh[b].end.localeCompare(fresh[a].end)).slice(0, REVENUE_ANCHOR_PERIODS)
+      .map(j => ({ end: fresh[j].end, operatingRevenue: op[j], stored: st[j].board, delta: st[j].board ? op[j] / st[j].board - 1 : null }));
+    const row = { end, value: op[i], anchors };
+    if (anchors.length && anchors.every(a => a.delta != null && Math.abs(a.delta) <= REVENUE_ANCHOR_TOLERANCE)) {
+      fill.filled.push(row);
+      return { value: op[i], source: REVENUE_FILL_SOURCE };
+    }
+    fill.rejected.push(row);
+    return null;
+  });
+  return { cells, fill };
+}
+
+/** A kept revenue cell keeps the fetch time of the snapshot it came from (shares precedent: carriedForward).
+ * Matches by cell identity, so only cells that survived the merge are stamped.
+ * @param {Array} values Merged revenue series (annualRev or revenueQ).
+ * @param {object} periods canonical.meta.statementPeriods (mutated: one field replaced).
+ * @param {string} field 'annualRev' or 'revenueQ'.
+ * @param {?object} fill _revenueFill of the FTS bundle.
+ * @returns {void}
+ */
+function _stampCarriedRevenue(values, periods, field, fill) {
+  if (!fill || !fill.carried.size || !Array.isArray(values) || !periods || !Array.isArray(periods[field])) return;
+  periods[field] = periods[field].map((p, i) => {
+    const s = fill.carried.get(values[i]);
+    return s && p ? { ...p, fetchedAt: s.fetchedAt || p.fetchedAt, carriedForward: 'snapshot' } : p;
+  });
+}
+
 function _writeFTSCache(cachePath, cacheVersion, ftsPartial, payload) {
   writeFileAtomic(cachePath, JSON.stringify({
     _cacheVersion: cacheVersion,
@@ -3106,7 +3244,7 @@ function _realignFtsAnchoredSeries(arr, diverges) {
   return [...Array(offset).fill(null), ...arr];
 }
 
-function mapFTSToAnnual(annualRows, cashRows) {
+function mapFTSToAnnual(annualRows, cashRows, revenueCtx) {
   // Rows kommen oldest first → wir wollen latest first.
   // F-DP-030/031 (Tag 180): previously this skipped rows where rev==null
   // ("filtere wenn keine totalRevenue"), but _ftsExtractByYear preserves nulls
@@ -3122,8 +3260,10 @@ function mapFTSToAnnual(annualRows, cashRows) {
   const annualGP = [];
   const annualNetIncome = [];
   const annualCostOfRevenue = [];   // A' (05.09.2026): dieselbe Zeile, dieselbe Periode wie annualRev
-  for (const r of sorted) {
-    const rev = _ftsValue(r, 'totalRevenue', 'TotalRevenue');
+  // Outage 08.12.2026: without any totalRevenue the cells come from the snapshot or anchored operatingRevenue.
+  const revenue = _resolveFTSRevenue(sorted, revenueCtx, '12M');
+  for (const [ri, r] of sorted.entries()) {
+    const rev = revenue.cells[ri];
     // 28.07.: REIHENFOLGE GEDREHT. Yahoo liefert in DERSELBEN Antwort zwei verschiedene
     // Betriebsergebnisse, und hier stand jahrelang das falsche zuerst:
     //   operatingIncome                 = NORMALISIERT (ohne Wertminderungen,
@@ -3151,7 +3291,7 @@ function mapFTSToAnnual(annualRows, cashRows) {
     // off identical rows. Push null placeholders for ALL four income arrays (the
     // same no-skip convention as mapFTSToBalance/mapFTSToQuarterly/_ftsExtractByYear),
     // then trim trailing all-null rows below. Consumers already null-check in place.
-    annualRev.push(rev != null ? { value: rev } : null);
+    annualRev.push(rev);
     annualOpInc.push(oi != null ? { value: oi } : null);
     annualGP.push(gp != null ? { value: gp } : null);
     const cogs = _ftsValue(r, 'costOfRevenue', 'CostOfRevenue');
@@ -3213,7 +3353,7 @@ function mapFTSToAnnual(annualRows, cashRows) {
     annualFCFEnds: cashSorted.map(r => _isoDay(r?.date)),
     annualOCFEnds: cashSorted.map(r => _isoDay(r?.date)),
     annualCostOfRevenue,
-    _gpZeroCodingYears: _gpZeroYearsFTS };
+    _gpZeroCodingYears: _gpZeroYearsFTS, ...(revenue.fill ? { _revenueFill: revenue.fill } : {}) };
 }
 
 function mapFTSToBalance(bsRows) {
@@ -3284,7 +3424,7 @@ function mapFTSToBalance(bsRows) {
   return annualBalance;
 }
 
-function mapFTSToQuarterly(quarterlyRows) {
+function mapFTSToQuarterly(quarterlyRows, revenueCtx) {
   const sorted = (quarterlyRows || []).slice().reverse();
   const revenueQ = [];
   const opIncQ = [];
@@ -3299,9 +3439,9 @@ function mapFTSToQuarterly(quarterlyRows) {
   // assumption in quarterly methods (deceleration-guard, q-spike-dataguard,
   // revenue-acceleration-yoy). Null placeholders preserve calendar positions;
   // consumers finite-check each entry (Bug #26 / F-DP-003 pattern).
-  for (const r of sorted) {
-    const rev = _ftsValue(r, 'totalRevenue', 'TotalRevenue');
-    revenueQ.push(rev != null ? { value: rev } : null);
+  const revenue = _resolveFTSRevenue(sorted, revenueCtx, '3M');   // outage 08.12.2026, see REVENUE_FILL_SOURCE
+  for (const [ri, r] of sorted.entries()) {
+    revenueQ.push(revenue.cells[ri]);
     // Gleiche Reihenfolge wie im Jahres-Pfad oben. Hier fehlte der As-Reported-Zweig
     // bisher KOMPLETT — die Quartalsreihe war also noch systematischer normalisiert als
     // die Jahresreihe. Sie speist u.a. die Breakeven-Trajektorie in profit-tier.js.
@@ -3337,7 +3477,8 @@ function mapFTSToQuarterly(quarterlyRows) {
   // Der vordere Trim laeuft NICHT hier, sondern an den zwei Stellen, an denen auch die
   // Nettoergebnis-Quartale (ftsQuarterlyNI, eigener Mapper, index-aligned) vorliegen —
   // s. _dropLeadingEmptyQuarters.
-  return { revenueQ, opIncQ, grossProfitQ, revenueQEnds, grossProfitQEnds, opIncQEnds };
+  return { revenueQ, opIncQ, grossProfitQ, revenueQEnds, grossProfitQEnds, opIncQEnds,
+    ...(revenue.fill ? { _revenueFill: revenue.fill } : {}) };
 }
 
 // 06.09.2026: der vordere Trim als reine Funktion auf dem Buendel PLUS der Nettoergebnis-Reihe.
@@ -3900,6 +4041,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _sharesAverageCarriedTickers = new Set();
   _sharesBalanceFallbackTickers = new Set();
   _sharesCarryBlockedTickers = new Set();
+  _revenueOutage = { tickers: new Set(), carried: 0, filled: 0, rejected: 0, blocked: 0, uncovered: 0, rejectedExamples: [] };
   _manifestCheckpointErrors = 0;
   _symbolsNormalized = 0;
   _unparseableTimeAnchors = 0;
@@ -4830,6 +4972,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
+      let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
       let ftsPeriods = {};
       if (useCache && cached.payload) {
         ftsPeriods = cached.payload.ftsPeriods || {};
@@ -4916,14 +5059,18 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           _ftsFailedSeries += ftsFailure.failedSeries;
         }
         if (ftsFailure.allEmpty) _ftsAllEmptyTickers++;
-        ftsAnnual = mapFTSToAnnual(fts.annualFin, fts.annualCash);
+        // Outage 08.12.2026: an answer without totalRevenue keeps the stored revenue of each period and
+        // fills a new period only from anchored operatingRevenue (_resolveFTSRevenue). Snapshot only, never the cache.
+        const revenueCtx = series => ({ stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency });
+        ftsAnnual = mapFTSToAnnual(fts.annualFin, fts.annualCash, revenueCtx('annual'));
         for (const [name, rows, duration] of [
           ['income', fts.annualFin, '12M'], ['cash', fts.annualCash, '12M'],
           ['balance', fts.annualBs, 'instant'], ['quarter', fts.quarterlyFin, '3M']]) {
           ftsPeriods[name] = _statementPeriods((rows || []).slice().reverse(), duration,
             canonical.meta.reportingCurrency, asOf);
         }
-        ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin);
+        ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin, revenueCtx('quarterly'));
+        pendingRevenueTally = [ftsAnnual._revenueFill, ftsQuarterly._revenueFill].filter(Boolean);
         ftsBalance = mapFTSToBalance(fts.annualBs);
         ftsAnnualSBC = _ftsExtractByYear(fts.annualCash, ['stockBasedCompensation']);
         ftsAnnualCapex = _ftsExtractByYear(fts.annualCash, ['capitalExpenditure', 'capitalExpenditures']);
@@ -4994,7 +5141,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // P3-5: a carried, blocked or balance-sheet-fallback series is never cached; a later local cache hit would replay it
         // without the counters. Normal days (answer with averages) have all three flags off and cache as before.
         const sharesOutageSeries = pendingSharesTally.carried || pendingSharesTally.blocked || pendingSharesTally.balanceFallback;
-        if (!ftsFailure.failedSeries && !ftsFailure.allEmpty && !sharesOutageSeries) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
+        // Same rule for a revenue-outage bundle: a later local cache hit would replay it without its stored context.
+        if (!pendingRevenueTally.length && !ftsFailure.failedSeries && !ftsFailure.allEmpty && !sharesOutageSeries) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
             quarterlyFetchedAt, quarterlyClockSource, ftsPeriods,
             ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD,
             ftsQuarterlyNI, ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares,
@@ -5162,6 +5310,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         for (const field of ['annualRev', 'annualGP', 'annualOpInc', 'annualNetIncome']) {
           setPeriods(field, canonical.annual, periods);
         }
+        _stampCarriedRevenue(canonical.annual.annualRev, canonical.meta.statementPeriods, 'annualRev', ftsAnnual._revenueFill);
         // Tag 203: when the FTS bundle wins and actually carries OpInc, that OpInc is
         // Yahoo data — record provenance. If QS wins (or FTS OpInc is empty)
         // leave opIncSource as mapYahooToCanonical set it; the post-merge sector-aware
@@ -5442,6 +5591,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         for (const field of ['revenueQ', 'opIncQ', 'grossProfitQ', 'netIncomeQ']) {
           setPeriods(field, canonical.timeseries, _qWinner._source === 'fts' ? ftsPeriods.quarter : qsPeriods.quarter);
         }
+        _stampCarriedRevenue(canonical.timeseries.revenueQ, canonical.meta.statementPeriods, 'revenueQ', ftsQuarterly._revenueFill);
       }
 
       // Tag 203: post-FTS sector-aware OpInc fallback. After both quoteSummary
@@ -5744,6 +5894,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (pendingSharesTally.blocked) _sharesCarryBlockedTickers.add(stock.ticker);
         if (pendingSharesTally.balanceFallback) _sharesBalanceFallbackTickers.add(stock.ticker);
       }
+      for (const f of pendingRevenueTally) {
+        _revenueOutage.tickers.add(stock.ticker);
+        _revenueOutage.carried += f.carried.size; _revenueOutage.filled += f.filled.length;
+        _revenueOutage.rejected += f.rejected.length; _revenueOutage.blocked += f.blocked; _revenueOutage.uncovered += f.uncovered;
+        if (f.rejected.length && _revenueOutage.rejectedExamples.length < 10) _revenueOutage.rejectedExamples.push(stock.ticker + ' ' + f.rejected[0].end);
+      }
       if (pendingFTSCache && !require('./lib/reload-history.js').cacheIsThinner(pendingFTSCache.payload, cached?.payload)) {
         try { _writeFTSCache(cachePath, FTS_CACHE_VERSION, pendingFTSCache.partial, pendingFTSCache.payload); }
         catch (e) { _log('WARN', 'FTS cache write failed for ' + stock.ticker + ': ' + e.message); }
@@ -5978,6 +6134,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   _log('INFO', `Silent-error tally (0.11): lamp=${_lampErrors} needsFullPull=${_needsFullPullThrew} corruptYoung=${_corruptYoungSnapshots} ftsCacheParse=${_ftsCacheParseErrors} snapshotDelete=${_snapshotDeleteErrors} manifestCheckpoint=${_manifestCheckpointErrors} symbolsNormalized=${_symbolsNormalized} sharesAverageCarried=${_sharesAverageCarriedTickers.size} sharesBalanceFallback=${_sharesBalanceFallbackTickers.size} sharesCarryBlocked=${_sharesCarryBlockedTickers.size}`);
   if (_sharesAverageCarriedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesAverageCarriedTickers.size} tickers kept the stored average share count of the same period end (no balance-sheet fallback), e.g. ${[..._sharesAverageCarriedTickers].slice(0, 10).join(', ')}`);
   if (_sharesCarryBlockedTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesCarryBlockedTickers.size} tickers have years whose stored average has another period length than the answer; kept as marked gaps (carryBlocked), e.g. ${[..._sharesCarryBlockedTickers].slice(0, 10).join(', ')}`);
+  if (_revenueOutage.tickers.size) _log('WARN', `Yahoo FTS without totalRevenue: ${_revenueOutage.tickers.size} tickers; ${_revenueOutage.carried} stored periods kept, ${_revenueOutage.filled} new periods filled from anchored operatingRevenue, ${_revenueOutage.rejected} new periods left empty by the anchor, ${_revenueOutage.blocked} stored periods with another statement identity left empty, ${_revenueOutage.uncovered} stored periods without an FTS answer left to quoteSummary${_revenueOutage.rejectedExamples.length ? '; rejected e.g. ' + _revenueOutage.rejectedExamples.join(', ') : ''}`);
   if (_sharesBalanceFallbackTickers.size) _log('WARN', `Average shares missing in Yahoo FTS: ${_sharesBalanceFallbackTickers.size} tickers fell back to balance-sheet period-end counts (no snapshot, or no stored average for the answer's period ends), e.g. ${[..._sharesBalanceFallbackTickers].slice(0, 10).join(', ')}`);
   const manifest = {
     pulled_at: new Date().toISOString(),
@@ -6481,6 +6638,8 @@ module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalize
   // 03.08.2026: die FTS-Extraktion als Seam, damit Tests sie AUSFUEHREN koennen statt den
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
   _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
+  // Outage 08.12.2026: revenue fallback seams (tests/fts-revenue-outage-fill.test.js).
+  _storedRevenue, _resolveFTSRevenue, _stampCarriedRevenue, REVENUE_FILL_SOURCE,
   _silentErrorCounts: () => ({ lamp: _lampErrors, needsFullPull: _needsFullPullThrew, corruptYoung: _corruptYoungSnapshots, ftsCacheParse: _ftsCacheParseErrors, snapshotDelete: _snapshotDeleteErrors, manifestCheckpoint: _manifestCheckpointErrors, symbolsNormalized: _symbolsNormalized, sharesAverageCarried: _sharesAverageCarriedTickers.size, sharesBalanceFallback: _sharesBalanceFallbackTickers.size, sharesCarryBlocked: _sharesCarryBlockedTickers.size }),
   _resetSilentErrorCounts: () => { _lampErrors = 0; _needsFullPullThrew = 0; _corruptYoungSnapshots = 0; _ftsCacheParseErrors = 0; _snapshotDeleteErrors = 0; _manifestCheckpointErrors = 0; _symbolsNormalized = 0; _sharesAverageCarriedTickers = new Set(); _sharesBalanceFallbackTickers = new Set(); _sharesCarryBlockedTickers = new Set(); },
   _removeStaleFiles,
