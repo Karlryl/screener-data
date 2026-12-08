@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { _storedRevenue, _resolveFTSRevenue, mapFTSToAnnual, mapFTSToQuarterly, REVENUE_FILL_SOURCE: SRC } = require('../pull-yahoo.js');
-const { revenueCheck, REVENUE_OUTAGE_WARN_UNTIL } = require('./yahoo-schema-canary.js');
+const { revenueCheck, revenueRow, REVENUE_OUTAGE_WARN_UNTIL, yf: canaryYf, checkAnchor } = require('./yahoo-schema-canary.js');
 const { fixture, NOW } = require('./stale-quarter-reload.test.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'pull-yahoo.js'), 'utf8');
@@ -186,6 +186,32 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert(!h.revenueQ.some(c => c != null));
   });
 
+  await check('canary (review r3 L2): an older or quarterly row without totalRevenue keeps the dated warning and deadline', () => {
+    const row = (date, total, op) => ({ date, totalRevenue: total, operatingRevenue: op });
+    const annual = [row('2024-12-31', null, 90), row('2025-12-31', 110, 110)];   // oldest first; newest row is back
+    assert.equal(revenueRow(annual, []).date, '2024-12-31');
+    assert.equal(revenueRow([row('2024-12-31', 90, 90), row('2025-12-31', 110, 110)], [row('2026-09-30', null, 30)]).date, '2026-09-30');
+    assert.equal(revenueRow([row('2024-12-31', 90, 90), row('2025-12-31', 110, 110)], []).date, '2025-12-31', 'all back: the latest row, ok');
+    assert.equal(revenueRow([row('2024-12-31', null, 90), row('2025-12-31', null, null)], []).date, '2025-12-31', 'latest row without both: fails as before');
+    assert.equal(revenueRow([{ date: '2021-12-31' }, row('2024-12-31', null, null), row('2025-12-31', 110, 110)], [{ date: '2025-06-30' }]).date,
+      '2025-12-31', 'a row with neither revenue field is never picked (review #190 L1: TSM 2021-12-31 and 2025-06-30 live)');
+    const r = revenueRow(annual, []);
+    assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2026-12-23').level, 'fail', 'the deadline fires on a partial return');
+  });
+
+  await check('canary (review r3 L2): checkAnchor classifies a quarterly row without totalRevenue (stubbed Yahoo, no network)', async () => {
+    const saved = { quoteSummary: canaryYf.quoteSummary, fundamentalsTimeSeries: canaryYf.fundamentalsTimeSeries };
+    const row = { date: '2025-12-31', totalRevenue: 110, operatingRevenue: 110, dilutedAverageShares: 10, sellingGeneralAndAdministration: 5 };
+    canaryYf.quoteSummary = async () => ({});
+    canaryYf.fundamentalsTimeSeries = async (s, o) => o.module !== 'financials' ? []
+      : o.type === 'annual' ? [row] : [{ date: '2026-09-30', operatingRevenue: 30 }];
+    const failures = [], warnings = [];
+    try { await checkAnchor('NVDA', failures, warnings); } finally { Object.assign(canaryYf, saved); }
+    const hits = [...failures, ...warnings].filter(m => m.includes('.FTS.financials.totalRevenue'));   // {} payload: quoteSummary paths fail separately
+    assert.equal(hits.length, 1, 'one revenue message');
+    assert.ok(hits[0].replace(/^ALARM an Karl: /, '').startsWith('NVDA (older or quarterly row).FTS.financials.totalRevenue'), hits[0]);
+  });
+
   await check('canary: totalRevenue missing with operatingRevenue warns until ' + REVENUE_OUTAGE_WARN_UNTIL + ', then fails', () => {
     assert.equal(revenueCheck('NVDA', 1, null, '2026-12-08').level, 'ok');
     assert.equal(revenueCheck('NVDA', null, 96221e6, '2026-12-08').level, 'warn');
@@ -294,6 +320,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     return { s, m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
   }
   const guardLine = '} else if (check.moved.length) {';
+  // review r3 L1: a row without totalRevenue is evidence on its own, but only at a stored period (review #190 M1)
+  const storedLine = ' && ctx.stored instanceof Map && ctx.stored.has(_isoDay(r.date))';
+  const evidenceLine = 'rows.some(r => _revenueOutageRow(r)' + storedLine + ')';
   for (const kind of ['a', 'b']) {
     await check(`pullAll (review r1 S1 ${kind}): a merge winner flip is caught, the stored revenue stays, price only`, async () => {
       const { s, m, status, out, logs } = await flipPull(kind);
@@ -337,7 +366,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   await check('break-once (review r1 M1): deciding per series lets the partial return switch the basis', async () => {
     const rule = 'total.every(v => v == null) || total.some((v, i) => v == null && op[i] != null)';
     assert.equal(source.split(rule).length, 2, 'anchor must hit the one outage rule');
-    const { status, out } = await partialPull(source.replace(rule, 'total.every(v => v == null)').replace(guardLine, '} else if (false) {'));
+    const { status, out } = await partialPull(source.replace(rule, 'total.every(v => v == null)').replace(evidenceLine, 'false').replace(guardLine, '} else if (false) {'));
     assert.equal(status, 'ok');
     assert.deepEqual(out.annual.annualRev.map(v), [1170, 1080, 990, 900], 'quoteSummary basis, -10 %');
   });
@@ -377,6 +406,41 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert(logs.some(l => l.includes('Yahoo revenue outage: off for this run')));
     assert.equal(source.split(runLine).length, 2, 'anchor must hit the one run-state call');
     assert.equal((await normalDay(source.replace(runLine, '&& true;'))).status, 'price-only', 'break-once: deciding per series holds the firm');
+    assert.equal(source.split(evidenceLine).length, 2, 'anchor must hit the one evidence rule');
+    assert.equal((await normalDay(source.replace(evidenceLine, 'rows.some(() => _revenueOutageShape(rows))'))).status, 'price-only',
+      'break-once: a series without any revenue field as evidence of its own holds the firm (review r2 M2)');
+  });
+  // Review #190 M1: a normal day (probe off) where OLD has one sparse quarterly row with operatingRevenue only at a
+  // period never stored (ALA.TO 2025-09-30 was empty before the outage). Not evidence: FY2025 1200 -> 1230 and the new
+  // FY2026 reach the board as on main.
+  async function sparseNormalDay(pullSource = source) {
+    const row = (y, r) => ({ date: y + '-12-31', totalRevenue: r, operatingRevenue: r, operatingIncome: r / 10, grossProfit: r / 2, netIncome: r / 20 });
+    const day1 = [row('2022', 900), row('2023', 1000), row('2024', 1100), row('2025', 1200)];
+    const day2 = [row('2023', 1000), row('2024', 1100), row('2025', 1230), row('2026', 1300)];
+    const qsOf = list => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
+      quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Health Care', industry: 'Biotechnology' },
+      incomeStatementHistory: { incomeStatementHistory: list.slice().reverse().map(r => ({ endDate: r.date, totalRevenue: r.totalRevenue,
+        operatingIncome: r.operatingIncome, grossProfit: r.grossProfit, netIncome: r.netIncome })) } });
+    const full = ['2025-12-31', '2026-03-31', '2026-06-30'].map((date, i) => ({ date, totalRevenue: 300 + 10 * i, operatingRevenue: 300 + 10 * i, netIncome: 15, operatingIncome: 30 }));
+    const quarters = [{ date: '2025-09-30', operatingRevenue: 290 }, ...full];
+    const anchor = { summary: qsOf(day1), financials: day1, 'cash-flow': [], 'balance-sheet': [], quarters: full };
+    const providers = fin => ({ NVDA: anchor, TSM: anchor, OLD: { summary: qsOf(fin), financials: fin, 'cash-flow': [], 'balance-sheet': [], quarters } });
+    const first = fixture({ providersByTicker: providers(day1), manual: ['OLD'], env: {} });
+    first.files.delete(cachePath); await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const next = fixture({ snapshots: [s], providersByTicker: providers(day2), manual: ['OLD'], env: {}, now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  await check('pullAll (review #190 M1): a sparse operatingRevenue-only row at a never-stored period is no evidence on a normal day', async () => {
+    const { m, status, out, logs } = await sparseNormalDay();
+    assert(logs.some(l => l.includes('Yahoo revenue outage: off for this run')), 'precondition: the probe says off');
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1300, 1230, 1100, 1000]);
+    assert.equal(m._silentErrors.revenueOutageTickers, 0);
+    assert.equal(source.split(storedLine).length, 2, 'anchor must hit the one stored-period condition');
+    assert.equal((await sparseNormalDay(source.replace(storedLine, ''))).status, 'price-only', 'break-once: any such row as evidence holds the firm');
   });
   await check('pullAll (review r2 M2): the run where totalRevenue returns updates a held firm', async () => {
     const held = await flipPull('a');
@@ -400,6 +464,29 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     await next.run();
     assert(next.logs.some(l => l.includes('Yahoo revenue outage: on for this run (NVDA quarterly')));
     assert.deepEqual(next.stored('OLD').meta.statementPeriods.revenueQ.map(p => p.carriedForward || null), ['snapshot', 'snapshot']);
+  });
+  // Review r3 L1: Yahoo returns the anchors first. The probe says off, OLD still answers operatingRevenue only: its
+  // rows are evidence of their own, so the outage path holds the stored revenue as on a full outage day.
+  async function anchorsBackPull(pullSource = source) {
+    const first = fixture({ summaryResponse: qs(years.slice(0, 4)), annualResponses: { financials: fin(years, true), 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const back = { financials: fin(years, true), quarters: [{ date: '2026-06-30', totalRevenue: 100, operatingRevenue: 100 }] };
+    const next = fixture({ snapshots: [s], manual: ['OLD'], now: NOW + 86400000, pullSource, providersByTicker: { NVDA: back, TSM: back,
+      OLD: { summary: qs(years.slice(0, 4)), financials: fin(['2026', ...years], false), 'cash-flow': [], 'balance-sheet': [], quarters: opQuarters } } });
+    next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: m.results[0].status, out: next.stored('OLD'), logs: next.logs };
+  }
+  await check('pullAll (review r3 L1): anchors back first, the other firms keep their stored revenue', async () => {
+    const { m, status, out, logs } = await anchorsBackPull();
+    assert(logs.some(l => l.includes('Yahoo revenue outage: off for this run')), 'precondition: the probe says off');
+    assert.equal(status, 'ok');
+    assert.deepEqual(out.annual.annualRev.map(v), [1260, 1200, 1100, 1000, 900, 800], 'as on a full outage day');
+    assert.equal(m._silentErrors.revenueOutageTickers, 1);
+    assert.equal(source.split(evidenceLine).length, 2, 'anchor must hit the one evidence rule');
+    const broken = await anchorsBackPull(source.replace(evidenceLine, 'false'));
+    assert.notDeepEqual(broken.out.annual.annualRev.map(v), [1260, 1200, 1100, 1000, 900, 800], 'break-once: without the evidence rule the run maps as main');
   });
   await check('pullAll (review r2 M2): no probe answer keeps the outage handling on', async () => {
     const { s } = await flipPull('a');
