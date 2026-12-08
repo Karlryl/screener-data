@@ -1,12 +1,12 @@
 {
   "schema": "screener-pipeline-status/v1",
   "status": "failure",
-  "attempt_run_id": "48067463338",
+  "attempt_run_id": "48116042808",
   "run_attempt": 1,
-  "head_sha": "0d901c7caef1b2ee385ad7fb74cf06ceb5f6e068",
-  "started_at": "2026-12-08T13:11:34Z",
-  "completed_at": "2026-12-08T13:44:44Z",
-  "failed_job": "prep",
-  "reason": "prep=failure,quarter-candidates=skipped,quarter-selection=skipped,pull=skipped,prices=skipped,merge=skipped,scoring=skipped,entdeckungs-waechter=failure,earnings-transport-waechter=success,jahres-ausreisser-waechter=skipped,druckenmiller-guard=skipped,feed-fill-waechter=skipped",
+  "head_sha": "dc9f91d84424e0796f9994f56e56fc57bba336f6",
+  "started_at": "2026-12-08T17:15:26Z",
+  "completed_at": "2026-12-08T19:03:26Z",
+  "failed_job": "entdeckungs-waechter",
+  "reason": "prep=success,quarter-candidates=success,quarter-selection=success,pull=success,prices=success,merge=success,scoring=success,entdeckungs-waechter=failure,earnings-transport-waechter=success,jahres-ausreisser-waechter=success,druckenmiller-guard=success,feed-fill-waechter=success",
   "last_success_at": "2026-12-05T17:01:00Z"
 }
