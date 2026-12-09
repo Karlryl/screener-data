@@ -1,21 +1,21 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-08T18:56:26.017Z",
+  "generated_at": "2026-12-09T12:30:07.617Z",
   "branch": "financials",
   "boardStatus": "diagnostic",
   "coverage": {
-    "status": "ok",
-    "degraded": false,
+    "status": "degradiert",
+    "degraded": true,
     "blocked": false,
-    "coverage_pct": 84.8,
-    "generated_at": "2026-12-08T18:32:05.115Z",
-    "honest_coverage_pct": 97.9,
-    "n_addressable": 16297,
-    "n_ok": 15949,
-    "n_total": 18802,
-    "n_failed": 77,
-    "reporting_ccy_held": [],
-    "manifest_partial": false
+    "coverage_pct": 64.8,
+    "generated_at": "2026-12-09T12:10:22.453Z",
+    "honest_coverage_pct": 72.2,
+    "n_addressable": 16869,
+    "n_ok": 12182,
+    "n_total": 18805,
+    "n_failed": 59,
+    "reporting_ccy_held": null,
+    "manifest_partial": true
   },
   "profitable": [
     {
@@ -396,8 +396,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 9.05071,
         "toDate": "2026-12-08",
-        "toClose": 4.98,
-        "changePct": -45,
+        "toClose": 4.96,
+        "changePct": -45.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 30.2,
@@ -689,8 +689,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 18.81,
         "toDate": "2026-12-08",
-        "toClose": 14.75,
-        "changePct": -21.6,
+        "toClose": 14.84,
+        "changePct": -21.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -832,8 +832,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 54.52,
         "toDate": "2026-12-08",
-        "toClose": 40.075,
-        "changePct": -26.5,
+        "toClose": 40.36,
+        "changePct": -26,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.2,
@@ -982,8 +982,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 17.35,
         "toDate": "2026-12-08",
-        "toClose": 10.67,
-        "changePct": -38.5,
+        "toClose": 10.78,
+        "changePct": -37.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -3.8,

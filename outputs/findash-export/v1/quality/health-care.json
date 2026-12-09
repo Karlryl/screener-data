@@ -1,21 +1,21 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-08T18:56:24.799Z",
+  "generated_at": "2026-12-09T12:30:06.692Z",
   "branch": "health-care",
   "boardStatus": "diagnostic",
   "coverage": {
-    "status": "ok",
-    "degraded": false,
+    "status": "degradiert",
+    "degraded": true,
     "blocked": false,
-    "coverage_pct": 84.8,
-    "generated_at": "2026-12-08T18:32:05.115Z",
-    "honest_coverage_pct": 97.9,
-    "n_addressable": 16297,
-    "n_ok": 15949,
-    "n_total": 18802,
-    "n_failed": 77,
-    "reporting_ccy_held": [],
-    "manifest_partial": false
+    "coverage_pct": 64.8,
+    "generated_at": "2026-12-09T12:10:22.453Z",
+    "honest_coverage_pct": 72.2,
+    "n_addressable": 16869,
+    "n_ok": 12182,
+    "n_total": 18805,
+    "n_failed": 59,
+    "reporting_ccy_held": null,
+    "manifest_partial": true
   },
   "profitable": [
     {
@@ -38,7 +38,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 5128783872,
+      "marketCap": 5109568512,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -101,7 +101,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -31.5,
+        "distancePct": -31.7,
         "athDate": "2026-07-09",
         "monthsAgo": 5,
         "lastDate": "2026-12-08"
@@ -110,15 +110,15 @@
         "fromDate": "2025-12-08",
         "fromClose": 76.91,
         "toDate": "2026-12-08",
-        "toClose": 61.32,
-        "changePct": -20.3,
+        "toClose": 61.16,
+        "changePct": -20.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
+      "tradingFxRateApplied": 1,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -179,7 +179,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 5480951680.631316,
+      "marketCap": 5428104247.43977,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -236,17 +236,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -41.3,
+        "distancePct": -39.1,
         "athDate": "2026-07-21",
         "monthsAgo": 5,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 95.0974,
-        "toDate": "2026-12-07",
-        "toClose": 77.66,
-        "changePct": -18.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 97.3002,
+        "toDate": "2026-12-09",
+        "toClose": 80.5,
+        "changePct": -17.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -256,7 +256,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 29.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -324,7 +324,7 @@
       "country": "Netherlands",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 74571554816,
+      "marketCap": 74587283456,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -346,7 +346,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 82.8,
+          "pct": 82.7,
           "weight": 2.6
         },
         {
@@ -387,7 +387,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -0.7,
+        "distancePct": -0.8,
         "athDate": "2026-12-03",
         "monthsAgo": 0,
         "lastDate": "2026-12-08"
@@ -396,8 +396,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 900.76,
         "toDate": "2026-12-08",
-        "toClose": 1186.78,
-        "changePct": 31.8,
+        "toClose": 1186.07,
+        "changePct": 31.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -465,7 +465,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 9672089254.361668,
+      "marketCap": 9471806995.168442,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -522,17 +522,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -58,
+        "distancePct": -58.1,
         "athDate": "2025-11-18",
         "monthsAgo": 13,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 350857,
-        "toDate": "2026-12-07",
-        "toClose": 180600,
-        "changePct": -48.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 351241,
+        "toDate": "2026-12-09",
+        "toClose": 180000,
+        "changePct": -48.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 35.1,
@@ -541,7 +541,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007582536,
+      "tradingFxRateApplied": 0.0007569908,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -605,7 +605,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 1300105984,
+      "marketCap": 1300270976,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -677,8 +677,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 6.78,
         "toDate": "2026-12-08",
-        "toClose": 7.885,
-        "changePct": 16.3,
+        "toClose": 7.88,
+        "changePct": 16.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -59.1,
@@ -747,7 +747,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1997069913.8577726,
+      "marketCap": 1970149394.9938006,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -758,7 +758,7 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 88.5,
+      "scoreBase": 88.6,
       "scoreShrunk": 88.4,
       "factors": {
         "burn": 1,
@@ -804,17 +804,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -63.7,
+        "distancePct": -64.4,
         "athDate": "2025-08-26",
         "monthsAgo": 15,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 397575,
-        "toDate": "2026-12-07",
-        "toClose": 255500,
-        "changePct": -35.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 385197,
+        "toDate": "2026-12-09",
+        "toClose": 250500,
+        "changePct": -35,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 15.8,
@@ -823,7 +823,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007582536,
+      "tradingFxRateApplied": 0.0007569908,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -878,13 +878,13 @@
       "overview": {
         "kind": "gp",
         "value": 3.358,
-        "companion": 441.5
+        "companion": 441.9
       },
       "name": "Philogen S.p.A.",
       "country": "Italy",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 970480985.2812736,
+      "marketCap": 976507386.9258368,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -941,17 +941,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -16.4,
+        "distancePct": -16,
         "athDate": "2025-06-12",
         "monthsAgo": 18,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
+        "fromDate": "2025-12-09",
         "fromClose": 22.2844,
-        "toDate": "2026-12-08",
-        "toClose": 22.2,
-        "changePct": -0.4,
+        "toDate": "2026-12-09",
+        "toClose": 22.3,
+        "changePct": 0.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 84.4,
@@ -960,7 +960,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -1033,7 +1033,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 1274611499008,
+      "marketCap": 1268509966336,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "mega",
@@ -1065,7 +1065,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 93.9,
+          "pct": 94,
           "weight": 1.5
         },
         {
@@ -1096,7 +1096,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1,
+        "distancePct": -1.5,
         "athDate": "2026-11-13",
         "monthsAgo": 1,
         "lastDate": "2026-12-08"
@@ -1105,8 +1105,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 991.59,
         "toDate": "2026-12-08",
-        "toClose": 1431.31,
-        "changePct": 44.3,
+        "toClose": 1424.1,
+        "changePct": 43.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 13.5,
@@ -1176,7 +1176,7 @@
       "country": "Taiwan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 16539124333.450756,
+      "marketCap": 16061387556.700815,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1198,7 +1198,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 70.6,
+          "pct": 70.5,
           "weight": 2.6
         },
         {
@@ -1233,17 +1233,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -21.8,
+        "distancePct": -19.2,
         "athDate": "2026-08-26",
         "monthsAgo": 3,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 461.963,
-        "toDate": "2026-12-07",
-        "toClose": 1240,
-        "changePct": 168.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 461.063,
+        "toDate": "2026-12-09",
+        "toClose": 1280,
+        "changePct": 177.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 27.8,
@@ -1255,7 +1255,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (MOPS, abgerufen 12.11.2026)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.030348092,
+      "tradingFxRateApplied": 0.03027734,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1324,7 +1324,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 23942012928,
+      "marketCap": 23860977664,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1346,7 +1346,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 82.9,
+          "pct": 82.8,
           "weight": 2.6
         },
         {
@@ -1356,7 +1356,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 94.5,
+          "pct": 94.6,
           "weight": 1.5
         },
         {
@@ -1387,7 +1387,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -63.5,
+        "distancePct": -63.7,
         "athDate": "2025-10-20",
         "monthsAgo": 14,
         "lastDate": "2026-12-08"
@@ -1396,8 +1396,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 430.02,
         "toDate": "2026-12-08",
-        "toClose": 179.15,
-        "changePct": -58.3,
+        "toClose": 178.15,
+        "changePct": -58.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 16.1,
@@ -1406,7 +1406,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
+      "tradingFxRateApplied": 1,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1467,7 +1467,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 5397760537.032602,
+      "marketCap": 5365057820.549972,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1524,17 +1524,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -57.9,
+        "distancePct": -58.3,
         "athDate": "2020-07-08",
         "monthsAgo": 77,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 134000,
-        "toDate": "2026-12-07",
-        "toClose": 91400,
-        "changePct": -31.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 135100,
+        "toDate": "2026-12-09",
+        "toClose": 90500,
+        "changePct": -33,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 26.5,
@@ -1543,7 +1543,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007582536,
+      "tradingFxRateApplied": 0.0007569908,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1604,7 +1604,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 10493331456,
+      "marketCap": 10543736832,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1626,7 +1626,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 67.7,
+          "pct": 67.6,
           "weight": 2.6
         },
         {
@@ -1667,7 +1667,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -6.4,
+        "distancePct": -5.9,
         "athDate": "2026-06-29",
         "monthsAgo": 5,
         "lastDate": "2026-12-08"
@@ -1676,8 +1676,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 234.05,
         "toDate": "2026-12-08",
-        "toClose": 354.1,
-        "changePct": 51.3,
+        "toClose": 355.805,
+        "changePct": 52,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 66,
@@ -1747,7 +1747,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 4405877688.789107,
+      "marketCap": 4410302630.571082,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1779,7 +1779,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 80.9,
+          "pct": 81,
           "weight": 1.5
         },
         {
@@ -1804,17 +1804,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -12.3,
+        "distancePct": -12.2,
         "athDate": "2026-08-17",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 2634.17,
-        "toDate": "2026-12-08",
-        "toClose": 3262.3,
-        "changePct": 23.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 2597.31,
+        "toDate": "2026-12-09",
+        "toClose": 3265.4,
+        "changePct": 25.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.8,
@@ -1823,7 +1823,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -1894,7 +1894,7 @@
       "country": "Poland",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 1203587230.885422,
+      "marketCap": 1198328777.552425,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1951,17 +1951,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -30.9,
+        "distancePct": -31.3,
         "athDate": "2025-09-12",
         "monthsAgo": 15,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 168.916,
-        "toDate": "2026-12-08",
-        "toClose": 146,
-        "changePct": -13.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 171.111,
+        "toDate": "2026-12-09",
+        "toClose": 145.2,
+        "changePct": -15.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 12.3,
@@ -1970,7 +1970,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.24421217,
+      "tradingFxRateApplied": 0.24431658,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2042,7 +2042,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 1855127680,
+      "marketCap": 1862846592,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -2110,8 +2110,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 7.7,
         "toDate": "2026-12-08",
-        "toClose": 7.195,
-        "changePct": -6.6,
+        "toClose": 7.24,
+        "changePct": -6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 38,
@@ -2165,8 +2165,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "KURN.SW",
-      "score": 83.6,
-      "scoreCycleLegacy": 83.6,
+      "score": 83.5,
+      "scoreCycleLegacy": 83.5,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -2183,7 +2183,7 @@
       "country": "Switzerland",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 887695157.8898879,
+      "marketCap": 874788020.718464,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2194,8 +2194,8 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 83.7,
-      "scoreShrunk": 83.6,
+      "scoreBase": 83.6,
+      "scoreShrunk": 83.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -2205,7 +2205,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 65.2,
+          "pct": 65.1,
           "weight": 2.6
         },
         {
@@ -2242,11 +2242,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 30.08,
-        "toDate": "2026-12-08",
-        "toClose": 19.06,
-        "changePct": -36.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 29.96,
+        "toDate": "2026-12-09",
+        "toClose": 18.77,
+        "changePct": -37.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -5,
@@ -2255,7 +2255,7 @@
       "qPunkte": 4,
       "qSpanTage": 275,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.1694129,
+      "tradingFxRateApplied": 1.1683471,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -2328,7 +2328,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Healthcare",
-      "marketCap": 964719493.1833471,
+      "marketCap": 953913935.2491392,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2385,24 +2385,24 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -45.6,
+        "distancePct": -46.3,
         "athDate": "2025-09-19",
         "monthsAgo": 15,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 7.40636,
-        "toDate": "2026-12-08",
-        "toClose": 4.85,
-        "changePct": -34.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 7.4257,
+        "toDate": "2026-12-09",
+        "toClose": 4.79,
+        "changePct": -35.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65763515,
+      "tradingFxRateApplied": 0.65841454,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2463,7 +2463,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1825228731.2703161,
+      "marketCap": 1779791714.487337,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -2520,17 +2520,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": 0,
+        "distancePct": -2.5,
         "athDate": "2026-12-08",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1014.24,
-        "toDate": "2026-12-08",
-        "toClose": 1639.5,
-        "changePct": 61.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 1029.17,
+        "toDate": "2026-12-09",
+        "toClose": 1598.6,
+        "changePct": 55.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 17.1,
@@ -2539,7 +2539,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2610,7 +2610,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1127529993.8204908,
+      "marketCap": 1105903886.704994,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2667,17 +2667,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -70.3,
+        "distancePct": -70.4,
         "athDate": "2026-01-29",
         "monthsAgo": 10,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 54258.6,
-        "toDate": "2026-12-07",
-        "toClose": 22450,
-        "changePct": -58.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 55043.5,
+        "toDate": "2026-12-09",
+        "toClose": 22400,
+        "changePct": -59.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 29.9,
@@ -2686,7 +2686,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007582536,
+      "tradingFxRateApplied": 0.0007569908,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2747,7 +2747,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 890084838.8916306,
+      "marketCap": 904790740.9872323,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2779,7 +2779,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 80.3,
+          "pct": 80.4,
           "weight": 1.5
         },
         {
@@ -2804,24 +2804,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -36.3,
+        "distancePct": -35.3,
         "athDate": "2025-06-30",
         "monthsAgo": 17,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 4571.15,
-        "toDate": "2026-12-08",
-        "toClose": 3570.8,
-        "changePct": -21.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 4553.13,
+        "toDate": "2026-12-09",
+        "toClose": 3629.6,
+        "changePct": -20.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2882,7 +2882,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 3640955539.6128936,
+      "marketCap": 3697540181.8585825,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -2914,7 +2914,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 83.3,
+          "pct": 83.4,
           "weight": 1.5
         },
         {
@@ -2941,11 +2941,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1469.02,
-        "toDate": "2026-12-08",
-        "toClose": 2014.7,
-        "changePct": 37.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 1442.68,
+        "toDate": "2026-12-09",
+        "toClose": 2045.9,
+        "changePct": 41.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 20.6,
@@ -2954,7 +2954,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -3025,7 +3025,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1745357375.948513,
+      "marketCap": 1724639976.1433089,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -3082,17 +3082,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -66.3,
+        "distancePct": -66.2,
         "athDate": "2024-05-31",
         "monthsAgo": 30,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 49.1604,
-        "toDate": "2026-12-07",
-        "toClose": 32.25,
-        "changePct": -34.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 49.349,
+        "toDate": "2026-12-09",
+        "toClose": 32.28,
+        "changePct": -34.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -3102,7 +3102,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 29.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -3169,7 +3169,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 11491067904,
+      "marketCap": 11471686656,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -3180,7 +3180,7 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 80.3,
+      "scoreBase": 80.4,
       "scoreShrunk": 80.3,
       "factors": {
         "burn": 1,
@@ -3241,8 +3241,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 62.88,
         "toDate": "2026-12-08",
-        "toClose": 100.66,
-        "changePct": 60.1,
+        "toClose": 100.62,
+        "changePct": 60,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 33.2,
@@ -3311,7 +3311,7 @@
       "country": "Spain",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 972598941.420992,
+      "marketCap": 972070503.2802559,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3368,17 +3368,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -9.1,
+        "distancePct": -9.8,
         "athDate": "2026-08-07",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 46.7398,
-        "toDate": "2026-12-08",
-        "toClose": 55.8,
-        "changePct": 19.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 45.8634,
+        "toDate": "2026-12-09",
+        "toClose": 55.4,
+        "changePct": 20.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 14.6,
@@ -3387,7 +3387,7 @@
       "qPunkte": 5,
       "qSpanTage": 456,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -3458,7 +3458,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 6342660542.301634,
+      "marketCap": 6362195450.06039,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -3515,17 +3515,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -10,
+        "distancePct": -9.2,
         "athDate": "2025-10-22",
         "monthsAgo": 14,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 240.412,
-        "toDate": "2026-12-07",
-        "toClose": 297.4,
-        "changePct": 23.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 236.728,
+        "toDate": "2026-12-09",
+        "toClose": 300,
+        "changePct": 26.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -3535,7 +3535,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 25.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -3603,7 +3603,7 @@
       "country": "Sweden",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 4746171914.030776,
+      "marketCap": 4730202876.227175,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -3625,7 +3625,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 73.9,
+          "pct": 73.8,
           "weight": 2.6
         },
         {
@@ -3660,17 +3660,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.8,
+        "distancePct": -2.9,
         "athDate": "2026-12-02",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 597.5,
-        "toDate": "2026-12-08",
-        "toClose": 825,
-        "changePct": 38.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 595.5,
+        "toDate": "2026-12-09",
+        "toClose": 816.5,
+        "changePct": 37.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 33.4,
@@ -3679,7 +3679,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.09666982,
+      "tradingFxRateApplied": 0.0965787,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -3735,8 +3735,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "EHC",
-      "score": 79.4,
-      "scoreCycleLegacy": 79.4,
+      "score": 79.3,
+      "scoreCycleLegacy": 79.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -3750,7 +3750,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 13334999040,
+      "marketCap": 13335981056,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -3761,8 +3761,8 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 79.5,
-      "scoreShrunk": 79.4,
+      "scoreBase": 79.4,
+      "scoreShrunk": 79.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3772,7 +3772,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 81.3,
+          "pct": 81.2,
           "weight": 2.6
         },
         {
@@ -3822,8 +3822,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 111.088,
         "toDate": "2026-12-08",
-        "toClose": 135.98,
-        "changePct": 22.4,
+        "toClose": 135.91,
+        "changePct": 22.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 7.2,
@@ -3892,7 +3892,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 821457472.27478,
+      "marketCap": 802760481.9611137,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3914,7 +3914,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 79.6,
+          "pct": 79.5,
           "weight": 2.6
         },
         {
@@ -3951,18 +3951,18 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 46.4654,
-        "toDate": "2026-12-07",
-        "toClose": 43.22,
-        "changePct": -7,
+        "fromDate": "2025-12-09",
+        "fromClose": 44.5248,
+        "toDate": "2026-12-09",
+        "toClose": 44.69,
+        "changePct": 0.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4035,7 +4035,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 3490231597.0554433,
+      "marketCap": 3538729422.9658337,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4092,24 +4092,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.5,
+        "distancePct": -0.1,
         "athDate": "2026-12-04",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 614.598,
-        "toDate": "2026-12-08",
-        "toClose": 1950.8,
-        "changePct": 217.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 634.679,
+        "toDate": "2026-12-09",
+        "toClose": 1977.8,
+        "changePct": 211.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -4170,7 +4170,7 @@
       "country": "Switzerland",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 51878629376,
+      "marketCap": 51260096512,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4192,7 +4192,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 49.6,
+          "pct": 49.5,
           "weight": 2.6
         },
         {
@@ -4202,7 +4202,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 93.6,
+          "pct": 93.7,
           "weight": 1.5
         },
         {
@@ -4233,7 +4233,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": 0,
+        "distancePct": -1.4,
         "athDate": "2026-12-08",
         "monthsAgo": 0,
         "lastDate": "2026-12-08"
@@ -4242,8 +4242,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 326.49,
         "toDate": "2026-12-08",
-        "toClose": 454.94,
-        "changePct": 39.3,
+        "toClose": 448.76,
+        "changePct": 37.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 21.9,
@@ -4296,147 +4296,9 @@
       "rank": 31,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "YATHARTH.NS",
-      "score": 78.8,
-      "scoreCycleLegacy": 78.8,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "shortRunway",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.548,
-        "companion": 112
-      },
-      "name": "Yatharth Hospital & Trauma Care Services Limited",
-      "country": "India",
-      "region": "Asia",
-      "sector": "Healthcare",
-      "marketCap": 1141360410.6152387,
-      "phase": "established",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "recent",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2023,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 84.1,
-      "scoreShrunk": 78.8,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 76.9,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 86.6,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 86.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 95.4,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 52.43768859491051,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -5.7,
-        "athDate": "2026-09-23",
-        "monthsAgo": 2,
-        "lastDate": "2026-12-08"
-      },
-      "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 673.151,
-        "toDate": "2026-12-08",
-        "toClose": 1096,
-        "changePct": 62.8,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": -8.6,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 52.43768859491051,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.5482822432114374,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 32,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "1681.HK",
-      "score": 78.8,
-      "scoreCycleLegacy": 78.8,
+      "score": 78.9,
+      "scoreCycleLegacy": 78.9,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -4450,7 +4312,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1703167697.0316288,
+      "marketCap": 1709477411.2330136,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -4462,7 +4324,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 84.1,
-      "scoreShrunk": 78.8,
+      "scoreShrunk": 78.9,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -4510,14 +4372,14 @@
         "distancePct": -12.3,
         "athDate": "2026-02-16",
         "monthsAgo": 10,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 13.9216,
-        "toDate": "2026-12-07",
+        "fromDate": "2025-12-09",
+        "fromClose": 14.1862,
+        "toDate": "2026-12-09",
         "toClose": 15.97,
-        "changePct": 14.7,
+        "changePct": 12.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 39.3,
@@ -4526,7 +4388,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
+      "tradingFxRateApplied": 0.12776124,
       "revGrowthBasis": "halfYear",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4574,12 +4436,150 @@
       }
     },
     {
+      "rank": 32,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "YATHARTH.NS",
+      "score": 78.8,
+      "scoreCycleLegacy": 78.8,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "shortRunway",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.548,
+        "companion": 112
+      },
+      "name": "Yatharth Hospital & Trauma Care Services Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Healthcare",
+      "marketCap": 1136214921.4242897,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "recent",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2023,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 84,
+      "scoreShrunk": 78.8,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 76.7,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 86.6,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 86.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 95.4,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 52.43768859491051,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -6.1,
+        "athDate": "2026-09-23",
+        "monthsAgo": 3,
+        "lastDate": "2026-12-09"
+      },
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 702.534,
+        "toDate": "2026-12-09",
+        "toClose": 1091,
+        "changePct": 55.3,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": -8.6,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.010808474,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 52.43768859491051,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.5482822432114374,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 33,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "688428.SS",
-      "score": 78.8,
-      "scoreCycleLegacy": 78.8,
+      "score": 78.7,
+      "scoreCycleLegacy": 78.7,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -4594,7 +4594,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2913142898.0509653,
+      "marketCap": 3011925286.3598175,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4606,7 +4606,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 78.8,
-      "scoreShrunk": 78.8,
+      "scoreShrunk": 78.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -4651,17 +4651,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -31.2,
+        "distancePct": -29.3,
         "athDate": "2025-08-18",
         "monthsAgo": 16,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 24.99,
-        "toDate": "2026-12-07",
-        "toClose": 23.07,
-        "changePct": -7.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 24.23,
+        "toDate": "2026-12-09",
+        "toClose": 23.7,
+        "changePct": -2.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 5.1,
@@ -4670,11 +4670,11 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "financialDataReasons": [
-        "Börsenwert als Summe der Aktienklassen, jede zu ihrem eigenen Schlusskurs vom 07.12.2026 und zum Devisenkurs desselben Tages: 273,4 Mio. A-Aktien zu 23,07 CNY plus 1.496,3 Mio. H-Aktien zu 10,3 HKD (Aktienzahlen ohne eigene Aktien laut Firma vom 27.10.2026).",
+        "Börsenwert als Summe der Aktienklassen, jede zu ihrem eigenen Schlusskurs vom 08.12.2026 und zum Devisenkurs desselben Tages: 273,4 Mio. A-Aktien zu 24,03 CNY plus 1.496,3 Mio. H-Aktien zu 10,61 HKD (Aktienzahlen ohne eigene Aktien laut Firma vom 27.10.2026).",
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 14.11.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -4686,7 +4686,7 @@
         "newestQuarterStale": false
       },
       "marketCapClassesShadow": {
-        "value": 3009979905.004621,
+        "value": 2992037383.6310368,
         "status": "ok",
         "reason": null,
         "classes": [
@@ -4696,12 +4696,12 @@
             "shares": 273403904,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-11-28T11:07:02.256Z",
-            "price": 24.03,
+            "price": 23.7,
             "currency": "CNY",
-            "priceAsOf": "2026-12-08T18:00:27.481Z",
-            "usdPerUnit": 0.15010959,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 986204366.8501598
+            "priceAsOf": "2026-12-09T11:39:36.360Z",
+            "usdPerUnit": 0.14984415,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 970941021.75701
           },
           {
             "ticker": "9969.HK",
@@ -4709,16 +4709,16 @@
             "shares": 1493798235,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-12-01T20:03:15.967Z",
-            "price": 10.61,
+            "price": 10.59,
             "currency": "HKD",
-            "priceAsOf": "2026-12-08T18:00:10.505Z",
-            "usdPerUnit": 0.12768945,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 2023775538.1544611
+            "priceAsOf": "2026-12-09T11:39:19.363Z",
+            "usdPerUnit": 0.12776124,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 2021096361.8740265
           }
         ]
       },
-      "marketCapClassesDeviationPct": -3.2171977890167014,
+      "marketCapClassesDeviationPct": 0.6646943262669236,
       "overviewPeriod": {
         "basis": "year",
         "periodEnd": "2025-12-31",
@@ -4776,7 +4776,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2222610301.5756288,
+      "marketCap": 2186397560.6175747,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4798,7 +4798,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 90.6,
+          "pct": 90.7,
           "weight": 2.6
         },
         {
@@ -4833,24 +4833,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -65.1,
+        "distancePct": -65.3,
         "athDate": "2018-07-13",
         "monthsAgo": 101,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 8.4908,
-        "toDate": "2026-12-07",
-        "toClose": 7.49,
-        "changePct": -11.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 8.40406,
+        "toDate": "2026-12-09",
+        "toClose": 7.45,
+        "changePct": -11.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -4921,7 +4921,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 52107384125.54876,
+      "marketCap": 50989777870.55346,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4978,17 +4978,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -14.4,
+        "distancePct": -16.9,
         "athDate": "2026-04-15",
         "monthsAgo": 8,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 23590,
-        "toDate": "2026-12-07",
-        "toClose": 25520,
-        "changePct": 8.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 23293.9,
+        "toDate": "2026-12-09",
+        "toClose": 24795,
+        "changePct": 6.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 23.7,
@@ -4997,7 +4997,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
+      "tradingFxRateApplied": 0.0062010116,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -5058,7 +5058,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 4762109726.958797,
+      "marketCap": 4745803501.626655,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5115,17 +5115,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -58.4,
+        "distancePct": -58.2,
         "athDate": "2025-09-09",
         "monthsAgo": 15,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 29.1496,
-        "toDate": "2026-12-07",
-        "toClose": 14.95,
-        "changePct": -48.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 27.7305,
+        "toDate": "2026-12-09",
+        "toClose": 15,
+        "changePct": -45.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 50,
@@ -5138,7 +5138,7 @@
         "Quartalsbruttogewinn fehlt: Die neueste Zahl dieser Reihe endet am 31.12.2012, mehr als 365 Tage vor dem Datenstand; Periodenstand veraltet."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
+      "tradingFxRateApplied": 0.12776124,
       "revGrowthBasis": "halfYear",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -5205,7 +5205,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2592182898.189619,
+      "marketCap": 2604190324.850381,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -5265,14 +5265,14 @@
         "distancePct": -53.1,
         "athDate": "2025-07-31",
         "monthsAgo": 16,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 80.6619,
-        "toDate": "2026-12-07",
-        "toClose": 42.32,
-        "changePct": -47.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 82.6989,
+        "toDate": "2026-12-09",
+        "toClose": 42.38,
+        "changePct": -48.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -5282,7 +5282,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 23.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -5349,7 +5349,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1357846281.8810658,
+      "marketCap": 1352087621.9465532,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -5381,7 +5381,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 42.7,
+          "pct": 42.8,
           "weight": 1.5
         },
         {
@@ -5406,17 +5406,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -38.6,
+        "distancePct": -40.5,
         "athDate": "2021-11-05",
         "monthsAgo": 61,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 1301.78,
-        "toDate": "2026-12-07",
-        "toClose": 2740,
-        "changePct": 110.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 1329.28,
+        "toDate": "2026-12-09",
+        "toClose": 2656,
+        "changePct": 99.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.4,
@@ -5425,7 +5425,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
+      "tradingFxRateApplied": 0.0062010116,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -5485,7 +5485,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 919193103.7984768,
+      "marketCap": 925968388.5375488,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -5517,7 +5517,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 67,
+          "pct": 67.1,
           "weight": 1.5
         },
         {
@@ -5542,17 +5542,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -4.8,
+        "distancePct": -4.2,
         "athDate": "2026-06-08",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 53.3746,
-        "toDate": "2026-12-08",
-        "toClose": 88.4,
-        "changePct": 65.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 53.0792,
+        "toDate": "2026-12-09",
+        "toClose": 89,
+        "changePct": 67.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 13.1,
@@ -5561,7 +5561,7 @@
       "qPunkte": 5,
       "qSpanTage": 456,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -5632,7 +5632,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1462054382.1850421,
+      "marketCap": 1467709979.229094,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -5654,7 +5654,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 73.2,
+          "pct": 73.1,
           "weight": 2.6
         },
         {
@@ -5689,17 +5689,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -19.9,
+        "distancePct": -19.6,
         "athDate": "2024-12-04",
         "monthsAgo": 24,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1341.25,
-        "toDate": "2026-12-08",
-        "toClose": 1337.2,
-        "changePct": -0.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 1348.63,
+        "toDate": "2026-12-09",
+        "toClose": 1342.3,
+        "changePct": -0.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 19.9,
@@ -5708,7 +5708,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -5769,7 +5769,7 @@
       "country": "Sweden",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 7550628515.208397,
+      "marketCap": 7610498379.760435,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5801,7 +5801,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 43.6,
+          "pct": 43.7,
           "weight": 1.5
         },
         {
@@ -5826,17 +5826,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1,
+        "distancePct": -0.2,
         "athDate": "2026-12-02",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 271.831,
-        "toDate": "2026-12-08",
-        "toClose": 405.4,
-        "changePct": 49.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 274.212,
+        "toDate": "2026-12-09",
+        "toClose": 408.6,
+        "changePct": 49,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 20.6,
@@ -5845,7 +5845,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.09666982,
+      "tradingFxRateApplied": 0.0965787,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-07-31",
       "revGrowthPriorPeriodEnd": "2025-07-31",
@@ -5917,7 +5917,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 6912918522.14158,
+      "marketCap": 6827908417.855423,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5949,7 +5949,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 84.5,
+          "pct": 84.6,
           "weight": 1.5
         },
         {
@@ -5974,24 +5974,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -3.6,
+        "distancePct": -6.5,
         "athDate": "2026-11-25",
         "monthsAgo": 0,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 3056.04,
-        "toDate": "2026-12-07",
-        "toClose": 4279,
-        "changePct": 40,
+        "fromDate": "2025-12-09",
+        "fromClose": 3052.05,
+        "toDate": "2026-12-09",
+        "toClose": 4150,
+        "changePct": 36,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
+      "tradingFxRateApplied": 0.0062010116,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -6062,7 +6062,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1402853382.709551,
+      "marketCap": 1402480602.7549574,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -6122,14 +6122,14 @@
         "distancePct": -26.7,
         "athDate": "2021-12-29",
         "monthsAgo": 59,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 478.262,
-        "toDate": "2026-12-08",
-        "toClose": 625.45,
-        "changePct": 30.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 478.66,
+        "toDate": "2026-12-09",
+        "toClose": 625.25,
+        "changePct": 30.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 23.2,
@@ -6138,7 +6138,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -6199,7 +6199,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1015284158.1274464,
+      "marketCap": 1065293779.3892124,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -6231,7 +6231,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 67.9,
+          "pct": 68,
           "weight": 1.5
         },
         {
@@ -6256,24 +6256,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -30.8,
+        "distancePct": -26.4,
         "athDate": "2025-09-12",
         "monthsAgo": 15,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 5793.11,
-        "toDate": "2026-12-07",
-        "toClose": 6920,
-        "changePct": 19.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 5596.73,
+        "toDate": "2026-12-09",
+        "toClose": 7360,
+        "changePct": 31.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
       "qPunkte": 4,
       "qSpanTage": 274,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
+      "tradingFxRateApplied": 0.0062010116,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-08-31",
       "revGrowthPriorPeriodEnd": "2024-08-31",
@@ -6345,7 +6345,7 @@
       "country": "Finland",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 16252436851.27127,
+      "marketCap": 16350371528.979864,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -6377,7 +6377,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 82.7,
+          "pct": 82.8,
           "weight": 1.5
         },
         {
@@ -6402,17 +6402,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -0.7,
+        "distancePct": -0.4,
         "athDate": "2026-12-07",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
+        "fromDate": "2025-12-09",
         "fromClose": 59.4654,
-        "toDate": "2026-12-08",
-        "toClose": 106.5,
-        "changePct": 79.1,
+        "toDate": "2026-12-09",
+        "toClose": 106.8,
+        "changePct": 79.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 18,
@@ -6421,7 +6421,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -6433,7 +6433,7 @@
         "newestQuarterStale": false
       },
       "marketCapClassesShadow": {
-        "value": 16215052712.206654,
+        "value": 16302628100.092815,
         "status": "ok",
         "reason": null,
         "classes": [
@@ -6443,12 +6443,12 @@
             "shares": 31021179,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-12-01T20:01:25.620Z",
-            "price": 106.6,
+            "price": 107,
             "currency": "EUR",
-            "priceAsOf": "2026-12-08T18:00:36.556Z",
-            "usdPerUnit": 1.0871929,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 3595192192.5285416
+            "priceAsOf": "2026-12-09T11:39:29.378Z",
+            "usdPerUnit": 1.0866022,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 3606721904.2353363
           },
           {
             "ticker": "ORNBV.HE",
@@ -6456,16 +6456,16 @@
             "shares": 108992933,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-11-28T11:08:14.547Z",
-            "price": 106.5,
+            "price": 107.2,
             "currency": "EUR",
-            "priceAsOf": "2026-12-08T18:00:40.535Z",
-            "usdPerUnit": 1.0871929,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 12619860519.678112
+            "priceAsOf": "2026-12-09T11:40:26.729Z",
+            "usdPerUnit": 1.0866022,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 12695906195.85748
           }
         ]
       },
-      "marketCapClassesDeviationPct": 0.23055206620743451,
+      "marketCapClassesDeviationPct": 0.29285725340675306,
       "overviewPeriod": {
         "basis": "year",
         "periodEnd": "2025-12-31",
@@ -6510,153 +6510,9 @@
       "rank": 46,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "688198.SS",
+      "ticker": "600285.SS",
       "score": 76.3,
       "scoreCycleLegacy": 76.3,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.247,
-        "companion": 46.4
-      },
-      "name": "Beijing Balance Medical Technology Co.,Ltd.",
-      "country": "China",
-      "region": "Asia",
-      "sector": "Healthcare",
-      "marketCap": 1286661511.8124337,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "recent",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2019,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 81,
-      "scoreShrunk": 76.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 73.1,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 93.6,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 78.4,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 77.4,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 20.16086291752184,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -68.4,
-        "athDate": "2021-09-27",
-        "monthsAgo": 62,
-        "lastDate": "2026-12-07"
-      },
-      "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 114.869,
-        "toDate": "2026-12-07",
-        "toClose": 61.67,
-        "changePct": -46.3,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginReason": "stale",
-      "qPunkte": 6,
-      "qSpanTage": 457,
-      "financialDataReasons": [
-        "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+20,16 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 29.10.2026) selbst angibt."
-      ],
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "quarter",
-        "quarterComparisons": 2,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 20.16086291752184,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.24744347522282917,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "grossProfit": "vorjahr-fehlt"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
-      }
-    },
-    {
-      "rank": 47,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "600285.SS",
-      "score": 76.2,
-      "scoreCycleLegacy": 76.2,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -6671,7 +6527,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2209960861.842002,
+      "marketCap": 2194155968.048179,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -6683,7 +6539,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 81,
-      "scoreShrunk": 76.2,
+      "scoreShrunk": 76.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -6728,17 +6584,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": 0,
-        "athDate": "2026-12-07",
+        "distancePct": -0.5,
+        "athDate": "2026-12-08",
         "monthsAgo": 0,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 20.9475,
-        "toDate": "2026-12-07",
-        "toClose": 25.5,
-        "changePct": 21.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 20.7765,
+        "toDate": "2026-12-09",
+        "toClose": 25.82,
+        "changePct": 24.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -6748,7 +6604,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 30.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+5,29 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 30.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -6796,12 +6652,156 @@
       }
     },
     {
+      "rank": 47,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "688198.SS",
+      "score": 76.2,
+      "scoreCycleLegacy": 76.2,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.247,
+        "companion": 46.4
+      },
+      "name": "Beijing Balance Medical Technology Co.,Ltd.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Healthcare",
+      "marketCap": 1285419028.549248,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "recent",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2019,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 81,
+      "scoreShrunk": 76.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 73,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 93.6,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 78.4,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 77.4,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 20.16086291752184,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -68.1,
+        "athDate": "2021-09-27",
+        "monthsAgo": 62,
+        "lastDate": "2026-12-09"
+      },
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 110.32,
+        "toDate": "2026-12-09",
+        "toClose": 62.24,
+        "changePct": -43.6,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "stale",
+      "qPunkte": 6,
+      "qSpanTage": 457,
+      "financialDataReasons": [
+        "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+20,16 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 29.10.2026) selbst angibt."
+      ],
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.14984415,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "quarter",
+        "quarterComparisons": 2,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 20.16086291752184,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.24744347522282917,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "grossProfit": "vorjahr-fehlt"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
+      }
+    },
+    {
       "rank": 48,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "300357.SZ",
-      "score": 75.9,
-      "scoreCycleLegacy": 75.9,
+      "score": 76,
+      "scoreCycleLegacy": 76,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -6815,7 +6815,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1868202645.1781836,
+      "marketCap": 1829593830.0713472,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -6827,7 +6827,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 80.7,
-      "scoreShrunk": 75.9,
+      "scoreShrunk": 76,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -6847,7 +6847,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 63.3,
+          "pct": 63.4,
           "weight": 1.5
         },
         {
@@ -6872,17 +6872,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -73.8,
+        "distancePct": -73.9,
         "athDate": "2021-02-01",
         "monthsAgo": 70,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 29.7155,
-        "toDate": "2026-12-07",
-        "toClose": 23.44,
-        "changePct": -21.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 29.4609,
+        "toDate": "2026-12-09",
+        "toClose": 23.32,
+        "changePct": -20.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -6892,7 +6892,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 24.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+7,24 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 24.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -6960,7 +6960,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 75018189848.91196,
+      "marketCap": 74662678019.62604,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -6992,7 +6992,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 66.4,
+          "pct": 66.5,
           "weight": 1.5
         },
         {
@@ -7017,17 +7017,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -28.1,
+        "distancePct": -29.4,
         "athDate": "2026-02-27",
         "monthsAgo": 9,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 8017.28,
-        "toDate": "2026-12-07",
-        "toClose": 7446,
-        "changePct": -7.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 7972.48,
+        "toDate": "2026-12-09",
+        "toClose": 7316,
+        "changePct": -8.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 23.5,
@@ -7036,7 +7036,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
+      "tradingFxRateApplied": 0.0062010116,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -7081,8 +7081,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "THYROCARE.NS",
-      "score": 75.3,
-      "scoreCycleLegacy": 75.3,
+      "score": 75.4,
+      "scoreCycleLegacy": 75.4,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -7097,7 +7097,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 903626230.0606588,
+      "marketCap": 883350314.5635021,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7109,7 +7109,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 75.4,
-      "scoreShrunk": 75.3,
+      "scoreShrunk": 75.4,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -7129,7 +7129,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 81.5,
+          "pct": 81.6,
           "weight": 1.5
         },
         {
@@ -7156,11 +7156,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 416.775,
-        "toDate": "2026-12-08",
-        "toClose": 524.65,
-        "changePct": 25.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 424.722,
+        "toDate": "2026-12-09",
+        "toClose": 512.85,
+        "changePct": 20.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 19.6,
@@ -7169,7 +7169,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7225,8 +7225,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "MANKIND.NS",
-      "score": 75.2,
-      "scoreCycleLegacy": 75.2,
+      "score": 75.1,
+      "scoreCycleLegacy": 75.1,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -7240,7 +7240,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 12383799841.407305,
+      "marketCap": 12313925573.895782,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -7252,7 +7252,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 75.2,
-      "scoreShrunk": 75.2,
+      "scoreShrunk": 75.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -7262,7 +7262,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 84.5,
+          "pct": 84.4,
           "weight": 2.6
         },
         {
@@ -7297,17 +7297,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -7.5,
+        "distancePct": -8,
         "athDate": "2024-12-23",
-        "monthsAgo": 23,
-        "lastDate": "2026-12-08"
+        "monthsAgo": 24,
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 2185.5,
-        "toDate": "2026-12-08",
-        "toClose": 2773.8,
-        "changePct": 26.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 2180.4,
+        "toDate": "2026-12-09",
+        "toClose": 2758,
+        "changePct": 26.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 15.9,
@@ -7316,7 +7316,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7388,7 +7388,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 16058994885.628986,
+      "marketCap": 15858384792.707663,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -7445,24 +7445,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -0.1,
+        "distancePct": -1.3,
         "athDate": "2026-12-07",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1002.67,
-        "toDate": "2026-12-08",
-        "toClose": 2750,
-        "changePct": 174.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 1019.95,
+        "toDate": "2026-12-09",
+        "toClose": 2715.5,
+        "changePct": 166.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7536,7 +7536,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 8327604237.022494,
+      "marketCap": 8262179914.595328,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7593,24 +7593,24 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -38,
+        "distancePct": -36.2,
         "athDate": "2026-04-16",
         "monthsAgo": 8,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 96.45,
-        "toDate": "2026-12-07",
-        "toClose": 95,
-        "changePct": -1.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 85.29,
+        "toDate": "2026-12-09",
+        "toClose": 97.78,
+        "changePct": 14.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 4,
       "qSpanTage": 546,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -7622,7 +7622,7 @@
         "newestQuarterStale": false
       },
       "marketCapClassesShadow": {
-        "value": 6901270712.274944,
+        "value": 6864973222.700489,
         "status": "ok",
         "reason": null,
         "classes": [
@@ -7632,12 +7632,12 @@
             "shares": 355322341,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-12-04T03:49:59.818Z",
-            "price": 98.38,
+            "price": 97.78,
             "currency": "CNY",
-            "priceAsOf": "2026-12-08T17:56:51.378Z",
-            "usdPerUnit": 0.15010959,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 5247322681.235951
+            "priceAsOf": "2026-12-09T11:36:06.132Z",
+            "usdPerUnit": 0.14984415,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 5206098013.673311
           },
           {
             "ticker": "9995.HK",
@@ -7645,16 +7645,16 @@
             "shares": 208581239,
             "sharesField": "meta.sharesOutstanding",
             "sharesAsOf": "2026-12-05T15:54:42.663Z",
-            "price": 62.1,
+            "price": 62.25,
             "currency": "HKD",
-            "priceAsOf": "2026-12-08T17:54:40.579Z",
-            "usdPerUnit": 0.12768945,
-            "fxSource": "fx-rates.json @ 2026-12-08T17:36:22.612Z",
-            "valueUsd": 1653948031.0389931
+            "priceAsOf": "2026-12-09T11:36:10.715Z",
+            "usdPerUnit": 0.12776124,
+            "fxSource": "fx-rates.json @ 2026-12-09T11:18:35.160Z",
+            "valueUsd": 1658875209.0271783
           }
         ]
       },
-      "marketCapClassesDeviationPct": 20.667694171315464,
+      "marketCapClassesDeviationPct": 20.352689611005026,
       "overviewPeriod": {
         "basis": "year",
         "periodEnd": "2025-12-31",
@@ -7715,7 +7715,7 @@
       "country": "Denmark",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 1792232994.4539957,
+      "marketCap": 1809880140.3471463,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -7747,7 +7747,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 44.2,
+          "pct": 44.3,
           "weight": 1.5
         },
         {
@@ -7757,7 +7757,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 30.8,
+          "pct": 30.7,
           "weight": 0.8
         },
         {
@@ -7772,17 +7772,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -33.8,
+        "distancePct": -32.9,
         "athDate": "2021-09-23",
-        "monthsAgo": 62,
-        "lastDate": "2026-12-08"
+        "monthsAgo": 63,
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 734,
-        "toDate": "2026-12-08",
-        "toClose": 718,
-        "changePct": -2.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 729,
+        "toDate": "2026-12-09",
+        "toClose": 727,
+        "changePct": -0.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 22.3,
@@ -7791,7 +7791,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14544164,
+      "tradingFxRateApplied": 0.14535539,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7863,7 +7863,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 11283608202.956703,
+      "marketCap": 11361046853.656248,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -7885,7 +7885,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 73.7,
+          "pct": 73.6,
           "weight": 2.6
         },
         {
@@ -7920,17 +7920,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -17.4,
+        "distancePct": -16.8,
         "athDate": "2025-07-03",
         "monthsAgo": 17,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1077.49,
-        "toDate": "2026-12-08",
-        "toClose": 1072.2,
-        "changePct": -0.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 1072.79,
+        "toDate": "2026-12-09",
+        "toClose": 1079.5,
+        "changePct": 0.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.6,
@@ -7939,7 +7939,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -7999,7 +7999,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 27807343712.130665,
+      "marketCap": 27838469722.56682,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -8021,7 +8021,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 57.4,
+          "pct": 57.3,
           "weight": 2.6
         },
         {
@@ -8056,17 +8056,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -17.1,
+        "distancePct": -16.6,
         "athDate": "2025-12-11",
         "monthsAgo": 12,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 41.3399,
-        "toDate": "2026-12-07",
-        "toClose": 35.72,
-        "changePct": -13.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 41.3793,
+        "toDate": "2026-12-09",
+        "toClose": 35.94,
+        "changePct": -13.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 30.3,
@@ -8075,7 +8075,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
+      "tradingFxRateApplied": 0.12776124,
       "revGrowthBasis": "halfYear",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -8127,8 +8127,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "EMCURE.NS",
-      "score": 73.7,
-      "scoreCycleLegacy": 73.7,
+      "score": 73.8,
+      "scoreCycleLegacy": 73.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -8142,7 +8142,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 4545410753.128383,
+      "marketCap": 4509766899.715605,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8154,7 +8154,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 73.8,
-      "scoreShrunk": 73.7,
+      "scoreShrunk": 73.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8199,17 +8199,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -6.1,
+        "distancePct": -6.9,
         "athDate": "2026-11-13",
         "monthsAgo": 1,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1380.81,
-        "toDate": "2026-12-08",
-        "toClose": 2216.5,
-        "changePct": 60.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 1412.95,
+        "toDate": "2026-12-09",
+        "toClose": 2199,
+        "changePct": 55.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.3,
@@ -8218,7 +8218,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8280,7 +8280,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1481014166.9971967,
+      "marketCap": 1467148095.664128,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -8302,7 +8302,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 69.9,
+          "pct": 69.8,
           "weight": 2.6
         },
         {
@@ -8337,10 +8337,10 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -54,
+        "distancePct": -52.7,
         "athDate": "2026-02-05",
         "monthsAgo": 10,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-02-05",
@@ -8348,7 +8348,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8393,8 +8393,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "TGTX",
-      "score": 73.2,
-      "scoreCycleLegacy": 73.2,
+      "score": 73.1,
+      "scoreCycleLegacy": 73.1,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -8412,7 +8412,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 10172664832,
+      "marketCap": 10173759488,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "large",
@@ -8424,7 +8424,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 73.2,
-      "scoreShrunk": 73.2,
+      "scoreShrunk": 73.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8434,7 +8434,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 71.2,
+          "pct": 71.1,
           "weight": 2.6
         },
         {
@@ -8475,7 +8475,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -71.1,
+        "distancePct": -71.2,
         "athDate": "2010-05-04",
         "monthsAgo": 199,
         "lastDate": "2026-12-08"
@@ -8484,8 +8484,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 30.83,
         "toDate": "2026-12-08",
-        "toClose": 67.365,
-        "changePct": 118.5,
+        "toClose": 67.31,
+        "changePct": 118.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -8553,7 +8553,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1634747581.5616186,
+      "marketCap": 1728473243.1865282,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -8575,7 +8575,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 65.7,
+          "pct": 65.6,
           "weight": 2.6
         },
         {
@@ -8610,10 +8610,10 @@
       "einmalertragBewertbarkeit": "ungleicheKadenz",
       "shareDilution": null,
       "ath": {
-        "distancePct": -3.8,
-        "athDate": "2026-12-07",
+        "distancePct": 0,
+        "athDate": "2026-12-09",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2025-12-15",
@@ -8623,7 +8623,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8684,7 +8684,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 5060100133.863162,
+      "marketCap": 5001143467.142021,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8706,7 +8706,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 71.8,
+          "pct": 71.7,
           "weight": 2.6
         },
         {
@@ -8741,17 +8741,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -8.2,
+        "distancePct": -9.2,
         "athDate": "2026-09-18",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1442.69,
-        "toDate": "2026-12-08",
-        "toClose": 1845.4,
-        "changePct": 27.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 1445.98,
+        "toDate": "2026-12-09",
+        "toClose": 1823.8,
+        "changePct": 26.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 2.9,
@@ -8760,7 +8760,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8805,8 +8805,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GRANULES.BO",
-      "score": 71.7,
-      "scoreCycleLegacy": 71.7,
+      "score": 71.6,
+      "scoreCycleLegacy": 71.6,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -8820,7 +8820,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2499462233.113248,
+      "marketCap": 2478811578.3056426,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -8832,7 +8832,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 75.6,
-      "scoreShrunk": 71.7,
+      "scoreShrunk": 71.6,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8842,7 +8842,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 82.7,
+          "pct": 82.5,
           "weight": 2.6
         },
         {
@@ -8886,7 +8886,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8930,155 +8930,6 @@
       "rank": 63,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "UCB.BR",
-      "score": 71.6,
-      "scoreCycleLegacy": 71.6,
-      "track": "profitable",
-      "lamps": [
-        "peakMargin",
-        "lowRoic",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.307,
-        "companion": 74.5
-      },
-      "name": "UCB SA",
-      "country": "Belgium",
-      "region": "Europe",
-      "sector": "Healthcare",
-      "marketCap": 64196786233.092094,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2000,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 71.7,
-      "scoreShrunk": 71.6,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 50,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 77.1,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 87.1,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 81.1,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 84.1,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 25.828998699609883,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -0.2,
-        "athDate": "2026-12-04",
-        "monthsAgo": 0,
-        "lastDate": "2026-12-08"
-      },
-      "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 246.643,
-        "toDate": "2026-12-08",
-        "toClose": 309.7,
-        "changePct": 25.6,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 15.1,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-06-30",
-      "qPunkte": 0,
-      "qSpanTage": null,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
-      "revGrowthBasis": "year",
-      "revGrowthPeriodEnd": "2025-12-31",
-      "revGrowthPriorPeriodEnd": "2024-12-31",
-      "revGrowthSourcePeriodEnd": "2025-12-31",
-      "revGrowthSourcePriorPeriodEnd": "2024-12-31",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 0,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": {
-        "code": "neuerer-bericht",
-        "reason": "Die Firma hat laut Yahoo schon Zahlen bis 30.06.2026 veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter das Geschäftsjahr bis 31.12.2025."
-      },
-      "g31Shadow": {
-        "v1": {
-          "pct": 25.828998699609883,
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.3070454545454546,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-06-30",
-        "evidence": "yahoo",
-        "fields": {
-          "revGrowth": "nur-jahreswerte",
-          "grossProfit": "nur-jahreswerte"
-        },
-        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.06.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil der Anbieter dafür nur Jahreswerte liefert."
-      }
-    },
-    {
-      "rank": 64,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "BSLN.SW",
       "score": 71.6,
       "scoreCycleLegacy": 71.6,
@@ -9096,7 +8947,7 @@
       "country": "Switzerland",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 1117469936.5184064,
+      "marketCap": 1117899479.8676097,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -9156,14 +9007,14 @@
         "distancePct": -70.2,
         "athDate": "2007-03-30",
         "monthsAgo": 236,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 52.4,
-        "toDate": "2026-12-08",
-        "toClose": 77.1,
-        "changePct": 47.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 51.5,
+        "toDate": "2026-12-09",
+        "toClose": 77,
+        "changePct": 49.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 22.3,
@@ -9176,7 +9027,7 @@
         "Quartalsbruttogewinn fehlt: Die neueste Zahl dieser Reihe endet am 31.12.2020, mehr als 365 Tage vor dem Datenstand; Periodenstand veraltet."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.1694129,
+      "tradingFxRateApplied": 1.1683471,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -9228,38 +9079,40 @@
       }
     },
     {
-      "rank": 65,
+      "rank": 64,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "MANIPALHOS.NS",
-      "score": 71.5,
-      "scoreCycleLegacy": 71.5,
+      "ticker": "UCB.BR",
+      "score": 71.6,
+      "scoreCycleLegacy": 71.6,
       "track": "profitable",
       "lamps": [
+        "peakMargin",
+        "lowRoic",
         "opIncYahooAdjusted"
       ],
       "overview": {
         "kind": "gp",
-        "value": 0.381,
-        "companion": 87.3
+        "value": 0.307,
+        "companion": 74.5
       },
-      "name": "Manipal Health Enterprises Limited",
-      "country": "India",
-      "region": "Asia",
+      "name": "UCB SA",
+      "country": "Belgium",
+      "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 11172709464.911741,
+      "marketCap": 64203338236.81659,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2026,
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2000,
       "coverageAxes": "5/5",
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 71.6,
-      "scoreShrunk": 71.5,
+      "scoreShrunk": 71.6,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -9269,27 +9122,27 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 67,
+          "pct": 49.9,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 62.2,
+          "pct": 77.1,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 89.6,
+          "pct": 87.1,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 63.2,
+          "pct": 81.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 90.9,
+          "pct": 84.1,
           "weight": 0.8
         },
         {
@@ -9298,40 +9151,46 @@
           "weight": 0
         }
       ],
-      "revGrowthYoYPct": 37.32417125174719,
+      "revGrowthYoYPct": 25.828998699609883,
       "profitStreak": null,
       "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "ungleicheKadenz",
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.5,
-        "athDate": "2026-08-27",
-        "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "distancePct": -0.4,
+        "athDate": "2026-12-04",
+        "monthsAgo": 0,
+        "lastDate": "2026-12-09"
       },
-      "price12m": null,
-      "price12mReason": "short-series:2026-08-05",
-      "fcfMarginPct": 1.4,
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 240.681,
+        "toDate": "2026-12-09",
+        "toClose": 309.3,
+        "changePct": 28.5,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 15.1,
       "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 4,
-      "qSpanTage": 457,
+      "fcfMarginPeriodEnd": "2026-06-30",
+      "qPunkte": 0,
+      "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "tradingFxRateApplied": 1.0866022,
+      "revGrowthBasis": "year",
+      "revGrowthPeriodEnd": "2025-12-31",
+      "revGrowthPriorPeriodEnd": "2024-12-31",
+      "revGrowthSourcePeriodEnd": "2025-12-31",
+      "revGrowthSourcePriorPeriodEnd": "2024-12-31",
       "revAccelerationBasis": {
-        "basis": "quarter",
-        "quarterComparisons": 2,
+        "basis": "year",
+        "quarterComparisons": 0,
         "newestQuarterStale": false
       },
       "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
         "reason": null
       },
       "revGrowthYoYPctLegacy": null,
@@ -9340,25 +9199,36 @@
       "revGrowthPriorPeriodEndLegacy": null,
       "overviewValueLegacy": null,
       "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
+      "g31Hinweis": {
+        "code": "neuerer-bericht",
+        "reason": "Die Firma hat laut Yahoo schon Zahlen bis 30.06.2026 veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter das Geschäftsjahr bis 31.12.2025."
+      },
       "g31Shadow": {
         "v1": {
-          "pct": 37.32417125174719,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
+          "pct": 25.828998699609883,
+          "basis": "year",
+          "periodEnd": "2025-12-31"
         }
       },
       "g31OverviewShadow": {
-        "value": 0.3812877886807413,
+        "value": 0.3070454545454546,
         "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
+          "basis": "year",
+          "periodEnd": "2025-12-31"
         }
       },
-      "newerPeriod": null
+      "newerPeriod": {
+        "end": "2026-06-30",
+        "evidence": "yahoo",
+        "fields": {
+          "revGrowth": "nur-jahreswerte",
+          "grossProfit": "nur-jahreswerte"
+        },
+        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.06.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil der Anbieter dafür nur Jahreswerte liefert."
+      }
     },
     {
-      "rank": 66,
+      "rank": 65,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FIE.DE",
@@ -9377,7 +9247,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 3888487594.2862334,
+      "marketCap": 3890936590.9884415,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -9388,7 +9258,7 @@
       "coverageWeight": 0.86,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 75.4,
+      "scoreBase": 75.5,
       "scoreShrunk": 71.5,
       "factors": {
         "burn": 1,
@@ -9434,24 +9304,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -34.6,
+        "distancePct": -34.4,
         "athDate": "2020-02-12",
         "monthsAgo": 82,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 41.4284,
-        "toDate": "2026-12-08",
-        "toClose": 42.6,
-        "changePct": 2.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 41.1867,
+        "toDate": "2026-12-09",
+        "toClose": 42.7,
+        "changePct": 3.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -9492,12 +9362,142 @@
       "newerPeriod": null
     },
     {
+      "rank": 66,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "MANIPALHOS.NS",
+      "score": 71.5,
+      "scoreCycleLegacy": 71.5,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.381,
+        "companion": 87.3
+      },
+      "name": "Manipal Health Enterprises Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Healthcare",
+      "marketCap": 11372354151.355646,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "recent",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2026,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 71.5,
+      "scoreShrunk": 71.5,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 66.9,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 62.2,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 89.6,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 63.2,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 90.9,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 37.32417125174719,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "ungleicheKadenz",
+      "shareDilution": null,
+      "ath": {
+        "distancePct": 0,
+        "athDate": "2026-12-09",
+        "monthsAgo": 0,
+        "lastDate": "2026-12-09"
+      },
+      "price12m": null,
+      "price12mReason": "short-series:2026-08-05",
+      "fcfMarginPct": 1.4,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 4,
+      "qSpanTage": 457,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.010808474,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "quarter",
+        "quarterComparisons": 2,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 37.32417125174719,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.3812877886807413,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 67,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "LUPIN.NS",
-      "score": 71.3,
-      "scoreCycleLegacy": 71.3,
+      "score": 71.2,
+      "scoreCycleLegacy": 71.2,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -9512,7 +9512,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 10405669481.255175,
+      "marketCap": 10498166091.313053,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -9524,7 +9524,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 71.3,
-      "scoreShrunk": 71.3,
+      "scoreShrunk": 71.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -9534,7 +9534,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 50.3,
+          "pct": 50.2,
           "weight": 2.6
         },
         {
@@ -9569,17 +9569,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -16.3,
+        "distancePct": -15.5,
         "athDate": "2026-07-21",
         "monthsAgo": 5,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 2055.79,
-        "toDate": "2026-12-08",
-        "toClose": 2105.4,
-        "changePct": 2.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 2037.03,
+        "toDate": "2026-12-09",
+        "toClose": 2124,
+        "changePct": 4.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 17.1,
@@ -9588,7 +9588,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -9659,9 +9659,9 @@
       "country": "Sweden",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 1253711681.312297,
+      "marketCap": 1219311570.0796416,
       "phase": "established",
-      "mcapBand": "small",
+      "mcapBand": "micro",
       "mcapKlasse": "small",
       "ipoRecency": "mature",
       "profitTier": "langfristig-profitabel",
@@ -9691,7 +9691,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 51.9,
+          "pct": 52,
           "weight": 1.5
         },
         {
@@ -9716,17 +9716,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -5,
+        "distancePct": -7.6,
         "athDate": "2026-05-20",
         "monthsAgo": 7,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 95.2408,
-        "toDate": "2026-12-08",
-        "toClose": 128.2,
-        "changePct": 34.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 93.8352,
+        "toDate": "2026-12-09",
+        "toClose": 124.7,
+        "changePct": 32.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 15.6,
@@ -9735,7 +9735,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.09666982,
+      "tradingFxRateApplied": 0.0965787,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -9807,7 +9807,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 3360767232,
+      "marketCap": 3385431808,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -9829,7 +9829,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 61,
+          "pct": 60.9,
           "weight": 2.6
         },
         {
@@ -9870,7 +9870,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -32.3,
+        "distancePct": -32,
         "athDate": "2018-09-10",
         "monthsAgo": 99,
         "lastDate": "2026-12-08"
@@ -9879,8 +9879,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 6.99,
         "toDate": "2026-12-08",
-        "toClose": 18.43,
-        "changePct": 163.7,
+        "toClose": 18.53,
+        "changePct": 165.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 19.7,
@@ -9933,148 +9933,6 @@
       "rank": 70,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "THC",
-      "score": 70.5,
-      "scoreCycleLegacy": 70.5,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.215,
-        "companion": 58
-      },
-      "name": "Tenet Healthcare Corporation",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Healthcare",
-      "marketCap": 21979420672,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1980,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 70.5,
-      "scoreShrunk": 70.5,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 84.4,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 88.6,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 30.9,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 53.7,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 75.3,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 18.68027982605407,
-      "profitStreak": {
-        "jahre": 16,
-        "basis": "opInc",
-        "tiefe": 16,
-        "mindestens": true,
-        "letzterVerlust": null
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -5.8,
-        "athDate": "2026-11-11",
-        "monthsAgo": 1,
-        "lastDate": "2026-12-08"
-      },
-      "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 206.31,
-        "toDate": "2026-12-08",
-        "toClose": 276.005,
-        "changePct": 33.8,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 15,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 18.68027982605407,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.21477742083524554,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 71,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "IRMD",
       "score": 70.5,
       "scoreCycleLegacy": 70.5,
@@ -10092,7 +9950,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 1052401024,
+      "marketCap": 1057580224,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -10124,7 +9982,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 60.6,
+          "pct": 60.7,
           "weight": 1.5
         },
         {
@@ -10155,7 +10013,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -21.3,
+        "distancePct": -21.1,
         "athDate": "2026-03-04",
         "monthsAgo": 9,
         "lastDate": "2026-12-08"
@@ -10164,8 +10022,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 94.147,
         "toDate": "2026-12-08",
-        "toClose": 82.5,
-        "changePct": -12.4,
+        "toClose": 82.7,
+        "changePct": -12.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 29.3,
@@ -10215,12 +10073,154 @@
       "newerPeriod": null
     },
     {
+      "rank": 71,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "THC",
+      "score": 70.4,
+      "scoreCycleLegacy": 70.4,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.215,
+        "companion": 58
+      },
+      "name": "Tenet Healthcare Corporation",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Healthcare",
+      "marketCap": 21941616640,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "veteran",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 1980,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 70.5,
+      "scoreShrunk": 70.4,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 84.3,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 88.6,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 30.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 53.7,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 75.3,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 18.68027982605407,
+      "profitStreak": {
+        "jahre": 16,
+        "basis": "opInc",
+        "tiefe": 16,
+        "mindestens": true,
+        "letzterVerlust": null
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -5.9,
+        "athDate": "2026-11-11",
+        "monthsAgo": 1,
+        "lastDate": "2026-12-08"
+      },
+      "price12m": {
+        "fromDate": "2025-12-08",
+        "fromClose": 206.31,
+        "toDate": "2026-12-08",
+        "toClose": 275.69,
+        "changePct": 33.6,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 15,
+      "fcfMarginSource": "sec-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 18.68027982605407,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.21477742083524554,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 72,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ANTHEM.NS",
-      "score": 70.1,
-      "scoreCycleLegacy": 70.1,
+      "score": 70,
+      "scoreCycleLegacy": 70,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -10235,7 +10235,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 6200787742.462673,
+      "marketCap": 6345477249.513292,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -10247,7 +10247,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 70.1,
-      "scoreShrunk": 70.1,
+      "scoreShrunk": 70,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -10257,7 +10257,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 84.7,
+          "pct": 84.6,
           "weight": 2.6
         },
         {
@@ -10294,11 +10294,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 647.213,
-        "toDate": "2026-12-08",
-        "toClose": 1018.1,
-        "changePct": 57.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 656.837,
+        "toDate": "2026-12-09",
+        "toClose": 1041.8,
+        "changePct": 58.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 26,
@@ -10307,7 +10307,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -10367,7 +10367,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 5415866223.564047,
+      "marketCap": 5308312304.447586,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -10399,7 +10399,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 54,
+          "pct": 54.1,
           "weight": 1.5
         },
         {
@@ -10443,7 +10443,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -10515,7 +10515,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1257444507.8533018,
+      "marketCap": 1237990828.1025026,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -10537,7 +10537,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 67.3,
+          "pct": 67.2,
           "weight": 2.6
         },
         {
@@ -10574,11 +10574,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 19.3431,
-        "toDate": "2026-12-07",
-        "toClose": 14.28,
-        "changePct": -26.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 18.4353,
+        "toDate": "2026-12-09",
+        "toClose": 14.37,
+        "changePct": -22.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -10588,7 +10588,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+11,33 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 29.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -10656,7 +10656,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 16600868864,
+      "marketCap": 16564429824,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -10678,7 +10678,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 61.3,
+          "pct": 61.2,
           "weight": 2.6
         },
         {
@@ -10688,7 +10688,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 73.9,
+          "pct": 74,
           "weight": 1.5
         },
         {
@@ -10719,7 +10719,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -11.5,
+        "distancePct": -11.8,
         "athDate": "2026-07-30",
         "monthsAgo": 4,
         "lastDate": "2026-12-08"
@@ -10728,8 +10728,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 154.99,
         "toDate": "2026-12-08",
-        "toClose": 164.08,
-        "changePct": 5.9,
+        "toClose": 163.65,
+        "changePct": 5.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 28.1,
@@ -10783,8 +10783,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GLENMARK.NS",
-      "score": 69.6,
-      "scoreCycleLegacy": 69.6,
+      "score": 69.5,
+      "scoreCycleLegacy": 69.5,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -10800,7 +10800,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 9104700051.00862,
+      "marketCap": 9328178471.7776,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -10812,7 +10812,7 @@
       "cohortN": 705,
       "cohortFallback": false,
       "scoreBase": 69.6,
-      "scoreShrunk": 69.6,
+      "scoreShrunk": 69.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -10822,7 +10822,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 78.7,
+          "pct": 78.6,
           "weight": 2.6
         },
         {
@@ -10857,24 +10857,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1,
-        "athDate": "2026-12-04",
+        "distancePct": 0,
+        "athDate": "2026-12-09",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1919.99,
-        "toDate": "2026-12-08",
-        "toClose": 2984.9,
-        "changePct": 55.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 1936.57,
+        "toDate": "2026-12-09",
+        "toClose": 3058,
+        "changePct": 57.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -10935,7 +10935,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1813864760.5027428,
+      "marketCap": 1781916365.6792066,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -10992,17 +10992,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -50.9,
+        "distancePct": -49.7,
         "athDate": "2026-09-30",
         "monthsAgo": 2,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 54.4058,
-        "toDate": "2026-12-07",
-        "toClose": 69.2,
-        "changePct": 27.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 53.004,
+        "toDate": "2026-12-09",
+        "toClose": 70.92,
+        "changePct": 33.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -11012,7 +11012,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 29.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+33,43 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 27.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -11081,7 +11081,7 @@
       "country": "Denmark",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 8145063661.029295,
+      "marketCap": 8178935264.788644,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -11103,7 +11103,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 77,
+          "pct": 76.9,
           "weight": 2.6
         },
         {
@@ -11138,17 +11138,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -6.7,
+        "distancePct": -6.3,
         "athDate": "2026-06-12",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 224.296,
-        "toDate": "2026-12-08",
-        "toClose": 252.4,
-        "changePct": 12.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 222.113,
+        "toDate": "2026-12-09",
+        "toClose": 253.4,
+        "changePct": 14.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 25.5,
@@ -11157,7 +11157,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14544164,
+      "tradingFxRateApplied": 0.14535539,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -11212,13 +11212,13 @@
       "overview": {
         "kind": "gp",
         "value": -0.92,
-        "companion": -74.3
+        "companion": -74.5
       },
       "name": "Zealand Pharma A/S",
       "country": "Denmark",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 2261313103.1192784,
+      "marketCap": 2216585284.392233,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -11275,24 +11275,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -75.4,
+        "distancePct": -76.1,
         "athDate": "2024-07-10",
         "monthsAgo": 29,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 525.4,
-        "toDate": "2026-12-08",
-        "toClose": 234.4,
-        "changePct": -55.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 506,
+        "toDate": "2026-12-09",
+        "toClose": 227.9,
+        "changePct": -55,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14544164,
+      "tradingFxRateApplied": 0.14535539,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -11352,7 +11352,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 1865014270.6554143,
+      "marketCap": 1864076699.7112422,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -11412,14 +11412,14 @@
         "distancePct": -37.6,
         "athDate": "2024-09-02",
         "monthsAgo": 27,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 4886.13,
-        "toDate": "2026-12-08",
-        "toClose": 3772,
-        "changePct": -22.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 4900.1,
+        "toDate": "2026-12-09",
+        "toClose": 3769.9,
+        "changePct": -23.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 25.9,
@@ -11428,7 +11428,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -11488,7 +11488,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 2052375936,
+      "marketCap": 2042980224,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -11551,7 +11551,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -42.7,
+        "distancePct": -42.9,
         "athDate": "2022-12-05",
         "monthsAgo": 48,
         "lastDate": "2026-12-08"
@@ -11560,8 +11560,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 38.92,
         "toDate": "2026-12-08",
-        "toClose": 34.92,
-        "changePct": -10.3,
+        "toClose": 34.79,
+        "changePct": -10.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 32.6,
@@ -11614,142 +11614,6 @@
       "rank": 82,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "ALKEM.NS",
-      "score": 69.1,
-      "scoreCycleLegacy": 69.1,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.176,
-        "companion": 42.2
-      },
-      "name": "Alkem Laboratories Limited",
-      "country": "India",
-      "region": "Asia",
-      "sector": "Healthcare",
-      "marketCap": 6569775423.242994,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "growth",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2015,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 69.1,
-      "scoreShrunk": 69.1,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 63.4,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 60.9,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 79,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 85.6,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 67.4,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 13.77159153109606,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -18.6,
-        "athDate": "2024-09-13",
-        "monthsAgo": 27,
-        "lastDate": "2026-12-08"
-      },
-      "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 5544.3,
-        "toDate": "2026-12-08",
-        "toClose": 5084,
-        "changePct": -8.3,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 10.5,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 13.77159153109606,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.17587962891736786,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 83,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "LKFT",
       "score": 69.1,
       "scoreCycleLegacy": 69.1,
@@ -11764,13 +11628,13 @@
       "overview": {
         "kind": "gp",
         "value": -0.935,
-        "companion": -74.3
+        "companion": -74.5
       },
       "name": "Lakefront Biotherapeutics NV",
       "country": "Belgium",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 2436408320,
+      "marketCap": 2408344832,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -11827,7 +11691,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -86.1,
+        "distancePct": -86.2,
         "athDate": "2020-02-21",
         "monthsAgo": 82,
         "lastDate": "2026-12-08"
@@ -11836,8 +11700,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 31.49,
         "toDate": "2026-12-08",
-        "toClose": 38.16,
-        "changePct": 21.2,
+        "toClose": 37.76,
+        "changePct": 19.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -21.7,
@@ -11887,6 +11751,142 @@
       "newerPeriod": null
     },
     {
+      "rank": 83,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "ALKEM.NS",
+      "score": 69,
+      "scoreCycleLegacy": 69,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.176,
+        "companion": 42.2
+      },
+      "name": "Alkem Laboratories Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Healthcare",
+      "marketCap": 6536530417.51969,
+      "phase": "established",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "growth",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2015,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 69.1,
+      "scoreShrunk": 69,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 63.3,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 60.9,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 79,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 85.6,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 67.4,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 13.77159153109606,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -19,
+        "athDate": "2024-09-13",
+        "monthsAgo": 27,
+        "lastDate": "2026-12-09"
+      },
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 5612.13,
+        "toDate": "2026-12-09",
+        "toClose": 5058,
+        "changePct": -9.9,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 10.5,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.010808474,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 13.77159153109606,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.17587962891736786,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 84,
       "rankGrund": null,
       "rankGrundShadow": null,
@@ -11906,7 +11906,7 @@
       "country": "Denmark",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 180501642045.80637,
+      "marketCap": 180906738110.23593,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -11963,17 +11963,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -70.3,
+        "distancePct": -70.4,
         "athDate": "2024-06-25",
         "monthsAgo": 29,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 285.397,
-        "toDate": "2026-12-08",
-        "toClose": 281.8,
-        "changePct": -1.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 285.588,
+        "toDate": "2026-12-09",
+        "toClose": 281.6,
+        "changePct": -1.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 13.5,
@@ -11982,7 +11982,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14544164,
+      "tradingFxRateApplied": 0.14535539,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12043,7 +12043,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 832639163.427456,
+      "marketCap": 833704062.3560294,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -12065,7 +12065,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 80.9,
+          "pct": 80.8,
           "weight": 2.6
         },
         {
@@ -12100,17 +12100,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -14.4,
+        "distancePct": -15.8,
         "athDate": "2026-08-26",
         "monthsAgo": 3,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 4.91866,
-        "toDate": "2026-12-07",
-        "toClose": 7.1,
-        "changePct": 44.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 5.0909,
+        "toDate": "2026-12-09",
+        "toClose": 6.985,
+        "changePct": 37.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 18.3,
@@ -12119,7 +12119,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
+      "tradingFxRateApplied": 0.12776124,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -12194,7 +12194,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 4360696983.772955,
+      "marketCap": 4387960039.326679,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -12216,7 +12216,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 68.6,
+          "pct": 68.5,
           "weight": 2.6
         },
         {
@@ -12251,24 +12251,24 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.8,
+        "distancePct": -1.2,
         "athDate": "2026-11-25",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1159.49,
-        "toDate": "2026-12-08",
-        "toClose": 1500.6,
-        "changePct": 29.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 1169.99,
+        "toDate": "2026-12-09",
+        "toClose": 1509.9,
+        "changePct": 29.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12329,7 +12329,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 10034638848,
+      "marketCap": 10083932160,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "large",
@@ -12340,7 +12340,7 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 68.6,
+      "scoreBase": 68.5,
       "scoreShrunk": 68.5,
       "factors": {
         "burn": 1,
@@ -12351,7 +12351,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 66.5,
+          "pct": 66.4,
           "weight": 2.6
         },
         {
@@ -12361,7 +12361,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 55.8,
+          "pct": 55.9,
           "weight": 1.5
         },
         {
@@ -12392,7 +12392,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -28.3,
+        "distancePct": -28.1,
         "athDate": "2025-11-26",
         "monthsAgo": 12,
         "lastDate": "2026-12-08"
@@ -12401,8 +12401,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 225.093,
         "toDate": "2026-12-08",
-        "toClose": 174.25,
-        "changePct": -22.6,
+        "toClose": 174.91,
+        "changePct": -22.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.1,
@@ -12471,7 +12471,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 6106386864.18908,
+      "marketCap": 6224431859.087835,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -12493,7 +12493,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 68.1,
+          "pct": 68,
           "weight": 2.6
         },
         {
@@ -12528,17 +12528,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -18.5,
+        "distancePct": -16.9,
         "athDate": "2021-08-12",
         "monthsAgo": 64,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 1686.86,
-        "toDate": "2026-12-08",
-        "toClose": 3423.9,
-        "changePct": 103,
+        "fromDate": "2025-12-09",
+        "fromClose": 1701.55,
+        "toDate": "2026-12-09",
+        "toClose": 3489.9,
+        "changePct": 105.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.9,
@@ -12547,7 +12547,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0108078895,
+      "tradingFxRateApplied": 0.010808474,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -12619,7 +12619,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 5181581760.6477,
+      "marketCap": 5119688103.501312,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -12641,7 +12641,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 78.6,
+          "pct": 78.5,
           "weight": 2.6
         },
         {
@@ -12651,7 +12651,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 72.1,
+          "pct": 72.2,
           "weight": 1.5
         },
         {
@@ -12676,17 +12676,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -13.3,
+        "distancePct": -13,
         "athDate": "2024-05-15",
         "monthsAgo": 31,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 45.3797,
-        "toDate": "2026-12-07",
-        "toClose": 53.23,
-        "changePct": 17.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 44.5959,
+        "toDate": "2026-12-09",
+        "toClose": 53.4,
+        "changePct": 19.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -12696,7 +12696,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 25.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12764,7 +12764,7 @@
       "country": "Saudi Arabia",
       "region": "Middle East",
       "sector": "Healthcare",
-      "marketCap": 2157317053.5272803,
+      "marketCap": 2123585080.7886333,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -12796,7 +12796,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 57.3,
+          "pct": 57.4,
           "weight": 1.5
         },
         {
@@ -12821,17 +12821,17 @@
       "einmalertragBewertbarkeit": "ungleicheKadenz",
       "shareDilution": null,
       "ath": {
-        "distancePct": -39.7,
+        "distancePct": -40.9,
         "athDate": "2024-09-19",
         "monthsAgo": 27,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 143.926,
-        "toDate": "2026-12-08",
-        "toClose": 115.7,
-        "changePct": -19.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 142.085,
+        "toDate": "2026-12-09",
+        "toClose": 113.5,
+        "changePct": -20.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 22,
@@ -12840,7 +12840,7 @@
       "qPunkte": 5,
       "qSpanTage": 456,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.26636833,
+      "tradingFxRateApplied": 0.26634705,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -12911,7 +12911,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 16104785131.337011,
+      "marketCap": 16033335430.57756,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -12922,7 +12922,7 @@
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 67.9,
+      "scoreBase": 67.8,
       "scoreShrunk": 67.8,
       "factors": {
         "burn": 1,
@@ -12933,7 +12933,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 80.6,
+          "pct": 80.5,
           "weight": 2.6
         },
         {
@@ -12968,17 +12968,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.6,
+        "distancePct": -2.2,
         "athDate": "2026-12-04",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 121.114,
-        "toDate": "2026-12-08",
-        "toClose": 179.7,
-        "changePct": 48.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 122.203,
+        "toDate": "2026-12-09",
+        "toClose": 178.6,
+        "changePct": 46.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 25.5,
@@ -12987,7 +12987,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0871929,
+      "tradingFxRateApplied": 1.0866022,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -13062,7 +13062,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 957530292.8980991,
+      "marketCap": 940350420.5292288,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -13094,7 +13094,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 94.2,
+          "pct": 94.3,
           "weight": 1.5
         },
         {
@@ -13119,17 +13119,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -68.9,
+        "distancePct": -68.4,
         "athDate": "2022-06-21",
         "monthsAgo": 54,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 45.72,
-        "toDate": "2026-12-07",
-        "toClose": 29.85,
-        "changePct": -34.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 45.99,
+        "toDate": "2026-12-09",
+        "toClose": 30.36,
+        "changePct": -34,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -13139,7 +13139,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 30.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+5,37 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 28.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.15010959,
+      "tradingFxRateApplied": 0.14984415,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -13190,137 +13190,6 @@
       "rank": 93,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "2637.HK",
-      "score": 67.5,
-      "scoreCycleLegacy": 67.5,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": null,
-        "companion": null
-      },
-      "name": "Fujian Haixi Pharmaceuticals Co., Ltd.",
-      "country": "China",
-      "region": "Asia",
-      "sector": "Healthcare",
-      "marketCap": 1508518275.3693697,
-      "phase": null,
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2025,
-      "coverageAxes": "2/5",
-      "coverageWeight": 0.58,
-      "cohortN": 705,
-      "cohortFallback": false,
-      "scoreBase": 81.5,
-      "scoreShrunk": 67.5,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 74.5,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 89.7,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": null,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": null,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -48,
-        "athDate": "2026-04-27",
-        "monthsAgo": 7,
-        "lastDate": "2026-12-07"
-      },
-      "price12m": null,
-      "price12mReason": "short-series:2025-12-08",
-      "fcfMarginReason": "none",
-      "qPunkte": 0,
-      "qSpanTage": null,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
-      "revGrowthBasis": "none",
-      "revGrowthPeriodEnd": null,
-      "revGrowthPriorPeriodEnd": null,
-      "revGrowthSourcePeriodEnd": null,
-      "revGrowthSourcePriorPeriodEnd": null,
-      "revAccelerationBasis": {
-        "basis": "none",
-        "quarterComparisons": 0,
-        "newestQuarterStale": false
-      },
-      "revGrowthReason": "Kein gültiges Wertepaar mit positivem Vorjahreswert vorhanden.",
-      "overviewPeriod": {
-        "basis": "none",
-        "periodEnd": null,
-        "priorPeriodEnd": null,
-        "reason": "Kein vergleichbares Wertepaar vorhanden."
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": null,
-          "basis": "none",
-          "periodEnd": null,
-          "reason": "Kein gültiges Wertepaar mit positivem Vorjahreswert vorhanden."
-        }
-      },
-      "g31OverviewShadow": {
-        "value": null,
-        "period": {
-          "basis": "none",
-          "periodEnd": null,
-          "reason": "Kein vergleichbares Wertepaar vorhanden."
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 94,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "IDXX",
       "score": 67.5,
       "scoreCycleLegacy": 67.5,
@@ -13337,7 +13206,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 56678051840,
+      "marketCap": 56908894208,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -13400,7 +13269,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -6,
+        "distancePct": -5.8,
         "athDate": "2025-11-25",
         "monthsAgo": 12,
         "lastDate": "2026-12-08"
@@ -13409,8 +13278,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 706.65,
         "toDate": "2026-12-08",
-        "toClose": 720.39,
-        "changePct": 1.9,
+        "toClose": 722.32,
+        "changePct": 2.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 28,
@@ -13460,7 +13329,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 95,
+      "rank": 94,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "0009K0.KQ",
@@ -13474,13 +13343,13 @@
       "overview": {
         "kind": "gp",
         "value": 10.148,
-        "companion": 357.1
+        "companion": 357.5
       },
       "name": "Aimed Bio Inc.",
       "country": "South Korea",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 937420730.4265629,
+      "marketCap": 901377911.1044186,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -13539,18 +13408,18 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 57200,
-        "toDate": "2026-12-07",
-        "toClose": 17460,
-        "changePct": -69.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 50000,
+        "toDate": "2026-12-09",
+        "toClose": 18560,
+        "changePct": -62.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007582536,
+      "tradingFxRateApplied": 0.0007569908,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -13591,38 +13460,38 @@
       "newerPeriod": null
     },
     {
-      "rank": 96,
+      "rank": 95,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "7730.T",
-      "score": 67.4,
-      "scoreCycleLegacy": 67.4,
+      "ticker": "2637.HK",
+      "score": 67.5,
+      "scoreCycleLegacy": 67.5,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
       ],
       "overview": {
         "kind": "gp",
-        "value": 0.124,
-        "companion": 60.3
+        "value": null,
+        "companion": null
       },
-      "name": "Mani, Inc.",
-      "country": "Japan",
+      "name": "Fujian Haixi Pharmaceuticals Co., Ltd.",
+      "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 966454942.6047254,
-      "phase": "established",
-      "mcapBand": "micro",
+      "marketCap": 1477187934.5537434,
+      "phase": null,
+      "mcapBand": "small",
       "mcapKlasse": "small",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2010,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
+      "ipoRecency": "recent",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2025,
+      "coverageAxes": "2/5",
+      "coverageWeight": 0.58,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 70.7,
-      "scoreShrunk": 67.4,
+      "scoreBase": 81.4,
+      "scoreShrunk": 67.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -13632,17 +13501,17 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 79.2,
+          "pct": 74.4,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 65.3,
+          "pct": 89.7,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 67.6,
+          "pct": null,
           "weight": 1.5
         },
         {
@@ -13652,7 +13521,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 63.4,
+          "pct": null,
           "weight": 0.8
         },
         {
@@ -13661,47 +13530,46 @@
           "weight": 0
         }
       ],
-      "revGrowthYoYPct": 12.148803329864721,
+      "revGrowthYoYPct": null,
       "profitStreak": null,
       "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -43.7,
-        "athDate": "2019-12-26",
-        "monthsAgo": 83,
-        "lastDate": "2026-12-07"
+        "distancePct": -47.7,
+        "athDate": "2026-04-27",
+        "monthsAgo": 7,
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 1382.62,
-        "toDate": "2026-12-07",
-        "toClose": 1579,
-        "changePct": 14.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 129.6,
+        "toDate": "2026-12-09",
+        "toClose": 146.9,
+        "changePct": 13.3,
         "source": "yahoo-price-store"
       },
-      "fcfMarginPct": 32.4,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-08-31",
-      "qPunkte": 5,
-      "qSpanTage": 365,
+      "fcfMarginReason": "none",
+      "qPunkte": 0,
+      "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062227366,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-08-31",
-      "revGrowthPriorPeriodEnd": "2025-08-31",
-      "revGrowthSourcePeriodEnd": "2026-08-31",
-      "revGrowthSourcePriorPeriodEnd": "2025-08-31",
+      "tradingFxRateApplied": 0.12776124,
+      "revGrowthBasis": "none",
+      "revGrowthPeriodEnd": null,
+      "revGrowthPriorPeriodEnd": null,
+      "revGrowthSourcePeriodEnd": null,
+      "revGrowthSourcePriorPeriodEnd": null,
       "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
+        "basis": "none",
+        "quarterComparisons": 0,
         "newestQuarterStale": false
       },
+      "revGrowthReason": "Kein gültiges Wertepaar mit positivem Vorjahreswert vorhanden.",
       "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-08-31",
-        "priorPeriodEnd": "2025-08-31",
-        "reason": null
+        "basis": "none",
+        "periodEnd": null,
+        "priorPeriodEnd": null,
+        "reason": "Kein vergleichbares Wertepaar vorhanden."
       },
       "revGrowthYoYPctLegacy": null,
       "revGrowthBasisLegacy": null,
@@ -13712,22 +13580,24 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 12.148803329864721,
-          "basis": "quarter",
-          "periodEnd": "2026-08-31"
+          "pct": null,
+          "basis": "none",
+          "periodEnd": null,
+          "reason": "Kein gültiges Wertepaar mit positivem Vorjahreswert vorhanden."
         }
       },
       "g31OverviewShadow": {
-        "value": 0.12371744277821639,
+        "value": null,
         "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-08-31"
+          "basis": "none",
+          "periodEnd": null,
+          "reason": "Kein vergleichbares Wertepaar vorhanden."
         }
       },
       "newerPeriod": null
     },
     {
-      "rank": 97,
+      "rank": 96,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "DOCS",
@@ -13747,7 +13617,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 5339794944,
+      "marketCap": 5380829184,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -13779,7 +13649,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 60.9,
+          "pct": 61,
           "weight": 1.5
         },
         {
@@ -13789,7 +13659,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 32,
+          "pct": 31.9,
           "weight": 0.8
         },
         {
@@ -13810,7 +13680,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -70.6,
+        "distancePct": -70.4,
         "athDate": "2021-09-10",
         "monthsAgo": 63,
         "lastDate": "2026-12-08"
@@ -13819,8 +13689,8 @@
         "fromDate": "2025-12-08",
         "fromClose": 45.68,
         "toDate": "2026-12-08",
-        "toClose": 29.96,
-        "changePct": -34.4,
+        "toClose": 30.16,
+        "changePct": -34,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 44.9,
@@ -13870,10 +13740,146 @@
       "newerPeriod": null
     },
     {
+      "rank": 97,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "7730.T",
+      "score": 67.4,
+      "scoreCycleLegacy": 67.4,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.124,
+        "companion": 60.3
+      },
+      "name": "Mani, Inc.",
+      "country": "Japan",
+      "region": "Asia",
+      "sector": "Healthcare",
+      "marketCap": 961248721.3990937,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2010,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 705,
+      "cohortFallback": false,
+      "scoreBase": 70.6,
+      "scoreShrunk": 67.4,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 79.1,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 65.3,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 67.7,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 63.4,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 12.148803329864721,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -43.9,
+        "athDate": "2019-12-26",
+        "monthsAgo": 83,
+        "lastDate": "2026-12-09"
+      },
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 1353.37,
+        "toDate": "2026-12-09",
+        "toClose": 1574,
+        "changePct": 16.3,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 32.4,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-08-31",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.0062010116,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-08-31",
+      "revGrowthPriorPeriodEnd": "2025-08-31",
+      "revGrowthSourcePeriodEnd": "2026-08-31",
+      "revGrowthSourcePriorPeriodEnd": "2025-08-31",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-08-31",
+        "priorPeriodEnd": "2025-08-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 12.148803329864721,
+          "basis": "quarter",
+          "periodEnd": "2026-08-31"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.12371744277821639,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-08-31"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 98,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "HLUN-A.CO",
+      "ticker": "HLUN-B.CO",
       "score": 67.1,
       "scoreCycleLegacy": 67.1,
       "track": "profitable",
@@ -13890,9 +13896,9 @@
       "country": "Denmark",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 10072126501.098291,
+      "marketCap": 10960281562.755154,
       "phase": "established",
-      "mcapBand": "large",
+      "mcapBand": "mega",
       "mcapKlasse": "large",
       "ipoRecency": "recent",
       "profitTier": "langfristig-profitabel",
@@ -13912,7 +13918,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 64.2,
+          "pct": 64.1,
           "weight": 2.6
         },
         {
@@ -13922,7 +13928,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 70,
+          "pct": 70.1,
           "weight": 1.5
         },
         {
@@ -13946,18 +13952,14 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "ath": {
-        "distancePct": -4.3,
-        "athDate": "2026-12-03",
-        "monthsAgo": 0,
-        "lastDate": "2026-12-08"
-      },
+      "ath": null,
+      "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 33.2983,
-        "toDate": "2026-12-08",
-        "toClose": 69.8,
-        "changePct": 109.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 42.4357,
+        "toDate": "2026-12-09",
+        "toClose": 75.65,
+        "changePct": 78.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 20,
@@ -13966,7 +13968,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14544164,
+      "tradingFxRateApplied": 0.14535539,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -14028,7 +14030,7 @@
       "country": "Sweden",
       "region": "Europe",
       "sector": "Healthcare",
-      "marketCap": 817188811.059712,
+      "marketCap": 818467328.2877952,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -14050,7 +14052,7 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 76.1,
+          "pct": 76,
           "weight": 2.6
         },
         {
@@ -14060,7 +14062,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 82.1,
+          "pct": 82.2,
           "weight": 1.5
         },
         {
@@ -14087,18 +14089,18 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 98.1135,
-        "toDate": "2026-12-08",
-        "toClose": 79.7,
-        "changePct": -18.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 100.798,
+        "toDate": "2026-12-09",
+        "toClose": 79.75,
+        "changePct": -20.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.09666982,
+      "tradingFxRateApplied": 0.0965787,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -14153,35 +14155,34 @@
       "rank": 100,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "0867.HK",
+      "ticker": "ABBOTINDIA.NS",
       "score": 66.9,
       "scoreCycleLegacy": 66.9,
       "track": "profitable",
       "lamps": [
-        "arDivergence",
         "opIncYahooAdjusted"
       ],
       "overview": {
         "kind": "gp",
-        "value": 0.083,
-        "companion": 28.7
+        "value": 0.147,
+        "companion": 45.1
       },
-      "name": "China Medical System Holdings Limited",
-      "country": "Hong Kong",
+      "name": "Abbott India Limited",
+      "country": "India",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 2786846492.9442816,
+      "marketCap": 6394083116.883772,
       "phase": "established",
-      "mcapBand": "mid",
+      "mcapBand": "large",
       "mcapKlasse": "mid",
       "ipoRecency": "seasoned",
       "profitTier": "langfristig-profitabel",
-      "ipoYear": 2010,
+      "ipoYear": 2002,
       "coverageAxes": "5/5",
       "coverageWeight": 1,
       "cohortN": 705,
       "cohortFallback": false,
-      "scoreBase": 67,
+      "scoreBase": 66.9,
       "scoreShrunk": 66.9,
       "factors": {
         "burn": 1,
@@ -14192,27 +14193,27 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 85.1,
+          "pct": 96.9,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 73.2,
+          "pct": 34.7,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 32.4,
+          "pct": 61.1,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 61.5,
+          "pct": 73.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 63.9,
+          "pct": 59.4,
           "weight": 0.8
         },
         {
@@ -14221,40 +14222,46 @@
           "weight": 0
         }
       ],
-      "revGrowthYoYPct": 12.462655985287284,
+      "revGrowthYoYPct": 11.032638078707002,
       "profitStreak": null,
       "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
+      "ath": {
+        "distancePct": -19,
+        "athDate": "2025-07-30",
+        "monthsAgo": 16,
+        "lastDate": "2026-12-09"
+      },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 13.0952,
-        "toDate": "2026-12-07",
-        "toClose": 8.82,
-        "changePct": -32.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 27433.1,
+        "toDate": "2026-12-09",
+        "toClose": 27840,
+        "changePct": 1.5,
         "source": "yahoo-price-store"
       },
-      "fcfMarginReason": "none",
-      "qPunkte": 0,
-      "qSpanTage": null,
+      "fcfMarginPct": 19.7,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12768945,
-      "revGrowthBasis": "halfYear",
-      "revGrowthPeriodEnd": "2026-06-30",
-      "revGrowthPriorPeriodEnd": "2025-06-30",
-      "revGrowthSourcePeriodEnd": "2026-06-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-06-30",
+      "tradingFxRateApplied": 0.010808474,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
       "revAccelerationBasis": {
         "basis": "year",
-        "quarterComparisons": 0,
+        "quarterComparisons": 1,
         "newestQuarterStale": false
       },
       "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
         "reason": null
       },
       "revGrowthYoYPctLegacy": null,
@@ -14266,26 +14273,19 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 12.462655985287284,
-          "basis": "halfYear",
-          "periodEnd": "2026-06-30"
+          "pct": 11.032638078707002,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
         }
       },
       "g31OverviewShadow": {
-        "value": 0.08287088215582084,
+        "value": 0.14726319639156404,
         "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
         }
       },
-      "newerPeriod": {
-        "end": "2026-06-30",
-        "evidence": "yahoo",
-        "fields": {
-          "grossProfit": "nur-jahreswerte"
-        },
-        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.06.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil der Anbieter dafür nur Jahreswerte liefert."
-      }
+      "newerPeriod": null
     }
   ],
   "unprofitable": []
