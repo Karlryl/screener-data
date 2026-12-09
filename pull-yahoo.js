@@ -537,14 +537,16 @@ function nextNotFoundState(existingMeta) {
 }
 
 // F-DP-006 + daily-pull run 48287011859 (2026-12-09): Node's built-in fetch (undici) rejects with
-// a TypeError whose message is exactly 'fetch failed' on transient network errors (real error in
-// e.cause). That is NOT a mapper bug; counting it as one exits 1, drops the shard manifest and
-// marks the merged manifest partial. Returns 'network' / 'mapper-bug' / null (= fall through to
-// the message-regex classes).
+// a TypeError 'fetch failed' (connect/reset/DNS/TLS) or 'terminated' (socket closed mid-body,
+// cause code UND_ERR_SOCKET) on transient network errors; the real error is in e.cause. That is
+// NOT a mapper bug; counting it as one exits 1, drops the shard manifest and marks the merged
+// manifest partial. Mapping code never sets a cause, so the exact message PLUS a cause is the
+// network signature; the same message without a cause stays 'mapper-bug'. Returns 'network' /
+// 'mapper-bug' / null (= fall through to the message-regex classes).
 function classifyThrownError(e) {
   if (!e || !e.constructor) return null;
   const n = e.constructor.name;
-  if (n === 'TypeError' && e.message === 'fetch failed') return 'network';
+  if (n === 'TypeError' && e.cause && (e.message === 'fetch failed' || e.message === 'terminated')) return 'network';
   return (n === 'TypeError' || n === 'ReferenceError') ? 'mapper-bug' : null;
 }
 
@@ -6099,13 +6101,15 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       if (e.code === yahooQ4.FAILURE_CODE) throw e;
       // patterns (e.g. >5% rate-limit suggests a Yahoo policy change vs >5% 404
       // suggests universe contains dead tickers).
-      const msg = String(e.message || '');
+      let msg = String(e.message || '');
       // F-DP-006: surface programming errors (TypeError/ReferenceError) separately from transient Yahoo failures
       let errClass = 'other';
       const thrownClass = classifyThrownError(e);
       if (thrownClass) {
         errClass = thrownClass;
         if (thrownClass === 'mapper-bug') console.error('MAPPER-BUG', e.stack);
+        // undici's message hides the reason; keep the cause code (reset vs DNS vs TLS) in the log/manifest.
+        else if (e.cause && e.cause.code) msg += ' (' + e.cause.code + ')';
       } else if (/429|too many request|rate.?limit/i.test(msg)) errClass = 'rate-limit';
       // Bug 2 (audit 2026-07-03): 'Invalid Crumb'/'Invalid Cookie' are Yahoo
       // session/auth failures from the crumb flow — NOT a statement about the

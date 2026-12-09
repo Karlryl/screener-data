@@ -1,36 +1,47 @@
-// tests/fetch-failed-network-class.test.js — Standalone-Runner (framework-los).
+// tests/fetch-failed-network-class.test.js - standalone runner (no framework).
 // Run: node tests/fetch-failed-network-class.test.js
 //
-// WOFUER: daily-pull run 48287011859 (2026-12-09): undici's `TypeError: fetch failed` (transient
-// network error, real error in e.cause) was classified 'mapper-bug' in 16 cases, so finishPull
+// WHY: daily-pull run 48287011859 (2026-12-09): undici's `TypeError: fetch failed` (transient
+// network error, real error in e.cause) was classified 'mapper-bug' 16 times, so finishPull
 // returned 1, four shards staged no manifest and the merge reported partial=true (13/17).
-// Die Regel classifyThrownError wird AUSGEFUEHRT, nicht nachgebaut. Echte TypeErrors aus dem
-// Mapping bleiben mapper-bug (F-DP-006/F-DP-008).
+// undici also throws `TypeError: terminated` (cause UND_ERR_SOCKET) when the socket closes mid-body.
+// The rule classifyThrownError is EXECUTED here, not re-implemented. Mapping TypeErrors
+// (no cause) stay mapper-bug (F-DP-006/F-DP-008).
 'use strict';
 const assert = require('assert');
 const { classifyThrownError } = require('../pull-yahoo.js');
 
-let rot = 0;
+let red = 0;
 function check(name, fn) {
   try { fn(); console.log('  ok   ' + name); }
-  catch (e) { rot++; console.error('  FAIL ' + name + '\n       ' + (e && e.message)); }
+  catch (e) { red++; console.error('  FAIL ' + name + '\n       ' + (e && e.message)); }
 }
 
-check("TypeError('fetch failed') mit cause ECONNRESET ist 'network'", () => {
+check("TypeError('fetch failed') with cause ECONNRESET is 'network'", () => {
   const e = new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
   assert.strictEqual(classifyThrownError(e), 'network');
 });
 
-check('echte TypeErrors und ReferenceErrors bleiben mapper-bug', () => {
+check("TypeError('terminated') with cause UND_ERR_SOCKET is 'network'", () => {
+  const e = new TypeError('terminated', { cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }) });
+  assert.strictEqual(classifyThrownError(e), 'network');
+});
+
+check('real mapping TypeErrors and ReferenceErrors stay mapper-bug', () => {
   assert.strictEqual(classifyThrownError(new TypeError("Cannot read properties of undefined (reading 'totalDebt')")), 'mapper-bug');
-  assert.strictEqual(classifyThrownError(new TypeError('fetch failed: bad mapper')), 'mapper-bug', 'nur die exakte Meldung zaehlt');
+  assert.strictEqual(classifyThrownError(new TypeError('fetch failed: bad mapper', { cause: { code: 'X' } })), 'mapper-bug', 'only the exact message counts');
   assert.strictEqual(classifyThrownError(new ReferenceError('x is not defined')), 'mapper-bug');
 });
 
-check('andere Fehler fallen durch (null) zu den Meldungs-Klassen', () => {
-  assert.strictEqual(classifyThrownError(new Error('fetch failed')), null);
+check("the same messages WITHOUT a cause stay mapper-bug (mapping code never sets a cause)", () => {
+  assert.strictEqual(classifyThrownError(new TypeError('fetch failed')), 'mapper-bug');
+  assert.strictEqual(classifyThrownError(new TypeError('terminated')), 'mapper-bug');
+});
+
+check('other errors fall through (null) to the message-regex classes', () => {
+  assert.strictEqual(classifyThrownError(new Error('fetch failed', { cause: { code: 'ECONNRESET' } })), null);
   assert.strictEqual(classifyThrownError(null), null);
 });
 
-console.log(rot === 0 ? '\nOK: fetch-failed-network-class' : '\nROT: fetch-failed-network-class (' + rot + ')');
-process.exit(rot === 0 ? 0 : 1);
+console.log(red === 0 ? '\nOK: fetch-failed-network-class' : '\nRED: fetch-failed-network-class (' + red + ')');
+process.exit(red === 0 ? 0 : 1);
