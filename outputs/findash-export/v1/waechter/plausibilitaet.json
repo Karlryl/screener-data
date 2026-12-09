@@ -1,11 +1,11 @@
 {
  "schema": "plausibilitaets-waechter/v1",
- "generatedAt": "2026-12-09T12:30:36.261Z",
- "exportGeneratedAt": "2026-12-09T12:30:01.073Z",
+ "generatedAt": "2026-12-09T15:06:22.605Z",
+ "exportGeneratedAt": "2026-12-09T15:05:52.732Z",
  "status": "ok",
  "quellen": {
-  "boardZeilen": 9021,
-  "snapshotsGelesen": 9021,
+  "boardZeilen": 9032,
+  "snapshotsGelesen": 9032,
   "snapshotsFehlend": 0,
   "boardHistoryStand": "2026-12-08",
   "boardsErwartet": 13,
@@ -17,9 +17,9 @@
   "wachstum-extrem": 37,
   "jahrespaar-abstand": 0,
   "quartalspaar-abstand": 0,
-  "umsatz-null-mit-boersenwert": 207,
+  "umsatz-null-mit-boersenwert": 208,
   "quartal-gleich-vorjahr": 0,
-  "boersenwert-sprung": 0,
+  "boersenwert-sprung": 1,
   "kurs-alt": 0,
   "doppelte-firma": 3,
   "score-grenze": 0,
@@ -47,7 +47,7 @@
    "name": "Universal Technical Institute, Inc.",
    "board": "consumer-discretionary",
    "track": "profitable",
-   "rank": 623,
+   "rank": 624,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -67,7 +67,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 1030911333.8761729
+    "marketCap": 1032706434.8876903
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 1 Mrd. USD."
   },
@@ -82,7 +82,7 @@
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2022-03-31",
-    "marketCap": 1030911333.8761729
+    "marketCap": 1032706434.8876903
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 31.03.2022) steht im Datensatz als 0, der Börsenwert aber bei 1 Mrd. USD."
   },
@@ -97,7 +97,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 933838522.5337651
+    "marketCap": 931925917.4976306
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -112,7 +112,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 834939697.7816064
+    "marketCap": 836393558.1154611
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -127,7 +127,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 899428842.977239
+    "marketCap": 899892024.1721426
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -142,7 +142,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 800648389.9764409
+    "marketCap": 801453966.3455929
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -167,7 +167,7 @@
    "name": "Adient plc",
    "board": "consumer-discretionary",
    "track": "unprofitable",
-   "rank": 22,
+   "rank": 23,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -178,16 +178,31 @@
   },
   {
    "code": "umsatz-null-mit-boersenwert",
+   "ticker": "SGR.AX",
+   "name": "The Star Entertainment Group Limited",
+   "board": "consumer-discretionary",
+   "track": "unprofitable",
+   "rank": null,
+   "werte": {
+    "feld": "annualRev",
+    "wert": null,
+    "periodEnd": "2026-06-30",
+    "marketCap": 800674116.0509952
+   },
+   "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
+  },
+  {
+   "code": "umsatz-null-mit-boersenwert",
    "ticker": "6969.HK",
    "name": "Smoore International Holdings Limited",
    "board": "consumer-staples",
    "track": "profitable",
-   "rank": 209,
+   "rank": 210,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-06-30",
-    "marketCap": 5462405429.926625
+    "marketCap": 5462559347.183125
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz als 0, der Börsenwert aber bei 5,5 Mrd. USD."
   },
@@ -197,7 +212,7 @@
    "name": "Spectrum Brands Holdings, Inc.",
    "board": "consumer-staples",
    "track": "profitable",
-   "rank": 512,
+   "rank": 513,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -217,7 +232,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 801889966.2125924
+    "marketCap": 802874554.9922657
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -232,7 +247,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 816472147.123584
+    "marketCap": 817893850.3574272
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -247,7 +262,7 @@
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2023-03-31",
-    "marketCap": 816472147.123584
+    "marketCap": 817893850.3574272
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 31.03.2023) steht im Datensatz als 0, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -262,7 +277,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2025-12-31",
-    "marketCap": 800062678.0176474
+    "marketCap": 801670302.9457408
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz als 0, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -292,7 +307,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 1384473192.8799424
+    "marketCap": 1375874904.8606913
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 1,4 Mrd. USD."
   },
@@ -307,7 +322,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 30470205235.016705
+    "marketCap": 30532275050.107903
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 30,5 Mrd. USD."
   },
@@ -322,7 +337,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 809103362.8615148
+    "marketCap": 809917446.2437868
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -337,7 +352,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 2066529572.3770778
+    "marketCap": 2070682002.6134527
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 2,1 Mrd. USD."
   },
@@ -382,7 +397,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 3445098680.7493396
+    "marketCap": 3445825366.8717165
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 3,4 Mrd. USD."
   },
@@ -407,12 +422,12 @@
    "name": "Strathcona Resources Ltd.",
    "board": "energy",
    "track": "profitable",
-   "rank": 186,
+   "rank": 187,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 4930445003.081211
+    "marketCap": 4940352109.750886
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 4,9 Mrd. USD."
   },
@@ -427,7 +442,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 802220109.4249382
+    "marketCap": 803832069.4390272
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -442,7 +457,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1724168300.3241985
+    "marketCap": 1727170552.9508147
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,7 Mrd. USD."
   },
@@ -457,7 +472,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1058614757.0494505
+    "marketCap": 1059679887.5649066
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,1 Mrd. USD."
   },
@@ -487,7 +502,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1397096014.3340032
+    "marketCap": 1400138864.2633727
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,4 Mrd. USD."
   },
@@ -532,7 +547,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 15977329942.722248
+    "marketCap": 15993405612.897993
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 16 Mrd. USD."
   },
@@ -557,7 +572,7 @@
    "name": "Figure Technology Solutions, Inc.",
    "board": "financials",
    "track": "profitable",
-   "rank": 74,
+   "rank": 73,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
@@ -577,7 +592,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1990665945.6428277
+    "marketCap": 1992668864.1083639
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 2 Mrd. USD."
   },
@@ -592,7 +607,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 3274938336.4495564
+    "marketCap": 3293099242.166477
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 3,3 Mrd. USD."
   },
@@ -607,7 +622,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1491639392.695388
+    "marketCap": 1484368530.7058074
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,5 Mrd. USD."
   },
@@ -622,7 +637,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 7022756260.444373
+    "marketCap": 7029822241.667285
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 7 Mrd. USD."
   },
@@ -637,7 +652,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 12252880474.870907
+    "marketCap": 12265208771.646587
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 12,3 Mrd. USD."
   },
@@ -652,7 +667,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2025-12-31",
-    "marketCap": 4231746865.995264
+    "marketCap": 4239115504.6259713
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz als 0, der Börsenwert aber bei 4,2 Mrd. USD."
   },
@@ -682,7 +697,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 3327482844.192031
+    "marketCap": 3327576604.5393715
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 3,3 Mrd. USD."
   },
@@ -757,7 +772,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2023-03-31",
-    "marketCap": 1206093072.0254035
+    "marketCap": 1207306588.5827155
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2023) steht im Datensatz als 0, der Börsenwert aber bei 1,2 Mrd. USD."
   },
@@ -802,7 +817,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2025-03-31",
-    "marketCap": 3305774864.988242
+    "marketCap": 3309100986.849362
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2025) steht im Datensatz als 0, der Börsenwert aber bei 3,3 Mrd. USD."
   },
@@ -877,7 +892,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 4904872059.262927
+    "marketCap": 4909807120.7382555
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 4,9 Mrd. USD."
   },
@@ -917,14 +932,14 @@
    "name": "Galaxy Digital",
    "board": "financials",
    "track": "unprofitable",
-   "rank": 6,
+   "rank": 7,
    "werte": {
     "zeilen": [
      {
       "ticker": "GLXY",
       "board": "financials",
       "track": "unprofitable",
-      "rank": 6,
+      "rank": 7,
       "marketCap": 3818795776
      },
      {
@@ -932,11 +947,11 @@
       "board": "financials",
       "track": "profitable",
       "rank": 61,
-      "marketCap": 5877632069.11529
+      "marketCap": 5906972669.074636
      }
     ]
    },
-   "grund": "2 Zeilen mit Rang tragen nach Bereinigung denselben Namen: GLXY (financials, Rang 6, 3,8 Mrd. USD), 0P0.DE (financials, Rang 61, 5,9 Mrd. USD); vermutlich dieselbe Firma doppelt im Board."
+   "grund": "2 Zeilen mit Rang tragen nach Bereinigung denselben Namen: GLXY (financials, Rang 7, 3,8 Mrd. USD), 0P0.DE (financials, Rang 61, 5,9 Mrd. USD); vermutlich dieselbe Firma doppelt im Board."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -964,7 +979,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1135259065.5524864
+    "marketCap": 1135843692.846367
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,1 Mrd. USD."
   },
@@ -974,7 +989,7 @@
    "name": "Bitmine Immersion Technologies, Inc.",
    "board": "financials",
    "track": "unprofitable",
-   "rank": 16,
+   "rank": 17,
    "werte": {
     "revGrowthYoYPct": 4801.68625192563,
     "revGrowthBasis": "quarter",
@@ -989,12 +1004,12 @@
    "name": "Nuvama Wealth Management Limited",
    "board": "financials",
    "track": "unprofitable",
-   "rank": 21,
+   "rank": 22,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 3451327900.558885
+    "marketCap": 3454800471.332389
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 3,5 Mrd. USD."
   },
@@ -1004,12 +1019,12 @@
    "name": "Sammaan Capital Limited",
    "board": "financials",
    "track": "unprofitable",
-   "rank": 24,
+   "rank": 25,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1728369293.6822128
+    "marketCap": 1730108301.063717
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,7 Mrd. USD."
   },
@@ -1039,7 +1054,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-04-30",
-    "marketCap": 1147491033.2705505
+    "marketCap": 1147733077.3705032
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.04.2026) steht im Datensatz leer, der Börsenwert aber bei 1,1 Mrd. USD."
   },
@@ -1114,7 +1129,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2024-12-31",
-    "marketCap": 803918573.4525696
+    "marketCap": 805318417.4517198
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2024) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -1339,7 +1354,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 3774362004.206387
+    "marketCap": 3776305697.1585946
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 3,8 Mrd. USD."
   },
@@ -1384,9 +1399,9 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1240328320
+    "marketCap": 1259237632
    },
-   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,2 Mrd. USD."
+   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,3 Mrd. USD."
   },
   {
    "code": "wachstum-extrem",
@@ -1414,7 +1429,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 851851702.407843
+    "marketCap": 852897635.9691491
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -1429,7 +1444,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-06-30",
-    "marketCap": 2383880972.3363132
+    "marketCap": 2386807985.46322
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 2,4 Mrd. USD."
   },
@@ -1444,7 +1459,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2025-06-30",
-    "marketCap": 800220134.9218099
+    "marketCap": 815705229.7532005
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -1747,19 +1762,19 @@
       "board": "industrials",
       "track": "profitable",
       "rank": 14,
-      "marketCap": 2689305045.8370085
+      "marketCap": 2689872309.894368
      },
      {
       "ticker": "8278.T",
       "board": "consumer-discretionary",
       "track": "profitable",
-      "rank": 842,
-      "marketCap": 1083092216.9603064
+      "rank": 843,
+      "marketCap": 1083320677.2037582
      }
     ],
-    "abstandPct": 148.29880629966405
+    "abstandPct": 148.29880629966402
    },
-   "grund": "Derselbe Name steht auf 2 Boards mit Börsenwerten, die 148,3 % auseinanderliegen: 6134.T (industrials, Rang 14, 2,7 Mrd. USD), 8278.T (consumer-discretionary, Rang 842, 1,1 Mrd. USD)."
+   "grund": "Derselbe Name steht auf 2 Boards mit Börsenwerten, die 148,3 % auseinanderliegen: 6134.T (industrials, Rang 14, 2,7 Mrd. USD), 8278.T (consumer-discretionary, Rang 843, 1,1 Mrd. USD)."
   },
   {
    "code": "wachstum-extrem",
@@ -1797,7 +1812,7 @@
    "name": "Tonbo Imaging India Limited",
    "board": "industrials",
    "track": "profitable",
-   "rank": 242,
+   "rank": 243,
    "werte": {
     "revGrowthYoYPct": 1963.2619291511419,
     "revGrowthBasis": "quarter",
@@ -1812,7 +1827,7 @@
    "name": "Rockwell Automation, Inc.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 346,
+   "rank": 348,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -1827,12 +1842,12 @@
    "name": "Mader Group Limited",
    "board": "industrials",
    "track": "profitable",
-   "rank": 370,
+   "rank": 371,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2023-06-30",
-    "marketCap": 868450084.5544473
+    "marketCap": 870226331.7662208
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2023) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -1842,12 +1857,12 @@
    "name": "Yuasa Co., Ltd.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 486,
+   "rank": 488,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 800524317.1767583
+    "marketCap": 800693174.4333496
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -1857,7 +1872,7 @@
    "name": "Taiwan Cogeneration Corporation",
    "board": "industrials",
    "track": "profitable",
-   "rank": 495,
+   "rank": 496,
    "werte": {
     "revGrowthYoYPct": 1266.36463977882,
     "revGrowthBasis": "quarter",
@@ -1872,7 +1887,7 @@
    "name": "Woodward, Inc.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 514,
+   "rank": 515,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -1887,12 +1902,12 @@
    "name": "Kasumigaseki Capital Co.,Ltd.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 550,
+   "rank": 552,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 920186517.1170231
+    "marketCap": 920380615.1194181
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -1902,12 +1917,12 @@
    "name": "Sany Heavy Equipment International Holdings Company Limited",
    "board": "industrials",
    "track": "profitable",
-   "rank": 587,
+   "rank": 589,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-06-30",
-    "marketCap": 2801291198.422057
+    "marketCap": 2801370131.972751
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz als 0, der Börsenwert aber bei 2,8 Mrd. USD."
   },
@@ -1917,12 +1932,12 @@
    "name": "Veidekke ASA",
    "board": "industrials",
    "track": "profitable",
-   "rank": 677,
+   "rank": 681,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 3289031245.6033077
+    "marketCap": 3315396802.696233
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 3,3 Mrd. USD."
   },
@@ -1932,12 +1947,12 @@
    "name": "Dynagreen Environmental Protection Group Co., Ltd.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 733,
+   "rank": 735,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-03-31",
-    "marketCap": 1726288079.5828226
+    "marketCap": 1729294023.329874
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 31.03.2026) steht im Datensatz als 0, der Börsenwert aber bei 1,7 Mrd. USD."
   },
@@ -1947,7 +1962,7 @@
    "name": "Covenant Logistics Group, Inc.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 871,
+   "rank": 873,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -1962,12 +1977,12 @@
    "name": "Grenergy Renovables, S.A.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 941,
+   "rank": 943,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-09-30",
-    "marketCap": 1634509797.902592
+    "marketCap": 1635007933.8233855
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz als 0, der Börsenwert aber bei 1,6 Mrd. USD."
   },
@@ -1977,12 +1992,12 @@
    "name": "Trelleborg AB (publ)",
    "board": "industrials",
    "track": "profitable",
-   "rank": 962,
+   "rank": 964,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 10313089767.569818
+    "marketCap": 10339972717.423002
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 10,3 Mrd. USD."
   },
@@ -1992,7 +2007,7 @@
    "name": "Aramark",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1012,
+   "rank": 1014,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -2007,12 +2022,12 @@
    "name": "Hangzhou Zhongheng Electric Co., Ltd",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1023,
+   "rank": 1027,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 1818141958.541261
+    "marketCap": 1821307845.2296808
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 1,8 Mrd. USD."
   },
@@ -2022,12 +2037,12 @@
    "name": "Kanematsu Corporation",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1279,
+   "rank": 1280,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 2631896433.653829
+    "marketCap": 2632451588.321693
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 2,6 Mrd. USD."
   },
@@ -2037,12 +2052,12 @@
    "name": "Chudenko Corporation",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1351,
+   "rank": 1356,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 1727228102.644623
+    "marketCap": 1727592432.6126976
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 1,7 Mrd. USD."
   },
@@ -2052,26 +2067,26 @@
    "name": "Grupo Aeromexico, S.A.B. de C.V",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1428,
+   "rank": 1430,
    "werte": {
     "zeilen": [
      {
       "ticker": "AERO",
       "board": "industrials",
       "track": "profitable",
-      "rank": 1428,
+      "rank": 1430,
       "marketCap": 2472141312
      },
      {
       "ticker": "AERO.MX",
       "board": "industrials",
       "track": "profitable",
-      "rank": 1429,
-      "marketCap": 2483622661.459968
+      "rank": 1431,
+      "marketCap": 2497840278.333346
      }
     ]
    },
-   "grund": "2 Zeilen mit Rang tragen nach Bereinigung denselben Namen: AERO (industrials, Rang 1428, 2,5 Mrd. USD), AERO.MX (industrials, Rang 1429, 2,5 Mrd. USD); vermutlich dieselbe Firma doppelt im Board."
+   "grund": "2 Zeilen mit Rang tragen nach Bereinigung denselben Namen: AERO (industrials, Rang 1430, 2,5 Mrd. USD), AERO.MX (industrials, Rang 1431, 2,5 Mrd. USD); vermutlich dieselbe Firma doppelt im Board."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -2079,12 +2094,12 @@
    "name": "Tiandi Science & Technology Co.Ltd",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1513,
+   "rank": 1517,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 3367378371.735245
+    "marketCap": 3373241906.379428
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 3,4 Mrd. USD."
   },
@@ -2094,12 +2109,12 @@
    "name": "Ayvens",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1626,
+   "rank": 1631,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-09-30",
-    "marketCap": 8415981540.902707
+    "marketCap": 8360110143.182438
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz als 0, der Börsenwert aber bei 8,4 Mrd. USD."
   },
@@ -2109,14 +2124,14 @@
    "name": "2020 Bulkers Ltd.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1680,
+   "rank": 1684,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-06-30",
-    "marketCap": 1803871430.2625587
+    "marketCap": 1508585541.4566092
    },
-   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 1,8 Mrd. USD."
+   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 1,5 Mrd. USD."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -2124,12 +2139,12 @@
    "name": "Hangzhou Turbine Power Group Co., Ltd.",
    "board": "industrials",
    "track": "profitable",
-   "rank": 1780,
+   "rank": 1784,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 2340703527.568128
+    "marketCap": 2344779338.0980225
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 2,3 Mrd. USD."
   },
@@ -2144,7 +2159,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 808936611.8879232
+    "marketCap": 810345193.6762266
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2159,7 +2174,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 886220621.4797263
+    "marketCap": 887308754.4119105
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -2174,7 +2189,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 800242441.012224
+    "marketCap": 800264989.8915839
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2189,7 +2204,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2024-12-31",
-    "marketCap": 821156759.5488769
+    "marketCap": 822586619.9852135
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2024) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2204,7 +2219,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 821156759.5488769
+    "marketCap": 822586619.9852135
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2219,7 +2234,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 801103939.299072
+    "marketCap": 802498882.2437376
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2249,7 +2264,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 1218662323.3062146
+    "marketCap": 1220784350.5818677
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 1,2 Mrd. USD."
   },
@@ -2264,7 +2279,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 880390281.5092225
+    "marketCap": 881923283.8469939
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -2279,7 +2294,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-06-30",
-    "marketCap": 808900106.2911772
+    "marketCap": 809070730.2808224
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2294,24 +2309,9 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 881852765.3302016
+    "marketCap": 885265087.9106561
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
-  },
-  {
-   "code": "umsatz-null-mit-boersenwert",
-   "ticker": "AZUL3.SA",
-   "name": "Azul S.A.",
-   "board": "industrials",
-   "track": "profitable",
-   "rank": null,
-   "werte": {
-    "feld": "annualRev",
-    "wert": null,
-    "periodEnd": "2025-12-31",
-    "marketCap": 815332171.5313663
-   },
-   "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -2324,7 +2324,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 12561404640.409294
+    "marketCap": 12648874359.949722
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 12,6 Mrd. USD."
   },
@@ -2339,7 +2339,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 807926809.0103807
+    "marketCap": 829023005.8864999
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2384,7 +2384,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 5842205429.81079
+    "marketCap": 5846293724.576563
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 5,8 Mrd. USD."
   },
@@ -2399,7 +2399,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 3729925580.784691
+    "marketCap": 3739738674.0860925
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 3,7 Mrd. USD."
   },
@@ -2444,7 +2444,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2021-12-31",
-    "marketCap": 837872711.2111105
+    "marketCap": 839331678.7304244
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2021) steht im Datensatz als 0, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2504,7 +2504,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-06-30",
-    "marketCap": 1411955969.9685888
+    "marketCap": 1414843853.681664
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 1,4 Mrd. USD."
   },
@@ -2534,7 +2534,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 822583189.8301367
+    "marketCap": 822756700.0380998
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2579,7 +2579,7 @@
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-06-30",
-    "marketCap": 40382219731.316246
+    "marketCap": 40383357603.733826
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.06.2026) steht im Datensatz als 0, der Börsenwert aber bei 40,4 Mrd. USD."
   },
@@ -2589,12 +2589,12 @@
    "name": "SOL S.p.A.",
    "board": "materials",
    "track": "profitable",
-   "rank": 254,
+   "rank": 256,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 6603172735.3236475
+    "marketCap": 6617554326.484992
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 6,6 Mrd. USD."
   },
@@ -2604,12 +2604,12 @@
    "name": "Vedanta Aluminium Metal Limited",
    "board": "materials",
    "track": "profitable",
-   "rank": 327,
+   "rank": 328,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 16372809816.326014
+    "marketCap": 16389283400.548222
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 16,4 Mrd. USD."
   },
@@ -2634,7 +2634,7 @@
    "name": "Air Products and Chemicals, Inc.",
    "board": "materials",
    "track": "profitable",
-   "rank": 439,
+   "rank": 440,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -2654,7 +2654,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 2819198085.0407424
+    "marketCap": 2824107086.5890102
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 2,8 Mrd. USD."
   },
@@ -2664,14 +2664,14 @@
    "name": "Titan S.A.",
    "board": "materials",
    "track": "profitable",
-   "rank": 492,
+   "rank": 493,
    "werte": {
     "feld": "revenueQ",
     "wert": 0,
     "periodEnd": "2026-09-30",
-    "marketCap": 3549357260.916838
+    "marketCap": 3584699903.551488
    },
-   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz als 0, der Börsenwert aber bei 3,5 Mrd. USD."
+   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz als 0, der Börsenwert aber bei 3,6 Mrd. USD."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -2679,12 +2679,12 @@
    "name": "GuoCheng Mining CO.,LTD",
    "board": "materials",
    "track": "profitable",
-   "rank": 628,
+   "rank": 631,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 3086261117.9495425
+    "marketCap": 3091635149.90805
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 3,1 Mrd. USD."
   },
@@ -2694,12 +2694,12 @@
    "name": "China Rare Earth Nonferrous Metals Co.,Ltd.",
    "board": "materials",
    "track": "profitable",
-   "rank": 810,
+   "rank": 813,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 2675919726.8877316
+    "marketCap": 2680579241.290793
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 2,7 Mrd. USD."
   },
@@ -2709,14 +2709,14 @@
    "name": "CMOC Group Limited",
    "board": "materials",
    "track": "profitable",
-   "rank": 835,
+   "rank": 838,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 40148385315.154335
+    "marketCap": 40218294729.01153
    },
-   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 40,1 Mrd. USD."
+   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 40,2 Mrd. USD."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -2724,7 +2724,7 @@
    "name": "Sunshine Silver Mining & Refining Company",
    "board": "materials",
    "track": "profitable",
-   "rank": 880,
+   "rank": 883,
    "werte": {
     "feld": "revenueQ",
     "wert": null,
@@ -2739,7 +2739,7 @@
    "name": "PT Merdeka Gold Resources Tbk",
    "board": "materials",
    "track": "profitable",
-   "rank": 922,
+   "rank": 925,
    "werte": {
     "revGrowthYoYPct": 134160.19295444508,
     "revGrowthBasis": "quarter",
@@ -2754,7 +2754,7 @@
    "name": "Ashland Inc.",
    "board": "materials",
    "track": "profitable",
-   "rank": 930,
+   "rank": 933,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -2774,7 +2774,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 878214932.5041958
+    "marketCap": 879293235.7691303
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -2789,7 +2789,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 829654442.8729345
+    "marketCap": 831099100.1200435
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2804,7 +2804,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 4270372667.9885416
+    "marketCap": 4270492996.6704226
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 4,3 Mrd. USD."
   },
@@ -2819,7 +2819,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 816316170.5163571
+    "marketCap": 816339172.3141938
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2834,7 +2834,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 831961108.9414554
+    "marketCap": 832389546.1030626
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2849,7 +2849,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 7558095200.379372
+    "marketCap": 7558308169.060023
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 7,6 Mrd. USD."
   },
@@ -2864,7 +2864,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 803463162.3168769
+    "marketCap": 804862213.3196135
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2879,7 +2879,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 803463162.3168769
+    "marketCap": 804862213.3196135
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2894,7 +2894,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-06-30",
-    "marketCap": 846454192.987433
+    "marketCap": 848185451.8437889
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.06.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -2909,7 +2909,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 908220374.1549863
+    "marketCap": 910045328.3164672
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -2939,7 +2939,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2025-12-31",
-    "marketCap": 1381678111.3512077
+    "marketCap": 1384454419.0523903
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz als 0, der Börsenwert aber bei 1,4 Mrd. USD."
   },
@@ -2969,7 +2969,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 924667490.2911155
+    "marketCap": 926525492.8557056
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -2984,7 +2984,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2021-03-31",
-    "marketCap": 4254709720.728371
+    "marketCap": 4259681297.467392
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 31.03.2021) steht im Datensatz leer, der Börsenwert aber bei 4,3 Mrd. USD."
   },
@@ -3044,7 +3044,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 4755595080.887121
+    "marketCap": 4756598194.373604
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 4,8 Mrd. USD."
   },
@@ -3064,6 +3064,21 @@
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 7,1 Mrd. USD."
   },
   {
+   "code": "boersenwert-sprung",
+   "ticker": "BEKE",
+   "name": "KE Holdings Inc.",
+   "board": "real-estate",
+   "track": "profitable",
+   "rank": 353,
+   "werte": {
+    "marketCap": 20693606400,
+    "marketCapVorher": 104582791168,
+    "faktor": 0.19786817858741354,
+    "vergleichsStand": "2026-12-08"
+   },
+   "grund": "Börsenwert 0,2-fach gegenüber dem Stand vom 08.12.2026 (heute 20,7 Mrd. USD, damals 104,6 Mrd. USD); Ursache prüfen (Handtabelle, Aktiensplit oder Stückzahl)."
+  },
+  {
    "code": "umsatz-null-mit-boersenwert",
    "ticker": "FUNO/11.MX",
    "name": "Fideicomiso FIBRA UNO",
@@ -3074,7 +3089,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 7058291008.904725
+    "marketCap": 7119707202.8464575
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 7,1 Mrd. USD."
   },
@@ -3089,9 +3104,9 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 9434867271.57412
+    "marketCap": 9451295978.12355
    },
-   "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 9,4 Mrd. USD."
+   "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 9,5 Mrd. USD."
   },
   {
    "code": "wachstum-extrem",
@@ -3119,7 +3134,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 1645312781.4762857
+    "marketCap": 1645659832.773234
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 1,6 Mrd. USD."
   },
@@ -3134,7 +3149,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 1167972962.2825437
+    "marketCap": 1168219326.703901
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 1,2 Mrd. USD."
   },
@@ -3149,7 +3164,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 3022472298.5998616
+    "marketCap": 3023109838.7338886
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 3 Mrd. USD."
   },
@@ -3164,7 +3179,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 897567995.3286661
+    "marketCap": 897757322.331036
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -3179,7 +3194,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-08-31",
-    "marketCap": 3119200720.1000786
+    "marketCap": 3119858663.48175
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.08.2026) steht im Datensatz leer, der Börsenwert aber bei 3,1 Mrd. USD."
   },
@@ -3209,7 +3224,7 @@
     "feld": "revenueQ",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 972674047.4989313
+    "marketCap": 974655448.6022911
    },
    "grund": "Der neueste Quartalsumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 1 Mrd. USD."
   },
@@ -3224,7 +3239,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 813722637.0343975
+    "marketCap": 816287493.7277056
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -3239,7 +3254,7 @@
     "feld": "annualRev",
     "wert": 0,
     "periodEnd": "2025-12-31",
-    "marketCap": 1574209798.6902425
+    "marketCap": 1575020473.5771773
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz als 0, der Börsenwert aber bei 1,6 Mrd. USD."
   },
@@ -3329,9 +3344,9 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-09-30",
-    "marketCap": 24128374784
+    "marketCap": 23487844352
    },
-   "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 24,1 Mrd. USD."
+   "grund": "Der neueste Jahresumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 23,5 Mrd. USD."
   },
   {
    "code": "umsatz-null-mit-boersenwert",
@@ -3354,12 +3369,12 @@
    "name": "Truecaller AB (publ)",
    "board": "software-comm-services",
    "track": "profitable",
-   "rank": 353,
+   "rank": 354,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 865014441.8070529
+    "marketCap": 860797155.8526464
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,9 Mrd. USD."
   },
@@ -3374,7 +3389,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 2706699873.0534916
+    "marketCap": 2711412984.1818013
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 2,7 Mrd. USD."
   },
@@ -3389,7 +3404,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 812912801.7888256
+    "marketCap": 810689705.442816
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -3404,7 +3419,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2026-03-31",
-    "marketCap": 832652087.1108444
+    "marketCap": 833489864.1594205
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.03.2026) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -3509,7 +3524,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 1270714036.5837107
+    "marketCap": 1271368419.4739652
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 1,3 Mrd. USD."
   },
@@ -3549,7 +3564,7 @@
    "name": "ESCO Technologies Inc.",
    "board": "tech-hardware",
    "track": "profitable",
-   "rank": 164,
+   "rank": 162,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -3560,11 +3575,26 @@
   },
   {
    "code": "umsatz-null-mit-boersenwert",
+   "ticker": "QUEST.AT",
+   "name": "Quest Holdings S.A.",
+   "board": "tech-hardware",
+   "track": "profitable",
+   "rank": 220,
+   "werte": {
+    "feld": "annualRev",
+    "wert": null,
+    "periodEnd": "2025-12-31",
+    "marketCap": 811541505.5499264
+   },
+   "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
+  },
+  {
+   "code": "umsatz-null-mit-boersenwert",
    "ticker": "PLXS",
    "name": "Plexus Corp.",
    "board": "tech-hardware",
    "track": "profitable",
-   "rank": 284,
+   "rank": 285,
    "werte": {
     "feld": "annualRev",
     "wert": null,
@@ -3614,7 +3644,7 @@
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 831616638.8308992
+    "marketCap": 833064712.8024474
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 0,8 Mrd. USD."
   },
@@ -3639,191 +3669,44 @@
    "name": "Terna S.p.A.",
    "board": "utilities",
    "track": "profitable",
-   "rank": 78,
+   "rank": 76,
    "werte": {
     "feld": "annualRev",
     "wert": null,
     "periodEnd": "2025-12-31",
-    "marketCap": 20306279490.47644
+    "marketCap": 20337403728.479847
    },
    "grund": "Der neueste Jahresumsatz (Zeitraum bis 31.12.2025) steht im Datensatz leer, der Börsenwert aber bei 20,3 Mrd. USD."
-  },
-  {
-   "code": "umsatz-null-mit-boersenwert",
-   "ticker": "SBS",
-   "name": "Companhia de Saneamento Básico do Estado de São Paulo - SABESP",
-   "board": "utilities",
-   "track": "profitable",
-   "rank": 132,
-   "werte": {
-    "feld": "revenueQ",
-    "wert": null,
-    "periodEnd": "2026-09-30",
-    "marketCap": 17279690752
-   },
-   "grund": "Der neueste Quartalsumsatz (Zeitraum bis 30.09.2026) steht im Datensatz leer, der Börsenwert aber bei 17,3 Mrd. USD."
   }
  ],
  "gekuerzt": {
-  "umsatz-null-mit-boersenwert": 7
+  "umsatz-null-mit-boersenwert": 8
  },
  "gestern": {
   "quelle": "https://raw.githubusercontent.com/Karlryl/screener-data/gh-pages/outputs/findash-export/v1/waechter/plausibilitaet.json",
-  "exportGeneratedAt": "2026-12-08T18:56:17.211Z",
+  "exportGeneratedAt": "2026-12-09T12:30:01.073Z",
   "neu": [
    {
     "code": "umsatz-null-mit-boersenwert",
-    "ticker": "000521.SZ"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "6957.TW"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "ETHOSLTD.NS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "FWRG"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "007310.KS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "KHC.SW"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "MATR.TO"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "4019.SR"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "8074.T"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "012630.KS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "AZUL3.SA"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "ECOR3.SA"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "HSHP"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "NX"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "000210.KS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "1314.TW"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "600810.SS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "HSLV"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "CLDT"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "TRUE-B.ST"
-   }
-  ],
-  "weg": [
-   {
-    "code": "boersenwert-sprung",
-    "ticker": "ANDG"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "000957.SZ"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "002255.SZ"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "7172.T"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "278A.T"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "300715.SZ"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "7456.T"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "KCN.AX"
+    "ticker": "SGR.AX"
    },
    {
     "code": "boersenwert-sprung",
     "ticker": "BEKE"
    },
    {
-    "code": "boersenwert-sprung",
-    "ticker": "SITM"
+    "code": "umsatz-null-mit-boersenwert",
+    "ticker": "QUEST.AT"
+   }
+  ],
+  "weg": [
+   {
+    "code": "umsatz-null-mit-boersenwert",
+    "ticker": "AZUL3.SA"
    },
    {
     "code": "umsatz-null-mit-boersenwert",
-    "ticker": "603383.SS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "ANE.MC"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "1193.HK"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "600292.SS"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "2638.HK"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "TLN"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "EYDAP.AT"
-   },
-   {
-    "code": "umsatz-null-mit-boersenwert",
-    "ticker": "OKLO"
+    "ticker": "SBS"
    }
   ]
  },

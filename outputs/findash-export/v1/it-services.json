@@ -1,27 +1,27 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-09T12:29:59.551Z",
+  "generated_at": "2026-12-09T15:05:51.763Z",
   "branch": "it-services",
   "boardStatus": "diagnostic",
   "coverage": {
-    "status": "degradiert",
-    "degraded": true,
+    "status": "ok",
+    "degraded": false,
     "blocked": false,
-    "coverage_pct": 64.8,
-    "generated_at": "2026-12-09T12:10:22.453Z",
-    "honest_coverage_pct": 72.2,
-    "n_addressable": 16869,
-    "n_ok": 12182,
-    "n_total": 18805,
-    "n_failed": 59,
-    "reporting_ccy_held": null,
-    "manifest_partial": true
+    "coverage_pct": 84.8,
+    "generated_at": "2026-12-09T14:50:00.613Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16290,
+    "n_ok": 15959,
+    "n_total": 18809,
+    "n_failed": 78,
+    "reporting_ccy_held": [],
+    "manifest_partial": false
   },
   "mcapBounds": [
-    1195376439.7522945,
-    1904960769.403123,
-    3580839112.4923787,
-    9176047921.085234
+    1195921920,
+    1903603895.5670145,
+    3581216054.4258285,
+    9186404113.129158
   ],
   "profitable": [
     {
@@ -42,13 +42,13 @@
       "overview": {
         "kind": "gp",
         "value": 0.634,
-        "companion": 597.9
+        "companion": 597.7
       },
       "name": "Shenzhen Xunce Technology Co., Ltd.",
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2021069945.3659546,
+      "marketCap": 2021126894.1855128,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -123,7 +123,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "halfYear",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -168,8 +168,8 @@
         "fcfMarginStmtFY": -19.1,
         "grund": "ok",
         "gjEnde": "2025-12-31",
-        "ruleOfXHeute": 519.9,
-        "ruleOfXShadow": 519.9,
+        "ruleOfXHeute": 519.7,
+        "ruleOfXShadow": 519.7,
         "schattenFcfAktiv": false,
         "behoerdeFcfMarginFY": null,
         "behoerdeGeschaeftsjahr": null,
@@ -186,10 +186,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d82d97f5dd3ec88e441c0643105d8363f2b350622daa94ed15d8b94d716fc023"
+          "e-b35cd2909e6afdcfd5843e438875b8b2e41187c6301bf5dfc2e3cd1d361c5aff"
         ],
         "marketCap": [
-          "e-6d5eef4e1b3c040ea870354644cda572b9973014e6e68e41ab2f6effc704ec28"
+          "e-afb004625393d5bbbc5b759a9e429c4d63399c0190f9ae0ddbbbebbe81f9f7cb"
         ]
       },
       "fieldStatus": {
@@ -220,7 +220,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "b235b9b021bd7a6396fe73ed1fb2764340ee4371939db29ca21ef38b30417954",
+        "valueHash": "8b9dc32a37557100ff9b44e179a3295ff955f61a8c344e72c1850c3f5d492d97",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -266,13 +266,13 @@
       "overview": {
         "kind": "gp",
         "value": 0.436,
-        "companion": 618.6
+        "companion": 618.4
       },
       "name": "IONOS Group SE",
       "country": "Germany",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 5403961187.98633,
+      "marketCap": 5414969412.877209,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -343,7 +343,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.1683471,
+      "tradingFxRateApplied": 1.1707271,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -388,8 +388,8 @@
         "fcfMarginStmtFY": 24.9,
         "grund": "ok",
         "gjEnde": "2025-12-31",
-        "ruleOfXHeute": 540.6,
-        "ruleOfXShadow": 544.7,
+        "ruleOfXHeute": 540.4,
+        "ruleOfXShadow": 544.6,
         "schattenFcfAktiv": true,
         "behoerdeFcfMarginFY": null,
         "behoerdeGeschaeftsjahr": null,
@@ -399,10 +399,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-40c0a08184c4b8a1240fdeb045c972cd6d6ccc2ffb9e4fdc1ec6007313c0d827"
+          "e-b95658bcec85a5a258de1d9f2a368e9860ccd508bc2801ad0008528e485d6315"
         ],
         "marketCap": [
-          "e-dcf5e25cbfcbd58682f4fd684f4535689c671519243b838ec34c0ddb10e9c2a6"
+          "e-9297a295fc355530de7a31e5604d1e6297581c53fa7f4fc1f84d0f58b9376fbd"
         ]
       },
       "fieldStatus": {
@@ -433,7 +433,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c66a9d74e8286fd24a58c46f8912805e58dbcf69e22f7d15ef623d6faf3a1c81",
+        "valueHash": "76a3a7dc03618b69d3994b29385559d4bc40b67fe5c51861c40ba8277c6bf29b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -487,7 +487,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1259188867.3467598,
+      "marketCap": 1260455806.5032399,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -568,7 +568,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -624,10 +624,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0ab83d756ed7afa072e938fd0a512a356078dba7afe8e2d2f29683f1b3d2ad82"
+          "e-55601acb2423feaf7a8053110c2abb4835c85282c7fafd259658ee577325b501"
         ],
         "marketCap": [
-          "e-cc4fcfabb1271fbf3af67a907216188acb8a0003e10445dd62aaed10312ba012"
+          "e-dff81c7bbdfa3f314809465a1386ecce99c5608a9adfc583e09dedb0c5131df4"
         ]
       },
       "fieldStatus": {
@@ -658,7 +658,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "9b3fb46fc719221fe67ae2679428a2b7f959571cc9790659fec9d2c5da102b55",
+        "valueHash": "b3905f4b6691708b36942fbe3632195bb6da922c370d8fa468679ba237726043",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -709,7 +709,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 6266037564.287847,
+      "marketCap": 6283380526.236212,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -771,7 +771,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -19.7,
+        "distancePct": -19.5,
         "athDate": "2026-10-13",
         "monthsAgo": 2,
         "lastDate": "2026-12-09"
@@ -780,8 +780,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 3017.51,
         "toDate": "2026-12-09",
-        "toClose": 4574,
-        "changePct": 51.6,
+        "toClose": 4584,
+        "changePct": 51.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 2.7,
@@ -794,7 +794,7 @@
         "Quartalsbruttogewinn fehlt: Die neueste Zahl dieser Reihe endet am 30.06.2019, mehr als 365 Tage vor dem Datenstand; Periodenstand veraltet."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.013019137,
+      "tradingFxRateApplied": 0.013055171,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -858,10 +858,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-cb23a2e58a6b2b280331e3040afb213fff24f518caf0e0ee02a85e57f381aa58"
+          "e-f8cd82481f4f4b5b57b06bbf2f29224e55bc854f299cd88d087ce2d3d17e7f24"
         ],
         "marketCap": [
-          "e-d51ed19b93fa43b2d2079ed4d9ddb52dd8d6004296bd18ea056b301c82fe932e"
+          "e-b0639ff5f83f6ff94c2fc357b6244196b3b479469b699d1bbd600877252e9627"
         ]
       },
       "fieldStatus": {
@@ -892,7 +892,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "eac2bbf783c81f4629f888e049c377b5f23ad8cb4d979a18fe3f775b798a7503",
+        "valueHash": "bfabf83d93abc781f3303b5360a61f13aa28673b9fcb374a4704f86bcd8624b8",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -947,7 +947,7 @@
       "country": "Saudi Arabia",
       "region": "Middle East",
       "sector": "Technology",
-      "marketCap": 2226128677.992422,
+      "marketCap": 2221334328.815155,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -1009,7 +1009,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -13.1,
+        "distancePct": -13.2,
         "athDate": "2026-08-25",
         "monthsAgo": 3,
         "lastDate": "2026-12-09"
@@ -1018,8 +1018,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 156.318,
         "toDate": "2026-12-09",
-        "toClose": 278.2,
-        "changePct": 78,
+        "toClose": 278,
+        "changePct": 77.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.8,
@@ -1092,10 +1092,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fb829bf654b795a3b6b544a4c0fd3995d3602e87aebd8a7678cffa6dca102413"
+          "e-a50ffb42850485b3f9464cb68e3a5caba265357f74c4a939ee636e4c3adb8a69"
         ],
         "marketCap": [
-          "e-79a48d101452db26660eb3e2c048101bbbf897e77716c89f92450dcde1d6d70b"
+          "e-8b19fe9a5b4d5e85900a0a28d90ddf3e33cc6c75999a48cd9f3f92a27ae087a6"
         ]
       },
       "fieldStatus": {
@@ -1126,7 +1126,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "72b7b3730d106aef2b685ad22f0384ca047a059a19d28a490e3be5f4c797fd22",
+        "valueHash": "03004dbaf91834f6884fce91b564e9c63a8ed9a9daf30ae3f3c7d63e6d4f388d",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -1180,7 +1180,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2737731376.6073303,
+      "marketCap": 2740485958.6806746,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -1259,7 +1259,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -1323,10 +1323,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c274b08f4e0ac17a046104e849940cf7d46a85aa26fb976100faa707bbbeb166"
+          "e-bc46b6ff732114e6dcad140fdcad72713bab10bfbd3d20126304acc6b28a91d7"
         ],
         "marketCap": [
-          "e-c906e5fef86fb61acc6a5fa9374d9d5d1786d065a881f00a50cb35cdfb7704aa"
+          "e-c17935db401f50b8730438b3dfcfa1c30557e3b1010f28036b95b668f1f1768c"
         ]
       },
       "fieldStatus": {
@@ -1357,7 +1357,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0bb08e56bd9122dba226cceecdae4b88094122bb5a741a40845f1f91b122c980",
+        "valueHash": "beae357ab068d3ac88351b08aca45e7eb53c3439a7eb00e2008a0992bf5adbb3",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -1538,8 +1538,8 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": 1.5231968062634114,
-          "shadow": 1.5231968062634114
+          "today": 1.5202023318969498,
+          "shadow": 1.5202023318969498
         }
       },
       "fcfShadow": {
@@ -1565,10 +1565,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6b9abd2ec84f18f75853d16083be79873677b55279cd4cec74b9e4b20adbe590"
+          "e-298711782b99995c7426177aed96fbd32a3822eb848604ce26bfbeb5f7355f03"
         ],
         "marketCap": [
-          "e-04cff25f998d5c91cfc82a7624340ce3c9893df4c8348140f3b34babe28dec72"
+          "e-1d8f0149f75854cdb88f971c5ca97e91ae6ea9e428f2c9f8eca24876b87631a0"
         ]
       },
       "fieldStatus": {
@@ -1654,7 +1654,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 10910139758.49763,
+      "marketCap": 10921117050.00739,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1731,7 +1731,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1787,10 +1787,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d7b4c776ae3ff0058c23c19ba9ac74bbbc02bd0a746c4fd15a5fb056e3bcbf45"
+          "e-da20d5d1a5407b26ac1340fb4b12547fb2a2681d0fade4692dc77e43ebe88f26"
         ],
         "marketCap": [
-          "e-12b75402d739b9ba6e06e5e22ceb64740bcb53f483af233e5b3d84f383ca82ed"
+          "e-a6214ea1ab3f30c4658439d3ce829d19a0af55626fc4b3b691b2c8cc905e6787"
         ]
       },
       "fieldStatus": {
@@ -1821,7 +1821,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "7102b8e02ae52a32ebf942e560c2808d60cd03ef3fccbee7fee371dfea29ceb1",
+        "valueHash": "5638030a00a603e060695109e1a8cc0a2501ce25e2b1cc121e72d2f0486ec55b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -1872,7 +1872,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1594527843.235758,
+      "marketCap": 1596132185.374638,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1953,7 +1953,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2017,10 +2017,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-15eb8ee7c1766475be7a3191fb9848d73e4328bf93f83522a21daa7831a0e9d2"
+          "e-110ad8bc63f7b2bc079f4cd292077996ae218f6f16745c37c04dbf4850012fca"
         ],
         "marketCap": [
-          "e-1b0ed69e4c3a91e442b9b36fb6a32561f0f9d75ee11c98fd511557396b8d9923"
+          "e-7088aef9d8ea1ef48040cec118dde02f8fe64fc6e08df04549fe90cfc5fbe238"
         ]
       },
       "fieldStatus": {
@@ -2051,7 +2051,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "497c89d4b8f3b4d0b7686b05e656d710b76b1b056bb0b061005301408203f322",
+        "valueHash": "f34e00d623c68af2185be27ba9ba87daf089329b3ad59a1b9180376de66e06f1",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2105,7 +2105,7 @@
       "country": "Denmark",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 2434345873.3868647,
+      "marketCap": 2451160503.5230823,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -2167,7 +2167,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -55.2,
+        "distancePct": -55.1,
         "athDate": "2021-08-23",
         "monthsAgo": 64,
         "lastDate": "2026-12-09"
@@ -2176,15 +2176,15 @@
         "fromDate": "2025-12-09",
         "fromClose": 340,
         "toDate": "2026-12-09",
-        "toClose": 383.2,
-        "changePct": 12.7,
+        "toClose": 384,
+        "changePct": 12.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14535539,
+      "tradingFxRateApplied": 0.14567512,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2248,10 +2248,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-343eb897dfebfc853bf21d490fdbd0ff34c8a0116a2a53166f3a7a838a811ba3"
+          "e-58b88b2dce6a0a250251e2b484dc8ef5a2f18ceb70a6963467b1fd7498d149e8"
         ],
         "marketCap": [
-          "e-60648af3db3f24db4fe4c47720dbff72526eafb43f9f3e45c784e421137c8a47"
+          "e-f88fe3c521691cab3bec526dbff9f824dd962739630a5d07a1da7eb5d33d5a86"
         ]
       },
       "fieldStatus": {
@@ -2282,7 +2282,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "60934ae5186d2ca832147d50127d152bbf8f40e2c94cb88c4951919e3e244d8b",
+        "valueHash": "3c549749b47c2b8bf2b43d71f8822f98b079d658d894789715044a6bf8b1b8a1",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2336,7 +2336,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 46941757287.41227,
+      "marketCap": 46988987970.53189,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2417,7 +2417,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2480,10 +2480,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b2a493c65a4d365b8b5eb04e7a537bb8324900a7d28eea51ba31cf5ac7dea1cc"
+          "e-d438d1f8713a54ba6113eeb4d2da710ecdc708675d1466037e4606167e9bd106"
         ],
         "marketCap": [
-          "e-b4ba01c5dd43fee2dd059c4fe44da549d315e81eef9d0a280f132233b40c90fc"
+          "e-7a42a82f226d8cdb5e9fb39845e5d64ac28aabb42e24012370c5c947baa65af4"
         ]
       },
       "fieldStatus": {
@@ -2514,7 +2514,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "4e1bfabf93067204366428e3eae370ed8afe8a2ad7bf660fad07a875b956abdd",
+        "valueHash": "8224953779d7863707ed439dde7809bbfaf36652cdcf1d1feed8be36215b2a09",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2568,7 +2568,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 5224009433.533841,
+      "marketCap": 5229265596.66933,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -2649,7 +2649,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2705,10 +2705,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-7a95b2e9c92ce3cae7fd814912e51bce0144d517f32083ee7227d58d7a1b0138"
+          "e-771ad2fec5143957af887921f3371e5b5153e0941f160d1e4e2012e77807d9ad"
         ],
         "marketCap": [
-          "e-5258be62fb9f393397ee8905ea53b46569a43a8655962d69df8f9d6a3c0bf4dc"
+          "e-cbb0bcb0ea5a7701be7296ef48008bc791615f93b1d57e028a108cb712ec7a0f"
         ]
       },
       "fieldStatus": {
@@ -2739,7 +2739,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ba474249f20a706e02ea676e26e4fb3acd1bf6e4bc418c28799d01450b3f9c1a",
+        "valueHash": "3f7204d2386a54be9317093cd7ff9353e93f1a105510216e4089c37ea4433fbb",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2785,13 +2785,13 @@
       "overview": {
         "kind": "gp",
         "value": 0.114,
-        "companion": 597.9
+        "companion": 597.7
       },
       "name": "Chengdu Information Technology of Chinese Academy of Sciences Co.,Ltd",
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 892676255.1058944,
+      "marketCap": 894230650.7128116,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2873,7 +2873,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 30.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+446,96 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 22.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2910,16 +2910,16 @@
           "reason": "Die heutige Rechnung bildet für diese Achse kein Jahrespaar, daher ist kein Jahresvergleich zu prüfen.",
           "distanceDays": null,
           "priorLengthDays": null,
-          "today": 1.2466320524075691,
-          "shadow": 1.2466320524075691
+          "today": 1.2436375780411075,
+          "shadow": 1.2436375780411075
         }
       },
       "fcfShadow": {
         "fcfMarginStmtFY": 7.4,
         "grund": "ok",
         "gjEnde": "2025-12-31",
-        "ruleOfXHeute": 519.9,
-        "ruleOfXShadow": 527.2,
+        "ruleOfXHeute": 519.7,
+        "ruleOfXShadow": 527.1,
         "schattenFcfAktiv": true,
         "behoerdeFcfMarginFY": null,
         "behoerdeGeschaeftsjahr": null,
@@ -2936,10 +2936,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-18b1de86b6b42e4f4583a0e20ea6b59de3f8a6b3cc25a0bb6cbd2268a222d683"
+          "e-a70954c9d22955c0b5978efa55493502c6066962e295149f08e96e3e7ac3d516"
         ],
         "marketCap": [
-          "e-d53ab37aad47c183aaffb9315594fbe813bc8d521e8a21a92528f98d2b517f11"
+          "e-b6ce9d7d52b529404c1e8744a1ebec30ffddb0f07e8caf6145a6a27e5820f2e9"
         ]
       },
       "fieldStatus": {
@@ -2970,7 +2970,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "94e3a56275aa083b0e458e3152aa95420414b0588d6c889da2c938c4a977a392",
+        "valueHash": "698463cc998f501643bb1a56d2db99ab6e2b08eaef6b335506cd7e8756ab7bef",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -3021,7 +3021,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1885417855.5790493,
+      "marketCap": 1885815553.0378149,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -3102,7 +3102,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -3158,10 +3158,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d0d7a257b9879b8b990e51d5f9388f0e868556c225aae5cfb541cfdb52b2946c"
+          "e-4d8fbe2a2c99f8fc6832a9d75cc284dae619e31d9e03d7298d02e6ab9f752a6f"
         ],
         "marketCap": [
-          "e-e87cf652880f349ba2a88fe348e2de73fa18c1b62c4026096d9a7ac7bc64332c"
+          "e-017e777af9285de2b094b423e31ced3a572c50ad3bb46150409c47e464e91f21"
         ]
       },
       "fieldStatus": {
@@ -3192,7 +3192,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "2b76fd5f73ee3423c4e71bac48f8388eff3b7ae590fa9df96eec3c904948daf5",
+        "valueHash": "a5eeb2d1a4e78e2b2d53cbbf3c71fb9c6ad93d445ccc136b7dcb5619afb693a8",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -3244,7 +3244,7 @@
       "overview": {
         "kind": "gp",
         "value": 1.381,
-        "companion": 597.9
+        "companion": 597.7
       },
       "name": "Applied Digital Corporation",
       "country": "United States",
@@ -3318,17 +3318,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -74,
+        "distancePct": -73.3,
         "athDate": "2026-05-28",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 32.11,
-        "toDate": "2026-12-08",
-        "toClose": 12.92,
-        "changePct": -59.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 32.77,
+        "toDate": "2026-12-09",
+        "toClose": 13.24,
+        "changePct": -59.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "suppressed",
@@ -3372,16 +3372,16 @@
           "reason": "Benachbarte volle Geschäftsjahre 2026 und 2025 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 365,
-          "today": 1.1668966197969661,
-          "shadow": 1.1668966197969661
+          "today": 1.1639021454305045,
+          "shadow": 1.1639021454305045
         }
       },
       "fcfShadow": {
         "fcfMarginStmtFY": -454.1,
         "grund": "ok",
         "gjEnde": "2026-05-31",
-        "ruleOfXHeute": 519.9,
-        "ruleOfXShadow": 519.9,
+        "ruleOfXHeute": 519.7,
+        "ruleOfXShadow": 519.7,
         "schattenFcfAktiv": false,
         "behoerdeFcfMarginFY": null,
         "behoerdeGeschaeftsjahr": null,
@@ -3391,10 +3391,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ec4ed8d7c967d4ca0a9329ff8c5cc762948249d09d9c693ff3747c171b56acdb"
+          "e-d24b423d567c097ff24adb66116231c35ad8256775afa3cc0254577fde4175a8"
         ],
         "marketCap": [
-          "e-7048856deda3be2bca2e560e3372ea6bfbe75073c1232bee59111df2d6d2d4f4"
+          "e-21d076f49c1d48ad899c215e16e138636efd3abaeb2cebbf0129922ac66ce63e"
         ]
       },
       "fieldStatus": {
@@ -3549,17 +3549,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -51,
+        "distancePct": -50.6,
         "athDate": "2026-07-09",
         "monthsAgo": 5,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 22.11,
-        "toDate": "2026-12-08",
-        "toClose": 39.92,
-        "changePct": 80.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 21.82,
+        "toDate": "2026-12-09",
+        "toClose": 40.215,
+        "changePct": 84.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -9.4,
@@ -3624,10 +3624,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-628381d732d8dc522378e42379cf406bfd62e10af33be0e13a35ee0e535ee4e1"
+          "e-bb3c9f582a21255052c5df30a7c2ca36e0c93f0750d2b5e00e9d761b4119a5e3"
         ],
         "marketCap": [
-          "e-b960ea70e8d1c00439c0b2146a34599c7b722a3616e83d873311852add7081ec"
+          "e-08adc01261dff54fbc99d532d51a3eda775b820e25ee8ee2b2c7e64c4501bb42"
         ]
       },
       "fieldStatus": {
@@ -3858,10 +3858,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fabd6ff76fe103c6273a1343385e65d87ef5787da1d6c80c11bba103a218cd35"
+          "e-1ac2ebeb030822c0189c0ec485f0dd9c9c06d96f3b83db0821b7ec4d343bd281"
         ],
         "marketCap": [
-          "e-a608ff87f43dd80cbecdfc7672171df7b70a329d750828e70e15d200601d0e06"
+          "e-6566ff3effee680586e70ad2f19f7511a6d6206f3de14a2e17d341c88c8554ec"
         ]
       },
       "fieldStatus": {
@@ -3946,7 +3946,7 @@
       "country": "Saudi Arabia",
       "region": "Middle East",
       "sector": "Technology",
-      "marketCap": 13293000964.528126,
+      "marketCap": 13407059481.95205,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4008,17 +4008,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -47.8,
+        "distancePct": -47.4,
         "athDate": "2025-01-20",
         "monthsAgo": 23,
         "lastDate": "2026-12-09"
       },
       "price12m": {
         "fromDate": "2025-12-09",
-        "fromClose": 792.211,
+        "fromClose": 792.21,
         "toDate": "2026-12-09",
-        "toClose": 641.5,
-        "changePct": -19,
+        "toClose": 646.5,
+        "changePct": -18.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 27.2,
@@ -4090,10 +4090,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ea1b13de3ee8b44993817fd667ebd85e75d57f78a163622adb361b0647fbb727"
+          "e-b2938228a22de35f39f63110f0ec85363fc7f114c46adad4d94224c29c3e52aa"
         ],
         "marketCap": [
-          "e-d22aa358a36767d631a5867133a69f10ec7b078b6c532c258c162edb4db2ee68"
+          "e-afb907bcded81c08d17596ceb2ade074f65f386b4dbf581b73e7b9e9dcb91188"
         ]
       },
       "fieldStatus": {
@@ -4124,7 +4124,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "eae086030586648edae20138b57f52c6394ba68980cd03072dafbecfeb65160f",
+        "valueHash": "aa22e22634feb082eaabb2b7f6752957a26c3b1f2575aec125ee137dfc2931a6",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -4249,14 +4249,14 @@
         "distancePct": -14.8,
         "athDate": "2026-06-02",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 21.5399,
-        "toDate": "2026-12-08",
-        "toClose": 26.97,
-        "changePct": 25.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 22.2996,
+        "toDate": "2026-12-09",
+        "toClose": 26.96,
+        "changePct": 20.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 0.3,
@@ -4321,10 +4321,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0462bbf95d82981420c019d86ad2711673dea8c376827f1b5872434112991191"
+          "e-055579910611095d354f2a2b3cac0c2e26ef29308722e83cd6b8d0b3622d2288"
         ],
         "marketCap": [
-          "e-00925cbfb0f23a476794389954cb1bffa8af007c8cca420091bcbe7bcbb3f6e5"
+          "e-b1ba6ed91d28480cbbdec61b82bd7a9d9bb0e8987bfde06364eb16a45416c31d"
         ]
       },
       "fieldStatus": {
@@ -4406,7 +4406,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 11430055865.98278,
+      "marketCap": 11441556273.676092,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4487,7 +4487,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4551,10 +4551,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-17e24d502f92c7c958b797362c734140e746b91bd244db05b68be71f4addfed9"
+          "e-7f3c74a4d70128293b4a49d829a96c0ef45450c0cdce76adbc252def79fed0de"
         ],
         "marketCap": [
-          "e-0468ca927ccc3f62f28f6b9df1c4c8107682c70f638599c30e9ef6de355605e5"
+          "e-f9e6c951069cfe488e2bf53c9d6e5f788130019a6243d42a449267c2b4ea4538"
         ]
       },
       "fieldStatus": {
@@ -4585,7 +4585,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "46eb0e912aac8fdc9f8eecd69fdf2b2032b691fa8db898b812cd17d2a8c7b1e8",
+        "valueHash": "a9ed41f5d6732de5f9ba02ffa6aaf3c1703ec68a28f85432b06d027285eceaac",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -4640,7 +4640,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 19418428999.553253,
+      "marketCap": 19437966948.70039,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4717,7 +4717,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4781,10 +4781,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9dd25a9e7e08868ddcf121ddd149308331ff0cb269d78c27b0e370f6dd9c8dfa"
+          "e-79d6cf2439efa206d629d82ce90138381581d350f1bd5dfd641ea7c1140bdc37"
         ],
         "marketCap": [
-          "e-1d2769a56e3e249e36137df6661ba784214a759fb097db953c2a209da363295d"
+          "e-c8cae623cf4cc34d58f71aa42a34b7739acd5d5fd64935e20955ce94ab7a3c96"
         ]
       },
       "fieldStatus": {
@@ -4815,7 +4815,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "3ef1ff5c322ee607af36ad33573ebe30eb3f3bb86d1648fd5c713ed8dbf0124b",
+        "valueHash": "57bbae201146d8c8fcbfe2360459653ac02b64ca8ed12078e4f932d87ea7c97a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -4869,7 +4869,7 @@
       "country": "Norway",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1979811508.3195393,
+      "marketCap": 1987418346.2940671,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -4931,7 +4931,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -39,
+        "distancePct": -38.8,
         "athDate": "2000-02-08",
         "monthsAgo": 322,
         "lastDate": "2026-12-09"
@@ -4940,8 +4940,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 147.854,
         "toDate": "2026-12-09",
-        "toClose": 174.4,
-        "changePct": 18,
+        "toClose": 175,
+        "changePct": 18.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 1.2,
@@ -4950,7 +4950,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.10133509,
+      "tradingFxRateApplied": 0.10172444,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -5014,10 +5014,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1436f85df22c0092561d560cf58b191e33c63ead82f4b0982ab44391007a27af"
+          "e-d6567f6c8a0c4646f5417b79e02bf9bb6d4b315fb0acdeb2679a2279a0b368b8"
         ],
         "marketCap": [
-          "e-05273898c5a805648228668db704403026e4169a380876a1402018932d20e5f6"
+          "e-fa5675152ffb515d5f62b2e18261a265af7e43a43b342835f21d8b6a915e185f"
         ]
       },
       "fieldStatus": {
@@ -5048,7 +5048,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "07aa8285f8cac64685817050859c093f81b33ba90000bfe77e3df175aca13f3d",
+        "valueHash": "8dd4c67ebe81d1ac6307bbbc5fc70457ed19eafc19d057ed0c190227b3cf7799",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -5105,7 +5105,7 @@
       "country": "Taiwan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1475460458.7128422,
+      "marketCap": 1476220280.397054,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -5184,7 +5184,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.03027734,
+      "tradingFxRateApplied": 0.030292932,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -5240,10 +5240,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-94a4ca1578d816d6a00dbf28b75a79d9bc540c9caf7e7c4c74e938421e3ba6c4"
+          "e-7309a2e44fe5c9b3f9896883ca8c58e8865cdf950f1d1a56ac742c84be800e91"
         ],
         "marketCap": [
-          "e-a2e2b1e50b4a2580b395104194e7f2e2df99954ad6e779776d84b7d429009807"
+          "e-bd1f0d3a59986c795ba40a4ca7c7b532ad622ee7fb18f36edaf26a45c1b364da"
         ]
       },
       "fieldStatus": {
@@ -5274,7 +5274,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "892146e038872ac0189bf868f1f8c3f1c07dcbb8ac0ff081073b5e1936c4202e",
+        "valueHash": "afe14c74d382975089070f93179969ce3b0f46563212884e14c95f29f05abe41",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -5394,17 +5394,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -26.1,
+        "distancePct": -26.8,
         "athDate": "2024-03-27",
         "monthsAgo": 32,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 143.07,
-        "toDate": "2026-12-08",
-        "toClose": 184.17,
-        "changePct": 28.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 144.237,
+        "toDate": "2026-12-09",
+        "toClose": 182.43,
+        "changePct": 26.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 3.8,
@@ -5469,10 +5469,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d82908b03f679ca2bb888fadc0dd27fe40fc42a32e169146f7819e09543466f5"
+          "e-37a32fec57dd5d5174f2ee73ccf9734437008fcdd3e3881d1b95fca2c37ed82b"
         ],
         "marketCap": [
-          "e-752be8a9a70ec6fd3b2fa8d23a56ffc79016ef8626c4c1cf2b1b3ee33cb46fcb"
+          "e-24e6545d14f2d3331747c8c552faa3408d32d199630b63ed31e245a57d106237"
         ]
       },
       "fieldStatus": {
@@ -5623,17 +5623,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -65.1,
+        "distancePct": -64.7,
         "athDate": "2021-12-27",
         "monthsAgo": 59,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 9.4,
-        "toDate": "2026-12-08",
-        "toClose": 14.67,
-        "changePct": 56.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 9.71,
+        "toDate": "2026-12-09",
+        "toClose": 14.85,
+        "changePct": 52.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.1,
@@ -5698,10 +5698,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a509f9ac324cd70e250161f5c2bccf8607477338536a4f3fd0236789b4af9692"
+          "e-11574ca20d8f84c764194b0ba38adb95d6e7f45654be3c2edac66a485c58526b"
         ],
         "marketCap": [
-          "e-46ec806dab6dc32a2eafad1f8418c9bca1900954e44238301e42d460921022cc"
+          "e-e8bda1b3ed38bb82232c9f55fd5cb1af30bd641407c2b9b5d025a4122f6a0e86"
         ]
       },
       "fieldStatus": {
@@ -5784,7 +5784,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 14645386516.258883,
+      "marketCap": 14660122044.91578,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -5865,7 +5865,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -5929,10 +5929,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c4984a9e3f2c124645fd8b5b9024cb7caf5634d77063fced751d1a062defc60c"
+          "e-98099105edcdb590f8244f74bf57d0f6593b12b2aebb03f2a03c07c803c7d2ce"
         ],
         "marketCap": [
-          "e-0381f8bd3264710ab42fa1b4bcc9be82f82bfa3baac1f01f3a4fa162484a5f03"
+          "e-bdecb7793fa9bf91a62010de7934cd4091fb52b688d6e139320c2e51ab8f6991"
         ]
       },
       "fieldStatus": {
@@ -5963,7 +5963,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0090d5b26cfda52aac873b3acd571d1b5b5569ed26393bd89b6afb85bed0fa34",
+        "valueHash": "58417bba3504539be538de9262fbb357bd8672467ddf693742f88884bd491801",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -6019,7 +6019,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1450791194.5603585,
+      "marketCap": 1453317422.2341428,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -6101,7 +6101,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+35,62 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 30.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -6164,10 +6164,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-253bbdbe06d058e2cd708622e5f6c6aa896c98afbb4da66f90cc57dce0a2f36a"
+          "e-ec680cfa7885c59aafa1245d55c594e48d7d4866a94507e498119f088507dbca"
         ],
         "marketCap": [
-          "e-9bdbbaf62f035c737115fefb0e8663b82f028bbaa2733e0055575945890f221d"
+          "e-6f8bf739eeb69b638c938c2bb8480bc8d15b8fc822d7304ec10081eb920eccb7"
         ]
       },
       "fieldStatus": {
@@ -6198,7 +6198,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "31fc227961a5f07dd3d4572a75dcdaca71c401846e108dee06c08b1a5178e95e",
+        "valueHash": "76703d559c5037d4028ff215e792dce83acc30f73aae43cb781cfbf28e15e992",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -6249,7 +6249,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 5211026901.914812,
+      "marketCap": 5216270002.611389,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -6330,7 +6330,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -6394,10 +6394,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5a8e41be67fac15a54b68cd40a1dfb07b8c799462d51ce30cee66f376f978849"
+          "e-f6f13c87a6a535e19de6b907bef673240ced3bf8f56aa46ea59c5fbe4408c5d6"
         ],
         "marketCap": [
-          "e-4f4980ca5727827f392c7fdf9b6dbb1901ffe1da8ec53f129bf5b825b2be512d"
+          "e-d48dd9e4976d8b0ced9dcf0988ef13d33ec832eba98af441ad43903e9f3c57e6"
         ]
       },
       "fieldStatus": {
@@ -6428,7 +6428,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "1bd14b8ed53477e0bf3e649c0096f5d5e18a5f8e9e8703973d7916674856fe81",
+        "valueHash": "a7c3fc3999a911bf28852857ccdb0bb8142eb7a17b6a2b37a1abe22da101edaf",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -6482,7 +6482,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3376962035.58237,
+      "marketCap": 3380359782.770082,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -6563,7 +6563,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -6627,10 +6627,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e7a8c1e3926184e40a21c38c8b5954eccb73cfe8b08807c1c2f33ce6358d8114"
+          "e-b39809eaa75a761b25eacd04863006b6e0693bf42fd113041ac44e35b8925348"
         ],
         "marketCap": [
-          "e-dc5ef01d203d1973a14aaa9ffa1570f86f653dfbfc8c9c3042287f3884e28df2"
+          "e-3ebbe86466415255a0206ea18425a7135b1a8da23f5926f6b990a2dd05236745"
         ]
       },
       "fieldStatus": {
@@ -6661,7 +6661,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "50cafc926dad2b2829fe97a5a0128cb0a0a63fe722e28a35776c425cd1d645dd",
+        "valueHash": "6147067987107382063977d6e913ef71dcb5b9d2a3b850d0b278235999fecaba",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -6717,7 +6717,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3814906352.9444356,
+      "marketCap": 3821549157.2555165,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -6799,7 +6799,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 31.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -6862,10 +6862,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a232a8ed079edfefb118a0f97560359cccef322360471cd697aab87b16dd52b1"
+          "e-b5994d5248eeefe4d7db1149a298e935524ac1519bd83f1607c6c334fa21ccf6"
         ],
         "marketCap": [
-          "e-4171311ace076bec834aff6478c72d96151b65ebb82f04772ca4079eaf311886"
+          "e-b3996ff6573a8b6fc7e7b099a6026ae17ba6549f4e9be478c5206f9fb3679fef"
         ]
       },
       "fieldStatus": {
@@ -6896,7 +6896,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "87580f6b3eef166934eb4a7546a38bfc68ce109079b693ab077e17c071134bb9",
+        "valueHash": "f1be63ede057781d7482f15eabaa5e94119bcd5c3e47072f25bc0cc2ea0b5faf",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -7020,17 +7020,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -87.7,
+        "distancePct": -87.2,
         "athDate": "2025-10-02",
         "monthsAgo": 14,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 14.22,
-        "toDate": "2026-12-08",
-        "toClose": 2.96,
-        "changePct": -79.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 14.2,
+        "toDate": "2026-12-09",
+        "toClose": 3.0887,
+        "changePct": -78.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -174.2,
@@ -7095,10 +7095,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e1d7987f9f2395c5035bbb6f2bf9af85679df107fd5cefffae06f77ef123190f"
+          "e-c934e5832a38d6c51b5958045702ff7e326b7fed8820b26cc019cc0439d98cbb"
         ],
         "marketCap": [
-          "e-bd5e4a97e7b6184855eed6cdf99613f938139a58bd2f5468144232f6175b3fae"
+          "e-78f81e302ba8a2bd5785af5483d2c621130442cf46672d64ef7f9ee1e6a7863f"
         ]
       },
       "fieldStatus": {
@@ -7182,7 +7182,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1012645634.0769793,
+      "marketCap": 1014408929.4665114,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7257,7 +7257,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7321,10 +7321,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9ab23b338344712299cbdd61e40a32de7674804b99a075aaef685f4c04e918e0"
+          "e-56569560ffaf432d26b63484f22c163918a44a7400f7992d001a6e3bdd68e47d"
         ],
         "marketCap": [
-          "e-8607ae7c5fd2e144d93877ab040b78dbb910d7e5c5e0c01638f09fd4018fa90c"
+          "e-32bc250341dbfb5760099e39d25c8a3ef7aad6acf1f87d80ad135cc56b42b090"
         ]
       },
       "fieldStatus": {
@@ -7355,7 +7355,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "9de60ee8cb302412ce36242478c60e008c26664017ebfb1d67e69a6b6aee4abc",
+        "valueHash": "33ee841ff0cd36fc130b94093b69f607ae5640525f3fb0565ed88845163bef1b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -7477,17 +7477,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -11.4,
+        "distancePct": -12.2,
         "athDate": "2025-02-06",
         "monthsAgo": 22,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
+        "fromDate": "2025-12-09",
         "fromClose": 40.06,
-        "toDate": "2026-12-08",
-        "toClose": 45.9,
-        "changePct": 14.6,
+        "toDate": "2026-12-09",
+        "toClose": 45.505,
+        "changePct": 13.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 11.6,
@@ -7552,10 +7552,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ea1232fb9deaa9bcad2bc445b4f04a4822ca89b12c655d6ebcacc549a15d1a0d"
+          "e-f07918c21711e7fe49ab41d6925f9f3f63ad7eb9c26ae0779e3de18994e9806e"
         ],
         "marketCap": [
-          "e-f0f3f889f695cac2eca574b318b4310d6f650728420ee020ebb7dc3480cc0fec"
+          "e-74ecf8fc9bd92c38c9bada6500387918d203b9dc7d48f99eabab5517f2697112"
         ]
       },
       "fieldStatus": {
@@ -7637,7 +7637,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2228882438.154027,
+      "marketCap": 2231125039.3311152,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -7718,7 +7718,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7782,10 +7782,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fb7ba0fb37727604bbc723446966ac3df5ae8c3e5500c4c2336a308d58997d00"
+          "e-3eb9e3639d90a6470b688e264ca978a02b4bc7b57f437d45d249142b14dce0b1"
         ],
         "marketCap": [
-          "e-f962c9b463ecb8a09c5bbdb947ca77a5f8533b8e44d9d29f182f6e6d9d0b6212"
+          "e-c7b47e94fc38628499dd358481a0cfc0b47d528e1b955ab3eb4e31a4bf10c8e5"
         ]
       },
       "fieldStatus": {
@@ -7816,7 +7816,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "49e0c0d0456a39ad129c02419822ca4ba22164a4943ecf2ed14e701aaba04061",
+        "valueHash": "4373e661de9a4830827ab0f1b10e1dc6c4fdf9bc95bebebb707f770174c62fbd",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -7875,7 +7875,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Technology",
-      "marketCap": 5193293417.460592,
+      "marketCap": 5203915297.884979,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7954,7 +7954,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -8010,10 +8010,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-7839414342152c2bcdfd6613fd535ac21beeab825dc2c27386cdd8ce8d70f50e"
+          "e-cb24352145ee54efea569a45734f9310e7661c64a16146dbe3bb8ca5c12babce"
         ],
         "marketCap": [
-          "e-e0defe4d01c66ec41f1551d2541e29ce9319e98f172960524263141278d5e8d8"
+          "e-2ea277ee8952caf49d6099d8901d21a5eecd2dc246d47d69818d53219182190e"
         ]
       },
       "fieldStatus": {
@@ -8044,7 +8044,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "23876f08eca1914874652f261a3d482804dbbbffd135957273edded1d41236fa",
+        "valueHash": "46d6897a9446c29809dd8241c2f071981c8a20d2bcfd14169fc57032d87bfe82",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8097,7 +8097,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 4905494284.90396,
+      "marketCap": 4906529017.128078,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8176,7 +8176,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8232,10 +8232,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a6311f557bc3f4ca0d2f498ae2d7a5e10b17875843399ea5ae518cebbbfd9d4f"
+          "e-c2115170738e754c0a89c0f48b9aa647a91a44f937e0c2ac801e177abb5b4992"
         ],
         "marketCap": [
-          "e-db302272d5a4a8ed0fa632a578dd0c5b93968c57219352b7794a6b8b17879270"
+          "e-66e06d42318a01457cc1028484c5a2ec51d093b8258cb1b1854aeede2e978575"
         ]
       },
       "fieldStatus": {
@@ -8266,7 +8266,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "fa7192942f7bb6e7ef9cae6f4f04032973db8630926445e681b82c5b0e7eed5a",
+        "valueHash": "095b6395d2c3697712f66ba6660cf2132f3347191616ab25614a6dfdde868b52",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8317,7 +8317,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 11501629440,
+      "marketCap": 11506297856,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -8388,7 +8388,7 @@
         "distancePct": -22.3,
         "athDate": "2026-05-11",
         "monthsAgo": 7,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-05-11",
@@ -8460,10 +8460,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-18fd6fbf66d98a5a208c502c8321a4fcf3fee56dca44b74f7bcfda03f6f987f8"
+          "e-d82164b6c1646d1c6f744c7220f6f28ffb92d4098754b3f65d0193bdaad12df4"
         ],
         "marketCap": [
-          "e-7cb2233f7c1180e5f0156d3a68a759ccd7816c73e45afe4af5b74d11776d7de2"
+          "e-f7b0f35ec228ae645841e559ccdcafba27ea97359bdc0c7650c5748bf46449e6"
         ]
       },
       "fieldStatus": {
@@ -8494,7 +8494,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "5ad83393ad3ea55a187f6ee90c8946031cc1c8712da738deb1850b4cf606d41a",
+        "valueHash": "9b9301f79ace997f7d54f4b85384674356cfb8c8cb1354203a7e193b01b6a300",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8549,7 +8549,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1381080817.5769517,
+      "marketCap": 1382470398.9268398,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -8625,7 +8625,7 @@
         "Quartalswert fehlt: Anbieterwert weicht vom geprüften Stand ab; nicht gegen Primärquelle geprüft. Das betrifft die Periode mit Ende 30.06.2026."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8681,10 +8681,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-946445e5c10d3a5149433c9f57085d7e01f35e56604e7594602854bccc389af6"
+          "e-9a39e9b5364c412b966078578dec48a04ab3ca15167dd0cf0ce12d6984a688e2"
         ],
         "marketCap": [
-          "e-61167a10a0221e9927a9b39875b6560fb6d791769e57d43f61ae01f993e192e0"
+          "e-f2739bc8302d9cd375bd18573161ddaf93bb0a880e5f9fedb47efdbd288e256a"
         ]
       },
       "fieldStatus": {
@@ -8715,7 +8715,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "fcf817b7731731af4de9fc6947d34d9a56b02ee4785d23c661da62d76a95ba4f",
+        "valueHash": "eda66589c1837c02c790f7c867c456c4efc0eb7f257fc181bb01e44eb2be5b32",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8750,7 +8750,7 @@
       "rank": 39,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "TCS.BO",
+      "ticker": "TCS.NS",
       "score": 60.4,
       "scoreCycleLegacy": 60.4,
       "track": "profitable",
@@ -8766,7 +8766,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 105312471799.02747,
+      "marketCap": 105418432467.5561,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -8827,18 +8827,14 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "ath": {
-        "distancePct": -37.1,
-        "athDate": "2024-08-30",
-        "monthsAgo": 27,
-        "lastDate": "2026-12-09"
-      },
+      "ath": null,
+      "athReason": "not-seeded",
       "price12m": {
         "fromDate": "2025-12-09",
-        "fromClose": 3131.44,
+        "fromClose": 3075.56,
         "toDate": "2026-12-09",
         "toClose": 2693,
-        "changePct": -14,
+        "changePct": -12.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 17.2,
@@ -8847,7 +8843,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -8876,16 +8872,16 @@
           "reason": "Benachbarte volle Geschäftsjahre 2026 und 2025 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 365,
-          "today": 0.08044277132738936,
-          "shadow": 0.08044277132738936
+          "today": 0.08044277132738908,
+          "shadow": 0.08044277132738908
         },
         "acceleration": {
           "code": "adjacent",
           "reason": "Benachbarte volle Geschäftsjahre 2026 und 2025 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 365,
-          "today": -0.01409388587256366,
-          "shadow": -0.01409388587256366
+          "today": -0.014093885872563439,
+          "shadow": -0.014093885872563439
         }
       },
       "fcfShadow": {
@@ -8911,10 +8907,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c8bd28640a3c9c7928233fa59f7ee19401316325443eb5e667691206ce09d48c"
+          "e-2149ea91eece4df75d9d00f9670d4945be17cb09083478302bb759f1b06b2297"
         ],
         "marketCap": [
-          "e-40a5df7f05ede4d9885cd0553b6f1728b91dcd6d9bf44a0858818e2ae68fb9d8"
+          "e-90ef781697841aa4ebb49c0f4ac897ff938bd1c9049eda08c86984e5782ebaef"
         ]
       },
       "fieldStatus": {
@@ -8945,7 +8941,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "7a578b8a7b8bc91df559d4a9b3235b0dcd5a6f646bfea0e8add9ad450103bbbb",
+        "valueHash": "ee4c705a862295a205db7501c96095eda635fb8eb61adaa9642eafd82708e91e",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8972,7 +8968,7 @@
         }
       },
       "g31OverviewShadow": {
-        "value": 0.098293521584079,
+        "value": 0.09829352158407878,
         "period": {
           "basis": "year",
           "periodEnd": "2026-03-31"
@@ -8999,7 +8995,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 5214129632.53289,
+      "marketCap": 5215229466.237337,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -9080,7 +9076,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -9136,10 +9132,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9e9e238309d2d7de7b51aa31c3cddd7e466fc0004892869a681bd44501582c93"
+          "e-6483138e941f976dfb17c054a5680cd0929303f9cd9c18c4b206189060d90c45"
         ],
         "marketCap": [
-          "e-5be5b7183e685463608569e0b58db5d7e8c332a7f259f15ce081373b5eeb300d"
+          "e-02e4b0c81df9195bfd94f4d34c12a0effa166be38d4599f81ad96dcea60011ea"
         ]
       },
       "fieldStatus": {
@@ -9170,7 +9166,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "4cb8fcad16ddd3b86758df42800628feeb39e1d03aee5aa65ad14cb067310840",
+        "valueHash": "0f1ef2048510daba6854ef8f76ff746fc5bd9780298d76e182d0440e85bd655d",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -9224,7 +9220,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1380375088.9887745,
+      "marketCap": 1382778702.7983155,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -9306,7 +9302,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 27.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+33,97 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 30.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -9369,10 +9365,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8e59c49566018d26ee32c7fb2826651c270d16b10fd5522d28a87a3dddcc3999"
+          "e-2a26b2221f36df1225af36753f4df72a5c67b9698e6775ede1bce4f9ad44969c"
         ],
         "marketCap": [
-          "e-257e6f6c907d93c0e55074d07caed4bdbe0db9fdf389266f544ce777d0991e29"
+          "e-094896ec8a427002bf59df79ddb36c0393a487c6ab138d499fbe92a585cb77cc"
         ]
       },
       "fieldStatus": {
@@ -9403,7 +9399,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "d97aeef44e7663d8cb066e514af4dc1222a58a6498bb43bf4baf63fcb70d7cf4",
+        "valueHash": "b59c9013941427a37f0ca1275aec1c70bde3cbda0232a951733d99d53bc272d1",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -9454,7 +9450,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 10075881371.232475,
+      "marketCap": 10078006710.400293,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -9535,7 +9531,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -9591,10 +9587,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-926d9913dfc474d28fd873cbd2cfc030159a77beab4f36faf45b29bb4396287a"
+          "e-f5d4d13eab1f798a4348a4d9caac82cf7d9c642da872e4afa27ce62bc2d0e3b2"
         ],
         "marketCap": [
-          "e-3884ac9479e5477d864b332201e24dfaf96336ad5825c52e0de9727c9cd194b3"
+          "e-e4566a6267a5d8b96e596489923d2e59972dd257564aca021069317e7485e00a"
         ]
       },
       "fieldStatus": {
@@ -9625,7 +9621,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0c2dd3879d80fd16fc008ee22aebb9ac2126ae4914129c884714d6f9d1c9327d",
+        "valueHash": "aa2447d280bd8739844cd7461542583987dce1e4f67440b58eb120e3e91a80d4",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -9747,14 +9743,14 @@
         "distancePct": -18.9,
         "athDate": "2022-08-05",
         "monthsAgo": 52,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 178.877,
-        "toDate": "2026-12-08",
-        "toClose": 162.39,
-        "changePct": -9.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 178.067,
+        "toDate": "2026-12-09",
+        "toClose": 162.31,
+        "changePct": -8.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 20.4,
@@ -9819,10 +9815,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d708db495da367ee0538b8cd576e6c246036b054272a706ad35440c99fe873b9"
+          "e-3392343fa406eaa5e7651a806f9ceee0698113fa37b9cb4a5c8bbdd258fdd2ab"
         ],
         "marketCap": [
-          "e-0ac2159365fc31e47e276008c4c327d1f7d43ed9755dd86977a2de760220d7aa"
+          "e-4ab9f1aa3f9551a3305a80d3e755a47c21a509f27c7cbb62b5c49340d0cdf09a"
         ]
       },
       "fieldStatus": {
@@ -9972,11 +9968,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 7.9314,
-        "toDate": "2026-12-08",
+        "fromDate": "2025-12-09",
+        "fromClose": 7.95747,
+        "toDate": "2026-12-09",
         "toClose": 9.97,
-        "changePct": 25.7,
+        "changePct": 25.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.1,
@@ -10041,10 +10037,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-695072562598d22278915912b7f6dee5f959cce3f88e5274f1186381e6ba889a"
+          "e-8091d48f2753d0b040fa30eff29721ef4c7dae36962ae781cf71567106c06977"
         ],
         "marketCap": [
-          "e-a0b339eae9b5ca3f0dd4e120a009b33bc45882e4bc6a0f7dc6aca99086ebc152"
+          "e-2a089ce9a89de17d262ae58db6c280170472eb1c647865a04a7c299813a49435"
         ]
       },
       "fieldStatus": {
@@ -10126,7 +10122,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1979112321.26455,
+      "marketCap": 1981103614.993318,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -10207,7 +10203,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -10271,10 +10267,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0de9a05ff57cbc2737bce9b0cc6fac3652f7d54b03f835d80ad9eb1b9ef2f98c"
+          "e-7e7fcc030d07ea7536f7e9f97a93576dd5696aabc1d291c706ccbd22a79c410c"
         ],
         "marketCap": [
-          "e-dbb4b4bc5ac8e6db3413ff4c287ac97bcc562841fda810b8f3eab82ad7363579"
+          "e-9dcd8a0f36ae0aa7926b12fe608214dbd592d1343817703cb228b1876fa31fdc"
         ]
       },
       "fieldStatus": {
@@ -10305,7 +10301,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "1e5255f88fb1392d9c2162c6a5228553e9361295de22f17732c69f42e3dcb86a",
+        "valueHash": "b08b56d1d26a6b373a02808d24e0e0b1c3fa9ac76427b2de74478ff43d6bd8c0",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -10360,7 +10356,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 25600698130.069927,
+      "marketCap": 25606098170.468838,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -10441,7 +10437,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -10497,10 +10493,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ec9aa39a8262d4e8c5f89fcfbfc306cd83ccb86ffb8f9a0d35420ad25f0248f8"
+          "e-c34440299505d60d9a1e814262aaaedd96f9d378e6a144549d9fee8b4ba2937f"
         ],
         "marketCap": [
-          "e-31bcb8dea9e86f046280c67223d3a2717d5c9e84ace52c5b957ff200d24ef5fb"
+          "e-4c85ada536c08f583965327043349383d0845b81ec0204d8e75819721cb7a7f3"
         ]
       },
       "fieldStatus": {
@@ -10531,7 +10527,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e05a466060895ed6b4cd70041a3e3d1506192021437dff8186770b0fd5dc2d51",
+        "valueHash": "f9fc077df2963d5e2b1b70f0dae89d9faef682cb0ef40e9d2e83013a4ace717d",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -10585,7 +10581,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 968575553.7145344,
+      "marketCap": 970262110.9373236,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -10660,7 +10656,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -10724,10 +10720,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0973da20bc1209dd4195ae3d05213a3efa2b18f5765c955a406e3c43ea72f0a5"
+          "e-122720d1bf2724791ebe718f496e6d998d8c48c333a30ae41c7467bc3148e271"
         ],
         "marketCap": [
-          "e-53cb70fd0c0d110a072ef777415d33c1fec37b191ab808cedcce3027ec85f257"
+          "e-bc5457b80e1e5345c05fa5434fc1093c68e0cb42f87a4997722822945eb0ce55"
         ]
       },
       "fieldStatus": {
@@ -10758,7 +10754,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "1c3d3739f5b82fbeb19e86b3b4a8c9046f867ecc220f9cbc4f025cc49e0c9038",
+        "valueHash": "b963df56d7a318a787e00ff76c158da6076bc338e9c6d4d840c9d435f80d64a5",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -10886,14 +10882,14 @@
         "distancePct": -99.9,
         "athDate": "2014-02-24",
         "monthsAgo": 153,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 4.42,
-        "toDate": "2026-12-08",
-        "toClose": 11.25,
-        "changePct": 154.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 4.82,
+        "toDate": "2026-12-09",
+        "toClose": 10.52,
+        "changePct": 118.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 25.6,
@@ -10958,10 +10954,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e52f11204955f58443276b5ec995694cfb7b01a65ed1d4d9eea622de3352c2a6"
+          "e-ebcf8a97eccb612ce54c79bde02c9778aad6e405c70927707af9f4473a5f1ffe"
         ],
         "marketCap": [
-          "e-804105c862dd2b85b3d20048ef7132e5e62bea954c1322584de6c542f25bd674"
+          "e-72e721b71059a903dabeae27e0417e9fc451567ef2d7dcb4e745432f5d858d78"
         ]
       },
       "fieldStatus": {
@@ -11044,7 +11040,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1512409786.467584,
+      "marketCap": 1496767787.6560895,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -11106,7 +11102,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -49.7,
+        "distancePct": -50.2,
         "athDate": "2021-11-15",
         "monthsAgo": 61,
         "lastDate": "2026-12-09"
@@ -11115,8 +11111,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 82.4729,
         "toDate": "2026-12-09",
-        "toClose": 91.75,
-        "changePct": 11.2,
+        "toClose": 90.9,
+        "changePct": 10.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 3.6,
@@ -11125,7 +11121,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-07-31",
       "revGrowthPriorPeriodEnd": "2025-07-31",
@@ -11181,10 +11177,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b4c86b8912da3f0254bd263231414e82e4d29f4f349abd6d4b5856c1d8864b30"
+          "e-7b59ca7a5f64fc1a7632e72b3861491ad049f6af019a57fb12ee9e41bfe637f9"
         ],
         "marketCap": [
-          "e-8475078fd573a7d39b443779f1450ba0e45bcbe31d52efe46f839044288c589a"
+          "e-c3a17ffdc5b34afb9c297e8a9d16f00a6beeed4d0a7d6b9153a8fe484021410a"
         ]
       },
       "fieldStatus": {
@@ -11215,7 +11211,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "bd12979de6b9716f2a5ab74794cd84516d65e9035bd812ac0fec8b5f85ffdaa0",
+        "valueHash": "a35b57326627631a86104f69ad83efb588ee38f3311796bfe6d239b7bda46452",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -11266,7 +11262,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3113634742.8805017,
+      "marketCap": 3116767541.9998617,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -11347,7 +11343,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -11411,10 +11407,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-cdc86a47e3bab04abe79d9a9f852404536c75be4136cb32e6db08b7720cffa74"
+          "e-6ec1f4a365741093248c55f827d1c9d83625f21e760b56ad7b6ed38e32970192"
         ],
         "marketCap": [
-          "e-cfa74a3e0c4b35af25966f19a964b6825ba56f4b1c1665d40c479782ab96c294"
+          "e-3e5cee3f178215de8815caa6227ffdab1c49d771e4a4418320e306fe9c7dfab0"
         ]
       },
       "fieldStatus": {
@@ -11445,7 +11441,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e79135ce06b988b869a85dfac29742a812cfa7829907d4535f0ed5b84fb1fdcf",
+        "valueHash": "26b6c1e98b3410408e7972453f7385e35554839a1aab63104794d649880f51cf",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -11496,13 +11492,13 @@
       "overview": {
         "kind": "gp",
         "value": 5.768,
-        "companion": 597.9
+        "companion": 597.7
       },
       "name": "Greater Bay Area AI Computing Tech Co., Ltd.",
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1858842655.8159666,
+      "marketCap": 1858895033.4663475,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -11581,7 +11577,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "halfYear",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -11618,16 +11614,16 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": -0.3520006858569239,
-          "shadow": -0.3520006858569239
+          "today": -0.3519972562982311,
+          "shadow": -0.3519972562982311
         }
       },
       "fcfShadow": {
         "fcfMarginStmtFY": 35.1,
         "grund": "ok",
         "gjEnde": "2025-12-31",
-        "ruleOfXHeute": 519.9,
-        "ruleOfXShadow": 554.9,
+        "ruleOfXHeute": 519.7,
+        "ruleOfXShadow": 554.8,
         "schattenFcfAktiv": true,
         "behoerdeFcfMarginFY": null,
         "behoerdeGeschaeftsjahr": null,
@@ -11644,10 +11640,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3ae3b7b3bc0f954960677bfaaa43b27474ff194e2b3471a90310d9d75c117076"
+          "e-77c025679258446f939d94a8f0aeffd7be1a07da7ff58435648ee6bdcca0719e"
         ],
         "marketCap": [
-          "e-d583c18a7140bf0ba7d66c387e1fd90e5c9915fe0298e745217c2bef04786011"
+          "e-fac9cfc541700825f6866c4eab03cfe8f6de660359fae2bc29248f4e1432a7f3"
         ]
       },
       "fieldStatus": {
@@ -11678,7 +11674,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "f836f587e6ba01883422c4fe4d557e9b9d33325fe59c58298cad7a7de756125e",
+        "valueHash": "4bd4d6535708a2335c2d6aedd23c5c1e217804d3a9ffe1cf1f6db4d216e97cd1",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -11798,16 +11794,16 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -81.6,
+        "distancePct": -81.7,
         "athDate": "2021-04-29",
         "monthsAgo": 67,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 63.4556,
-        "toDate": "2026-12-08",
-        "toClose": 25.19,
+        "fromDate": "2025-12-09",
+        "fromClose": 63.1552,
+        "toDate": "2026-12-09",
+        "toClose": 25.085,
         "changePct": -60.3,
         "source": "yahoo-price-store"
       },
@@ -11873,10 +11869,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-62f18e33ba2fd8172aa0a205e0418aab7ca333d8460143b1ae2dba19a6165401"
+          "e-eedb88029566b3510cd427dd8fe3cd3baa1b795b7f2298385fc176345ea5dae3"
         ],
         "marketCap": [
-          "e-00a95f10e5445a0ba35c2ebb105aa93192cc66e42ca55132a1164f019a89265d"
+          "e-60674b6226ef45c30ce917329cdeede58f63db33d237713a9f499ac82666353f"
         ]
       },
       "fieldStatus": {
@@ -11959,7 +11955,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 982222390.3039489,
+      "marketCap": 983932710.4337511,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -12034,7 +12030,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -12098,10 +12094,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-78f91bdd0d594d92039cc07cbb5feb1a18485e9aeb05aadca525fc7a9bd3c2a4"
+          "e-60e8ba0adfb21fa78c16e0d12137b041cc478c4520658eaac9c7feb63e97fddb"
         ],
         "marketCap": [
-          "e-9a53076d7dba34ba36287d15292af695e67a684b19f2fa16b49f49907774fb66"
+          "e-947e18303ac3d7b99148bf27e62a6999cb37b68de6c609c333c4e1277e1d4230"
         ]
       },
       "fieldStatus": {
@@ -12132,7 +12128,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "a434f9bd1749092f4e35e9b9427fb712e656e48a546e1b6d40a4ddfda095cfa9",
+        "valueHash": "30db19e8f0acf117908661adaad664af4b30d4f03cf02be1aa4cd31c36887ebd",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -12188,7 +12184,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Technology",
-      "marketCap": 1680777545.7972531,
+      "marketCap": 1684215252.2151937,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -12267,7 +12263,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -12323,10 +12319,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-05c8fbf567b6d6d0859dce6dc2f7fff435f195f182c142d39aa182268558c35b"
+          "e-50f5164d2c479c367309a882aa517a532cb132cf0f7b12c7bf39f59d1b7b2931"
         ],
         "marketCap": [
-          "e-025d4e65134537eb6ec1ade4cfe6add04442dbd3250c6673674ede0c2352d7d9"
+          "e-eb8d883fc64e9f602224d851f5e30e604d820121d1cbe2e5cf320463ea4eaa81"
         ]
       },
       "fieldStatus": {
@@ -12357,7 +12353,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "481d95f53ec92bf34ce5490cd8a61c91ab8be5432a774705f2788d2b68fdae03",
+        "valueHash": "4d4aec39196b0b72304e206aa79cb92c64a69a90e64d8434b99101b424148b8c",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -12410,7 +12406,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 45684460530.91178,
+      "marketCap": 45694096906.108116,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -12491,7 +12487,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12547,10 +12543,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b0bca3d3fcd8ede92b76866cbb48ed5e0ed02ba74a2592bc76e29b58f412aca2"
+          "e-2add453aaa45f662676cc069684111ee24561b056bf11ef8a18af275bbbdb519"
         ],
         "marketCap": [
-          "e-fad8fd7da7e458a5a3d29c5447a59cccb3fb4612e1443482632411865089373f"
+          "e-78dd3f5c4dd82bca5440a163804e84e7d760e4f5083fd8a5cb21ecf430be981d"
         ]
       },
       "fieldStatus": {
@@ -12581,7 +12577,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "3f43fda2ad12d62a3594e7c216a4677d889840b659bf3f04b3904e8f7e15ac5b",
+        "valueHash": "7a8cd59353737761bdbc1e9b36364a80f3b4456bb3156dd8192217c599d57f83",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -12696,11 +12692,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 36.26,
-        "toDate": "2026-12-08",
-        "toClose": 61.69,
-        "changePct": 70.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 35.97,
+        "toDate": "2026-12-09",
+        "toClose": 61.5,
+        "changePct": 71,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 4.8,
@@ -12773,10 +12769,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-926d9b87d6be2186467454948d952329c60b4fbea2edf55294d740230d9bd411"
+          "e-a719e810636d28219a9e8d3e38151f75f17f9bac2c06e40803fa4c1e91281a81"
         ],
         "marketCap": [
-          "e-a30f55513215783802f1fc73ff961b4606c1db16d4ef3623bbc4dba95dfa4dd9"
+          "e-108bc7ae8928e0c0c38b9b723bbd37535144dc87844aeb79402d61162ff158ef"
         ]
       },
       "fieldStatus": {
@@ -12860,7 +12856,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2031195863.7147458,
+      "marketCap": 2031624310.613593,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -12941,7 +12937,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12997,10 +12993,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6063706bf20d76019c3c5c603d49355cae528094e7f3b16a423563251cf102c7"
+          "e-5becc5f238a511c9703d2beb31d0f42489da43e214b7c1d6a32548776ad03795"
         ],
         "marketCap": [
-          "e-d5165f53bf70ed49e7d128d9af9cb9a73415bad00a94baae496bafc2ef918fae"
+          "e-fa47ab14ab21fadc1f66171a8b025d87ad98ded58c29556f68728f57a609fbec"
         ]
       },
       "fieldStatus": {
@@ -13031,7 +13027,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "6905d85be369c7a7a7b656514fbb8b49ae9be7507eb5b7dd0c7025ebdb8a1411",
+        "valueHash": "76a24130553f8b14c65b8591571f9cabf65c75f4b9ba8bcaab6cab9e6bf43a01",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -13085,7 +13081,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1021363350.9484032,
+      "marketCap": 1023141826.2878106,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -13167,7 +13163,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 29.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+107,66 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 23.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -13204,8 +13200,8 @@
           "reason": "Die heutige Rechnung bildet für diese Achse kein Jahrespaar, daher ist kein Jahresvergleich zu prüfen.",
           "distanceDays": null,
           "priorLengthDays": null,
-          "today": -0.4707387068879534,
-          "shadow": -0.4707387068879534
+          "today": -0.4677442325214918,
+          "shadow": -0.4677442325214918
         }
       },
       "fcfShadow": {
@@ -13230,10 +13226,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-308cf110b99818c967a76d87b5f438e8b5770144d1bac216d8ee288bb3fd5071"
+          "e-f0cec8d2e258a0c6bdec953b20303951a3d262275c8867a84ee14bfebb9b7f73"
         ],
         "marketCap": [
-          "e-c682677c31f4e5a944117533cd4c2d9cc2f645d6aac157952debe29080efa470"
+          "e-a006a087b314acc2394b7a8575c734d6cf972df7bc8b6ac700f6463900caa8a2"
         ]
       },
       "fieldStatus": {
@@ -13264,7 +13260,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ef8141cb4ef0605c2a86443382838f6d3fb89cf25228ee20c77476aeba67354d",
+        "valueHash": "a8d715598415f3460d997e3a0c47b4755d83d1487371d24ef13f399c961f1a66",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -13316,7 +13312,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 4545474323.04,
+      "marketCap": 4549885742.019994,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -13378,7 +13374,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -47.7,
+        "distancePct": -47.8,
         "athDate": "2021-11-09",
         "monthsAgo": 61,
         "lastDate": "2026-12-09"
@@ -13387,15 +13383,15 @@
         "fromDate": "2025-12-09",
         "fromClose": 42.1311,
         "toDate": "2026-12-09",
-        "toClose": 33.2,
-        "changePct": -21.2,
+        "toClose": 33.16,
+        "changePct": -21.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -13459,10 +13455,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a0a921067cc6e75bd7bb838658dc2a494ff4815d87152ade24ff47d0ede23e20"
+          "e-e218d874a8ad009411afbc603180ab3ed096a1451f8438daefe14fd68b8914cf"
         ],
         "marketCap": [
-          "e-587483929626a8437af92c0dff69f9868fa002fff0ec73a329d1830d1760b752"
+          "e-33ac2248dea732e22fb509a5d28f074f5614874761eaa3d7d8876719b34224f2"
         ]
       },
       "fieldStatus": {
@@ -13493,7 +13489,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ff95428dc888b5a58b0e295810ac083deb1eb9f7576570a0583cadff1a8d0900",
+        "valueHash": "7a987fb8d47992021e2edf9017ffb43a8b9b935646dc7a1092929604cde9e944",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -13544,7 +13540,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1017493535.6624799,
+      "marketCap": 1017708158.9579185,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -13625,7 +13621,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -13681,10 +13677,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-72d002e7185940c9834fb5f08a8e7171896dd28df0b921a1f6944485d2e7aa88"
+          "e-15c4fc5b040f80ec1e800ee632c3cec0717e3cae5c2f732fc9171f95023809ea"
         ],
         "marketCap": [
-          "e-ec4b275cdaa6fe7832d4759a8c4819a3dedaae35d1562369118255e8ad941584"
+          "e-8a2e03eac9816ca37e8a1de527d95b5ae111212f3f6eb0f02a47d8f819c094e0"
         ]
       },
       "fieldStatus": {
@@ -13715,7 +13711,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "1445a17dc10241e2e5018fd4561718157ded30d0b1729a4ca753738cfb6f728e",
+        "valueHash": "a0a878a8ab209d2b7c48044d473cdaba4c1572ae0ebb05dd9fb658d2c8a5b577",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -13766,7 +13762,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3445764753.1336403,
+      "marketCap": 3446491579.7528806,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -13847,7 +13843,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -13911,10 +13907,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-27a645eae4e7fa9e8c810e1591145ed1c320d4b2c87dfeb8f3379a3dc3e79c35"
+          "e-e8b1d0fba2521a260cb4184920d1cef4e3fe46b38ddaeebd68974c4c13105a81"
         ],
         "marketCap": [
-          "e-ac48648503aff3dd3867e4545976dc87a3c2d5eb91f3ef1513ab584d173e12bc"
+          "e-123a7f5f11d057898c813c332ef1b38b48a161135ccb6057ea51f96401be53ea"
         ]
       },
       "fieldStatus": {
@@ -13945,7 +13941,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "9c7af60dfa3343797655e9c2274009259ff626b36ffe820c118486e0c0b751f8",
+        "valueHash": "22186cba08fec90bc014ba4d9bad907e2f3c41ceb1495ac63b38c0b2de5159b1",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -14002,7 +13998,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2242457321.145754,
+      "marketCap": 2238383711.675085,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -14084,7 +14080,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 29.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -14147,10 +14143,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b0973d2054aec5dbfa4d10768f2f61bb97b550077efd41df9a67b4b6a391a951"
+          "e-033db60efed1099ea4b4d254ce6c3c9c24e49751633d5ad4f33fb85e5da6e0fe"
         ],
         "marketCap": [
-          "e-b81c057ee5c53796ec4b3168c1144bfc2ca9d0487870ce2c91f9a58ad5ca2772"
+          "e-531f01ae0347e935ee9da63ee312271eca4f68aa9c2d786d4f68c77659fcaa9d"
         ]
       },
       "fieldStatus": {
@@ -14181,7 +14177,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0dfe9759cbbc2e387ced97e88d38fca55ffddacf0ae17bd72af60dfbe2ef4678",
+        "valueHash": "4385d575a2fd86aa2b6013291b666486277a0bd299274ea4dc524b26950f9835",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -14232,7 +14228,7 @@
       "country": "Poland",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1002096702.65856,
+      "marketCap": 1017527880.858839,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -14303,8 +14299,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 175.682,
         "toDate": "2026-12-09",
-        "toClose": 221.2,
-        "changePct": 25.9,
+        "toClose": 222.4,
+        "changePct": 26.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 23.4,
@@ -14313,7 +14309,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.24431658,
+      "tradingFxRateApplied": 0.24477106,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -14369,10 +14365,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-25419d29b9f993a8d383aee73b78ea213d0cc29ed1800ea5eee6b9937213087f"
+          "e-fd9c37b8abf9fddb756aed67752b904137e0d2fe9e50f92801cf1da23a7b268f"
         ],
         "marketCap": [
-          "e-b3681b563e7f7b563c35dc2cba6e602dc2296bbfe82c59dc45a46d38e3e4ffb6"
+          "e-6d81f23ff554c1dd35afb467da6c553402675ce511d708f7359e5394b7fdf5e8"
         ]
       },
       "fieldStatus": {
@@ -14403,7 +14399,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "29f6c3dd6ef00dc23daa74d0a4b8825d2e7f5e099a0214005f29d750a452e1e0",
+        "valueHash": "3fa7323b866c16fdbaa969d0be3e6391bbac6522f8eb95d4e527eb8edf19ad4a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -14454,7 +14450,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 5439564132.704665,
+      "marketCap": 5502840004.150887,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -14516,7 +14512,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -22.3,
+        "distancePct": -21.6,
         "athDate": "2021-11-15",
         "monthsAgo": 61,
         "lastDate": "2026-12-09"
@@ -14525,15 +14521,15 @@
         "fromDate": "2025-12-09",
         "fromClose": 117.454,
         "toDate": "2026-12-09",
-        "toClose": 137.7,
-        "changePct": 17.2,
+        "toClose": 139,
+        "changePct": 18.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -14589,10 +14585,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c38cbefef596cdc3a758bb5afd96abc62fcaf3f3149de3c85aacd564b0e6a5e7"
+          "e-af4e931494dbdce27c72f3b0201c11472543e20cc0c9896c7e6e94b58a9a3cb1"
         ],
         "marketCap": [
-          "e-d18b89809e48dce8979c7b3c2839fd7fea16cac2a94298115b81664b93ea7765"
+          "e-251b332878ae30ae1e920769fd5960364d28fa9779f0bf283ae797220fcc1116"
         ]
       },
       "fieldStatus": {
@@ -14623,7 +14619,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "51a02fad72401a7f35555cb5957c65a2d00f3e6a7fbe07576a94ff579c18176c",
+        "valueHash": "f6168ea2a8dece250261f2633b87cb7311c0ba5e62251a0527c52f9c914d0356",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -14746,17 +14742,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -98.4,
+        "distancePct": -98.3,
         "athDate": "2019-08-07",
         "monthsAgo": 88,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 3.94,
-        "toDate": "2026-12-08",
-        "toClose": 14.21,
-        "changePct": 260.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 4.14,
+        "toDate": "2026-12-09",
+        "toClose": 14.38,
+        "changePct": 247.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -58.2,
@@ -14822,10 +14818,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-dd766041c7bca36a4fd182151dd9b144c963daf4812efebb70d426dc9b6a0a72"
+          "e-5b9d5714a359a20895e9b9282dde0b414aecd362f487847a06bef5951dfe6a1f"
         ],
         "marketCap": [
-          "e-eb1d3b2b8a6ee1c60dbdb7ec9b3421afaa2b1eb7d7b86559d0264875519278ec"
+          "e-eee49306a7e5fa65c01917d948322aab15f9f414427d2948840c077562dd4b92"
         ]
       },
       "fieldStatus": {
@@ -14978,17 +14974,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -27.1,
+        "distancePct": -27.5,
         "athDate": "2025-02-14",
         "monthsAgo": 22,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 78.8639,
-        "toDate": "2026-12-08",
-        "toClose": 64.3,
-        "changePct": -18.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 79.0984,
+        "toDate": "2026-12-09",
+        "toClose": 63.9,
+        "changePct": -19.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 10.8,
@@ -15053,10 +15049,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1ae816688edff72acf08868a6fa5e0ee771f926189990481a41ff8ab56d8c947"
+          "e-b62c7a8caa2dc2ccdefac38a3e1fa987af024efdb94e2416a98bada58ed36d2a"
         ],
         "marketCap": [
-          "e-cc8342b73d483ffd35379b99f55156f2d0145ab5723d501ceadcdc7d0ad863f1"
+          "e-84366cc72098321b48b55968e16f961da59e489ee8d722483cd0af96a759b86d"
         ]
       },
       "fieldStatus": {
@@ -15138,7 +15134,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 21847358097.24036,
+      "marketCap": 21869339925.508392,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -15219,7 +15215,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -15275,10 +15271,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-438475f14c68065cdc59fd58f9e056cd6a4506e72d736e71ee4967b40200406c"
+          "e-47461c1aa5ba1b468b1ad9fad21e4f1d602fbff80c71d42b36caab6d82b7e9b6"
         ],
         "marketCap": [
-          "e-43531e11cc5c7e6150cce53214ac4ebca8fef59dae2c998c9512b17c07ad8c9c"
+          "e-f3ccc0073d37a9fda3952da6c87d8ec845e877210765aaf2fd2d0dc781c33015"
         ]
       },
       "fieldStatus": {
@@ -15309,7 +15305,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "9b420b79557333ba328398531d730a03914f4eab9a08ede88db774bae9c69334",
+        "valueHash": "aa4221819130e2bea8399c1c108b83e6e12d36c497247534d539012db3ef6b31",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -15431,14 +15427,14 @@
         "distancePct": -77.2,
         "athDate": "2021-11-08",
         "monthsAgo": 61,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 203.64,
-        "toDate": "2026-12-08",
-        "toClose": 163.25,
-        "changePct": -19.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 207.97,
+        "toDate": "2026-12-09",
+        "toClose": 163.245,
+        "changePct": -21.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.3,
@@ -15503,10 +15499,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a9a90092fc0d861d2d1392edcf0efecdec7e02576873dbd1a0fb8f79d39c2374"
+          "e-a1d77b6686a3fc3907e53a1c87b9c3604b81d03d84e6127d229df90f8e1a24c2"
         ],
         "marketCap": [
-          "e-b0b9e5882f460a1c5d97867c9f87d99cb9c86a974e85e09c89cc3cdac99ed1c9"
+          "e-bd13dba2a03b01d516be56b1e30e72273cce9af99cb9d1d3ad9762a0bbd83efd"
         ]
       },
       "fieldStatus": {
@@ -15590,7 +15586,7 @@
       "country": "South Africa",
       "region": "Africa",
       "sector": "Technology",
-      "marketCap": 1308332106.7364352,
+      "marketCap": 1256996082.6255975,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -15657,8 +15653,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 7716.04,
         "toDate": "2026-12-09",
-        "toClose": 6476,
-        "changePct": -16.1,
+        "toClose": 6478,
+        "changePct": -16,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 1.4,
@@ -15667,7 +15663,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0005732466,
+      "tradingFxRateApplied": 0.00057512578,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-02-28",
       "revGrowthPriorPeriodEnd": "2025-02-28",
@@ -15731,10 +15727,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-20f37cfc8ddf718b72c8708713d5d740ceda7cdb5843f1e667ce9d14a156b2b3"
+          "e-98e1475dac078503465e07504aca8a0655d82fd00b5047499e369df30be1957d"
         ],
         "marketCap": [
-          "e-ad8366b98b78aa596c54a4ac14c0c94e50fc5ebfe5ced5b9eac03cc75e86169f"
+          "e-2ad80cae61f65ab16c6a0d244841f071ff71b1f2239d95bec1ea9f6b81e29a91"
         ]
       },
       "fieldStatus": {
@@ -15765,7 +15761,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "dd1b246ea9e26710018307d0bbb8b6cde45f0f298a2e3f34d900e37977f128c1",
+        "valueHash": "18d44dc9cc31e27f93c82106ca9112558af145f923bc2610e6216b3fde72fa0c",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -15887,17 +15883,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -24.8,
+        "distancePct": -25.8,
         "athDate": "2025-08-06",
         "monthsAgo": 16,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 222.456,
-        "toDate": "2026-12-08",
-        "toClose": 196.54,
-        "changePct": -11.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 220.286,
+        "toDate": "2026-12-09",
+        "toClose": 194.131,
+        "changePct": -11.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 17.2,
@@ -15962,10 +15958,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6535faeb2e5913b099feb5158d77c0e094a4e27725dfad3a7e47d6121981dfb2"
+          "e-543a31d07178980e3cbaa4e691bcf395ba8b8d41b7f4ae4dfd231b49014773d4"
         ],
         "marketCap": [
-          "e-3eca7f74b8d8213ad20f7c8533dfe5b8796318c806edfa3aeb4f9ab84afcdcb2"
+          "e-f890a27adc9a5cd296716e76e90fdaae99e672710bdb4de25c9494739e3d7b4f"
         ]
       },
       "fieldStatus": {
@@ -16047,7 +16043,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 8646415560.308529,
+      "marketCap": 8657031934.254797,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -16128,7 +16124,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007569908,
+      "tradingFxRateApplied": 0.00075792026,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -16184,10 +16180,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6777e4a1cdcf1835dd864e2b69b08d23ed44cb180acb7bf37268da5737731378"
+          "e-8120b14fda790735a5c77522b51ff300cf3d9ceb4cdb19bdc9af2cfb3bbb2b5b"
         ],
         "marketCap": [
-          "e-2f0bb5fa75f73b37cb34fd45c8f90764cfb7b90fb1fcf0d6fc12aa68af2dae19"
+          "e-a452b01df89e569b66bfa8187ed42068bc6bc75846a3dc05d4123fb003a5ad30"
         ]
       },
       "fieldStatus": {
@@ -16218,7 +16214,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c0c3239b90863c3218057e01a94c87cb6c8cc3db9e154288d9dd0da46960274e",
+        "valueHash": "6bf829759743fe8e3f489a7638f19bd05cb8f07182f3efd2db55a26dcc3fe3f7",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -16269,7 +16265,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1359812273.4906573,
+      "marketCap": 1360099103.2159436,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -16350,7 +16346,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -16414,10 +16410,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9a9b1aef1eff89f4b91d75f6303484863124ed6a8295e2ad5579d2e9eed72310"
+          "e-d9e0a7ff6aaf18fa63a4ed16181c13f8ee10b89243c8331cfa0eed6e1e5a328d"
         ],
         "marketCap": [
-          "e-e75f6d3e620759f0a9e4c42d4c9564007dbbc6b16762cc5f25fa75b618779de0"
+          "e-1eb8045c7b5a7a314cbc7f3791622ac478798366b9f73b5bc5c503099bd4c3eb"
         ]
       },
       "fieldStatus": {
@@ -16448,7 +16444,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "f1da77322bbe53dbe3f12cdfd0b58d9a5021e9a51329d02f56eee0198afb0f6b",
+        "valueHash": "8f38c96a57f2389341fd7b11e9bbdfcb8644a9e8f5efebd752cad4ec9351b0b5",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -16570,17 +16566,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -34.8,
+        "distancePct": -35.3,
         "athDate": "2025-02-05",
         "monthsAgo": 22,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 259.041,
-        "toDate": "2026-12-08",
-        "toClose": 251.95,
-        "changePct": -2.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 261.986,
+        "toDate": "2026-12-09",
+        "toClose": 250.14,
+        "changePct": -4.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 15.7,
@@ -16645,10 +16641,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-feb8390a655779ec9c15f6f6a464b8c3c79a8e43259fa235bd34d5192053a893"
+          "e-efad558800a95e327ad5e7849444bcb10ec1bfd99abaab43a4cdbd1553085d54"
         ],
         "marketCap": [
-          "e-ceddf3776409e16c398283cb8b3b759632ea2a76b09979c5a860ddb6e393e40d"
+          "e-5ec492022fb622a298077c0e348dbaec8081440917604a636467ec943cbc04f6"
         ]
       },
       "fieldStatus": {
@@ -16798,17 +16794,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -13.1,
+        "distancePct": -12.9,
         "athDate": "2026-06-02",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 300.927,
-        "toDate": "2026-12-08",
-        "toClose": 286.19,
-        "changePct": -4.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 302.192,
+        "toDate": "2026-12-09",
+        "toClose": 286.65,
+        "changePct": -5.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 21,
@@ -16873,10 +16869,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9d172b0b21dc84617126810fdcd031262fbb21159d4c33ef581596f084ccf0e6"
+          "e-9df6e4ab0d7317208b3beed40c2edc9647752082b4f94742310e11a517d30ac8"
         ],
         "marketCap": [
-          "e-f70953f736f9ca1678044cb0a986932e978e161b8e04b5176195e088e27c9c3d"
+          "e-ba87d3c66fbc0124b940d35671547f1a4e2edc6f79ce756c31df3bae3cabca34"
         ]
       },
       "fieldStatus": {
@@ -16958,7 +16954,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 822583189.8301367,
+      "marketCap": 822756700.0380998,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -17077,7 +17073,7 @@
         }
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -17141,10 +17137,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-14647289546e58ae0f413696b5dc9d6a758097b7bea33af071875d9f0d3b711e"
+          "e-02b39c4df12fbddc1b7b357e32eebf627fba996cb43216bd4d4c7ca4d22b324d"
         ],
         "marketCap": [
-          "e-f46864483ab4eb7234d3640348b9f1a7440e93b90e4d4fd15c58c037719c9863"
+          "e-83fb30215a76aea6066c262d54b51633cf492eb87eb128ef99bc243d2efc7691"
         ]
       },
       "fieldStatus": {
@@ -17175,7 +17171,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e5cfcc97df4c04d0b4ae7b5c8c9c0e5c81826f92f33a26662143bf1106f8619e",
+        "valueHash": "95b3aa7ed9b4cf9697acbcd4e219cf47bba34375bc3be6ace6eb707134ab760a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17298,17 +17294,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -75.1,
+        "distancePct": -74.9,
         "athDate": "2026-06-04",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 57.57,
-        "toDate": "2026-12-08",
-        "toClose": 30.21,
-        "changePct": -47.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 55.8,
+        "toDate": "2026-12-09",
+        "toClose": 30.46,
+        "changePct": -45.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 23.7,
@@ -17373,10 +17369,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-33ca390c91bf9ff35e983b2104ee3b4be34f51571fbefed731e3504714712cfe"
+          "e-08b93fa40f7baacd482217d727456e58967438424a23dd9623d977d60db46b72"
         ],
         "marketCap": [
-          "e-391db58e8ba08e7206476fc0cb4785c4a1021f929da6e48d5649e109e059b90f"
+          "e-9312bed39f90df1f1bbf651799f134e122f798813a462547bcd5f108707b36c0"
         ]
       },
       "fieldStatus": {
@@ -17458,7 +17454,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 54849405396.38107,
+      "marketCap": 54904592399.068565,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -17539,7 +17535,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -17595,10 +17591,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-7bd941541d598dd18d12ee58a99d9ad1723d5945df41bff71732644eb2e21529"
+          "e-450d9a74070e5c4109f0b52ada6586530d91bca585f75ad387cdedd99456fd5b"
         ],
         "marketCap": [
-          "e-3caee7a3a81db9953edaab4f0f4f29030af9ce9b8b2ffc2004224350c6306e89"
+          "e-b0a8c9a93e3614786c06e39fc8be638039730213ce77bc70fa03f8e3add41d41"
         ]
       },
       "fieldStatus": {
@@ -17629,7 +17625,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e5d580c26af59cc694448968508159a78716a59c178356b704b667b4ce37544b",
+        "valueHash": "6e86cd2f9d5fa1722241336a46a0329defaf88e6f4439f3ac47646ff97392822",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17681,7 +17677,7 @@
       "country": "Spain",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 12982764532.954317,
+      "marketCap": 13007236025.003212,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -17743,7 +17739,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": 0,
+        "distancePct": -0.1,
         "athDate": "2026-12-09",
         "monthsAgo": 0,
         "lastDate": "2026-12-09"
@@ -17752,8 +17748,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 49.3156,
         "toDate": "2026-12-09",
-        "toClose": 68.46,
-        "changePct": 38.8,
+        "toClose": 68.36,
+        "changePct": 38.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 26.4,
@@ -17762,7 +17758,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -17826,10 +17822,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-90bfea8687c05aca172551c35775f97f0ff29e16fe8ed54e1165937b7eff7cd0"
+          "e-84e094644e6375cd4ea5030e42061e5e66cdd90ac6254f33740e13cdbef966a3"
         ],
         "marketCap": [
-          "e-f9f41682a3de680b901c06259eb0c4cabdc8e86f287a9cadcbfa38b1050b064b"
+          "e-6b061746811acab091a1dee8381ef98a714c935cc8d3e973e5bc1468ed149ab7"
         ]
       },
       "fieldStatus": {
@@ -17860,7 +17856,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "b59190fa6b440d6a141406ac5a4fb8c63c1c460a062409ca1f216114f885de67",
+        "valueHash": "c4b1d4965e6d2bee1e731e324288de865b4f1d822d4ddabdf37220eb5341c187",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17914,7 +17910,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 6143789495.196241,
+      "marketCap": 6145085425.147367,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -17995,7 +17991,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -18051,10 +18047,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1b580f1ea26ca41507c2822e5d9e27efa72a278423859bac842e842ba0cd13bd"
+          "e-1fa7b9dc1ba423f6e71de63e231d7298dc32ce96e7d8fbb6c5a2e19a35a67754"
         ],
         "marketCap": [
-          "e-c6403618efa80351dbd24c8dacf3004555615fb77c4747ba1d6bf751de69ec03"
+          "e-49b1b331514ee3dd8216e97e6cf04e221e77702d99cc6025babf6ef4a27af516"
         ]
       },
       "fieldStatus": {
@@ -18085,7 +18081,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "fe28d331491ffe3f13653052b1510d10efc21eb241b405b168e364e1db0982e4",
+        "valueHash": "df451434116591887275d3dd9a7693450a7ddcbf1ce3d761d87d896052c7abc0",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18140,7 +18136,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Technology",
-      "marketCap": 901775172.8937011,
+      "marketCap": 903619580.1486337,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -18219,7 +18215,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -18276,10 +18272,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1b58f79d93439142a50ddb15c2e62389257b98bda6c2cf2960055ecff152e939"
+          "e-57323f50ba3f5f4a6ba4d38488c2b9877e3aadea868094904dc8f41250a7439d"
         ],
         "marketCap": [
-          "e-84eec90bd58f64fb2a5abce607771fe9ea64d7e21538bb2ff06b4cf3db2fb44a"
+          "e-f2054273471308ad4b2d97f182a4fa48642b2e6a16520a7afa5da5868644e29c"
         ]
       },
       "fieldStatus": {
@@ -18310,7 +18306,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "29cf68982ad95cd8bca3d83d8c52890aa861370312c34fe7862fb6f12f21581b",
+        "valueHash": "0fbd98874eff84b3e9302cbac6b5e1bc51211b8d7830a85c50aad70fe69b5832",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18366,7 +18362,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 8804832970.855219,
+      "marketCap": 8820164613.890703,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -18445,7 +18441,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -18501,10 +18497,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9f07f8c8850a90aab2c580543613bbf2a947d39316dc5d918354065f66bbd02c"
+          "e-9dc7d32e52a14bf3cecc1bb93bfad5310edeea126a76d543ed84673f43a5c47b"
         ],
         "marketCap": [
-          "e-8c4beabe56698b83c359031185740dedacf314650d9f84e1a6a39341d20d3062"
+          "e-b713c46f8b0226d9143356a845b67c82b5d33f1d464cc906ce9e13dc72b7aa55"
         ]
       },
       "fieldStatus": {
@@ -18535,7 +18531,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "56f6e0ede74ae9b08f33c427493c4eaff2a0c45c45fece4af0c762c2eec92a27",
+        "valueHash": "358d33c722065bd0619fd18be68a5bfdc56db056affa8ff535251d2c725ab9de",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18588,7 +18584,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2852323721.307648,
+      "marketCap": 2857290403.7264385,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -18667,7 +18663,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -18731,10 +18727,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0377739bd026093bb4b18c97c7cbc69824acd3bcc99cc5df9fe584fadfec5060"
+          "e-1c8048836727b507e157cdac4556b4df557add7af0639b1414699eb36ac45a48"
         ],
         "marketCap": [
-          "e-742635a8e5dbffd1c100f1b8881bbeb0d6a50fc66d8c12cc2985f57b7954b8cc"
+          "e-bfa1d27f11617b24aa53db133c4d741e5a586db31b2d013a20f8b5d64b0372ff"
         ]
       },
       "fieldStatus": {
@@ -18765,7 +18761,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "72ed7916a90d2de47c821e09e1176d2e7d78e27f3eeb766864c4420fb9eb4c93",
+        "valueHash": "2ce932bd2da01eb420beb43a29e7eee5df5f3b675777ee86abbb9dd5bfa78777",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18819,7 +18815,7 @@
       "country": "Spain",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 29371595868.69821,
+      "marketCap": 29517890346.609867,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -18881,7 +18877,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -12.9,
+        "distancePct": -12.6,
         "athDate": "2018-10-01",
         "monthsAgo": 98,
         "lastDate": "2026-12-09"
@@ -18890,8 +18886,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 59.0008,
         "toDate": "2026-12-09",
-        "toClose": 64.4,
-        "changePct": 9.2,
+        "toClose": 64.58,
+        "changePct": 9.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 22.4,
@@ -18900,7 +18896,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -18956,10 +18952,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ac5be889e14fc5c0d5c3cb2ef292363cc3d129970baed47ce28b5444cbf4ca1b"
+          "e-1decc4e72cc2fcfa584d070d344affb26a9c17810d21cbcb04ccca4c2d234922"
         ],
         "marketCap": [
-          "e-9933b2ce9a4939ce7f72d70772590197c292a47d04f2728c20fc0030621f2687"
+          "e-53c17bd14fd53b21fe7ca27ecb8c1b332c0713035f6fdba1d87226c972b9a394"
         ]
       },
       "fieldStatus": {
@@ -18990,7 +18986,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e53631daacac90eda962bc836c14429788920e98c57012ebd6665ec1130c3776",
+        "valueHash": "080e09c4563c010ecdccf0b9df09395193fd744bc1b4d8bca6dc3014565d42ee",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -19041,7 +19037,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 881722259.2868975,
+      "marketCap": 881908243.8954648,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -19116,7 +19112,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -19172,10 +19168,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0763f59a0784a43ff82371de9c4faf29ac7ff20f6aaead8be1f46d9e611c8cb8"
+          "e-87ea77b847f9af4e86754791b415fe7a8ab8b815cfaef95a58f3de388ac471e9"
         ],
         "marketCap": [
-          "e-44bfae367a4536459c93ba49d188ecdd2a1d6f027e18d3a7592fa315b98f43cb"
+          "e-98f3521bde8c19e98d5813bcf29fedd70ff6a8323f1136c481e96c34c4644f54"
         ]
       },
       "fieldStatus": {
@@ -19206,7 +19202,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "92ff2555bbc44d7cf7f2b93c28cb793e669e9a2ba960c2f6b3b96c185410deef",
+        "valueHash": "09e76818b56f3295e08b531357ea6098a3e15aeb9449e8aa2f2e772a797d9668",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -19258,7 +19254,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3565631666.7205634,
+      "marketCap": 3571840415.039939,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -19340,7 +19336,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 28.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -19403,10 +19399,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3cf85ce7c86a4dfc6ca358926549d72d4f7d6ca7377b8c8f0fbc4999b23a0656"
+          "e-696f34e9b085e830d9c9740876dd68baae6c0999a09bca1dd35fa725269f8db2"
         ],
         "marketCap": [
-          "e-4ed772e4ebeaf505737218f39c073d2627d3759458e8ce497f164be83e3a96cb"
+          "e-ef4b0ddf4ea0c350b843dc3bb0578a2183053c31cf6f2bb0325e37a1fefb2726"
         ]
       },
       "fieldStatus": {
@@ -19437,7 +19433,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c1092092e3fd3d4fa09c1ac13151d052d97304d6b104edc79adc4cb2ed922206",
+        "valueHash": "415e3b0fe4e1e56af686ea71af572b9470fcc2931e4c2aad9d546442cb4a15ce",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -19488,7 +19484,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1496201706.0575643,
+      "marketCap": 1497707116.8633242,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -19569,7 +19565,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -19633,10 +19629,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-50bd3d77f19f4e3ad45ae38a13c8b5d2a681e7772ee89f6abf83ce850fa969e2"
+          "e-5a3230a4052d409089f748422746e0f2399e880f63e049d0223fd11538e68b1b"
         ],
         "marketCap": [
-          "e-b0068e09272fb3a053637f1e474b13f11b93fd42fcbf07e804f57e671917fd39"
+          "e-c5ce328da704929f0223688d4a4fb6b86907ec65c550acbd2963347e50168bd2"
         ]
       },
       "fieldStatus": {
@@ -19667,7 +19663,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "cfd39334d174e0fd07953807db527c6dbf35772d6eb513e2fec96f745c2686f8",
+        "valueHash": "a885bd9c0e93ac0ba266b484085efed37b9fa1cdb9aa0210aec0952feb7295e5",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -19785,16 +19781,16 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -88.7,
+        "distancePct": -88.6,
         "athDate": "2021-02-19",
         "monthsAgo": 70,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 35.64,
-        "toDate": "2026-12-08",
-        "toClose": 13.09,
+        "fromDate": "2025-12-09",
+        "fromClose": 36.02,
+        "toDate": "2026-12-09",
+        "toClose": 13.21,
         "changePct": -63.3,
         "source": "yahoo-price-store"
       },
@@ -19868,10 +19864,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fea208baab13220682c47f763dd7b4fea71e1ec7d222f7799c51fef3807d0a4b"
+          "e-e034a562fec52a71098141c967812c3cdd1b005285b05a7a058938c8fc511a22"
         ],
         "marketCap": [
-          "e-08a658fcb6211fe29db9af46fe37aaf061d83e378e8189b08c6d6aba35b0520e"
+          "e-0a2e8e45f14be2023b243ef4bf9a38d3b46f22498b09fca173fcd5e045a8de7e"
         ]
       },
       "fieldStatus": {
@@ -19960,7 +19956,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1157071956.654413,
+      "marketCap": 1159086738.1118822,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -20035,7 +20031,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -20099,10 +20095,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5f9ede61e81315daf8040a20b7b5cbce65284ccee80664121bf437b4d3aed324"
+          "e-fcb6ddff7a85863ea90f873aee74fc50e89577d3e773dd1c9c1178ee636c6ae9"
         ],
         "marketCap": [
-          "e-28439e46e79b5dfee28a5d8b078926c7969397fee01a6b5f10ff4e7038ac7859"
+          "e-da94cee3d0a3b0c57e508a525e4bb58b594d728f89fc6e27e7c8fdf64aa072c9"
         ]
       },
       "fieldStatus": {
@@ -20133,7 +20129,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ce9513cc269264744c4204e01fd8b0f876d2991c11c8154fb9286a7321ac3c65",
+        "valueHash": "378d0e54b0dccbb7d0967e561f455697a0f62e6c5648703a1afa949a4d4119fc",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20187,7 +20183,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1077742202.1319168,
+      "marketCap": 1077493194.5150976,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -20249,7 +20245,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -13,
+        "distancePct": -13.2,
         "athDate": "2025-03-03",
         "monthsAgo": 21,
         "lastDate": "2026-12-09"
@@ -20258,8 +20254,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 42.4403,
         "toDate": "2026-12-09",
-        "toClose": 41.6,
-        "changePct": -2,
+        "toClose": 41.525,
+        "changePct": -2.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.9,
@@ -20268,7 +20264,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -20332,10 +20328,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8e7c14d2239e0f5aa22a4e85986364c3663591057b1cc498f57f089cfca2cf62"
+          "e-321e6ef88ba6bc1373dd8b72e66b4e8a499cbed6b98fb2cfa61a043b25362e95"
         ],
         "marketCap": [
-          "e-bae00b40486cfeeb71c5fdb54e336a13b18f69818e9bfae8789eacc6f2d0059a"
+          "e-db29e5506cda95e7918acdf6137f863d9c5f9a40a2edda8afb1fb8d885b81c0d"
         ]
       },
       "fieldStatus": {
@@ -20366,7 +20362,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "b2ac6d5e286d19bcfa2df9c40595ea34586f05ab7a0dd9ae73a7372ebb8f8573",
+        "valueHash": "127a3e00f042e88ff1d804e43db7d8c7c59acb8904d0fedf5011f3390a90fe49",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20420,7 +20416,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1690025507.5820546,
+      "marketCap": 1692968308.1881397,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -20502,7 +20498,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 23.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (+2,73 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 28.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -20565,10 +20561,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-4bdec540975cb2103a4478fefb1ee07da4fc8acb56ab853a750080fa8fab565d"
+          "e-06f1394d80b857391831424ef0d0fcb5c00a941f17c64b029fe32792b0a6b808"
         ],
         "marketCap": [
-          "e-da7681951c3f1588f1c789641db00616f0e7d15ef290484ade76690c150e72ad"
+          "e-a08b755c2c86cef5ce46b3ee7b70940f7fd4300acad4c0d5f471928b721659bb"
         ]
       },
       "fieldStatus": {
@@ -20599,7 +20595,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c110f12289943f294862e4dd0294ffa97af689ec8314c4831c800be6b7dc1d33",
+        "valueHash": "696a37270f1c2c4fb00e439249d9fd64cc4690c68cb3aec1b09f7180476a8e68",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20650,7 +20646,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1219332276.7446835,
+      "marketCap": 1219366634.5530162,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -20729,7 +20725,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -20793,10 +20789,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-84383fca9584851b75280d6d0c6f0813032bbc65a1f630ee36fc49ce4460376e"
+          "e-bff0819fe8f5cc216ed922fa40b7942f9f873941b05f19c987baefd18be726d0"
         ],
         "marketCap": [
-          "e-0b255eaa4ae1cd37b1306d9d5748b6614b01a32388f4e8505f4ba97c67a43262"
+          "e-f9dae0490283400fc8420285366de863f2a56cfbc5674be7fbd18f026cb1ca91"
         ]
       },
       "fieldStatus": {
@@ -20827,7 +20823,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "3ce2a168d057aa065f907c2a7b2a119c804a42555961653463e8266318d161ad",
+        "valueHash": "8efac82c116f916190d6c0c80af48b232285ef80f2d5e68f63590c90e222d0fc",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20882,7 +20878,7 @@
       "country": "Finland",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 2196793229.8393598,
+      "marketCap": 2200409873.7798142,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -20953,8 +20949,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 17.2663,
         "toDate": "2026-12-09",
-        "toClose": 18.83,
-        "changePct": 9.1,
+        "toClose": 18.85,
+        "changePct": 9.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.8,
@@ -20963,7 +20959,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -21027,10 +21023,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5b501b299709ef6ac770227bd94b1b191a7daad4a2cc1f4927cee43ac1689aa3"
+          "e-061259a116c7daa84111aadadb488b7efdd4f047fe007aa885810f4e6588051a"
         ],
         "marketCap": [
-          "e-54529111d6058c86a3570d3d60648f39aee952e0501c19ce483b176061fce945"
+          "e-05fe4c5e6850d4fd99e6bba4f3509dc57100abfd252b94d7bd3ec88ecc204867"
         ]
       },
       "fieldStatus": {
@@ -21061,7 +21057,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e8ced37eb12ca5207ccb535d551e7e0cb1d912ffc0ce4352bd653d9119c65628",
+        "valueHash": "a1c6cb3fb0fbc371b5bb92b0d055942a43281fab6622687f99e3da0ca73b5ac0",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -21115,7 +21111,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 7338399293.73819,
+      "marketCap": 7351177471.222743,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -21193,7 +21189,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 25.10.2025)."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -21256,10 +21252,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-649348bd69d19f78076826516b8fc21627ed700aecb495698776f57667eb54fb"
+          "e-ce3726d6825c9c11f570081d475e92a7ebed316789708b245e16f76db1b44cd1"
         ],
         "marketCap": [
-          "e-8c8b0ff4f111fe076541ce20044200c4b661ad3d7ac5c9270261b69700bbca13"
+          "e-0d9fcf2dabfbe518bf2fa851409f318a24ade8a05e960d9845985d7c9f10fb92"
         ]
       },
       "fieldStatus": {
@@ -21290,7 +21286,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "229137d160443e6323f927d0414dd8e081063c67467bd67e7d14abe1c0610e39",
+        "valueHash": "8383b1ce4df8f95b10cf075941d15d2ad9f8c046c23abb00ca7a051e86172fb2",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -21342,7 +21338,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 16277839221.164814,
+      "marketCap": 16297825726.20887,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -21423,7 +21419,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007569908,
+      "tradingFxRateApplied": 0.00075792026,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -21479,10 +21475,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-850c5d060b7e7bf81d0fa0f93f54e455c1e1e30c62f5f86794c3dd8266c1792b"
+          "e-c97e050d4c7e6158b158416ab5de6c3b85ad418d9919c8adeda26a232d4b48e7"
         ],
         "marketCap": [
-          "e-440ce21be0ef4c675a1775bcd640a3c5cc9d2d70475591219ad25c888a397c82"
+          "e-469e4e6589f03deb2f94990043ea978e0cb57e985ce69e079246baba00dcf7a8"
         ]
       },
       "fieldStatus": {
@@ -21513,7 +21509,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "36058baae9e1b1b6404109922a4312554abdf7d18c473fad9cb4005eed1a0011",
+        "valueHash": "ee9596e7376b836473a0b14a8e49bee39135e05f55b771aebc1214c35a2c3018",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -21564,7 +21560,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3147592919.0585732,
+      "marketCap": 3148256851.301197,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -21643,7 +21639,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-03-31",
       "revGrowthPriorPeriodEnd": "2025-03-31",
@@ -21707,10 +21703,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5a04a24b88499c1b7f70339dd5da55d0377709b9445e45971156ef139b30ba88"
+          "e-7196691131cd117b03019c50575b0591f2bc9348706321226d7f38346097e66f"
         ],
         "marketCap": [
-          "e-84d67bd7f62356f1c61354b11b1ff05afdf14e1bff7bd98b62848e5087e28bd3"
+          "e-0bd79454ff1e310a419b360330dcbaa8d5f60989551dcc76e3a8cb005a8dd86f"
         ]
       },
       "fieldStatus": {
@@ -21741,7 +21737,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "32a49600707a836837238ee7c0a054b13b4cfc5434ec777c97150177ba0aacd7",
+        "valueHash": "a9b1cc41e3dbb1dc90e1f6780c4648d079919edf6e0d7c83e4e8933b48cd8c99",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -21799,7 +21795,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1214495342.1027074,
+      "marketCap": 1216610113.5146139,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -21877,7 +21873,7 @@
         "Umsatz 3. Quartal 2025 fehlte beim Datenanbieter und stammt aus der Börsenmeldung (Eastmoney, veröffentlicht 24.10.2025). Der Wert passt zu der Veränderung gegenüber dem Vorjahresquartal (-2,36 %), die die Firma im CNINFO-Bericht zum 3. Quartal 2026 (veröffentlicht 21.10.2026) selbst angibt."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -21940,10 +21936,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-08b557918ec3bc38ffbef4c63164d5ef4de3828b8ed8460da209ecdde6c7e334"
+          "e-7213252e76b89cd9f271a3bfb8ac0474c88aa035be9b1691bc4833192e9978a2"
         ],
         "marketCap": [
-          "e-9160f277af37cc623c57562435bb322db3ee7022a44dceaa872d38d7c0ce9025"
+          "e-286e4631b57a128290bafbd15b3911c98a491e293adf8cda55e89d845c5aa7f7"
         ]
       },
       "fieldStatus": {
@@ -21974,7 +21970,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "3a65aaac7600155f2e9c25d9a96679b89a500ce085a6892fbaf181b4992e4515",
+        "valueHash": "1c66e0bce4916198bc6c80c61930ed76a91a692eba598134603c45d2ecf5c7f0",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -22168,10 +22164,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6e316821ff6c0c885ef69dce3fea5779e9203e8aa26de066748ba960d21675a1"
+          "e-2d327bcd93fbb25f61c8761623397d80dcab961b458fe135d0b7505f08518926"
         ],
         "marketCap": [
-          "e-0e893d73836c50ecb41f29ca06c7af37ad1a95fe539b6caa67623125b657f03f"
+          "e-3086432e3a8f4ebe1e774b1cd700fbb5e44ee796e07ae07a614751a45ab93a79"
         ]
       },
       "fieldStatus": {
@@ -22321,17 +22317,17 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -65.4,
+        "distancePct": -65.7,
         "athDate": "2024-11-13",
         "monthsAgo": 25,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 227.28,
-        "toDate": "2026-12-08",
-        "toClose": 191.17,
-        "changePct": -15.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 229.38,
+        "toDate": "2026-12-09",
+        "toClose": 189.437,
+        "changePct": -17.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 20.1,
@@ -22396,10 +22392,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ecdbbac316eb104206ee27fcfb0def3498085d31ea72445fb72c3378d8d91bb3"
+          "e-5fa07891076b164c3d806955f0abcb4dafead54afded65816cd6ef6840a716e4"
         ],
         "marketCap": [
-          "e-156cc94951ff7fafd447f8f072ecd495a1f4d3003000fe319febe9b7fb45b922"
+          "e-d5e453fcfd4a4e34e056479b1610603b38b67af4dd1f03a102834a07cb01fbc8"
         ]
       },
       "fieldStatus": {
@@ -22482,7 +22478,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 939327122.6373407,
+      "marketCap": 940272231.3047327,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -22563,7 +22559,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -22627,10 +22623,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0cc043d439477da8cf56066a8f4b1cc15581e856383cc596017a7ec44ac76a12"
+          "e-d9b57346b4ad3283a8847622d77d85260d38c7d7f33282a7252b6efc63f814a0"
         ],
         "marketCap": [
-          "e-79b60ae1baa0fd38df70088e17f4e10e9c49486a09df8a492c8233fa5bb37e1e"
+          "e-57e71cc3dab367206dd3a9c4864f5622ddbc1910c3e1734f10b881ac9e5b1760"
         ]
       },
       "fieldStatus": {
@@ -22661,7 +22657,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "b743a074a44f9f3bf06d4db741b119b84d0641d1e797d88cd4080e7fe85e539c",
+        "valueHash": "3464369f8d2b31d4d5ea78de9f774a586d7381f0cc7f69f09bdc96075b0f8001",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -22715,7 +22711,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1165961537.4710145,
+      "marketCap": 1166207477.6158469,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -22796,7 +22792,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -22852,10 +22848,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-dc39f90cdef6d515b10be8d8660c73439e94d9d597cd4e1135df531114d80e49"
+          "e-97021f38f20a0dc277823d538b1b750c00494b5e47f3a6c62023e728cdaf6e93"
         ],
         "marketCap": [
-          "e-3c6d4b5ee9791451d3380f45aa3c652ef60e964f3efdf4508d61cf3c3f79e596"
+          "e-1a002f43344065eddc6ce8a14fb9ace65acc824ac115e2f023e981002a0a12ba"
         ]
       },
       "fieldStatus": {
@@ -22886,7 +22882,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "38d2cac07102a4e8f0d85237a29f2768df590e89d1bf1c727065cf9d028a9ed3",
+        "valueHash": "6408bb550b514b68a0578d6de78d793d847a099f0322024ab08a1214f85be8c3",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -22934,9 +22930,9 @@
     }
   },
   "provenanceVersion": 1,
-  "provenanceRunId": "fd9dad51-2103-4201-8c05-ee42f8693591",
+  "provenanceRunId": "08ad29ef-2392-4038-a239-a1b40a3229bd",
   "provenanceManifest": "provenance/hypergrowth.json",
-  "provenanceManifestSha256": "0bc2fd98ce5232bdc90a57b97c02eabedade22858b39daf0672ce845135b1bc9",
+  "provenanceManifestSha256": "a1322c0df184652ed236d4da8a14dccdd57b1da11157a8c6daa165c60510a673",
   "verificationSummary": {
     "scopeId": "revGrowthYoYPct+marketCap/v1",
     "eligibleRows": 100,

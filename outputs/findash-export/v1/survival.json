@@ -1,19 +1,19 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-09T12:30:00.772Z",
+  "generated_at": "2026-12-09T15:05:52.462Z",
   "coverage": {
-    "status": "degradiert",
-    "degraded": true,
+    "status": "ok",
+    "degraded": false,
     "blocked": false,
-    "coverage_pct": 64.8,
-    "generated_at": "2026-12-09T12:10:22.453Z",
-    "honest_coverage_pct": 72.2,
-    "n_addressable": 16869,
-    "n_ok": 12182,
-    "n_total": 18805,
-    "n_failed": 59,
-    "reporting_ccy_held": null,
-    "manifest_partial": true
+    "coverage_pct": 84.8,
+    "generated_at": "2026-12-09T14:50:00.613Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16290,
+    "n_ok": 15959,
+    "n_total": 18809,
+    "n_failed": 78,
+    "reporting_ccy_held": [],
+    "manifest_partial": false
   },
   "rows": [
     {
@@ -29,7 +29,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Cyclical",
-      "marketCap": 813457426.675968,
+      "marketCap": 814873880.4498944,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -61,7 +61,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -90,7 +90,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 813826143.9802369,
+      "marketCap": 815243239.7927015,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -122,7 +122,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -151,7 +151,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 838000910.6733313,
+      "marketCap": 839460101.423273,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -183,7 +183,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -213,7 +213,7 @@
       "country": "Saudi Arabia",
       "region": "Middle East",
       "sector": "Basic Materials",
-      "marketCap": 2188034623.4207997,
+      "marketCap": 2193362723.5631614,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -234,7 +234,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -37.3,
+        "distancePct": -37.1,
         "athDate": "2025-08-24",
         "monthsAgo": 16,
         "lastDate": "2026-12-09"
@@ -243,8 +243,8 @@
         "fromDate": "2025-12-09",
         "fromClose": 13.24,
         "toDate": "2026-12-09",
-        "toClose": 12.3,
-        "changePct": -7.1,
+        "toClose": 12.35,
+        "changePct": -6.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -278,7 +278,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 828211719.4216704,
+      "marketCap": 829653864.4892724,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -310,7 +310,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -338,7 +338,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 808814780.2027009,
+      "marketCap": 810223149.8484327,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -370,7 +370,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -398,7 +398,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Cyclical",
-      "marketCap": 855853011.848448,
+      "marketCap": 857343288.0310785,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -430,7 +430,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -458,7 +458,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 803722016.2878721,
+      "marketCap": 805121518.0267776,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -490,7 +490,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -518,7 +518,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 805038535.0022401,
+      "marketCap": 806440329.1633921,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -550,7 +550,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -578,7 +578,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Defensive",
-      "marketCap": 816671773.0964737,
+      "marketCap": 818093823.9342029,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -610,7 +610,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -639,7 +639,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 802693363.5800679,
+      "marketCap": 802715981.5204453,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -673,7 +673,7 @@
       "fcfMarginSource": "yahoo-fts-ttm",
       "fcfMarginPeriodEnd": "2026-06-30",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -702,7 +702,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 847485522.711936,
+      "marketCap": 848961228.7877889,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -734,7 +734,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -762,7 +762,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 800441613.7710336,
+      "marketCap": 801835403.424251,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -794,7 +794,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -824,7 +824,7 @@
       "country": "Chile",
       "region": "South America",
       "sector": "Financial Services",
-      "marketCap": 1221114290.8644426,
+      "marketCap": 1227180157.154676,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -860,7 +860,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0009730277,
+      "tradingFxRateApplied": 0.0009778612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -889,7 +889,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Technology",
-      "marketCap": 816664695.9162854,
+      "marketCap": 818335026.0997633,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -921,7 +921,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -972,17 +972,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -60.3,
+        "distancePct": -59,
         "athDate": "2021-12-31",
         "monthsAgo": 59,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 7.74,
-        "toDate": "2026-12-08",
-        "toClose": 5.33,
-        "changePct": -31.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 7.62,
+        "toDate": "2026-12-09",
+        "toClose": 5.5,
+        "changePct": -27.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1015,7 +1015,7 @@
       "country": "South Africa",
       "region": "Africa",
       "sector": "Consumer Cyclical",
-      "marketCap": 800693651.6476109,
+      "marketCap": 820618335.1383573,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1038,18 +1038,18 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 996.706,
-        "toDate": "2026-12-08",
-        "toClose": 1068,
-        "changePct": 7.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 1003.7,
+        "toDate": "2026-12-09",
+        "toClose": 1091,
+        "changePct": 8.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 10,
       "fcfMarginSource": "yahoo-fts-ttm",
       "fcfMarginPeriodEnd": "2026-03-31",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0005732466,
+      "tradingFxRateApplied": 0.00057512578,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1079,7 +1079,7 @@
       "country": "Chile",
       "region": "South America",
       "sector": "Industrials",
-      "marketCap": 2479804970.8030295,
+      "marketCap": 2508683981.7131524,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -1100,22 +1100,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -83.2,
+        "distancePct": -82.9,
         "athDate": "2007-10-26",
         "monthsAgo": 229,
-        "lastDate": "2026-12-07"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 42.3728,
-        "toDate": "2026-12-07",
-        "toClose": 49.31,
-        "changePct": 16.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 41.8507,
+        "toDate": "2026-12-09",
+        "toClose": 49.99,
+        "changePct": 19.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0009730277,
+      "tradingFxRateApplied": 0.0009778612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1169,11 +1169,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 25.73,
-        "toDate": "2026-12-08",
-        "toClose": 26.28,
-        "changePct": 2.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 27.79,
+        "toDate": "2026-12-09",
+        "toClose": 26.48,
+        "changePct": -4.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1208,7 +1208,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 937411959.9651841,
+      "marketCap": 939044252.7747072,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1240,7 +1240,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1271,7 +1271,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Basic Materials",
-      "marketCap": 801600823.0460621,
+      "marketCap": 801623410.2013133,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1303,7 +1303,7 @@
       },
       "fcfMarginReason": "untrusted",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1356,17 +1356,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -54.2,
+        "distancePct": -52.9,
         "athDate": "2026-01-28",
         "monthsAgo": 10,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 4.99,
-        "toDate": "2026-12-08",
-        "toClose": 3.14,
-        "changePct": -37.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 5.19,
+        "toDate": "2026-12-09",
+        "toClose": 3.23,
+        "changePct": -37.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1424,17 +1424,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -31.1,
+        "distancePct": -31.8,
         "athDate": "2026-09-04",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 149.91,
-        "toDate": "2026-12-08",
-        "toClose": 133.37,
-        "changePct": -11,
+        "fromDate": "2025-12-09",
+        "fromClose": 149.13,
+        "toDate": "2026-12-09",
+        "toClose": 132,
+        "changePct": -11.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1470,7 +1470,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 978487113.6928513,
+      "marketCap": 980190929.675689,
       "phase": null,
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1506,7 +1506,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1559,17 +1559,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -72.6,
+        "distancePct": -71.6,
         "athDate": "2007-11-09",
         "monthsAgo": 229,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 9.51,
-        "toDate": "2026-12-08",
-        "toClose": 5.19,
-        "changePct": -45.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 9.46,
+        "toDate": "2026-12-09",
+        "toClose": 5.38,
+        "changePct": -43.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1626,17 +1626,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -19.6,
+        "distancePct": -18.3,
         "athDate": "2026-09-02",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 22.5,
-        "toDate": "2026-12-08",
-        "toClose": 39.76,
-        "changePct": 76.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 21.98,
+        "toDate": "2026-12-09",
+        "toClose": 40.43,
+        "changePct": 83.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1670,7 +1670,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 808818309.3321216,
+      "marketCap": 810226685.1230413,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1702,7 +1702,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1731,7 +1731,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Defensive",
-      "marketCap": 807380419.2537601,
+      "marketCap": 808786291.2814081,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1763,7 +1763,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -1816,17 +1816,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -52.3,
+        "distancePct": -50.5,
         "athDate": "2026-03-02",
         "monthsAgo": 9,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 25.26,
-        "toDate": "2026-12-08",
-        "toClose": 17.74,
-        "changePct": -29.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 26.55,
+        "toDate": "2026-12-09",
+        "toClose": 18.425,
+        "changePct": -30.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1849,6 +1849,68 @@
     },
     {
       "rank": 30,
+      "rankGrund": null,
+      "ticker": "601121.SS",
+      "runwayQuarters": 23.206393017341217,
+      "lamps": [
+        "burning",
+        "lowRoic",
+        "opIncYahooAdjusted"
+      ],
+      "name": "Xinjiang Baodi Mining Co., Ltd.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Basic Materials",
+      "marketCap": 800749843.5580109,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "recent",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2023,
+      "coverageAxes": null,
+      "coverageWeight": null,
+      "cohortN": null,
+      "cohortFallback": null,
+      "scoreBase": null,
+      "scoreShrunk": null,
+      "factors": null,
+      "axisBreakdown": null,
+      "revGrowthYoYPct": null,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 7.19762,
+        "toDate": "2026-12-09",
+        "toClose": 5.42,
+        "changePct": -24.7,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "stale",
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.15010507,
+      "revGrowthBasis": "none",
+      "revGrowthPeriodEnd": null,
+      "revGrowthPriorPeriodEnd": null,
+      "revGrowthSourcePeriodEnd": null,
+      "revGrowthSourcePriorPeriodEnd": null,
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 0,
+        "newestQuarterStale": false
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null
+    },
+    {
+      "rank": 31,
       "rankGrund": null,
       "ticker": "GHRS",
       "runwayQuarters": 22.554072310122958,
@@ -1884,17 +1946,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -39.3,
+        "distancePct": -38.6,
         "athDate": "2026-08-06",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 14.63,
-        "toDate": "2026-12-08",
-        "toClose": 18.6,
-        "changePct": 27.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 14.31,
+        "toDate": "2026-12-09",
+        "toClose": 18.82,
+        "changePct": 31.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1916,7 +1978,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 31,
+      "rank": 32,
       "rankGrund": null,
       "ticker": "NEWP",
       "runwayQuarters": 20.865791201842278,
@@ -1952,17 +2014,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -35.5,
+        "distancePct": -33.5,
         "athDate": "2026-08-27",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 2.66,
-        "toDate": "2026-12-08",
-        "toClose": 4.78,
-        "changePct": 79.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 3.1,
+        "toDate": "2026-12-09",
+        "toClose": 4.93,
+        "changePct": 59,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1984,7 +2046,71 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 32,
+      "rank": 33,
+      "rankGrund": null,
+      "ticker": "603232.SS",
+      "runwayQuarters": 17.725734570698027,
+      "lamps": [
+        "unprofit",
+        "burning",
+        "lowRoic",
+        "burnAccelerating",
+        "opIncYahooAdjusted"
+      ],
+      "name": "Koal Software Co., Ltd.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Technology",
+      "marketCap": 806334962.6092954,
+      "phase": "unprofitable",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "growth",
+      "profitTier": "kurz-vor-profitabel",
+      "ipoYear": 2017,
+      "coverageAxes": null,
+      "coverageWeight": null,
+      "cohortN": null,
+      "cohortFallback": null,
+      "scoreBase": null,
+      "scoreShrunk": null,
+      "factors": null,
+      "axisBreakdown": null,
+      "revGrowthYoYPct": null,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 24.26,
+        "toDate": "2026-12-09",
+        "toClose": 23.1,
+        "changePct": -4.8,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "none",
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.15010507,
+      "revGrowthBasis": "none",
+      "revGrowthPeriodEnd": null,
+      "revGrowthPriorPeriodEnd": null,
+      "revGrowthSourcePeriodEnd": null,
+      "revGrowthSourcePriorPeriodEnd": null,
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 0,
+        "newestQuarterStale": false
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null
+    },
+    {
+      "rank": 34,
       "rankGrund": null,
       "ticker": "601968.SS",
       "runwayQuarters": 15.000952737035862,
@@ -1997,7 +2123,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Cyclical",
-      "marketCap": 814376074.4082433,
+      "marketCap": 815794127.8012826,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2029,7 +2155,7 @@
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2046,7 +2172,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 33,
+      "rank": 35,
       "rankGrund": null,
       "ticker": "GPCR",
       "runwayQuarters": 14.164339519868209,
@@ -2082,17 +2208,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -80.3,
+        "distancePct": -79.9,
         "athDate": "2026-01-21",
         "monthsAgo": 11,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 69.98,
-        "toDate": "2026-12-08",
-        "toClose": 18.51,
-        "changePct": -73.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 66.74,
+        "toDate": "2026-12-09",
+        "toClose": 18.83,
+        "changePct": -71.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2114,7 +2240,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 34,
+      "rank": 36,
       "rankGrund": null,
       "ticker": "NXE",
       "runwayQuarters": 13.771602369686544,
@@ -2150,17 +2276,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -46.8,
+        "distancePct": -45.5,
         "athDate": "2026-01-28",
         "monthsAgo": 10,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 9.35,
-        "toDate": "2026-12-08",
-        "toClose": 7.41,
-        "changePct": -20.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 9.41,
+        "toDate": "2026-12-09",
+        "toClose": 7.5865,
+        "changePct": -19.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2182,7 +2308,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 35,
+      "rank": 37,
       "rankGrund": null,
       "ticker": "ANRO",
       "runwayQuarters": 13.629949993242331,
@@ -2216,17 +2342,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -22.2,
+        "distancePct": -21.7,
         "athDate": "2026-09-02",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 13.84,
-        "toDate": "2026-12-08",
-        "toClose": 28.5,
-        "changePct": 105.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 13.25,
+        "toDate": "2026-12-09",
+        "toClose": 28.695,
+        "changePct": 116.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2252,7 +2378,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 36,
+      "rank": 38,
       "rankGrund": null,
       "ticker": "CNL",
       "runwayQuarters": 12.39901710610652,
@@ -2288,17 +2414,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -49.5,
+        "distancePct": -49.2,
         "athDate": "2026-04-20",
         "monthsAgo": 8,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 11.35,
-        "toDate": "2026-12-08",
-        "toClose": 10.49,
-        "changePct": -7.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 11.22,
+        "toDate": "2026-12-09",
+        "toClose": 10.57,
+        "changePct": -5.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2320,7 +2446,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 37,
+      "rank": 39,
       "rankGrund": null,
       "ticker": "301393.SZ",
       "runwayQuarters": 12.294638029911006,
@@ -2333,7 +2459,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Healthcare",
-      "marketCap": 877775043.1680001,
+      "marketCap": 879303491.6544,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2356,16 +2482,16 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-05",
-        "fromClose": 49.7711,
-        "toDate": "2026-12-07",
-        "toClose": 50.8,
-        "changePct": 2.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 49.781,
+        "toDate": "2026-12-09",
+        "toClose": 54.24,
+        "changePct": 9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2382,7 +2508,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 38,
+      "rank": 40,
       "rankGrund": null,
       "ticker": "SGP",
       "runwayQuarters": 11.508868318901165,
@@ -2418,10 +2544,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -16.4,
+        "distancePct": -16.3,
         "athDate": "2026-11-09",
         "monthsAgo": 1,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-02-06",
@@ -2444,7 +2570,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 39,
+      "rank": 41,
       "rankGrund": null,
       "ticker": "VOR",
       "runwayQuarters": 11.040026730895068,
@@ -2482,11 +2608,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 8.36,
-        "toDate": "2026-12-08",
-        "toClose": 21.38,
-        "changePct": 155.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 10.72,
+        "toDate": "2026-12-09",
+        "toClose": 22.24,
+        "changePct": 107.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2508,7 +2634,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 40,
+      "rank": 42,
       "rankGrund": null,
       "ticker": "TMC",
       "runwayQuarters": 10.918229069983292,
@@ -2543,17 +2669,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -82,
+        "distancePct": -81.4,
         "athDate": "2021-09-13",
         "monthsAgo": 63,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 7.8,
-        "toDate": "2026-12-08",
-        "toClose": 2.24,
-        "changePct": -71.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 7.74,
+        "toDate": "2026-12-09",
+        "toClose": 2.315,
+        "changePct": -70.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2575,7 +2701,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 41,
+      "rank": 43,
       "rankGrund": null,
       "ticker": "0855.HK",
       "runwayQuarters": 10.82217723736365,
@@ -2588,7 +2714,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Utilities",
-      "marketCap": 834440555.8222233,
+      "marketCap": 834464068.3210137,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2622,7 +2748,7 @@
       "fcfMarginSource": "yahoo-fts-ttm",
       "fcfMarginPeriodEnd": "2026-03-31",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2639,7 +2765,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 42,
+      "rank": 44,
       "rankGrund": null,
       "ticker": "SX2.AX",
       "runwayQuarters": 10.109123150604205,
@@ -2653,7 +2779,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Basic Materials",
-      "marketCap": 1544649697.0396621,
+      "marketCap": 1547808980.1882625,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -2689,7 +2815,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2706,7 +2832,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 43,
+      "rank": 45,
       "rankGrund": null,
       "ticker": "BRVE",
       "runwayQuarters": 10.02287609251609,
@@ -2767,7 +2893,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 44,
+      "rank": 46,
       "rankGrund": null,
       "ticker": "CADY.TO",
       "runwayQuarters": 9.369403325329037,
@@ -2782,7 +2908,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 874817254.4511884,
+      "marketCap": 876575089.2614144,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2808,7 +2934,7 @@
       "price12mReason": "short-series:2026-07-24",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2825,7 +2951,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 45,
+      "rank": 47,
       "rankGrund": null,
       "ticker": "PVLA",
       "runwayQuarters": 9.274894025433897,
@@ -2861,17 +2987,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -79.2,
+        "distancePct": -78.8,
         "athDate": "2018-02-13",
         "monthsAgo": 106,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 100.91,
-        "toDate": "2026-12-08",
-        "toClose": 157.58,
-        "changePct": 56.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 98.99,
+        "toDate": "2026-12-09",
+        "toClose": 160,
+        "changePct": 61.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -2893,7 +3019,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 46,
+      "rank": 48,
       "rankGrund": null,
       "ticker": "BZ.V",
       "runwayQuarters": 9.209920952716155,
@@ -2908,7 +3034,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 1079562455.4597375,
+      "marketCap": 1056929348.6642176,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2944,7 +3070,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.7016854,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -2961,7 +3087,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 47,
+      "rank": 49,
       "rankGrund": null,
       "ticker": "IMVT",
       "runwayQuarters": 8.859024153118693,
@@ -2997,17 +3123,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -30.6,
+        "distancePct": -30.1,
         "athDate": "2020-11-17",
         "monthsAgo": 73,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 23.17,
-        "toDate": "2026-12-08",
-        "toClose": 36.56,
-        "changePct": 57.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 22.76,
+        "toDate": "2026-12-09",
+        "toClose": 36.85,
+        "changePct": 61.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3029,7 +3155,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 48,
+      "rank": 50,
       "rankGrund": null,
       "ticker": "PHVS",
       "runwayQuarters": 8.501387379217075,
@@ -3065,17 +3191,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -19,
+        "distancePct": -18.7,
         "athDate": "2021-02-25",
         "monthsAgo": 69,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 25.35,
-        "toDate": "2026-12-08",
-        "toClose": 32.49,
-        "changePct": 28.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 24.04,
+        "toDate": "2026-12-09",
+        "toClose": 32.61,
+        "changePct": 35.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3097,7 +3223,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 49,
+      "rank": 51,
       "rankGrund": null,
       "ticker": "DYN",
       "runwayQuarters": 8.429659579587513,
@@ -3133,17 +3259,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -62.7,
+        "distancePct": -63,
         "athDate": "2024-08-21",
         "monthsAgo": 28,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 22.2,
-        "toDate": "2026-12-08",
-        "toClose": 17.53,
-        "changePct": -21,
+        "fromDate": "2025-12-09",
+        "fromClose": 18.44,
+        "toDate": "2026-12-09",
+        "toClose": 17.42,
+        "changePct": -5.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3165,7 +3291,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 50,
+      "rank": 52,
       "rankGrund": null,
       "ticker": "FFM.AX",
       "runwayQuarters": 8.320597762903937,
@@ -3180,7 +3306,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Basic Materials",
-      "marketCap": 850474545.9111015,
+      "marketCap": 852214027.6242433,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3212,7 +3338,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3229,7 +3355,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 51,
+      "rank": 53,
       "rankGrund": null,
       "ticker": "NGEX.TO",
       "runwayQuarters": 8.23770087026883,
@@ -3244,7 +3370,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 2706610158.286218,
+      "marketCap": 2712048749.6374273,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -3265,22 +3391,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -44.1,
+        "distancePct": -42.9,
         "athDate": "2026-02-25",
         "monthsAgo": 9,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 24.94,
-        "toDate": "2026-12-08",
-        "toClose": 17.8,
-        "changePct": -28.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 25.01,
+        "toDate": "2026-12-09",
+        "toClose": 18.19,
+        "changePct": -27.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3297,7 +3423,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 52,
+      "rank": 54,
       "rankGrund": null,
       "ticker": "DFTX",
       "runwayQuarters": 7.839373669808452,
@@ -3334,17 +3460,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -54.3,
+        "distancePct": -53.7,
         "athDate": "2021-04-26",
         "monthsAgo": 67,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 13,
-        "toDate": "2026-12-08",
-        "toClose": 32.17,
-        "changePct": 147.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 12.5,
+        "toDate": "2026-12-09",
+        "toClose": 32.59,
+        "changePct": 160.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3366,7 +3492,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 53,
+      "rank": 55,
       "rankGrund": null,
       "ticker": "RGC",
       "runwayQuarters": 7.376986380405248,
@@ -3402,17 +3528,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -93.7,
+        "distancePct": -93.5,
         "athDate": "2025-06-17",
         "monthsAgo": 18,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 16.98,
-        "toDate": "2026-12-08",
-        "toClose": 4.94,
-        "changePct": -70.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 16.6,
+        "toDate": "2026-12-09",
+        "toClose": 5.1034,
+        "changePct": -69.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3434,7 +3560,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 54,
+      "rank": 56,
       "rankGrund": null,
       "ticker": "605366.SS",
       "runwayQuarters": 7.170998929880949,
@@ -3450,7 +3576,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Basic Materials",
-      "marketCap": 809467899.3061632,
+      "marketCap": 810877406.2124186,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3482,7 +3608,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
+      "tradingFxRateApplied": 0.15010507,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3499,7 +3625,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 55,
+      "rank": 57,
       "rankGrund": null,
       "ticker": "SGD.TO",
       "runwayQuarters": 7.091397676493039,
@@ -3515,7 +3641,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 1648212974.5440052,
+      "marketCap": 1651524850.3975935,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -3536,22 +3662,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -39.2,
+        "distancePct": -37,
         "athDate": "2026-01-23",
-        "monthsAgo": 10,
-        "lastDate": "2026-12-08"
+        "monthsAgo": 11,
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 16.15,
-        "toDate": "2026-12-08",
-        "toClose": 12.46,
-        "changePct": -22.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 16.2,
+        "toDate": "2026-12-09",
+        "toClose": 12.9,
+        "changePct": -20.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3568,7 +3694,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 56,
+      "rank": 58,
       "rankGrund": null,
       "ticker": "FDR.V",
       "runwayQuarters": 6.953656354042014,
@@ -3584,7 +3710,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 864728628.4340762,
+      "marketCap": 866466191.4242048,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3607,16 +3733,16 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 4.66,
-        "toDate": "2026-12-08",
-        "toClose": 8.57,
-        "changePct": 83.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 4.65,
+        "toDate": "2026-12-09",
+        "toClose": 8.75,
+        "changePct": 88.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3633,7 +3759,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 57,
+      "rank": 59,
       "rankGrund": null,
       "ticker": "KPLT",
       "runwayQuarters": 6.84215342382187,
@@ -3671,11 +3797,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 6.26,
-        "toDate": "2026-12-08",
-        "toClose": 9.95,
-        "changePct": 58.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 6.32,
+        "toDate": "2026-12-09",
+        "toClose": 9.97,
+        "changePct": 57.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -2.3,
@@ -3719,7 +3845,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 58,
+      "rank": 60,
       "rankGrund": null,
       "ticker": "MLTX",
       "runwayQuarters": 6.825414962099958,
@@ -3756,17 +3882,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -78.1,
+        "distancePct": -77.7,
         "athDate": "2024-02-12",
         "monthsAgo": 34,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 15.07,
-        "toDate": "2026-12-08",
-        "toClose": 13.99,
-        "changePct": -7.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 14.55,
+        "toDate": "2026-12-09",
+        "toClose": 14.22,
+        "changePct": -2.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3788,7 +3914,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 59,
+      "rank": 61,
       "rankGrund": null,
       "ticker": "OICT",
       "runwayQuarters": 6.672097949302856,
@@ -3851,7 +3977,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 60,
+      "rank": 62,
       "rankGrund": null,
       "ticker": "MI6.AX",
       "runwayQuarters": 6.2643104485376595,
@@ -3866,7 +3992,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Basic Materials",
-      "marketCap": 1230540156.8769433,
+      "marketCap": 1233056989.521101,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -3902,7 +4028,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -3919,7 +4045,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 61,
+      "rank": 63,
       "rankGrund": null,
       "ticker": "KOD",
       "runwayQuarters": 6.149171513544398,
@@ -3956,17 +4082,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -30.8,
+        "distancePct": -29.7,
         "athDate": "2021-01-19",
         "monthsAgo": 71,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 26.14,
-        "toDate": "2026-12-08",
-        "toClose": 113.87,
-        "changePct": 335.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 25.05,
+        "toDate": "2026-12-09",
+        "toClose": 115.56,
+        "changePct": 361.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -3988,7 +4114,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 62,
+      "rank": 64,
       "rankGrund": null,
       "ticker": "LGD.TO",
       "runwayQuarters": 5.897924136285657,
@@ -4004,7 +4130,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 819504870.4285376,
+      "marketCap": 821151561.9873279,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4027,16 +4153,16 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
+        "fromDate": "2025-12-09",
         "fromClose": 0.81,
-        "toDate": "2026-12-08",
-        "toClose": 2.11,
-        "changePct": 160.5,
+        "toDate": "2026-12-09",
+        "toClose": 2.12,
+        "changePct": 161.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -4053,7 +4179,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 63,
+      "rank": 65,
       "rankGrund": null,
       "ticker": "COAG",
       "runwayQuarters": 5.722723650615538,
@@ -4093,7 +4219,7 @@
         "distancePct": -21.2,
         "athDate": "2026-08-14",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-05-01",
@@ -4116,7 +4242,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 64,
+      "rank": 66,
       "rankGrund": null,
       "ticker": "ELVN",
       "runwayQuarters": 5.614385671099504,
@@ -4155,14 +4281,14 @@
         "distancePct": -77.1,
         "athDate": "2020-06-11",
         "monthsAgo": 78,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 20.52,
-        "toDate": "2026-12-08",
-        "toClose": 50.29,
-        "changePct": 145.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 19.49,
+        "toDate": "2026-12-09",
+        "toClose": 50.31,
+        "changePct": 158.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4184,7 +4310,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 65,
+      "rank": 67,
       "rankGrund": null,
       "ticker": "FDY.TO",
       "runwayQuarters": 5.4189550663144175,
@@ -4200,7 +4326,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 990785430.2785217,
+      "marketCap": 992776288.494848,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4221,22 +4347,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -50.8,
+        "distancePct": -49.2,
         "athDate": "2026-06-02",
         "monthsAgo": 6,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 2.15,
-        "toDate": "2026-12-08",
-        "toClose": 3.27,
-        "changePct": 52.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 2.12,
+        "toDate": "2026-12-09",
+        "toClose": 3.37,
+        "changePct": 59,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -4253,7 +4379,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 66,
+      "rank": 68,
       "rankGrund": null,
       "ticker": "KLRA",
       "runwayQuarters": 5.241851870022404,
@@ -4289,10 +4415,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -49.8,
+        "distancePct": -49,
         "athDate": "2026-04-17",
         "monthsAgo": 8,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-04-17",
@@ -4315,7 +4441,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 67,
+      "rank": 69,
       "rankGrund": null,
       "ticker": "BBTX",
       "runwayQuarters": 5.089237262586675,
@@ -4352,10 +4478,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -7.4,
+        "distancePct": -7.6,
         "athDate": "2026-12-04",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-10-30",
@@ -4378,7 +4504,70 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 68,
+      "rank": 70,
+      "rankGrund": null,
+      "ticker": "001314.SZ",
+      "runwayQuarters": 5.081812300892282,
+      "lamps": [
+        "burning",
+        "shortRunway",
+        "lowRoic",
+        "opIncYahooAdjusted"
+      ],
+      "name": "Emdoor Information CO.,LTD.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Technology",
+      "marketCap": 801355144.0540468,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "recent",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2023,
+      "coverageAxes": null,
+      "coverageWeight": null,
+      "cohortN": null,
+      "cohortFallback": null,
+      "scoreBase": null,
+      "scoreShrunk": null,
+      "factors": null,
+      "axisBreakdown": null,
+      "revGrowthYoYPct": null,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 45.9414,
+        "toDate": "2026-12-09",
+        "toClose": 37.46,
+        "changePct": -18.5,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "stale",
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.15010507,
+      "revGrowthBasis": "none",
+      "revGrowthPeriodEnd": null,
+      "revGrowthPriorPeriodEnd": null,
+      "revGrowthSourcePeriodEnd": null,
+      "revGrowthSourcePriorPeriodEnd": null,
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 0,
+        "newestQuarterStale": false
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null
+    },
+    {
+      "rank": 71,
       "rankGrund": null,
       "ticker": "MLYS",
       "runwayQuarters": 4.856274266135883,
@@ -4414,17 +4603,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -71.4,
+        "distancePct": -70.7,
         "athDate": "2025-11-12",
         "monthsAgo": 13,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 38.2,
-        "toDate": "2026-12-08",
-        "toClose": 13.55,
-        "changePct": -64.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 36.73,
+        "toDate": "2026-12-09",
+        "toClose": 13.89,
+        "changePct": -62.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4446,7 +4635,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 69,
+      "rank": 72,
       "rankGrund": null,
       "ticker": "PYC.AX",
       "runwayQuarters": 4.7555963021232,
@@ -4461,7 +4650,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Healthcare",
-      "marketCap": 1053607799.1598208,
+      "marketCap": 1055762750.778624,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4497,7 +4686,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -4514,7 +4703,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 70,
+      "rank": 73,
       "rankGrund": null,
       "ticker": "TBN.AX",
       "runwayQuarters": 4.755275863939674,
@@ -4529,7 +4718,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Energy",
-      "marketCap": 805636115.4210612,
+      "marketCap": 807283888.7694336,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4565,7 +4754,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -4582,7 +4771,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 71,
+      "rank": 74,
       "rankGrund": null,
       "ticker": "COGT",
       "runwayQuarters": 4.691945052218438,
@@ -4619,17 +4808,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -60.9,
+        "distancePct": -60.5,
         "athDate": "2018-07-31",
         "monthsAgo": 100,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 40.3,
-        "toDate": "2026-12-08",
-        "toClose": 26.2,
-        "changePct": -35,
+        "fromDate": "2025-12-09",
+        "fromClose": 38.53,
+        "toDate": "2026-12-09",
+        "toClose": 26.51,
+        "changePct": -31.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4651,7 +4840,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 72,
+      "rank": 75,
       "rankGrund": null,
       "ticker": "CELC",
       "runwayQuarters": 4.317177862162849,
@@ -4688,17 +4877,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -52.1,
+        "distancePct": -51.7,
         "athDate": "2026-05-04",
         "monthsAgo": 7,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 104.04,
-        "toDate": "2026-12-08",
-        "toClose": 69.5,
-        "changePct": -33.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 102.72,
+        "toDate": "2026-12-09",
+        "toClose": 70,
+        "changePct": -31.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4720,7 +4909,71 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 73,
+      "rank": 76,
+      "rankGrund": null,
+      "ticker": "301306.SZ",
+      "runwayQuarters": 3.998537693391789,
+      "lamps": [
+        "unprofit",
+        "burning",
+        "shortRunway",
+        "lowRoic",
+        "opIncYahooAdjusted"
+      ],
+      "name": "Xi'an Xice Testing Technology Co., Ltd.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Industrials",
+      "marketCap": 800672451.7856001,
+      "phase": "unprofitable",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "recent",
+      "profitTier": "nicht-profitabel",
+      "ipoYear": 2022,
+      "coverageAxes": null,
+      "coverageWeight": null,
+      "cohortN": null,
+      "cohortFallback": null,
+      "scoreBase": null,
+      "scoreShrunk": null,
+      "factors": null,
+      "axisBreakdown": null,
+      "revGrowthYoYPct": null,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-09",
+        "fromClose": 66.49,
+        "toDate": "2026-12-09",
+        "toClose": 63.2,
+        "changePct": -4.9,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "stale",
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.15010507,
+      "revGrowthBasis": "none",
+      "revGrowthPeriodEnd": null,
+      "revGrowthPriorPeriodEnd": null,
+      "revGrowthSourcePeriodEnd": null,
+      "revGrowthSourcePriorPeriodEnd": null,
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 0,
+        "newestQuarterStale": false
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null
+    },
+    {
+      "rank": 77,
       "rankGrund": null,
       "ticker": "TRAX",
       "runwayQuarters": 3.9022225040423577,
@@ -4753,10 +5006,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -9.3,
+        "distancePct": -7.8,
         "athDate": "2026-11-10",
         "monthsAgo": 1,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-04-06",
@@ -4779,7 +5032,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 74,
+      "rank": 78,
       "rankGrund": null,
       "ticker": "CMPS",
       "runwayQuarters": 3.8058509285169166,
@@ -4816,17 +5069,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -84.9,
+        "distancePct": -84.6,
         "athDate": "2020-12-23",
-        "monthsAgo": 71,
-        "lastDate": "2026-12-08"
+        "monthsAgo": 72,
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 6.3,
-        "toDate": "2026-12-08",
-        "toClose": 8.95,
-        "changePct": 42.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 6.36,
+        "toDate": "2026-12-09",
+        "toClose": 9.11,
+        "changePct": 43.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4848,7 +5101,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 75,
+      "rank": 79,
       "rankGrund": null,
       "ticker": "JBIO",
       "runwayQuarters": 3.7282183696053117,
@@ -4886,11 +5139,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 13.48,
-        "toDate": "2026-12-08",
-        "toClose": 17.85,
-        "changePct": 32.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 13.5,
+        "toDate": "2026-12-09",
+        "toClose": 17.79,
+        "changePct": 31.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4912,7 +5165,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 76,
+      "rank": 80,
       "rankGrund": null,
       "ticker": "MBX",
       "runwayQuarters": 3.678106451061335,
@@ -4949,17 +5202,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -30.8,
+        "distancePct": -5.5,
         "athDate": "2026-08-04",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 31.39,
-        "toDate": "2026-12-08",
-        "toClose": 48.99,
-        "changePct": 56.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 28.68,
+        "toDate": "2026-12-09",
+        "toClose": 66.925,
+        "changePct": 133.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -4981,7 +5234,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 77,
+      "rank": 81,
       "rankGrund": null,
       "ticker": "SOLV.BR",
       "runwayQuarters": 3.3872552662420383,
@@ -4997,10 +5250,10 @@
       "country": "Belgium",
       "region": "Europe",
       "sector": "Basic Materials",
-      "marketCap": 1997449536.63616,
+      "marketCap": 2001799945.7126398,
       "phase": "unprofitable",
       "mcapBand": "mid",
-      "mcapKlasse": "small",
+      "mcapKlasse": "mid",
       "ipoRecency": "mature",
       "profitTier": "nicht-profitabel",
       "ipoYear": 2000,
@@ -5033,7 +5286,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -5050,7 +5303,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 78,
+      "rank": 82,
       "rankGrund": null,
       "ticker": "QS",
       "runwayQuarters": 3.3079677130044844,
@@ -5090,14 +5343,14 @@
         "distancePct": -97.8,
         "athDate": "2020-12-22",
         "monthsAgo": 72,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 12.6,
-        "toDate": "2026-12-08",
-        "toClose": 2.85,
-        "changePct": -77.4,
+        "fromDate": "2025-12-09",
+        "fromClose": 12.75,
+        "toDate": "2026-12-09",
+        "toClose": 2.8991,
+        "changePct": -77.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5119,7 +5372,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 79,
+      "rank": 83,
       "rankGrund": null,
       "ticker": "TYRA",
       "runwayQuarters": 3.248722227469748,
@@ -5156,17 +5409,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -36.8,
+        "distancePct": -35.3,
         "athDate": "2026-04-02",
         "monthsAgo": 8,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 22.8,
-        "toDate": "2026-12-08",
-        "toClose": 25.04,
-        "changePct": 9.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 22.12,
+        "toDate": "2026-12-09",
+        "toClose": 25.61,
+        "changePct": 15.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5188,7 +5441,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 80,
+      "rank": 84,
       "rankGrund": null,
       "ticker": "SIND",
       "runwayQuarters": 3.213876596030737,
@@ -5225,10 +5478,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -43.2,
+        "distancePct": -42.6,
         "athDate": "2026-08-25",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-06-26",
@@ -5251,7 +5504,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 81,
+      "rank": 85,
       "rankGrund": null,
       "ticker": "SA",
       "runwayQuarters": 3.0840970668696,
@@ -5288,17 +5541,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -41.9,
+        "distancePct": -40.3,
         "athDate": "2026-02-27",
         "monthsAgo": 9,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 28.62,
-        "toDate": "2026-12-08",
-        "toClose": 22.87,
-        "changePct": -20.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 29.3,
+        "toDate": "2026-12-09",
+        "toClose": 23.495,
+        "changePct": -19.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5320,7 +5573,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 82,
+      "rank": 86,
       "rankGrund": null,
       "ticker": "REPL",
       "runwayQuarters": 2.9381340773877507,
@@ -5359,11 +5612,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 10.73,
-        "toDate": "2026-12-08",
-        "toClose": 25.08,
-        "changePct": 133.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 10.3,
+        "toDate": "2026-12-09",
+        "toClose": 25.37,
+        "changePct": 146.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5385,7 +5638,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 83,
+      "rank": 87,
       "rankGrund": null,
       "ticker": "LTGO",
       "runwayQuarters": 2.843069616042091,
@@ -5422,10 +5675,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -49.5,
+        "distancePct": -49.9,
         "athDate": "2026-08-27",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-08-07",
@@ -5448,7 +5701,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 84,
+      "rank": 88,
       "rankGrund": null,
       "ticker": "ERAS",
       "runwayQuarters": 2.80939828516506,
@@ -5484,17 +5737,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -29.2,
+        "distancePct": -28,
         "athDate": "2021-09-02",
         "monthsAgo": 63,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 3.34,
-        "toDate": "2026-12-08",
-        "toClose": 17.23,
-        "changePct": 415.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 3.3,
+        "toDate": "2026-12-09",
+        "toClose": 17.515,
+        "changePct": 430.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5516,7 +5769,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 85,
+      "rank": 89,
       "rankGrund": null,
       "ticker": "KARD",
       "runwayQuarters": 2.764534293831169,
@@ -5579,7 +5832,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 86,
+      "rank": 90,
       "rankGrund": null,
       "ticker": "FRMI",
       "runwayQuarters": 2.7079334830269035,
@@ -5618,14 +5871,14 @@
         "distancePct": -93.3,
         "athDate": "2025-10-01",
         "monthsAgo": 14,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 15.68,
-        "toDate": "2026-12-08",
-        "toClose": 2.17,
-        "changePct": -86.2,
+        "fromDate": "2025-12-09",
+        "fromClose": 16.16,
+        "toDate": "2026-12-09",
+        "toClose": 2.195,
+        "changePct": -86.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5647,7 +5900,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 87,
+      "rank": 91,
       "rankGrund": null,
       "ticker": "AVLN",
       "runwayQuarters": 2.5573153443808967,
@@ -5684,10 +5937,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -19.6,
+        "distancePct": -18.3,
         "athDate": "2026-08-14",
         "monthsAgo": 4,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-04-30",
@@ -5710,7 +5963,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 88,
+      "rank": 92,
       "rankGrund": null,
       "ticker": "VKTX",
       "runwayQuarters": 2.379891275095538,
@@ -5747,17 +6000,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -67.3,
+        "distancePct": -66.7,
         "athDate": "2024-02-28",
         "monthsAgo": 33,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 37.98,
-        "toDate": "2026-12-08",
-        "toClose": 30.91,
-        "changePct": -18.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 37.28,
+        "toDate": "2026-12-09",
+        "toClose": 31.515,
+        "changePct": -15.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -5779,7 +6032,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 89,
+      "rank": 93,
       "rankGrund": null,
       "ticker": "SPTX",
       "runwayQuarters": 2.3521418171600805,
@@ -5816,10 +6069,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -32.7,
+        "distancePct": -29,
         "athDate": "2026-08-27",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-05-01",
@@ -5842,7 +6095,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 90,
+      "rank": 94,
       "rankGrund": null,
       "ticker": "ABRA.TO",
       "runwayQuarters": 2.318041219715567,
@@ -5858,7 +6111,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 1104842540.836055,
+      "marketCap": 1107062582.4141312,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -5879,22 +6132,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -50,
+        "distancePct": -49.2,
         "athDate": "2026-05-13",
         "monthsAgo": 7,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 9.62,
-        "toDate": "2026-12-08",
-        "toClose": 9.51,
-        "changePct": -1.1,
+        "fromDate": "2025-12-09",
+        "fromClose": 10.13,
+        "toDate": "2026-12-09",
+        "toClose": 9.66,
+        "changePct": -4.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -5911,64 +6164,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 91,
-      "rankGrund": null,
-      "ticker": "301655.SZ",
-      "runwayQuarters": 2.232425634957721,
-      "lamps": [
-        "burning",
-        "shortRunway",
-        "lowRoic",
-        "opIncYahooAdjusted"
-      ],
-      "name": "Suzhou Lvkon Transmission Technology Co., Ltd.",
-      "country": "China",
-      "region": "Asia",
-      "sector": "Consumer Cyclical",
-      "marketCap": 1159911141.2734466,
-      "phase": "inflected",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2026,
-      "coverageAxes": null,
-      "coverageWeight": null,
-      "cohortN": null,
-      "cohortFallback": null,
-      "scoreBase": null,
-      "scoreShrunk": null,
-      "factors": null,
-      "axisBreakdown": null,
-      "revGrowthYoYPct": null,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": null,
-      "price12mReason": "short-series:2026-08-20",
-      "fcfMarginReason": "none",
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.14984415,
-      "revGrowthBasis": "none",
-      "revGrowthPeriodEnd": null,
-      "revGrowthPriorPeriodEnd": null,
-      "revGrowthSourcePeriodEnd": null,
-      "revGrowthSourcePriorPeriodEnd": null,
-      "revAccelerationBasis": {
-        "basis": "none",
-        "quarterComparisons": 0,
-        "newestQuarterStale": false
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null
-    },
-    {
-      "rank": 92,
+      "rank": 95,
       "rankGrund": null,
       "ticker": "ORKA",
       "runwayQuarters": 2.1232992908763952,
@@ -6007,14 +6203,14 @@
         "distancePct": -100,
         "athDate": "2000-02-18",
         "monthsAgo": 322,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 31.45,
-        "toDate": "2026-12-08",
-        "toClose": 95.58,
-        "changePct": 203.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 30.79,
+        "toDate": "2026-12-09",
+        "toClose": 96.92,
+        "changePct": 214.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6036,7 +6232,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 93,
+      "rank": 96,
       "rankGrund": null,
       "ticker": "IRON",
       "runwayQuarters": 2.010632782943428,
@@ -6073,17 +6269,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -84.5,
+        "distancePct": -84.3,
         "athDate": "2021-03-15",
         "monthsAgo": 69,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 92.24,
-        "toDate": "2026-12-08",
-        "toClose": 83.7,
-        "changePct": -9.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 91.72,
+        "toDate": "2026-12-09",
+        "toClose": 85,
+        "changePct": -7.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6105,7 +6301,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 94,
+      "rank": 97,
       "rankGrund": null,
       "ticker": "MAU.TO",
       "runwayQuarters": 1.956358962326706,
@@ -6120,7 +6316,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 4330079177.040871,
+      "marketCap": 4338779924.390912,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -6141,22 +6337,22 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -28.3,
+        "distancePct": -26.8,
         "athDate": "2026-09-18",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 8.06,
-        "toDate": "2026-12-08",
-        "toClose": 15.15,
-        "changePct": 88,
+        "fromDate": "2025-12-09",
+        "fromClose": 8.25,
+        "toDate": "2026-12-09",
+        "toClose": 15.46,
+        "changePct": 87.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.70117867,
+      "tradingFxRateApplied": 0.7025876,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -6173,7 +6369,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 95,
+      "rank": 98,
       "rankGrund": null,
       "ticker": "TRVI",
       "runwayQuarters": 1.7970119474596804,
@@ -6209,17 +6405,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -27,
+        "distancePct": -26.2,
         "athDate": "2026-07-07",
         "monthsAgo": 5,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 12.98,
-        "toDate": "2026-12-08",
-        "toClose": 14.24,
-        "changePct": 9.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 12.99,
+        "toDate": "2026-12-09",
+        "toClose": 14.395,
+        "changePct": 10.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6241,7 +6437,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 96,
+      "rank": 99,
       "rankGrund": null,
       "ticker": "OBX",
       "runwayQuarters": 1.786527535206597,
@@ -6301,7 +6497,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 97,
+      "rank": 100,
       "rankGrund": null,
       "ticker": "EWTX",
       "runwayQuarters": 1.6977067022044534,
@@ -6338,17 +6534,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -8.6,
+        "distancePct": -7.3,
         "athDate": "2026-12-02",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 23.56,
-        "toDate": "2026-12-08",
-        "toClose": 44.72,
-        "changePct": 89.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 23.34,
+        "toDate": "2026-12-09",
+        "toClose": 45.385,
+        "changePct": 94.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6370,7 +6566,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 98,
+      "rank": 101,
       "rankGrund": null,
       "ticker": "ORIC",
       "runwayQuarters": 1.6356798767930374,
@@ -6408,11 +6604,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 10.52,
-        "toDate": "2026-12-08",
-        "toClose": 8.36,
-        "changePct": -20.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 10.14,
+        "toDate": "2026-12-09",
+        "toClose": 8.62,
+        "changePct": -15,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6434,7 +6630,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 99,
+      "rank": 102,
       "rankGrund": null,
       "ticker": "BHVN",
       "runwayQuarters": 1.5075366342540313,
@@ -6471,17 +6667,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -76.1,
+        "distancePct": -75.1,
         "athDate": "2024-03-13",
         "monthsAgo": 33,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 10.54,
-        "toDate": "2026-12-08",
-        "toClose": 14.31,
-        "changePct": 35.8,
+        "fromDate": "2025-12-09",
+        "fromClose": 10.48,
+        "toDate": "2026-12-09",
+        "toClose": 14.905,
+        "changePct": 42.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6503,7 +6699,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 100,
+      "rank": 103,
       "rankGrund": null,
       "ticker": "DRTS",
       "runwayQuarters": 1.4900476248626207,
@@ -6540,17 +6736,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -23.9,
+        "distancePct": -23.5,
         "athDate": "2026-09-21",
         "monthsAgo": 3,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 3.89,
-        "toDate": "2026-12-08",
-        "toClose": 11.8,
-        "changePct": 203.3,
+        "fromDate": "2025-12-09",
+        "fromClose": 4.23,
+        "toDate": "2026-12-09",
+        "toClose": 11.86,
+        "changePct": 180.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6572,7 +6768,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 101,
+      "rank": 104,
       "rankGrund": null,
       "ticker": "SKE",
       "runwayQuarters": 1.38529904816025,
@@ -6610,11 +6806,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 22.41,
-        "toDate": "2026-12-08",
-        "toClose": 30.81,
-        "changePct": 37.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 23.9,
+        "toDate": "2026-12-09",
+        "toClose": 31.425,
+        "changePct": 31.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6636,7 +6832,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 102,
+      "rank": 105,
       "rankGrund": null,
       "ticker": "WWB",
       "runwayQuarters": 1.3444245981117633,
@@ -6672,10 +6868,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -23.4,
+        "distancePct": -21.5,
         "athDate": "2026-12-01",
         "monthsAgo": 0,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-11-13",
@@ -6698,7 +6894,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 103,
+      "rank": 106,
       "rankGrund": null,
       "ticker": "SVRA",
       "runwayQuarters": 1.3132922352289256,
@@ -6737,11 +6933,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 6.47,
-        "toDate": "2026-12-08",
-        "toClose": 4.03,
-        "changePct": -37.7,
+        "fromDate": "2025-12-09",
+        "fromClose": 6.45,
+        "toDate": "2026-12-09",
+        "toClose": 4.085,
+        "changePct": -36.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6763,7 +6959,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 104,
+      "rank": 107,
       "rankGrund": null,
       "ticker": "MANE",
       "runwayQuarters": 1.2155362577834865,
@@ -6800,10 +6996,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -18.8,
+        "distancePct": -17.5,
         "athDate": "2026-11-11",
         "monthsAgo": 1,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-02-04",
@@ -6826,7 +7022,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 105,
+      "rank": 108,
       "rankGrund": null,
       "ticker": "PCVX",
       "runwayQuarters": 0.9765434004631254,
@@ -6863,17 +7059,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -59.3,
+        "distancePct": -58.9,
         "athDate": "2024-10-16",
         "monthsAgo": 26,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 46.18,
-        "toDate": "2026-12-08",
-        "toClose": 48,
-        "changePct": 3.9,
+        "fromDate": "2025-12-09",
+        "fromClose": 44.74,
+        "toDate": "2026-12-09",
+        "toClose": 48.47,
+        "changePct": 8.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6895,7 +7091,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 106,
+      "rank": 109,
       "rankGrund": null,
       "ticker": "CRVS",
       "runwayQuarters": 0.5551545297382549,
@@ -6932,17 +7128,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -58.6,
+        "distancePct": -58.3,
         "athDate": "2026-01-22",
         "monthsAgo": 11,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 8.56,
-        "toDate": "2026-12-08",
-        "toClose": 10.57,
-        "changePct": 23.5,
+        "fromDate": "2025-12-09",
+        "fromClose": 8.67,
+        "toDate": "2026-12-09",
+        "toClose": 10.65,
+        "changePct": 22.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -6964,7 +7160,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 107,
+      "rank": 110,
       "rankGrund": null,
       "ticker": "CBO.AX",
       "runwayQuarters": 0.49318723972021183,
@@ -6979,7 +7175,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Consumer Defensive",
-      "marketCap": 800272976.0825677,
+      "marketCap": 801909780.1634305,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7011,7 +7207,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.65841454,
+      "tradingFxRateApplied": 0.6597612,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7028,7 +7224,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 108,
+      "rank": 111,
       "rankGrund": null,
       "ticker": "AGXI",
       "runwayQuarters": 0.4746613146011039,
@@ -7094,7 +7290,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 109,
+      "rank": 112,
       "rankGrund": null,
       "ticker": "2450.HK",
       "runwayQuarters": 0.141965909856498,
@@ -7109,7 +7305,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Basic Materials",
-      "marketCap": 816915556.7523226,
+      "marketCap": 816938575.4394009,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7141,7 +7337,7 @@
       },
       "fcfMarginReason": "untrusted",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12776124,
+      "tradingFxRateApplied": 0.12776484,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7158,7 +7354,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 110,
+      "rank": 113,
       "rankGrund": null,
       "ticker": "NEXT",
       "runwayQuarters": 0.11465402922209703,
@@ -7195,17 +7391,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -47.6,
+        "distancePct": -46.7,
         "athDate": "2025-07-18",
         "monthsAgo": 17,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 6.42,
-        "toDate": "2026-12-08",
-        "toClose": 6.29,
-        "changePct": -2,
+        "fromDate": "2025-12-09",
+        "fromClose": 6.37,
+        "toDate": "2026-12-09",
+        "toClose": 6.4,
+        "changePct": 0.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -7227,7 +7423,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 111,
+      "rank": 114,
       "rankGrund": null,
       "ticker": "IMC",
       "runwayQuarters": 0.013778578553671362,
@@ -7289,7 +7485,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 112,
+      "rank": 115,
       "rankGrund": null,
       "ticker": "001720.KS",
       "runwayQuarters": null,
@@ -7301,7 +7497,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 846016060.57288,
+      "marketCap": 847054828.9273436,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7333,7 +7529,7 @@
       },
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007569908,
+      "tradingFxRateApplied": 0.00075792026,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7350,7 +7546,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 113,
+      "rank": 116,
       "rankGrund": null,
       "ticker": "641A.T",
       "runwayQuarters": null,
@@ -7359,7 +7555,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 3279969217.5827537,
+      "marketCap": 3280661072.39828,
       "phase": null,
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -7389,7 +7585,7 @@
       "price12mReason": "short-series:2026-10-02",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0062010116,
+      "tradingFxRateApplied": 0.0062023196,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7406,7 +7602,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 114,
+      "rank": 117,
       "rankGrund": null,
       "ticker": "950260.KQ",
       "runwayQuarters": null,
@@ -7417,7 +7613,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Healthcare",
-      "marketCap": 1098422378.5645244,
+      "marketCap": 1099771060.2974868,
       "phase": null,
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7447,7 +7643,7 @@
       "price12mReason": "short-series:2026-08-20",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0007569908,
+      "tradingFxRateApplied": 0.00075792026,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7464,7 +7660,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 115,
+      "rank": 118,
       "rankGrund": null,
       "ticker": "BKC.DE",
       "runwayQuarters": null,
@@ -7473,7 +7669,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Real Estate",
-      "marketCap": 1024944044.7631999,
+      "marketCap": 1044957036.9792,
       "phase": null,
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7499,7 +7695,7 @@
       "price12mReason": "short-series:2026-12-02",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7516,7 +7712,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 116,
+      "rank": 119,
       "rankGrund": null,
       "ticker": "BXDC",
       "runwayQuarters": null,
@@ -7546,10 +7742,10 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -32.3,
+        "distancePct": -32.4,
         "athDate": "2026-05-19",
         "monthsAgo": 7,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": null,
       "price12mReason": "short-series:2026-05-14",
@@ -7572,7 +7768,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 117,
+      "rank": 120,
       "rankGrund": null,
       "ticker": "CMRF",
       "runwayQuarters": null,
@@ -7583,7 +7779,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 955406016,
+      "marketCap": 893304640,
       "phase": null,
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7626,7 +7822,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 118,
+      "rank": 121,
       "rankGrund": null,
       "ticker": "HEGRAPHITE.NS",
       "runwayQuarters": null,
@@ -7635,7 +7831,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 1217998654.904238,
+      "marketCap": 1219224150.3231182,
       "phase": null,
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -7661,7 +7857,7 @@
       "price12mReason": "short-series:2026-11-27",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010808474,
+      "tradingFxRateApplied": 0.010819349,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7678,7 +7874,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 119,
+      "rank": 122,
       "rankGrund": null,
       "ticker": "IPEU",
       "runwayQuarters": null,
@@ -7736,7 +7932,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 120,
+      "rank": 123,
       "rankGrund": null,
       "ticker": "METK.AT",
       "runwayQuarters": null,
@@ -7745,7 +7941,7 @@
       "country": "Greece",
       "region": "Europe",
       "sector": "Industrials",
-      "marketCap": 1306384445.94432,
+      "marketCap": 1302683648.7687168,
       "phase": null,
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -7771,7 +7967,7 @@
       "price12mReason": "short-series:2026-11-26",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0866022,
+      "tradingFxRateApplied": 1.0889688,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7788,7 +7984,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 121,
+      "rank": 124,
       "rankGrund": null,
       "ticker": "MTRI",
       "runwayQuarters": null,
@@ -7850,7 +8046,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 122,
+      "rank": 125,
       "rankGrund": null,
       "ticker": "VLCC.OL",
       "runwayQuarters": null,
@@ -7859,7 +8055,7 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Industrials",
-      "marketCap": 1135335078.5806131,
+      "marketCap": 1152834556.4533145,
       "phase": null,
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7880,7 +8076,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -9.9,
+        "distancePct": -8.8,
         "athDate": "2026-10-30",
         "monthsAgo": 1,
         "lastDate": "2026-12-09"
@@ -7889,7 +8085,7 @@
       "price12mReason": "short-series:2026-10-05",
       "fcfMarginReason": "none",
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.10133509,
+      "tradingFxRateApplied": 0.10172444,
       "revGrowthBasis": "none",
       "revGrowthPeriodEnd": null,
       "revGrowthPriorPeriodEnd": null,
@@ -7906,7 +8102,7 @@
       "revGrowthPriorPeriodEndLegacy": null
     },
     {
-      "rank": 123,
+      "rank": 126,
       "rankGrund": null,
       "ticker": "XXI",
       "runwayQuarters": null,
@@ -7936,17 +8132,17 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "ath": {
-        "distancePct": -93,
+        "distancePct": -92.7,
         "athDate": "2025-05-01",
         "monthsAgo": 19,
-        "lastDate": "2026-12-08"
+        "lastDate": "2026-12-09"
       },
       "price12m": {
-        "fromDate": "2025-12-08",
-        "fromClose": 14.27,
-        "toDate": "2026-12-08",
-        "toClose": 3.48,
-        "changePct": -75.6,
+        "fromDate": "2025-12-09",
+        "fromClose": 11.42,
+        "toDate": "2026-12-09",
+        "toClose": 3.67,
+        "changePct": -67.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
