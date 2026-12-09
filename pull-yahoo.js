@@ -536,6 +536,18 @@ function nextNotFoundState(existingMeta) {
   return { streak, delisted: streak >= NOT_FOUND_DELIST_STREAK };
 }
 
+// F-DP-006 + daily-pull run 48287011859 (2026-12-09): Node's built-in fetch (undici) rejects with
+// a TypeError whose message is exactly 'fetch failed' on transient network errors (real error in
+// e.cause). That is NOT a mapper bug; counting it as one exits 1, drops the shard manifest and
+// marks the merged manifest partial. Returns 'network' / 'mapper-bug' / null (= fall through to
+// the message-regex classes).
+function classifyThrownError(e) {
+  if (!e || !e.constructor) return null;
+  const n = e.constructor.name;
+  if (n === 'TypeError' && e.message === 'fetch failed') return 'network';
+  return (n === 'TypeError' || n === 'ReferenceError') ? 'mapper-bug' : null;
+}
+
 // audit fix BH-042: pure decision extracted so it's unit-testable without a yf mock.
 function shouldRetryKosdaq(stock, errClass) {
   return errClass === 'not-found' && !!(stock && stock.suffixUnsure) && !stock._kqRetried
@@ -6090,9 +6102,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       const msg = String(e.message || '');
       // F-DP-006: surface programming errors (TypeError/ReferenceError) separately from transient Yahoo failures
       let errClass = 'other';
-      if (e.constructor && (e.constructor.name === 'TypeError' || e.constructor.name === 'ReferenceError')) {
-        errClass = 'mapper-bug';
-        console.error('MAPPER-BUG', e.stack);
+      const thrownClass = classifyThrownError(e);
+      if (thrownClass) {
+        errClass = thrownClass;
+        if (thrownClass === 'mapper-bug') console.error('MAPPER-BUG', e.stack);
       } else if (/429|too many request|rate.?limit/i.test(msg)) errClass = 'rate-limit';
       // Bug 2 (audit 2026-07-03): 'Invalid Crumb'/'Invalid Cookie' are Yahoo
       // session/auth failures from the crumb flow — NOT a statement about the
@@ -6744,7 +6757,7 @@ if (require.main === module) {
   });
 }
 
-module.exports = { normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalizeRegion, _convertSnapshotToUSD, safeSnapshotFilename, _realignFtsAnchoredSeries, needsFullPull, sortByStaleness,
+module.exports = { classifyThrownError, normalizeYahooSymbol, mapYahooToCanonical, pullAll, normalizeRegion, _convertSnapshotToUSD, safeSnapshotFilename, _realignFtsAnchoredSeries, needsFullPull, sortByStaleness,
   prioritizeRestoredMissingSnapshots,
   mergeSmallcapSnapshots,
   fundamentalsStaleness, ftsFailureSummary,
