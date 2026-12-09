@@ -109,8 +109,18 @@ function pruefeGuard(sp) {
     assert.ok(g, job + ': guard step "Require a restored store" missing');
     assert.match(g, /steps\.restore_store\.outputs\.cache-matched-key == ''/, job + ': guard does not test cache-matched-key');
     assert.match(g, /exit 1/, job + ': guard does not fail the job');
+    assert.match(g, /ALLOW_COLD_STORE: \$\{\{ inputs\.allow_cold_store \}\}/, job + ': guard bypass is not fed by the allow_cold_store input');
+    assert.match(g, /if \[ "\$ALLOW_COLD_STORE" = "true" \] && \[ -z "\$STORE_RESTORE_KEY" \]; then[\s\S]*?::warning::[\s\S]*?exit 0/, job + ': bypass must be explicit allow_cold_store=true, no repair key, and only warn');
     assert.ok(sect.indexOf('id: restore_store') < sect.indexOf(g) && sect.indexOf(g) < sect.indexOf(nextStep), job + ': guard must sit between the restore and the pull/merge work');
   }
+  // The bypass is tied to that dispatch input ONLY: boolean, default false, and no other place reads it.
+  const inp = sp.match(/^ {6}allow_cold_store:\n((?: {8}.+\n)+)/m);
+  assert.ok(inp, 'workflow_dispatch input allow_cold_store missing');
+  assert.match(inp[1], /default: false\b/, 'allow_cold_store must default to false');
+  assert.match(inp[1], /type: boolean/, 'allow_cold_store must be boolean');
+  const nutzungen = sp.split(/\r?\n/).filter((l) => /allow_cold_store/.test(l) && !/^\s*#/.test(l) && !/^ {6}allow_cold_store:$/.test(l) && !/^ {8}(description|required|default|type):/.test(l));
+  assert.equal(nutzungen.length, 2, 'allow_cold_store must only feed the two guard env lines (shard + merge): ' + nutzungen.join(' | '));
+  assert.ok(nutzungen.every((l) => /^\s+ALLOW_COLD_STORE: \$\{\{ inputs\.allow_cold_store \}\}$/.test(l)), 'unexpected use of allow_cold_store: ' + nutzungen.join(' | '));
   assert.match(schritt(sp, 'Run Yahoo Pull'), /FUNDAMENTALS_MAX_AGE_DAYS: '0'/, "shards must keep the daily full pull (MAX_AGE '7' would defer fundamentals to the 30-day refresh)");
 }
 test('shard and merge fail when no store was restored; shards keep the daily full pull', () => pruefeGuard(SP));
@@ -121,7 +131,13 @@ test('counter-check: removing the guard turns red', () => {
   const schwach = SP.replace(/cache-matched-key == ''/g, "cache-matched-key == 'x'");
   assert.notEqual(schwach, SP, 'mutation changed nothing');
   assert.throws(() => pruefeGuard(schwach), /cache-matched-key/);
-  const woechentlich = SP.replace("FUNDAMENTALS_MAX_AGE_DAYS: '0'", "FUNDAMENTALS_MAX_AGE_DAYS: '7'");
+  const bypass = SP.replace(/"\$ALLOW_COLD_STORE" = "true"/g, '"$ALLOW_COLD_STORE" = "false"');
+  assert.notEqual(bypass, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeGuard(bypass), /bypass must be explicit/);
+  const fremd = SP.replace(/(steps\.restore_store\.outputs\.cache-matched-key == '') \|\|/, "$1 && inputs.allow_cold_store != true ||");
+  assert.notEqual(fremd, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeGuard(fremd), /only feed the two guard env lines/);
+  const woechentlich =SP.replace("FUNDAMENTALS_MAX_AGE_DAYS: '0'", "FUNDAMENTALS_MAX_AGE_DAYS: '7'");
   assert.notEqual(woechentlich, SP, 'mutation changed nothing');
   assert.throws(() => pruefeGuard(woechentlich), /daily full pull/);
 });

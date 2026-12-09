@@ -43,6 +43,13 @@ on:
         required: false
         default: ''
         type: string
+      # Only for the case that the store cache is fully gone (evicted): lets the "Require a restored store"
+      # guard warn instead of fail, so the store is rebuilt from fresh data WITHOUT the revenue guard.
+      allow_cold_store:
+        description: 'Continue without a restored store (only after the store cache is fully gone; rebuilds without the revenue guard)'
+        required: false
+        default: false
+        type: boolean
 
 # Karl-Entscheid 27.07.2026 (Frage 1 = A): der Reconcile darf die Small-Cap-Liste
 # woechentlich selbst aufraeumen. Er committet AUSSCHLIESSLICH watchlist-smallcap.json.
@@ -191,7 +198,13 @@ jobs:
         if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
         env:
           STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
         run: |
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
+          fi
           echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
           exit 1
 
@@ -291,7 +304,13 @@ jobs:
         if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
         env:
           STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
         run: |
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
+          fi
           echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
           exit 1
 
