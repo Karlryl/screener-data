@@ -98,5 +98,33 @@ test('counter-check: a shard restore with another path turns red', () => {
   assert.throws(() => pruefePfad(kaputt), /cache path differs/);
 });
 
+// A shard (or the merge) that restored no store must fail, not pull cold / merge fresh files over the stored rows.
+// A failed pull leg skips the merge job (needs: pull, no `if:`), so nothing is overwritten.
+function pruefeGuard(sp) {
+  for (const [job, nextStep] of [['pull', 'Run Yahoo Pull'], ['merge', 'Download all shard snapshots']]) {
+    const s = sp.indexOf('\n  ' + job + ':\n');
+    assert.ok(s >= 0, 'job ' + job + ' not found');
+    const sect = sp.slice(s, job === 'pull' ? sp.indexOf('\n  merge:\n') : sp.length);
+    const g = schritt(sect, 'Require a restored store');
+    assert.ok(g, job + ': guard step "Require a restored store" missing');
+    assert.match(g, /steps\.restore_store\.outputs\.cache-matched-key == ''/, job + ': guard does not test cache-matched-key');
+    assert.match(g, /exit 1/, job + ': guard does not fail the job');
+    assert.ok(sect.indexOf('id: restore_store') < sect.indexOf(g) && sect.indexOf(g) < sect.indexOf(nextStep), job + ': guard must sit between the restore and the pull/merge work');
+  }
+  assert.match(schritt(sp, 'Run Yahoo Pull'), /FUNDAMENTALS_MAX_AGE_DAYS: '0'/, "shards must keep the daily full pull (MAX_AGE '7' would defer fundamentals to the 30-day refresh)");
+}
+test('shard and merge fail when no store was restored; shards keep the daily full pull', () => pruefeGuard(SP));
+test('counter-check: removing the guard turns red', () => {
+  const ohne = SP.replace(/- name: Require a restored store/g, '- name: Other step');
+  assert.notEqual(ohne, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeGuard(ohne), /guard step/);
+  const schwach = SP.replace(/cache-matched-key == ''/g, "cache-matched-key == 'x'");
+  assert.notEqual(schwach, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeGuard(schwach), /cache-matched-key/);
+  const woechentlich = SP.replace("FUNDAMENTALS_MAX_AGE_DAYS: '0'", "FUNDAMENTALS_MAX_AGE_DAYS: '7'");
+  assert.notEqual(woechentlich, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeGuard(woechentlich), /daily full pull/);
+});
+
 console.log(`\nsmallcap-store-artifact-wiring.test.js: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

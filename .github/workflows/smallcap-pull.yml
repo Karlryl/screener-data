@@ -161,7 +161,7 @@ jobs:
           fi
 
       # Restore-only: der zuletzt gemergte Store (job "merge" unten schreibt ihn), damit
-      # die Freshness-Diaet in pull-yahoo.js greift. NRL-SK-001 (Hard Review 2026-08-02): hochgeladen
+      # pull-yahoo.js den Vorzustand sieht (Umsatzschutz; die Freshness-Diaet ist mit MAX_AGE_DAYS=0 aus). NRL-SK-001 (Hard Review 2026-08-02): hochgeladen
       # wird NIE der restaurierte Altbestand, sondern nur der Ordner snapshots-smallcap-fresh
       # ("Isolate fresh shard output"), sonst ueberschriebe beim Merge der zuletzt entpackte Shard die
       # frischen Pulls der anderen mit seiner Kopie des Altbestands. Fehlt der Cache (allererster Lauf)
@@ -183,12 +183,16 @@ jobs:
           key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
           restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
 
-      - name: Require the requested store key
-        if: inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true'
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
         env:
           STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
         run: |
-          echo "::error::store_restore_key '$STORE_RESTORE_KEY' was not found in the cache (expired or wrong key)"
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
           exit 1
 
       # NRL-SK-001-Fix: the restored store stays in the working dir, which pull-yahoo.js reads AND
@@ -203,7 +207,10 @@ jobs:
         env:
           PULL_CONCURRENCY: '8'
           MIN_MCAP_USD: '300000000'
-          FUNDAMENTALS_MAX_AGE_DAYS: '7'
+          # '0' keeps the daily full pull the shards had while they saw no store. With '7' and the store now
+          # visible, the price-only path (resets meta.asOf daily) would defer fundamentals to the 30-day
+          # refresh. The revenue guard reads the stored snapshot regardless of age (pull-yahoo.js _parsedSnapshot).
+          FUNDAMENTALS_MAX_AGE_DAYS: '0'
           STALE_QUARTER_RELOAD: '0' # Enable only with an explicit smallcap plan.
           MISSING_CAP_CARRIER: '1'
         run: node pull-yahoo.js --shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }} --watchlist watchlist-smallcap.json --output snapshots-smallcap --rate-limit 2000
@@ -276,12 +283,16 @@ jobs:
           key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
           restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
 
-      - name: Require the requested store key
-        if: inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true'
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
         env:
           STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
         run: |
-          echo "::error::store_restore_key '$STORE_RESTORE_KEY' was not found in the cache (expired or wrong key)"
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
           exit 1
 
       - name: Download all shard snapshots (keep baseline for missing-cap observations)
