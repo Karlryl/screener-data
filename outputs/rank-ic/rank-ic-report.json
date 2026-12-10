@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-09T15:08:29.627Z",
+  "generatedAt": "2026-12-10T18:23:42.121Z",
   "spec": "Ledger 2.8 §1–§4/§8; raw∧residual je Board×Horizont; Schwellen 28d>0,03 und 84d>0,05; BY je eingefrorener Manifestgeneration",
-  "vintagesTotal": 85,
+  "vintagesTotal": 86,
   "vintagesExcluded": [
     "2026-07-14",
     "2026-07-15",
@@ -598,16 +598,16 @@
             },
             {
               "date": "2026-11-03",
-              "n": 1153,
-              "icRaw": 0.1369319139686636,
-              "icResid": 0.11670720116635397,
-              "nResid": 964,
+              "n": 1152,
+              "icRaw": 0.13685850078850642,
+              "icResid": 0.1167845748747506,
+              "nResid": 963,
               "quota": {
-                "ok": 1153,
+                "ok": 1152,
                 "delisted": 0,
                 "shortened": 0,
                 "excluded_no_series": 0,
-                "excluded_no_entry": 6,
+                "excluded_no_entry": 7,
                 "excluded_stale_window": 0
               }
             }
@@ -617,11 +617,11 @@
           "nEff": 1,
           "mde": 0.2254,
           "meanICRaw": 0.0144,
-          "meanICResid": 0.0187,
+          "meanICResid": 0.0188,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.12,
-            "hi": 0.1016
+            "lo": -0.1199,
+            "hi": 0.1015
           },
           "ci90Resid": {
             "lo": -0.0904,
@@ -679,7 +679,7 @@
         "2026-08-05/28": 0.012,
         "2026-09-05/28": 0.012,
         "2026-10-03/28": 0.009,
-        "2026-11-03/28": 0.005,
+        "2026-11-03/28": 0.006,
         "2026-08-05/84": 0.011
       },
       "datesExcluded": [
@@ -1322,15 +1322,15 @@
             },
             {
               "date": "2026-11-03",
-              "n": 2037,
-              "icRaw": 0.05732281134380198,
-              "icResid": 0.06208622078092688,
-              "nResid": 1631,
+              "n": 2036,
+              "icRaw": 0.05733884515362944,
+              "icResid": 0.06213289088056163,
+              "nResid": 1630,
               "quota": {
                 "ok": 2035,
                 "delisted": 0,
-                "shortened": 2,
-                "excluded_no_series": 1,
+                "shortened": 1,
+                "excluded_no_series": 2,
                 "excluded_no_entry": 6,
                 "excluded_stale_window": 0
               }
@@ -1403,7 +1403,7 @@
         "2026-08-05/28": 0.009,
         "2026-09-05/28": 0.01,
         "2026-10-03/28": 0.004,
-        "2026-11-03/28": 0.003,
+        "2026-11-03/28": 0.004,
         "2026-08-05/84": 0.01
       },
       "datesExcluded": [
@@ -1618,15 +1618,15 @@
             },
             {
               "date": "2026-11-03",
-              "n": 998,
-              "icRaw": 0.1287994205088542,
-              "icResid": 0.0675532718763654,
-              "nResid": 794,
+              "n": 997,
+              "icRaw": 0.1307305153834309,
+              "icResid": 0.0708651875174191,
+              "nResid": 793,
               "quota": {
                 "ok": 996,
                 "delisted": 0,
-                "shortened": 2,
-                "excluded_no_series": 0,
+                "shortened": 1,
+                "excluded_no_series": 1,
                 "excluded_no_entry": 7,
                 "excluded_stale_window": 0
               }
@@ -1635,17 +1635,17 @@
           "nPoints": 4,
           "pendingWindows": 1,
           "nEff": 4,
-          "mde": 0.1271,
-          "meanICRaw": -0.0011,
-          "meanICResid": -0.0084,
+          "mde": 0.1282,
+          "meanICRaw": -0.0006,
+          "meanICResid": -0.0076,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0826,
-            "hi": 0.0804
+            "hi": 0.0814
           },
           "ci90Resid": {
             "lo": -0.0684,
-            "hi": 0.0224
+            "hi": 0.024
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1699,7 +1699,7 @@
         "2026-08-05/28": 0.011,
         "2026-09-05/28": 0.013,
         "2026-10-03/28": 0.008,
-        "2026-11-03/28": 0.007,
+        "2026-11-03/28": 0.008,
         "2026-08-05/84": 0.011
       },
       "datesExcluded": [
@@ -1737,13 +1737,13 @@
             {
               "date": "2026-09-05",
               "n": 513,
-              "icRaw": -0.07330121877464131,
-              "icResid": -0.06251764926118905,
+              "icRaw": -0.07505983897465851,
+              "icResid": -0.06575722504457523,
               "nResid": 441,
               "quota": {
-                "ok": 511,
+                "ok": 512,
                 "delisted": 0,
-                "shortened": 2,
+                "shortened": 1,
                 "excluded_no_series": 1,
                 "excluded_no_entry": 9,
                 "excluded_stale_window": 0
@@ -1782,18 +1782,18 @@
           ],
           "nPoints": 4,
           "pendingWindows": 1,
-          "nEff": 1.22,
-          "mde": 0.2847,
-          "meanICRaw": 0.0772,
-          "meanICResid": 0.0613,
+          "nEff": 1.25,
+          "mde": 0.2826,
+          "meanICRaw": 0.0768,
+          "meanICResid": 0.0605,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.0779,
-            "hi": 0.2164
+            "lo": -0.0772,
+            "hi": 0.215
           },
           "ci90Resid": {
-            "lo": -0.0157,
-            "hi": 0.1331
+            "lo": -0.0168,
+            "hi": 0.1326
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -1838,7 +1838,7 @@
       },
       "exitRates": {
         "2026-08-05/28": 0.005,
-        "2026-09-05/28": 0.006,
+        "2026-09-05/28": 0.004,
         "2026-10-03/28": 0,
         "2026-10-31/28": 0.004,
         "2026-08-05/84": 0.009
@@ -2573,7 +2573,7 @@
       ]
     }
   },
-  "newestPriceDate": "2026-12-08",
+  "newestPriceDate": "2026-12-10",
   "schemaVersion": 2,
   "families": [
     {
