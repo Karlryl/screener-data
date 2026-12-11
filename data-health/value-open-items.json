@@ -2,7 +2,7 @@
   "_doc": "Sticky open-items list (Tag 1398). Written only by scripts/value-open-items.js in the daily run (step \"Value open-items (factor 3, sticky)\"). An item opens when a stored revenueQ/grossProfitQ (same quarter) or marketCap moves by more than factor 3 (or to 0) against its last accepted value, and stays open until a hand-table row or an entry in data-health/value-acceptances.json closes it. Labels only describe. Never edit by hand; the AI daily run works the list (docs/value-open-items.md).",
   "schema": "value-open-items/v1",
   "factor": 3,
-  "updatedFor": "2026-12-10",
+  "updatedFor": "2026-12-11",
   "items": [
     {
       "id": "LCLN|marketCap|2026-08-09",
@@ -2001,7 +2001,7 @@
       "newValue": 9258000000,
       "factor": 5.1336,
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-03-31",
@@ -2010,7 +2010,7 @@
           "newValue": 9258000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -2019,7 +2019,7 @@
           "newValue": 11060000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -2028,7 +2028,7 @@
           "newValue": 10420000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -2046,7 +2046,7 @@
           "newValue": 10498000000,
           "factor": 5.1336,
           "firstSeen": "2026-10-06",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [
@@ -2066,7 +2066,7 @@
       "newValue": 3085000000,
       "factor": 5.1336,
       "firstSeen": "2026-09-29",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-03-31",
@@ -2075,7 +2075,7 @@
           "newValue": 3085000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -2084,7 +2084,7 @@
           "newValue": 4281000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -2093,7 +2093,7 @@
           "newValue": 3788000000,
           "factor": 5.1336,
           "firstSeen": "2026-09-29",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -2111,7 +2111,7 @@
           "newValue": 3204000000,
           "factor": 5.1336,
           "firstSeen": "2026-10-06",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [
@@ -2540,19 +2540,19 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 51807772672,
-      "newValue": 5335247360,
-      "factor": 9.7105,
+      "newValue": 5241822208,
+      "factor": 9.8835,
       "firstSeen": "2026-10-02",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": null,
           "acceptedValue": 51807772672,
           "acceptedFrom": "2026-10-01",
-          "newValue": 5335247360,
-          "factor": 9.7105,
+          "newValue": 5241822208,
+          "factor": 9.8835,
           "firstSeen": "2026-10-02",
-          "lastSeen": "2026-12-10",
+          "lastSeen": "2026-12-11",
           "acceptedShares": null,
           "newShares": 667323000
         }
@@ -2572,7 +2572,7 @@
       "newValue": 73539010.9314,
       "factor": 10.2069,
       "firstSeen": "2026-10-03",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -2581,7 +2581,7 @@
           "newValue": 73539010.9314,
           "factor": 10.2069,
           "firstSeen": "2026-10-03",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -2590,7 +2590,7 @@
           "newValue": 66304301.5404,
           "factor": 10.2069,
           "firstSeen": "2026-10-03",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -2608,7 +2608,7 @@
       "newValue": 60326345.9988,
       "factor": 10.2069,
       "firstSeen": "2026-10-03",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -2617,7 +2617,7 @@
           "newValue": 60326345.9988,
           "factor": 10.2069,
           "firstSeen": "2026-10-03",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -2626,7 +2626,7 @@
           "newValue": 54580722.4242,
           "factor": 10.2069,
           "firstSeen": "2026-10-03",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -2704,19 +2704,19 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 1502314167.103488,
-      "newValue": 7247392234.108289,
-      "factor": 4.8242,
+      "newValue": 6528869171.601097,
+      "factor": 4.3459,
       "firstSeen": "2026-10-06",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": null,
           "acceptedValue": 1502314167.103488,
           "acceptedFrom": "2026-10-03",
-          "newValue": 7247392234.108289,
-          "factor": 4.8242,
+          "newValue": 6528869171.601097,
+          "factor": 4.3459,
           "firstSeen": "2026-10-06",
-          "lastSeen": "2026-12-10",
+          "lastSeen": "2026-12-11",
           "acceptedShares": 80825000,
           "newShares": 423940384
         }
@@ -2771,19 +2771,19 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 10161072446.479074,
-      "newValue": 983816900.6416774,
-      "factor": 10.3282,
+      "newValue": 985996285.8991452,
+      "factor": 10.3054,
       "firstSeen": "2026-10-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": null,
           "acceptedValue": 10161072446.479074,
           "acceptedFrom": "2026-10-01",
-          "newValue": 983816900.6416774,
-          "factor": 10.3282,
+          "newValue": 985996285.8991452,
+          "factor": 10.3054,
           "firstSeen": "2026-10-08",
-          "lastSeen": "2026-12-10",
+          "lastSeen": "2026-12-11",
           "acceptedShares": null,
           "newShares": 60138224
         }
@@ -2841,7 +2841,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-10-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -2850,7 +2850,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -2868,7 +2868,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-10-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -2877,7 +2877,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -2886,7 +2886,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -2904,7 +2904,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-10-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -2913,7 +2913,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -3217,7 +3217,7 @@
       "newValue": 3314667922.8471003,
       "factor": 6.2589,
       "firstSeen": "2026-10-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -3226,7 +3226,7 @@
           "newValue": 3314667922.8471003,
           "factor": 6.2589,
           "firstSeen": "2026-10-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -3235,7 +3235,7 @@
           "newValue": 3720278185.3143,
           "factor": 3.7539,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -3244,7 +3244,7 @@
           "newValue": 3245323900.3119,
           "factor": 4.606,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -3253,7 +3253,7 @@
           "newValue": 3916879440.8778,
           "factor": 5.7859,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -3601,7 +3601,7 @@
       "newValue": 81697289.45,
       "factor": 10.0137,
       "firstSeen": "2026-10-30",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -3610,7 +3610,7 @@
           "newValue": 81697289.45,
           "factor": 10.0137,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -3628,7 +3628,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-10-30",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -3637,7 +3637,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -3655,7 +3655,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-10-30",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -3664,7 +3664,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-10-30",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -3932,7 +3932,7 @@
       "newValue": 19553389.740708366,
       "factor": 6.52,
       "firstSeen": "2026-11-05",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -3941,7 +3941,7 @@
           "newValue": 19553389.740708366,
           "factor": 6.52,
           "firstSeen": "2026-11-05",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -3992,7 +3992,7 @@
       "newValue": 425020000,
       "factor": 5.0766,
       "firstSeen": "2026-11-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4001,7 +4001,7 @@
           "newValue": 462773000,
           "factor": 3.8113,
           "firstSeen": "2026-11-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4010,7 +4010,7 @@
           "newValue": 425020000,
           "factor": 5.0766,
           "firstSeen": "2026-11-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4019,7 +4019,7 @@
           "newValue": 446322000,
           "factor": 3.7783,
           "firstSeen": "2026-11-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -4028,7 +4028,7 @@
           "newValue": 480941000,
           "factor": 3.8068,
           "firstSeen": "2026-11-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4115,7 +4115,7 @@
       "newValue": 18709060.216199998,
       "factor": 3.9544,
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4124,7 +4124,7 @@
           "newValue": 18709060.216199998,
           "factor": 3.9544,
           "firstSeen": "2026-11-12",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4142,7 +4142,7 @@
       "newValue": 337800000,
       "factor": 4.8245,
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4151,7 +4151,7 @@
           "newValue": 337800000,
           "factor": 4.8245,
           "firstSeen": "2026-11-12",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4169,7 +4169,7 @@
       "newValue": 120400000,
       "factor": 5.5465,
       "firstSeen": "2026-11-12",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4178,7 +4178,7 @@
           "newValue": 120400000,
           "factor": 5.5465,
           "firstSeen": "2026-11-12",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4196,7 +4196,7 @@
       "newValue": 51783518.015999995,
       "factor": 4.5641,
       "firstSeen": "2026-11-13",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4205,7 +4205,7 @@
           "newValue": 51783518.015999995,
           "factor": 4.5641,
           "firstSeen": "2026-11-13",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4214,7 +4214,7 @@
           "newValue": 50058240.3,
           "factor": 3.568,
           "firstSeen": "2026-11-13",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-06-30",
@@ -4238,19 +4238,19 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 1715041920,
-      "newValue": 6232761344,
-      "factor": 3.6342,
+      "newValue": 5984530944,
+      "factor": 3.4894,
       "firstSeen": "2026-11-13",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": null,
           "acceptedValue": 1715041920,
           "acceptedFrom": "2026-11-12",
-          "newValue": 6232761344,
-          "factor": 3.6342,
+          "newValue": 5984530944,
+          "factor": 3.4894,
           "firstSeen": "2026-11-13",
-          "lastSeen": "2026-12-10",
+          "lastSeen": "2026-12-11",
           "acceptedShares": 58235716,
           "newShares": 207724098
         }
@@ -4272,7 +4272,7 @@
       "newValue": 72400000,
       "factor": 18.4223,
       "firstSeen": "2026-11-13",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4281,7 +4281,7 @@
           "newValue": 72400000,
           "factor": 18.4223,
           "firstSeen": "2026-11-13",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4299,7 +4299,7 @@
       "newValue": 184300000,
       "factor": 3.2789,
       "firstSeen": "2026-11-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4308,7 +4308,7 @@
           "newValue": 184300000,
           "factor": 3.2789,
           "firstSeen": "2026-11-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4326,7 +4326,7 @@
       "newValue": 3161682.0594,
       "factor": 3.9771,
       "firstSeen": "2026-11-14",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4335,7 +4335,7 @@
           "newValue": 3161682.0594,
           "factor": 3.9771,
           "firstSeen": "2026-11-14",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4353,7 +4353,7 @@
       "newValue": 160456000,
       "factor": 3.5843,
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-09-30",
@@ -4362,7 +4362,7 @@
           "newValue": 160456000,
           "factor": 3.5843,
           "firstSeen": "2026-11-17",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [
@@ -4382,7 +4382,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-11-17",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4391,7 +4391,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-11-17",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4400,7 +4400,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-11-17",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4450,7 +4450,7 @@
       "newValue": 89000000,
       "factor": 15.3034,
       "firstSeen": "2026-11-18",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4459,7 +4459,7 @@
           "newValue": 189000000,
           "factor": 8.9735,
           "firstSeen": "2026-11-18",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4468,7 +4468,7 @@
           "newValue": 89000000,
           "factor": 15.3034,
           "firstSeen": "2026-11-18",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4477,7 +4477,7 @@
           "newValue": 112583000,
           "factor": 9.44,
           "firstSeen": "2026-11-18",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -4486,7 +4486,7 @@
           "newValue": 249000000,
           "factor": 3.9994,
           "firstSeen": "2026-11-18",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4593,7 +4593,7 @@
       "newValue": 389736158.7605685,
       "factor": 6.6563,
       "firstSeen": "2026-11-19",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4602,7 +4602,7 @@
           "newValue": 469796245.9570002,
           "factor": 6.3976,
           "firstSeen": "2026-11-19",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4611,7 +4611,7 @@
           "newValue": 389736158.7605685,
           "factor": 6.6563,
           "firstSeen": "2026-11-19",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4620,7 +4620,7 @@
           "newValue": 387242444.58920336,
           "factor": 6.6563,
           "firstSeen": "2026-11-19",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4700,7 +4700,7 @@
       "newValue": 2419273492000,
       "factor": 1332.0601,
       "firstSeen": "2026-11-25",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4709,7 +4709,7 @@
           "newValue": 2419273492000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4718,7 +4718,7 @@
           "newValue": 2247347387000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4727,7 +4727,7 @@
           "newValue": 2377150454000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -4736,7 +4736,7 @@
           "newValue": 2160802968000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4754,7 +4754,7 @@
       "newValue": 636576102000,
       "factor": 1332.0601,
       "firstSeen": "2026-11-25",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4763,7 +4763,7 @@
           "newValue": 636576102000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4772,7 +4772,7 @@
           "newValue": 511298350000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4781,7 +4781,7 @@
           "newValue": 516134749000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-09-30",
@@ -4790,7 +4790,7 @@
           "newValue": 452364056000,
           "factor": 1332.0601,
           "firstSeen": "2026-11-25",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4808,7 +4808,7 @@
       "newValue": 332111042.48,
       "factor": 3.1757,
       "firstSeen": "2026-11-26",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -4817,7 +4817,7 @@
           "newValue": 332111042.48,
           "factor": 3.1757,
           "firstSeen": "2026-11-26",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4866,7 +4866,7 @@
       "newValue": 13665591.508356664,
       "factor": 6.0108,
       "firstSeen": "2026-12-05",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -4875,7 +4875,7 @@
           "newValue": 13665591.508356664,
           "factor": 6.0108,
           "firstSeen": "2026-12-05",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4893,7 +4893,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2025-12-31",
@@ -4902,7 +4902,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -4920,7 +4920,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -4929,7 +4929,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -4938,7 +4938,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -4947,7 +4947,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -4956,7 +4956,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5013,7 +5013,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5028,7 +5030,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5037,7 +5039,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5046,7 +5048,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5055,7 +5057,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5064,7 +5066,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5177,7 +5179,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5231,7 +5235,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5246,7 +5252,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5255,7 +5261,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5264,7 +5270,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5273,7 +5279,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5282,7 +5288,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5300,7 +5306,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5309,7 +5315,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5318,7 +5324,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5327,7 +5333,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5336,7 +5342,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5384,7 +5390,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5399,7 +5407,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5408,7 +5416,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5417,7 +5425,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5426,7 +5434,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5435,7 +5443,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5498,7 +5506,9 @@
           "newShares": 30209731
         }
       ],
-      "labels": [],
+      "labels": [
+        "zurueckgekehrt"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5513,7 +5523,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5522,7 +5532,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5531,7 +5541,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5540,7 +5550,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5549,7 +5559,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5679,7 +5689,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5688,7 +5698,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5697,7 +5707,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5706,7 +5716,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -5715,7 +5725,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5772,7 +5782,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -5843,7 +5855,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -5852,7 +5864,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -5861,7 +5873,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -5870,7 +5882,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5888,7 +5900,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-07-31",
@@ -5897,7 +5909,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-10-31",
@@ -5906,7 +5918,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-07-31",
@@ -5915,7 +5927,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-04-30",
@@ -5924,7 +5936,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -5989,7 +6001,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -5998,7 +6010,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -6007,7 +6019,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -6016,7 +6028,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6184,7 +6196,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-09",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -6193,7 +6205,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -6202,7 +6214,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -6211,7 +6223,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-09",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6371,7 +6383,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6386,7 +6400,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-05-31",
@@ -6395,7 +6409,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-11-30",
@@ -6404,7 +6418,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6422,7 +6436,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-06-30",
@@ -6431,7 +6445,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -6440,7 +6454,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -6449,7 +6463,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6506,7 +6520,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6521,7 +6537,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-07-31",
@@ -6530,7 +6546,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-04-30",
@@ -6539,7 +6555,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-01-31",
@@ -6548,7 +6564,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6605,7 +6621,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6632,7 +6650,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6686,7 +6706,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6740,7 +6762,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6785,7 +6809,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6812,7 +6838,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6857,7 +6885,9 @@
           "lastSeen": "2026-12-10"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6872,7 +6902,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -6881,7 +6911,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-06-30",
@@ -6890,7 +6920,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-03-31",
@@ -6899,7 +6929,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2025-12-31",
@@ -6908,7 +6938,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
@@ -6926,7 +6956,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-10",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-11",
       "cells": [
         {
           "periodEnd": "2026-07-31",
@@ -6935,7 +6965,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-04-30",
@@ -6944,7 +6974,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
         },
         {
           "periodEnd": "2026-01-31",
@@ -6953,7 +6983,592 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-10",
-          "lastSeen": "2026-12-10"
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "APEI|grossProfitQ|2026-12-11",
+      "company": "APEI",
+      "board": "consumer-discretionary",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 95091000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 95091000,
+          "acceptedFrom": "2026-11-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 100108000,
+          "acceptedFrom": "2026-11-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 89375000,
+          "acceptedFrom": "2026-11-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "RIPLEY.SN|grossProfitQ|2026-12-11",
+      "company": "RIPLEY.SN",
+      "board": "consumer-discretionary",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 184501541.009031,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 184501541.009031,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 195645958.588323,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 187645870.938933,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 252364755.915995,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "WGO|grossProfitQ|2026-12-11",
+      "company": "WGO",
+      "board": "consumer-discretionary",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-08-31",
+      "acceptedValue": 80700000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-08-31",
+          "acceptedValue": 80700000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-05-31",
+          "acceptedValue": 94900000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-02-28",
+          "acceptedValue": 85600000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-11-30",
+          "acceptedValue": 89000000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "AGTF.TO|grossProfitQ|2026-12-11",
+      "company": "AGTF.TO",
+      "board": "consumer-staples",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 63534714.72359999,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 63534714.72359999,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 57403876.17779999,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "TIGR|revenueQ|2026-12-11",
+      "company": "TIGR",
+      "board": "financials",
+      "field": "revenueQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 182267900,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 182267900,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 154878640,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 175574673,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "TIGR|grossProfitQ|2026-12-11",
+      "company": "TIGR",
+      "board": "financials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 125543010,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 125543010,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 103011205,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 119926878,
+          "acceptedFrom": "2026-10-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "AZUL|grossProfitQ|2026-12-11",
+      "company": "AZUL",
+      "board": "industrials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 251850668.66,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 251850668.66,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 128071939.468,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 342733336.6446,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 472652063.23256,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "KODK|revenueQ|2026-12-11",
+      "company": "KODK",
+      "board": "industrials",
+      "field": "revenueQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 311000000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 311000000,
+          "acceptedFrom": "2026-12-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "KODK|grossProfitQ|2026-12-11",
+      "company": "KODK",
+      "board": "industrials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 73000000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 73000000,
+          "acceptedFrom": "2026-12-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 82000000,
+          "acceptedFrom": "2026-12-04",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "NEO.TO|grossProfitQ|2026-12-11",
+      "company": "NEO.TO",
+      "board": "materials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 53313000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 53313000,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 75107000,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 35701000,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-09-30",
+          "acceptedValue": 33404000,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "4914.T|grossProfitQ|2026-12-11",
+      "company": "4914.T",
+      "board": "materials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 134050566.8964,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 134050566.8964,
+          "acceptedFrom": "2026-11-18",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 106696886.7972,
+          "acceptedFrom": "2026-11-18",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-06-30",
+          "acceptedValue": 122045758.1166,
+          "acceptedFrom": "2026-11-18",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "3865.T|grossProfitQ|2026-12-11",
+      "company": "3865.T",
+      "board": "materials",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 65872955.82,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 65872955.82,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 79570052.016,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 97092631.482,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 96103604.1,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "6740.T|grossProfitQ|2026-12-11",
+      "company": "6740.T",
+      "board": "tech-hardware",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 16975193.242,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-11",
+      "lastSeen": "2026-12-11",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 16975193.242,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 3452265.39,
+          "acceptedFrom": "2026-12-05",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-11",
+          "lastSeen": "2026-12-11"
         }
       ],
       "labels": [],
