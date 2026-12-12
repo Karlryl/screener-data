@@ -68,6 +68,8 @@ Treibt das Degradiert-Banner im Dashboard. **Faellt `coverage` still weg oder wi
 
 ## 3. Board-Datei `<branche>.json`
 
+> Mit dem Entwurfs-Schalter `W21_SMALLCAP_SPLIT=1` ändern sich `cohortDelivery.<track>.total` und die Präfix-Zusage gegenüber `full/`: siehe Abschnitt „W21 Small-Cap-Trennung“ am Ende.
+
 Zusaetzlich zur Huelle (§2):
 
 | Feld | Typ | Pflicht | Geprueft | Bedeutung |
@@ -284,6 +286,8 @@ Neben „Daten fehlen" und „Achse nicht rechenbar" gibt es eine dritte, **meth
 ---
 
 ## 4. `overview.json` (FLACH)
+
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit` (Abschnitt „W21 Small-Cap-Trennung“).
 
 Huelle (§2) + `rows: Array<OverviewRow>`. Cross-Branch, score-desc, ~200 Zeilen.
 
@@ -736,6 +740,8 @@ Sitzung. Beides ist ein bekannter Zustand des Tageslaufs, den die Reihe selbst k
 (Flag gesetzt, kein Quantil) — den ganzen Lauf dafuer anzuhalten wuerde die Glaubwuerdigkeit des
 Waechters verbrauchen.
 ## 14. `rule40/` (Rule-of-40-Brett, DIAGNOSTIC) — additiver Feed (17.09.2026)
+
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit`; die Töpfe laufen je Liste (Abschnitt „W21 Small-Cap-Trennung“).
 
 **Dateien:** `outputs/findash-export/v1/rule40/index.json` + `rule40/overview.json`, exakt die
 Huelle und Zeilenform von §10 (`quality/`). findash braucht dafuer nur zwei Registrierungen
@@ -1949,3 +1955,39 @@ Folgeänderung; es gibt keinen von der Rechneruhr abhängigen Wechsel in der Sco
 Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefernde
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
+
+## W21 Small-Cap-Trennung (Entwurf PR #188, Schalter `W21_SMALLCAP_SPLIT=1`, im Tageslauf AUS)
+
+Ohne den Schalter (jeder andere Wert oder keiner) gilt alles Obige unverändert; die Dateien sind dann
+byteweise dieselben wie ohne diesen Code (Nachweis am Datentag 05.12.2026, 29 von 29 Dateien). Mit
+Schalter gilt dieser Abschnitt **vor** den Bedeutungen in §3, §4, §6, §11 und §14.
+
+**Was „Small Cap“ hier heißt:** Größenklasse `micro` oder `small` (`mcapKlasse`, unter 2 Mrd. USD,
+halboffen: genau 2,0 Mrd. ist `mid`), also die Klasse, die die Exportzeile trägt. Das ist **nicht** das
+`smallcap/`-Board (eigener Store, Grenzen 300 und 800 Mio. USD aus `configs/market-cap-floors.json`).
+Ohne belegte USD-Größe hat eine Zeile keine Klasse und bleibt auf der Hauptliste (T2: nie 0, nie small).
+
+**Getrennt wird vor jeder Kappe**, aus der vollen Kohorte. Scores, Vergleichsgruppen und Normierung bleiben
+gleich; jede Liste zählt ihre Ränge ab 1, das Belegbarkeits-Gate (`rank: null`) gilt je Liste.
+
+| Datei | Neue Schlüssel (nur mit Schalter) | Bedeutungsänderung bestehender Schlüssel |
+| --- | --- | --- |
+| `<branche>.json` | `profitableSmallcap`, `unprofitableSmallcap` (BoardRow, eigene Ränge, je höchstens 100), `smallcapSplit = {classes, belowUsd, cohortDelivery, ohneKlasse}` | `profitable`/`unprofitable` enthalten keine Small Caps mehr. `cohortDelivery.<track>.total` zählt die Kohorte **ohne** Small Caps; es gilt `cohortDelivery.<track>.total + smallcapSplit.cohortDelivery.<track>.total = index.json counts`. Die Board-Datei ist **kein Präfix von `full/<branche>.json`** mehr (dort andere Ränge). `fullBoard` zeigt weiter auf die ungeteilte Vollkohorte. |
+| `overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps, Länge wie bisher (Engine-`topN` × 2). `rowsTotal`/`rowsSmallcapTotal` = Zeilen vor der Kappe nach dem Börsenwert-Verwerfen. |
+| `rule40/overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps; die Töpfe je Gruppe (ab 1 Mrd. höchstens 300, darunter die besten 100) laufen getrennt über beide Listen. Board-Namen nehmen die Klasse der HG-Zeile (vom Wächter genullt: Hauptliste), Namen ohne Board-Zeile die Klasse ihres belegten USD-Börsenwerts. `rule40/index.json counts` zählen beide Listen. |
+| `index.json`, `full/`, `survival.json`, `quality/`, `smallcap/` | keine | unverändert; `full/` bleibt ungeteilt (Trennung dort über `mcapKlasse`). |
+
+Engine: `outputs/hypergrowth/w21/overview-full.json` (ungekappte, sortierte Übersicht). Der Unterordner
+wird nicht veröffentlicht (`daily-pull.yml` kopiert nur `outputs/hypergrowth/*.json` flach) und gehört nicht
+zur Vintage-Familie (`full/`). Der Export bricht ab, wenn ihr Anfang nicht `overview.json` desselben Laufs ist.
+
+Prüfung: `--check` prüft die Small-Cap-Listen mit denselben Zeilen-, Homogenitäts-, Perioden- und
+Skalenprüfungen wie die Hauptlisten, dazu: keine Small Cap auf einer Hauptliste, nur Small Caps auf einer
+Small-Cap-Liste, kein Ticker auf beiden, Summen gegen `index.json`, Totals nicht unter der Listenlänge.
+Guard `tests/w21-smallcap-split.test.js`.
+
+**Vor dem Einschalten (Abnehmer):** findash liest `v1/<branche>.json` nicht (Branchen kommen auf Abruf aus
+`full/`), die Branchen-Trennung erreicht findash also nur über eine eigene Teilung von `full/` nach
+`mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
+`dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
+Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
