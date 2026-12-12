@@ -71,7 +71,7 @@ const pull = pullJobSection();
 
 test('Pull-Job: alle drei Stationen (Restore/Seed, --output, Upload) existieren', () => {
   assert.ok(pull.includes('name: Restore merged small-cap store (diet baseline)'));
-  assert.ok(pull.includes('name: Seed working dir from baseline'));
+  assert.ok(pull.includes('name: Copy restored store to baseline dir'));
   assert.ok(pull.includes('name: Run Yahoo Pull (small-cap shard'));
   assert.ok(pull.includes('name: Isolate fresh shard output'));
   assert.ok(pull.includes('name: Upload shard snapshots'));
@@ -79,7 +79,7 @@ test('Pull-Job: alle drei Stationen (Restore/Seed, --output, Upload) existieren'
 
 test('Reihenfolge im Pull-Job: Restore -> Seed -> Pull -> Isolate -> Upload', () => {
   const iRestore = pull.indexOf('name: Restore merged small-cap store (diet baseline)');
-  const iSeed = pull.indexOf('name: Seed working dir from baseline');
+  const iSeed = pull.indexOf('name: Copy restored store to baseline dir');
   const iPull = pull.indexOf('name: Run Yahoo Pull (small-cap shard');
   const iIsolate = pull.indexOf('name: Isolate fresh shard output');
   const iUpload = pull.indexOf('name: Upload shard snapshots');
@@ -90,20 +90,26 @@ test('Reihenfolge im Pull-Job: Restore -> Seed -> Pull -> Isolate -> Upload', ()
   );
 });
 
-test('NRL-SK-001: Cache-Restore-Pfad ist NICHT der --output-Pfad von pull-yahoo.js', () => {
-  const restoreSection = stepSection(pull, 'name: Restore merged small-cap store (diet baseline)', 'name: Seed working dir from baseline');
+// 09.12.2026: the cache version depends on the restore PATH, so the shards must restore with the same path
+// the merge job saves with (snapshots-smallcap = --output). The NRL-SK-001 isolation now rests on the
+// baseline copy + the separate upload dir (next tests), not on a separate restore dir.
+test('Cache-Restore-Pfad ist der --output-Pfad (sonst sieht pull-yahoo.js den Store nicht) und der Baseline-Ordner ist eine eigene Kopie', () => {
+  const restoreSection = stepSection(pull, 'name: Restore merged small-cap store (diet baseline)', 'name: Copy restored store to baseline dir');
   const restorePath = extractField(restoreSection, 'path');
   const pullStep = stepSection(pull, 'name: Run Yahoo Pull (small-cap shard', 'name: Isolate fresh shard output');
   const outputMatch = pullStep.match(/--output\s+(\S+)/);
   assert.ok(outputMatch, '--output nicht im Pull-Aufruf gefunden');
   const outputPath = outputMatch[1];
-  assert.notEqual(restorePath, outputPath,
-    'Cache-Restore-Pfad (' + restorePath + ') ist identisch mit --output (' + outputPath +
-    ') — genau der NRL-SK-001-Defekt: der restaurierte Altbestand liegt im selben Ordner, den pull-yahoo.js beschreibt.');
+  assert.equal(restorePath, outputPath,
+    'Cache-Restore-Pfad (' + restorePath + ') ist nicht --output (' + outputPath +
+    ') — der Cache-Eintrag des Merge-Jobs (path: snapshots-smallcap) wird nie gefunden.');
+  const copyStep = stepSection(pull, 'name: Copy restored store to baseline dir', 'name: Run Yahoo Pull (small-cap shard');
+  assert.match(copyStep, /cp -r snapshots-smallcap\/\. snapshots-smallcap-baseline\//,
+    'Baseline-Ordner wird nicht aus dem restaurierten Store befuellt — "Isolate fresh shard output" haette keinen Vergleichsmassstab.');
 });
 
 test('NRL-SK-001: Artefakt-Upload zeigt auf einen DRITTEN, vom Cache-Restore UND von --output verschiedenen Ordner', () => {
-  const restoreSection = stepSection(pull, 'name: Restore merged small-cap store (diet baseline)', 'name: Seed working dir from baseline');
+  const restoreSection = stepSection(pull, 'name: Restore merged small-cap store (diet baseline)', 'name: Copy restored store to baseline dir');
   const restorePath = extractField(restoreSection, 'path');
   const pullStep = stepSection(pull, 'name: Run Yahoo Pull (small-cap shard', 'name: Isolate fresh shard output');
   const outputPath = pullStep.match(/--output\s+(\S+)/)[1];
