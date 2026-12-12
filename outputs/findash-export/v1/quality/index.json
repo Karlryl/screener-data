@@ -1,21 +1,21 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-11T19:49:47.151Z",
+  "generated_at": "2026-12-12T18:25:09.056Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 84.7,
-    "generated_at": "2026-12-11T19:23:35.393Z",
-    "honest_coverage_pct": 97.8,
-    "n_addressable": 16273,
-    "n_ok": 15915,
-    "n_total": 18787,
-    "n_failed": 79,
+    "coverage_pct": 85.1,
+    "generated_at": "2026-12-12T18:05:47.883Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16265,
+    "n_ok": 15936,
+    "n_total": 18734,
+    "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 16081,
+  "generatedFromSnapshots": 16094,
   "boards": [
     "quality-consumer-discretionary",
     "quality-consumer-staples",
@@ -44,7 +44,7 @@
   },
   "counts": {
     "quality-consumer-discretionary": {
-      "profitable": 1012,
+      "profitable": 1013,
       "unprofitable": 0
     },
     "quality-consumer-staples": {
@@ -72,7 +72,7 @@
       "unprofitable": 0
     },
     "quality-semiconductors": {
-      "profitable": 285,
+      "profitable": 286,
       "unprofitable": 0
     },
     "quality-software-comm-services": {
@@ -84,23 +84,23 @@
       "unprofitable": 0
     },
     "quality-utilities": {
-      "profitable": 326,
+      "profitable": 325,
       "unprofitable": 0
     }
   },
   "excluded": {
-    "balance-sheet-bank": 730,
-    "data-suspect": 902,
-    "dup-issuer": 2016,
-    "insurer": 310,
+    "balance-sheet-bank": 729,
+    "data-suspect": 894,
+    "dup-issuer": 2028,
+    "insurer": 311,
     "mortgage-reit": 11,
-    "no-axes": 20,
-    "no-revenue": 166,
+    "no-axes": 19,
+    "no-revenue": 171,
     "no-sector": 78,
     "non-operating-rev": 162,
     "non-us": 1750,
-    "qc-not-compounder": 1428,
-    "qc-sector-unsupported": 1331,
+    "qc-not-compounder": 1430,
+    "qc-sector-unsupported": 1333,
     "telecom": 211
   }
 }
