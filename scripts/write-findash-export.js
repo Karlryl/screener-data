@@ -361,8 +361,12 @@ function price12mAusStore(ticker) {
     let shard = null;
     try { shard = priceStore.loadShard(PRICES_DIR, n); }
     catch (e) { console.log('::warning::[card] price store shard ' + n + ' unreadable (' + e.message + ') — its tickers get "store-unreadable".'); }
+    // Split events (sidecar splits-NN.json): optional; unreadable = unknown for its tickers (split-like jumps withheld).
+    let splits = {};
+    try { splits = priceStore.loadSplitsShard(PRICES_DIR, n); }
+    catch (e) { console.log('::warning::[card] split events of shard ' + n + ' unreadable (' + e.message + ') — its split-like jumps stay withheld.'); }
     const tag = dataDay();
-    _kursErgebnis.set(n, shard ? new Map(Object.entries(shard).map(([t, reihe]) => [t, price12mFor(reihe, tag)])) : null);
+    _kursErgebnis.set(n, shard ? new Map(Object.entries(shard).map(([t, reihe]) => [t, price12mFor(reihe, tag, splits[t] || null)])) : null);
   }
   const m = _kursErgebnis.get(n);
   if (m === null) return { price12m: null, price12mReason: 'store-unreadable' };

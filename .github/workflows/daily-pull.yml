@@ -994,6 +994,13 @@ jobs:
               if (!fs.existsSync(von)) continue;
               fs.copyFileSync(von, path.join('price-shard-out','history',name));
               kopiert++;
+              // Split-event sidecar of the same shard: optional. Only a regular file is carried; any other
+              // state (absent, a directory, unreadable) leaves it out = unknown, and never stops prices or proof.
+              const sp=path.join('prices','history',store.splitsFilename(s));
+              try {
+                if (!fs.statSync(sp).isFile()) throw Object.assign(new Error('not a regular file'), { code: 'ENOTFILE' });
+                fs.copyFileSync(sp, path.join('price-shard-out','history',store.splitsFilename(s)));
+              } catch (e) { if (e.code !== 'ENOENT') console.log('::warning::split sidecar '+sp+' not carried ('+e.code+'): its events stay unknown'); }
             }
             console.log('Store-Dateien fuer Shard '+i+': '+kopiert);
             if (kopiert===0) { console.log('::error::Shard '+i+' hat KEINE Store-Datei geschrieben — der Abruf hat nichts persistiert.'); process.exit(1); }
