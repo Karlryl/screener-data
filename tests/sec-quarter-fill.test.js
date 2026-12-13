@@ -106,6 +106,14 @@ assert.equal(extractSecQuarters(restatedBoth, '2027-06-01').revenueQ.get('2026-1
   '10-K/A before 10-Q/A: no 380 - 290');
 assert.equal(extractSecQuarters(restatedBoth, '2027-05-02').revenueQ.get('2026-12-31'), undefined,
   'between the two amendments: no 380 - 290 either');
+// Codex 13.12.: the restated year withheld under RevenueFromContract... is not replaced by the old figure of
+// the lower-ranked Revenues tag (400 - 290 = 110).
+const twoTags = structuredClone(cf);
+twoTags.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax = { units: { USD: [
+  fact('2026-01-01', '2026-09-30', 290), fact('2026-01-01', '2026-12-31', 400, '10-K', '2027-02-01', '0000000000-27-000001', 2026, 'FY'),
+  fact('2026-01-01', '2026-12-31', 380, '10-K/A', '2027-05-01', '0000000000-27-000010', 2026, 'FY')] } };
+assert.equal(extractSecQuarters(twoTags, '2027-06-01').revenueQ.get('2026-12-31'), undefined,
+  'no fall-back to the unrestated figure of another revenue concept');
 const sameAgain = structuredClone(cf);
 sameAgain.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 290, '10-Q/A', '2027-04-01', '0000000000-27-000012'));
 assert.equal(extractSecQuarters(sameAgain, '2027-05-01').revenueQ.get('2026-12-31').val, 110,

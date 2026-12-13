@@ -489,6 +489,9 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
   const read = concept => usdUnits(tax, concept).filter(x => x.filed && x.filed <= asOf && x.accn && x.start && x.end);
   const build = concepts => {
     const out = new Map();
+    // A fourth quarter withheld as restated under one concept is withheld under every concept of the
+    // same line: a lower-ranked tag that still carries the old figure must not stand in (Codex 13.12.).
+    const restatedEnds = new Set();
     for (const concept of concepts) {
       const rows = read(concept);
       const annual = rows.filter(x => ['10-K', '10-K/A'].includes(x.form) && x.fp === 'FY' && isAnnualPoint(x));
@@ -507,7 +510,7 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
         // at all: an empty quarter, never a mixed one (G2).
         const restated = versions => versions.some(v => v.val !== versions[0].val);
         if (y && (restated(annual.filter(v => v.start === a.start && v.end === a.end && v.fy === a.fy)) ||
-          restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy)))) continue;
+          restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy)))) { restatedEnds.add(a.end); continue; }
         if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
           start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
           accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed,
@@ -518,6 +521,7 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
       for (const x of candidates) if (!out.has(x.end) || (out.get(x.end).concept === concept && laterFiled(x, out.get(x.end))))
         out.set(x.end, x);
     }
+    for (const end of restatedEnds) if (out.get(end)?.derivedFrom) out.delete(end);
     return out;
   };
   return { revenueQ: build(REV_CONCEPTS), grossProfitQ: build([C_GP]),
