@@ -89,6 +89,34 @@ cases['full-pull-window-slide'] = async () => {
   assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
   assert.equal(leg(f.stored('OLD')).periodEnd, shownBefore, 'the board keeps its shown growth period');
 };
+// Codex review of f6de63caed (P2): a fiscal-year change keeps every compared value; the growth may vanish legitimately
+// (a six-month statement to 2026-06-30 beside fiscal 2025), so the full statement lands.
+cases['full-pull-fiscal-year-change'] = async () => {
+  const s = await baseline();
+  s.meta.asOf = '2026-09-01T03:00:00Z';
+  for (const f of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[f] = []; if (f !== 'netIncomeQ') s.timeseries[f + 'Ends'] = []; }
+  const a = rows();
+  for (const k of Object.keys(a)) { a[k].shift(); a[k].push({ ...a[k].at(-1), date: '2026-06-30', totalRevenue: 60 }); }
+  const f = fixture({ snapshots: [s], annualResponses: a, quarterlyRows: [] });
+  f.files.delete(cp);
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
+  assert.equal(f.stored('OLD').annual.annualRevEnds[0], '2026-06-30');
+};
+// Codex review of f6de63caed (P2): FTW was stored before its financial hand-table rows; the stored record is compared
+// after the current hand tables, so the correction is not read as a regression.
+cases['full-pull-hand-table-added-since'] = async () => {
+  const s = await baseline(); s.meta.ticker = 'FTW'; s.meta.asOf = '2026-09-01T03:00:00Z';
+  const dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  s.timeseries.revenueQ = [15346000, 40000000, 42936000, 42623000, 51942000].map(value => ({ value })); s.timeseries.revenueQEnds = dates;
+  for (const key of ['grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[key] = dates.map(() => ({ value: 2000000 })); if (key !== 'netIncomeQ') s.timeseries[key + 'Ends'] = dates; }
+  for (const key of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) s.meta.statementPeriods[key] = dates.map(end => ({ ...s.meta.statementPeriods[key][0], end }));
+  const quarterlyRows = dates.map((date, i) => ({ date, totalRevenue: s.timeseries.revenueQ[i].value, grossProfit: 2000000, operatingIncome: 2000000, netIncome: 3000000 })).reverse();
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
+  f.files.delete(path.join(root, 'fundamentals-cache/FTW.json'));
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
+};
 // Class R (23.11.2026, 006800.KS): the newest quarter arrives without revenue; the shown growth must not move back.
 cases['shown-growth-regression'] = async () => {
   const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];

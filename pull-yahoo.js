@@ -5988,27 +5988,39 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // Lane I finding 13.12.2026 (HAWK, EROC, ACCV, ADRX): a full pull can bring a newer quarter while Yahoo's shorter
         // window drops the year-ago quarters, so the newest period advances but the shown revenue growth falls back from
         // Q2 2026 to fiscal 2025 or vanishes. G31: the board never shows an older growth period than before. Same measure
-        // as the reload guard (revGrowthLeg, the board's v1 leg); a lost growth counts only while the prior shown period
-        // still carries revenue in the new record (a fiscal-year change, whose periods move, keeps the old behaviour).
+        // as the reload guard (revGrowthLeg, the board's v1 leg). It counts only lost comparison data: the new record drops a
+        // value of the pair the board showed; a lost growth counts only while the shown period itself still carries revenue.
         let shownRegression = null;
         if (!periodRegressed) {
-          // Both records are already at-pull prepared (the candidate passed the hook, the stored record is its output), so
-          // the leg is read on copies without preparing again: a second preparation would count the hand-table events and
-          // print their warnings twice (tests/c10-q4-integration.test.js).
-          const shownLeg = s => { try { return require('./lib/rev-growth-basis.js').revGrowthLeg(JSON.parse(JSON.stringify(s))); }
+          // Both records go through the at-pull steps (Q4 hand table, financial hand table, zero guard) on a copy, called
+          // directly so no event is counted or printed a second time (tests/c10-q4-integration.test.js). The stored record
+          // needs them too: a hand-table correction added since its pull must not read as a regression (review P2).
+          const prepared = s => require('./lib/zero-financials-guard.js').applyZeroGuard(require('./lib/financial-known-cases.js')
+            .applyFinancialCases(yahooQ4.applyKnownCases(JSON.parse(JSON.stringify(s))).snapshot).snapshot).snapshot;
+          const shownLeg = s => { try { return require('./lib/rev-growth-basis.js').revGrowthLeg(prepared(s)); }
             catch (e) { console.warn('::warning::' + stock.ticker + ' full-pull shown-growth guard skipped: ' + e.message); return null; } };
           const before = shownLeg(prior), after = shownLeg(canonical);
           const beforeEnd = before && Number.isFinite(before.pct) ? before.periodEnd || null : null;
           const afterEnd = after && Number.isFinite(after.pct) ? after.periodEnd || null : null;
-          const revenueAt = (s, end) => {
-            const v = x => (x && typeof x === 'object' ? x.value : x);
-            const q = s?.timeseries || {}, a = s?.annual || {};
-            return (q.revenueQEnds || []).some((e, i) => e === end && v(q.revenueQ?.[i]) > 0) ||
-              (a.annualRevEnds || []).some((e, i) => e === end && v(a.annualRev?.[i]) > 0);
-          };
-          // A prior shown period counts only with positive revenue: a 0 cell is padding (T2), not a reported period.
-          if (beforeEnd && revenueAt(prior, beforeEnd) && (afterEnd ? afterEnd < beforeEnd : revenueAt(canonical, beforeEnd))) {
-            shownRegression = { previousShownEnd: beforeEnd, nextShownEnd: afterEnd };
+          const v = x => (x && typeof x === 'object' ? x.value : x);
+          // Positive revenue at a dated period of the leg's own basis (quarter series or fiscal years); 0 is padding (T2).
+          const revenueAt = (s, end, basis) => basis === 'year'
+            ? (s?.annual?.annualRevEnds || []).some((e, i) => e === end && v(s.annual.annualRev?.[i]) > 0)
+            : (s?.timeseries?.revenueQEnds || []).some((e, i) => e === end && v(s.timeseries.revenueQ?.[i]) > 0);
+          if (beforeEnd && ['quarter', 'year'].includes(before.basis)) {
+            const shownAt = before.sourcePeriodEnd || beforeEnd, comparedAt = before.sourcePriorPeriodEnd || before.priorPeriodEnd;
+            // A regression counts when the new record drops a value of the pair the board showed (HAWK: the year-ago
+            // quarter is gone) or brings no newer period with revenue at all (006800.KS pattern: the newest quarter arrives
+            // without revenue). A newer statement with revenue beside an intact pair is a non-comparable period, such as a
+            // fiscal-year change, and lands even when the growth goes empty (review P2).
+            const pairLost = revenueAt(prior, shownAt, before.basis) && !!comparedAt && revenueAt(prior, comparedAt, before.basis) &&
+              (!revenueAt(canonical, shownAt, before.basis) || !revenueAt(canonical, comparedAt, before.basis));
+            const newerRevenue = [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([g, k]) =>
+              (canonical?.[g]?.[k + 'Ends'] || []).some((e, i) => typeof e === 'string' && e > beforeEnd && v(canonical[g][k]?.[i]) > 0));
+            const lost = afterEnd ? afterEnd < beforeEnd : revenueAt(canonical, shownAt, before.basis);
+            if (lost && revenueAt(prior, shownAt, before.basis) && (pairLost || !newerRevenue)) {
+              shownRegression = { previousShownEnd: beforeEnd, nextShownEnd: afterEnd };
+            }
           }
         }
         // Retain the whole bundle if either dimension regresses, even when the other advances.
