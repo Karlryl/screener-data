@@ -125,7 +125,7 @@ pruefe('presence: every recorded wrong state is corrected to price x issuer coun
 
 // 05.12.2026: the vendor's Class A count of ANDG grew 18,540,410 -> 19,729,661 (6.4 %) and the row stopped correcting; the
 // second recorded wrong state (snapshot of run 47534897135) must be corrected too.
-pruefe('presence: ANDG second wrong state (Class A after redemptions, 05.12.2026) is corrected to price x issuer count', () => {
+pruefe('presence: ANDG second wrong state (new Class A count, 05.12.2026) is corrected to price x issuer count', () => {
   const s = leg({ ticker: 'ANDG', px: 53.63, vendorShares: 19729661, mcap: 1058101696 });
   assert.strictEqual(applyShareCountTable(s, 'ANDG', 53.63, TABLE).status, 'corrected');
   assert.ok(Math.abs(s.marketCap.value / (53.63 * TABLE.ANDG.shares) - 1) < 1e-9, String(s.marketCap.value));

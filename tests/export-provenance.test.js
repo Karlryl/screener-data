@@ -529,7 +529,7 @@ test('share-count application versus table membership; statement scope and missi
 test('P142 German source titles reach the manifest without the former English descriptions', () => {
   const statements = loadStatementCurrencyTable();
   assert.equal(statements['PBR-A'].source, 'Die Konzernabschlüsse in den SEC-Formularen 20-F/6-K sind in US-Dollar dargestellt; der Umsatz 2024 von 91.416 Mio. USD entspricht dem unverarbeiteten Jahreswert von Yahoo.');
-  assert.equal(loadShareCountTable().ANDG.source.form, 'Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 (eingereicht am 2026-11-05) nennt die Aktienzahl beider Klassen.');
+  assert.equal(loadShareCountTable().ANDG.source.form, 'Das Deckblatt des Formulars 10-Q für die Periode bis 2026-09-30 (eingereicht am 2026-11-12) nennt die Aktienzahl beider Klassen zum Stand 2026-11-05.');
   for (const [ticker, entry] of Object.entries(statements)) {
     const s = snapshot(); s.meta.ticker = ticker; s.meta.reportingCurrency = entry.yahooFinancialCurrency;
     s.annual.annualRev = [100, 90]; s.metrics = { revenueTTM: 500 };

@@ -34,7 +34,22 @@ on:
     # binnen 2-3h durch; 06:00 UTC laesst reichlich Abstand, damit beide Workflows nie
     # gleichzeitig Yahoo belasten (Advocatus-Diaboli-Einwand).
     - cron: '0 6 * * 2-6'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # One-time repair (09.12.2026): restore exactly this cache key (shards and merge) instead of the
+      # newest store, e.g. the 05.12. store snapshots-smallcap-store-47535667064. Empty = newest, as always.
+      store_restore_key:
+        description: 'Exact cache key of the small-cap store to restore instead of the newest (empty = newest)'
+        required: false
+        default: ''
+        type: string
+      # Only for the case that the store cache is fully gone (evicted): lets the "Require a restored store"
+      # guard warn instead of fail, so the store is rebuilt from fresh data WITHOUT the revenue guard.
+      allow_cold_store:
+        description: 'Continue without a restored store (only after the store cache is fully gone; rebuilds without the revenue guard)'
+        required: false
+        default: false
+        type: boolean
 
 # Karl-Entscheid 27.07.2026 (Frage 1 = A): der Reconcile darf die Small-Cap-Liste
 # woechentlich selbst aufraeumen. Er committet AUSSCHLIESSLICH watchlist-smallcap.json.
@@ -153,40 +168,62 @@ jobs:
           fi
 
       # Restore-only: der zuletzt gemergte Store (job "merge" unten schreibt ihn), damit
-      # die Freshness-Diaet in pull-yahoo.js greift. Restauriert in einen EIGENEN
-      # Baseline-Ordner, NICHT den --output-Pfad von pull-yahoo.js unten (NRL-SK-001-Fix,
-      # Hard Review 2026-08-02): vorher restaurierte dieser Schritt direkt nach
-      # snapshots-smallcap, denselben Ordner, den "Upload shard snapshots" komplett
-      # hochlud — jeder der 4 Shards lud damit den GESAMTEN (bis zu 24h alten) Altbestand
-      # als eigenes Artefakt hoch, nicht nur seine ~194 tatsaechlich angefassten Ticker.
-      # Beim Merge (merge-multiple) ueberschrieb dann, wer zuletzt entpackt wurde, die
-      # frischen Pulls der anderen Shards mit seiner Kopie des Altbestands. Fehlt der Cache
-      # (allererster Lauf) -> leerer Baseline-Ordner -> die Kopie im naechsten Schritt ist
-      # ein No-Op -> pull-yahoo.js macht fuer diesen Shard einen Voll-Pull (erwartet, einmalig).
+      # pull-yahoo.js den Vorzustand sieht (Umsatzschutz; die Freshness-Diaet ist mit MAX_AGE_DAYS=0 aus). NRL-SK-001 (Hard Review 2026-08-02): hochgeladen
+      # wird NIE der restaurierte Altbestand, sondern nur der Ordner snapshots-smallcap-fresh
+      # ("Isolate fresh shard output"), sonst ueberschriebe beim Merge der zuletzt entpackte Shard die
+      # frischen Pulls der anderen mit seiner Kopie des Altbestands. Fehlt der Cache (allererster Lauf)
+      # -> leere Ordner -> pull-yahoo.js macht fuer diesen Shard einen Voll-Pull (erwartet, einmalig).
+      #
+      # 09.12.2026 (small-cap overview 180 -> 13 rows): GitHub ties a cache entry to its PATH
+      # (cache version), not only to its key. The store is saved by the merge job with
+      # `path: snapshots-smallcap`, but this step restored with `path: snapshots-smallcap-baseline`
+      # and therefore never found it ("Cache not found" in every shard since August): pull-yahoo.js
+      # saw no stored snapshots, so the revenue guard had nothing to keep. The restore now uses the
+      # SAME path as the save; the baseline copy for the compare step is made from it below.
+      # Waechter: tests/smallcap-store-artifact-wiring.test.js (same path on every store step).
+      # store_restore_key (workflow_dispatch) restores exactly that key, no newest-key fallback.
       - name: Restore merged small-cap store (diet baseline)
+        id: restore_store
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: snapshots-smallcap-baseline
-          key: snapshots-smallcap-store-nonexistent
-          restore-keys: |
-            snapshots-smallcap-store-
+          path: snapshots-smallcap
+          key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
+          restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
 
-      # NRL-SK-001-Fix: den Baseline-Bestand in den Arbeitsordner kopieren, den
-      # pull-yahoo.js liest UND beschreibt (--output kennt keinen getrennten
-      # Nur-Lese-Parameter). Der Baseline-Ordner selbst bleibt unveraendert liegen — er
-      # ist der Vergleichsmassstab fuer "Isolate fresh shard output" weiter unten.
-      - name: Seed working dir from baseline
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
+        env:
+          STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
         run: |
-          mkdir -p snapshots-smallcap
-          if [ -d snapshots-smallcap-baseline ]; then
-            cp -r snapshots-smallcap-baseline/. snapshots-smallcap/
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
           fi
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
+          exit 1
+
+      # NRL-SK-001-Fix: the restored store stays in the working dir, which pull-yahoo.js reads AND
+      # writes (--output has no read-only twin), and a byte copy goes to the baseline dir, which
+      # stays untouched as the yardstick for "Isolate fresh shard output" below.
+      - name: Copy restored store to baseline dir
+        run: |
+          mkdir -p snapshots-smallcap snapshots-smallcap-baseline
+          cp -r snapshots-smallcap/. snapshots-smallcap-baseline/
 
       - name: Run Yahoo Pull (small-cap shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }})
         env:
           PULL_CONCURRENCY: '8'
           MIN_MCAP_USD: '300000000'
-          FUNDAMENTALS_MAX_AGE_DAYS: '7'
+          # '0' keeps the daily full pull the shards had while they saw no store. With '7' and the store now
+          # visible, the price-only path (resets meta.asOf daily) would defer fundamentals to the 30-day
+          # refresh. The revenue guard reads the stored snapshot regardless of age (pull-yahoo.js _parsedSnapshot).
+          FUNDAMENTALS_MAX_AGE_DAYS: '0'
           STALE_QUARTER_RELOAD: '0' # Enable only with an explicit smallcap plan.
           MISSING_CAP_CARRIER: '1'
         run: node pull-yahoo.js --shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }} --watchlist watchlist-smallcap.json --output snapshots-smallcap --rate-limit 2000
@@ -252,12 +289,30 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Restore merged small-cap store (baseline for tickers no shard touched this run)
+        id: restore_store
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: snapshots-smallcap
-          key: snapshots-smallcap-store-nonexistent
-          restore-keys: |
-            snapshots-smallcap-store-
+          key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
+          restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
+
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
+        env:
+          STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
+        run: |
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
+          fi
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
+          exit 1
 
       - name: Download all shard snapshots (keep baseline for missing-cap observations)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

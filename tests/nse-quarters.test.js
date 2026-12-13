@@ -235,9 +235,11 @@ test('same-day filing is excluded; a later revision cannot erase the earlier ava
 test('company controls and global 95% gate cannot pass by vacuous truth', () => {
   const row = (periodEnd, category) => ({ periodEnd, category, yahooUSD: category === 'nse-only' ? null : 100, nseINR: 100 });
   const rows = [row('2026-09-30', 'agree'), row('2025-09-30', 'nse-only'), row('2026-06-30', 'agree')];
-  assert.equal(R.pairStatus(rows, '2026-09-30', '2025-09-30').wouldFillBeforeGlobalGate, true);
+  const CLEAN = { flag: false, gap: 0 }; // restatement checked and clean (R3); without it nothing fills
+  assert.equal(R.pairStatus(rows, '2026-09-30', '2025-09-30').wouldFillBeforeGlobalGate, false, 'unchecked restatement never fills');
+  assert.equal(R.pairStatus(rows, '2026-09-30', '2025-09-30', CLEAN).wouldFillBeforeGlobalGate, true);
   for (const category of ['yahoo-only', 'disagree', 'unchecked', 'nse-only']) {
-    assert.equal(R.pairStatus([...rows.slice(0, 2), row('2026-06-30', category)], '2026-09-30', '2025-09-30').wouldFillBeforeGlobalGate, false);
+    assert.equal(R.pairStatus([...rows.slice(0, 2), row('2026-06-30', category)], '2026-09-30', '2025-09-30', CLEAN).wouldFillBeforeGlobalGate, false);
   }
   assert.equal(R.summarize([]).thresholdPassed, false);
   assert.equal(R.summarize([...Array(19).fill({ category: 'agree' }), { category: 'disagree' }]).thresholdPassed, true);
