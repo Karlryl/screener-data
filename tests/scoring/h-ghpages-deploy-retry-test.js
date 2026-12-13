@@ -179,8 +179,8 @@ function checkDeployStep(stepName, nextMarker, commitPrefix, pushLine) {
 
 test('aktive Deploy-Step-Objekte enthalten den kompletten erreichbaren Retry-Zyklus; if-false-Attrappen zaehlen nicht', () => {
   const cases = [
-    [deployStep('merge', 'Deploy to GitHub Pages'), 'cp ../index.html', 'git commit -m "deploy: screener reports', 'git push --force origin gh-pages'],
-    [deployStep('scoring', 'Deploy Scoring Output to GitHub Pages'), 'cp ../outputs/hypergrowth', 'git commit -m "deploy: hypergrowth scoring', 'git push --force origin gh-pages'],
+    [deployStep('merge', 'Deploy to GitHub Pages'), 'cp ../index.html', 'git commit -m "deploy: screener reports', 'git push origin gh-pages'],
+    [deployStep('scoring', 'Deploy Scoring Output to GitHub Pages'), 'cp ../outputs/hypergrowth', 'git commit -m "deploy: hypergrowth scoring', 'git push origin gh-pages'],
   ];
   for (const [step, copy, commit, push] of cases) {
     const body = loopBody(reachableShell(step.run));
@@ -201,7 +201,7 @@ test('Deploy to GitHub Pages (merge-Job): Fetch+Reset vor jedem Retry, Commit/Pu
     'name: Deploy to GitHub Pages',
     '\n      - name:',
     'deploy: screener reports',
-    'git push --force origin gh-pages'
+    'git push origin gh-pages'
   );
 });
 
@@ -210,7 +210,7 @@ test('Deploy Scoring Output to GitHub Pages (scoring-Job): Fetch+Reset vor jedem
     'name: Deploy Scoring Output to GitHub Pages',
     '\n      - name:',
     'deploy: hypergrowth scoring',
-    'git push --force origin gh-pages'
+    'git push origin gh-pages'
   );
 });
 

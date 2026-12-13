@@ -231,7 +231,7 @@ test('B2: Reihenfolge bleibt fetch/reset -> Kopie -> commit -> push', () => {
   const iReset = publishBody.indexOf('git reset --hard origin/gh-pages');
   const iCp = publishBody.indexOf('cp -r ../_public/board-history');
   const iCommit = publishBody.indexOf('git commit -m "deploy: board-history vintages');
-  const iPush = publishBody.indexOf('git push --force origin gh-pages');
+  const iPush = publishBody.indexOf('git push origin gh-pages');
   assert.ok(iReset >= 0 && iCp > iReset && iCommit > iCp && iPush > iCommit,
     'Reihenfolge verletzt (reset=' + iReset + ' cp=' + iCp + ' commit=' + iCommit + ' push=' + iPush + ')');
 });
@@ -241,7 +241,7 @@ test('B2: Reihenfolge bleibt fetch/reset -> Kopie -> commit -> push', () => {
 // gehoert der Versuch abgebrochen (continue), nicht gepusht.
 test('F5: fehlgeschlagener Fetch fuehrt zum naechsten Versuch, nicht zum Blind-Force-Push', () => {
   const iFetch = publishBody.indexOf('git fetch origin gh-pages');
-  const iPush = publishBody.indexOf('git push --force origin gh-pages');
+  const iPush = publishBody.indexOf('git push origin gh-pages');
   assert.ok(iFetch >= 0 && iPush > iFetch, 'Fetch/Push nicht in erwarteter Reihenfolge gefunden');
   assert.match(publishBody.slice(iFetch, iPush), /^\s*continue\s*$/m,
     'zwischen Fetch und Push steht kein "continue" — ein transienter Fetch-Ausfall pusht den '

@@ -197,7 +197,7 @@ test('(2) beide Schritte tragen `if: always()` und NICHT `if: success()`', () =>
 });
 
 test('(2) der Publish-Schritt pusht selbst (kein Mitfahren auf einem success()-Deploy)', () => {
-  assert.match(publishSchritt, /git push --force origin gh-pages/,
+  assert.match(publishSchritt, /^ *if git push origin gh-pages; then$/m,
     'der Publish-Schritt pusht nicht selbst nach gh-pages.');
   assert.match(publishSchritt, /git clone --depth 1 --branch gh-pages/,
     'der Publish-Schritt klont gh-pages nicht selbst.');

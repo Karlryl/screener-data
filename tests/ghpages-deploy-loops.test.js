@@ -15,9 +15,11 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const DIR = path.resolve(__dirname, '..', '.github', 'workflows');
-const PUSH = /git push (--force|-f)\b[^\n]*\bgh-pages\b/;
+// B15 (13.12.2026): the loops push without --force now; every git push to gh-pages counts (a force variant is caught by the
+// separate no-force test below, and tests/ghpages-push-race.test.js runs the loops with real git against a bare repo).
+const PUSH = /git push\b[^\n]*\bgh-pages\b/;
 
-/** Every `for <var> in ...; do` loop that force-pushes gh-pages, with the lines after its `done` at the same indentation
+/** Every `for <var> in ...; do` loop that pushes gh-pages, with the lines after its `done` at the same indentation
  * (the real failure ending, e.g. `echo ...; exit 1`), up to a blank line or a dedent. */
 function forcePushLoops(text, file) {
   const lines = text.split('\n'), loops = [];
@@ -103,7 +105,27 @@ test('bash is available, so the executed checks below really run', () => {
   assert.ok(BASH, 'no bash found (BASH, PATH, Git for Windows); the executed gh-pages loop checks cannot run');
 });
 
-test('the guard finds the gh-pages force-push loops of daily-pull.yml', () => {
+// B15: no workflow pushes gh-pages with any force variant. `git push --force` (or -f, --force-with-lease, --mirror, a
+// +refspec) replaces a commit another run pushed in between without a word; a plain push is rejected instead and the loop
+// retries on the newer tip. Lines that are only comments do not count.
+const FORCE = /(^|\s)(--force(-with-lease|-if-includes)?\b|-f\b|--mirror\b|\+\S*gh-pages\b)/;
+/** @param {string} text Workflow text. @returns {string[]} Lines (1-based number and text) that force-push gh-pages. */
+function forcePushLines(text) {
+  return text.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => !/^\s*#/.test(l) && /git\b[^\n]*\bpush\b/.test(l) && /gh-pages/.test(l) && FORCE.test(l.replace(/^.*?\bpush\b/, ' ')))
+    .map(([n, l]) => `${n}: ${l.trim()}`);
+}
+
+test('B15: no workflow force-pushes gh-pages (a plain push is rejected on a race instead of replacing the other run)', () => {
+  const bad = fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))
+    .flatMap(f => forcePushLines(fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n')).map(l => `${f}:${l}`));
+  assert.deepEqual(bad, []);
+  // Break once on test lines: every force variant is caught, the plain push and a comment are not.
+  for (const l of ['if git push --force origin gh-pages; then', 'git push -f origin gh-pages', 'git -C _ghp push --force-with-lease origin gh-pages',
+    'git push origin +gh-pages', 'git push origin +HEAD:gh-pages', 'git push --mirror origin gh-pages']) assert.equal(forcePushLines(l).length, 1, l);
+  for (const l of ['if git push origin gh-pages; then', '# git push --force origin gh-pages', 'git push origin HEAD:main --force']) assert.equal(forcePushLines(l).length, 0, l);
+});
+
+test('the guard finds the gh-pages push loops of daily-pull.yml', () => {
   assert.ok(loops.filter(l => l.file === 'daily-pull.yml').length >= 4, 'found: ' + loops.map(l => l.file + ':' + l.line).join(', '));
 });
 
@@ -143,7 +165,7 @@ test('break-once on test data: inert fetch, early exit, break, green ending, unr
   assert.ok(BASH, 'bash required');
   const s = { name: 'mutant', fetch: [1, 1, 1], lsRemote: 0, localRef: true, push: [1, 0, 0] };
   const lsRemote = '  elif ls_rc=0; git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1 || ls_rc=$?; [ "$ls_rc" -ne 2 ]; then';
-  const push = '  if git push --force origin gh-pages; then exit 0; fi';
+  const push = '  if git push origin gh-pages; then exit 0; fi';
   const ending = ['done', 'echo "publish failed after 3 attempts"', 'exit 1'];
   const head = ['for i in 1 2 3; do', '  if git fetch origin gh-pages; then', '    git reset --hard origin/gh-pages'];
   const shapes = {
