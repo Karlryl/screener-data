@@ -142,13 +142,15 @@ async function main() {
   });
   await check('ordinary pull of a snapshot older than seven days accepts a shorter answer', async () => {
     const s = await baseline(); s.meta.asOf = '2026-09-10T03:00:00Z';
-    const a = rows(); for (const k of Object.keys(a)) a[k] = a[k].slice(-1);
+    // Two of four years: the answer is shorter, but the shown growth (fiscal 2025 against 2024) survives. A shorter answer
+    // that loses the shown growth is retained by the shown-growth check (tests/c10-reload-boundaries.test.js, 13.12.2026).
+    const a = rows(); for (const k of Object.keys(a)) a[k] = a[k].slice(-2);
     const f = fixture({ snapshots: [s], annualResponses: a });
     const cp = path.join(root, 'fundamentals-cache/OLD.json'), sp = path.join(f.out, 'OLD.json');
     f.files.delete(cp); const before = f.files.get(sp).toString();
     assert.equal((await f.run()).results[0].status, 'ok');
     assert.notEqual(f.files.get(sp).toString(), before); assert(f.files.has(cp));
-    assert.equal(f.stored('OLD').annual.annualRev.length, 1);
+    assert.equal(f.stored('OLD').annual.annualRev.length, 2);
     assert(!f.logs.some(l => l.includes('stale-quarter-reload: reload-failed')));
   });
   await check('diluted-average shares cannot fill outstanding-share holes', async () => {
