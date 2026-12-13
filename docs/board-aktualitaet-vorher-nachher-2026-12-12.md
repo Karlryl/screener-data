@@ -13,11 +13,11 @@
 | Firmen mit mindestens einem SEC-Quartal | 188 |
 | neueres Umsatzquartal | 137 |
 | neuerer Wachstumszeitraum | 140 |
-| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 212 |
+| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 210 |
 | Score geändert | 163 |
 | Top-50-Wechsel (rein/raus, über 12 Board-Spuren) | 15 |
-| Margenverlauf entfällt (neues Quartal ohne passendes SEC-Betriebsergebnis, Regel BH-080) | 18 |
-| Margenverlauf neu vorhanden / geändert | 2 / 114 |
+| Margenverlauf entfällt (neues Quartal ohne passendes SEC-Betriebsergebnis, Regel BH-080) | 19 |
+| Margenverlauf neu vorhanden / geändert | 2 / 113 |
 
 Top-50-Wechsel: Konsum zyklisch profitabel SCHAEFFLER.NS rein, FIVE raus; unprofitabel CBRL rein, ANDG raus; Energie BPCL.NS rein, INVX raus; Gesundheit unprofitabel CRSP rein, TNGX raus; Industrie unprofitabel EROC und HAWK rein, HAS.L und PL raus; IT-Dienste IBEX rein, TATATECH.NS raus; Rohstoffe 2099.HK rein, SCCO raus; Immobilien MOBN.SW rein, MRP raus; Halbleiter 300373.SZ und MCHP rein, ADI und TER raus; Software profitabel NTAP und SNOW rein, ADSK und RBRK raus; unprofitabel QNT rein, LLYVA raus; Versorger EDPR.LS rein, ETR raus.
 
@@ -26,6 +26,8 @@ Margenverlauf entfällt bei ADNT, BURL, CASY, DDS, DY, ESE, FLNC, GIII, ITG, REX
 **Dritte Runde (13.12., nach der Blindprüfung):** Betriebs- und Nettoergebnis aus der SEC durchlaufen jetzt dieselbe Übereinstimmungsprüfung wie der Umsatz. Gegenüber dem Stand vor der Prüfung ändert das am selben Datentag den Margenverlauf von 8 Firmen (AVAV, CRWD, ENHA, MTN, PD, PLUS entfallen oder wechseln; HIW −0,41 → 0,003 und REG −0,33 → 0,005, beide vorher aus gemischten Zeilen) und den Score dieser 8 Firmen; in keiner Top 50 ändert sich ein Platz. Die übrigen Zahlen dieser Tabelle bleiben gleich. Nicht im Vorher/Nachher messbar ist die zweite Änderung dieser Runde in `pull-yahoo.js` (Bruttogewinn, Betriebs- und Nettoergebnis der zweiten Yahoo-Quelle nur noch bei eigener Übereinstimmung, ein Platzhalter 0 nie): Sie wirkt erst, wenn eine Firma neu geladen wird, und kann dann nur Felder leer lassen, keine neuen Werte setzen.
 
 **Vierte und fünfte Runde (13.12., Codex-Gegenprüfung, PR-Prüfung, Opus-Prüfung):** Ein viertes Quartal wird nicht mehr abgeleitet, wenn der Jahreswert oder der Neunmonatswert in verschiedenen Fassungen mit verschiedenen Zahlen eingereicht wurde (nachträgliche Korrektur); sonst könnten je nach Reihenfolge der Korrekturen zwei Rechnungsstände gemischt werden. Die Prüfung des Nettoergebnisses lässt eine erlaubte zusätzliche ältere Zelle aus dem Vergleich, und diese Zelle entfällt, wenn am älteren Ende ein Quartal eingefügt wird. Am selben Datentag ändert das nur AVAV: Der Margentrend ist wieder da (Score 26,8 → 28,0), weil der Konflikt aus einem abgeleiteten vierten Quartal mit korrigiertem Jahreswert stammte. Kein Rang in einer Top 50 ändert sich; vermerkt sind jetzt 212 Abweichungen. Wird ein viertes Quartal wegen einer Korrektur nicht abgeleitet, springt auch kein anderes Umsatz-Konzept der Firma mit der alten Fassung ein (sechste Runde, Codex); am Datentag ändert das nichts.
+
+**Siebte Runde (13.12., Codex-Prüfung des ganzen PR):** Eine Korrektur gilt jetzt auch dann als Korrektur, wenn die neue Fassung erst im Bericht des Folgejahres steht. Für ein so korrigiertes Jahr wird Yahoos Quartal am Jahresende mit dem korrigierten vierten Quartal der SEC verglichen; fehlt diese Gegenprobe, wird für die Zeile nichts gefüllt. So bleibt BDX ohne neues Quartal, denn Yahoo zeigt für das Quartal bis 30.09.2025 5,89 Mrd. USD, die SEC nach der Abspaltung 5,01 Mrd. USD; ein neues SEC-Quartal neben dem alten Vorjahresquartal hätte zwei Rechnungsstände verglichen. Bruttogewinn und Ergebnis eröffnen außerdem kein Quartal mehr, das die Umsatzachse nicht hat. Am selben Datentag ändert das gegenüber der sechsten Runde nur AVAV: Der Margentrend entfällt wieder (Score 28,0 → 26,8, Industrie unprofitabel Rang 134 → 139), weil das Betriebsergebnis des Geschäftsjahres bis 30.04.2026 korrigiert eingereicht wurde und keine Gegenprobe vorliegt. Kein Top-50-Platz ändert sich; vermerkt sind jetzt 210 Abweichungen. Erst beim Neuladen einer Firma wirkt die Änderung in `pull-yahoo.js`: Dasselbe Quartal mit um einen Tag verschobenem Enddatum aus der zweiten Yahoo-Quelle wird nicht mehr doppelt eingefügt. Die SEC-Auffrischung hält ihr Zeitbudget jetzt auch beim Lesen der Tagesindizes ein und lässt eine Firma vorgemerkt, bis ihr neuer Bericht wirklich im Speicher steht.
 
 ## ULTA (Rang 70 → 237) und TER (Rang 25 → 111)
 

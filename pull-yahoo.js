@@ -2085,6 +2085,8 @@ function _mergeQuarterBundle(qsB, ftsB) {
             if (out.length && !Number.isFinite(value(out[j])) && loserValue(key, i) !== null) out[j] = loser[key][i];
           continue;
         }
+      // Codex review 13.12. (P2): the same fiscal quarter with a shifted end (09-29 beside 09-30) is no new quarter.
+      if (revenueQEnds.some(e => Math.abs(Date.parse(e) - Date.parse(end)) / 86400000 <= 15)) continue;
       const pos = revenueQEnds.findIndex(e => e < end), at = pos < 0 ? revenueQEnds.length : pos;
       revenueQEnds.splice(at, 0, end);
       for (const [out, key] of [[revenueQ, 'revenueQ'], [opIncQ, 'opIncQ'], [grossProfitQ, 'grossProfitQ'], [netIncomeQ, 'netIncomeQ']])

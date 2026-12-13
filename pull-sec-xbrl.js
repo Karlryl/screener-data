@@ -319,7 +319,15 @@ async function refreshBoardQuarters(dependencies, args) {
   const readDays = allIndexDays.length <= 30 ? allIndexDays
     : [...allIndexDays.slice(0, 29), allIndexDays.at(-1)];
   for (const day of allIndexDays) if (!readDays.includes(day)) nextRetry.add(day);
+  // Codex review 13.12. (P2): the process budget also holds the index loop (20 timeouts of 30 s already pass the
+  // 10-minute step timeout); every day not read waits as a retry instead of losing the manifest write.
+  const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
+  let budgetHit = false;
   for (const day of readDays) {
+    if (budgetHit || Date.now() > deadline) {
+      if (!budgetHit) console.warn('::warning::SEC board refresh time budget reached in the index loop; unread days retry next run.');
+      budgetHit = true; nextRetry.add(day); continue;
+    }
     if (!isIndexDay(day)) continue;
     try {
       // company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 (403); the company index carries the same rows.
@@ -329,8 +337,11 @@ async function refreshBoardQuarters(dependencies, args) {
       if (!isDailyIndexText(res.body)) throw new Error('invalid daily index header');
       for (const row of parseFormIndex(res.body)) {
         if (!['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(row.form) || !byCik.has(row.cik)) continue;
+        // Codex review 13.12. (P2): judged by the stored content, not by the fetch day. companyfacts fetched after the
+        // filing day can still lack the filing; the filer stays pending until a quarter filed that day is stored
+        // (the same rule that clears it below), or until PENDING_MAX_DAYS.
         const prior = manifest.entries[row.cik];
-        if (!prior?.fetchedAt || prior.fetchedAt.slice(0, 10) <= day) pending[row.cik] = day;
+        if ((prior?.lastQuarterFiled || '') < day && (!pending[row.cik] || pending[row.cik] < day)) pending[row.cik] = day;
       }
       if (!manifest.lastIndexDay || day > manifest.lastIndexDay) manifest.lastIndexDay = day;
       indexRead++;
@@ -355,7 +366,6 @@ async function refreshBoardQuarters(dependencies, args) {
   const todo = selectTargetedBoardTickers([...byCik.values()], manifest, calendar, lagTickers, today,
     cik => fsApi.existsSync(path.join(cacheDir, cik + '.json')), new Set(Object.keys(pending))).slice(0, args.max);
   let pulled = 0, errors = 0, notFound = 0, bodyChanged = false;
-  const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
   const active = new Set();
   const fetchOne = async t => {
     const filePath = path.join(cacheDir, t.cik + '.json');

@@ -37,6 +37,17 @@ disjoint.revenueQEnds = ['2025-08-31', '2025-05-31', '2025-02-28', '2024-11-30']
 for (const k of ['grossProfitQEnds', 'opIncQEnds']) disjoint[k] = disjoint.revenueQEnds.slice();
 assert.deepEqual(_mergeQuarterBundle(qs, disjoint).revenueQEnds, qs.revenueQEnds,
   'without one agreeing shared quarter no supplement is taken');
+// Codex review of 421dbffde1 (P2): the same fiscal quarter with a shifted end (FTS 2026-09-29 beside quoteSummary
+// 2026-09-30) is not inserted as an extra quarter; only a quarter more than 15 days from every stored end is new.
+const shifted = structuredClone(fts);
+shifted.revenueQ.unshift(row(170)); shifted.revenueQEnds.unshift('2026-09-29');
+for (const [k, v] of [['grossProfitQ', 80], ['opIncQ', 50], ['netIncomeQ', 30]]) shifted[k].unshift(row(v));
+for (const k of ['grossProfitQEnds', 'opIncQEnds']) shifted[k] = shifted.revenueQEnds.slice();
+const shiftedOut = _mergeQuarterBundle(qs, shifted);
+assert.equal(shiftedOut.revenueQEnds.length, 5, 'no duplicate of the shifted quarter');
+assert(shiftedOut.revenueQEnds.every((e, i) => i === 0 || (Date.parse(shiftedOut.revenueQEnds[i - 1]) - Date.parse(e)) / 86400000 > 15),
+  'no two stored quarters within 15 days');
+assert.deepEqual(shiftedOut.revenueQ.map(x => x.value), [170, 160, 150, 140, 120]);
 // Review 13.12.2026: a sibling series is taken only with its own agreeing shared quarter; a 0 placeholder never.
 const otherProfit = structuredClone(fts);
 otherProfit.opIncQ = [row(20), row(18), row(15), row(9)]; // a different operating-income line than qs

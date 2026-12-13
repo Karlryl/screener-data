@@ -482,7 +482,7 @@ const laterFiled = (a, b) => !b || (a.filed || '') > (b.filed || '') ||
 /** Extract exact USD three-month SEC facts and strictly derived fiscal Q4 facts.
  * @param {object} companyfacts Parsed SEC companyfacts response.
  * @param {string} [asOf] Last permitted filing day, for a frozen data-day replay.
- * @returns {{revenueQ:Map<string,object>,grossProfitQ:Map<string,object>,opIncQ:Map<string,object>,netIncomeQ:Map<string,object>}} Period-keyed rows with filing provenance.
+ * @returns {{revenueQ:Map<string,object>,grossProfitQ:Map<string,object>,opIncQ:Map<string,object>,netIncomeQ:Map<string,object>,restated:Object<string,{end:string,value:(number|null),concept:(string|null)}[]>}} Period-keyed rows with filing provenance, and per field the restated fiscal year ends with their evidence quarter.
  */
 function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
   const tax = companyfacts?.facts?.['us-gaap'] || {};
@@ -492,6 +492,10 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
     // A fourth quarter withheld as restated under one concept is withheld under every concept of the
     // same line: a lower-ranked tag that still carries the old figure must not stand in (Codex 13.12.).
     const restatedEnds = new Set();
+    // Evidence only, never filled: the fourth quarter of a restated year from its latest filed annual version and
+    // the nine months of the same filing year, when that year's own versions agree. The gate compares it with the
+    // vendor quarter; when the latest year has no nine months of its filing year there is no evidence.
+    const evidence = new Map();
     for (const concept of concepts) {
       const rows = read(concept);
       const annual = rows.filter(x => ['10-K', '10-K/A'].includes(x.form) && x.fp === 'FY' && isAnnualPoint(x));
@@ -508,9 +512,20 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
         // when every filed version of each agrees. After a restatement (10-K/A or 10-Q/A with another value)
         // the order of the two amendments decides which bases would meet, so no fourth quarter is derived
         // at all: an empty quarter, never a mixed one (G2).
+        // Codex review 13.12. (P1): versions are matched by economic period (start and end) across filing years;
+        // a comparative restated in the next year's 10-K or 10-Q carries another fy and is still a restatement.
         const restated = versions => versions.some(v => v.val !== versions[0].val);
-        if (y && (restated(annual.filter(v => v.start === a.start && v.end === a.end && v.fy === a.fy)) ||
-          restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy)))) { restatedEnds.add(a.end); continue; }
+        if (y && (restated(annual.filter(v => v.start === a.start && v.end === a.end)) ||
+          restated(nine.filter(v => v.start === y.start && v.end === y.end)))) {
+          restatedEnds.add(a.end);
+          const latest = annual.filter(v => v.start === a.start && v.end === a.end).sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
+          const consistent = a === latest && !restated(annual.filter(v => v.start === a.start && v.end === a.end && v.fy === a.fy)) &&
+            !restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy));
+          const prior = evidence.get(a.end);
+          if (consistent && Number.isFinite(a.val - y.val) && (!prior || (prior.concept === concept && laterFiled(a, prior))))
+            evidence.set(a.end, { value: a.val - y.val, concept, filed: a.filed, accn: a.accn });
+          continue;
+        }
         if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
           start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
           accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed,
@@ -522,10 +537,17 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
         out.set(x.end, x);
     }
     for (const end of restatedEnds) if (out.get(end)?.derivedFrom) out.delete(end);
-    return out;
+    return [out, [...restatedEnds].sort().map(end => ({ end, value: evidence.get(end)?.value ?? null,
+      concept: evidence.get(end)?.concept ?? null }))];
   };
-  return { revenueQ: build(REV_CONCEPTS), grossProfitQ: build([C_GP]),
-    opIncQ: build([C_OPINC]), netIncomeQ: build([C_NETINC]) };
+  // restated[field]: fiscal year ends whose year or nine months were filed with different values (Codex review
+  // 13.12.), each with the latest consistent fourth quarter as evidence (value null when none). fillSecQuarters
+  // checks the vendor quarter at such an end against it, as for any shared quarter; without evidence the field is
+  // gated, because a newer SEC quarter could otherwise meet a year-ago vendor quarter of the old basis (BDX).
+  const result = { restated: {} };
+  for (const [field, concepts] of [['revenueQ', REV_CONCEPTS], ['grossProfitQ', [C_GP]], ['opIncQ', [C_OPINC]], ['netIncomeQ', [C_NETINC]]])
+    [result[field], result.restated[field]] = build(concepts);
+  return result;
 }
 
 /** Fill only USD snapshot gaps from exact SEC quarters; existing Yahoo numbers remain authoritative.
@@ -615,9 +637,24 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
         } else { agree++; agreedConcepts.add(fact.concept); }
       }
       if (vendorNumbers > 0) approvedConcepts = agreedConcepts;
-      if (disagree || (!agree && vendorNumbers > 0)) {
+      // A restated year that the vendor still carries a quarter for is checked against the latest consistent
+      // SEC fourth quarter (BDX 11.12.: vendor 5,891 vs SEC 5,005 after the divestiture restatement). Without such
+      // evidence the basis of that vendor quarter is unknown, and nothing is filled (G2).
+      const restatedAt = [];
+      for (const r of sec.restated?.[field] || []) {
+        const j = gateEnds.indexOf(r.end), old = j < 0 ? null : (typeof values[j] === 'number' ? values[j] : values[j]?.value);
+        if (!Number.isFinite(old) || old === 0) continue;
+        if (!Number.isFinite(r.value)) { restatedAt.push(r.end); continue; }
+        const relative = Math.abs(old - r.value) / Math.max(Math.abs(old), Math.abs(r.value), 1);
+        if (relative > 0.02) {
+          disagree++;
+          result.conflicts.push({ field, period: r.end, yahoo: old, sec: r.value, relative, restated: true });
+        } else { agree++; agreedConcepts.add(r.concept); }
+      }
+      if (disagree || restatedAt.length || (!agree && vendorNumbers > 0)) {
         result.gated = result.gated || [];
-        result.gated.push({ field, reason: disagree ? 'conflict' : 'no-shared-period', agree, disagree });
+        result.gated.push({ field, reason: disagree ? 'conflict' : restatedAt.length ? 'restated' : 'no-shared-period', agree, disagree,
+          ...(restatedAt.length ? { restatedAt } : {}) });
         if (field === 'revenueQ') break; // without comparable revenue no sibling may be filled either
         continue;
       }
@@ -640,6 +677,9 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
         const revenueCell = copy.timeseries.revenueQ[copy.timeseries.revenueQEnds.indexOf(end)];
         if (revenueCell?.financialCorrection?.sources?.[0]?.start !== fact.start) continue;
       }
+      // Codex review 13.12. (P1): a profit line never opens a quarter of its own. Without a slot on the revenue axis a
+      // newer gross profit would sit at index 0 beside an older revenue, and margin checks would pair two quarters.
+      if (field !== 'revenueQ' && (exact < 0 || !copy.timeseries.revenueQEnds.includes(end))) continue;
       const near = exact < 0 ? ends.findIndex(e => e && Math.abs(Date.parse(e) - Date.parse(end)) / 86400000 <= 15) : -1;
       if (near >= 0) continue; // Same fiscal quarter with a shifted vendor end; exact period is unproven.
       const old = exact < 0 ? null : (typeof values[exact] === 'number' ? values[exact] : values[exact]?.value);

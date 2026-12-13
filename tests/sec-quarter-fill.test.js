@@ -114,6 +114,55 @@ twoTags.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax = {
   fact('2026-01-01', '2026-12-31', 380, '10-K/A', '2027-05-01', '0000000000-27-000010', 2026, 'FY')] } };
 assert.equal(extractSecQuarters(twoTags, '2027-06-01').revenueQ.get('2026-12-31'), undefined,
   'no fall-back to the unrestated figure of another revenue concept');
+// Codex review of 421dbffde1 (P1): the restated year arrives as the comparative in the next year's 10-K, under
+// fy=2027; the same start/end with another value is a restatement whatever the filing year (no 400 - 290 = 110).
+const crossYear = structuredClone(cf);
+crossYear.facts['us-gaap'].Revenues.units.USD.push(
+  fact('2026-01-01', '2026-12-31', 380, '10-K', '2028-02-01', '0000000000-28-000001', 2027, 'FY'));
+assert.equal(extractSecQuarters(crossYear, '2028-03-01').revenueQ.get('2026-12-31'), undefined,
+  'a year restated in a later filing year withholds the derived fourth quarter');
+const crossYearSame = structuredClone(cf);
+crossYearSame.facts['us-gaap'].Revenues.units.USD.push(
+  fact('2026-01-01', '2026-12-31', 400, '10-K', '2028-02-01', '0000000000-28-000001', 2027, 'FY'));
+assert.equal(extractSecQuarters(crossYearSame, '2028-03-01').revenueQ.get('2026-12-31').val, 110,
+  'an unchanged comparative in a later filing year still derives 400 - 290');
+// Codex review 13.12., BDX on the data day 11.12.: once the year is restated, a vendor quarter at that year end has an
+// unknown basis; a newer SEC quarter is not filled next to it (the withheld SEC fourth quarter no longer shows the gap).
+assert.deepEqual(extractSecQuarters(crossYear, '2028-03-01').restated.revenueQ, [{ end: '2026-12-31', value: null, concept: null }],
+  'restated year end listed; the latest year has no nine months of its filing year, so no evidence (not the old 400 - 290)');
+const basisFacts = structuredClone(crossYear);
+basisFacts.facts['us-gaap'].Revenues.units.USD.push(fact('2027-01-01', '2027-03-31', 120, '10-Q', '2027-05-01', '0000000000-27-000020', 2027, 'Q1'));
+const basisSnap = snap();
+basisSnap.timeseries.revenueQ = [{ value: 110 }, { value: 105 }];
+for (const k of ['revenueQEnds', 'grossProfitQEnds', 'opIncQEnds']) basisSnap.timeseries[k] = ['2026-12-31', '2026-09-30'];
+basisSnap.meta.statementPeriods.revenueQ = [{ end: '2026-12-31', duration: '3M' }, { end: '2026-09-30', duration: '3M' }];
+const basisFill = fillSecQuarters(basisSnap, basisFacts, '2028-03-01');
+assert.equal(basisFill.snapshot.timeseries.revenueQEnds[0], '2026-12-31', 'no newer SEC quarter beside a vendor quarter of a restated year');
+assert.ok(basisFill.gated.some(g => g.field === 'revenueQ' && g.reason === 'restated'), 'gate reason restated recorded');
+// With the restated nine months of the same filing year the restated fourth quarter is evidence: a vendor quarter
+// on the new basis lets the newer quarter in, one on the old basis is a conflict.
+const evFacts = structuredClone(basisFacts);
+evFacts.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 270, '10-Q', '2027-11-01', '0000000000-27-000030', 2027, 'Q3'));
+assert.deepEqual(extractSecQuarters(evFacts, '2028-03-01').restated.revenueQ, [{ end: '2026-12-31', value: 110, concept: 'Revenues' }]);
+assert.equal(extractSecQuarters(evFacts, '2028-03-01').revenueQ.get('2026-12-31'), undefined, 'evidence is never filled');
+assert.equal(fillSecQuarters(structuredClone(basisSnap), evFacts, '2028-03-01').snapshot.timeseries.revenueQEnds[0], '2027-03-31',
+  'vendor quarter agrees with the restated evidence: newer quarter filled');
+const oldBasis = structuredClone(basisSnap); oldBasis.timeseries.revenueQ[0] = { value: 150 };
+const oldBasisFill = fillSecQuarters(oldBasis, evFacts, '2028-03-01');
+assert.equal(oldBasisFill.snapshot.timeseries.revenueQEnds[0], '2026-12-31', 'vendor quarter on the old basis: nothing filled');
+assert.ok(oldBasisFill.conflicts.some(c => c.period === '2026-12-31' && c.restated), 'restated conflict recorded');
+const plainFacts = structuredClone(crossYearSame);
+plainFacts.facts['us-gaap'].Revenues.units.USD.push(fact('2027-01-01', '2027-03-31', 120, '10-Q', '2027-05-01', '0000000000-27-000020', 2027, 'Q1'));
+assert.equal(fillSecQuarters(structuredClone(basisSnap), plainFacts, '2028-03-01').snapshot.timeseries.revenueQEnds[0], '2027-03-31',
+  'control: without a restatement the newer quarter is filled');
+// Codex review of 421dbffde1 (P1): a newer SEC gross profit without a filled revenue for that quarter is not
+// appended on its own; gross profit and revenue stay on one quarter axis (index 0 is the same period in both).
+const gpOnly = structuredClone(cf);
+gpOnly.facts['us-gaap'].Revenues.units.USD = gpOnly.facts['us-gaap'].Revenues.units.USD.filter(x => x.end !== '2026-09-30' && x.end !== '2026-12-31');
+const gpFill = fillSecQuarters(snap(), gpOnly, '2026-12-12').snapshot.timeseries;
+assert.equal(gpFill.revenueQEnds[0], '2026-06-30', 'no SEC revenue for Q3: the revenue axis keeps Q2 as newest');
+assert.equal(gpFill.grossProfitQEnds[0], gpFill.revenueQEnds[0], 'gross profit stays on the revenue axis');
+assert.equal(gpFill.grossProfitQ.length, gpFill.revenueQ.length, 'no gross-profit-only quarter appended');
 const sameAgain = structuredClone(cf);
 sameAgain.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 290, '10-Q/A', '2027-04-01', '0000000000-27-000012'));
 assert.equal(extractSecQuarters(sameAgain, '2027-05-01').revenueQ.get('2026-12-31').val, 110,

@@ -130,17 +130,33 @@ const get = async (url, _ifModified, _depth, compressed) => {
   const staleManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
   staleManifest.pendingCiks = { [legacy.cik]: '2026-11-20' };
   fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(staleManifest));
-  const lateRequests = [];
+  const lateRequests = [], lateIndex = [];
   await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: 0,
     argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
     fetchSecTickers: async () => new Map(), calendar: {}, lagTickers: [legacy.ticker], sleep: async () => {},
-    get: async url => { if (url.includes('/company.')) return { body: blankIndex };
+    get: async url => { if (url.includes('/company.')) { lateIndex.push(url); return { body: blankIndex }; }
       lateRequests.push(url); return { body: JSON.stringify({ ...fact, cik: 6 }) }; },
   });
   const late = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
   assert.deepEqual(lateRequests, [], 'a spent time budget starts no companyfacts request');
+  // Codex review of 421dbffde1 (P2): the budget also holds the index loop; unread days wait as retries.
+  assert.deepEqual(lateIndex, [], 'a spent time budget reads no daily index');
+  assert.ok(late.retryIndexDays.length > 0, 'the unread index days are kept for the next run');
   assert.equal(late.summary.selected, 1, 'the manifest is still written with the selection');
   assert.deepEqual(late.pendingCiks, {}, 'a filing pending for more than 14 days is dropped');
   assert.equal(late.summary.pendingExpired, 1);
+  // Codex review of 421dbffde1 (P2): companyfacts fetched after the filing day but still without the filing
+  // (lastQuarterFiled older than the filing) keeps the filer pending; the fetch day alone proves nothing.
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [legacy.cik]: { ticker: legacy.ticker, fetchedAt: '2026-12-11T01:00:00Z', lastQuarterPeriod: '2026-06-30', lastQuarterFiled: '2026-08-01' },
+  }, lastIndexDay: '2026-12-09', retryIndexDays: [], pendingCiks: {} }));
+  const staleFetch = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map(), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: url.includes('20261210') ? legacyIndex : blankIndex };
+      staleFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 6 }) }; },
+  });
+  assert.ok(staleFetch.some(u => u.includes(legacy.cik)), 'a filing newer than the stored content is fetched although fetchedAt is later');
   console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
 })().catch(e => { console.error(e); process.exitCode = 1; });
