@@ -127,11 +127,13 @@ const oldEnd = { cik: 9, facts: { 'us-gaap': {
 const oldEndSnap = { meta: { ticker: 'T', reportingCurrency: 'USD', reportingCurrencyOriginal: 'USD', fxRateApplied: 1, statementPeriods: {} },
   timeseries: { revenueQ: [{ value: 100 }, { value: 95 }, { value: 90 }, { value: 85 }],
     revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
-    netIncomeQ: [{ value: 20 }, { value: 18 }, { value: 16 }, { value: 9 }, { value: 7 }] } };
+    netIncomeQ: [{ value: 20 }, { value: 18 }, { value: 16 }, { value: 9 }, { value: 6 }] } }; // 6: undated vendor cell, SEC says 7
 const oldEndTs = fillSecQuarters(oldEndSnap, oldEnd, '2026-12-12').snapshot.timeseries;
 assert.equal(oldEndTs.revenueQEnds.at(-1), '2025-09-30');
 assert.deepEqual(oldEndTs.netIncomeQ.map(c => c?.value ?? null), [20, 18, 16, 9, 7],
   'one value per revenue period, no undated duplicate behind the SEC year-ago quarter');
+assert.equal(oldEndTs.netIncomeQ[4].financialCorrection?.source, 'sec-xbrl',
+  'the inserted year-ago quarter carries the SEC value, the undated vendor cell is not taken as that quarter')
 const conflict = snap();
 conflict.timeseries.revenueQ.unshift({ value: 90 }); conflict.timeseries.revenueQEnds.unshift('2026-09-30');
 conflict.timeseries.grossProfitQ.unshift(null); conflict.timeseries.grossProfitQEnds.unshift('2026-09-30');
