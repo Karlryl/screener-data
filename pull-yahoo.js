@@ -2139,6 +2139,18 @@ function _isoDay(v) {
 // audit/fix A10: Ends-Array index-aligned und LÄNGENGLEICH zu seiner value-Serie
 // halten. Fehlt es (z. B. FTS-Cache-Treffer VOR A10 hat keine Enden) → ehrliche
 // null-Serie gleicher Länge, kein Fabrizieren. Geschwister-Feld, ändert value-Shape nie.
+/** Period metadata for a merged quarter bundle: the winner's periods, plus the loser's period for each end that only
+ * the loser supplied (Codex review 13.12., P1). Without it a supplemented 6M cell carried no duration, and a 3M quarter
+ * beside it read as a quarter pair.
+ * @param {object[]} winnerPeriods Statement periods of the winning Yahoo source.
+ * @param {object[]} loserPeriods Statement periods of the other Yahoo source.
+ * @returns {object[]} Periods to match by end.
+ */
+function _mergedQuarterPeriods(winnerPeriods, loserPeriods) {
+  const won = (winnerPeriods || []).filter(p => p && p.end);
+  return [...won, ...(loserPeriods || []).filter(p => p && p.end && !won.some(w => w.end === p.end))];
+}
+
 function _alignEnds(ends, values) {
   const n = Array.isArray(values) ? values.length : 0;
   if (Array.isArray(ends) && ends.length === n) return ends;
@@ -5782,7 +5794,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         canonical.timeseries.grossProfitQEnds = _qWinner.grossProfitQEnds;
         canonical.timeseries.opIncQEnds = _qWinner.opIncQEnds;
         for (const field of ['revenueQ', 'opIncQ', 'grossProfitQ', 'netIncomeQ']) {
-          setPeriods(field, canonical.timeseries, _qWinner._source === 'fts' ? ftsPeriods.quarter : qsPeriods.quarter);
+          setPeriods(field, canonical.timeseries, _qWinner._source === 'fts'
+            ? _mergedQuarterPeriods(ftsPeriods.quarter, qsPeriods.quarter) : _mergedQuarterPeriods(qsPeriods.quarter, ftsPeriods.quarter));
         }
         _stampCarriedRevenue(canonical.timeseries.revenueQ, canonical.meta.statementPeriods, 'revenueQ', ftsQuarterly._revenueFill);
       }
@@ -6863,7 +6876,7 @@ module.exports = { classifyThrownError, normalizeYahooSymbol, mapYahooToCanonica
   // Tag 559: die Quartals-Buendel-Entscheidung als Seam — der Waechter
   // (tests/tag559-quartals-buendel.test.js) FUEHRT sie aus, statt Quelltext nach
   // Schreibmustern abzusuchen.
-  _mergeQuarterBundle, _nonZeroCount,
+  _mergeQuarterBundle, _mergedQuarterPeriods, _nonZeroCount,
   // Tag 561: Cache-Integritaet + Quartals-NI-Lesung als Seams — der Waechter
   // (tests/tag561-fts-cache-integritaet.test.js) FUEHRT sie aus.
   _quarterSeriesMisaligned, _mapFTSQuarterlyNI,

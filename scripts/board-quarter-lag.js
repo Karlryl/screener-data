@@ -59,7 +59,7 @@ function main(argv = process.argv) {
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
   const secDir = process.env.SEC_QUARTERS_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-quarters');
   const manifest = JSON.parse(fs.readFileSync(path.join(secDir, '_manifest.json'), 'utf8'));
-  const cikByTicker = new Map(Object.entries(manifest.entries).map(([cik, e]) => [e.ticker, cik]));
+  const cikByTicker = require('../lib/sec-quarter-store.js').manifestTickerMap(manifest.entries);
   const stagedCalendar = process.env.SEC_EARNINGS_CALENDAR_PATH;
   const calendarPath = stagedCalendar && fs.existsSync(stagedCalendar) ? stagedCalendar : path.join(ROOT, 'earnings-calendar.json');
   const sec = new Map(), prepared = new Map(), calendar = JSON.parse(fs.readFileSync(calendarPath, 'utf8'));

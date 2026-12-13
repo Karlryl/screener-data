@@ -279,8 +279,8 @@ test('board PIT, coverage and reload readers use corrected cells; reader copy br
   const writer = require('../scripts/write-board-history.js');
   check(writer);
   const broken = moduleCopy('scripts/write-board-history.js', s => {
-    assert.ok(s.includes('return prepareSnapshot(readJsonOrNull(fp));'));
-    return s.replace('return prepareSnapshot(readJsonOrNull(fp));', 'return readJsonOrNull(fp);');
+    assert.ok(s.includes('return prepareSnapshot(readJsonOrNull(fp), asOf ? { asOf } : {});'));
+    return s.replace('return prepareSnapshot(readJsonOrNull(fp), asOf ? { asOf } : {});', 'return readJsonOrNull(fp);');
   });
   assert.throws(() => check(broken), assert.AssertionError); check(writer);
   const s = fixture('GEST.MC'), i = s.timeseries.revenueQEnds.indexOf('2025-12-31');
@@ -326,7 +326,7 @@ test('enumerated production quarterly readers have active hooks or an explicit e
   };
   guard(files);
   const broken = new Map(files), reader = 'scripts/write-board-history.js';
-  broken.set(reader, broken.get(reader).replace('return prepareSnapshot(readJsonOrNull(fp));', 'return readJsonOrNull(fp);'));
+  broken.set(reader, broken.get(reader).replace('return prepareSnapshot(readJsonOrNull(fp), asOf ? { asOf } : {});', 'return readJsonOrNull(fp);'));
   assert.throws(() => guard(broken), /bypasses the overlay/);
   const unknown = new Map(files); unknown.set('scripts/unregistered-reader.js', 'snapshot.timeseries.revenueQ');
   assert.throws(() => guard(unknown), /Every quarterly reader/);

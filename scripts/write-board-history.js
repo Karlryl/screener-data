@@ -435,9 +435,11 @@ function quantile(values, p) {
 }
 
 // ── §7 PIT-Extraktion aus einem Snapshot (A9-Join) ───────────────────────────
-function readSnapshot(ticker) {
+// Codex review 13.12. (P1): the vintage day bounds the SEC quarter fill. A backfill for an earlier day
+// (--date --allow-backfill) must not take quarters filed after that day from today's SEC store.
+function readSnapshot(ticker, asOf) {
   const fp = path.join(P.SNAP_DIR, safeSnapshotFilename(ticker));
-  return prepareSnapshot(readJsonOrNull(fp));
+  return prepareSnapshot(readJsonOrNull(fp), asOf ? { asOf } : {});
 }
 
 // 6.2-E2 (Earnings-Blowout): Report-Datum je Ticker aus earnings-calendar.json. Einmal je
@@ -870,7 +872,7 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
     coverageAxes: row.coverageAxes != null ? row.coverageAxes : null,
     axisBreakdown: Array.isArray(row.axisBreakdown) ? row.axisBreakdown : null,
     lamps: Array.isArray(row.lamps) ? row.lamps : null,
-    pit: buildPit(readSnapshot(row.ticker), pitGaps, row.ticker),  // §7-PIT-Freeze (A9-Join)
+    pit: buildPit(readSnapshot(row.ticker, date), pitGaps, row.ticker),  // §7-PIT-Freeze (A9-Join)
   }));
   // audit/fix: survival.json ist eine FLACHE Liste (nie gescort, keine Tracks) — als
   // Single-Track 'flat' einfrieren statt still leere profitable/unprofitable zu schreiben.
@@ -1830,7 +1832,7 @@ function run(opts) {
     if (!datenSchubOpts) datenSchubOpts = {
       secTicker: secTickerLesen(P.EXTERNAL_DIR),
       handTableOpInc: handTableOpIncListings(),
-      quartale: (ticker) => { const s = readSnapshot(ticker); const ts = (s && s.timeseries) || {}; return { opIncQ: ts.opIncQ, opIncQEnds: ts.opIncQEnds }; },
+      quartale: (ticker) => { const s = readSnapshot(ticker, date); const ts = (s && s.timeseries) || {}; return { opIncQ: ts.opIncQ, opIncQEnds: ts.opIncQEnds }; },
     };
     return datenSchubOpts;
   };

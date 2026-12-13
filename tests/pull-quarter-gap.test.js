@@ -1,6 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { _mergeQuarterBundle } = require('../pull-yahoo.js');
+const { _mergeQuarterBundle, _mergedQuarterPeriods } = require('../pull-yahoo.js');
+const fs = require('fs');
+const path = require('path');
 const row = value => ({ value });
 const qs = { revenueQ: [row(170), row(160), row(150), row(140)],
   revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
@@ -58,3 +60,18 @@ assert.equal(sib.opIncQ[4], null, 'a disagreeing operating-income series is not 
 assert.equal(sib.grossProfitQ[4], null, 'a 0 gross-profit placeholder stays a gap');
 assert.equal(sib.netIncomeQ[4].value, 12, 'an agreeing net-income series is still taken');
 console.log('pull-quarter-gap: dated loser quarter restored, conflicting source rejected');
+
+// Codex review of 86271d17c8 (P1): a quarter supplemented from the other Yahoo source keeps that source's period
+// metadata, so a 6M half year beside 3M quarters is no quarter pair (120 against 200 read as -40 %).
+const halfYear = structuredClone(fts);
+const supplemented = _mergeQuarterBundle(qs, halfYear);
+const periods = _mergedQuarterPeriods(qs.revenueQEnds.map(end => ({ end, duration: '3M' })),
+  halfYear.revenueQEnds.map(end => ({ end, duration: end === '2025-09-30' ? '6M' : '3M' })));
+const byEnd = new Map(periods.map(p => [p.end, p.duration]));
+assert.equal(byEnd.get('2025-09-30'), '6M', 'the supplemented end keeps the 6M duration of its source');
+assert.equal(byEnd.get('2026-06-30'), '3M', 'a shared end keeps the winner period');
+assert.ok(supplemented.revenueQEnds.every(e => byEnd.has(e)), 'every merged end has a period');
+assert.equal(periods.filter(p => p.end === '2026-06-30').length, 1, 'no duplicate period for a shared end');
+const src = fs.readFileSync(path.join(__dirname, '..', 'pull-yahoo.js'), 'utf8');
+assert.ok(src.includes("? _mergedQuarterPeriods(ftsPeriods.quarter, qsPeriods.quarter) : _mergedQuarterPeriods(qsPeriods.quarter, ftsPeriods.quarter));"),
+  'the quarter periods of the merged bundle come from both sources');

@@ -74,7 +74,7 @@
   "scripts/watch-annual-spikes.js": { "mode": "exempt", "reason": "Dynamic series reads are restricted to annual fields, including annual capex." },
   "scripts/watch-fx-sanity.js": { "mode": "exempt", "reason": "Router import is listing metadata only; this watcher reads market cap and FX evidence." },
   "scripts/watch-unrouted-quote.js": { "mode": "exempt", "reason": "Consumes only non-us/no-sector and taxonomy metadata; quarter-sensitive route reasons cannot affect its counts." },
-  "scripts/write-board-history.js": { "mode": "hook", "hook": "return prepareSnapshot(readJsonOrNull(fp));", "reason": "New PIT vintages and quarter evidence must match corrected scored inputs; old vintages stay untouched." },
+  "scripts/write-board-history.js": { "mode": "hook", "hook": "return prepareSnapshot(readJsonOrNull(fp), asOf ? { asOf } : {});", "reason": "New PIT vintages and quarter evidence must match corrected scored inputs; old vintages stay untouched." },
   "scripts/write-excluded-list.js": { "mode": "hook", "hook": "const universe = loadUniverse();", "reason": "Exclusions use the corrected production universe." },
   "scripts/write-filter-universe.js": { "mode": "hook", "hook": "const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));", "reason": "Additive report-only filter feed reads prepared snapshots; never changes an existing published board value." },
   "scripts/write-bewertung-export.js": { "mode": "hook", "hook": "const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));", "reason": "Additive display-only valuation feed reads prepared snapshots and uses no quarterly arrays; never changes a published board value." },

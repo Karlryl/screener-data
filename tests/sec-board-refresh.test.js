@@ -158,5 +158,22 @@ const get = async (url, _ifModified, _depth, compressed) => {
       staleFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 6 }) }; },
   });
   assert.ok(staleFetch.some(u => u.includes(legacy.cik)), 'a filing newer than the stored content is fetched although fetchedAt is later');
+  // Codex review of 86271d17c8 (P2): two board tickers of one CIK (Z and ZG) are fetched once and both stay mapped.
+  const shared = [{ ticker: 'Z', cik: '0000000007' }, { ticker: 'ZG', cik: '0000000007' }];
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: shared, unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {}, lastIndexDay: '2026-12-10', retryIndexDays: [], pendingCiks: {} }));
+  const sharedFetch = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map(shared.map(x => [x.ticker, x])), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: blankIndex }; sharedFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 7 }) }; },
+  });
+  const sharedManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.equal(sharedFetch.length, 1, 'one companyfacts request per CIK');
+  assert.deepEqual(sharedManifest.entries['0000000007'].tickers, ['Z', 'ZG'], 'both board tickers of the CIK are kept');
+  const { manifestTickerMap } = require('../lib/sec-quarter-store.js');
+  const map = manifestTickerMap(sharedManifest.entries);
+  assert.equal(map.get('Z'), '0000000007'); assert.equal(map.get('ZG'), '0000000007', 'ZG still finds its SEC quarters');
+  assert.equal(manifestTickerMap({ '0000000008': { ticker: 'OLD' } }).get('OLD'), '0000000008', 'an older entry without tickers still maps');
   console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
 })().catch(e => { console.error(e); process.exitCode = 1; });

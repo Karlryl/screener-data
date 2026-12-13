@@ -158,9 +158,10 @@ function selectTargetedBoardTickers(entries, manifest, calendar, lagTickers, tod
     if (!ticker.cik) continue;
     const prior = manifest.entries[ticker.cik] || {};
     const missing = !hasCache(ticker.cik);
-    const earnings = Boolean(calendar[ticker.ticker]?.date &&
-      calendar[ticker.ticker].date <= today && calendar[ticker.ticker].date > (prior.fetchedAt || '').slice(0, 10));
-    const listedLag = lag.has(ticker.ticker);
+    const names = Array.isArray(ticker.tickers) && ticker.tickers.length ? ticker.tickers : [ticker.ticker];
+    const earnings = names.some(n => Boolean(calendar[n]?.date &&
+      calendar[n].date <= today && calendar[n].date > (prior.fetchedAt || '').slice(0, 10)));
+    const listedLag = names.some(n => lag.has(n));
     if (!missing && !earnings && !listedLag && !filed.has(ticker.cik)) continue;
     selected.push({ ticker, missing, priority: filed.has(ticker.cik) ? 0 : listedLag ? 1 : earnings ? 2 : 3,
       fetchedAt: prior.fetchedAt || '' });
@@ -302,9 +303,17 @@ async function refreshBoardQuarters(dependencies, args) {
   catch (e) { console.warn('::warning::SEC ticker list unavailable: ' + e.message); tickers = new Map(); }
   await sleepFn(200);
   const board = boardTickers(dependencies.boardHistoryDir, fsApi);
-  const byCik = new Map([...tickers.values()].filter(t => t.cik && board.has(t.ticker)).map(t => [t.cik, t]));
+  // Codex review 13.12. (P2): several board tickers can share one CIK (Z and ZG). One fetch per CIK, but every
+  // board ticker stays mapped, for the SEC fill and for the lag watch.
+  const byCik = new Map();
+  for (const t of [...tickers.values()].filter(t => t.cik && board.has(t.ticker))) {
+    const known = byCik.get(t.cik);
+    if (known) { if (!known.tickers.includes(t.ticker)) known.tickers.push(t.ticker); }
+    else byCik.set(t.cik, { ...t, tickers: [t.ticker] });
+  }
   for (const [cik, prior] of Object.entries(manifest.entries)) {
-    if (prior.ticker && board.has(prior.ticker) && !byCik.has(cik)) byCik.set(cik, { ticker: prior.ticker, cik });
+    const priorTickers = (Array.isArray(prior.tickers) && prior.tickers.length ? prior.tickers : [prior.ticker]).filter(t => t && board.has(t));
+    if (priorTickers.length && !byCik.has(cik)) byCik.set(cik, { ticker: priorTickers[0], cik, tickers: priorTickers });
   }
   if (!byCik.size) { console.warn('::warning::SEC board CIK list unavailable; compact cache retained.'); return; }
   const pending = manifest.pendingCiks && typeof manifest.pendingCiks === 'object' ? manifest.pendingCiks : {};
@@ -380,7 +389,7 @@ async function refreshBoardQuarters(dependencies, args) {
         if (!fsApi.existsSync(filePath) || fsApi.readFileSync(filePath, 'utf8') !== body) {
           writeAtomic(filePath, body); bodyChanged = true;
         }
-        manifest.entries[t.cik] = { ticker: t.ticker, fetchedAt: compact.fetchedAt,
+        manifest.entries[t.cik] = { ticker: t.ticker, tickers: (t.tickers || [t.ticker]).slice().sort(), fetchedAt: compact.fetchedAt,
           lastQuarterPeriod: latestQuarterPeriod(compact), lastQuarterFiled: latestQuarterFiled(compact) };
         if (!pending[t.cik] || (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]) delete pending[t.cik];
         pulled++;
