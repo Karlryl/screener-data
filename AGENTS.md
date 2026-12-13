@@ -2,8 +2,9 @@
 
 **Regeln:** der gemeinsame Kern in `C:\Users\Anwender\.codex\AGENTS.md`; den Vorrang regelt der Kern selbst. Codex' Rechte stehen ausschließlich
 dort; diese Datei ergänzt Repo-Fakten und die Regeln, die nur dieses Projekt betreffen.
-Danach lesen: `CLAUDE.md` in diesem Verzeichnis (Repo-Fakten, Test-Gates, Fallen), die Wunschliste
-`C:\Users\Anwender\OneDrive\Dokumente\GitHub\karl-plan\WUNSCHLISTE.md` und den Vault-Einstieg
+Danach lesen: `CLAUDE.md` in diesem Verzeichnis (Repo-Fakten, Test-Gates, Fallen), den Kopf der Wunschliste
+`C:\Users\Anwender\OneDrive\Dokumente\GitHub\karl-plan\WUNSCHLISTE-KOPF.md` (die volle `WUNSCHLISTE.md` erst,
+wenn ein Punkt bearbeitet wird) und den Vault-Einstieg
 `C:\Users\Anwender\OneDrive\Dokumente\GitHub\Jarvis\Knowledge\Trading\growth-screener\START.md`.
 Der Vault-Masterplan ist Nachschlagewerk, kein Auftraggeber.
 
