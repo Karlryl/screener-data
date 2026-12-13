@@ -60,6 +60,7 @@ const KINDS = [
 const MARKER_REL = 'outputs/pipeline-status/v1/latest.json';
 const STAMP_SCRIPT = path.resolve(__dirname, '..', 'scripts', 'ghpages-publish-stamp.js');
 const OUR_RUN = '1000';
+const WF_REF = 'Karlryl/screener-data/.github/workflows/daily-pull.yml@refs/heads/main';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ghp-race-'));
 let caseNo = 0;
@@ -128,7 +129,7 @@ function runLoop(script, races, other = null) {
   ].join('\n');
   const body = script.replace(/\$\{\{[^}]*\}\}/g, 'X');
   const r = spawnSync(BASH, ['-eo', 'pipefail', '-c', stub + '\n' + body], {
-    cwd: site, encoding: 'utf8', env: { ...process.env, MARKER_PFADE: MARKER_REL, GIT_TERMINAL_PROMPT: '0', GITHUB_RUN_ID: OUR_RUN, GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: 'ours' },
+    cwd: site, encoding: 'utf8', env: { ...process.env, MARKER_PFADE: MARKER_REL, GIT_TERMINAL_PROMPT: '0', GITHUB_RUN_NUMBER: OUR_RUN, GITHUB_RUN_ID: '777', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: 'ours', GITHUB_WORKFLOW_REF: WF_REF },
   });
   const shaFile = path.join(dir, 'other-shas.txt');
   const otherShas = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim().split('\n').filter(Boolean) : [];
@@ -141,7 +142,7 @@ function runLoop(script, races, other = null) {
  */
 function otherWrites(otherSh, other) {
   if (!other) return [];
-  const files = { ...other.files, [`outputs/publish-stamps/${other.site}.json`]: JSON.stringify({ site: other.site, run_id: other.runId, written_at: 'x' }) + '\n' };
+  const files = { ...other.files, [`outputs/publish-stamps/${other.site}.json`]: JSON.stringify({ site: other.site, workflow: WF_REF.split('@')[0], run_number: other.runId, run_id: '1', written_at: 'x' }) + '\n' };
   return Object.entries(files).map(([rel, body]) => `    mkdir -p "$(dirname "${otherSh}/${rel}")" && printf '%s' '${body.replace(/'/g, '')}' > "${otherSh}/${rel}"`);
 }
 
@@ -212,7 +213,7 @@ for (const k of KINDS) {
     assert.notEqual(r.code, 0, `${k.kind}: an older run must not end green over a newer run's publish:\n${r.out}`);
     assert.match(r.out, /NICHT VEROEFFENTLICHT \(/, `${k.kind}: the red step does not say why`);
     assert.equal(onPages(r.remote, k.ours[0]), 'newer-run\n', `${k.kind}: the newer run's file was replaced by this older run's`);
-    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_id, '2000');
+    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_number, '2000');
     const tip = spawnSync('git', ['--git-dir', r.remote, 'rev-parse', 'gh-pages'], { encoding: 'utf8' }).stdout.trim();
     assert.equal(tip, r.otherShas[0], `${k.kind}: this older run pushed something after all`);
   });
@@ -223,7 +224,7 @@ for (const k of KINDS) {
     const r = runLoop(loop.script, 1, { site: k.site, runId: '500', files: { [k.ours[0]]: 'older-run\n' } });
     assert.equal(r.code, 0, `${k.kind}: ${r.out}`);
     assert.equal(onPages(r.remote, k.ours[0]), k.ours[1], `${k.kind}: this newer run's file is not on gh-pages`);
-    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_id, OUR_RUN);
+    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_number, OUR_RUN);
     assert.ok(isAncestor(r.remote, r.otherShas[0]), `${k.kind}: the older run's commit is gone from the history`);
   });
 }
@@ -242,23 +243,34 @@ test('break once on test data: without its stamp call each loop lets an older ru
   }
 });
 
-test('run stamp script: fails closed on a missing run id, an unknown site or an unreadable stamp; the same run may re-publish', () => {
+test('run stamp script: orders by run number, never by run id; fails closed on missing numbers, an unknown site, an unreadable, legacy or foreign stamp', () => {
   const { stamp } = require(STAMP_SCRIPT);
   const dir = fs.mkdtempSync(path.join(tmpRoot, 'stamp-'));
   const now = new Date('2026-12-15T06:00:00Z');
-  assert.equal(stamp('merge-deploy', {}, dir, now).code, 2, 'no GITHUB_RUN_ID');
-  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: 'abc' }, dir, now).code, 2, 'run id not a number');
-  assert.equal(stamp('elsewhere', { GITHUB_RUN_ID: '5' }, dir, now).code, 2, 'unknown site');
-  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '5' }, dir, now).code, 0, 'first stamp');
-  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '5', GITHUB_RUN_ATTEMPT: '2' }, dir, now).code, 0, 'same run again (retry or re-run of this run)');
-  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '4' }, dir, now).code, 3, 'older run after a newer one');
-  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '6' }, dir, now).code, 0, 'newer run');
-  assert.equal(stamp('scoring-deploy', { GITHUB_RUN_ID: '4' }, dir, now).code, 0, 'sites are separate');
-  // ids beyond 2^53 compare exactly (BigInt)
-  assert.equal(stamp('board-history', { GITHUB_RUN_ID: '90071992547409930' }, dir, now).code, 0);
-  assert.equal(stamp('board-history', { GITHUB_RUN_ID: '90071992547409929' }, dir, now).code, 3);
-  fs.writeFileSync(path.join(dir, 'outputs', 'publish-stamps', 'status-marker.json'), '{broken');
-  assert.equal(stamp('status-marker', { GITHUB_RUN_ID: '9' }, dir, now).code, 2, 'unreadable stamp');
+  const e = (num, id, extra) => ({ GITHUB_RUN_NUMBER: num, GITHUB_RUN_ID: id, GITHUB_WORKFLOW_REF: WF_REF, ...extra });
+  assert.equal(stamp('merge-deploy', {}, dir, now).code, 2, 'no run number, no run id');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '5' }, dir, now).code, 2, 'no GITHUB_RUN_NUMBER');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_NUMBER: '5' }, dir, now).code, 2, 'no GITHUB_RUN_ID');
+  assert.equal(stamp('merge-deploy', e('abc', '5'), dir, now).code, 2, 'run number not a number');
+  assert.equal(stamp('elsewhere', e('5', '5'), dir, now).code, 2, 'unknown site');
+  assert.equal(stamp('merge-deploy', e('5', '500'), dir, now).code, 0, 'first stamp');
+  assert.equal(stamp('merge-deploy', e('5', '500', { GITHUB_RUN_ATTEMPT: '2' }), dir, now).code, 0, 'same run again (retry or re-run of this run)');
+  assert.equal(stamp('merge-deploy', e('4', '900'), dir, now).code, 3, 'older run number with a LARGER run id after a newer one: the run id does not order');
+  assert.equal(stamp('merge-deploy', e('6', '100'), dir, now).code, 0, 'newer run number with a smaller run id: still newer');
+  assert.equal(stamp('scoring-deploy', e('4', '4'), dir, now).code, 0, 'sites are separate');
+  // numbers beyond 2^53 compare exactly (BigInt)
+  assert.equal(stamp('board-history', e('90071992547409930', '1'), dir, now).code, 0);
+  assert.equal(stamp('board-history', e('90071992547409929', '1'), dir, now).code, 3);
+  const sm = path.join(dir, 'outputs', 'publish-stamps', 'status-marker.json');
+  fs.writeFileSync(sm, '{broken');
+  assert.equal(stamp('status-marker', e('9', '9'), dir, now).code, 2, 'unreadable stamp');
+  fs.writeFileSync(sm, JSON.stringify({ site: 'status-marker', run_id: '1' }));
+  assert.equal(stamp('status-marker', e('9', '9'), dir, now).code, 2, 'stamp of the first B15 draft (run_id only): no guess');
+  fs.writeFileSync(sm, JSON.stringify({ site: 'status-marker', workflow: 'Karlryl/screener-data/.github/workflows/other.yml', run_number: '1' }));
+  assert.equal(stamp('status-marker', e('9', '9'), dir, now).code, 2, 'stamp of another workflow: run numbers do not compare');
+  fs.writeFileSync(sm, JSON.stringify({ site: 'status-marker', workflow: WF_REF.split('@')[0], run_number: '1' }));
+  assert.equal(stamp('status-marker', e('9', '9', { GITHUB_WORKFLOW_REF: WF_REF.replace('refs/heads/main', 'refs/heads/feature') }), dir, now).code, 0, 'same workflow file, other ref: compares');
+  assert.equal(JSON.parse(fs.readFileSync(sm, 'utf8')).workflow, WF_REF.split('@')[0]);
 });
 
 test('break once on test data: the same loops with --force put back lose the other run (the bug B15 is about)', () => {

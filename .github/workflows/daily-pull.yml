@@ -1735,7 +1735,7 @@ jobs:
             fi
             # B15 review P1: the push below cannot lose a commit, but an OLDER run (late scoring job, a re-run of an old
             # run's failed jobs) could still lay its older files over a newer run's. The stamp of this site on gh-pages
-            # holds the run id that published it last; a newer one stops this run here, red, before it copies anything.
+            # holds the run number (GITHUB_RUN_NUMBER) that published it last; a newer one stops this run here, red, before it copies anything.
             # Checked on the tip of THIS attempt, so check and fast-forward push act on the same state.
             node ../scripts/ghpages-publish-stamp.js merge-deploy || exit 1
             mkdir -p outputs

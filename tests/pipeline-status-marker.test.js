@@ -428,6 +428,7 @@ function laufFahren({ needs, vorgaenger, mitGhPages, veroeffentlichen = 'true' }
   const rPublish = sh(publish, { cwd, env: {
     MARKER_PFADE: MARKER_REL,
     GITHUB_RUN_ID: '31769403945',
+    GITHUB_RUN_NUMBER: '1234',
     VEROEFFENTLICHEN: veroeffentlichen,
     GITHUB_REF: veroeffentlichen === 'true' ? 'refs/heads/main' : 'refs/heads/feature/probe',
     NUR_RECHNEN: 'false',
@@ -564,7 +565,7 @@ test('(2b) alle drei Push-Versuche erschoepft -> ROT (nicht still gruen)', () =>
   const publish = stempelAbsolut(runBlock(publishSchritt)).replace(/^GHP_URL=".*"$/m, 'GHP_URL=' + JSON.stringify(remote));
   assert.ok(!publish.includes('${{'), 'unersetzter GitHub-Ausdruck im Publish-Block');
   // VEROEFFENTLICHEN explizit: dieser Fall misst die Retry-Schleife, nicht die Zweig-Wache.
-  const r = sh(publish, { cwd, env: { MARKER_PFADE: MARKER_REL, GITHUB_RUN_ID: '31769403945', VEROEFFENTLICHEN: 'true' } });
+  const r = sh(publish, { cwd, env: { MARKER_PFADE: MARKER_REL, GITHUB_RUN_ID: '31769403945', GITHUB_RUN_NUMBER: '1234', VEROEFFENTLICHEN: 'true' } });
 
   // Gegenprobe zuerst: kam ueberhaupt nichts an? Sonst misst dieser Test den falschen Fall.
   let angekommen = true;
