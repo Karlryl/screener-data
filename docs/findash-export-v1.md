@@ -1979,7 +1979,9 @@ gleich; jede Liste zählt ihre Ränge ab 1, das Belegbarkeits-Gate (`rank: null`
 
 Engine: `outputs/hypergrowth/w21/overview-full.json` (ungekappte, sortierte Übersicht). Der Unterordner
 wird nicht veröffentlicht (`daily-pull.yml` kopiert nur `outputs/hypergrowth/*.json` flach) und gehört nicht
-zur Vintage-Familie (`full/`). Der Export bricht ab, wenn ihr Anfang nicht `overview.json` desselben Laufs ist.
+zur Vintage-Familie (`full/`). Form: `{overviewSha256, rows}`; `overviewSha256` ist die Prüfsumme der Bytes von
+`overview.json` desselben Laufs. Der Export bricht ab, wenn die Prüfsumme nicht passt oder ihr Anfang nicht Zeile für
+Zeile `overview.json` ist (so wird auch eine alte Datei mit gleichen Tickern, aber alten Werten abgelehnt).
 
 Prüfung: `--check` prüft die Small-Cap-Listen mit denselben Zeilen-, Homogenitäts-, Perioden- und
 Skalenprüfungen wie die Hauptlisten, dazu: keine Small Cap auf einer Hauptliste, nur Small Caps auf einer

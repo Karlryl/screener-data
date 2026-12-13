@@ -47,7 +47,7 @@ const { captureSnapshot, writeProvenance, provenanceErrors, writeProvenanceFailu
 const { boardStatus: boardStatusOf } = require('../src/scoring/board-status.js'); // 2.1: core|diagnostic per board
 const { TIERS } = require('../src/scoring/profit-tier.js'); // 1.2: profitTier-Enum
 const { mcapKlasseOf } = require('../src/scoring/score.js'); // validateGeo: the size class must follow marketCap
-const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf } = require('../lib/smallcap-split.js'); // W21 draft, off by default
+const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf, overviewBinding } = require('../lib/smallcap-split.js'); // W21 draft, off by default
 // P89 SHADOW (master decision on review finding 2): the class table is validated strictly
 // (lib throws, the PR check tests this exact file), but a shadow table must never abort the
 // live daily export. On a load/validation error every row gets rankGrundShadow = null and the
@@ -1415,15 +1415,19 @@ function buildSplitBoard(id, coverage, source, rankings) {
 }
 
 // Overview: the engine writes w21/overview-full.json (uncapped, not published) only with the switch on.
-// Bound to the same run: its head must be overview.json of that run in the same order (a stale file from an
-// earlier run fails here). The list length follows overview.json (engine topN x 2), not a constant here.
+// Bound to the same run twice: the file carries the sha256 of the overview.json bytes that run wrote (a file
+// from an earlier run fails even with the same tickers, and rows behind the cap cannot be stale), and its
+// head must equal overview.json row by row (Codex review 13.12.2026: a ticker-order check alone let old
+// values through). The list length follows overview.json (engine topN x 2), not a constant here.
 function buildSplitOverview(coverage, hgDir = HG_DIR) {
-  const capped = readJSON(path.join(hgDir, 'overview.json'));
-  const voll = readJSON(path.join(hgDir, 'w21', 'overview-full.json'));
-  const kopf = voll.slice(0, capped.length).map(r => r.ticker);
-  if (kopf.length !== capped.length || kopf.some((t, i) => t !== capped[i].ticker)) {
-    throw new Error('[findash-export] W21: w21/overview-full.json does not start with overview.json of the same run (stale or foreign file).');
-  }
+  const overviewBytes = fs.readFileSync(path.join(hgDir, 'overview.json'));
+  const capped = JSON.parse(overviewBytes.toString('utf8'));
+  const datei = readJSON(path.join(hgDir, 'w21', 'overview-full.json'));
+  const fremd = (warum) => new Error(`[findash-export] W21: w21/overview-full.json is not from the same run as overview.json (${warum}; stale or foreign file).`);
+  if (!datei || Array.isArray(datei) || !Array.isArray(datei.rows) || typeof datei.overviewSha256 !== 'string') throw fremd('no run binding');
+  if (datei.overviewSha256 !== overviewBinding(overviewBytes)) throw fremd('overview.json hash differs');
+  const voll = datei.rows;
+  if (voll.length < capped.length || capped.some((r, i) => JSON.stringify(r) !== JSON.stringify(voll[i]))) throw fremd('head differs from overview.json');
   const { main, small } = teileNachGroesse(voll, exportMcapKlasse);
   const liste = (rows, wo) => vergebeRaenge(rows.slice(0, capped.length).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
   const bleibt = (r) => !marketCapVerwerfGrund(r); // totals: cohort before the cap, after the market cap discard

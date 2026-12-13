@@ -17,7 +17,7 @@ function readScoringSnapshot(file) {
   return prepareYahooQ4Snapshot(JSON.parse(fs.readFileSync(file, 'utf8')));
 }
 const { scoreUniverse, produceRankings, calibrationDrift, quantile, MIN_COHORT_N, tickerOf } = require('./score.js');
-const { smallcapSplitOn } = require('../../lib/smallcap-split.js');
+const { smallcapSplitOn, overviewBinding } = require('../../lib/smallcap-split.js');
 const formulas = require('./formulas/index.js');
 // 3.1 QC-Board (DIAGNOSTIC, additiv): eigener Membership-Router + eigene Formel-Registry + Board-Status.
 const { qualityRoute } = require('./quality-route.js');
@@ -605,10 +605,12 @@ function run(topN) {
   writeJsonAtomic(path.join(OUT_DIR, 'overview.json'), ranked.overview);
   // W21 (draft, switch off by default): the uncapped overview for the size split in the export. In a subfolder:
   // daily-pull.yml publishes only outputs/hypergrowth/*.json (flat) and the vintage writer reads full/, so the
-  // file never reaches gh-pages and never joins the frozen board family.
+  // file never reaches gh-pages and never joins the frozen board family. It carries the sha256 of the
+  // overview.json bytes just written, so the export can refuse a full overview from another run.
   if (ranked.overviewFull) {
     fs.mkdirSync(path.join(OUT_DIR, 'w21'), { recursive: true });
-    writeJsonAtomic(path.join(OUT_DIR, 'w21', 'overview-full.json'), ranked.overviewFull, { indent: 0 });
+    const overviewSha256 = overviewBinding(fs.readFileSync(path.join(OUT_DIR, 'overview.json')));
+    writeJsonAtomic(path.join(OUT_DIR, 'w21', 'overview-full.json'), { overviewSha256, rows: ranked.overviewFull }, { indent: 0 });
   }
   writeJsonAtomic(path.join(OUT_DIR, 'survival.json'), ranked.survival);
   // audit/fix (Court Fall 7, F6/F46): index.json byte-deterministisch machen. Die Key-Reihenfolge

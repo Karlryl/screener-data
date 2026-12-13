@@ -21,7 +21,7 @@ const path = require('path');
 const FIXTURE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-split-'));
 process.env.FINDASH_SNAPSHOTS_DIR = FIXTURE_DIR;
 delete process.env.W21_SMALLCAP_SPLIT;
-const { teileNachGroesse, smallcapSplitOn } = require('../lib/smallcap-split.js');
+const { teileNachGroesse, smallcapSplitOn, overviewBinding } = require('../lib/smallcap-split.js');
 // Own predicate, independent of the code under test (score.js MCAP_KLASSEN_USD: micro and small are below 2 bn USD).
 const istSmallcap = (k) => k === 'micro' || k === 'small';
 const { produceRankings } = require('../src/scoring/score.js');
@@ -150,8 +150,13 @@ check('(e) overview: 150 small caps above 250 mid caps -> main list keeps the ov
   try {
     const lang = langeListe('O', 400, 150);
     fs.mkdirSync(path.join(dir, 'w21'));
-    fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify(lang));
-    fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(lang.slice(0, 200)));
+    // as the engine writes them: overview.json first, then the full overview bound to its bytes
+    const schreibeLauf = (capped, voll) => {
+      fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(capped));
+      const sha = overviewBinding(fs.readFileSync(path.join(dir, 'overview.json')));
+      fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify({ overviewSha256: sha, rows: voll }));
+    };
+    schreibeLauf(lang.slice(0, 200), lang);
     const ov = wx.buildSplitOverview(null, dir);
     assert.equal(ov.rows.length, 200, 'main overview lost rows: the split ran after the cap');
     assert.ok(ov.rows.every((r) => r.mcapKlasse === 'mid'));
@@ -169,6 +174,20 @@ check('(e) overview: 150 small caps above 250 mid caps -> main list keeps the ov
     // a file from another run (different head) is refused instead of read
     fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(lang.slice(1, 201)));
     assert.throws(() => wx.buildSplitOverview(null, dir), /same run/);
+    // Codex review 13.12.2026: same tickers, newer values in overview.json, full overview from the earlier run
+    const alt = lang.map((r) => ({ ...r, score: r.score - 50 }));
+    schreibeLauf(alt.slice(0, 200), alt);
+    const altFull = fs.readFileSync(path.join(dir, 'w21', 'overview-full.json'));
+    fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(lang.slice(0, 200)));
+    assert.throws(() => wx.buildSplitOverview(null, dir), /overview\.json hash differs/, 'stale values with the same tickers were accepted');
+    // same hash forged onto other rows: the row-by-row head check still refuses
+    const forged = JSON.parse(altFull);
+    forged.overviewSha256 = overviewBinding(fs.readFileSync(path.join(dir, 'overview.json')));
+    fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify(forged));
+    assert.throws(() => wx.buildSplitOverview(null, dir), /head differs/);
+    // the old unbound format (a bare array) is refused
+    fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify(lang));
+    assert.throws(() => wx.buildSplitOverview(null, dir), /no run binding/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
