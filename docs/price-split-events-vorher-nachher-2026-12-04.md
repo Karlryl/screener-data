@@ -33,3 +33,18 @@ Nachmessung am selben Abend (04.12.2026, ein Abruf für Kurse und Ereignisse zus
 Drei Ereignisse unter Faktor 1,2 hätten im ersten Messlauf einen gewöhnlichen Tag „bereinigt“: 006800.KS (1,007:1, die Reihe war bei Yahoo schon bereinigt, die Bereinigung hätte doppelt gezählt), 5286.KL (203:200) und MOD (1086:1000, Art des Ereignisses nicht geprüft). Solche kleinen Ereignisse bereinigen deshalb nie; die Zeilen bleiben wie vorher (+23,1 %, +96,0 %, −6,0 %).
 
 Weiter zurückgehalten (`jump`) bleiben 11 Zeilen mit einem Tagessprung über Faktor 3, den kein gemeldeter Split erklärt. Vier davon haben eine Split-Meldung, die nicht passt: 6949.TW (20:1 zum 27.08., Sprung erst drei Handelstage später am 01.09.), EMBJ (4:1 zum 16.11., Sprung 0,240 statt 0,25, also 4 % daneben), KRSA (1:7 zum 09.09., Sprung am 01.04.) und 1566.HK (1:10 zum 07.08., dazu mehrere Fehlkurse mit Faktor 10). Zurückhalten ist hier richtig, weil eine Bereinigung auf Verdacht falsche Zahlen zeigen könnte.
+
+## Nachmessung 13.12.2026 (nach dem Merge von main)
+
+Gleicher Datentag für beide Arme: Kursspeicher von main (`_meta` vom 12.12.2026), je Kandidat ein frischer Abruf über den Abrufweg dieses Zweigs (Kurse und Split-Ereignisse zusammen, wie im Tageslauf), dann auf genau dieser Reihe die 12-Monats-Änderung mit dem Code von main (ohne Ereignisse) und mit dem Code dieses Zweigs (mit den Ereignissen des Abrufs), Datentag 13.12.2026. Kandidaten: alle 9.121 Board-Ticker des Exports vom 12.12.2026, die bei main leer (`jump`) sind oder im 12-Monats-Fenster einen Tag nahe einem Split-Verhältnis (6:5, 5:4, 4:3, 3:2, 2, 5:2, 3, 4, 5, 10 und Kehrwerte, ±3 %) haben: 2.416 Ticker, 0 Abruffehler.
+
+| Ticker | Board (Rang 12.12.) | main | dieser Zweig |
+|---|---|---|---|
+| 8227.T | full/consumer-discretionary (542) | leer (jump) | −5,3 % (Split 3:1 zum 19.02.2026 bereinigt) |
+| PRIM | full/industrials (1003) | leer (jump) | −53,0 % |
+| GRAL | full/health-care, unprofitable (198) | leer (jump) | +5,7 % |
+| WGS | full/health-care (479) | leer (jump) | −68,1 % |
+| ATVK | full/industrials, unprofitable (121) | leer (jump) | −82,7 % |
+| 558.SI | full/semiconductors und semiconductors (62) | +47,5 % | leer (jump, gemischte Grundlage) |
+
+Alle anderen 2.410 Kandidaten zeigen in beiden Armen denselben Wert. GPCR (survival) ist seit dem 12.12. auch bei main gezeigt, weil der Sprung vom 08.12.2025 aus dem 12-Monats-Fenster gefallen ist; die Erwartung dazu ist gestrichen. Weiter leer bleiben 10 Zeilen (CMRF, OPA.JO, 6949.TW, KRSA, CDLR, EMBJ, 2020.OL, KELYB, 558.SI, 1566.HK). Skript: `C:\Users\Anwender\.codex\t\pr-rueckstau\pr168-remeasure.js`, Ergebnis `pr168-remeasure-2026-12-13.json`.
