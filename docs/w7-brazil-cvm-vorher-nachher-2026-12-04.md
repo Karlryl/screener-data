@@ -54,7 +54,7 @@ Erwartungen (`data-health/erwartungen/pr167.json`, 16 Einträge, gültig 08.12. 
 
 ## Grenzen
 - Zwei CVM-Berichte müssen dieselbe Zahl drucken (keine Toleranz), und der Vorjahreswert muss aus genau dem gespeicherten Bericht stammen (Dokument, Version, Eingangstag); ein älterer Bericht, den die CVM-Datei wieder ausliefert, speichert weder eigene Zahlen noch Vorjahreswerte (Nachbesserung nach der Prüfung der anderen KI). Die 11 Füllungen und ihre Werte bleiben dabei gleich.
-- Wirksam ab dem ersten Tageslauf nach dem Zusammenführen, weil die Vorjahreszahlen mit diesem Zweig in `br.json` stehen. Läuft vorher der wöchentliche CVM-Abruf auf main, muss `node scripts/fetch-exchange-quarters.js --market=br --force-br` auf dem Zweig neu laufen (Konflikt nur in `br.json`).
+- Wirksam erst nach dem ersten wöchentlichen CVM-Abruf nach dem Zusammenführen, weil eine Firma nur noch als frisch gilt, wenn ein Abruf sie vollständig gelesen hat und das in seiner Liste `read` festhält (Nachbesserung Runde 2, siehe unten). Der nächste Abruf ist am 19.12.2026 fällig, der erste Tageslauf danach am 22.12.2026.
 - Zwischen 15.10. und 20.11. gilt für Brasilien die allgemeine Frist von 8 Tagen statt 2 (die CVM baut ihre Dateien wöchentlich); fällt der Abruf über eine Woche aus, bleiben alle brasilianischen Zeilen ungeprüft und ungefüllt.
 - Gefüllt wird nur das 3. Quartal 2025 (Füllzeitraum der gemeinsamen Regel). Das häufigere Problem, dass Yahoo bei 42 der 74 brasilianischen Brett-Zeilen das 3. Quartal 2026 noch nicht hat, löst dieser Schritt nicht.
 
@@ -86,3 +86,12 @@ Messaufbau wie bei #147 (Lauf-Eingaben von 49000259897, 16.104 Snapshots, Uhr 12
 - Die Wachstumswerte der 8 Firmen vom 04.12. sind identisch. Erwartungen in `data-health/erwartungen/pr167.json` auf den ersten Tageslauf nach dem Merge verschoben (15.12. bis 22.12.2026), ISAE3 und EGIE3 neu; im Nachher-Arm 20 von 20 erfüllt, am Export vom 12.12. 0 von 20.
 
 Arbeitsdateien: `C:\Users\Anwender\.codex\t\pr-rueckstau\vn167\`.
+
+## Nachbesserung nach Prüfrunde 2 der anderen KI (13.12.2026)
+
+- Ohne den Bericht zum 3. Quartal des Folgejahres füllt Brasilien nichts mehr (`november-no-filing`); vorher prüfte der Code den Vorjahreswert nur, wenn dieser Bericht schon da war.
+- Ein CVM-Abruf bürgt nur noch für die Firmen, die er vollständig gelesen hat. Der Abruf schreibt sie als Liste `read` in seinen Eintrag; eine Firma mit einem leeren, unlesbaren oder älteren Bericht steht nicht darin. Das Alter einer brasilianischen Firma ist das Alter des neuesten Abrufs, der sie aufzählt. Der heutige Stand von `br.json` hat noch keine solche Liste, also gilt bis zum nächsten Wochenabruf jede brasilianische Firma als zu alt und wird weder gefüllt noch geprüft.
+- Nachgemessen am Datentag 12.12. (gleicher Aufbau, Kalibrierung fest): mit dem heutigen `br.json` 0 von 9.471 Board-Zeilen anders als main (mit #147); mit einem `br.json`, dessen neuester Abruf alle zugeordneten Firmen aufzählt, alle 9.471 Board-Zeilen und alle 3.072 Prüfergebnisse bytegleich mit der Nachmessung oben (dieselben 11 Füllungen).
+- Erwartungen: Wachstumsfenster nach der Regel des Prüfskripts (±20 %, mindestens ±1 Punkt), enger nur bei HYPE3, RDOR3 und CSMG3, damit das alte Wachstum des 2. Quartals außerhalb liegt; gültig vom 22.12. bis 29.12.2026.
+
+Arbeitsdateien: `C:\Users\Anwender\.codex\t\pr-rueckstau\vnr2\`.

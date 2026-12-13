@@ -482,6 +482,7 @@ function brObservations(kind, year, files, cnpjs) {
     return S.parseCvmCsv(files[name], name);
   };
   const counts = { docs: 0, noRows: 0, otherCurrency: 0, otherScale: 0, badNumbers: 0, unreadableDocs: 0 };
+  const skipped = new Set();   // Codex R-pr167 round 2 (P2-2): companies with a document this file could not read
   const newest = new Map();   // 'cnpj|refer' -> index row
   for (const r of f('')) {
     if (!cnpjs.has(r.CNPJ_CIA) || r.CATEG_DOC !== kind) continue;
@@ -522,9 +523,9 @@ function brObservations(kind, year, files, cnpjs) {
     const basis = live(b.dreCon) ? 'con' : has(b.dreInd) ? 'ind' : has(b.dreCon) || has(b.dfcCon) ? 'con' : 'ind';
     const rows = basis === 'con' ? [...(b.dreCon || []), ...(b.dfcCon || [])] : [...(b.dreInd || []), ...(b.dfcInd || [])];
     const priorRows = basis === 'con' ? [...(b.dreConPrior || []), ...(b.dfcConPrior || [])] : [...(b.dreIndPrior || []), ...(b.dfcIndPrior || [])];
-    if (!rows.length) { counts.noRows += 1; continue; }
-    if (rows.some((r) => r.MOEDA !== 'REAL')) { counts.otherCurrency += 1; continue; }
-    if (rows.some((r) => !BR_SCALE[r.ESCALA_MOEDA])) { counts.otherScale += 1; continue; }
+    if (!rows.length) { counts.noRows += 1; skipped.add(d.CNPJ_CIA); continue; }
+    if (rows.some((r) => r.MOEDA !== 'REAL')) { counts.otherCurrency += 1; skipped.add(d.CNPJ_CIA); continue; }
+    if (rows.some((r) => !BR_SCALE[r.ESCALA_MOEDA])) { counts.otherScale += 1; skipped.add(d.CNPJ_CIA); continue; }
     const vals = {}, priorVals = {};
     let label = null, docBad = 0;
     for (const r of rows) {
@@ -539,7 +540,7 @@ function brObservations(kind, year, files, cnpjs) {
       if (Number.isFinite(v)) priorVals[r.CD_CONTA + ' ' + r.DT_INI_EXERC] = v;
     }
     // Codex R-pr115 E2: a document whose kept numbers are all unreadable is no fresh observation (it would hide the stored one)
-    if (!Object.keys(vals).length && docBad) { counts.unreadableDocs += 1; continue; }
+    if (!Object.keys(vals).length && docBad) { counts.unreadableDocs += 1; skipped.add(d.CNPJ_CIA); continue; }
     const values = Object.fromEntries(Object.keys(vals).sort().map((x) => [x, vals[x]]));
     const c = b.cap;
     const n = (x) => (x == null || String(x).trim() === '' || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -551,7 +552,7 @@ function brObservations(kind, year, files, cnpjs) {
     fresh.push([d.CNPJ_CIA, kind + ' ' + d.DT_REFER, obs, prior]);
     counts.docs += 1;
   }
-  return { fresh, counts };
+  return { fresh, counts, skipped };
 }
 
 async function runBrazil(ctx) {
@@ -597,6 +598,8 @@ async function runBrazil(ctx) {
   const src = 'br-' + stamp(fetchedAt);
   const next = prev ? clone(prev) : emptyStore('BR');
   next.about = ABOUT.BR;   // W7: the description follows the code (not an observation, outside the append-only check)
+  // Codex R-pr167 round 2 (P2-2): the companies this pass read in full; only they count as fresh for the exchange check.
+  const readOk = new Set(), notRead = new Set();
   const st = { new: 0, confirmed: 0, changed: 0, comparatives: { new: 0, confirmed: 0, changed: 0 }, docs: 0, noRows: 0, otherCurrency: 0, otherScale: 0, badNumbers: 0, unreadableDocs: 0, missingYears: [], versionRegressions: [] };
   for (const [kind, year] of plan) {
     const pre = kind.toLowerCase() + '_cia_aberta_';
@@ -609,7 +612,8 @@ async function runBrazil(ctx) {
     const gapAllowed = mayBeMissing(kind, year) && !known;
     if (!z) { if (gapAllowed) { st.missingYears.push(kind + ' ' + year); continue; } throw new Error(kind + ' ' + year + ': HTTP 404' + (known ? ' (the store holds documents of this file)' : '')); }
     fileLog.push(z.file);
-    const { fresh, counts } = brObservations(kind, year, z.files, cnpjs);
+    const { fresh, counts, skipped } = brObservations(kind, year, z.files, cnpjs);
+    for (const id of skipped) notRead.add(id);
     for (const k of Object.keys(counts)) st[k] += counts[k];
     // Codex R-pr115 E2: a file that is there but gives no document of the mapped companies is broken, unless CVM may
     // not have opened that year yet (the same window as the 404 gap); older years reading fine prove nothing.
@@ -624,8 +628,10 @@ async function runBrazil(ctx) {
       const last = list[list.length - 1];
       if (last && docOrder(obs, last) < 0) {
         st.versionRegressions.push(cnpj + ' ' + key + ' v' + obs.version + ' ' + obs.received + ' < v' + last.version + ' ' + last.received);
+        notRead.add(cnpj);
         continue;
       }
+      readOk.add(cnpj);
       if (prior) {   // W7: same append-only and version rules as the document's own rows
         const plist = (c.comparatives || (c.comparatives = {}))[key] || (c.comparatives[key] = []);
         const plast = plist[plist.length - 1];
@@ -636,7 +642,8 @@ async function runBrazil(ctx) {
   }
   if (!st.docs) throw new Error('CVM: no document for any of the ' + cnpjs.size + ' mapped companies (format change?)');
   next.tickers = Object.fromEntries([...map.entries()].sort().map(([tk, m]) => [tk, m]));
-  next.sources[src] = { fetchedAt, endpoint: CVM_BASE + '{ITR,DFP,FCA}/DADOS/', files: fileLog, fcaYears, ambiguous: [...ambiguous].sort(), unmapped, missingYears: st.missingYears,
+  const read = [...readOk].filter((id) => !notRead.has(id)).sort();
+  next.sources[src] = { fetchedAt, endpoint: CVM_BASE + '{ITR,DFP,FCA}/DADOS/', files: fileLog, fcaYears, ambiguous: [...ambiguous].sort(), unmapped, missingYears: st.missingYears, read,
     ...(st.versionRegressions.length ? { versionRegressions: st.versionRegressions } : {}), ...(st.unreadableDocs ? { unreadableDocs: st.unreadableDocs } : {}) };
   if (st.versionRegressions.length) ctx.log('::warning::exchange-quarters BR: ' + st.versionRegressions.length + ' document(s) with a lower VERSAO than stored, kept the stored one: ' + st.versionRegressions.slice(0, 5).join('; '));
   if (st.unreadableDocs) ctx.log('::warning::exchange-quarters BR: ' + st.unreadableDocs + ' document(s) with only unreadable numbers, not stored');

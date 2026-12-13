@@ -24,6 +24,9 @@ function test(name, fn) {
   catch (e) { fail++; console.error('FAIL   ' + name + '\n       ' + (e && e.stack || e)); }
 }
 const WEG = F.store.tickers['WEGE3.SA'].cnpj;
+// The fixture was cut before a BR pass listed the companies it read in full (Codex R-pr167 round 2 P2-2); its one pass
+// read WEG (every WEG document of the fixture is confirmed by it), so the list is added here, not in the real-data cut.
+for (const x of Object.values(F.store.sources)) { assert.ok(!('read' in x), 'fixture precondition'); x.read = [WEG]; }
 const ctxOf = (br = F.store) => ({ stores: { cn: null, tw: null, br, warnings: [] },
   baseline: { date: F.baseline.date, rows: new Map(Object.entries(F.baseline.rows)), warnings: [] } });
 // The step reads the snapshot after the hand tables, as prepareSnapshot hands it over (pull view, step off).
@@ -94,6 +97,34 @@ function assertUnchanged(ctx, blocked, category = 'agree') {
 test('fail closed: no comparative of the next-year Q3 filing (store before W7) -> november-not-confirmed', () => {
   assertUnchanged(ctxOf(store(c => { delete c.comparatives; })), 'november-not-confirmed');
 });
+// Codex R-pr167 round 2 (P2-1): before the next-year Q3 filing exists (vendor and store end at Q2 2026), the November
+// rule cannot be checked; for Brazil that is a block, never a fill on the other guards alone.
+const beforeQ3Filing = () => {
+  const s = base(), ts = s.timeseries, k = ts.revenueQEnds.indexOf('2026-09-30');
+  assert.ok(k >= 0, 'precondition: the vendor carries Q3 2026');
+  const revenueAxis = [...ts.revenueQEnds];
+  for (const key of Object.keys(ts)) {
+    if (!/Q$/.test(key) || !Array.isArray(ts[key])) continue;
+    const ends = ts[key + 'Ends'] || (['opIncQ', 'grossProfitQ', 'netIncomeQ'].includes(key) ? revenueAxis : null);
+    const i = ends ? ends.indexOf('2026-09-30') : -1;
+    if (i < 0) continue;
+    ts[key] = ts[key].filter((_, j) => j !== i);
+    if (ts[key + 'Ends']) ts[key + 'Ends'] = ts[key + 'Ends'].filter((_, j) => j !== i);
+  }
+  ts.revenueQEnds = ts.revenueQEnds.filter(e => e !== '2026-09-30');
+  for (const [key, list] of Object.entries(s.meta.statementPeriods || {})) {
+    if (Array.isArray(list)) s.meta.statementPeriods[key] = list.filter(p => p?.end !== '2026-09-30');
+  }
+  return s;
+};
+const noQ3Filing = () => ctxOf(store(c => { delete c.docs['ITR 2026-09-30']; delete c.comparatives; }));
+test('Codex R-pr167 round 2 P2-1: without the next-year Q3 filing -> november-no-filing, nothing written', () => {
+  const s = beforeQ3Filing(), json = JSON.stringify(s), out = run(s, noQ3Filing());
+  assert.equal(out.result.fill?.blocked, 'november-no-filing');
+  assert.equal(out.snapshot, s, 'the identical object: no cell written');
+  assert.equal(JSON.stringify(s), json);
+});
+
 test('fail closed: the next-year filing prints a restated quarter (+1 %) -> november-restated', () => {
   assertUnchanged(ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).values['3.01 2025-07-01'] *= 1.01; })), 'november-restated');
 });
@@ -157,6 +188,29 @@ test('store age: no season limit for Brazil (weekly CVM files), the general limi
   assert.equal(run(base(), ctxOf(aged(7))).result.category, 'would-fill');
 });
 
+// Codex R-pr167 round 2 (P2-2): a pass vouches only for the companies it read in full.
+const at0 = () => Date.parse(base().meta.fetchedAt);
+const twoPasses = (readOld, readNew, oldDays = 9) => store((c, s) => {
+  const [k, x] = Object.entries(s.sources)[0];
+  x.fetchedAt = new Date(at0() - oldDays * 864e5).toISOString(); x.read = readOld;
+  s.sources['br-newer'] = { ...clone(x), fetchedAt: new Date(at0() - 1 * 864e5).toISOString(), read: readNew };
+});
+test('P2-2: a newer pass that did not read WEG in full leaves WEG store-old; one that did makes it fresh', () => {
+  assert.equal(run(base(), ctxOf(twoPasses([WEG], ['00.000.000/0001-00']))).result.why, 'store-old');
+  assert.equal(run(base(), ctxOf(twoPasses([WEG], [WEG]))).result.category, 'would-fill');
+});
+test('P2-2: a store written before the read list (no pass lists any company) is store-old for every company', () => {
+  const s = base(), json = JSON.stringify(s), out = run(s, ctxOf(store((c, st) => { for (const x of Object.values(st.sources)) delete x.read; })));
+  assert.equal(out.result.why, 'store-old');
+  assert.equal(out.snapshot, s); assert.equal(JSON.stringify(s), json);
+});
+test('break once: with the market age as company age (before round 2) a pass that skipped WEG would make it fresh', () => {
+  const M = mutant("  if (store.market === 'BR') {", "  if (store.market === 'BR' && (at - newest) / 864e5 <= limit) return false;\n  if (store.market === 'BR') {");
+  const ctx = ctxOf(twoPasses([WEG], ['00.000.000/0001-00']));
+  assert.equal(run(base(), ctx, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
+  assert.equal(run(base(), ctx).result.why, 'store-old', 'real module: unchecked');
+});
+
 test('S1 (withholdThenFill) never reaches a Brazilian company: an off 2025-06-30 vendor cell stays a plain withhold', () => {
   // Combined #147 + #167: the S1 path asks for the CNINFO/MOPS printed proof, which a CVM series does not have.
   const s = base(), k = s.timeseries.revenueQEnds.indexOf('2025-06-30');
@@ -172,7 +226,7 @@ test('S1 (withholdThenFill) never reaches a Brazilian company: an off 2025-06-30
 
 // ── Break once (memory copies only) ──────────────────────────────────────────
 test('break once: without the Brazil November rule a restated comparative would fill (the guard is what stops it)', () => {
-  const M = mutant("    if (res.market === 'BR' && x.latest['ITR ' + nextYear]) {", "    if (false) {");
+  const M = mutant("    if (res.market === 'BR') {", "    if (false) {");
   const restated = ctxOf(store(c => { c.comparatives['ITR 2026-09-30'].at(-1).values['3.01 2025-07-01'] *= 1.01; }));
   assert.equal(run(base(), restated, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
   assert.equal(run(base(), restated).result.fill.blocked, 'november-restated', 'real module blocks');
@@ -198,7 +252,8 @@ test('break once: a scale slip in the reader (value / 1000) turns the fill test 
   assert.equal(out.snapshot.timeseries.revenueQEnds.includes('2025-09-30'), false, 'the neighbour check stops it: no cell written');
 });
 test('break once: without the store-age rule an 9-day-old store would fill', () => {
-  const M = mutant("  if ((at - newest) / 864e5 > limit) return 'store-old';", "  if (false) return 'store-old';");
+  // round 2: Brazil's age is the age of the newest pass that read the company in full
+  const M = mutant("    return !finite(read) || (at - read) / 864e5 > limit ? 'store-old' : false;", "    return !finite(read) ? 'store-old' : false;");
   const at = Date.parse(base().meta.fetchedAt);
   const old = ctxOf(store((c, s) => { for (const x of Object.values(s.sources)) x.fetchedAt = new Date(at - 9 * 864e5).toISOString(); }));
   assert.equal(run(base(), old, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
@@ -211,6 +266,12 @@ test('break once: without the Brazil exclusion S1 reaches the Taiwan proof with 
   if (typeof c === 'number') s.timeseries.revenueQ[k] = c * 1.05; else c.value *= 1.05;
   assert.throws(() => run(structuredClone(s), ctxOf(), 'fill-only', M), /keyOf is not a function/, 'mutant throws');
   assert.equal(run(s).result.category, 'would-withhold', 'real module: plain withhold');
+});
+
+test('break once: without the filing requirement Brazil fills before the next-year Q3 filing exists', () => {
+  const M = mutant("    if (res.market === 'BR') {", "    if (res.market === 'BR' && x.latest['ITR ' + nextYear]) {"); // the condition before round 2
+  assert.equal(run(beforeQ3Filing(), noQ3Filing(), 'fill-only', M).result.category, 'would-fill', 'mutant fills');
+  assert.equal(run(beforeQ3Filing(), noQ3Filing()).result.fill.blocked, 'november-no-filing', 'real module blocks');
 });
 
 test('live files untouched (sha256 before = after)', () => {

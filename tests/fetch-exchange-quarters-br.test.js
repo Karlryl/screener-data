@@ -506,6 +506,24 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
     assert.ok(Object.keys(q2[0].values).length > 0);
   });
 
+  await t('Codex R-pr167 round 2 P2-2: a pass lists only the companies it read in full (sources[].read)', async () => {
+    const dir = tmpDir();
+    assert.equal((await run(dir, cvm())).exitCode, 0);
+    const first = Object.values(brOf(dir).sources).at(-1);
+    assert.ok(first.read.includes(WEG), 'a full pass lists WEG');
+    // one WEG document of only unreadable numbers: the pass succeeds, but WEG is not vouched for
+    const one = await run(dir, cvm({ itr2026: { patch: (d) => d.map((l) => (l.includes(WEG + ';2026-06-30') ? l.replace(/;([^;]*);S$/, ';x;S') : l)) } }), '2026-11-14T15:00:00Z');
+    assert.equal(one.exitCode, 0, JSON.stringify(one.results));
+    assert.ok(one.results[0].unreadableDocs >= 1);
+    const second = Object.values(brOf(dir).sources).at(-1);
+    assert.ok(Array.isArray(second.read) && !second.read.includes(WEG), 'WEG is not listed after an unreadable document');
+    // a version regression of a WEG document leaves WEG out as well
+    const dir2 = tmpDir();
+    assert.equal((await run(dir2, cvm({ itr2026: { wegV2: true } }))).exitCode, 0);
+    assert.equal((await run(dir2, cvm(), '2026-11-14T15:00:00Z')).exitCode, 0);
+    assert.ok(!Object.values(brOf(dir2).sources).at(-1).read.includes(WEG), 'not listed after a regressed filing');
+  });
+
   await t('Codex E3: a lower VERSAO than the stored one is recorded, never the current observation; 1 -> 2 still advances', async () => {
     const dir = tmpDir();
     assert.equal((await run(dir, cvm())).exitCode, 0);

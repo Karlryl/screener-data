@@ -601,7 +601,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "e3008b12f7d04d1253e11db722b6ca58d1eea25a22c7e60512141292c5501ec3",
+    "lib/exchange-quarter-check.js": "6f8e02da9503411b378ec80d09b9d1b24eadd35b19f47f38cab68885828d1113",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
@@ -822,13 +822,14 @@
       "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
     },
     "dependencySha256LF": {
-      "lib/exchange-quarter-check.js": "e3008b12f7d04d1253e11db722b6ca58d1eea25a22c7e60512141292c5501ec3"
+      "lib/exchange-quarter-check.js": "6f8e02da9503411b378ec80d09b9d1b24eadd35b19f47f38cab68885828d1113"
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "mergeNote": "05.12.2026: main (K2 China #140, K2 Taiwan #142, Tag 1608) merged into the PR branch; previous hash = main's registered k2TwPrintedFill20261122 hash, the W7 diff re-applied on top and rehashed. 13.12.2026: PR #147 (s1WithholdThenFill20261123) merged into the PR branch ahead of its merge to main; previous hash = the s1 hash, the W7 diff merged on top and rehashed; the one source conflict (the S1 condition, round-1 fix of #147 next to the W7 Brazil exclusion) was resolved by keeping both.",
     "goldenImpact": "None: no sealed trace is a .SA listing; the sealed traces rebuild unchanged (verify passes).",
     "evidence": "tests/exchange-quarter-check-br.test.js (real WEG cells: fill, every fail-closed branch, break-once on memory copies) and tests/fetch-exchange-quarters-br.test.js (comparatives kept apart, append-only). Before/after on the 04.12.2026 snapshots: docs/w7-brazil-cvm-vorher-nachher-2026-12-04.md (11 fills, 8 board rows change their own numbers).",
     "rollback": "Delete br.json from loadStores (every BR row is then unchecked), or revert the source change and this registration together.",
-    "reviewFix13Dec": "13.12.2026 (lane I, combined #147 + #167): S1 withhold-then-fill is limited to China and Taiwan (market !== BR); before, a Brazilian company with an off non-fill-period vendor quarter reached the MOPS printed proof with a CVM series and threw. Tests: tests/exchange-quarter-check-br.test.js (plain withhold, break-once). No measured board number changes (data day 12.12.2026, fixed calibration: combined tree equals #147 alone on CN/TW and #167 alone on BR, 0 of 3,072 check results and 0 of 9,471 board rows differ)."
+    "reviewFix13Dec": "13.12.2026 (lane I, combined #147 + #167): S1 withhold-then-fill is limited to China and Taiwan (market !== BR); before, a Brazilian company with an off non-fill-period vendor quarter reached the MOPS printed proof with a CVM series and threw. Tests: tests/exchange-quarter-check-br.test.js (plain withhold, break-once). No measured board number changes (data day 12.12.2026, fixed calibration: combined tree equals #147 alone on CN/TW and #167 alone on BR, 0 of 3,072 check results and 0 of 9,471 board rows differ).",
+    "reviewFix13DecRound2": "Codex blind review round 2 of #167 (13.12.2026): (P2-1) a Brazilian fill needs the next-year Q3 filing itself (else november-no-filing), not only a matching comparative when that filing exists; (P2-2) a CVM pass vouches only for the companies it read in full: scripts/fetch-exchange-quarters.js writes sources[].read (CNPJ of every company with no skipped, unreadable or regressed document in that pass) and the store age of a Brazilian company is the age of the newest pass listing it, so a store written before the list is store-old for every company until the next weekly pass. Tests: tests/exchange-quarter-check-br.test.js (both rules, break-once each) and tests/fetch-exchange-quarters-br.test.js (read list, break-once checked on a file copy)."
   }
 }
