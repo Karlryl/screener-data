@@ -786,6 +786,17 @@ function _isValidFxRate(r) {
 const FX_PROVENANCE_HARDCODED = 'fallback-hardcoded'; // intern: Herkunft EINES Kurses
 const FX_MARKER_HARDCODED = 'hardcoded-fallback';     // extern: Marker IM Snapshot
 const FX_STALE_DAYS = 14;
+function _parseFxTimestamp(value) {
+  if (typeof value !== 'string') return null;
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!parts) return null;
+  const [, year, month, day, hour, minute, second] = parts.map(Number);
+  const calendarDay = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDay.getUTCFullYear() !== year || calendarDay.getUTCMonth() !== month - 1 ||
+      calendarDay.getUTCDate() !== day || hour > 23 || minute > 59 || second > 59) return null;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+}
 let FX_TO_USD = FX_FALLBACK;
 let FX_SOURCE = FX_PROVENANCE_HARDCODED;
 // F-DQ-003 (Tag 181): track per-currency provenance so a per-stock conversion can
@@ -810,10 +821,14 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
     }
     const raw = JSON.parse(require('fs').readFileSync(fxPath, 'utf8'));
     if (!raw || !raw.rates || typeof raw.rates !== 'object') return;
-    const fetchedAt = raw.fetchedAt ? new Date(raw.fetchedAt) : null;
+    const fetchedAt = _parseFxTimestamp(raw.fetchedAt);
     const ageDays = fetchedAt ? (Date.now() - fetchedAt.getTime()) / 86400000 : Infinity;
-    if (ageDays > FX_STALE_DAYS) {
-      console.log('[FX] fx-rates.json is ' + ageDays.toFixed(1) + 'd old — using fallback');
+    if (!fetchedAt || ageDays > FX_STALE_DAYS) {
+      if (raw.fetchedAt != null && !fetchedAt) {
+        console.warn('[FX] fx-rates.json has invalid fetchedAt (' + JSON.stringify(raw.fetchedAt) + ') — using fallback');
+      } else {
+        console.log('[FX] fx-rates.json is ' + ageDays.toFixed(1) + 'd old — using fallback');
+      }
       return;
     }
     // F-DP-008: raw.rates may carry verbatim casing (e.g. "Eur", "gbp") while
@@ -841,7 +856,8 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
     for (const k of Object.keys(raw.rates)) {
       const up = k.toUpperCase();
       const meta = currencyMeta[k] || currencyMeta[up] || null;
-      const lastSuccess = meta && meta.lastSuccessAt ? new Date(meta.lastSuccessAt) : fetchedAt;
+      const hasLastSuccess = meta && Object.prototype.hasOwnProperty.call(meta, 'lastSuccessAt');
+      const lastSuccess = hasLastSuccess ? _parseFxTimestamp(meta.lastSuccessAt) : fetchedAt;
       const perCurAgeDays = lastSuccess
         ? (Date.now() - lastSuccess.getTime()) / 86400000
         : Infinity;
@@ -866,6 +882,9 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
         FX_PROVENANCE[up] = FX_PROVENANCE_HARDCODED;
         if (!rateIsValid) {
           console.warn('[FX] ' + up + ' has invalid rate (' + rawRate + ') in fx-rates.json — using fallback');
+        } else if (hasLastSuccess && !lastSuccess) {
+          staleCount++;
+          console.warn('[FX] ' + up + ' has invalid lastSuccessAt (' + JSON.stringify(meta.lastSuccessAt) + ') — using fallback');
         } else {
           staleCount++;
           console.log('[FX] ' + up + ' stale (' + perCurAgeDays.toFixed(1) +
@@ -5077,6 +5096,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // that older answer over a snapshot which already accepted newer revisions.
       if (cached && Date.parse(_parsedSnapshot?.meta?.fundamentalsTimeseriesFetchedAt) > Date.parse(cached.cachedAt)) {
         cacheBypassReason = 'snapshot-newer-than-cache';
+      }
+      const earningsDay = _earningsCalendar[stock.ticker]?.date;
+      const earningsEndT = Date.parse(earningsDay) + 86400000;
+      if (staleEarnings && cached && Number.isFinite(earningsEndT) &&
+          !(Date.parse(cached.cachedAt) >= earningsEndT)) {
+        cacheBypassReason = 'earnings-newer-than-cache';
+        // One line per firm, so the run log counts how many reports the 28-day cache had hidden.
+        _log('INFO', `FTS-Cache verworfen (${stock.ticker}): earnings-newer-than-cache (Bericht ${earningsDay}, Cache ${cached.cachedAt})`);
       }
       if (staleQuarterSelected) cacheBypassReason = reload.REASON;
       if (cacheBypassReason) {
