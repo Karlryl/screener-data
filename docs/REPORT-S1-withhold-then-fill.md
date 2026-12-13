@@ -100,3 +100,15 @@ Urteil APPROVE MIT AUFLAGEN (75 %), Bericht `C:\Users\Anwender\.codex\reports\di
 - GQS-00: Der Eintrag `s1WithholdThenFill20261123` führt den Hash von `lib/exchange-quarter-check.js` von `a3922e31…` (main) auf `5bc73c1e…`; in `dependencyFiles` steht dieser neue Hash, der Parser-Hash bleibt der von main (`cfd6c98c…`). `node scripts/gqs00-freeze.js --verify` läuft durch (8.908 Zeilen, 0 Abweichungen).
 - Erwartungen: Die vier `s1ww-*`-Einträge stehen jetzt in `data-health/erwartungen/pr147.json` (`erwartungen.json` ist wieder gleich main), mit den Werten vom 04.12. und gültig vom Datentag 08.12.2026 bis 15.12.2026. Das setzt einen Merge vor dem nächsten Tageslauf am 08.12. voraus (Cron Dienstag bis Samstag); bei einem späteren Merge werden beide Daten beim Merge verschoben. Am Export vom 04.12. sind alle vier erwartungsgemäß noch nicht erfüllt (000880.SZ und 600150.SS zeigen dort 2025, 46,51 % und 93,39 %).
 - Tests nach dem Merge: `tests/exchange-quarter-check.test.js` 59 grün, `tests/exchange-check-report.test.js`, `tests/tageslauf-erwartungen.test.js` (20/20), `tests/jsdoc-exports.test.js`, `tests/scoring/gqs00-freeze.test.js` und `tests/gqs00-sourcehash-wachposten.test.js` grün. Das volle Test-Gate läuft im PR-Check.
+
+## 7. Fassung 4 vom 13.12.2026: Nachmessung am Datentag 12.12.2026
+
+main seit dem 05.12. per Merge übernommen (ohne Konflikt; `origin/main` `0bbd3288`). Gleicher Aufbau wie in Abschnitt 2, nur mit den Eingaben des Laufs 49000259897 vom 12.12.2026 (16.104 Snapshots, Uhr 12.12.2026 17:45 UTC nach dem jüngsten `meta.fetchedAt` 17:41:49 UTC), Juli-Stand `board-history/2026-07-29`, Speicher und Tabellen im Stand dieses Zweigs. Einziger Unterschied der Eingaben zwischen den Armen: `configs/exchange-quarter-policy.json`.
+
+- Schalter aus: Boards, Kalibrierung und alle China-/Taiwan-Werte bytegleich mit main.
+- Wieder genau dieselben **12 A-Aktien** mit denselben Wachstumswerten; alle treffen das CNINFO-Q3-Wachstum auf höchstens 0,015 Prozentpunkte (000564.SZ 0,014). China: Q3 2026 2.021 → 2.033, Geschäftsjahr 2025 218 → 206. Taiwan unverändert.
+- Feste Kalibrierung: Industrie profitabel 000880.SZ 77 → 42 (in die Top-50, dafür APARINDS.NS 50 → 51), 600150.SS 72 → 206 (aus den Top-100, 93,39 % → 13,88 %, dafür 5246.KL 101 → 100). Keine andere Zeile ändert ihren Score, Ränge anderer Firmen höchstens 2 Plätze. Rule of 40: 600150.SS (Rang 149) fällt heraus, 000880.SZ kommt auf Rang 197, kein Wechsel unter den ersten 50.
+- Neu kalibriert (wie im Tageslauf): dieselben Wechsel; 1.072 andere HyperGrowth-Zeilen ändern ihren Score um höchstens 0,3 Punkte, Ränge anderer Firmen höchstens 6 Plätze.
+- Der Export vom 12.12.2026 zeigt 000880.SZ (Rang 82, +46,5 %) und 600150.SS (Rang 72, +93,4 %) weiter mit dem Geschäftsjahr 2025; die Lücke besteht also noch.
+
+Erwartungen in `data-health/erwartungen/pr147.json` auf den ersten Tageslauf nach dem Merge verschoben (gültig 15.12. bis 22.12.2026, Werte unverändert). Arbeitsdateien: `C:\Users\Anwender\.codex\t\pr-rueckstau\vn147\` (`reproduce.cjs`, `compare.cjs`, `compare.out`).
