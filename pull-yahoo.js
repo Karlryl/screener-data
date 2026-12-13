@@ -5992,7 +5992,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // still carries revenue in the new record (a fiscal-year change, whose periods move, keeps the old behaviour).
         let shownRegression = null;
         if (!periodRegressed) {
-          const shownLeg = s => { try { return require('./lib/rev-growth-basis.js').revGrowthLeg(yahooQ4.prepareSnapshot(JSON.parse(JSON.stringify(s)), { atPull: true })); }
+          // Both records are already at-pull prepared (the candidate passed the hook, the stored record is its output), so
+          // the leg is read on copies without preparing again: a second preparation would count the hand-table events and
+          // print their warnings twice (tests/c10-q4-integration.test.js).
+          const shownLeg = s => { try { return require('./lib/rev-growth-basis.js').revGrowthLeg(JSON.parse(JSON.stringify(s))); }
             catch (e) { console.warn('::warning::' + stock.ticker + ' full-pull shown-growth guard skipped: ' + e.message); return null; } };
           const before = shownLeg(prior), after = shownLeg(canonical);
           const beforeEnd = before && Number.isFinite(before.pct) ? before.periodEnd || null : null;
