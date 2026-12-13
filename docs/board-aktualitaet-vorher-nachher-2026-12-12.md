@@ -1,0 +1,57 @@
+# Board-Aktualität: Vorher/Nachher am Datentag 11.12.2026
+
+**Auf einen Blick:** Mit den SEC-Quartalsberichten (10-Q) bekommen 137 US-Firmen am selben Datentag ein neueres Umsatzquartal und 140 einen neueren Wachstumszeitraum; von den 54 veralteten Feldern der Stichprobe sind danach 13 aktuell, die übrigen 41 kann die SEC nicht liefern (nur Pressemitteilung, ausländische Emittenten, Nicht-US-Börsen).
+
+- Gleicher Code, gleiche eingefrorene Snapshots vom 11.12.2026, gleiche Kalibrierung (`board-history/2026-12-11/calibration.json`); geändert wird nur, ob der SEC-Quartalsspeicher leer (vorher) oder gefüllt ist (nachher, Stand der SEC-Daten vom 12.12., nur Berichte mit `filed` bis 11.12.).
+- Der Endstand mit dem kompakten Speicher (`external-data/sec-quarters`, 2.224 Firmen, 114 MiB) liefert für alle 16.100 Firmen dieselben Werte, Scores und Ränge wie der Lauf mit den vollen companyfacts (0 Abweichungen).
+- Werkzeuge: `replay2.js` und `analyse2.py` im Arbeitsordner `C:\Users\Anwender\.codex\t\board-aktualitaet\` (außerhalb des Repos).
+
+## Wirkung im ganzen Universum (16.100 Firmen)
+
+| Messgröße | Zahl |
+|---|---|
+| Firmen mit mindestens einem SEC-Quartal | 188 |
+| neueres Umsatzquartal | 137 |
+| neuerer Wachstumszeitraum | 140 |
+| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 160 |
+| Score geändert | 162 |
+| Top-50-Wechsel (rein/raus, über 12 Board-Spuren) | 15 |
+| Margenverlauf entfällt (neues Quartal ohne SEC-Betriebsergebnis, Regel BH-080) | 14 |
+| Margenverlauf neu vorhanden / geändert | 3 / 120 |
+
+Top-50-Wechsel: Konsum zyklisch profitabel SCHAEFFLER.NS rein, FIVE raus; unprofitabel CBRL rein, ANDG raus; Energie BPCL.NS rein, INVX raus; Gesundheit unprofitabel CRSP rein, TNGX raus; Industrie unprofitabel EROC und HAWK rein, HAS.L und PL raus; IT-Dienste IBEX rein, TATATECH.NS raus; Rohstoffe 2099.HK rein, SCCO raus; Immobilien MOBN.SW rein, MRP raus; Halbleiter 300373.SZ und MCHP rein, ADI und TER raus; Software profitabel NTAP und SNOW rein, ADSK und RBRK raus; unprofitabel QNT rein, LLYVA raus; Versorger EDPR.LS rein, ETR raus.
+
+Margenverlauf entfällt bei ADNT, BURL, CASY, DDS, DY, ESE, FLNC, GIII, ITG, REX, ROK, TJX, WLTH, WWD: Sie melden das neue Quartal ohne den XBRL-Posten `OperatingIncomeLoss`. Die Achse fällt dann wie bisher weg (Gewichte werden neu verteilt), statt eine ältere Marge als aktuell auszugeben.
+
+## ULTA (Rang 70 → 237) und TER (Rang 25 → 111)
+
+Beide zeigen jetzt das neue Quartal, und dieses Quartal wächst langsamer. Die Wachstumswerte stimmen mit der Originalquelle der Stichprobe überein (ULTA 7,834 %, TER 69,778 %).
+
+| Achse | ULTA vorher → nachher (Perzentil) | TER vorher → nachher (Perzentil) |
+|---|---|---|
+| Umsatzwachstum | 8,87 % → 7,83 % (56,7 → 53,9) | 103,9 % → 69,8 % (85,7 → 79,6) |
+| Beschleunigung | +0,089 → −0,010 (84,7 → 44,3) | +0,078 → −0,341 (64,1 → 6,4) |
+| Rule of X | 26,9 → 24,6 (57,3 → 54,0) | 323,7 → 221,4 (86,3 → 79,6) |
+| Margenverlauf | +0,0014 → −0,0115 (55,0 → 37,7) | 0,190 → 0,169 (89,7 → 88,1) |
+| Score | 75,6 → 62,6 | 72,0 → 53,0 |
+
+Die übrigen Achsen (Bruttogewinnwachstum, Kapitaleffizienz, Verwässerung) bleiben gleich. Der Rangverlust ist also die neue, schwächere Zahl selbst und kein Rechenfehler.
+
+## Stichprobe: 54 veraltete Felder (100 Firmen, Stand 11.12.2026)
+
+Danach aktuell: 13 von 54 (ULTA 3, TER 3, NTAP 3, BJ 2, DLTR 2). Wachstum gleich der Originalquelle bei ULTA, TER, NTAP (34,897 %) und BJ (17,489 %); DLTR 6,79 % statt 6,89 % (Vorjahresquartal aus Yahoo, 0,1 Prozentpunkte).
+
+Nicht über die SEC lösbar (41 Felder):
+- COST und AVGO: bis 11.12. nur Pressemitteilung, 10-Q bzw. 10-K noch nicht eingereicht.
+- DOO, FORTY, AUGO, AAUC: ausländische Emittenten ohne 10-Q.
+- BSP: keine XBRL-Umsatzzahl in companyfacts.
+- BJ und DLTR Bruttogewinn: kein `GrossProfit`-Posten; er wird nicht hergeleitet.
+- TIGR: Ursache war das Zusammenführen der Yahoo-Blöcke beim Abruf; behoben in `pull-yahoo.js`, sichtbar nach dem nächsten vollen Abruf.
+- GEMS.JK: fehlender Eintrag im Berichtskalender.
+- Übrige Nicht-US-Zeilen (Indien, China, Hongkong, Indonesien, Brasilien, Europa): Verzögerung der Börse bzw. von Yahoo.
+
+Zeilen einzeln: `docs/board-aktualitaet-stichprobe-2026-12-12.csv`.
+
+## Wirkdatum
+
+Gilt ab dem ersten Tageslauf nach dem Zusammenführen, in dem der Schritt „Refresh reported US board quarters from SEC“ den Speicher füllt. Der erste Lauf startet mit leerem Speicher und holt in 7,5 Minuten bei 5 Abrufen je Sekunde höchstens rund 2.200 der 2.225 US-Firmen (geschätzt, nicht gemessen), den Rest im Folgelauf; bis dahin fehlen einzelnen Firmen die neuen Quartale noch.
