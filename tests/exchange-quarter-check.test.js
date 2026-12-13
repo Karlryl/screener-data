@@ -994,6 +994,37 @@ test('S1 withhold then fill: level or fill-period mismatches and a blocked fill 
   const rb = res(accelRaw(), ctxOf(st)); assert.equal(rb.category, 'would-withhold'); assert.equal(rb.fill, null);
   assert.equal(serial(run(accelRaw(), 'fill-only', ctxOf(st)).snapshot), serial(accelRaw()), 'blocked fill: nothing withheld');
 });
+// Review R1 13.12.2026 (Codex P2-1): a mixed pair withholds its older leg. With a longer history the correct Q1-2024 cell
+// is in the mixed pair Q1-2025/Q1-2024 only because Q1-2025 is off; S1 must never withhold a cell that agrees by itself.
+function s1LongCase({ q1_2024Off = 1 } = {}) {
+  const c = printedCase(), y = c.st.cn.companies['000002.SZ'].ytd, q1 = y['2025-03-31'].at(-1), prior = Math.round(q1.total * 0.9);
+  y['2024-03-31'] = [{ ...q1, total: prior, operate: prior, noticeDate: '2024-04-30' }];
+  c.st.cn.sources.x.periods = Object.keys(y);
+  const s = accelOff(); s.timeseries.revenueQEnds.push('2024-03-31');
+  s.timeseries.revenueQ.push({ value: prior * s.meta.fxRateApplied * q1_2024Off });
+  return { s, ctx: { ...ctxOf(c.st, F.baseline), printed: c.ctx.printed } };
+}
+test('S1 withhold then fill: a withheld cell that agrees with the exchange by itself keeps S1 out (review R1 13.12. P2-1)', () => {
+  const c = s1LongCase(), before = serial(c.s), r = res(c.s, c.ctx);
+  assert.deepEqual(r.withhold.map(w => w.period), ['2025-03-31', '2024-03-31'], 'both older legs of the two mixed pairs');
+  assert.equal(r.category, 'would-withhold'); assert.equal(r.fill, null);
+  assert.equal(r.withholdThenFillBlocked, 'withheld-cell-agrees');
+  assert.equal(serial(run(clone(c.s), 'fill-only', c.ctx).snapshot), before, 'fill-only changes nothing');
+  const both = s1LongCase({ q1_2024Off: 1.05 }), rb = res(both.s, both.ctx); // Q1-2024 off too: every withheld cell disagrees
+  assert.equal(rb.category, 'would-fill'); assert.deepEqual(rb.fill.afterWithhold, ['2025-03-31', '2024-03-31']);
+  const gate = "    const inner = res.withhold.some(w => agree(w.vendorNative, w.exchangeNative)) ? null : evaluate(withholdQuarters(s, res), ctx, opt);";
+  const M = mutant(gate, '    const inner = evaluate(withholdQuarters(s, res), ctx, opt);');
+  assert.throws(() => assert.equal(M.applyExchangeCheck(clone(c.s), { mode: 'shadow', context: c.ctx }).result.category, 'would-withhold', 'agreeing cell withheld'), /agreeing cell withheld/);
+  breaks++;
+});
+test('S1 withhold then fill: a blocked inner fill keeps its reason (review R1 13.12. P2-2)', () => {
+  const st = clone(S1CTX.stores.cn ? { cn: S1CTX.stores.cn, tw: S1CTX.stores.tw } : F.store), list = st.cn.companies['000002.SZ'].ytd['2024-12-31'];
+  list.push({ ...list[0], total: list[0].total + 1e6, operate: list[0].operate + 1e6 }); // restatement signal blocks the inner fill
+  const r = res(accelOff(), { ...ctxOf(st, F.baseline), printed: S1CTX.printed });
+  assert.equal(r.category, 'would-withhold'); assert.equal(r.fill, null);
+  assert.ok(typeof r.withholdThenFillBlocked === 'string' && r.withholdThenFillBlocked.length, 'reason kept: ' + r.withholdThenFillBlocked);
+  assert.notEqual(r.withholdThenFillBlocked, 'no-printed-proof');
+});
 test('S1 withhold then fill: without the printed proof of Q3 2026 nothing is withheld or filled (review 23.11. M1)', () => {
   for (const ctx of [{ ...S1CTX, printed: undefined }, (() => { const c = printedCase({ growthShift: 0.02 }); return { ...ctxOf(c.st, F.baseline), printed: c.ctx.printed }; })()]) {
     const r = res(accelOff(), ctx);
