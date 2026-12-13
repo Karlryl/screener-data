@@ -157,11 +157,88 @@ test('a ten-day unresolved gap becomes final once and remains recorded', async (
   assert.equal(first.exit, 1);
   assert.match(first.logs.join('\n'), /::error::.*20261207.*Form 4 filings are missing/i);
   assert.equal(first.writes.at(-1).indexGaps[0].lastStatus, 'final');
-  const next = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: first.cursor,
-    env: { DATE: '20261207' }, indexGaps: first.writes.at(-1).indexGaps }).run();
-  assert.equal(next.exit, 0);
-  assert.deepEqual(indexRequests(next), []);
-  assert.equal(next.writes.at(-1).indexGaps[0].lastStatus, 'final');
+  const quiet = await loadDaily({ now: '2026-12-13T17:00:00Z', cursor: first.cursor,
+    listed: [...posted, 'form.20261211.idx'], indexGaps: first.writes.at(-1).indexGaps }).run();
+  assert.equal(quiet.exit, 0, 'a final gap alarms once, later runs stay green');
+  assert.ok(!indexRequests(quiet).some(u => u.includes('20261207')), 'no daily retry of a final gap');
+  assert.equal(quiet.writes.at(-1).indexGaps[0].lastStatus, 'final');
+});
+
+test('DATE recovers a final gap: it fetches the day, closes the gap and writes the filings', async () => {
+  const gap = { date: '20261207', firstSeen: '2026-12-01T00:00:00.000Z', attempts: 4,
+    lastStatus: 'final', lastSource: 'none', lastAttemptAt: '2026-12-12T02:00:00.000Z' };
+  const r = await loadDaily({ now: '2026-12-13T17:00:00Z', cursor: '20261211',
+    env: { DATE: '20261207' }, indexGaps: [gap],
+    listed: [...posted, 'company.20261207.idx'], companyResponses: { '20261207': 200 }, parse: txn }).run();
+  assert.equal(r.exit, 0);
+  assert.ok(indexRequests(r).some(u => u.includes('company.20261207.idx')));
+  assert.deepEqual(r.writes.at(-1).indexGaps, []);
+  assert.equal(r.cursor, '20261211', 'DATE never moves the cursor back');
+  assert.ok(r.writes.at(-1).byTicker.AAA.transactions.some(t => t.filingDate === '2026-12-07'));
+});
+
+test('a final gap is retried once a week, quietly while it stays missing', async () => {
+  const gap = (lastAttemptAt) => ({ date: '20261120', firstSeen: '2026-11-21T00:00:00.000Z', attempts: 5,
+    lastStatus: 'final', lastSource: 'none', lastAttemptAt });
+  const listed = [...posted, 'form.20261211.idx'];
+  const recent = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: '20261210', listed,
+    listings: { '2026/QTR4/': listed }, indexGaps: [gap('2026-12-08T02:00:00.000Z')], parse: txn }).run();
+  assert.ok(!indexRequests(recent).some(u => u.includes('20261120')), 'retried 4 days ago: not yet');
+  const stale = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: '20261210', listed,
+    listings: { '2026/QTR4/': listed }, indexGaps: [gap('2026-12-04T02:00:00.000Z')], parse: txn }).run();
+  assert.equal(stale.exit, 0, 'a failed weekly retry does not alarm again');
+  assert.ok(!stale.logs.some(l => /::error::/.test(l)));
+  const kept = stale.writes.at(-1).indexGaps.find(g => g.date === '20261120');
+  assert.equal(kept.lastStatus, 'final');
+  assert.equal(kept.attempts, 6);
+  assert.equal(kept.lastAttemptAt, '2026-12-12T17:00:00.000Z');
+  const back = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: '20261210',
+    listed: [...listed, 'company.20261120.idx'], listings: { '2026/QTR4/': [...listed, 'company.20261120.idx'] },
+    companyResponses: { '20261120': 200 }, indexGaps: [gap('2026-12-04T02:00:00.000Z')], parse: txn }).run();
+  assert.equal(back.exit, 0);
+  assert.deepEqual(back.writes.at(-1).indexGaps, [], 'a late-published final day is recovered');
+});
+
+test('a gap that turns final fails the run even when another day was indexed', async () => {
+  const gap = { date: '20261207', firstSeen: '2026-12-01T00:00:00.000Z',
+    attempts: 1, lastStatus: 'open', lastSource: 'none' };
+  const r = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: '20261210',
+    listed: [...posted, 'form.20261211.idx'], indexGaps: [gap], parse: txn }).run();
+  assert.equal(r.cursor, '20261211');
+  assert.ok(!r.logs.some(l => /TOTAL FAILURE/.test(l)), 'not the total-failure path');
+  assert.equal(r.exit, 1);
+  assert.match(r.logs.join('\n'), /::error::\[20261207\] index gap final/);
+});
+
+test('an open gap on a day later added as an EDGAR holiday is closed without a request', async () => {
+  const gap = { date: '20261225', firstSeen: '2026-12-28T00:00:00.000Z',
+    attempts: 1, lastStatus: 'open', lastSource: 'none' };
+  const r = await loadDaily({ now: '2026-12-29T17:00:00Z', cursor: '20261228',
+    listed: [], indexGaps: [gap] }).run();
+  assert.ok(!indexRequests(r).some(u => u.includes('20261225')));
+  assert.deepEqual(r.writes.at(-1).indexGaps, []);
+  assert.match(r.logs.join('\n'), /\[20261225\] index gap closed: EDGAR holiday/);
+});
+
+test('an original or older 4/A caught up after a newer 4/A never undoes the amendment', async () => {
+  const amended = () => [Object.assign(txn()[0], { transactionShares: 120 })];
+  const first = await loadDaily({ now: '2026-12-10T17:00:00Z', cursor: '20261204', formType: '4/A',
+    listed: [...posted, 'form.20261208.idx', 'form.20261209.idx'], parse: amended }).run();
+  assert.deepEqual(first.writes.at(-1).indexGaps.map(g => g.date), ['20261207']);
+  const before = first.writes.at(-1).byTicker.AAA.transactions;
+  assert.ok(before.every(t => t.isAmendment === true && t.transactionShares === 120));
+  for (const formType of ['4', '4/A']) {
+    const r = await loadDaily({ now: '2026-12-11T17:00:00Z', cursor: first.cursor, formType,
+      byTicker: first.writes.at(-1).byTicker, indexGaps: first.writes.at(-1).indexGaps,
+      listed: [...posted, 'company.20261207.idx', 'form.20261210.idx'],
+      companyResponses: { '20261207': 200 }, hits: { '20261210': 0 }, parse: txn }).run();
+    assert.equal(r.exit, 0, formType);
+    assert.deepEqual(r.writes.at(-1).indexGaps, [], formType);
+    const rows = r.writes.at(-1).byTicker.AAA.transactions;
+    assert.deepEqual(rows.map(t => t.transactionShares), before.map(t => t.transactionShares), formType);
+    assert.ok(rows.every(t => t.filingDate !== '2026-12-07'), formType + ': the older filing is not merged');
+    assert.match(r.logs.join('\n'), /skipped: a later 4\/A for period 2026-12-07/, formType);
+  }
 });
 
 test('systemic 403 on both index sources is a total failure', async () => {

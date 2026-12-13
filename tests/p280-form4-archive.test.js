@@ -111,15 +111,19 @@ test('P280: daily writer and cache expansion retain open and final index gaps', 
     { date: '20261207', firstSeen: '2026-12-10T00:00:00.000Z', attempts: 2,
       lastStatus: 'open', lastSource: 'company' },
     { date: '20261120', firstSeen: '2026-11-21T00:00:00.000Z', attempts: 10,
-      lastStatus: 'final', lastSource: 'none' },
+      lastStatus: 'final', lastSource: 'none', lastAttemptAt: '2026-12-10T02:00:00.000Z' },
   ];
   const cache = { lastIndexedDate: '20261211', indexGaps, byTicker: {} };
   assert.deepEqual(A.expandCache(JSON.parse(A.serializeCache(cache))), cache);
   const { loadDaily } = require('./helpers/form4-daily-harness');
   const r = await loadDaily({ now: '2026-12-12T17:00:00Z', cursor: '20261211',
-    indexGaps }).run();
+    indexGaps, responses: { '20261207': 404 } }).run();
+  assert.ok(!r.indexDates.includes('20261120'), 'a final gap retried two days ago is not requested');
   assert.deepEqual(r.writes.at(-1).indexGaps.find(g => g.date === '20261120'), indexGaps[1],
     'a final gap survives a later daily write without another request');
+  const open = r.writes.at(-1).indexGaps.find(g => g.date === '20261207');
+  assert.equal(open.lastStatus, 'open', 'a still-missing open gap stays open');
+  assert.equal(open.attempts, 3);
   assert.deepEqual(A.expandCache(r.writes.at(-1)).indexGaps.find(g => g.date === '20261120'), indexGaps[1]);
 });
 

@@ -216,6 +216,9 @@ function maxYmd(a, b) {
 // danach rueckt der Cursor nur mit einem persistierten, erneut geprueften Gap vor.
 const INDEX_KARENZ_TAGE = 3;
 const GAP_FINAL_DAYS = 10; // Calendar days from firstSeen; then alert once and retain the record.
+// A final gap is still retried, but only once per FINAL_GAP_RETRY_DAYS (from lastAttemptAt,
+// else firstSeen), so a day SEC publishes late is recovered without a daily request storm.
+const FINAL_GAP_RETRY_DAYS = 7;
 function annotateStaleIndex403(date, error) {
   if (error?.statusCode === 403 && Date.now() - parseYmd(date).getTime() > INDEX_KARENZ_TAGE * 86400000) {
     console.warn('::warning::[' + date + '] EDGAR index HTTP 403 older than ' +
@@ -510,11 +513,26 @@ function withinLookback(dateStr, lookbackDays) {
 // the overwhelming single-owner-per-filing case; a joint-filing amendment
 // could in theory also purge an untouched co-filer's txns for that period.
 // Upgrade to period+owner if that surfaces in practice.
-function purgeAmendedPeriod(entry, periodOfReport) {
+// Gap retries process days out of filing order, so the purge only removes rows
+// filed on or before the amendment: a newer 4/A already in the cache survives an
+// older 4/A that is caught up later. Rows without a filingDate count as older.
+function purgeAmendedPeriod(entry, periodOfReport, filingDate) {
   if (!entry || !Array.isArray(entry.transactions) || !periodOfReport) return 0;
   const before = entry.transactions.length;
-  entry.transactions = entry.transactions.filter(t => t.periodOfReport !== periodOfReport);
+  entry.transactions = entry.transactions.filter(t => t.periodOfReport !== periodOfReport ||
+    (typeof filingDate === 'string' && typeof t.filingDate === 'string' && t.filingDate > filingDate));
   return before - entry.transactions.length;
+}
+
+// True when the cache already holds a 4/A for the same period that supersedes this
+// filing: one filed later (for a 4/A) or on the same day or later (for an original).
+// Same ticker+period scope as purgeAmendedPeriod, so an out-of-order catch-up ends
+// with the same rows an in-order run would have produced.
+function supersededByAmendment(entry, periodOfReport, filingDate, accession, isAmendment) {
+  if (!entry || !Array.isArray(entry.transactions) || !periodOfReport) return false;
+  return entry.transactions.some(t => t.isAmendment === true && t.periodOfReport === periodOfReport &&
+    t.accessionNumber !== accession && typeof t.filingDate === 'string' &&
+    (isAmendment ? t.filingDate > filingDate : t.filingDate >= filingDate));
 }
 
 // Merge a batch of new txns into byTicker[ticker], dedupe by txnKey. Returns count
@@ -679,13 +697,21 @@ async function main() {
   const retries = indexGaps.filter(g => g.lastStatus !== 'final').sort((a, b) => a.date.localeCompare(b.date));
   const retryDates = new Set(retries.map(g => g.date));
   const finalDates = new Set(indexGaps.filter(g => g.lastStatus === 'final').map(g => g.date));
+  const finalDue = indexGaps.filter(g => g.lastStatus === 'final' &&
+    Date.now() - Date.parse(g.lastAttemptAt || g.firstSeen) >= FINAL_GAP_RETRY_DAYS * 86400000)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const due = [...retries, ...finalDue];
   // Gap retries consume the same MAX_CATCHUP_DAYS date budget as new dates.
-  const processDates = [
-    ...retries.slice(0, MAX_CATCHUP_DAYS).map(g => ({ date: g.date, retry: true })),
-    ...dates.slice().reverse().filter(date => !retryDates.has(date) && !finalDates.has(date))
-      .slice(0, Math.max(0, MAX_CATCHUP_DAYS - retries.length))
-      .map(date => ({ date, retry: false }))
-  ];
+  // DATE is the manual recovery knob: it always fetches that day, open or final gap alike,
+  // and a successful fetch closes the gap.
+  const processDates = SINGLE_DATE !== null
+    ? dates.map(date => ({ date, retry: indexGaps.some(g => g.date === date) }))
+    : [
+      ...due.slice(0, MAX_CATCHUP_DAYS).map(g => ({ date: g.date, retry: true })),
+      ...dates.slice().reverse().filter(date => !retryDates.has(date) && !finalDates.has(date))
+        .slice(0, Math.max(0, MAX_CATCHUP_DAYS - due.length))
+        .map(date => ({ date, retry: false }))
+    ];
 
   for (const { date, retry } of processDates) {
     if (fetchBudgetLeft <= 0) {
@@ -696,6 +722,12 @@ async function main() {
       // SEC can return 403 for a non-existent holiday index. This is a calendar
       // decision, never a blanket 403 exemption; older gaps are tracked separately.
       if (!retry && cursorContiguous && date < ymd(new Date())) lastIndexedDate = date;
+      if (retry) {
+        // A closure added to the calendar after the gap was opened: nothing to fetch.
+        const gapAt = indexGaps.findIndex(g => g.date === date);
+        if (gapAt >= 0) indexGaps.splice(gapAt, 1);
+        console.log('[' + date + '] index gap closed: EDGAR holiday');
+      }
       console.log('[' + date + '] EDGAR holiday (calendar as of ' + EDGAR_HOLIDAYS.asOf +
         ') — no index request; cursor=' + (lastIndexedDate || 'null'));
       writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate), indexGaps);
@@ -734,18 +766,26 @@ async function main() {
           lastStatus: 'open', lastSource: 'none' };
         indexGaps.push(gap);
       }
+      const wasFinal = gap.lastStatus === 'final';
       gap.attempts++;
-      gap.lastStatus = 'open';
+      gap.lastAttemptAt = new Date().toISOString();
       gap.lastSource = index.lastSource;
       gap.lastError = index.error ? index.lastStatus + ': ' + index.error.message : index.lastStatus;
-      openGapErrors++;
-      if (Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
-        gap.lastStatus = 'final';
-        finalizedThisRun = true;
-        console.error('::error::[' + date + '] index gap final: Form 4 filings are missing');
+      if (wasFinal) {
+        // Already alarmed when it became final; a failed rare retry stays quiet and final.
+        console.warn('::warning::[' + date + '] final index gap retry failed (' + gap.lastError +
+          '); next retry in ' + FINAL_GAP_RETRY_DAYS + ' days');
       } else {
-        console.warn('::warning::[' + date + '] index gap open (' + gap.lastError +
-          '); cursor may advance and this day will be retried');
+        gap.lastStatus = 'open';
+        openGapErrors++;
+        if (Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
+          gap.lastStatus = 'final';
+          finalizedThisRun = true;
+          console.error('::error::[' + date + '] index gap final: Form 4 filings are missing');
+        } else {
+          console.warn('::warning::[' + date + '] index gap open (' + gap.lastError +
+            '); cursor may advance and this day will be retried');
+        }
       }
       if (!retry && cursorContiguous) lastIndexedDate = date;
       writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate), indexGaps);
@@ -839,9 +879,15 @@ async function main() {
       }
       // audit/fix BH-024: a 4/A replaces (not adds to) the original filing's
       // txns for the same reporting period — purge before merging.
+      const period = parsed[0] && parsed[0].periodOfReport;
+      if (supersededByAmendment(byTicker[mergeTicker], period, filingDate, hit.accession, hit.isAmendment)) {
+        console.log('  [' + mergeTicker + '] ' + hit.accession + ' skipped: a later 4/A for period ' +
+          period + ' is already cached');
+        continue;
+      }
       if (hit.isAmendment) {
-        const period = parsed[0] && parsed[0].periodOfReport;
-        purgeAmendedPeriod(byTicker[mergeTicker], period);
+        purgeAmendedPeriod(byTicker[mergeTicker], period, filingDate);
+        for (const t of newTxns) t.isAmendment = true;
       }
       const added = mergeTransactions(byTicker, mergeTicker, cikPadded, name, newTxns);
       dayAdded += added; grandAdded += added;
@@ -865,11 +911,13 @@ async function main() {
       }
     } else if (retry) {
       const gap = indexGaps.find(g => g.date === date);
+      const wasFinal = gap.lastStatus === 'final';
       gap.attempts++;
-      gap.lastStatus = 'open';
+      gap.lastAttemptAt = new Date().toISOString();
+      if (!wasFinal) gap.lastStatus = 'open';
       gap.lastSource = index.source;
       gap.lastError = dayErrors ? 'filing fetch error' : 'incomplete day';
-      if (Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
+      if (!wasFinal && Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
         gap.lastStatus = 'final'; finalizedThisRun = true;
         console.error('::error::[' + date + '] index gap final: Form 4 filings are missing');
       }
@@ -930,7 +978,8 @@ module.exports = {
   _internals: {
     httpGet, quarterOf, ymd, parseYmd, withinLookback, txnKey,
     purgeAmendedPeriod, maxYmd, resolveMergeTicker, _isTotalFailure,
-    cursorDarfVor, indexNachreichbar, INDEX_KARENZ_TAGE, GAP_FINAL_DAYS
+    cursorDarfVor, indexNachreichbar, INDEX_KARENZ_TAGE, GAP_FINAL_DAYS, FINAL_GAP_RETRY_DAYS,
+    supersededByAmendment
   },
   _secRateLimit: SEC_RATE_LIMIT
 };
