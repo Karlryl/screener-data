@@ -86,7 +86,10 @@ test('the vendor counts seen on 2026-12-04 are confirmed, not multiplied', () =>
 });
 
 test('JOJO.BO is not renewed past its split: from 11.12.2026 its wrong count is the right one', () => {
+  // 13.12.2026: the split took effect (vendor close 143.95 INR on 10.12., 28.79 INR adjusted), so the row left the table;
+  // tests/share-count-hand-table.test.js keeps it out. A row back in the table must still end before the split.
   const row = guard.table['JOJO.BO'];
+  if (!row) return;
   assert.ok(row.reviewBy < '2026-12-11', 'a JOJO row valid on the split day would divide the market cap by five');
   assert.deepEqual(row.wrongShares, [row.shares * 5]);
 });
