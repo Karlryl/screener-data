@@ -57,3 +57,32 @@ Erwartungen (`data-health/erwartungen/pr167.json`, 16 Einträge, gültig 08.12. 
 - Wirksam ab dem ersten Tageslauf nach dem Zusammenführen, weil die Vorjahreszahlen mit diesem Zweig in `br.json` stehen. Läuft vorher der wöchentliche CVM-Abruf auf main, muss `node scripts/fetch-exchange-quarters.js --market=br --force-br` auf dem Zweig neu laufen (Konflikt nur in `br.json`).
 - Zwischen 15.10. und 20.11. gilt für Brasilien die allgemeine Frist von 8 Tagen statt 2 (die CVM baut ihre Dateien wöchentlich); fällt der Abruf über eine Woche aus, bleiben alle brasilianischen Zeilen ungeprüft und ungefüllt.
 - Gefüllt wird nur das 3. Quartal 2025 (Füllzeitraum der gemeinsamen Regel). Das häufigere Problem, dass Yahoo bei 42 der 74 brasilianischen Brett-Zeilen das 3. Quartal 2026 noch nicht hat, löst dieser Schritt nicht.
+
+## Nachmessung am Datentag 12.12.2026 (13.12., nach dem Merge von main)
+
+main bis `0bbd3288` per Merge übernommen. `br.json` stand im Konflikt (der Wochenlauf vom 08.12. hatte einen neuen BR-Stand auf main geschrieben): main's Datei genommen und mit dem Abruf dieses Zweigs neu geholt (`node scripts/fetch-exchange-quarters.js --market=br --force-br`, Lauf br-20261213T134436Z): 744 Dokumente bestätigt, 0 geändert, 744 Vergleichswerte neu.
+
+Messaufbau wie bei #147 (Lauf-Eingaben von 49000259897, 16.104 Snapshots, Uhr 12.12.2026 17:45 UTC, Juli-Stand `board-history/2026-07-29`; HyperGrowth-Boards und Kalibrierung in-process gerechnet). Arme: vorher = Code, Policy und `br.json` von main; aus = Code dieses Zweigs mit main's `br.json` (ohne Vergleichswerte); fest = Zweig mit der Kalibrierung von vorher; neu kalibriert = Zweig wie im Tageslauf.
+
+- Aus: Boards und alle China-, Taiwan- und Brasilien-Werte bytegleich mit vorher (keine Füllung ohne Vergleichswert).
+- 11 Füllungen, 10 davon auf einem Board. Neu sichtbar gegenüber dem 04.12., weil Yahoo inzwischen ihr 3. Quartal 2026 hat: ISA Energia und Engie Brasil.
+
+| Ticker | Board | Wachstum vorher (Q2 2026) → nachher (Q3 2026) | Rang fest | Rang neu kalibriert |
+|---|---|---|---|---|
+| ISAE3 | Versorger | +81,281 % → −8,804 % | 7 → 271 | 271 |
+| EGIE3 | Versorger | 13,781 % → 9,766 % | 56 → 98 | 98 |
+| CSMG3 | Versorger | 14,728 % → 13,397 % | 73 → 81 | 80 |
+| WEGE3 | Industrie | −0,624 % → 5,737 % | 1.157 → 485 | 485 |
+| SMFT3 | Zyklischer Konsum | 21,547 % → 28,756 % | 199 → 50 | 50 |
+| LREN3 | Zyklischer Konsum | 0,814 % → −1,164 % | 261 → 456 | 456 |
+| MULT3 | Immobilien | 22,013 % → 37,000 % | 41 → 15 | 15 |
+| HYPE3 | Gesundheit | 8,485 % → 9,364 % | 224 → 288 | 288 |
+| RDOR3 | Gesundheit (unprofitabel) | 4,996 % → 5,733 % | 96 → 93 | 93 |
+| GOAU3 | Rohstoffe | 1,968 % → 3,934 % | 278 → 320 | 320 |
+| SUZB3 | kein HyperGrowth-Board | −12,829 % → 35,895 % | – | – |
+
+- Top-Listen (fest): Zyklischer Konsum SMFT3 in die Top-50 (ARVIND.NS raus) und Top-100 (AMCR raus); Versorger ISAE3 aus Top-50 und Top-100 (JPPOWER.NS in die Top-50, SCATC.OL in die Top-100). Neu kalibriert zusätzlich Industrie 5246.KL in die Top-100, FIX raus.
+- Übrige Zeilen: fest kein anderer Score geändert, Ränge höchstens 3 Plätze; neu kalibriert 732 andere Scores um höchstens 0,6 Punkte, Ränge höchstens 5 Plätze.
+- Die Wachstumswerte der 8 Firmen vom 04.12. sind identisch. Erwartungen in `data-health/erwartungen/pr167.json` auf den ersten Tageslauf nach dem Merge verschoben (15.12. bis 22.12.2026), ISAE3 und EGIE3 neu; im Nachher-Arm 20 von 20 erfüllt, am Export vom 12.12. 0 von 20.
+
+Arbeitsdateien: `C:\Users\Anwender\.codex\t\pr-rueckstau\vn167\`.
