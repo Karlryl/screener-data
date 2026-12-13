@@ -64,6 +64,110 @@ cases['window-slide'] = async () => {
   assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
   assert.equal(f.files.get(cp).toString(), before, 'a retained reload leaves the cache');
 };
+// Lane I finding 13.12.2026 (HAWK, EROC, ACCV): the same window slide on the ORDINARY 30-day full pull. The newest quarter
+// does not regress, so the coarse P137 check passed and the shown growth fell back; the full pull now keeps the stored
+// fundamentals (price only) and reports the shown periods.
+cases['full-pull-window-slide'] = async () => {
+  const s = await baseline();
+  s.meta.asOf = '2026-09-01T03:00:00Z'; // older than the full-pull clock: an ordinary full pull, not a reload
+  s.timeseries.revenueQ.push({ value: 1 }); s.timeseries.revenueQEnds.push('2025-03-31');
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  const shownBefore = leg(s).periodEnd;
+  const quarterlyRows = [
+    { date: '2025-12-31', totalRevenue: 90, grossProfit: 30, operatingIncome: 15, netIncome: 8 },
+    { date: '2026-03-31', totalRevenue: 100, grossProfit: 40, operatingIncome: 20, netIncome: 10 },
+    { date: '2026-06-30', totalRevenue: 110, grossProfit: 45, operatingIncome: 25, netIncome: 12 },
+  ];
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows });
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'price-only', 'the full pull keeps the stored fundamentals');
+  assert.equal(m.n_full_period_regression_blocked, 1);
+  const event = m._fullPeriodRegressions[0];
+  assert.equal(event.reason, 'period-regression-retained', 'the manifest reason the shard merge validates');
+  assert.equal(event.previousShownEnd, shownBefore);
+  assert.ok(!event.nextShownEnd || event.nextShownEnd < shownBefore, 'the shown period would have moved back');
+  assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
+  assert.equal(leg(f.stored('OLD')).periodEnd, shownBefore, 'the board keeps its shown growth period');
+};
+// Codex review of f6de63caed (P2): a fiscal-year change keeps every compared value; the growth may vanish legitimately
+// (a six-month statement to 2026-06-30 beside fiscal 2025), so the full statement lands.
+cases['full-pull-fiscal-year-change'] = async () => {
+  const s = await baseline();
+  s.meta.asOf = '2026-09-01T03:00:00Z';
+  for (const f of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[f] = []; if (f !== 'netIncomeQ') s.timeseries[f + 'Ends'] = []; }
+  const a = rows();
+  for (const k of Object.keys(a)) { a[k].shift(); a[k].push({ ...a[k].at(-1), date: '2026-06-30', totalRevenue: 60 }); }
+  const f = fixture({ snapshots: [s], annualResponses: a, quarterlyRows: [] });
+  f.files.delete(cp);
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
+  assert.equal(f.stored('OLD').annual.annualRevEnds[0], '2026-06-30');
+};
+// Codex review of f6de63caed (P2): FTW was stored before its financial hand-table rows; the stored record is compared
+// after the current hand tables, so the correction is not read as a regression.
+cases['full-pull-hand-table-added-since'] = async () => {
+  const s = await baseline(); s.meta.ticker = 'FTW'; s.meta.asOf = '2026-09-01T03:00:00Z';
+  const dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  s.timeseries.revenueQ = [15346000, 40000000, 42936000, 42623000, 51942000].map(value => ({ value })); s.timeseries.revenueQEnds = dates;
+  for (const key of ['grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[key] = dates.map(() => ({ value: 2000000 })); if (key !== 'netIncomeQ') s.timeseries[key + 'Ends'] = dates; }
+  for (const key of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) s.meta.statementPeriods[key] = dates.map(end => ({ ...s.meta.statementPeriods[key][0], end }));
+  const quarterlyRows = dates.map((date, i) => ({ date, totalRevenue: s.timeseries.revenueQ[i].value, grossProfit: 2000000, operatingIncome: 2000000, netIncome: 3000000 })).reverse();
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
+  f.files.delete(path.join(root, 'fundamentals-cache/FTW.json'));
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
+};
+// Codex review of c914bc0c6c (P2): Yahoo corrects the newest statement from 3M to 6M with unchanged revenue. Every
+// compared value is still there and no newer period is empty, so the correction lands (the 3M pair is no longer valid).
+cases['full-pull-duration-correction'] = async () => {
+  const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  s.meta.asOf = '2026-09-01T03:00:00Z';
+  for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
+    s.timeseries[field] = dates.map((_, i) => ({ value: i === 0 ? 150 : 90 }));
+    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+    s.meta.statementPeriods[field] = dates.map(end => ({ ...s.meta.statementPeriods[field][0], end, duration: '3M' }));
+  }
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  assert.equal(leg(s).basis, 'quarter', 'fixture: the stored record shows quarter growth');
+  const quarterlyRows = dates.map((date, i) => ({ date, periodType: i === 0 ? '6M' : '3M', totalRevenue: i === 0 ? 150 : 90,
+    grossProfit: 40, operatingIncome: 20, netIncome: 10 })).reverse();
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
+  f.files.delete(cp);
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok', 'the duration correction lands'); assert.equal(m.n_full_period_regression_blocked, 0);
+  assert.equal(f.stored('OLD').meta.statementPeriods.revenueQ[0].duration, '6M');
+};
+// Codex review of 8cf792ebdc (P2, two cases): a year-ago revenue corrected to a negative amount is a present value, and
+// an empty newer quarter that the stored record already had is no new data loss; both corrections land.
+const correctionCase = async ({ empty, negative }) => {
+  const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  const all = empty ? ['2026-06-30', ...dates] : dates;
+  const rev = end => end === '2026-06-30' ? null : end === '2026-03-31' ? 150 : 90;
+  s.meta.asOf = '2026-09-01T03:00:00Z';
+  for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
+    s.timeseries[field] = all.map(end => field === 'revenueQ' ? (rev(end) === null ? null : { value: rev(end) }) : { value: 10 });
+    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = all.slice();
+    s.meta.statementPeriods[field] = all.map(end => ({ ...s.meta.statementPeriods[field][0], end, duration: '3M' }));
+  }
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  assert.equal(leg(s).periodEnd, '2026-03-31', 'fixture: the stored record shows the first-quarter comparison');
+  const quarterlyRows = all.map(date => ({ date, periodType: empty && date === '2026-03-31' ? '6M' : '3M',
+    ...(rev(date) === null ? {} : { totalRevenue: negative && date === '2025-03-31' ? -10 : rev(date) }),
+    grossProfit: 10, operatingIncome: 10, netIncome: 10 })).reverse();
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
+  f.files.delete(cp);
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok', 'the correction lands'); assert.equal(m.n_full_period_regression_blocked, 0);
+  return f.stored('OLD');
+};
+cases['full-pull-negative-correction'] = async () => {
+  const stored = await correctionCase({ negative: true });
+  assert.equal(stored.timeseries.revenueQ[stored.timeseries.revenueQEnds.indexOf('2025-03-31')].value ?? stored.timeseries.revenueQ[stored.timeseries.revenueQEnds.indexOf('2025-03-31')], -10);
+};
+cases['full-pull-existing-gap-correction'] = async () => {
+  const stored = await correctionCase({ empty: true });
+  assert.equal(stored.meta.statementPeriods.revenueQ[stored.timeseries.revenueQEnds.indexOf('2026-03-31')].duration, '6M');
+};
 // Class R (23.11.2026, 006800.KS): the newest quarter arrives without revenue; the shown growth must not move back.
 cases['shown-growth-regression'] = async () => {
   const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];

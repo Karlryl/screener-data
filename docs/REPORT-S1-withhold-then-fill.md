@@ -55,7 +55,7 @@ Taiwan ändert sich nicht (264 Q3 2026, 16 Q2 2026, 19 Geschäftsjahr 2025, 7 Q1
 | 600131.SS | Versorger (profitabel) | 229 → 274 | 2,0 % | −5,3 % | −5,32 % |
 | 600027.SS | Versorger (profitabel) | 303 → 297 | −11,0 % | −12,5 % | −12,51 % |
 
-Die größte Abweichung zum gedruckten Wert hat 000564.SZ mit 0,014 Prozentpunkten (Rundung des gedruckten Prozentsatzes).
+Die größte Abweichung zum gedruckten Wert hat 000564.SZ mit 0,014 Prozentpunkten. Sie kommt nicht nur aus der Rundung des gedruckten Prozentsatzes: Das Board rechnet mit dem Gesamtumsatz (Eastmoney `total`), der gedruckte Wert mit dem Umsatz aus dem Kerngeschäft (`operate`), und beide Reihen unterscheiden sich bei 000564.SZ leicht (Q3 2026 bis 30.09. 1.111.621.840,76 gegen 1.111.415.472,82 CNY; Korrektur vom 13.12. nach der Codex-Prüfung).
 
 | Vergleich | HyperGrowth Top-50 rein / raus | HG-Rangänderungen | HG-Scores geändert | Rule of 40 Top-50 rein / raus | R40-Rangänderungen |
 |---|---:|---:|---:|---:|---:|
@@ -103,7 +103,7 @@ Urteil APPROVE MIT AUFLAGEN (75 %), Bericht `C:\Users\Anwender\.codex\reports\di
 
 ## 7. Fassung 4 vom 13.12.2026: Nachmessung am Datentag 12.12.2026
 
-main seit dem 05.12. per Merge übernommen (ohne Konflikt; `origin/main` `0bbd3288`). Gleicher Aufbau wie in Abschnitt 2, nur mit den Eingaben des Laufs 49000259897 vom 12.12.2026 (16.104 Snapshots, Uhr 12.12.2026 17:45 UTC nach dem jüngsten `meta.fetchedAt` 17:41:49 UTC), Juli-Stand `board-history/2026-07-29`, Speicher und Tabellen im Stand dieses Zweigs. Einziger Unterschied der Eingaben zwischen den Armen: `configs/exchange-quarter-policy.json`.
+main seit dem 05.12. per Merge übernommen (ohne Konflikt; `origin/main` `0bbd3288`). Gleicher Aufbau wie in Abschnitt 2, nur mit den Eingaben des Laufs 49000259897 vom 12.12.2026 (16.101 Rohsnapshots, dazu drei Manifestdateien im selben Ordner, Uhr 12.12.2026 17:45 UTC nach dem jüngsten `meta.fetchedAt` 17:41:49 UTC), Juli-Stand `board-history/2026-07-29`, Speicher und Tabellen im Stand dieses Zweigs. Einziger Unterschied der Eingaben zwischen den Armen: `configs/exchange-quarter-policy.json`.
 
 - Schalter aus: Boards, Kalibrierung und alle China-/Taiwan-Werte bytegleich mit main.
 - Wieder genau dieselben **12 A-Aktien** mit denselben Wachstumswerten; alle treffen das CNINFO-Q3-Wachstum auf höchstens 0,015 Prozentpunkte (000564.SZ 0,014). China: Q3 2026 2.021 → 2.033, Geschäftsjahr 2025 218 → 206. Taiwan unverändert.
@@ -112,3 +112,13 @@ main seit dem 05.12. per Merge übernommen (ohne Konflikt; `origin/main` `0bbd32
 - Der Export vom 12.12.2026 zeigt 000880.SZ (Rang 82, +46,5 %) und 600150.SS (Rang 72, +93,4 %) weiter mit dem Geschäftsjahr 2025; die Lücke besteht also noch.
 
 Erwartungen in `data-health/erwartungen/pr147.json` auf den ersten Tageslauf nach dem Merge verschoben (gültig 15.12. bis 22.12.2026, Werte unverändert). Arbeitsdateien: `C:\Users\Anwender\.codex\t\pr-rueckstau\vn147\` (`reproduce.cjs`, `compare.cjs`, `compare.out`).
+
+## 8. Codex-Prüfung Runde 1 vom 13.12.2026 und Korrekturen
+
+Die blinde Prüfung durch Codex (gpt-6-astra, xhigh) des Stands `01c3024b` fand drei Befunde der Stufe P2 und drei der Stufe P3. Alle drei P2 sind nachgestellt und behoben:
+
+- S1 hätte eine richtige Anbieterzelle mit ausgeblendet, wenn in einem gemischten Paar nur das neuere Quartal abweicht (nachgestellt mit einer längeren Reihe: Q1 2025 um 5 % daneben, Q1 2024 richtig). S1 greift jetzt nur, wenn jede auszublendende Zelle für sich vom Börsenwert abweicht; sonst bleibt alles wie ohne S1 (`withholdThenFillBlocked: withheld-cell-agrees`). Test mit Bruchprobe.
+- Scheitert die innere Füllprüfung, steht ihr Grund jetzt am Ergebnis (`withholdThenFillBlocked: inner-…`), und der Schattenbericht gibt ihn aus und zählt ihn.
+- Der Nachstell-Bericht vergleicht Quartalszellen jetzt nach Quartalsende statt nach Position. Am Datentag 12.12.2026 zählt er für jeden der 12 S1-Fälle eine Füllung, eine Ausblendung und keine sonstige Änderung (vorher bei 600150.SS 0 / 3 / 74); vier der zwölf Fälle fügen das Quartal ein.
+
+Keiner der zwölf S1-Fälle ändert sich durch die Korrekturen; die Boardzahlen aus Abschnitt 7 gelten unverändert (Nachmessung siehe Commit). Offen bleiben als P3: Im Modus `active` (nicht eingeschaltet) stellt „Schalter aus" den Snapshot wegen des neuen Hinweistextes nicht bytegleich her, und für den Ausschluss von Füllquartalen aus S1 fehlt noch ein gezielter Gegenfall mit Bruchprobe (der Schutz selbst ist im Code).

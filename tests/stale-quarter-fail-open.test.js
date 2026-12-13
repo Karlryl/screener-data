@@ -17,6 +17,7 @@ const copy = x => JSON.parse(JSON.stringify(x));
 const digest = x => crypto.createHash('sha256').update(x).digest('hex');
 const regressionNow = Date.parse(regression.conventions.now);
 const retainedReason = 'Die neue Yahoo-Antwort enthält ein älteres Berichtsquartal oder Geschäftsjahr als gespeichert. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
+const shownRetainedReason = 'Die neue Yahoo-Antwort würde den gezeigten Umsatzwachstums-Zeitraum auf einen älteren Zeitraum zurücksetzen oder das Wachstum verlieren, weil die Vorjahresquartale fehlen. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
 const frozenHashes = ['pull-yahoo.js', 'tests/fixtures/full-pull-period-regression.json'].map(p => digest(fs.readFileSync(path.join(root, p))));
 const frozenInputHash = digest(JSON.stringify(regression));
 
@@ -129,8 +130,8 @@ function periodEnds(s) {
     Number.isFinite(s.annual.annualRev[i]?.value ?? s.annual.annualRev[i]) && Date.parse(end) <= regressionNow).sort().pop() || null;
   return { quarterEnd: require('../lib/stale-quarter-reload.js').latestReportedQuarter(s, regressionNow), annualEnd };
 }
-function assertRetained(f, m, ticker) {
-  const out = f.stored(ticker), old = f.input.old;
+function assertRetained(f, m, ticker, shown = null) {
+  const out = f.stored(ticker), old = f.input.old, reason = shown ? shownRetainedReason : retainedReason;
   assert.deepEqual(periodEnds(out), periodEnds(old));
   for (const key of ['annual', 'timeseries', 'metrics']) assert.deepEqual(out[key], old[key], ticker + '/' + key);
   for (const key of ['fetchedAt', 'fundamentalsAsOf', 'fundamentalsTimeseriesFetchedAt', 'reportingCurrency', 'statementPeriods']) {
@@ -140,16 +141,16 @@ function assertRetained(f, m, ticker) {
   assert.equal(out.marketCap.value, regression.cases[ticker].candidate.marketCap.value);
   assert.equal(out.marketCap.source, 'yahoo_quoteSummary');
   assert.equal(out.meta.asOf, new Date(regressionNow).toISOString());
-  assert.equal(out.meta.fundamentalsRetainedReason, retainedReason);
+  assert.equal(out.meta.fundamentalsRetainedReason, reason);
   assert(f.files.get(f.cp).equals(f.before.cache));
-  assert.equal(m.results[0].status, 'price-only'); assert.equal(m.results[0].fundamentalsRetainedReason, retainedReason);
+  assert.equal(m.results[0].status, 'price-only'); assert.equal(m.results[0].fundamentalsRetainedReason, reason);
   assert.equal(m.n_ok, 1); assert.equal(m.n_failed, 0); assert.equal(m.n_full_period_regression_blocked, 1);
   assert.deepEqual(m._fullPeriodRegressions, [{ ticker, outcome: 'blocked', previousQuarterEnd: periodEnds(old).quarterEnd,
     nextQuarterEnd: periodEnds(regression.cases[ticker].candidate).quarterEnd, previousAnnualEnd: periodEnds(old).annualEnd,
-    nextAnnualEnd: periodEnds(regression.cases[ticker].candidate).annualEnd, priceUpdated: true, reason: 'period-regression-retained', reasonDe: retainedReason }]);
+    nextAnnualEnd: periodEnds(regression.cases[ticker].candidate).annualEnd, priceUpdated: true, reason: 'period-regression-retained', reasonDe: reason, ...(shown || {}) }]);
   for (const k of ['selected', 'pulled', 'newer', 'fetch_failed', 'reload_failed']) assert.equal(m['n_stale_quarter_' + k], 0);
   assert.equal(f.calls.filter(c => c[1].includes('/')).length, 4, 'all four FTS providers must be exercised');
-  assert.equal(f.calls.filter(c => c[1] === 'quote').length, ticker === 'EA' ? 2 : 1, 'only ordinary attempt and unrelated IPO quote');
+  assert.equal(f.calls.filter(c => c[1] === 'quote').length, ['EA', '290A.T'].includes(ticker) ? 2 : 1, 'only ordinary attempt and unrelated IPO quote');
   assert.equal(f.logs.filter(l => l.startsWith('::warning::' + ticker + ' full-pull period regression blocked (')).length, 1);
 }
 function replaceOnce(source, anchor, replacement) {
@@ -783,12 +784,21 @@ function assertPriceOnly(f, m) {
     assert(m.failures[0].error.includes('supplied summary cap below minimum'));
   });
   await check('P137 B/C controls do not trigger the period guard', async () => {
-    for (const ticker of ['AUGO', 'SHA1.VI', '290A.T']) {
+    for (const ticker of ['AUGO', 'SHA1.VI']) {
       const f = regressionFixture(ticker), m = await f.run();
       assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
       assert.deepEqual(m._fullPeriodRegressions, []);
       assert.deepEqual(periodEnds(f.stored(ticker)), periodEnds(regression.cases[ticker].candidate));
     }
+  });
+  await check('P137 shown growth: 290A.T newer quarter without its year-ago quarter is retained', async () => {
+    // Lane I finding 13.12.2026: the candidate adds Q2 2026 but drops Q1 2025, so the shown growth would fall back from
+    // Q1 2026 (quarter) to fiscal 2025. Until 13.12. this case was a control; it is the HAWK/EROC pattern (G31).
+    const f = regressionFixture('290A.T'), m = await f.run();
+    assertRetained(f, m, '290A.T', { previousShownEnd: '2026-03-31', nextShownEnd: '2025-12-31' });
+    assert(m._fullPeriodRegressions[0].nextQuarterEnd > m._fullPeriodRegressions[0].previousQuarterEnd, 'the newest quarter itself advanced');
+    const slim = JSON.parse(f.files.get(path.join(f.out, '_manifest.json')));
+    assert.equal(mergeManifests([slim], 1, 1).n_shards_invalid, 0, 'the shard merge accepts the new event fields');
   });
   await check('P137 every manifest transports the counter/list and quarantines invalid shard diagnostics', async () => {
     const f = regressionFixture('EA'), m = await f.run();
@@ -852,14 +862,16 @@ function assertPriceOnly(f, m) {
     for (const ticker of Object.keys(regression.cases)) {
       const before = regressionFixture(ticker, { source: disabled }), after = regressionFixture(ticker);
       const mb = await before.run(), ma = await after.run(), b = before.stored(ticker), a = after.stored(ticker);
-      const groupA = ['EA', 'FMS', 'CACC', 'KCN.AX'].includes(ticker);
+      // 290A.T (group C until 13.12.2026) is protected by the shown-growth check: its newest quarter advances but the
+      // shown growth would fall back from Q1 2026 to fiscal 2025 (lane I finding, HAWK/EROC pattern).
+      const groupA = ['EA', 'FMS', 'CACC', 'KCN.AX', '290A.T'].includes(ticker);
       let changes;
       if (groupA) {
         assert.equal(mb.results[0].status, 'ok');
         assert.deepEqual(periodEnds(b), periodEnds(regression.cases[ticker].candidate));
         assert.throws(() => assert.deepEqual(periodEnds(b), periodEnds(after.input.old)), assert.AssertionError,
           'the same period assertion must fail with only the guard disabled');
-        assertRetained(after, ma, ticker); groupAProtected++;
+        assertRetained(after, ma, ticker, ticker === '290A.T' ? { previousShownEnd: '2026-03-31', nextShownEnd: '2025-12-31' } : null); groupAProtected++;
         changes = financialChanges(after.input.old, a);
       } else {
         for (const s of [b, a]) if (s._quality) { assert(Number.isFinite(Date.parse(s._quality.computedAt))); s._quality.computedAt = '<wall-clock>'; }
@@ -875,7 +887,7 @@ function assertPriceOnly(f, m) {
       && digest(JSON.stringify(regression)) === frozenInputHash;
     const result = { groupAProtected, unintendedBCBlocks, otherFinancialLeavesChanged, inputHashesUnchanged };
     console.log('P137-BEFORE-AFTER-SUMMARY ' + JSON.stringify(result));
-    assert.deepEqual(result, { groupAProtected: 4, unintendedBCBlocks: 0, otherFinancialLeavesChanged: 0, inputHashesUnchanged: true });
+    assert.deepEqual(result, { groupAProtected: 5, unintendedBCBlocks: 0, otherFinancialLeavesChanged: 0, inputHashesUnchanged: true });
     assert.equal(currentHashes[1], 'a083ab460683d4dad88496166689bd766e2f33221ffeb05a7bb6f191022d8cd9');
     // Restore the round-1 annual predicate and its raw-prior path in memory only.
     // Never mutate a writing test or a live artifact for the red proof.

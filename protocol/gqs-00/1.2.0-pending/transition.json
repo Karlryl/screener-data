@@ -601,7 +601,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "ce8518670f5908b0186d26abfe25457d8e86cfe169f75459bf6809babf4796fe",
+    "lib/exchange-quarter-check.js": "e3008b12f7d04d1253e11db722b6ca58d1eea25a22c7e60512141292c5501ec3",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
@@ -805,26 +805,27 @@
       "lib/exchange-quarter-check.js": "a3922e313d56b41e1a1d8481fc328cc5118812d63f13203ecfc71921774989cb"
     },
     "dependencySha256LF": {
-      "lib/exchange-quarter-check.js": "5bc73c1e29da1350b39c3c446521be1dc291740b1cfa5fe2e3c6379041f6a59b"
+      "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged (golden snapshots carry no exchange fill).",
     "evidence": "Re-measured 05.12.2026 after merging main d03e8d0273 (with #140 and #142) on the data day 04.12.2026 (run 47257070233, fixed calibration, all inputs identical except the policy; docs/REPORT-S1-withhold-then-fill.md version 3, section 2): the same 12 A-shares switch from FY 2025 to Q3 2026, all within 0.015 points of the CNINFO-printed growth; HyperGrowth top-50 1 in / 1 out, Rule of 40 top-50 0 / 0; switch off byte-identical to main. Earlier: before/after on the data day 21.11.2026 with fixed calibration (version 2 after the Opus blind review: the S1 fill also needs the printed proof of the Q3-2026 report): 12 A-shares move from would-withhold to would-fill (Q2-2025 vendor cell withheld, Q3-2025 filled); their growth moves from FY 2025 to Q3 2026 and all 12 agree with the CNINFO-printed growth within 0.014 points. With withholdThenFill false all boards are identical with the code before (only generated_at differs). Tests: tests/exchange-quarter-check.test.js.",
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
-    "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
+    "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
+    "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
   },
   "w7BrazilCvmFill20261204": {
     "date": "2026-12-04",
     "authority": "Wunschliste W7 (more firms, found correctly), lane sd-w7-brazil, draft PR for the blind review by the other AI: the CVM store (external-data/exchange-quarters/br.json, shadow since Tag 1555) joins the existing exchange fill path of China and Taiwan.",
     "scope": "lib/exchange-quarter-check.js reads br.json beside cn.json and tw.json. For .SA listings only: revenue line DRE 3.01 per CVM company found through the store ticker map (FCA), single quarters from lib/exchange-quarter-store.js brSingleQuarters (filed three-month rows, Q4 as year minus nine months), BRL as filed times ESCALA_MOEDA. Same guards as China/Taiwan in the committed mode fill-only: only an empty or absent 2025-09-30 vendor cell, every vendor quarter within 0.1 % of the store, vendor 2025 quarters unchanged since board-history 2026-07-29, no restatement signal, general companies only (the financial DRE scheme of banks and insurers stays unchecked). Brazil November rule: the ITR 2026-09-30 must print the comparative for 01.07.-30.09.2025 (new store group comparatives, scripts/fetch-exchange-quarters.js) from exactly the stored filing (document id, version, receipt), on the same basis and equal to the stored quarter to the real (no tolerance between two CVM filings, Codex R-pr167), else no fill. Store age without the season limit (CVM rebuilds weekly). The listing index for other listings (exchangeSiblings) stays China/Taiwan, so lib/g31-recency.js and lib/stale-period.js see no new market. No file under src/scoring changes.",
     "previousDependencySha256LF": {
-      "lib/exchange-quarter-check.js": "5bc73c1e29da1350b39c3c446521be1dc291740b1cfa5fe2e3c6379041f6a59b"
+      "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
     },
     "dependencySha256LF": {
-      "lib/exchange-quarter-check.js": "ce8518670f5908b0186d26abfe25457d8e86cfe169f75459bf6809babf4796fe"
+      "lib/exchange-quarter-check.js": "e3008b12f7d04d1253e11db722b6ca58d1eea25a22c7e60512141292c5501ec3"
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
-    "mergeNote": "05.12.2026: main (K2 China #140, K2 Taiwan #142, Tag 1608) merged into the PR branch; previous hash = main's registered k2TwPrintedFill20261122 hash, the W7 diff re-applied on top and rehashed. 13.12.2026: PR #147 (s1WithholdThenFill20261123) merged into the PR branch ahead of its merge to main; previous hash = the s1 hash, the W7 diff merged on top (git auto-merge, no hand edit of the source) and rehashed.",
+    "mergeNote": "05.12.2026: main (K2 China #140, K2 Taiwan #142, Tag 1608) merged into the PR branch; previous hash = main's registered k2TwPrintedFill20261122 hash, the W7 diff re-applied on top and rehashed. 13.12.2026: PR #147 (s1WithholdThenFill20261123) merged into the PR branch ahead of its merge to main; previous hash = the s1 hash, the W7 diff merged on top and rehashed; the one source conflict (the S1 condition, round-1 fix of #147 next to the W7 Brazil exclusion) was resolved by keeping both.",
     "goldenImpact": "None: no sealed trace is a .SA listing; the sealed traces rebuild unchanged (verify passes).",
     "evidence": "tests/exchange-quarter-check-br.test.js (real WEG cells: fill, every fail-closed branch, break-once on memory copies) and tests/fetch-exchange-quarters-br.test.js (comparatives kept apart, append-only). Before/after on the 04.12.2026 snapshots: docs/w7-brazil-cvm-vorher-nachher-2026-12-04.md (11 fills, 8 board rows change their own numbers).",
     "rollback": "Delete br.json from loadStores (every BR row is then unchecked), or revert the source change and this registration together.",

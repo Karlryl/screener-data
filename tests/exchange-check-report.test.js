@@ -259,6 +259,17 @@ test('cell measurement detects fills, withheld numbers and unrelated changes; al
     ['    else out.otherChanged++;', '    else out.otherChanged += 0;']
   ]) { assert.throws(() => check(reportCopy(oldLine, newLine)), assert.AssertionError); check(reportLib); breaks++; }
 });
+test('cell measurement matches quarters by their end: an inserted fill quarter is one fill, nothing shifted (review R1 13.12. P2-3)', () => {
+  const a = structuredClone(F.snapshots['000002.SZ']), k = a.timeseries.revenueQEnds.indexOf('2025-09-30');
+  a.timeseries.revenueQEnds.splice(k, 1); a.timeseries.revenueQ.splice(k, 1); // the vendor never delivered Q3 2025
+  const b = structuredClone(a), w = b.timeseries.revenueQEnds.indexOf('2025-06-30');
+  b.timeseries.revenueQEnds.splice(k, 0, '2025-09-30'); b.timeseries.revenueQ.splice(k, 0, { value: 123, exchangeFill: { source: 'test' } });
+  b.timeseries.revenueQ[w + 1] = { ...b.timeseries.revenueQ[w + 1], value: null }; // and the S1 withhold of Q2 2025
+  assert.deepEqual(reportLib.cellChanges(a, b), { filled: 1, withheld: 1, otherChanged: 0 });
+  const old = reportCopy("      if (e) key = 'timeseries.' + q[1] + '@' + e;", '      if (false) key = key;');
+  assert.notDeepEqual(old.cellChanges(a, b), { filled: 1, withheld: 1, otherChanged: 0 }, 'positional keys miscount the insert');
+  breaks++;
+});
 test('report preparation leaves out the committed exchange step; missing bypass turns red in memory', () => {
   const oldLine = "const beforeExchange = raw => X.applyExchangeCheck(prepareSnapshot(X.stripOwn(raw), { atPull: true }), { mode: 'off' }).snapshot;";
   const overrides = { '../lib/yahoo-q4-known-cases.js': { prepareSnapshot: (s, o = {}) => {
