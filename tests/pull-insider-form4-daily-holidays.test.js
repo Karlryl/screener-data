@@ -85,7 +85,7 @@ test('catch-up crosses the holiday and persists subsequent successful filing day
 test('non-holiday 403 keeps the gap despite later successes and emits a diagnostic', async () => {
   const result = await loadDaily({ now: '2026-09-10T07:00:00Z', responses: { '20260908': 403 } }).run();
   assert.equal(result.cursor, '20260907');
-  assert.deepEqual(result.indexDates, ['20260908', '20260909']);
+  assert.deepEqual(result.indexDates, ['20260908', '20260908', '20260909']);
   assert.match(result.logs.join('\n'), /index fetch ERROR: HTTP 403/);
   assert.match(result.logs.join('\n'), /Cursor bleibt auf 20260907/);
   // Existing partial-success behavior is unchanged; a total failure stays nonzero.
@@ -95,12 +95,13 @@ test('non-holiday 403 keeps the gap despite later successes and emits a diagnost
   assert.equal(total.cursor, '20260907');
 });
 
-test('a later holiday cannot bridge an earlier non-holiday 403 gap', async () => {
+test('a later holiday follows an older recorded gap without hiding it', async () => {
   const result = await loadDaily({ now: '2026-09-08T07:00:00Z', cursor: '20260903',
     responses: { '20260904': 403, '20260907': 403 } }).run();
-  assert.equal(result.cursor, '20260903');
+  assert.equal(result.cursor, '20260907');
   assert.equal(result.exit, 1);
-  assert.deepEqual(result.indexDates, ['20260904']);
+  assert.deepEqual(result.indexDates, ['20260904', '20260904']);
+  assert.deepEqual(result.writes.at(-1).indexGaps.map(g => g.date), ['20260904']);
 });
 
 test('non-calendar 404 handling retains both sides of the existing age threshold', async () => {
@@ -111,7 +112,8 @@ test('non-calendar 404 handling retains both sides of the existing age threshold
   const old = await loadDaily({ now: '2026-09-13T07:00:00Z', cursor: '20260908',
     env: { DATE: '20260909' }, responses: { '20260909': 404 } }).run();
   assert.equal(old.cursor, '20260909');
-  assert.equal(old.exit, 0);
+  assert.equal(old.exit, 1, 'a pure open-gap run with no indexed day is red');
+  assert.deepEqual(old.writes.at(-1).indexGaps.map(g => g.date), ['20260909']);
 });
 
 test('unlisted future year retains weekday planning, 403 errors and 404 handling', async () => {
@@ -121,13 +123,14 @@ test('unlisted future year retains weekday planning, 403 errors and 404 handling
   assert.deepEqual(Array.from(loader.api.targetDates(scenario.cursor)), ['20280905', '20280904']);
   const error = await loadDaily({ ...scenario, responses: { '20280904': 403 } }).run();
   assert.equal(error.cursor, '20280901');
-  assert.deepEqual(error.indexDates, ['20280904', '20280905']);
+  assert.deepEqual(error.indexDates, ['20280904', '20280904', '20280905']);
   assert.match(error.logs.join('\n'), /HTTP 403/);
   const recent = await loadDaily({ ...scenario, responses: { '20280904': 404 } }).run();
   assert.equal(recent.cursor, '20280901');
   const old = await loadDaily({ ...scenario, now: '2028-09-08T07:00:00Z',
     env: { DATE: '20280904' }, responses: { '20280904': 404 } }).run();
   assert.equal(old.cursor, '20280904');
+  assert.equal(old.exit, 1, 'a pure open-gap run stays red');
 });
 
 test('explicit holiday backfill never regresses a newer persisted cursor', async () => {
@@ -143,8 +146,9 @@ test('missing target year warns once while keeping the existing fetch and cursor
   const warnings = result.logs.filter(line => /^::warning::.*EDGAR.*2028/.test(line));
   assert.equal(warnings.length, 1, 'missing calendar year must be visible without daily warning spam');
   assert.match(warnings[0], /configs\/edgar-holidays\.json/);
-  assert.deepEqual(result.indexDates, ['20280103', '20280104', '20280105']);
-  assert.equal(result.cursor, '20271231');
+  assert.deepEqual(result.indexDates, ['20280103', '20280103', '20280104', '20280105']);
+  assert.equal(result.cursor, '20280105');
+  assert.deepEqual(result.writes.at(-1).indexGaps.map(g => g.date), ['20280103']);
   assert.equal(result.exit, 0);
   const known = await loadDaily({ now: '2026-09-08T07:00:00Z' }).run();
   assert.ok(!known.logs.some(line => /^::warning::.*EDGAR/.test(line)));
@@ -164,34 +168,37 @@ test('manual holiday DATE advances only after midnight UTC following that holida
   }
 });
 
-test('403 older than three days annotates the gap without changing partial/total exit semantics', async () => {
+test('403 older than three days records a retryable gap and warns at the boundary', async () => {
   for (const [now, annotated] of [
     ['2026-09-10T23:59:59.999Z', false],
     ['2026-09-11T00:00:00.000Z', false],
     ['2026-09-11T00:00:00.001Z', true],
   ]) {
     const result = await loadDaily({ now, cursor: '20260907', responses: { '20260908': 403 } }).run();
-    const errors = result.logs.filter(line => /^::error::/.test(line));
-    assert.equal(errors.length, annotated ? 1 : 0, now);
-    if (annotated) assert.match(errors[0], /20260908.*403.*cursor/i);
-    assert.equal(result.cursor, '20260907');
+    const stale = result.logs.filter(line => /^::warning::.*EDGAR index HTTP 403/.test(line));
+    assert.equal(stale.length, annotated ? 1 : 0, now);
+    if (annotated) assert.match(stale[0], /20260908.*403.*advancing the cursor/i);
+    assert.equal(result.cursor, now < '2026-09-11T00:00:00.000Z' ? '20260907' : '20260910');
+    assert.equal(result.writes.at(-1).indexGaps.length, now < '2026-09-11T00:00:00.000Z' ? 0 : 1);
     assert.equal(result.exit, 0, 'later successful filings preserve partial-success exit');
   }
   const total = await loadDaily({ now: '2026-09-12T00:00:00Z', cursor: '20260907',
     env: { DATE: '20260908' }, responses: { '20260908': 403 } }).run();
   assert.equal(total.exit, 1);
-  assert.equal(total.cursor, '20260907');
-  assert.equal(total.logs.filter(line => /^::error::/.test(line)).length, 1);
+  assert.equal(total.cursor, '20260908');
+  assert.equal(total.writes.at(-1).indexGaps[0].lastStatus, 'open');
+  assert.match(total.logs.join('\n'), /TOTAL FAILURE/);
 });
 
 test('stale 403 also annotates after backoff, but other HTTP failures and holidays do not', async () => {
   for (const status of [429, 503]) {
     const result = await loadDaily({ now: '2026-09-12T00:00:00Z', cursor: '20260907',
       env: { DATE: '20260908' }, responses: { '20260908': [status, 403] } }).run();
-    assert.deepEqual(result.indexDates, ['20260908', '20260908']);
-    assert.equal(result.logs.filter(line => /^::error::/.test(line)).length, 1);
+    assert.deepEqual(result.indexDates, ['20260908', '20260908', '20260908']);
+    assert.equal(result.logs.filter(line => /^::warning::.*EDGAR index HTTP 403/.test(line)).length, 1);
     assert.equal(result.exit, 1);
-    assert.equal(result.cursor, '20260907');
+    assert.equal(result.cursor, '20260908');
+    assert.equal(result.writes.at(-1).indexGaps.length, 1);
   }
   for (const status of [404, 500]) {
     const result = await loadDaily({ now: '2026-09-12T00:00:00Z', cursor: '20260907',
