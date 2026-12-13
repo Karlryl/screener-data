@@ -134,7 +134,7 @@ test('reason text: level pair says the annual figure is shown; a non-level pair 
   const r = res(snap('601901.SS'));
   assert.ok(r.withhold.length && r.withhold.every(w => !w.level), '601901.SS: only a non-level pair is mixed');
   const a = run(snap('601901.SS'), 'active').snapshot;
-  assert.ok(a.timeseries.revenueQ.filter(x => x?.financialMissing).every(x => x.financialMissing.reason === X.REASONS.acceleration));
+  assert.ok(a.timeseries.revenueQ.filter(x => x?.financialMissing).every(x => x.financialMissing.reason === X.accelerationReason(x.financialMissing.period) && /^Vorjahresquartal \d\. Quartal \d{4} ausgeblendet: /.test(x.financialMissing.reason)));
   assert.equal(revGrowthLeg(a).basis, revGrowthLeg(snap('601901.SS')).basis, 'level leg unchanged');
   assert.equal(revGrowthLeg(a).pct, revGrowthLeg(snap('601901.SS')).pct);
 });
@@ -720,7 +720,7 @@ test('fill-only break-once: fills, all four withholding paths, default policy an
   };
   assert.throws(() => checkFill(mutant(anchor, "  const apply = mode === 'active';")), assert.AssertionError);
   checkFill(X); breaks++;
-  const cases = [['level', snap('000564.SZ'), X.REASONS.level], ['acceleration', snap('601901.SS'), X.REASONS.acceleration],
+  const cases = [['level', snap('000564.SZ'), X.REASONS.level], ['acceleration', snap('601901.SS'), X.REASONS.acceleration.split(': ')[1]],
     ['growth', snap('600150.SS'), X.REASONS.growth], ['late-quarter', offQ3().s, X.REASONS.lateQuarter]];
   const broken = mutant(anchor, "  const apply = mode === 'active' || mode === 'fill-only';");
   for (const [name, s, reason] of cases) {
@@ -956,6 +956,121 @@ test('K2-TW printed check: switch off restores the previous no-baseline result e
   assert.equal(X.policy.printedQ3CheckTw, true, 'committed switch');
   for (const bad of ['yes', 1, null]) assert.throws(() => X.validatePolicy({ ...X.policy, printedQ3CheckTw: bad }), /Invalid exchange-quarter policy/);
   assert.equal(X.validatePolicy({ ...X.policy, printedQ3CheckTw: undefined }).mode, 'fill-only');
+});
+
+// ── S1 withhold then fill (policy.withholdThenFill) ──────────────────────────
+// 000002.SZ with its Q1-2025 vendor cell off the exchange by 5 %: only the acceleration pair Q1-2026/Q1-2025 is mixed,
+// Q3-2025 is empty and otherwise fillable (the 12 A-shares of 21.11.2026 with a printed Q3 proof have this shape with Q2-2025).
+const accelRaw = () => scaleCell(base(), '2025-03-31', 1.05);
+const accelOff = () => { const s = accelRaw(); s.meta.fetchedAt = '2026-10-29T09:00:00.000Z'; return s; };
+// Review 23.11. (M1): S1 needs the CNINFO print of Q3 2026; July baseline row present, as for the 12 real cases.
+const S1CTX = (() => { const c = printedCase(); return { ...ctxOf(c.st, F.baseline), printed: c.ctx.printed }; })();
+const wtfLib = on => twLib(s => s, { withholdThenFill: on });
+test('S1 withhold then fill: an acceleration-only mismatch is withheld and Q3-2025 filled in fill-only mode', () => {
+  const s = accelOff(), before = serial(s), f = run(s, 'fill-only', S1CTX);
+  assert.equal(f.result.category, 'would-fill'); assert.deepEqual(f.result.withhold.map(w => w.period), ['2025-03-31']);
+  assert.equal(f.result.fill.period, '2025-09-30'); assert.deepEqual(f.result.fill.afterWithhold, ['2025-03-31']);
+  const ends = s.timeseries.revenueQEnds, held = f.snapshot.timeseries.revenueQ[ends.indexOf('2025-03-31')];
+  assert.equal(held.value, null); assert.equal(held.financialMissing.reasonCode, 'exchange-pair-mismatch');
+  assert.equal(held.financialMissing.reason, 'Vorjahresquartal 1. Quartal 2025 ausgeblendet: ' + X.REASONS.acceleration.split(': ')[1]);
+  assert.equal(v(held.financialMissing.originalVendorRow), v(s.timeseries.revenueQ[ends.indexOf('2025-03-31')]));
+  const filled = f.snapshot.timeseries.revenueQ[ends.indexOf('2025-09-30')];
+  assert.equal(filled.exchangeFill.nativeValue, res(base()).fill.nativeValue, 'same Eastmoney value as without the mismatch');
+  assert.equal(revGrowthLeg(f.snapshot).periodEnd, '2026-06-30');
+  const rec = X.exchangeRecord(f.snapshot);
+  assert.deepEqual([rec.filled.map(x => x.period), rec.withheld.map(x => x.period)], [['2025-09-30'], ['2025-03-31']]);
+  assert.deepEqual(run(s, 'active', S1CTX).snapshot, f.snapshot, 'active applies the same');
+  assert.equal(serial(s), before, 'input untouched');
+  assert.equal(serial(run(f.snapshot, 'off', S1CTX).snapshot), before, 'off restores every vendor cell');
+  assert.equal(serial(run(f.snapshot, 'fill-only', S1CTX).snapshot), serial(f.snapshot), 'idempotent');
+  assert.equal(f.result.fill.printedCheck.agree, true); assert.match(f.result.fill.reason, /CNINFO-Bericht zum 3\. Quartal 2026/);
+});
+test('S1 withhold then fill: level or fill-period mismatches and a blocked fill keep the previous result', () => {
+  const lvl = scaleCell(base(), '2025-06-30', 1.05); // Q2-2026/Q2-2025 is the level pair
+  const rl = res(lvl); assert.equal(rl.category, 'would-withhold'); assert.equal(rl.fill, null);
+  assert.equal(serial(run(lvl, 'fill-only').snapshot), serial(lvl), 'fill-only changes nothing');
+  const st = clone(F.store), list = st.cn.companies['000002.SZ'].ytd['2024-12-31'];
+  list.push({ ...list[0], total: list[0].total + 1e6, operate: list[0].operate + 1e6 }); // restatement signal blocks the fill
+  const rb = res(accelRaw(), ctxOf(st)); assert.equal(rb.category, 'would-withhold'); assert.equal(rb.fill, null);
+  assert.equal(serial(run(accelRaw(), 'fill-only', ctxOf(st)).snapshot), serial(accelRaw()), 'blocked fill: nothing withheld');
+});
+test('S1 withhold then fill: without the printed proof of Q3 2026 nothing is withheld or filled (review 23.11. M1)', () => {
+  for (const ctx of [{ ...S1CTX, printed: undefined }, (() => { const c = printedCase({ growthShift: 0.02 }); return { ...ctxOf(c.st, F.baseline), printed: c.ctx.printed }; })()]) {
+    const r = res(accelOff(), ctx);
+    assert.equal(r.category, 'would-withhold'); assert.equal(r.fill, null); assert.ok(r.withholdThenFillBlocked);
+    assert.equal(serial(run(accelOff(), 'fill-only', ctx).snapshot), serial(accelOff()));
+  }
+});
+test('S1 withhold then fill: switch off restores the previous would-withhold result exactly; malformed switch throws', () => {
+  const off = wtfLib(false), s = accelOff();
+  const a = off.applyExchangeCheck(clone(s), { mode: 'fill-only', context: S1CTX });
+  assert.equal(a.result.category, 'would-withhold'); assert.equal(a.result.fill, null);
+  assert.equal(serial(a.snapshot), serial(s));
+  assert.equal(X.policy.withholdThenFill, true, 'committed switch');
+  for (const bad of ['yes', 1, null]) assert.throws(() => X.validatePolicy({ ...X.policy, withholdThenFill: bad }), /Invalid exchange-quarter policy/);
+});
+test('S1 withhold then fill: a broken gate or a fill without its withhold turns red (break once)', () => {
+  const ok = lib => { const f = lib.applyExchangeCheck(accelOff(), { mode: 'fill-only', context: S1CTX });
+    assert.equal(f.result.category, 'would-fill');
+    const at = end => f.snapshot.timeseries.revenueQ[f.snapshot.timeseries.revenueQEnds.indexOf(end)];
+    assert.equal(v(at('2025-03-31')), null, 'wrong cell withheld'); assert.ok(at('2025-09-30')?.exchangeFill, 'Q3-2025 filled'); };
+  ok(X);
+  const line = "  if (res.withhold.length && res.category === 'would-fill') s = withholdQuarters(s, res); // S1: withhold, then fill";
+  assert.throws(() => ok(mutant(line, line.replace('s = withholdQuarters(s, res);', 's = s;'))), /wrong cell withheld/); // fill without withhold
+  assert.throws(() => ok(mutant(line, line.replace('if (res.withhold.length &&', 'if (false &&'))), /Q3-2025 filled/); // withhold without fill
+  breaks += 2;
+  const lvlSnap = () => { const s = scaleCell(base(), '2025-06-30', 1.05); s.meta.fetchedAt = '2026-10-29T09:00:00.000Z'; return s; };
+  const lvl = lib => assert.equal(lib.applyExchangeCheck(lvlSnap(), { mode: 'shadow', context: S1CTX }).result.category, 'would-withhold', 'level stays withheld');
+  lvl(X);
+  assert.throws(() => lvl(mutant("      !res.withhold.some(w => w.level || w.fillPeriod || policy.fillPeriods.includes(w.period))) {", '      true) {')), /level stays withheld/);
+  breaks++;
+  const noProof = lib => assert.equal(lib.applyExchangeCheck(accelOff(), { mode: 'shadow', context: { ...S1CTX, printed: undefined } }).result.category, 'would-withhold', 'no proof, no S1');
+  noProof(X);
+  assert.throws(() => noProof(mutant('      if (proof?.agree) {', '      if (true) {')), /no proof, no S1/);
+  breaks++;
+});
+
+// Review 05.12. (N-a): Taiwan branch of S1 (6446.TW: Q1-2025 vendor cell 5 % off, July row present, Q3-2025 empty).
+// The MOPS 115Q3 season (twPrintedCase) is the printed proof; without it S1 stays blocked.
+function twS1Case({ season = true } = {}) {
+  const c = twPrintedCase({ season }), s = scaleCell(snap('6446.TW'), '2025-03-31', 1.05);
+  return { s, ctx: ctxOf(c.st, F.baseline) };
+}
+const twS1 = (lib, c = twS1Case()) => lib.applyExchangeCheck(clone(c.s), { mode: 'fill-only', context: c.ctx });
+test('S1 Taiwan: with the MOPS-printed prior-year quarter the Q1-2025 cell is withheld and Q3-2025 filled; without it nothing changes', () => {
+  const c = twS1Case(), r = twS1(X, c);
+  assert.equal(r.result.category, 'would-fill'); assert.deepEqual(r.result.withhold.map(w => w.period), ['2025-03-31']);
+  assert.equal(r.result.fill.period, '2025-09-30'); assert.deepEqual(r.result.fill.afterWithhold, ['2025-03-31']);
+  assert.equal(r.result.fill.printedCheck.source, 'MOPS'); assert.equal(r.result.fill.printedCheck.agree, true);
+  assert.match(r.result.fill.reason, /MOPS-Bericht zum 3\. Quartal 2026 \(Saison 115Q3/);
+  const ends = r.snapshot.timeseries.revenueQEnds;
+  assert.equal(v(r.snapshot.timeseries.revenueQ[ends.indexOf('2025-03-31')]), null, 'withheld');
+  assert.equal(r.snapshot.timeseries.revenueQ[ends.indexOf('2025-09-30')].exchangeFill.nativeValue, 3893772 * 1000);
+  const n = twS1Case({ season: false }), rn = twS1(X, n);
+  assert.equal(rn.result.category, 'would-withhold'); assert.equal(rn.result.fill, null);
+  assert.equal(rn.result.withholdThenFillBlocked, 'no-printed-report');
+  assert.equal(serial(rn.snapshot), serial(n.s), 'blocked: snapshot untouched');
+});
+test('S1 Taiwan: a broken MOPS proof turns red (break once)', () => {
+  const noPrint = lib => assert.equal(twS1(lib, twS1Case({ season: false })).result.category, 'would-withhold', 'no MOPS print, no S1');
+  noPrint(X);
+  const line = '        : twPrintedCheck(s, x, nextYear, inner.fill.nativeValue, agree);';
+  assert.throws(() => noPrint(mutant(line, "        : { agree: true, status: 'agree', source: 'MOPS', season: '115Q3', printed: '0', line: 'x', column: 'x' };")), /no MOPS print, no S1/);
+  breaks++;
+});
+// Review 05.12. (N-b): S1 needs the K2 switch of its own market only.
+test('S1 K2 coupling: each K2 switch off disables S1 for its market only', () => {
+  const cn = { s: accelOff(), ctx: S1CTX }, tw = twS1Case();
+  const cat = (lib, c) => lib.applyExchangeCheck(clone(c.s), { mode: 'fill-only', context: c.ctx });
+  const cnOff = twLib(s => s, { printedQ3Check: false }), twOff = twLib(s => s, { printedQ3CheckTw: false });
+  assert.equal(cat(X, cn).result.category, 'would-fill'); assert.equal(cat(X, tw).result.category, 'would-fill');
+  const a = cat(cnOff, cn); // the printed store is in the context, the switch alone must stop S1
+  assert.equal(a.result.category, 'would-withhold'); assert.equal(a.result.withholdThenFillBlocked, 'printed-switch-off');
+  assert.equal(serial(a.snapshot), serial(cn.s)); assert.equal(cat(cnOff, tw).result.category, 'would-fill', 'Taiwan unaffected');
+  const b = cat(twOff, tw);
+  assert.equal(b.result.category, 'would-withhold'); assert.equal(b.result.withholdThenFillBlocked, 'printed-switch-off');
+  assert.equal(serial(b.snapshot), serial(tw.s)); assert.equal(cat(twOff, cn).result.category, 'would-fill', 'China unaffected');
+  assert.match(JSON.parse(fs.readFileSync(path.join(ROOT, 'configs/exchange-quarter-policy.json'), 'utf8')).withholdThenFillReason, /K2 switch of its market/);
 });
 
 test('live files unchanged by this test run', () => {
