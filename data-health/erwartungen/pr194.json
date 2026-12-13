@@ -1,0 +1,3 @@
+[
+  {"id":"pr194-smallcap-zeilen","pr":194,"gueltigAb":"2026-12-15","gueltigBis":"2026-12-22","board":"smallcap/overview","feld":"overviewKind","zaehle":"gp","op":"between","min":144,"max":216,"grund":"Die Small-Cap-Übersicht hatte am 05.12.2026 180 Zeilen und fiel ab dem 08.12.2026 auf 13 (12 am 12.12.2026), weil die Teilabrufe den gespeicherten Stand nie fanden und der Umsatzschutz deshalb nicht griff: im gespeicherten Stand vom 12.12.2026 haben 230 von 456 Small Caps Jahresumsätze, im Stand vom 05.12.2026 400 von 425. Nach dem einmaligen Reparaturlauf mit dem Stand vom 05.12.2026 (gestartet nach dem Zusammenführen, vor dem Tageslauf) kommt die Übersicht auf etwa 180 Zeilen zurück (180 ± 20 %). Läuft die Reparatur später, beide Daten um die Verspätung verschieben."}
+]

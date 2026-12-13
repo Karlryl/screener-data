@@ -1,0 +1,28 @@
+[
+ {
+  "id": "pr200-HAWK-wachstumszeitraum",
+  "pr": 200,
+  "gueltigAb": "2026-12-15",
+  "gueltigBis": "2026-12-22",
+  "ticker": "HAWK",
+  "board": "full/industrials",
+  "track": "unprofitable",
+  "feld": "revGrowthPeriodEnd",
+  "op": "contains",
+  "muster": "^2026-(06-30|09-30)",
+  "grund": "HAWK zeigte am 12.12.2026 das Umsatzwachstum des Quartals bis 2026-06-30 (87,1 %, Rang 52). Im nachgestellten Vollabruf für den 15.12. fiel es ohne diese Änderung auf das Geschäftsjahr 2025 zurück (Fund von Lane I, 13.12.2026). Der gezeigte Zeitraum bleibt Q2 2026, oder Q3 2026, sobald #197 das SEC-Quartal ergänzt."
+ },
+ {
+  "id": "pr200-EROC-wachstumszeitraum",
+  "pr": 200,
+  "gueltigAb": "2026-12-15",
+  "gueltigBis": "2026-12-22",
+  "ticker": "EROC",
+  "board": "full/industrials",
+  "track": "unprofitable",
+  "feld": "revGrowthPeriodEnd",
+  "op": "contains",
+  "muster": "^2026-(06-30|09-30)",
+  "grund": "EROC zeigte am 12.12.2026 das Umsatzwachstum des Quartals bis 2026-06-30 (-41,7 %, Rang 131). Im nachgestellten Vollabruf für den 15.12. fiel es ohne diese Änderung auf das Geschäftsjahr 2025 zurück (Fund von Lane I, 13.12.2026). Der gezeigte Zeitraum bleibt Q2 2026, oder Q3 2026, sobald #197 das SEC-Quartal ergänzt."
+ }
+]

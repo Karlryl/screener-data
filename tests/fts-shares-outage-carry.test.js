@@ -400,12 +400,13 @@ async function shiftedPull(storedYearShift, pullSource = source) {
     const old = { ...carried }; delete old._silentErrors;
     const merged = mergeManifests([carried, carried, fallback, old], 4, 4);
     assert.equal(merged.n_shards_valid, 4, 'real pullAll manifests are valid shards');
-    assert.deepEqual(merged._silentErrors, { sharesAverageCarried: 2, sharesBalanceFallback: 1, sharesCarryBlocked: 0 });
+    const { sharesAverageCarried, sharesBalanceFallback, sharesCarryBlocked } = merged._silentErrors;   // revenue outage counters sit beside them
+    assert.deepEqual({ sharesAverageCarried, sharesBalanceFallback, sharesCarryBlocked }, { sharesAverageCarried: 2, sharesBalanceFallback: 1, sharesCarryBlocked: 0 });
   });
   await check('break-once (P3-2): a merge script that drops the counters goes red', async () => {
     const scriptPath = path.join(__dirname, '..', 'scripts', 'merge-shard-manifests.js');
     const mergeSource = fs.readFileSync(scriptPath, 'utf8');
-    const anchor = "    _silentErrors: Object.fromEntries(SHARES_OUTAGE_COUNTERS.map(key => [key, sum(key, '_silentErrors')])),\n";
+    const anchor = "    _silentErrors: Object.fromEntries(SILENT_ERROR_COUNTERS.map(key => [key, sum(key, '_silentErrors')])),\n";
     assert.equal(mergeSource.split(anchor).length, 2, 'anchor must hit the whole line');
     const Module = require('module'), broken = new Module(scriptPath, module);
     broken.filename = scriptPath; broken.paths = Module._nodeModulePaths(path.dirname(scriptPath));
