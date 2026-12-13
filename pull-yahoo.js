@@ -5099,8 +5099,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       }
       const earningsDay = _earningsCalendar[stock.ticker]?.date;
       const earningsEndT = Date.parse(earningsDay) + 86400000;
+      let earningsOnlyCacheBypass = false;
       if (staleEarnings && cached && Number.isFinite(earningsEndT) &&
           !(Date.parse(cached.cachedAt) >= earningsEndT)) {
+        earningsOnlyCacheBypass = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
         cacheBypassReason = 'earnings-newer-than-cache';
         // One line per firm, so the run log counts how many reports the 28-day cache had hidden.
         _log('INFO', `FTS-Cache verworfen (${stock.ticker}): earnings-newer-than-cache (Bericht ${earningsDay}, Cache ${cached.cachedAt})`);
@@ -5111,6 +5113,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         global.__ftsCacheStaleBypasses++;
         useCache = false;
       }
+      const retainEarningsRefresh = async (reason, originalError) => {
+        let r;
+        try { r = await _priceOnlyUpdate(stock, outputDir, _parsedSnapshot); }
+        catch (e) { throw originalError || e; }
+        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; retaining fundamentals and cache, updating price only`);
+        results.push({ ...r, fundamentalsRetainedReason: 'earnings refresh: ' + reason });
+      };
       let ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD;
       let ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares, ftsAnnualSharesBasic;
       // F-1 (Karl-Mandat 03.08.2026): Ausschuettungs-Reihen. Karls Trennung lautet
@@ -5120,6 +5129,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance;
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
+      let earningsFtsPartialFailure = false;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
@@ -5195,13 +5205,16 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (ftsFetchFailed || !fts) {
           if (staleQuarterSelected) reloadStats.fetch_failed++;
           if (reloadOnly) return await reloadFailed('FTS fetch failed', ftsLastErr);
-          throw new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
+          const failure = new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
+          if (earningsOnlyCacheBypass && _parsedSnapshot) return await retainEarningsRefresh('FTS fetch failed', failure);
+          throw failure;
         }
         const ftsFailure = ftsFailureSummary(fts);
         if (staleQuarterSelected && ftsFailure.failedSeries > 0) reloadStats.fetch_failed++;
         if (reloadOnly && (ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded)) {
           return await reloadFailed('FTS series failed: ' + ftsFailure.failedSeries);
         }
+        earningsFtsPartialFailure = ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded;
         if (fts._quarterlySucceeded) { quarterlyFetchedAt = new Date().toISOString(); quarterlyClockSource = 'fts'; }
         _allFtsSeriesEmpty = ftsFailure.allEmpty;
         if (ftsFailure.failedSeries > 0) {
@@ -6071,6 +6084,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });
           return;
         } else pendingRevenueBoard = check;
+      }
+      // Earlier retention guards may already have kept the old clock. Only a partial FTS
+      // answer that would otherwise be written needs the earnings price-only fallback.
+      if (earningsOnlyCacheBypass && earningsFtsPartialFailure && _parsedSnapshot) {
+        return await retainEarningsRefresh('FTS series failed');
       }
       _stampFullPullPrice(canonical, _y(yahoo.price, 'regularMarketPrice'));
       // The price-only attempt may have mutated its parsed input before falling back; use the pristine stored text.
