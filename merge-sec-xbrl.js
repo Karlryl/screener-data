@@ -467,6 +467,211 @@ function extractSecSeries(companyfacts, ticker) {
   return { annual: buildAnnual(w.tax, dei, ticker, w.konzepte), taxonomie: w.name };
 }
 
+// Quarterly duration facts are never inferred from fp or frame: a 10-Q can
+// carry a three-month value and a year-to-date value on the same end date.
+const quarterDays = x => (Date.parse(x.end) - Date.parse(x.start)) / 86400000;
+const isQuarter = x => x && Number.isFinite(x.val) && x.start && x.end &&
+  Number.isFinite(quarterDays(x)) && quarterDays(x) >= 80 && quarterDays(x) <= 110;
+const isNineMonths = x => x && x.start && x.end && Number.isFinite(x.val) &&
+  quarterDays(x) >= 260 && quarterDays(x) <= 290;
+const laterFiled = (a, b) => !b || (a.filed || '') > (b.filed || '') ||
+  ((a.filed || '') === (b.filed || '') && (a.accn || '') > (b.accn || ''));
+
+/** Extract exact USD three-month SEC facts and strictly derived fiscal Q4 facts.
+ * @param {object} companyfacts Parsed SEC companyfacts response.
+ * @param {string} [asOf] Last permitted filing day, for a frozen data-day replay.
+ * @returns {{revenueQ:Map<string,object>,grossProfitQ:Map<string,object>,opIncQ:Map<string,object>,netIncomeQ:Map<string,object>}} Period-keyed rows with filing provenance.
+ */
+function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
+  const tax = companyfacts?.facts?.['us-gaap'] || {};
+  const read = concept => usdUnits(tax, concept).filter(x => x.filed && x.filed <= asOf && x.accn && x.start && x.end);
+  const build = concepts => {
+    const out = new Map();
+    for (const concept of concepts) {
+      const rows = read(concept);
+      const annual = rows.filter(x => ['10-K', '10-K/A'].includes(x.form) && x.fp === 'FY' && isAnnualPoint(x));
+      const nine = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isNineMonths(x));
+      const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x)).map(x => ({ ...x, concept }));
+      for (const a of annual) {
+        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy &&
+          (Date.parse(a.end) - Date.parse(x.end)) / 86400000 >= 80 &&
+          (Date.parse(a.end) - Date.parse(x.end)) / 86400000 <= 110)
+          .sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
+        if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
+          start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
+          accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed });
+      }
+      for (const x of candidates) if (!out.has(x.end) || (out.get(x.end).concept === concept && laterFiled(x, out.get(x.end))))
+        out.set(x.end, x);
+    }
+    return out;
+  };
+  return { revenueQ: build(REV_CONCEPTS), grossProfitQ: build([C_GP]),
+    opIncQ: build([C_OPINC]), netIncomeQ: build([C_NETINC]) };
+}
+
+/** Fill only USD snapshot gaps from exact SEC quarters; existing Yahoo numbers remain authoritative.
+ * @param {object} snapshot Prepared, USD-normalized snapshot.
+ * @param {object} companyfacts Parsed SEC companyfacts response.
+ * @param {string} [asOf] Last permitted filing day.
+ * @returns {{snapshot:object,filled:object[],conflicts:object[],skipped:string|null}} Merge outcome.
+ */
+function fillSecQuarters(snapshot, companyfacts, asOf) {
+  const result = { snapshot, filled: [], conflicts: [], skipped: null };
+  const m = snapshot?.meta, ts = snapshot?.timeseries;
+  if (!m || !ts || m.reportingCurrencyOriginal !== 'USD' || m.reportingCurrency !== 'USD' ||
+      m.fxRateApplied !== 1 || m.statementCurrencySource || m.ccyAmbiguous || m.fxConversionFailed ||
+      (m.financialUnit != null && m.financialUnit !== 'currency') ||
+      (m.financialMultiplier != null && m.financialMultiplier !== 1)) {
+    result.skipped = 'currency-or-unit'; return result;
+  }
+  const sec = companyfacts.quarters || extractSecQuarters(companyfacts, asOf);
+  const copy = { ...snapshot, timeseries: { ...ts }, meta: { ...m, statementPeriods: { ...m.statementPeriods } } };
+  const revenueAxis = Array.isArray(ts.revenueQEnds) ? ts.revenueQEnds : [];
+  if ((!Array.isArray(ts.grossProfitQ) || !ts.grossProfitQ.length) && revenueAxis.length) {
+    copy.timeseries.grossProfitQ = revenueAxis.map(() => null);
+    copy.timeseries.grossProfitQEnds = revenueAxis.slice();
+  }
+  for (const sibling of ['opIncQ', 'grossProfitQ', 'netIncomeQ']) {
+    const rows = ts[sibling];
+    if (!Array.isArray(rows) || !rows.length) continue;
+    const siblingEnds = ts[sibling + 'Ends'];
+    const netIncomeExtra = sibling === 'netIncomeQ' && !Array.isArray(siblingEnds) && rows.length === revenueAxis.length + 1;
+    if ((!netIncomeExtra && rows.length !== revenueAxis.length) || (Array.isArray(siblingEnds) && siblingEnds.join() !== revenueAxis.join())) {
+      result.skipped = 'unaligned-' + sibling; return result;
+    }
+  }
+  const filledRevenuePeriods = new Set();
+  const insertedRevenuePeriods = new Set();
+  for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
+    const values = Array.isArray(copy.timeseries[field]) ? copy.timeseries[field].slice() : [];
+    const ends = Array.isArray(copy.timeseries[field + 'Ends']) ? copy.timeseries[field + 'Ends'].slice()
+      : field === 'netIncomeQ' ? values.map(() => null) : [];
+    if (values.some(row => row && typeof row === 'object' &&
+        ((row.currency != null && row.currency !== 'USD') || (row.unit != null && !['currency', 'USD'].includes(row.unit)) ||
+         (row.multiplier != null && row.multiplier !== 1) || (row.periodType != null && row.periodType !== '3M')))) {
+      result.skipped = 'unit-' + field; continue;
+    }
+    if (values.length !== ends.length || ends.some((e, i) =>
+      (field === 'netIncomeQ' && e === null) ? false :
+        !/^\d{4}-\d{2}-\d{2}$/.test(e || '') || (i && ends[i - 1] && e >= ends[i - 1]))) {
+      result.skipped = 'unaligned-' + field; continue;
+    }
+    const periods = Array.isArray(copy.meta.statementPeriods?.[field]) && copy.meta.statementPeriods[field].length === values.length
+      ? copy.meta.statementPeriods[field].slice() : null;
+    const newest = ts[field + 'Ends']?.[0] || ts.revenueQEnds?.[0] || '';
+    const newestSec = [...(sec[field] || new Map()).keys()].sort().at(-1) || '';
+    // Concept gate (G2, review 12.12.2026): a filled SEC quarter is later paired with a stored
+    // vendor quarter (growth, margin). That pair is only comparable when both sources report the
+    // same line, so the series must agree on at least one exact shared period and disagree on none
+    // (SNEX 97 %, SUNB 77 %: SEC gross vs vendor net revenue). Otherwise nothing is filled.
+    // The proof is per SEC concept: a filer that switched tags (Revenues -> RevenueFromContract...)
+    // may carry the new quarter under a concept that never met the vendor line, so only facts of a
+    // concept that itself agreed on a shared period may be filled.
+    let approvedConcepts = null;
+    if (field === 'revenueQ' || field === 'grossProfitQ') {
+      let agree = 0, disagree = 0;
+      const agreedConcepts = new Set();
+      // A vendor series without any usable number cannot be mixed with SEC: every leg is then SEC.
+      const vendorNumbers = values.filter(row => {
+        const v = typeof row === 'number' ? row : row?.value;
+        return Number.isFinite(v) && v !== 0;
+      }).length;
+      for (const [end, fact] of (sec[field] || new Map())) {
+        if (asOf && (fact.filed > asOf || (fact.derivedFromFiled && fact.derivedFromFiled > asOf))) continue;
+        const j = ends.indexOf(end);
+        const old = j < 0 ? null : (typeof values[j] === 'number' ? values[j] : values[j]?.value);
+        if (!Number.isFinite(old) || old === 0) continue;
+        const relative = Math.abs(old - fact.val) / Math.max(Math.abs(old), Math.abs(fact.val), 1);
+        if (relative > 0.02) {
+          disagree++;
+          result.conflicts.push({ field, period: end, yahoo: old, sec: fact.val, relative });
+        } else { agree++; agreedConcepts.add(fact.concept); }
+      }
+      if (vendorNumbers > 0) approvedConcepts = agreedConcepts;
+      if (disagree || (!agree && vendorNumbers > 0)) {
+        result.gated = result.gated || [];
+        result.gated.push({ field, reason: disagree ? 'conflict' : 'no-shared-period', agree, disagree });
+        if (field === 'revenueQ') break; // without comparable revenue no sibling may be filled either
+        continue;
+      }
+    }
+    for (const [end, fact] of [...(sec[field] || new Map())].sort((a, b) => b[0].localeCompare(a[0]))) {
+      if (asOf && (fact.filed > asOf || (fact.derivedFromFiled && fact.derivedFromFiled > asOf))) continue;
+      if (approvedConcepts && !approvedConcepts.has(fact.concept)) {
+        result.gated = result.gated || [];
+        result.gated.push({ field, period: end, reason: 'concept-not-proven', concept: fact.concept });
+        continue;
+      }
+      const i = ends.indexOf(end);
+      if (field === 'netIncomeQ' && i < 0 && insertedRevenuePeriods.has(end)) {
+        const aligned = copy.timeseries.revenueQEnds.indexOf(end);
+        if (aligned >= 0 && aligned < values.length) ends[aligned] = end;
+      }
+      const exact = ends.indexOf(end);
+      if (field === 'opIncQ' || field === 'netIncomeQ') {
+        if (exact < 0 || !filledRevenuePeriods.has(end) || !copy.timeseries.revenueQEnds.includes(end)) continue;
+        const revenueCell = copy.timeseries.revenueQ[copy.timeseries.revenueQEnds.indexOf(end)];
+        if (revenueCell?.financialCorrection?.sources?.[0]?.start !== fact.start) continue;
+      }
+      const near = exact < 0 ? ends.findIndex(e => e && Math.abs(Date.parse(e) - Date.parse(end)) / 86400000 <= 15) : -1;
+      if (near >= 0) continue; // Same fiscal quarter with a shifted vendor end; exact period is unproven.
+      const old = exact < 0 ? null : (typeof values[exact] === 'number' ? values[exact] : values[exact]?.value);
+      if (Number.isFinite(old)) {
+        const relative = Math.abs(old - fact.val) / Math.max(Math.abs(old), Math.abs(fact.val), 1);
+        if (relative > 0.02) result.conflicts.push({ field, period: end, yahoo: old, sec: fact.val, relative });
+        continue;
+      }
+      // Interior fills are restricted to the year-ago partner of a stored newer quarter.
+      const partner = [newest, newestSec].some(e => e && Math.abs((Date.parse(e) - Date.parse(end)) / 86400000 - 365) <= 15);
+      if (end <= newest && !partner && !(exact >= 0 && end === newest)) continue;
+      const at = exact >= 0 ? exact : ends.findIndex(e => e < end);
+      const pos = at < 0 ? ends.length : at;
+      const source = { url: `https://www.sec.gov/Archives/edgar/data/${Number(companyfacts.cik)}/${fact.accn.replace(/-/g, '')}/`,
+        start: fact.start, end, value: fact.val, currency: 'USD', unit: 'currency', accn: fact.accn, filed: fact.filed };
+      const cell = { value: fact.val, financialCorrection: { caseId: `sec-xbrl:${companyfacts.cik}:${field}:${end}`,
+        source: 'sec-xbrl', originalVendorRow: exact >= 0 ? values[exact] : null, originalNativeValue: null,
+        replacementNativeValue: fact.val, nativeCurrency: 'USD', period: end, accn: fact.accn, filed: fact.filed,
+        concept: fact.concept,
+        sources: [source], ...(fact.derivedFrom ? { derivedFrom: fact.derivedFrom } : {}) } };
+      if (exact >= 0) values[exact] = cell;
+      else {
+        values.splice(pos, 0, cell); ends.splice(pos, 0, end);
+        if (periods) periods.splice(pos, 0, { end, duration: '3M', currency: 'USD', unit: 'currency', basis: 'sec-xbrl' });
+        if (field === 'revenueQ') {
+          insertedRevenuePeriods.add(end);
+          for (const sibling of ['opIncQ', 'grossProfitQ', 'netIncomeQ']) {
+          if (!Array.isArray(copy.timeseries[sibling]) || !copy.timeseries[sibling].length) continue;
+          copy.timeseries[sibling] = copy.timeseries[sibling].slice();
+          copy.timeseries[sibling].splice(pos, 0, null);
+          if (Array.isArray(copy.timeseries[sibling + 'Ends'])) {
+            copy.timeseries[sibling + 'Ends'] = copy.timeseries[sibling + 'Ends'].slice();
+            copy.timeseries[sibling + 'Ends'].splice(pos, 0, end);
+          }
+          if (Array.isArray(copy.meta.statementPeriods[sibling])) {
+            copy.meta.statementPeriods[sibling] = copy.meta.statementPeriods[sibling].slice();
+            copy.meta.statementPeriods[sibling].splice(pos, 0, null);
+          }
+          }
+        }
+      }
+      if (field === 'revenueQ') filledRevenuePeriods.add(end);
+      result.filled.push({ field, period: end, accn: fact.accn, filed: fact.filed });
+    }
+    copy.timeseries[field] = values; copy.timeseries[field + 'Ends'] = ends;
+    if (periods) copy.meta.statementPeriods[field] = periods;
+  }
+  if (!result.filled.length) {
+    // Nothing filled (all gated or nothing newer): keep the stored series untouched, only note conflicts.
+    result.snapshot = result.conflicts.length
+      ? { ...snapshot, meta: { ...m, secQuarterConflicts: result.conflicts } } : snapshot;
+    return result;
+  }
+  if (result.conflicts.length) copy.meta.secQuarterConflicts = result.conflicts;
+  result.snapshot = result.filled.length || result.conflicts.length ? copy : snapshot;
+  return result;
+}
+
 // --- Overlap-Validierung (SEC vs Yahoo fuer die gemeinsamen Fuehrungsjahre) ---
 const cleanVals = (arr) => (Array.isArray(arr) ? arr.map((x) => (x && typeof x === 'object' ? x.value : x)) : []);
 
@@ -549,6 +754,7 @@ function mergeSecIntoSnapshot(snapshot, sec, opts = {}) {
 
 module.exports = {
   extractSecSeries, mergeSecIntoSnapshot,
+  extractSecQuarters, fillSecQuarters,
   // fuer Tests / gezielte Wiederverwendung
   buildAnnual, annualConcept, annualRevUnion, overlapDivergence,
   waehleTaxonomie, ANNUAL_FORMS, TAXONOMIEN,

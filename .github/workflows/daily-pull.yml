@@ -1569,6 +1569,12 @@ jobs:
       # geschrieben, ebenfalls gitignored) fehlte in diesem Handoff -> write-findash-
       # export.js sah im scoring-Job IMMER coverage:null, unabhaengig vom echten
       # Coverage-Stand. Aus derselben Quelle wie ath-state/macro-regime mitgeben.
+      - name: Stage earnings calendar for SEC refresh
+        run: |
+          if [ -f earnings-calendar.json ]; then
+            cp earnings-calendar.json outputs/earnings-calendar-scoring.json
+          fi
+
       - name: Upload merge→scoring handoff (ath-state + macro-regime + coverage-status)
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1578,6 +1584,7 @@ jobs:
             external-data/ath-state.json
             outputs/macro-regime.json
             outputs/coverage-status.json
+            outputs/earnings-calendar-scoring.json
           if-no-files-found: warn
           retention-days: 1
 
@@ -2125,6 +2132,31 @@ jobs:
       # (smallcap-pull.yml lief noch nie) -> leerer/fehlender snapshots-smallcap/-Ordner ->
       # loadSmallcapUniverse() (run-screener.js) faellt wie bisher fail-soft auf den
       # Hauptkorpus zurueck. Kein Hart-Abbruch moeglich, kein neuer Blast-Radius fuer HG/QC.
+      # Use today's merged earnings calendar before the same-run SEC overlay.
+      - name: Restore SEC board companyfacts
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: external-data/sec-xbrl
+          key: sec-board-companyfacts-${{ github.run_id }}
+          restore-keys: |
+            sec-board-companyfacts-
+
+      - name: Refresh reported US board quarters from SEC
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
+        run: node pull-sec-xbrl.js --board-targeted --max 200
+
+      - name: Save SEC board companyfacts
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: external-data/sec-xbrl
+          key: sec-board-companyfacts-${{ github.run_id }}
+
       - name: Restore Small-Cap Store (5.2 WEG 1b, isoliert von smallcap-pull.yml)
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -2547,6 +2579,12 @@ jobs:
       # Haertung (retry-rebase, tree-verified) wie der merge-Commit (F-CI-001 v2).
       # Falls falsch: zeigt sich als Push-Retry-Fail = roter Job, nie stiller Verlust.
       # L17: gezieltes `git add board-history/` — NIE -A (_ghp/-Scratch liegt im Tree).
+      - name: Board quarter lag watcher
+        continue-on-error: true
+        env:
+          SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
+        run: node scripts/board-quarter-lag.js
+
       - name: Write board-history vintage (2.3)
         id: vintage
         run: |
@@ -2652,6 +2690,7 @@ jobs:
           # same commit (same targeted add, same existence check). value-acceptances.json is never
           # written by the workflow (the AI daily run lands it through its own PR).
           if [ -f data-health/value-open-items.json ]; then git add data-health/value-open-items.json; fi
+          if [ -f data-health/board-quarter-lag.json ]; then git add data-health/board-quarter-lag.json; fi
           # Druckenmiller-Ledger (Chunk 0): der merge-Job schreibt und committet ihn per
           # `git add -A` schon selbst — dieser Pfad ist der ZWEITE Weg fuer den Fall, dass
           # der scoring-Job die Reihe aus dem Artefakt bezieht (ab Chunk 1) und dabei Zeilen

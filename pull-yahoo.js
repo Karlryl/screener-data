@@ -2028,19 +2028,62 @@ function _mergeQuarterBundle(qsB, ftsB) {
   const winner = (ftsRev !== qsRev)
     ? (ftsRev > qsRev ? ftsB : qsB)
     : (_quarterBundleDensity(ftsB) > _quarterBundleDensity(qsB) ? ftsB : qsB);
+  const loser = winner === qsB ? ftsB : qsB;
   const revenueQ = (winner.revenueQ || []).slice();
-  const opIncQ = winner.opIncQ || [];
-  const grossProfitQ = winner.grossProfitQ || [];
+  const opIncQ = (winner.opIncQ || []).slice();
+  const grossProfitQ = (winner.grossProfitQ || []).slice();
+  const netIncomeQ = (winner.netIncomeQ || []).slice();
+  const revenueQEnds = (winner.revenueQEnds || []).slice();
+  const grossProfitQEnds = (winner.grossProfitQEnds || []).slice();
+  const opIncQEnds = (winner.opIncQEnds || []).slice();
+  const otherEnds = loser.revenueQEnds || [];
+  const value = row => typeof row === 'number' ? row : row?.value;
+  const aligned = b => Array.isArray(b.revenueQEnds) && b.revenueQEnds.length === b.revenueQ.length &&
+    ['opIncQ', 'grossProfitQ', 'netIncomeQ'].every(k => !Array.isArray(b[k]) || b[k].length === 0 || b[k].length === b.revenueQ.length);
+  // A rich source may still omit a single older quarter that the other Yahoo
+  // source carries. Match by actual period, never by position, and refuse a
+  // supplement if any shared non-zero revenue quarter disagrees by >2%.
+  if (aligned(winner) && aligned(loser) && revenueQEnds.every(Boolean) && otherEnds.every(Boolean) &&
+      revenueQEnds.every((e, i) => i === 0 || e < revenueQEnds[i - 1]) &&
+      otherEnds.every((e, i) => i === 0 || e < otherEnds[i - 1]) &&
+      otherEnds.every((e, i) => {
+        const j = revenueQEnds.indexOf(e), a = value(revenueQ[j]), b = value(loser.revenueQ[i]);
+        return j < 0 || !Number.isFinite(a) || !Number.isFinite(b) || a === 0 || b === 0 ||
+          Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) <= 0.02;
+      }) &&
+      // Review 12.12.2026: at least one shared non-zero quarter must AGREE, else nothing proves
+      // that both Yahoo blocks carry the same revenue line (quoteSummary vs FTS can differ).
+      otherEnds.some((e, i) => {
+        const j = revenueQEnds.indexOf(e), a = value(revenueQ[j]), b = value(loser.revenueQ[i]);
+        return j >= 0 && Number.isFinite(a) && Number.isFinite(b) && a !== 0 && b !== 0 &&
+          Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) <= 0.02;
+      })) {
+      for (let i = 0; i < otherEnds.length; i++) {
+        const end = otherEnds[i], j = revenueQEnds.indexOf(end);
+        if (!Number.isFinite(value(loser.revenueQ[i])) || value(loser.revenueQ[i]) === 0) continue;
+        if (j >= 0) {
+          for (const [out, key] of [[revenueQ, 'revenueQ'], [opIncQ, 'opIncQ'], [grossProfitQ, 'grossProfitQ'], [netIncomeQ, 'netIncomeQ']])
+            if (out.length && !Number.isFinite(value(out[j])) && Number.isFinite(value(loser[key]?.[i]))) out[j] = loser[key][i];
+          continue;
+        }
+      const pos = revenueQEnds.findIndex(e => e < end), at = pos < 0 ? revenueQEnds.length : pos;
+      revenueQEnds.splice(at, 0, end);
+      for (const [out, key] of [[revenueQ, 'revenueQ'], [opIncQ, 'opIncQ'], [grossProfitQ, 'grossProfitQ'], [netIncomeQ, 'netIncomeQ']])
+        if (out.length) out.splice(at, 0, loser[key]?.[i] ?? null);
+      if (grossProfitQEnds.length) grossProfitQEnds.splice(at, 0, end);
+      if (opIncQEnds.length) opIncQEnds.splice(at, 0, end);
+    }
+  }
   _nullOutImpossibleZeroRevenue(revenueQ, opIncQ, grossProfitQ);
   return {
     revenueQ, opIncQ, grossProfitQ,
-    netIncomeQ: winner.netIncomeQ || [],
+    netIncomeQ,
     // audit/fix A10 + NRE-SC-001 Teil 1: jedes Ends-Array bewegt sich als EINE Einheit
     // mit seiner Wert-Serie. Cache-Eintraege VOR A10 haben keine Enden → _alignEnds
     // liefert eine ehrliche null-Serie in Serien-Laenge (kein Fabrizieren).
-    revenueQEnds: _alignEnds(winner.revenueQEnds, revenueQ),
-    grossProfitQEnds: _alignEnds(winner.grossProfitQEnds, grossProfitQ),
-    opIncQEnds: _alignEnds(winner.opIncQEnds, opIncQ),
+    revenueQEnds: _alignEnds(revenueQEnds, revenueQ),
+    grossProfitQEnds: _alignEnds(grossProfitQEnds, grossProfitQ),
+    opIncQEnds: _alignEnds(opIncQEnds, opIncQ),
     _source: winner === ftsB ? 'fts' : 'quoteSummary',
   };
 }

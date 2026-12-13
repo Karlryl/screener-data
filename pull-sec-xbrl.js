@@ -73,8 +73,10 @@ function istNegativGesperrt(eintrag, jetzt) {
 }
 
 function parseArgs(argv) {
-  const args = { max: Infinity, concurrency: 1 };
+  const args = { max: Infinity, concurrency: 1, board: false, boardTargeted: false };
   for (let i = 2; i < argv.length; i++) {
+    if (argv[i] === '--board') { args.board = true; continue; }
+    if (argv[i] === '--board-targeted') { args.board = true; args.boardTargeted = true; continue; }
     if (argv[i] === '--max' && argv[i+1]) {
       // audit/fix: parseInt accepts NaN silently → entries.slice(0, NaN) = [] = silent zero-ticker run.
       // Validate --max is a finite positive int; a passed-but-invalid value is a hard error, not a no-op.
@@ -90,7 +92,74 @@ function parseArgs(argv) {
     // kept only for CLI back-compat). Do NOT read args.concurrency expecting parallelism.
     else if (argv[i] === '--concurrency' && argv[i+1]) args.concurrency = Math.max(1, parseInt(argv[++i], 10));
   }
+  if (args.boardTargeted && !Number.isFinite(args.max)) args.max = 200;
   return args;
+}
+
+function boardTickers(dir = path.join(__dirname, 'board-history'), fsApi = fs) {
+  const days = fsApi.readdirSync(dir).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+  if (!days.length) throw new Error('No board-history day for SEC board selection');
+  const out = new Set();
+  for (const file of fsApi.readdirSync(path.join(dir, days.at(-1))).filter(x => x.endsWith('.json') && x !== 'calibration.json')) {
+    const doc = JSON.parse(fsApi.readFileSync(path.join(dir, days.at(-1), file), 'utf8'));
+    for (const row of [...(doc.cohort?.profitable || []), ...(doc.cohort?.unprofitable || [])]) if (row.ticker) out.add(row.ticker);
+  }
+  return out;
+}
+
+function latestQuarterFiled(companyfacts) {
+  let latest = null;
+  for (const node of Object.values(companyfacts?.facts?.['us-gaap'] || {}))
+    for (const fact of node?.units?.USD || [])
+      if (['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(fact.form) && fact.filed && (!latest || fact.filed > latest)) latest = fact.filed;
+  return latest;
+}
+
+/** Latest period end carried by a US 10-Q or 10-K, independent of filing date.
+ * @param {object} companyfacts Parsed SEC companyfacts.
+ * @returns {string|null} ISO period end.
+ */
+function latestQuarterPeriod(companyfacts) {
+  let latest = null;
+  for (const node of Object.values(companyfacts?.facts?.['us-gaap'] || {}))
+    for (const fact of node?.units?.USD || [])
+      if (['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(fact.form) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(fact.end || '') && (!latest || fact.end > latest)) latest = fact.end;
+  return latest;
+}
+
+/** Prioritize reported lag and fresh earnings, then rotate old or uncached US filers.
+ * @param {object[]} entries SEC ticker records limited to board tickers.
+ * @param {object} manifest Existing companyfacts manifest.
+ * @param {object} calendar Earnings calendar keyed by ticker.
+ * @param {string[]} lagTickers Tickers from the preceding lag report.
+ * @param {string} today Frozen run day.
+ * @param {Function} hasCache Whether the companyfacts body exists.
+ * @returns {object[]} Eligible ticker records in priority order.
+ */
+function selectTargetedBoardTickers(entries, manifest, calendar, lagTickers, today, hasCache) {
+  const lag = new Set(lagTickers);
+  const day = Date.parse(today);
+  const selected = [];
+  for (const ticker of entries) {
+    if (!ticker.cik) continue;
+    const prior = manifest.entries[ticker.cik] || {};
+    const missing = !hasCache(ticker.cik);
+    if (!missing && prior.usQuarterFiler === false && prior.fetchedAt &&
+        day - Date.parse(prior.fetchedAt) < 90 * 86400000) continue;
+    const earnings = Boolean(calendar[ticker.ticker]?.date &&
+      calendar[ticker.ticker].date <= today && calendar[ticker.ticker].date > (prior.fetchedAt || '').slice(0, 10));
+    const period = prior.lastQuarterPeriod || null;
+    const oldPeriod = !period || (day - Date.parse(period)) / 86400000 >= 80;
+    const listedLag = lag.has(ticker.ticker);
+    if (!missing && !earnings && !oldPeriod && !listedLag) continue;
+    if (!missing && prior.fetchedAt && day - Date.parse(prior.fetchedAt) < 20 * 3600000) continue;
+    selected.push({ ticker, priority: listedLag ? 0 : earnings ? 1 : missing ? 2 : 3,
+      fetchedAt: prior.fetchedAt || '' });
+  }
+  return selected.sort((a, b) => a.priority - b.priority ||
+    a.fetchedAt.localeCompare(b.fetchedAt) || a.ticker.ticker.localeCompare(b.ticker.ticker))
+    .map(x => x.ticker);
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -201,13 +270,23 @@ async function main(dependencies = {}) {
 
   console.log('Fetching SEC ticker list...');
   const tickers = await fetchTickers();
+  const selected = args.board ? boardTickers(dependencies.boardHistoryDir, fsApi) : null;
+  if (args.boardTargeted) for (const [cik, prior] of Object.entries(manifest.entries)) {
+    if (prior.ticker && selected.has(prior.ticker) && !tickers.has(prior.ticker))
+      tickers.set(prior.ticker, { ticker: prior.ticker, cik });
+  }
   if (tickers.size === 0) {
+    if (args.boardTargeted) {
+      console.warn('::warning::SEC board refresh: ticker list unavailable; old companyfacts cache retained.');
+      return;
+    }
     console.error('No SEC tickers loaded — aborting.');
     process.exit(1);
   }
   console.log('  ' + tickers.size + ' US tickers known');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const now = dependencies.now || new Date();
+  const today = process.env.RUN_DATE_UTC || now.toISOString().slice(0, 10);
   const staleCutoff = (() => {
     const d = new Date(); d.setUTCDate(d.getUTCDate() - STALE_DAYS);
     return d.toISOString();
@@ -222,12 +301,40 @@ async function main(dependencies = {}) {
   // audit F-A-2026-06-21: direct Map->array; the old Object.fromEntries(...)/
   // Object.values round-trip silently collapsed duplicate keys and was a no-op
   // rebuild of what [...values()] yields directly.
-  const entries = [...tickers.values()];
+  const entries = [...tickers.values()].filter(t => !selected || selected.has(t.ticker));
+  const calendarPath = process.env.SEC_EARNINGS_CALENDAR_PATH || path.join(__dirname, 'earnings-calendar.json');
+  const calendar = dependencies.calendar || (args.board ? (() => {
+    for (const candidate of [calendarPath, path.join(__dirname, 'earnings-calendar.json')]) {
+      try { return JSON.parse(fsApi.readFileSync(candidate, 'utf8')); } catch { /* Try the committed calendar. */ }
+    }
+    return {};
+  })() : {});
+  if (args.boardTargeted) {
+    let lagTickers = dependencies.lagTickers;
+    if (!lagTickers) {
+      try { lagTickers = JSON.parse(fsApi.readFileSync(path.join(__dirname, 'data-health', 'board-quarter-lag.json'), 'utf8')).tickers || []; }
+      catch { lagTickers = []; }
+    }
+    for (const t of entries) {
+      const prior = manifest.entries[t.cik];
+      if (!prior || prior.lastQuarterPeriod || !fsApi.existsSync(path.join(cacheDir, t.cik + '.json'))) continue;
+      try {
+        prior.lastQuarterPeriod = latestQuarterPeriod(JSON.parse(fsApi.readFileSync(path.join(cacheDir, t.cik + '.json'), 'utf8')));
+        prior.usQuarterFiler = Boolean(prior.lastQuarterPeriod);
+      }
+      catch { /* A bad cache body will be re-fetched below. */ }
+    }
+    const todo = selectTargetedBoardTickers(entries, manifest, calendar, lagTickers, today,
+      cik => fsApi.existsSync(path.join(cacheDir, cik + '.json'))).slice(0, args.max);
+    entries.length = 0;
+    entries.push(...todo);
+    console.log(`SEC board refresh: ${todo.length} selected (cap ${args.max})`);
+  }
   // audit F-A-2026-06-21: when --max truncates the run, prioritize the LEAST
   // recently fetched CIKs (oldest fetchedAt first, never-fetched = oldest).
   // The old `.slice(0, max)` took the head of insertion order, so partial runs
   // re-pulled the same prefix forever and the tail of the list was never reached.
-  if (Number.isFinite(args.max) && args.max < entries.length) {
+  if (!args.boardTargeted && Number.isFinite(args.max) && args.max < entries.length) {
     entries.sort((a, b) => {
       const fa = (a.cik && manifest.entries[a.cik] && manifest.entries[a.cik].fetchedAt) || '';
       const fb = (b.cik && manifest.entries[b.cik] && manifest.entries[b.cik].fetchedAt) || '';
@@ -236,11 +343,19 @@ async function main(dependencies = {}) {
   }
   const todo = entries.slice(0, args.max);
 
+  if (args.boardTargeted && todo.length) await sleepFn(200); // include the SEC ticker-list request in the five-per-second ceiling
+
   for (const t of todo) {
     if (!t.cik) continue;
     const filePath = path.join(cacheDir, t.cik + '.json');
     const prior = manifest.entries[t.cik];
-    if (prior && prior.fetchedAt && prior.fetchedAt > staleCutoff && fsApi.existsSync(filePath)) {
+    const recentFetch = prior?.fetchedAt && Date.now() - Date.parse(prior.fetchedAt) < 86400000;
+    const quarterDue = prior?.lastQuarterFiled && Date.now() - Date.parse(prior.lastQuarterFiled) >= 80 * 86400000;
+    const earningsSinceFetch = calendar[t.ticker]?.date && prior?.fetchedAt &&
+      calendar[t.ticker].date > prior.fetchedAt.slice(0, 10) && calendar[t.ticker].date <= today;
+    if (!args.boardTargeted && prior && prior.fetchedAt && (args.board
+      ? fsApi.existsSync(filePath) && (recentFetch || (!quarterDue && !earningsSinceFetch && prior.fetchedAt > staleCutoff))
+      : prior.fetchedAt > staleCutoff && fsApi.existsSync(filePath))) {
       skippedFresh++;
       continue;
     }
@@ -283,13 +398,17 @@ async function main(dependencies = {}) {
         // A maintenance/proxy HTML page may arrive with HTTP 200. Validate before
         // replacing the last known-good companyfacts body; the catch below counts
         // the failure and keeps the old cache file untouched/retry-eligible.
-        validateCompanyfactsBody(res.body);
+        const parsed = validateCompanyfactsBody(res.body);
         writeAtomic(filePath, res.body);
+        const period = latestQuarterPeriod(parsed);
         const refreshed = Object.assign({}, prior, {
           ticker: t.ticker,
           fetchedAt: new Date().toISOString(),
           lastModified: res.lastModified,
-          bytes: Buffer.byteLength(res.body, 'utf8')
+          bytes: Buffer.byteLength(res.body, 'utf8'),
+          lastQuarterFiled: latestQuarterFiled(parsed),
+          lastQuarterPeriod: period,
+          usQuarterFiler: Boolean(period),
         });
         // A successful body supersedes known retry/negative-cache state, but
         // forward-compatible fields owned by newer producers must survive.
@@ -311,8 +430,8 @@ async function main(dependencies = {}) {
         console.warn(`  429 rate-limited on CIK${t.cik} — backing off ${RATE_LIMIT_BACKOFF_MS / 1000}s (${rateLimited} so far)`);
         manifest.entries[t.cik] = Object.assign({}, prior, { lastError: 'HTTP 429 (rate-limited, will retry next run)' });
         await sleepFn(RATE_LIMIT_BACKOFF_MS);
-        if (rateLimited > 200) {
-          console.error('Persistent 429s (>200) — aborting run, SEC is throttling us.');
+        if (rateLimited > (args.boardTargeted ? 3 : 200)) {
+          console.warn(`::warning::Persistent SEC 429s (>${args.boardTargeted ? 3 : 200}); stopping this refresh.`);
           aborted = true;
           break;
         }
@@ -327,7 +446,7 @@ async function main(dependencies = {}) {
       // record only lastError and leave prior.fetchedAt intact, so a previously-stale CIK stays
       // retry-eligible next run. (404 and 304 are handled above and never reach this catch.)
       manifest.entries[t.cik] = Object.assign({}, prior, { lastError: e.message });
-      if (errors > 50) {
+      if (errors > 50 && !args.boardTargeted) {
         console.error('Too many errors (>50) — aborting to be polite to SEC.');
         aborted = true;
         break;
@@ -338,7 +457,7 @@ async function main(dependencies = {}) {
       // F-SM-023 (Tag 189): atomic — every 100-success flush, and final.
       writeAtomic(manifestPath, JSON.stringify(manifest, null, 2));
     }
-    await sleepFn(RATE_DELAY_MS);
+    await sleepFn(args.board ? Math.max(200, RATE_DELAY_MS) : RATE_DELAY_MS);
   }
 
   manifest.lastRun = today;
@@ -348,7 +467,7 @@ async function main(dependencies = {}) {
   // BH-005 fix: an aborted run must fail the CI step, not exit 0 — the
   // Verify-SEC-Coverage gate only looks at the error *rate*, which an early
   // abort can keep under the 50% threshold (e.g. 100 ok + 51 err = 33.8%).
-  if (aborted) process.exit(1);
+  if (aborted && !args.boardTargeted) process.exit(1);
 }
 
 if (require.main === module) {
@@ -363,6 +482,10 @@ module.exports = {
   validateCompanyfactsBody,
   NOTFOUND_STREAK,
   NOTFOUND_PAUSE_DAYS,
+  boardTickers,
+  latestQuarterFiled,
+  latestQuarterPeriod,
+  selectTargetedBoardTickers,
   _get: get,
   _secRateLimit: SEC_RATE_LIMIT,
 };

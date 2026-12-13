@@ -1,0 +1,133 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { extractSecQuarters, fillSecQuarters } = require('../merge-sec-xbrl.js');
+const { latestQuarterFiled } = require('../pull-sec-xbrl.js');
+const fact = (start, end, val, form = '10-Q', filed = '2026-11-01', accn = '0000000000-26-000001', fy = 2026, fp = 'Q3') =>
+  ({ start, end, val, form, filed, accn, fy, fp });
+const cf = { cik: 123, facts: { 'us-gaap': {
+  Revenues: { units: { USD: [
+    fact('2026-07-01', '2026-09-30', 100),
+    fact('2026-01-01', '2026-09-30', 290),
+    fact('2026-07-01', '2026-09-30', 105, '10-Q/A', '2026-11-05', '0000000000-26-000002'),
+    fact('2025-07-01', '2025-09-30', 80, '10-Q', '2025-11-01', '0000000000-25-000001', 2025),
+    fact('2026-04-01', '2026-06-30', 90, '10-Q', '2026-08-01', '0000000000-26-000004', 2026, 'Q2'),
+    fact('2026-01-01', '2026-12-31', 400, '10-K', '2027-02-01', '0000000000-27-000001', 2026, 'FY'),
+  ] } },
+  GrossProfit: { units: { USD: [fact('2026-07-01', '2026-09-30', 50),
+    fact('2025-07-01', '2025-09-30', 40, '10-Q', '2025-11-01', '0000000000-25-000001', 2025)] } },
+  OperatingIncomeLoss: { units: { USD: [fact('2026-07-01', '2026-09-30', 30)] } },
+  NetIncomeLoss: { units: { USD: [fact('2026-07-01', '2026-09-30', 20)] } },
+} } };
+assert.equal(latestQuarterFiled({ facts: { 'us-gaap': { OtherFact: { units: { USD: [
+  { form: '10-K', filed: '2026-03-01' }, { form: '10-Q', filed: '2026-11-05' },
+] } } } } }), '2026-11-05', 'daily refresh ages from the latest US filing, even outside the revenue concepts');
+const snap = (currency = 'USD') => ({ meta: { ticker: 'TEST', reportingCurrency: 'USD',
+  reportingCurrencyOriginal: currency, fxRateApplied: currency === 'USD' ? 1 : 0.8,
+  statementPeriods: { revenueQ: [{ end: '2026-06-30', duration: '3M' }, { end: '2025-09-30', duration: '3M' }] } },
+timeseries: { revenueQ: [{ value: 90 }, null], revenueQEnds: ['2026-06-30', '2025-09-30'],
+  grossProfitQ: [null, null], grossProfitQEnds: ['2026-06-30', '2025-09-30'],
+  opIncQ: [null, null], opIncQEnds: ['2026-06-30', '2025-09-30'],
+  netIncomeQ: [null, null] } });
+
+const q = extractSecQuarters(cf, '2026-12-12');
+assert.equal(q.revenueQ.get('2026-09-30').val, 105, 'amendment beats original, YTD never beats quarter');
+assert.equal(q.revenueQ.get('2026-09-30').accn, '0000000000-26-000002');
+assert.equal(q.grossProfitQ.get('2026-09-30').val, 50);
+assert.equal(q.opIncQ.get('2026-09-30').val, 30);
+assert.equal(q.netIncomeQ.get('2026-09-30').val, 20);
+assert.equal(q.revenueQ.has('2026-12-31'), false, 'Q4 without nine-month YTD on matching start stays empty');
+const q4cf = structuredClone(cf);
+q4cf.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 290, '10-Q', '2026-11-01', '0000000000-26-000003'));
+assert.equal(extractSecQuarters(q4cf, '2027-02-02').revenueQ.get('2026-12-31').val, 110);
+assert.equal(extractSecQuarters(q4cf, '2026-12-12').revenueQ.has('2026-12-31'), false, 'future filing excluded');
+
+const filled = fillSecQuarters(snap(), cf, '2026-12-12');
+assert.equal(filled.snapshot.timeseries.revenueQEnds[0], '2026-09-30');
+assert.equal(filled.snapshot.timeseries.grossProfitQEnds[0], '2026-09-30');
+assert.equal(filled.snapshot.timeseries.opIncQEnds[0], '2026-09-30');
+assert.equal(filled.snapshot.timeseries.revenueQ[0].value, 105);
+assert.equal(filled.snapshot.timeseries.grossProfitQ[0].value, 50, 'gross profit follows the newly inserted revenue period');
+assert.equal(filled.snapshot.timeseries.opIncQ[0].value, 30, 'operating income follows the same exact period');
+assert.equal(filled.snapshot.timeseries.netIncomeQ[0].value, 20, 'net income follows the same exact period');
+assert.equal(filled.snapshot.timeseries.netIncomeQEnds[0], '2026-09-30');
+assert.equal(filled.snapshot.timeseries.grossProfitQ[2].value, 40, 'gross profit keeps its exact year-ago period');
+assert.equal(filled.snapshot.timeseries.revenueQ[2].value, 80, 'missing year-ago partner filled');
+assert.equal(filled.snapshot.timeseries.revenueQ[0].financialCorrection.source, 'sec-xbrl');
+assert.equal(filled.snapshot.timeseries.revenueQ[0].financialCorrection.accn, '0000000000-26-000002');
+assert.equal(filled.snapshot.timeseries.revenueQ[0].financialCorrection.filed, '2026-11-05');
+assert.equal(filled.snapshot.timeseries.opIncQ[0].financialCorrection.source, 'sec-xbrl');
+assert.equal(filled.snapshot.timeseries.netIncomeQ[0].financialCorrection.accn, '0000000000-26-000001');
+assert.equal(filled.snapshot.meta.statementPeriods.revenueQ[0].end, '2026-09-30');
+const exportRow = require('../lib/export-provenance.js').captureSnapshot(filled.snapshot);
+assert.equal(exportRow.leg.periodEnd, '2026-09-30', 'board growth labels its SEC-filled quarter');
+assert.equal(exportRow.inputs[0].sourceType, 'filing', 'export labels the SEC source');
+assert.equal(exportRow.inputs[0].filingAccession, '0000000000-26-000002');
+assert.equal(exportRow.inputs[0].periodEnd, '2026-09-30');
+assert.equal(require('../src/scoring/overview.js').overviewShadow(filled.snapshot, 'gp').period.periodEnd, '2026-09-30',
+  'gross-profit growth labels its SEC-filled period');
+const conflict = snap();
+conflict.timeseries.revenueQ.unshift({ value: 90 }); conflict.timeseries.revenueQEnds.unshift('2026-09-30');
+conflict.timeseries.grossProfitQ.unshift(null); conflict.timeseries.grossProfitQEnds.unshift('2026-09-30');
+conflict.timeseries.opIncQ.unshift(null); conflict.timeseries.opIncQEnds.unshift('2026-09-30');
+conflict.timeseries.netIncomeQ.unshift(null);
+conflict.meta.statementPeriods.revenueQ.unshift({ end: '2026-09-30', duration: '3M' });
+const kept = fillSecQuarters(conflict, cf, '2026-12-12');
+assert.equal(kept.snapshot.timeseries.revenueQ[0].value, 90, 'Yahoo value kept');
+assert.equal(kept.conflicts.length, 1, 'over 2% conflict recorded');
+assert.equal(fillSecQuarters(snap('EUR'), cf).skipped, 'currency-or-unit');
+const wrongUnit = snap();
+wrongUnit.timeseries.revenueQ[0].multiplier = 1000000;
+assert.equal(fillSecQuarters(wrongUnit, cf).snapshot.timeseries.revenueQEnds[0], '2026-06-30',
+  'an unconvertible vendor unit is not mixed with SEC full USD');
+const shifted = snap();
+shifted.timeseries.revenueQEnds[0] = '2026-09-29';
+shifted.timeseries.grossProfitQEnds[0] = '2026-09-29';
+shifted.timeseries.opIncQEnds[0] = '2026-09-29';
+shifted.timeseries.revenueQ[0] = { value: 105 };
+assert.equal(fillSecQuarters(shifted, cf).snapshot.timeseries.revenueQEnds.includes('2026-09-30'), false,
+  'a shifted vendor quarter is not duplicated as a new SEC quarter');
+const axes = require('../src/scoring/axes.js');
+const noOpFacts = structuredClone(cf);
+delete noOpFacts.facts['us-gaap'].OperatingIncomeLoss;
+const commonPeriod = snap();
+commonPeriod.timeseries.opIncQ = [{ value: 10 }, { value: 4 }];
+commonPeriod.timeseries.revenueQ[1] = { value: 80 };
+const oldMargin = axes.marginTrajectory(commonPeriod);
+const noOpFill = fillSecQuarters(commonPeriod, noOpFacts, '2026-12-12').snapshot;
+assert.equal(noOpFill.timeseries.opIncQ[0], null, 'no OperatingIncomeLoss means no guessed new value');
+assert.ok(Number.isFinite(oldMargin), 'the vendor snapshot had a margin trajectory before the fill');
+// The existing BH-080 rule drops the axis when the newest quarter has no operating income (renorm-on-drop);
+// a newer SEC revenue quarter without SEC operating income must not make a stale margin look current.
+assert.equal(axes.marginTrajectory(noOpFill), null,
+  'an axis lacking SEC operating income for the newest quarter is dropped, not filled from an older period');
+const wrongStartFacts = structuredClone(cf);
+wrongStartFacts.facts['us-gaap'].OperatingIncomeLoss.units.USD[0].start = '2026-07-02';
+assert.equal(fillSecQuarters(commonPeriod, wrongStartFacts, '2026-12-12').snapshot.timeseries.opIncQ[0], null,
+  'an income fact with a different quarter start cannot pair with SEC revenue');
+// Concept gate (review 12.12.2026): a vendor series that disagrees with SEC on a shared period,
+// or shares no period with SEC at all, gets no SEC quarter (no mixed-concept growth pair).
+const grossVsNet = snap();
+grossVsNet.timeseries.revenueQ[0] = { value: 45 }; // SEC shows 90 for 2026-06-30: a different revenue line
+const gated = fillSecQuarters(grossVsNet, cf, '2026-12-12');
+assert.equal(gated.filled.length, 0, 'conflicting revenue line: nothing filled');
+assert.equal(gated.snapshot.timeseries.revenueQEnds[0], '2026-06-30', 'stored newest quarter kept');
+assert.equal(gated.snapshot.timeseries, grossVsNet.timeseries, 'series untouched when gated');
+assert.equal(gated.gated[0].reason, 'conflict');
+assert.equal(gated.snapshot.meta.secQuarterConflicts.length, 1, 'conflict noted for the watcher');
+const noShared = snap();
+noShared.timeseries.revenueQEnds = ['2026-05-31', '2025-08-31'];
+noShared.timeseries.grossProfitQEnds = ['2026-05-31', '2025-08-31'];
+noShared.timeseries.opIncQEnds = ['2026-05-31', '2025-08-31'];
+noShared.meta.statementPeriods.revenueQ = [{ end: '2026-05-31', duration: '3M' }, { end: '2025-08-31', duration: '3M' }];
+const unshared = fillSecQuarters(noShared, cf, '2026-12-12');
+assert.equal(unshared.filled.length, 0, 'no shared period proves the same line: nothing filled');
+assert.equal(unshared.gated[0].reason, 'no-shared-period');
+// A newer quarter under a concept that never met the vendor line is not filled (tag switch).
+const switched = structuredClone(cf);
+const rev = switched.facts['us-gaap'].Revenues.units.USD;
+switched.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax = { units: { USD: rev.filter(x => x.end === '2026-09-30') } };
+switched.facts['us-gaap'].Revenues.units.USD = rev.filter(x => x.end !== '2026-09-30');
+const switchedFill = fillSecQuarters(snap(), switched, '2026-12-12');
+assert.equal(switchedFill.snapshot.timeseries.revenueQEnds[0], '2026-06-30', 'unproven concept: newer quarter not filled');
+assert.ok(switchedFill.gated.some(g => g.reason === 'concept-not-proven'), 'gate reason recorded');
+console.log('sec-quarter-fill: frame, amendment, Q4, conflict, currency, provenance and insertion green');

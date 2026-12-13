@@ -1,0 +1,40 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { _mergeQuarterBundle } = require('../pull-yahoo.js');
+const row = value => ({ value });
+const qs = { revenueQ: [row(170), row(160), row(150), row(140)],
+  revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
+  grossProfitQ: [row(80), row(75), row(70), row(65)],
+  grossProfitQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
+  opIncQ: [row(50), row(45), row(40), row(35)],
+  opIncQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
+  netIncomeQ: [row(30), row(25), row(20), row(15)] };
+const fts = { revenueQ: [row(160), row(150), row(140), row(120)],
+  revenueQEnds: ['2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30'],
+  grossProfitQ: [row(75), row(70), row(65), row(55)],
+  grossProfitQEnds: ['2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30'],
+  opIncQ: [row(45), row(40), row(35), row(22)],
+  opIncQEnds: ['2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30'],
+  netIncomeQ: [row(25), row(20), row(15), row(12)] };
+const out = _mergeQuarterBundle(qs, fts);
+assert.equal(out._source, 'quoteSummary');
+assert.deepEqual(out.revenueQEnds, [...qs.revenueQEnds, '2025-09-30']);
+assert.deepEqual(out.revenueQ.map(x => x.value), [170, 160, 150, 140, 120]);
+assert.deepEqual(out.grossProfitQEnds, out.revenueQEnds);
+assert.equal(out.grossProfitQ[4].value, 55);
+const nullGap = structuredClone(qs);
+nullGap.grossProfitQ[1] = null;
+const sparseFts = structuredClone(fts);
+sparseFts.netIncomeQ[0] = null;
+assert.equal(_mergeQuarterBundle(nullGap, sparseFts).grossProfitQ[1].value, 75,
+  'a null shared gross-profit quarter is filled from the agreeing Yahoo source');
+const conflict = structuredClone(fts);
+conflict.revenueQ[0] = row(90);
+assert.deepEqual(_mergeQuarterBundle(qs, conflict).revenueQEnds, qs.revenueQEnds,
+  'a >2% shared-period conflict forbids the supplement');
+const disjoint = structuredClone(fts);
+disjoint.revenueQEnds = ['2025-08-31', '2025-05-31', '2025-02-28', '2024-11-30'];
+for (const k of ['grossProfitQEnds', 'opIncQEnds']) disjoint[k] = disjoint.revenueQEnds.slice();
+assert.deepEqual(_mergeQuarterBundle(qs, disjoint).revenueQEnds, qs.revenueQEnds,
+  'without one agreeing shared quarter no supplement is taken');
+console.log('pull-quarter-gap: dated loser quarter restored, conflicting source rejected');

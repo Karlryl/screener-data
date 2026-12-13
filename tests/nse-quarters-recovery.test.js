@@ -281,7 +281,8 @@ test('shadow boundary permits only the two tools and smoke workflow; injected sc
   for (const dir of ['lib', 'src', 'scripts', 'methods', '.github/workflows']) walk(dir);
   for (const e of fs.readdirSync(ROOT, { withFileTypes: true })) if (e.isFile() && e.name.endsWith('.js') && !/test/.test(e.name)) sources.set(e.name, fs.readFileSync(path.join(ROOT, e.name), 'utf8'));
   const guard = files => {
-    const allowed = new Set([FETCH, 'scripts/nse-shadow-report.js', '.github/workflows/nse-quarters.yml']);
+    // scripts/board-quarter-lag.js (12.12.2026): read-only lag evidence (a newer reported quarter exists), never a board value.
+    const allowed = new Set([FETCH, 'scripts/nse-shadow-report.js', 'scripts/board-quarter-lag.js', '.github/workflows/nse-quarters.yml']);
     for (const [file, source] of files) if (/nse-quarters|nse-shadow-report|exchange-quarters[/\\]in\.json/.test(source)
       || (/exchange-quarters/.test(source) && /['"]in\.json['"]/.test(source))) assert.ok(allowed.has(file), 'Unexpected NSE shadow reader: ' + file);
   };

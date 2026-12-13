@@ -382,6 +382,19 @@ test('actual exchange-filled revenue retains its source and retrieval time', () 
   assert.deepEqual(r.qualityWarnings, ['source link missing']); assert.equal(r.documentUrl, undefined);
 });
 
+test('CVM direct-quarter fill labels the year-ago operand as exchange evidence', () => {
+  const { applyResult } = require('../lib/exchange-quarter-check.js');
+  const s = snapshot(); s.meta.reportingCurrency = 'BRL'; s.meta.reportingCurrencyOriginal = 'BRL';
+  const filled = applyResult(s, { withhold: [], category: 'would-fill', line: 'reported', fill: {
+    index: 4, period: '2025-06-30', nativeValue: 100, derivation: 'direct-three-month', operands: [],
+    source: 'CVM', sourceId: 'fixture', dataDate: '2025-08-01', fetchedAt: '2026-12-08T00:00:00Z', reason: 'Fixture',
+  } });
+  const r = p.captureSnapshot(filled).inputs[1];
+  assert.equal(r.periodEnd, '2025-06-30');
+  assert.equal(r.provider, 'CVM');
+  assert.equal(r.sourceType, 'exchange');
+});
+
 test('K2 printed-check fill links the CNINFO report that confirmed the Eastmoney value', () => {
   const { applyResult } = require('../lib/exchange-quarter-check.js');
   const url = 'https://static.cninfo.com.cn/finalpage/2026-10-28/1225600001.PDF';
