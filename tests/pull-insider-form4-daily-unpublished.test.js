@@ -1,8 +1,7 @@
 'use strict';
 
-// SEC answers a daily index that is not posted yet with HTTP 403 (reproduced 08.12.2026:
-// form.20261207.idx 403, QTR4 listing only 1201-1204). The quarter listing separates
-// "not published yet" (skip, no error, retry next run) from a real block (error).
+// The 07.12.2026 index was published as company.idx, while form.idx returned 403.
+// These fixtures cover a genuinely unpublished day with neither index in the listing.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadDaily } = require('./helpers/form4-daily-harness');
@@ -17,7 +16,7 @@ test('unlisted recent day is skipped without error and not marked done (the 08.1
   assert.equal(r.cursor, '20261204', 'the unpublished day must not advance the cursor');
   assert.deepEqual(r.indexDates, [], 'the unlisted index is not requested');
   assert.equal(r.requests.filter(u => LISTING.test(u)).length, 1);
-  assert.match(r.logs.join('\n'), /20261207.*not in the SEC quarter listing yet/);
+  assert.match(r.logs.join('\n'), /20261207.*neither form nor company index is in the SEC quarter listing yet/);
   assert.ok(!r.logs.some(l => /index fetch ERROR|TOTAL FAILURE/.test(l)));
 });
 
@@ -47,7 +46,7 @@ test('listing failure keeps the old behaviour: index fetched, 403 is a total fai
   // 403/404 ask the year listing, which lists QTR4/ by default -> the quarter exists -> loud.
   for (const status of [403, 404, 500]) {
     const r = await loadDaily({ ...base, listed: status, responses: { '20261207': 403 } }).run();
-    assert.deepEqual(r.indexDates, ['20261207'], 'status ' + status);
+    assert.deepEqual(r.indexDates, ['20261207', '20261207'], 'both source attempts, status ' + status);
     assert.equal(r.exit, 1, 'status ' + status);
     assert.equal(r.cursor, '20261204');
     assert.match(r.logs.join('\n'), new RegExp('listing /2026/QTR4/ unavailable \\(.*' + status));
@@ -70,7 +69,7 @@ test('a 200 body that is not the real directory listing counts as no listing (lo
   for (const body of ['', '<html><title>Request Rate Threshold Exceeded</title></html>',
     '<title>Directory listing of daily-index/2026/</title>']) {
     const r = await loadDaily({ ...base, listed: body, responses: { '20261207': 403 } }).run();
-    assert.deepEqual(r.indexDates, ['20261207'], JSON.stringify(body));
+    assert.deepEqual(r.indexDates, ['20261207', '20261207'], JSON.stringify(body));
     assert.equal(r.exit, 1, JSON.stringify(body));
     assert.match(r.logs.join('\n'), /listing \/2026\/QTR4\/ is not a valid directory listing/);
   }
@@ -98,7 +97,7 @@ test('quarter start: a missing QTRn folder means nothing of that quarter is publ
   ]) {
     const r = await loadDaily({ ...q1, listings }).run();
     assert.equal(r.exit, 1, JSON.stringify(listings));
-    assert.deepEqual(r.indexDates, ['20270104'], JSON.stringify(listings));
+    assert.deepEqual(r.indexDates, ['20270104', '20270104'], JSON.stringify(listings));
   }
   // Q2-Q4 never consult the root.
   const q4 = await loadDaily({ ...base, listings: { '2026/QTR4/': 404, '2026/': ['QTR1/', 'QTR2/', 'QTR3/'] } }).run();
@@ -107,10 +106,12 @@ test('quarter start: a missing QTRn folder means nothing of that quarter is publ
   assert.ok(!q4.requests.some(u => /daily-index\/$/.test(u)));
 });
 
-test('an unlisted day older than the grace period keeps the old fetch-and-error path', async () => {
+test('an unlisted day older than grace is recorded as a gap and advances the cursor', async () => {
   const r = await loadDaily({ ...base, now: '2026-12-11T00:00:00.001Z', env: { DATE: '20261207' },
     listed: POSTED, responses: { '20261207': 403 } }).run();
-  assert.deepEqual(r.indexDates, ['20261207']);
-  assert.equal(r.requests.filter(u => LISTING.test(u)).length, 0);
-  assert.equal(r.exit, 1);
+  assert.deepEqual(r.indexDates, [], 'a valid listing proves neither source exists');
+  assert.equal(r.requests.filter(u => LISTING.test(u)).length, 1);
+  assert.equal(r.cursor, '20261207');
+  assert.deepEqual(r.writes.at(-1).indexGaps.map(g => g.date), ['20261207']);
+  assert.equal(r.exit, 1, 'a pure open-gap run with no indexed day is red');
 });
