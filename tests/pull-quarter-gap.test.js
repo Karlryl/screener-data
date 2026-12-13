@@ -37,4 +37,13 @@ disjoint.revenueQEnds = ['2025-08-31', '2025-05-31', '2025-02-28', '2024-11-30']
 for (const k of ['grossProfitQEnds', 'opIncQEnds']) disjoint[k] = disjoint.revenueQEnds.slice();
 assert.deepEqual(_mergeQuarterBundle(qs, disjoint).revenueQEnds, qs.revenueQEnds,
   'without one agreeing shared quarter no supplement is taken');
+// Review 13.12.2026: a sibling series is taken only with its own agreeing shared quarter; a 0 placeholder never.
+const otherProfit = structuredClone(fts);
+otherProfit.opIncQ = [row(20), row(18), row(15), row(9)]; // a different operating-income line than qs
+otherProfit.grossProfitQ[3] = row(0); // quoteSummary-style placeholder for the restored quarter
+const sib = _mergeQuarterBundle(qs, otherProfit);
+assert.equal(sib.revenueQ[4].value, 120, 'revenue of the restored quarter still comes back');
+assert.equal(sib.opIncQ[4], null, 'a disagreeing operating-income series is not mixed in');
+assert.equal(sib.grossProfitQ[4], null, 'a 0 gross-profit placeholder stays a gap');
+assert.equal(sib.netIncomeQ[4].value, 12, 'an agreeing net-income series is still taken');
 console.log('pull-quarter-gap: dated loser quarter restored, conflicting source rejected');

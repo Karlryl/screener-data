@@ -503,7 +503,10 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
           .sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
         if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
           start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
-          accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed });
+          accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed,
+          // Review 13.12.2026: both operands stay visible, the derived quarter is printed in neither filing.
+          derivation: { annual: { accn: a.accn, start: a.start, end: a.end, value: a.val, form: a.form },
+            nineMonths: { accn: y.accn, start: y.start, end: y.end, value: y.val, form: y.form } } });
       }
       for (const x of candidates) if (!out.has(x.end) || (out.get(x.end).concept === concept && laterFiled(x, out.get(x.end))))
         out.set(x.end, x);
@@ -572,9 +575,15 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
     // The proof is per SEC concept: a filer that switched tags (Revenues -> RevenueFromContract...)
     // may carry the new quarter under a concept that never met the vendor line, so only facts of a
     // concept that itself agreed on a shared period may be filled.
+    // Review 13.12.2026 (PR 197): operating and net income need the same proof. The vendor's operating
+    // income line differs from GAAP OperatingIncomeLoss for many filers (normalised vs reported), so an
+    // SEC income quarter next to vendor income quarters is filled only when the two lines agree.
     let approvedConcepts = null;
-    if (field === 'revenueQ' || field === 'grossProfitQ') {
+    if (['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ'].includes(field)) {
       let agree = 0, disagree = 0;
+      // netIncomeQ may carry no own ends; its cells then sit on the revenue axis by position.
+      const gateEnds = field === 'netIncomeQ' && ends.every(e => e === null)
+        ? (values.length === copy.timeseries.revenueQEnds.length ? copy.timeseries.revenueQEnds : []) : ends;
       const agreedConcepts = new Set();
       // A vendor series without any usable number cannot be mixed with SEC: every leg is then SEC.
       const vendorNumbers = values.filter(row => {
@@ -583,7 +592,7 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
       }).length;
       for (const [end, fact] of (sec[field] || new Map())) {
         if (asOf && (fact.filed > asOf || (fact.derivedFromFiled && fact.derivedFromFiled > asOf))) continue;
-        const j = ends.indexOf(end);
+        const j = gateEnds.indexOf(end);
         const old = j < 0 ? null : (typeof values[j] === 'number' ? values[j] : values[j]?.value);
         if (!Number.isFinite(old) || old === 0) continue;
         const relative = Math.abs(old - fact.val) / Math.max(Math.abs(old), Math.abs(fact.val), 1);
@@ -637,7 +646,7 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
         source: 'sec-xbrl', originalVendorRow: exact >= 0 ? values[exact] : null, originalNativeValue: null,
         replacementNativeValue: fact.val, nativeCurrency: 'USD', period: end, accn: fact.accn, filed: fact.filed,
         concept: fact.concept,
-        sources: [source], ...(fact.derivedFrom ? { derivedFrom: fact.derivedFrom } : {}) } };
+        sources: [source], ...(fact.derivedFrom ? { derivedFrom: fact.derivedFrom, derivation: fact.derivation } : {}) } };
       if (exact >= 0) values[exact] = cell;
       else {
         values.splice(pos, 0, cell); ends.splice(pos, 0, end);

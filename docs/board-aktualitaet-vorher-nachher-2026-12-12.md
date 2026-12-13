@@ -13,15 +13,17 @@
 | Firmen mit mindestens einem SEC-Quartal | 188 |
 | neueres Umsatzquartal | 137 |
 | neuerer Wachstumszeitraum | 140 |
-| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 160 |
-| Score geändert | 162 |
+| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 208 |
+| Score geändert | 163 |
 | Top-50-Wechsel (rein/raus, über 12 Board-Spuren) | 15 |
-| Margenverlauf entfällt (neues Quartal ohne SEC-Betriebsergebnis, Regel BH-080) | 14 |
-| Margenverlauf neu vorhanden / geändert | 3 / 120 |
+| Margenverlauf entfällt (neues Quartal ohne passendes SEC-Betriebsergebnis, Regel BH-080) | 19 |
+| Margenverlauf neu vorhanden / geändert | 2 / 113 |
 
 Top-50-Wechsel: Konsum zyklisch profitabel SCHAEFFLER.NS rein, FIVE raus; unprofitabel CBRL rein, ANDG raus; Energie BPCL.NS rein, INVX raus; Gesundheit unprofitabel CRSP rein, TNGX raus; Industrie unprofitabel EROC und HAWK rein, HAS.L und PL raus; IT-Dienste IBEX rein, TATATECH.NS raus; Rohstoffe 2099.HK rein, SCCO raus; Immobilien MOBN.SW rein, MRP raus; Halbleiter 300373.SZ und MCHP rein, ADI und TER raus; Software profitabel NTAP und SNOW rein, ADSK und RBRK raus; unprofitabel QNT rein, LLYVA raus; Versorger EDPR.LS rein, ETR raus.
 
-Margenverlauf entfällt bei ADNT, BURL, CASY, DDS, DY, ESE, FLNC, GIII, ITG, REX, ROK, TJX, WLTH, WWD: Sie melden das neue Quartal ohne den XBRL-Posten `OperatingIncomeLoss`. Die Achse fällt dann wie bisher weg (Gewichte werden neu verteilt), statt eine ältere Marge als aktuell auszugeben.
+Margenverlauf entfällt bei ADNT, BURL, CASY, DDS, DY, ESE, FLNC, GIII, ITG, REX, ROK, TJX, WLTH, WWD: Sie melden das neue Quartal ohne den XBRL-Posten `OperatingIncomeLoss`. Bei AVAV, CRWD, ENHA, MTN und PD meldet die SEC ein Betriebsergebnis, das in einem gemeinsamen Quartal mehr als 2 % von Yahoos Zeile abweicht; es wird deshalb nicht neben die Yahoo-Werte gestellt. Die Achse fällt in beiden Fällen wie bisher weg (Gewichte werden neu verteilt), statt eine ältere Marge als aktuell auszugeben oder zwei verschiedene Ergebniszeilen zu mischen.
+
+**Dritte Runde (13.12., nach der Blindprüfung):** Betriebs- und Nettoergebnis aus der SEC durchlaufen jetzt dieselbe Übereinstimmungsprüfung wie der Umsatz. Gegenüber dem Stand vor der Prüfung ändert das am selben Datentag den Margenverlauf von 8 Firmen (AVAV, CRWD, ENHA, MTN, PD, PLUS entfallen oder wechseln; HIW −0,41 → 0,003 und REG −0,33 → 0,005, beide vorher aus gemischten Zeilen) und den Score dieser 8 Firmen; in keiner Top 50 ändert sich ein Platz. Die übrigen Zahlen dieser Tabelle bleiben gleich. Nicht im Vorher/Nachher messbar ist die zweite Änderung dieser Runde in `pull-yahoo.js` (Bruttogewinn, Betriebs- und Nettoergebnis der zweiten Yahoo-Quelle nur noch bei eigener Übereinstimmung, ein Platzhalter 0 nie): Sie wirkt erst, wenn eine Firma neu geladen wird, und kann dann nur Felder leer lassen, keine neuen Werte setzen.
 
 ## ULTA (Rang 70 → 237) und TER (Rang 25 → 111)
 
@@ -51,6 +53,10 @@ Nicht über die SEC lösbar (41 Felder):
 - Übrige Nicht-US-Zeilen (Indien, China, Hongkong, Indonesien, Brasilien, Europa): Verzögerung der Börse bzw. von Yahoo.
 
 Zeilen einzeln: `docs/board-aktualitaet-stichprobe-2026-12-12.csv`.
+
+## FCF-Marge (Rule-of-40-Board)
+
+Die FCF-Auffrischung las ebenfalls den SEC-Formularindex und fand seit 07.12.2026 keine neuen Berichte mehr (Speicher: letzter Indextag 04.12., die Tage 07. bis 11.12. in der Wiederholungsliste). Mit dem Firmenindex findet sie am 13.12. 226 berichtende Firmen in 9 Indextagen. Nachgerechnet mit dem Speicherstand von main, den Snapshots vom 11.12.2026 und dem Stichtag 15.12.: Auf dem Rule-of-40-Board ändern sich zwei Zeilen. IOT geht von 13,8 % (bis 2026-08-01) auf 13,0 % (bis 2026-10-31), und NVDA bleibt bei 41,1 %, der Wert kommt aber jetzt aus der SEC-TTM bis 2026-10-25 statt aus der Yahoo-TTM bis 2026-10-31. Feiertage ohne Index (11.11., 26.11.) werden nicht mehr 30 Tage lang erneut abgefragt.
 
 ## Wirkdatum
 

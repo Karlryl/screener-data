@@ -73,6 +73,25 @@ assert.equal(exportRow.inputs[0].filingAccession, '0000000000-26-000002');
 assert.equal(exportRow.inputs[0].periodEnd, '2026-09-30');
 assert.equal(require('../src/scoring/overview.js').overviewShadow(filled.snapshot, 'gp').period.periodEnd, '2026-09-30',
   'gross-profit growth labels its SEC-filled period');
+// Review 13.12.2026: the derived fourth quarter (10-K year minus 10-Q nine months) carries both operands and
+// its rule in the export; neither filing prints that number.
+const q4 = extractSecQuarters(cf, '2027-03-01').revenueQ.get('2026-12-31');
+assert.equal(q4.val, 110, '400 annual minus 290 nine months');
+assert.deepEqual([q4.derivation.annual.value, q4.derivation.nineMonths.value], [400, 290]);
+const q4Snap = snap();
+const q4Ends = ['2026-09-30', '2026-06-30', '2025-12-31']; // 2025-12-31 is the year-ago partner of the derived quarter
+q4Snap.timeseries.revenueQ = [{ value: 105 }, { value: 90 }, { value: 85 }];
+q4Snap.timeseries.revenueQEnds = q4Ends.slice();
+for (const k of ['grossProfitQ', 'opIncQ', 'netIncomeQ']) q4Snap.timeseries[k] = [null, null, null];
+q4Snap.timeseries.grossProfitQEnds = q4Ends.slice(); q4Snap.timeseries.opIncQEnds = q4Ends.slice();
+q4Snap.meta.statementPeriods.revenueQ = q4Ends.map(end => ({ end, duration: '3M' }));
+const q4Fill = fillSecQuarters(q4Snap, cf, '2027-03-01').snapshot;
+assert.equal(q4Fill.timeseries.revenueQEnds[0], '2026-12-31');
+const q4Input = require('../lib/export-provenance.js').captureSnapshot(q4Fill).inputs
+  .find(x => x.periodEnd === '2026-12-31');
+assert.equal(q4Input.filingForm, '10-K');
+assert.equal(q4Input.derivation.methodId, 'secQ4AnnualMinusNineMonths', 'a derived quarter is labelled as derived');
+assert.match(q4Input.derivation.expression, /^400 \(10-K .*\) - 290 \(10-Q /);
 const conflict = snap();
 conflict.timeseries.revenueQ.unshift({ value: 90 }); conflict.timeseries.revenueQEnds.unshift('2026-09-30');
 conflict.timeseries.grossProfitQ.unshift(null); conflict.timeseries.grossProfitQEnds.unshift('2026-09-30');
@@ -122,6 +141,20 @@ assert.equal(gated.snapshot.timeseries.revenueQEnds[0], '2026-06-30', 'stored ne
 assert.equal(gated.snapshot.timeseries, grossVsNet.timeseries, 'series untouched when gated');
 assert.equal(gated.gated[0].reason, 'conflict');
 assert.equal(gated.snapshot.meta.secQuarterConflicts.length, 1, 'conflict noted for the watcher');
+// Review 13.12.2026 (PR 197): an SEC operating-income quarter is not placed next to a vendor operating-income
+// line that disagrees with GAAP on a shared quarter (vendor 20 vs SEC 4); an agreeing line is filled.
+const incomeFacts = structuredClone(cf);
+incomeFacts.facts['us-gaap'].OperatingIncomeLoss.units.USD.push(fact('2026-04-01', '2026-06-30', 4, '10-Q', '2026-08-01', '0000000000-26-000004', 2026, 'Q2'));
+const otherLine = snap();
+otherLine.timeseries.opIncQ = [{ value: 20 }, { value: 17 }];
+const otherFill = fillSecQuarters(otherLine, incomeFacts, '2026-12-12');
+assert.equal(otherFill.snapshot.timeseries.revenueQEnds[0], '2026-09-30', 'revenue still gets the newer quarter');
+assert.equal(otherFill.snapshot.timeseries.opIncQ[0], null, 'disagreeing operating-income line: no SEC quarter mixed in');
+assert.ok(otherFill.gated.some(g => g.field === 'opIncQ' && g.reason === 'conflict'), 'the income conflict is recorded');
+const sameLine = snap();
+sameLine.timeseries.opIncQ = [{ value: 4 }, { value: 3 }];
+assert.equal(fillSecQuarters(sameLine, incomeFacts, '2026-12-12').snapshot.timeseries.opIncQ[0].value, 30,
+  'an agreeing operating-income line gets the SEC quarter');
 const noShared = snap();
 noShared.timeseries.revenueQEnds = ['2026-05-31', '2025-08-31'];
 noShared.timeseries.grossProfitQEnds = ['2026-05-31', '2025-08-31'];

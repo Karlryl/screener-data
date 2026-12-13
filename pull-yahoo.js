@@ -2058,18 +2058,37 @@ function _mergeQuarterBundle(qsB, ftsB) {
         return j >= 0 && Number.isFinite(a) && Number.isFinite(b) && a !== 0 && b !== 0 &&
           Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) <= 0.02;
       })) {
+      // Review 13.12.2026 (PR 197): each sibling series needs its own proof. quoteSummary and FTS can carry
+      // different profit lines, and quoteSummary reports a literal 0 as a placeholder; a loser value is
+      // taken only for a series that agrees within 2 % on at least one shared non-zero quarter and
+      // disagrees on none, and a 0 is never taken (a gap stays a gap).
+      const seriesAgrees = key => {
+        let agree = 0, disagree = 0;
+        otherEnds.forEach((e, i) => {
+          const j = revenueQEnds.indexOf(e), a = value(winner[key]?.[j]), b = value(loser[key]?.[i]);
+          if (j < 0 || !Number.isFinite(a) || !Number.isFinite(b) || a === 0 || b === 0) return;
+          if (Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) <= 0.02) agree++; else disagree++;
+        });
+        return agree > 0 && disagree === 0;
+      };
+      const takeSeries = { revenueQ: true, opIncQ: seriesAgrees('opIncQ'), grossProfitQ: seriesAgrees('grossProfitQ'),
+        netIncomeQ: seriesAgrees('netIncomeQ') };
+      const loserValue = (key, i) => {
+        const v = value(loser[key]?.[i]);
+        return takeSeries[key] && Number.isFinite(v) && v !== 0 ? loser[key][i] : null;
+      };
       for (let i = 0; i < otherEnds.length; i++) {
         const end = otherEnds[i], j = revenueQEnds.indexOf(end);
         if (!Number.isFinite(value(loser.revenueQ[i])) || value(loser.revenueQ[i]) === 0) continue;
         if (j >= 0) {
           for (const [out, key] of [[revenueQ, 'revenueQ'], [opIncQ, 'opIncQ'], [grossProfitQ, 'grossProfitQ'], [netIncomeQ, 'netIncomeQ']])
-            if (out.length && !Number.isFinite(value(out[j])) && Number.isFinite(value(loser[key]?.[i]))) out[j] = loser[key][i];
+            if (out.length && !Number.isFinite(value(out[j])) && loserValue(key, i) !== null) out[j] = loser[key][i];
           continue;
         }
       const pos = revenueQEnds.findIndex(e => e < end), at = pos < 0 ? revenueQEnds.length : pos;
       revenueQEnds.splice(at, 0, end);
       for (const [out, key] of [[revenueQ, 'revenueQ'], [opIncQ, 'opIncQ'], [grossProfitQ, 'grossProfitQ'], [netIncomeQ, 'netIncomeQ']])
-        if (out.length) out.splice(at, 0, loser[key]?.[i] ?? null);
+        if (out.length) out.splice(at, 0, loserValue(key, i));
       if (grossProfitQEnds.length) grossProfitQEnds.splice(at, 0, end);
       if (opIncQEnds.length) opIncQEnds.splice(at, 0, end);
     }
