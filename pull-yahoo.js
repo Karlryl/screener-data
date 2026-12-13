@@ -6003,10 +6003,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           const beforeEnd = before && Number.isFinite(before.pct) ? before.periodEnd || null : null;
           const afterEnd = after && Number.isFinite(after.pct) ? after.periodEnd || null : null;
           const v = x => (x && typeof x === 'object' ? x.value : x);
-          // Positive revenue at a dated period of the leg's own basis (quarter series or fiscal years); 0 is padding (T2).
+          // Revenue present at a dated period of the leg's own basis (quarter series or fiscal years); 0 is padding (T2).
+          // Presence only: a negative amount is a reported value (Codex review of 8cf792ebdc), not missing data.
+          const has = x => Number.isFinite(v(x)) && v(x) !== 0;
           const revenueAt = (s, end, basis) => basis === 'year'
-            ? (s?.annual?.annualRevEnds || []).some((e, i) => e === end && v(s.annual.annualRev?.[i]) > 0)
-            : (s?.timeseries?.revenueQEnds || []).some((e, i) => e === end && v(s.timeseries.revenueQ?.[i]) > 0);
+            ? (s?.annual?.annualRevEnds || []).some((e, i) => e === end && has(s.annual.annualRev?.[i]))
+            : (s?.timeseries?.revenueQEnds || []).some((e, i) => e === end && has(s.timeseries.revenueQ?.[i]));
           if (beforeEnd && ['quarter', 'year'].includes(before.basis)) {
             const shownAt = before.sourcePeriodEnd || beforeEnd, comparedAt = before.sourcePriorPeriodEnd || before.priorPeriodEnd;
             // A regression counts when the new record drops a value of the pair the board showed (HAWK: the year-ago
@@ -6016,12 +6018,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             const pairLost = revenueAt(prior, shownAt, before.basis) && !!comparedAt && revenueAt(prior, comparedAt, before.basis) &&
               (!revenueAt(canonical, shownAt, before.basis) || !revenueAt(canonical, comparedAt, before.basis));
             const newerRevenue = [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([g, k]) =>
-              (canonical?.[g]?.[k + 'Ends'] || []).some((e, i) => typeof e === 'string' && e > beforeEnd && v(canonical[g][k]?.[i]) > 0));
+              (canonical?.[g]?.[k + 'Ends'] || []).some((e, i) => typeof e === 'string' && e > beforeEnd && has(canonical[g][k]?.[i])));
             // Codex review of c914bc0c6c (P2): only missing data is held back. An empty newer period (003540.KS: the
             // newest quarter without revenue) is missing data; a comparison that new period facts make invalid (a
-            // 3M statement corrected to 6M, every value still present, no newer period) is a correction and lands.
+            // 3M statement corrected to 6M, every value still present, no newer period) is a correction and lands. An empty
+            // newer period the stored record already had is no new loss either (Codex review of 8cf792ebdc).
+            const emptyBefore = (g, k, e) => (prior?.[g]?.[k + 'Ends'] || []).some((x, i) => x === e && !has(prior[g][k]?.[i]));
             const newerEnd = [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([g, k]) =>
-              (canonical?.[g]?.[k + 'Ends'] || []).some(e => typeof e === 'string' && e > beforeEnd));
+              (canonical?.[g]?.[k + 'Ends'] || []).some(e => typeof e === 'string' && e > beforeEnd && !emptyBefore(g, k, e)));
             const lost = afterEnd ? afterEnd < beforeEnd : revenueAt(canonical, shownAt, before.basis);
             if (lost && revenueAt(prior, shownAt, before.basis) && (pairLost || (newerEnd && !newerRevenue))) {
               shownRegression = { previousShownEnd: beforeEnd, nextShownEnd: afterEnd };
