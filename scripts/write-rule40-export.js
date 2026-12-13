@@ -1204,11 +1204,12 @@ function check(opts = {}) {
 
   const rows = Array.isArray(overview.rows) ? overview.rows : null;
   if (!rows) { melde('[rule40] overview.rows ist kein Array.'); return { ok: false, errors: fehler }; }
-  if (!rows.length) melde('[rule40] overview.rows ist leer.');
-
   const gesehen = new Set(); // shared by both W21 lists: a ticker on both is reported as twice on the board
   // W21 draft: the same content checks run over the small-cap list (own ranks, own r40 order).
   const klein = 'smallcapSplit' in overview && Array.isArray(overview.rowsSmallcap) ? overview.rowsSmallcap : [];
+  // Empty only when both lists are empty: with W21 on, a result of small caps only leaves the main list rightly
+  // empty (Codex review 13.12.2026, round 3). Without the split klein is [], so this is the old check.
+  if (!rows.length && !klein.length) melde('[rule40] overview.rows ist leer.');
   const pruefeListe = (liste, Z) => {
   let letzterR40 = Infinity;
   liste.forEach((r, i) => {

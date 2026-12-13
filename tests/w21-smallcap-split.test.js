@@ -258,6 +258,26 @@ check('(a) rule40 --check turns red on a leaky file and on a total below the lis
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Codex review round 3 (13.12.2026, P2): when only small caps reach the Rule of 40 lists, the main list is
+// rightly empty; --check must not call the overview empty (the CLI would then replace the whole export by _failed).
+check('(a) rule40 --check: an empty main list is fine when the small-cap list has rows; both empty stays red', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-r40e-'));
+  try {
+    const out = path.join(dir, 'rule40');
+    fs.mkdirSync(out);
+    const huelle = { schema: r40.SCHEMA, generated_at: '2026-12-05T00:00:00.000Z', coverage: null };
+    fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ ...huelle, boardStatus: {}, counts: {} }));
+    const schreibe = (klein) => fs.writeFileSync(path.join(out, 'overview.json'), JSON.stringify({ ...huelle, rows: [],
+      rowsSmallcap: klein, smallcapSplit: { rowsTotal: 0, rowsSmallcapTotal: klein.length } }));
+    schreibe([{ ticker: 'S', rank: 1, onBoard: true, mcapKlasse: 'small' }]);
+    const nurKlein = r40.check({ v1Dir: dir, outDir: out }).errors.join(' | ');
+    assert.ok(!/overview\.rows ist leer/.test(nurKlein), 'small-cap-only result reported as empty: ' + nurKlein);
+    schreibe([]);
+    const leer = r40.check({ v1Dir: dir, outDir: out }).errors.join(' | ');
+    assert.ok(/overview\.rows ist leer/.test(leer), 'both lists empty must stay red: ' + leer);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
