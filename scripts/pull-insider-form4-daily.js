@@ -5,14 +5,16 @@
  * The per-ticker puller (pull-insider-form4.js) walks the SEC submissions
  * API once PER CIK — O(watchlist) requests/day, far too slow to run daily
  * for a 24k-ticker universe. This script flips the access pattern: it reads
- * SEC's DAILY FORM INDEX (one fixed-width text file per trading day listing
- * EVERY filing of every form type), keeps only FormType `4`, and intersects
+ * SEC's daily form.YYYYMMDD.idx or company.YYYYMMDD.idx (fixed-width text
+ * files listing every filing), keeps FormType `4` and `4/A`, and intersects
  * the issuer CIK against the watchlist. That makes the per-day cost a single
- * index fetch plus one fetch per WATCHLIST HIT — typically a few dozen, not
- * thousands. NEVER iterate per-CIK over the whole universe here.
+ * index fetch (two when fallback is needed) plus one fetch per WATCHLIST HIT
+ * — typically a few dozen, not thousands. NEVER iterate per-CIK over the
+ * whole universe here.
  *
- *   Daily index URL:
+ *   Daily index URLs:
  *     https://www.sec.gov/Archives/edgar/daily-index/{YYYY}/QTR{n}/form.{YYYYMMDD}.idx
+ *     https://www.sec.gov/Archives/edgar/daily-index/{YYYY}/QTR{n}/company.{YYYYMMDD}.idx
  *   Each Form-4 row:
  *     4   {ISSUER COMPANY NAME}   {ISSUER CIK}   {YYYYMMDD}   edgar/data/{cik}/{ACCESSION}.txt
  *   The FileName is the FULL submission .txt (Form-4 XML inline) so
@@ -20,7 +22,9 @@
  *
  * Merges into external-data/sec-form4-cache.json (shape shared with
  * pull-insider-form4.js: { updatedAt, userAgent, lookbackDays,
- * lastIndexedDate, byTicker }). Transactions deduped by accession+date+
+ * lastIndexedDate, indexGaps, byTicker }). Open gaps are retried each run;
+ * lastIndexedDate can advance across a recorded gap after the grace period.
+ * Transactions deduped by accession+date+
  * code+shares+price+acquiredDisposed+owner; anything older than 180 days is
  * archived to external-data/archive/sec-form4/ and only then removed from the
  * cache, for every ticker, at write time (P280). lastIndexedDate is the
@@ -80,8 +84,8 @@ const FORM4_LOOKBACK_DAYS = 180;    // drop txns older than this at merge time
 // unindexed and are logged loudly instead of silently, forever, dropped.
 const MAX_CATCHUP_DAYS = 60;
 
-const DAILY_INDEX_URL = (y, q, ymd) =>
-  `https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${q}/form.${ymd}.idx`;
+const DAILY_INDEX_URL = (y, q, ymd, source = 'form') =>
+  `https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${q}/${source}.${ymd}.idx`;
 const DAILY_INDEX_ROOT_URL = 'https://www.sec.gov/Archives/edgar/daily-index/';
 const SUBMISSION_TXT_URL = (cik, accDotted) =>
   `https://www.sec.gov/Archives/edgar/data/${cik}/${accDotted}.txt`;
@@ -207,31 +211,27 @@ function maxYmd(a, b) {
 // not-yet-posted)", Exit 0. Der naechste Lauf startet HINTER dem Tag — die Form 4s
 // dieses Tages sind dauerhaft weg, weil dieses Skript nur ab dem Cursor nachlaedt.
 //
-// targetDates() liefert ausschliesslich Werktage. Ein 404 heisst hier also entweder
-//   (a) Boersenfeiertag  -> es wird NIE einen Index geben -> Cursor MUSS vorruecken,
-//                           sonst steht er fuer immer und die Nachlade-Spanne waechst
-//                           bis an MAX_CATCHUP_DAYS, oder
-//   (b) noch nicht gepostet (SEC stellt ~22:00 ET ein) -> der Index KOMMT noch ->
-//                           Cursor muss stehen bleiben.
-// Known EDGAR holidays are handled before HTTP in main(). For every other date,
-// including years absent from the calendar, retain the existing 404 age heuristic.
+// targetDates() liefert ausschliesslich Werktage. Bekannte EDGAR-Feiertage sind
+// sofort erledigt. Ein sonst fehlender Tag bleibt waehrend der Karenz offen;
+// danach rueckt der Cursor nur mit einem persistierten, erneut geprueften Gap vor.
 const INDEX_KARENZ_TAGE = 3;
+const GAP_FINAL_DAYS = 10; // Calendar days from firstSeen; then alert once and retain the record.
+// A final gap is still retried, but only once per FINAL_GAP_RETRY_DAYS (from lastAttemptAt,
+// else firstSeen), so a day SEC publishes late is recovered without a daily request storm.
+const FINAL_GAP_RETRY_DAYS = 7;
 function annotateStaleIndex403(date, error) {
   if (error?.statusCode === 403 && Date.now() - parseYmd(date).getTime() > INDEX_KARENZ_TAGE * 86400000) {
-    console.error('::error::[' + date + '] EDGAR index HTTP 403 gap older than ' +
-      INDEX_KARENZ_TAGE + ' days; cursor cannot advance across this gap. Investigate SEC access/index availability.');
+    console.warn('::warning::[' + date + '] EDGAR index HTTP 403 older than ' +
+      INDEX_KARENZ_TAGE + ' days; recording a retryable gap and advancing the cursor.');
   }
 }
 function indexNachreichbar(dateYmd, jetzt = Date.now(), karenzTage = INDEX_KARENZ_TAGE) {
   return (jetzt - parseYmd(dateYmd).getTime()) < karenzTage * 86400000;
 }
 
-// SEC answers a daily index that is not posted yet with HTTP 403, not 404 (reproduced
-// 08.12.2026: form.20261207.idx -> 403 while the QTR4 listing showed only 1201-1204),
-// so a 403 alone cannot tell "not published yet" from a real block. The quarter
-// directory listing can: read it once per quarter and run (same UA, same throttle).
-// Returns true/false for listed/unlisted, or null when no valid listing could be read
-// -> caller keeps the old loud behaviour and fetches the index.
+// Since 07.12.2026 SEC has posted company.idx for days without form.idx; a
+// missing form object returns 403. Read the quarter listing once per run and
+// quarter to recognize either source. Null means the listing was unavailable.
 //
 // One directory read. Only a body carrying SEC's own title for exactly this folder counts
 // as a listing (title format checked on archived copies of daily-index/, 2025/, 2025/QTR1/);
@@ -253,8 +253,8 @@ async function readListing(dir, date) {
   return { body: res ? res.body : null, status };
 }
 
-// Per quarter: the listing body, false when the quarter folder does not exist yet (first
-// days of a quarter: SEC creates QTRn/ with its first index), or null (unknown -> loud).
+// Per quarter: the listing body, false when the quarter folder does not exist yet,
+// or null when its availability is unknown (source requests still run).
 const quarterListings = new Map(); // 'YYYY-Qn' -> body | false | null
 async function indexListed(y, q, date) {
   const key = y + '-Q' + q;
@@ -283,7 +283,10 @@ async function indexListed(y, q, date) {
   }
   const state = quarterListings.get(key);
   if (state === false) return false;
-  return state == null ? null : state.includes('form.' + date + '.idx');
+  return state == null ? null : {
+    form: state.includes('href="form.' + date + '.idx"'),
+    company: state.includes('href="company.' + date + '.idx"')
+  };
 }
 
 // Darf der "bis hier ist alles indiziert"-Cursor auf `date` gesetzt werden?
@@ -321,6 +324,7 @@ function targetDates(lastIndexedDate) {
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
 
   let wanted = DAYS;
+  let cappedFromCursor = false;
   if (lastIndexedDate !== null && lastIndexedDate !== undefined) {
     const since = parseYmd(lastIndexedDate);
     let gapDays = 0;
@@ -334,11 +338,25 @@ function targetDates(lastIndexedDate) {
     if (gapDays > MAX_CATCHUP_DAYS) {
       console.warn('[coverage-gap] last indexed date ' + lastIndexedDate + ' is ' +
         gapDays + ' trading day(s) behind — capping catch-up to ' + MAX_CATCHUP_DAYS +
-        ' day(s); ' + (gapDays - MAX_CATCHUP_DAYS) + ' older day(s) will remain unindexed.');
+        ' day(s); remaining days follow in later runs.');
       wanted = MAX_CATCHUP_DAYS;
+      cappedFromCursor = true;
     } else {
       wanted = gapDays; // may be 0 (already caught up, e.g. re-run same day)
     }
+  }
+
+  if (cappedFromCursor) {
+    // Take the oldest pending dates. Taking the latest 60 would skip earlier
+    // filings permanently as soon as the cursor advances past them.
+    const out = [];
+    const cursor = parseYmd(lastIndexedDate);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    while (out.length < wanted && cursor <= yesterday) {
+      if (!isWeekend(cursor)) out.push(ymd(cursor));
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return out.reverse();
   }
 
   const out = [];
@@ -430,6 +448,44 @@ function parseDailyForm4Rows(text) {
   return rows;
 }
 
+function wrappedIndexHeader(lines, firstLine) {
+  const at = lines.findIndex((line, i) => firstLine.test(line) &&
+    /^\s+Date Filed\s+File Name\s*$/.test(lines[i + 1] || '') &&
+    /^-+\s*$/.test(lines[i + 2] || ''));
+  return at < 0 ? null : lines[at];
+}
+
+function parseDailyCompanyForm4Rows(text) {
+  const lines = text.split(/\r?\n/);
+  const header = wrappedIndexHeader(lines, /^Company Name\s+Form Type\s+CIK\s*$/);
+  if (!header || !lines.some(line => /^Description:\s+Daily Index of EDGAR Dissemination Feed by Company Name\s*$/.test(line))) {
+    throw new Error('invalid company.idx header');
+  }
+  const formAt = header.indexOf('Form Type');
+  const cikAt = header.indexOf('CIK', formAt + 1);
+  const rows = [];
+  for (const line of lines) {
+    if (line.length <= cikAt) continue;
+    const form = line.slice(formAt, cikAt).trim();
+    if (form !== '4' && form !== '4/A') continue;
+    // The second SEC header line starts at column 6, while data dates follow
+    // the CIK. Anchor the three trailing data fields rather than their columns.
+    const match = /^\s*(\d+)\s+(\d{8})\s+(edgar\/data\/(\d+)\/([0-9-]+)\.txt)\s*$/.exec(line.slice(cikAt));
+    if (!match || Number(match[1]) !== Number(match[4])) continue;
+    rows.push({ cik: Number(match[1]), dateFiled: match[2], fileName: match[3], accession: match[5],
+      isAmendment: form === '4/A' });
+  }
+  return rows;
+}
+
+function parseIndexRows(body, source) {
+  if (source === 'company') return parseDailyCompanyForm4Rows(body);
+  if (!wrappedIndexHeader(body.split(/\r?\n/), /^Form Type\s+Company Name\s+CIK\s*$/)) {
+    throw new Error('invalid form.idx header');
+  }
+  return parseDailyForm4Rows(body);
+}
+
 // ─── Merge / dedupe ─────────────────────────────────────────────────────
 // audit/fix BH-025: accession+date+code+shares alone collides two REAL
 // distinct lots of the same accession/date/code/share-count but different
@@ -457,11 +513,26 @@ function withinLookback(dateStr, lookbackDays) {
 // the overwhelming single-owner-per-filing case; a joint-filing amendment
 // could in theory also purge an untouched co-filer's txns for that period.
 // Upgrade to period+owner if that surfaces in practice.
-function purgeAmendedPeriod(entry, periodOfReport) {
+// Gap retries process days out of filing order, so the purge only removes rows
+// filed on or before the amendment: a newer 4/A already in the cache survives an
+// older 4/A that is caught up later. Rows without a filingDate count as older.
+function purgeAmendedPeriod(entry, periodOfReport, filingDate) {
   if (!entry || !Array.isArray(entry.transactions) || !periodOfReport) return 0;
   const before = entry.transactions.length;
-  entry.transactions = entry.transactions.filter(t => t.periodOfReport !== periodOfReport);
+  entry.transactions = entry.transactions.filter(t => t.periodOfReport !== periodOfReport ||
+    (typeof filingDate === 'string' && typeof t.filingDate === 'string' && t.filingDate > filingDate));
   return before - entry.transactions.length;
+}
+
+// True when the cache already holds a 4/A for the same period that supersedes this
+// filing: one filed later (for a 4/A) or on the same day or later (for an original).
+// Same ticker+period scope as purgeAmendedPeriod, so an out-of-order catch-up ends
+// with the same rows an in-order run would have produced.
+function supersededByAmendment(entry, periodOfReport, filingDate, accession, isAmendment) {
+  if (!entry || !Array.isArray(entry.transactions) || !periodOfReport) return false;
+  return entry.transactions.some(t => t.isAmendment === true && t.periodOfReport === periodOfReport &&
+    t.accessionNumber !== accession && typeof t.filingDate === 'string' &&
+    (isAmendment ? t.filingDate > filingDate : t.filingDate >= filingDate));
 }
 
 // Merge a batch of new txns into byTicker[ticker], dedupe by txnKey. Returns count
@@ -493,8 +564,8 @@ function mergeTransactions(byTicker, ticker, cikPadded, name, newTxns) {
 
 // audit/fix BH-026: pure predicate for the bottom-of-main total-failure gate
 // — unit-testable without mocking the SEC network calls.
-function _isTotalFailure(fetched, errors, parseErrors) {
-  return fetched === 0 && (errors > 0 || parseErrors > 0);
+function _isTotalFailure(fetched, errors, parseErrors, indexedDays = 0, openGapErrors = 0) {
+  return fetched === 0 && (errors > 0 || parseErrors > 0 || (openGapErrors > 0 && indexedDays === 0));
 }
 
 // audit/fix BH-021: pick the cache merge key from the FILING's own
@@ -523,7 +594,7 @@ function resolveMergeTicker(parsedTxns, fallbackTicker) {
 // P280: rows of the last persisted cache state; writeCache archives every row that
 // left the cache since then. Set in main() right after the cache is loaded.
 let cacheBaseline = new Map();
-function writeCache(byTicker, lastIndexedDate) {
+function writeCache(byTicker, lastIndexedDate, indexGaps = []) {
   // Archive first, verify the restore, only then cap (throws -> cache not written).
   const arch = archiveThenCap({ byTicker, baseline: cacheBaseline, archiveDir: FORM4_ARCHIVE_DIR,
     lookbackDays: FORM4_LOOKBACK_DAYS, now: Date.now() });
@@ -538,9 +609,63 @@ function writeCache(byTicker, lastIndexedDate) {
     // audit/fix BH-020: persisted so the NEXT run's targetDates() knows where
     // it left off instead of always looking back a fixed DAYS window.
     lastIndexedDate: lastIndexedDate || null,
+    indexGaps,
     byTicker
   }));
   cacheBaseline = arch.baseline;
+}
+
+async function getIndexResponse(url, date, source) {
+  let res;
+  try { res = await httpGet(url); }
+  catch (error) {
+    await sleep(RATE_DELAY_MS);
+    if (error?.statusCode !== 429 && error?.statusCode !== 503) return { error };
+    console.warn('[' + date + '] ' + source + ' index rate-limited (HTTP ' + error.statusCode +
+      ') — backing off ' + (RATE_LIMIT_BACKOFF_MS / 1000) + 's and retrying');
+    await sleep(RATE_LIMIT_BACKOFF_MS);
+    try { res = await httpGet(url); }
+    catch (retryError) {
+      await sleep(RATE_DELAY_MS);
+      return { error: retryError };
+    }
+  }
+  await sleep(RATE_DELAY_MS);
+  return { res };
+}
+
+async function fetchDailyIndex(date) {
+  const d = parseYmd(date);
+  const y = d.getUTCFullYear(), q = quarterOf(d.getUTCMonth() + 1);
+  const listed = await indexListed(y, q, date);
+  if (listed === false || (listed && !listed.form && !listed.company)) {
+    return { missing: true, unlisted: true, lastStatus: 'not listed', lastSource: 'none' };
+  }
+  const sources = listed && !listed.form && listed.company ? ['company'] : ['form', 'company'];
+  let lastStatus = 'not found', lastSource = 'none', first403 = null;
+  for (const source of sources) {
+    const url = DAILY_INDEX_URL(y, q, date, source);
+    const { res, error } = await getIndexResponse(url, date, source);
+    lastSource = source;
+    if (error) {
+      lastStatus = 'HTTP ' + (error.statusCode ?? 'error');
+      if (error.statusCode === 403 || error.statusCode === 404) {
+        if (error.statusCode === 403 && !first403) first403 = error;
+        continue;
+      }
+      return { error, lastStatus, lastSource };
+    }
+    if (res.notFound) { lastStatus = 'HTTP 404'; continue; }
+    try {
+      const rows = parseIndexRows(res.body, source);
+      console.log('[' + date + '] index source=' + source);
+      return { rows, source };
+    } catch (parseError) {
+      return { error: parseError, lastStatus: 'invalid index', lastSource: source };
+    }
+  }
+  return { missing: true, lastStatus: first403 ? 'HTTP 403 / ' + lastStatus : lastStatus,
+    lastSource, first403, unlisted: false };
 }
 
 // ─── Main ───────────────────────────────────────────────────────────────
@@ -563,96 +688,111 @@ async function main() {
   console.log('[dates] targeting ' + dates.length + ' date(s): ' + dates.join(', '));
 
   let grandFetched = 0, grandHits = 0, grandAdded = 0, grandPBuys = 0, grandErrors = 0;
-  let grandParseErrors = 0;
+  let grandParseErrors = 0, indexedDays = 0, openGapErrors = 0, finalizedThisRun = false;
   let fetchBudgetLeft = SAMPLE_LIMIT == null ? Infinity : SAMPLE_LIMIT;
 
-  // audit/fix BH-020: process oldest → newest so the "last indexed date"
-  // cursor only ever advances contiguously — if an older date's index fetch
-  // fails, the cursor stops there instead of jumping ahead to a later date
-  // that happened to succeed, which would silently paper over the gap.
   let lastIndexedDate = existing.lastIndexedDate ?? null;
   let cursorContiguous = true;
-  const processDates = dates.slice().reverse();
+  const indexGaps = Array.isArray(existing.indexGaps) ? existing.indexGaps : [];
+  const retries = indexGaps.filter(g => g.lastStatus !== 'final').sort((a, b) => a.date.localeCompare(b.date));
+  const retryDates = new Set(retries.map(g => g.date));
+  const finalDates = new Set(indexGaps.filter(g => g.lastStatus === 'final').map(g => g.date));
+  const finalDue = indexGaps.filter(g => g.lastStatus === 'final' &&
+    Date.now() - Date.parse(g.lastAttemptAt || g.firstSeen) >= FINAL_GAP_RETRY_DAYS * 86400000)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const due = [...retries, ...finalDue];
+  // Gap retries consume the same MAX_CATCHUP_DAYS date budget as new dates.
+  // DATE is the manual recovery knob: it always fetches that day, open or final gap alike,
+  // and a successful fetch closes the gap.
+  const processDates = SINGLE_DATE !== null
+    ? dates.map(date => ({ date, retry: indexGaps.some(g => g.date === date) }))
+    : [
+      ...due.slice(0, MAX_CATCHUP_DAYS).map(g => ({ date: g.date, retry: true })),
+      ...dates.slice().reverse().filter(date => !retryDates.has(date) && !finalDates.has(date))
+        .slice(0, Math.max(0, MAX_CATCHUP_DAYS - due.length))
+        .map(date => ({ date, retry: false }))
+    ];
 
-  for (const date of processDates) {
+  for (const { date, retry } of processDates) {
     if (fetchBudgetLeft <= 0) {
       console.log('[sample] SAMPLE_LIMIT reached — stopping before date ' + date);
       break;
     }
     if (isEdgarHoliday(date)) {
       // SEC can return 403 for a non-existent holiday index. This is a calendar
-      // decision, never a blanket 403 exemption; earlier gaps still block progress.
-      if (cursorContiguous && date < ymd(new Date())) lastIndexedDate = date;
+      // decision, never a blanket 403 exemption; older gaps are tracked separately.
+      if (!retry && cursorContiguous && date < ymd(new Date())) lastIndexedDate = date;
+      if (retry) {
+        // A closure added to the calendar after the gap was opened: nothing to fetch.
+        const gapAt = indexGaps.findIndex(g => g.date === date);
+        if (gapAt >= 0) indexGaps.splice(gapAt, 1);
+        console.log('[' + date + '] index gap closed: EDGAR holiday');
+      }
       console.log('[' + date + '] EDGAR holiday (calendar as of ' + EDGAR_HOLIDAYS.asOf +
         ') — no index request; cursor=' + (lastIndexedDate || 'null'));
-      writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate));
+      writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate), indexGaps);
       continue;
     }
-    const d = parseYmd(date);
-    const q = quarterOf(d.getUTCMonth() + 1);
-    const url = DAILY_INDEX_URL(d.getUTCFullYear(), q, date);
-
-    // Only a recent day can still be posted; an older unlisted day keeps the old path
-    // (fetch, 403 = error + stale-gap annotation) because then something is really missing.
-    if (indexNachreichbar(date) && await indexListed(d.getUTCFullYear(), q, date) === false) {
-      cursorContiguous = false; // not done: the cursor stays and the next run retries the day
-      console.warn('::warning::[' + date + '] form.' + date + '.idx is not in the SEC quarter ' +
-        'listing yet (not published) — no error; cursor stays on ' + (lastIndexedDate || 'null') +
-        ', the next run retries the day.');
-      continue;
-    }
-
-    let idxRes;
-    try { idxRes = await httpGet(url); }
-    catch (e) {
-      // audit/fix: 429 IP-block backoff. On a rate-limit (429) or 503, back off
-      // 30 s and retry this date's index ONCE WITHOUT incrementing grandErrors —
-      // skipping the date and racing to the next one at normal cadence would keep
-      // hammering SEC into a ~10-min IP block.
-      if (e && (e.statusCode === 429 || e.statusCode === 503)) {
-        console.warn('[' + date + '] index rate-limited (HTTP ' + e.statusCode +
-          ') — backing off ' + (RATE_LIMIT_BACKOFF_MS / 1000) + 's and retrying');
-        await sleep(RATE_LIMIT_BACKOFF_MS);
-        try { idxRes = await httpGet(url); }
-        catch (e2) {
-          annotateStaleIndex403(date, e2);
-          console.warn('[' + date + '] index fetch ERROR (post-backoff): ' + e2.message + ' — skipping date');
-          grandErrors++;
-          cursorContiguous = false; // audit/fix BH-020: stop advancing lastIndexedDate past a gap
-          await sleep(RATE_DELAY_MS);
-          continue;
-        }
-      } else {
-        annotateStaleIndex403(date, e);
-        console.warn('[' + date + '] index fetch ERROR: ' + e.message + ' — skipping date');
+    const index = await fetchDailyIndex(date);
+    if (index.error) {
+      console.warn('[' + date + '] index fetch ERROR: ' + index.error.message + ' — skipping date');
+      if (!retry && indexNachreichbar(date)) {
         grandErrors++;
-        cursorContiguous = false; // audit/fix BH-020: stop advancing lastIndexedDate past a gap
-        await sleep(RATE_DELAY_MS);
+        cursorContiguous = false;
         continue;
       }
     }
-    await sleep(RATE_DELAY_MS);
-    if (idxRes.notFound) {
-      // F-CGPT-030: nur ein Index, der nicht mehr kommt (Feiertag), gilt als erledigt.
-      if (cursorDarfVor({ contiguous: cursorContiguous, notFound: true, date, jetzt: Date.now() })) {
-        lastIndexedDate = date;
-        // R609-3: als ::warning:: statt console.log. Dieser Zweig rueckt den Cursor ueber
-        // einen Tag vor, von dem NIE ein Index kam — richtig fuer einen Boersenfeiertag,
-        // aber genauso die Form, die ein dauerhaft geaenderter SEC-Index-Pfad annehmen
-        // wuerde. Als Run-Annotation faellt eine Haeufung auf; im Log verschwand sie
-        // zwischen hunderten Zeilen.
-        console.warn('::warning::[' + date + '] kein Tagesindex und aelter als ' + INDEX_KARENZ_TAGE +
-          ' Tage (Boersenfeiertag) — Cursor rueckt vor');
-      } else {
+    if (index.missing || index.error) {
+      if (index.missing && !retry && indexNachreichbar(date)) {
         cursorContiguous = false;
-        console.warn('::warning::[' + date + '] Tagesindex fehlt, ist aber juenger als ' +
-          INDEX_KARENZ_TAGE + ' Tage — SEC hat ihn vermutlich noch nicht eingestellt. Cursor ' +
-          'bleibt auf ' + (lastIndexedDate || 'null') + ', der naechste Lauf holt den Tag nach.');
+        if (index.unlisted) {
+          console.warn('::warning::[' + date + '] neither form nor company index is in the SEC quarter ' +
+            'listing yet (not published) — no error; cursor stays on ' + (lastIndexedDate || 'null') +
+            ', the next run retries the day.');
+        } else if (index.first403) {
+          grandErrors++;
+          console.warn('[' + date + '] index fetch ERROR: ' + index.lastStatus +
+            ' in both formats; cursor stays on ' + (lastIndexedDate || 'null'));
+        } else {
+          console.warn('::warning::[' + date + '] neither index is available yet (' + index.lastStatus +
+            '); cursor stays on ' + (lastIndexedDate || 'null') + ', the next run retries the day.');
+        }
+        continue;
       }
+      if (index.first403) annotateStaleIndex403(date, index.first403);
+      let gap = indexGaps.find(g => g.date === date);
+      if (!gap) {
+        gap = { date, firstSeen: new Date().toISOString(), attempts: 0,
+          lastStatus: 'open', lastSource: 'none' };
+        indexGaps.push(gap);
+      }
+      const wasFinal = gap.lastStatus === 'final';
+      gap.attempts++;
+      gap.lastAttemptAt = new Date().toISOString();
+      gap.lastSource = index.lastSource;
+      gap.lastError = index.error ? index.lastStatus + ': ' + index.error.message : index.lastStatus;
+      if (wasFinal) {
+        // Already alarmed when it became final; a failed rare retry stays quiet and final.
+        console.warn('::warning::[' + date + '] final index gap retry failed (' + gap.lastError +
+          '); next retry in ' + FINAL_GAP_RETRY_DAYS + ' days');
+      } else {
+        gap.lastStatus = 'open';
+        openGapErrors++;
+        if (Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
+          gap.lastStatus = 'final';
+          finalizedThisRun = true;
+          console.error('::error::[' + date + '] index gap final: Form 4 filings are missing');
+        } else {
+          console.warn('::warning::[' + date + '] index gap open (' + gap.lastError +
+            '); cursor may advance and this day will be retried');
+        }
+      }
+      if (!retry && cursorContiguous) lastIndexedDate = date;
+      writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate), indexGaps);
       continue;
     }
 
-    const allRows = parseDailyForm4Rows(idxRes.body);
+    const allRows = index.rows;
     // Intersect issuer CIK with the watchlist.
     const hits = allRows.filter(r => watchlistCiks.has(r.cik));
     console.log('[' + date + '] form-4 rows=' + allRows.length +
@@ -739,9 +879,15 @@ async function main() {
       }
       // audit/fix BH-024: a 4/A replaces (not adds to) the original filing's
       // txns for the same reporting period — purge before merging.
+      const period = parsed[0] && parsed[0].periodOfReport;
+      if (supersededByAmendment(byTicker[mergeTicker], period, filingDate, hit.accession, hit.isAmendment)) {
+        console.log('  [' + mergeTicker + '] ' + hit.accession + ' skipped: a later 4/A for period ' +
+          period + ' is already cached');
+        continue;
+      }
       if (hit.isAmendment) {
-        const period = parsed[0] && parsed[0].periodOfReport;
-        purgeAmendedPeriod(byTicker[mergeTicker], period);
+        purgeAmendedPeriod(byTicker[mergeTicker], period, filingDate);
+        for (const t of newTxns) t.isAmendment = true;
       }
       const added = mergeTransactions(byTicker, mergeTicker, cikPadded, name, newTxns);
       dayAdded += added; grandAdded += added;
@@ -751,16 +897,38 @@ async function main() {
     console.log('[' + date + '] done: fetched=' + dayFetched + ' txnsAdded=' +
       dayAdded + ' P-buys=' + dayPBuys + ' parseErrors=' + dayParseErrors);
 
-    // F-CGPT-030: Cursor NACH der Verarbeitung, und nur wenn sie durchlief. Bleibt er stehen,
-    // sperrt cursorContiguous auch alle spaeteren Tage dieses Laufs — der Cursor ist eine
-    // "bis hier LUECKENLOS"-Marke, kein Fortschrittsbalken. (dayParseErrors zaehlt bewusst
-    // NICHT mit: eine dauerhaft unparsbare Einreichung wuerde den Cursor sonst fuer immer
-    // festnageln; sie faellt ueber grandParseErrors ins Total-Failure-Gate.)
-    if (cursorDarfVor({ contiguous: cursorContiguous, notFound: false, date, jetzt: Date.now(),
+    // Cursor advances only after processing; known gaps are recorded separately.
+    // dayParseErrors do not freeze it forever, but still enter TOTAL FAILURE.
+    if (dayErrors === 0 && dayVollstaendig) {
+      indexedDays++;
+      if (retry) {
+        const gapAt = indexGaps.findIndex(g => g.date === date);
+        if (gapAt >= 0) {
+          indexGaps[gapAt].attempts++;
+          indexGaps.splice(gapAt, 1);
+        }
+        console.log('[' + date + '] index gap closed');
+      }
+    } else if (retry) {
+      const gap = indexGaps.find(g => g.date === date);
+      const wasFinal = gap.lastStatus === 'final';
+      gap.attempts++;
+      gap.lastAttemptAt = new Date().toISOString();
+      if (!wasFinal) gap.lastStatus = 'open';
+      gap.lastSource = index.source;
+      gap.lastError = dayErrors ? 'filing fetch error' : 'incomplete day';
+      if (!wasFinal && Date.now() - Date.parse(gap.firstSeen) >= GAP_FINAL_DAYS * 86400000) {
+        gap.lastStatus = 'final'; finalizedThisRun = true;
+        console.error('::error::[' + date + '] index gap final: Form 4 filings are missing');
+      }
+    }
+    if (!retry && cursorDarfVor({ contiguous: cursorContiguous, notFound: false, date, jetzt: Date.now(),
       tagesFehler: dayErrors, tagVollstaendig: dayVollstaendig })) {
       lastIndexedDate = date;
+    } else if (retry && dayErrors === 0 && dayVollstaendig) {
+      // Recovered old day does not move the already newer cursor.
     } else {
-      cursorContiguous = false;
+      if (!retry) cursorContiguous = false;
       console.warn('::warning::[' + date + '] nicht vollstaendig indiziert (Abruffehler=' + dayErrors +
         (dayVollstaendig ? '' : ', vorzeitig abgebrochen') + ') — Cursor bleibt auf ' +
         (lastIndexedDate || 'null') + ', der naechste Lauf holt den Tag nach.');
@@ -771,11 +939,11 @@ async function main() {
     // single date) from regressing a cursor that's already further ahead.
     const persistedCursor = maxYmd(existing.lastIndexedDate, lastIndexedDate);
     // Resumable: atomically re-write the full cache after every date.
-    writeCache(byTicker, persistedCursor);
+    writeCache(byTicker, persistedCursor, indexGaps);
   }
 
   // Final write (covers the SINGLE_DATE / early-break paths).
-  writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate));
+  writeCache(byTicker, maxYmd(existing.lastIndexedDate, lastIndexedDate), indexGaps);
 
   const cacheTickers = Object.keys(byTicker).length;
   console.log('');
@@ -785,19 +953,16 @@ async function main() {
     ' parseErrors=' + grandParseErrors);
   console.log('Cache: ' + FORM4_CACHE_PATH + ' (' + cacheTickers + ' tickers)');
 
-  // audit/fix: 403 silent exit-0. If NOTHING was fetched but errors occurred
-  // (grandFetched === 0 && grandErrors > 0) the run was a total failure —
-  // typically a systemic 403/UA/IP-block outage rather than a quiet holiday with
-  // no filings. Exit non-zero so CI surfaces it instead of a green empty run.
-  // (A genuine no-filings day fetches 0 with 0 errors and correctly stays exit 0.)
-  // audit/fix BH-026: also trip on grandParseErrors — an all-200-but-
-  // unparsable run must not look like a healthy empty day either.
-  if (_isTotalFailure(grandFetched, grandErrors, grandParseErrors)) {
+  // Exact total-failure rule: zero parsed filings plus a non-gap index, filing,
+  // or parse error fails; open gaps fail only when no day was indexed this run.
+  // A newly final gap fails once independently; subsequent runs retain it silently.
+  if (_isTotalFailure(grandFetched, grandErrors, grandParseErrors, indexedDays, openGapErrors)) {
     console.error('TOTAL FAILURE: 0 filings fetched with ' + grandErrors +
       ' error(s) / ' + grandParseErrors +
-      ' parse-error(s) — likely a systemic SEC outage / 403 / IP block. Exiting 1.');
+      ' parse-error(s) / ' + openGapErrors + ' open gap(s). Exiting 1.');
     process.exit(1);
   }
+  if (finalizedThisRun) process.exit(1);
 }
 
 if (require.main === module) {
@@ -809,11 +974,12 @@ module.exports = {
   // require.main-Guard darueber sorgt dafuer, dass ein require() weiterhin keinen
   // Lauf ausloest.
   main,
-  parseDailyForm4Rows, targetDates, buildMaps, mergeTransactions,
+  parseDailyForm4Rows, parseDailyCompanyForm4Rows, targetDates, buildMaps, mergeTransactions,
   _internals: {
     httpGet, quarterOf, ymd, parseYmd, withinLookback, txnKey,
     purgeAmendedPeriod, maxYmd, resolveMergeTicker, _isTotalFailure,
-    cursorDarfVor, indexNachreichbar, INDEX_KARENZ_TAGE
+    cursorDarfVor, indexNachreichbar, INDEX_KARENZ_TAGE, GAP_FINAL_DAYS, FINAL_GAP_RETRY_DAYS,
+    supersededByAmendment
   },
   _secRateLimit: SEC_RATE_LIMIT
 };
