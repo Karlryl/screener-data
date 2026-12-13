@@ -6017,8 +6017,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
               (!revenueAt(canonical, shownAt, before.basis) || !revenueAt(canonical, comparedAt, before.basis));
             const newerRevenue = [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([g, k]) =>
               (canonical?.[g]?.[k + 'Ends'] || []).some((e, i) => typeof e === 'string' && e > beforeEnd && v(canonical[g][k]?.[i]) > 0));
+            // Codex review of c914bc0c6c (P2): only missing data is held back. An empty newer period (003540.KS: the
+            // newest quarter without revenue) is missing data; a comparison that new period facts make invalid (a
+            // 3M statement corrected to 6M, every value still present, no newer period) is a correction and lands.
+            const newerEnd = [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([g, k]) =>
+              (canonical?.[g]?.[k + 'Ends'] || []).some(e => typeof e === 'string' && e > beforeEnd));
             const lost = afterEnd ? afterEnd < beforeEnd : revenueAt(canonical, shownAt, before.basis);
-            if (lost && revenueAt(prior, shownAt, before.basis) && (pairLost || !newerRevenue)) {
+            if (lost && revenueAt(prior, shownAt, before.basis) && (pairLost || (newerEnd && !newerRevenue))) {
               shownRegression = { previousShownEnd: beforeEnd, nextShownEnd: afterEnd };
             }
           }

@@ -117,6 +117,26 @@ cases['full-pull-hand-table-added-since'] = async () => {
   const m = await f.run();
   assert.equal(m.results[0].status, 'ok'); assert.equal(m.n_full_period_regression_blocked, 0);
 };
+// Codex review of c914bc0c6c (P2): Yahoo corrects the newest statement from 3M to 6M with unchanged revenue. Every
+// compared value is still there and no newer period is empty, so the correction lands (the 3M pair is no longer valid).
+cases['full-pull-duration-correction'] = async () => {
+  const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
+  s.meta.asOf = '2026-09-01T03:00:00Z';
+  for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
+    s.timeseries[field] = dates.map((_, i) => ({ value: i === 0 ? 150 : 90 }));
+    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+    s.meta.statementPeriods[field] = dates.map(end => ({ ...s.meta.statementPeriods[field][0], end, duration: '3M' }));
+  }
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  assert.equal(leg(s).basis, 'quarter', 'fixture: the stored record shows quarter growth');
+  const quarterlyRows = dates.map((date, i) => ({ date, periodType: i === 0 ? '6M' : '3M', totalRevenue: i === 0 ? 150 : 90,
+    grossProfit: 40, operatingIncome: 20, netIncome: 10 })).reverse();
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
+  f.files.delete(cp);
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'ok', 'the duration correction lands'); assert.equal(m.n_full_period_regression_blocked, 0);
+  assert.equal(f.stored('OLD').meta.statementPeriods.revenueQ[0].duration, '6M');
+};
 // Class R (23.11.2026, 006800.KS): the newest quarter arrives without revenue; the shown growth must not move back.
 cases['shown-growth-regression'] = async () => {
   const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
