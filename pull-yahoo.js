@@ -4252,6 +4252,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     .filter(([ticker]) => fs.existsSync(path.join(outputDir, safeSnapshotFilename(ticker))))
     .map(([ticker, meta]) => holdRow(ticker, meta, new Date().toISOString().slice(0, 10))));
   const fullPeriodReasonDe = 'Die neue Yahoo-Antwort enthält ein älteres Berichtsquartal oder Geschäftsjahr als gespeichert. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
+  const fullShownReasonDe = 'Die neue Yahoo-Antwort würde den gezeigten Umsatzwachstums-Zeitraum auf einen älteren Zeitraum zurücksetzen oder das Wachstum verlieren, weil die Vorjahresquartale fehlen. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
   const revenueGuardReasonDe = 'Yahoo liefert seit dem 08.12.2026 keinen Gesamtumsatz (totalRevenue); mit der neuen Antwort hätten sich gespeicherte Umsätze geändert. Die bisherigen Fundamentaldaten bleiben erhalten, nur Kurs und Börsenwert wurden aktualisiert.';
   // audit fix BH-043: (re)arm the shared per-request spacing gate for this run.
   //
@@ -5982,9 +5983,33 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           previousQuarterEnd = reload.latestReportedQuarter(prior, now);
           nextQuarterEnd = reload.latestReportedQuarter(canonical, now);
         }
+        const periodRegressed = (previousAnnualEnd && (!nextAnnualEnd || nextAnnualEnd < previousAnnualEnd)) ||
+          (previousQuarterEnd && (!nextQuarterEnd || nextQuarterEnd < previousQuarterEnd));
+        // Lane I finding 13.12.2026 (HAWK, EROC, ACCV, ADRX): a full pull can bring a newer quarter while Yahoo's shorter
+        // window drops the year-ago quarters, so the newest period advances but the shown revenue growth falls back from
+        // Q2 2026 to fiscal 2025 or vanishes. G31: the board never shows an older growth period than before. Same measure
+        // as the reload guard (revGrowthLeg, the board's v1 leg); a lost growth counts only while the prior shown period
+        // still carries revenue in the new record (a fiscal-year change, whose periods move, keeps the old behaviour).
+        let shownRegression = null;
+        if (!periodRegressed) {
+          const shownLeg = s => { try { return require('./lib/rev-growth-basis.js').revGrowthLeg(yahooQ4.prepareSnapshot(JSON.parse(JSON.stringify(s)), { atPull: true })); }
+            catch (e) { console.warn('::warning::' + stock.ticker + ' full-pull shown-growth guard skipped: ' + e.message); return null; } };
+          const before = shownLeg(prior), after = shownLeg(canonical);
+          const beforeEnd = before && Number.isFinite(before.pct) ? before.periodEnd || null : null;
+          const afterEnd = after && Number.isFinite(after.pct) ? after.periodEnd || null : null;
+          const revenueAt = (s, end) => {
+            const v = x => (x && typeof x === 'object' ? x.value : x);
+            const q = s?.timeseries || {}, a = s?.annual || {};
+            return (q.revenueQEnds || []).some((e, i) => e === end && v(q.revenueQ?.[i]) > 0) ||
+              (a.annualRevEnds || []).some((e, i) => e === end && v(a.annualRev?.[i]) > 0);
+          };
+          // A prior shown period counts only with positive revenue: a 0 cell is padding (T2), not a reported period.
+          if (beforeEnd && revenueAt(prior, beforeEnd) && (afterEnd ? afterEnd < beforeEnd : revenueAt(canonical, beforeEnd))) {
+            shownRegression = { previousShownEnd: beforeEnd, nextShownEnd: afterEnd };
+          }
+        }
         // Retain the whole bundle if either dimension regresses, even when the other advances.
-        if ((previousAnnualEnd && (!nextAnnualEnd || nextAnnualEnd < previousAnnualEnd)) ||
-            (previousQuarterEnd && (!nextQuarterEnd || nextQuarterEnd < previousQuarterEnd))) {
+        if (periodRegressed || shownRegression) {
           // Old snapshots bypass the young-only repair probes above; never retain their broken envelope.
           const guardNeedsSchemaRepair = _existingSnapshotMissingTag211lFields(prior);
           const guardNeedsCurrencyRepair = _existingSnapshotMissingCurrencyNormalization(prior);
@@ -5995,20 +6020,22 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             let event = _fullPeriodRegressions.find(r => r.ticker === stock.ticker);
             if (!event) {
               event = { ticker: stock.ticker, outcome: 'blocked', previousQuarterEnd, nextQuarterEnd,
-                previousAnnualEnd, nextAnnualEnd, priceUpdated: false, reason: 'period-regression-retained', reasonDe: fullPeriodReasonDe };
+                previousAnnualEnd, nextAnnualEnd, priceUpdated: false, reason: 'period-regression-retained',
+                reasonDe: shownRegression ? fullShownReasonDe : fullPeriodReasonDe, ...(shownRegression || {}) };
               n_full_period_regression_blocked++;
               _fullPeriodRegressions.push(event);
-              console.warn(`::warning::${stock.ticker} full-pull period regression blocked (quarter ${previousQuarterEnd} -> ${nextQuarterEnd}, annual ${previousAnnualEnd} -> ${nextAnnualEnd})`);
+              console.warn(`::warning::${stock.ticker} full-pull period regression blocked (quarter ${previousQuarterEnd} -> ${nextQuarterEnd}, annual ${previousAnnualEnd} -> ${nextAnnualEnd}` +
+                (shownRegression ? `, shown growth ${shownRegression.previousShownEnd} -> ${shownRegression.nextShownEnd || 'none'})` : ')'));
             }
             prior.meta = prior.meta || {};
-            prior.meta.fundamentalsRetainedReason = fullPeriodReasonDe;
+            prior.meta.fundamentalsRetainedReason = shownRegression ? fullShownReasonDe : fullPeriodReasonDe;
             const r = await _priceOnlyUpdate(stock, outputDir, prior, {
               regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
               marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
               regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
             });
             event.priceUpdated = true;
-            results.push({ ...r, fundamentalsRetainedReason: fullPeriodReasonDe });
+            results.push({ ...r, fundamentalsRetainedReason: shownRegression ? fullShownReasonDe : fullPeriodReasonDe });
             return;
           }
         }

@@ -64,6 +64,31 @@ cases['window-slide'] = async () => {
   assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
   assert.equal(f.files.get(cp).toString(), before, 'a retained reload leaves the cache');
 };
+// Lane I finding 13.12.2026 (HAWK, EROC, ACCV): the same window slide on the ORDINARY 30-day full pull. The newest quarter
+// does not regress, so the coarse P137 check passed and the shown growth fell back; the full pull now keeps the stored
+// fundamentals (price only) and reports the shown periods.
+cases['full-pull-window-slide'] = async () => {
+  const s = await baseline();
+  s.meta.asOf = '2026-09-01T03:00:00Z'; // older than the full-pull clock: an ordinary full pull, not a reload
+  s.timeseries.revenueQ.push({ value: 1 }); s.timeseries.revenueQEnds.push('2025-03-31');
+  const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
+  const shownBefore = leg(s).periodEnd;
+  const quarterlyRows = [
+    { date: '2025-12-31', totalRevenue: 90, grossProfit: 30, operatingIncome: 15, netIncome: 8 },
+    { date: '2026-03-31', totalRevenue: 100, grossProfit: 40, operatingIncome: 20, netIncome: 10 },
+    { date: '2026-06-30', totalRevenue: 110, grossProfit: 45, operatingIncome: 25, netIncome: 12 },
+  ];
+  const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows });
+  const m = await f.run();
+  assert.equal(m.results[0].status, 'price-only', 'the full pull keeps the stored fundamentals');
+  assert.equal(m.n_full_period_regression_blocked, 1);
+  const event = m._fullPeriodRegressions[0];
+  assert.equal(event.reason, 'period-regression-retained', 'the manifest reason the shard merge validates');
+  assert.equal(event.previousShownEnd, shownBefore);
+  assert.ok(!event.nextShownEnd || event.nextShownEnd < shownBefore, 'the shown period would have moved back');
+  assert.deepEqual(vals(f.stored('OLD').timeseries.revenueQ), vals(s.timeseries.revenueQ));
+  assert.equal(leg(f.stored('OLD')).periodEnd, shownBefore, 'the board keeps its shown growth period');
+};
 // Class R (23.11.2026, 006800.KS): the newest quarter arrives without revenue; the shown growth must not move back.
 cases['shown-growth-regression'] = async () => {
   const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
