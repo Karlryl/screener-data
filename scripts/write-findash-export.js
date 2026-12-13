@@ -1415,15 +1415,19 @@ function buildSplitBoard(id, coverage, source, rankings) {
 }
 
 // Overview: the engine writes w21/overview-full.json (uncapped, not published) only with the switch on.
-// Bound to the same run twice: the file carries the sha256 of the overview.json bytes that run wrote (a file
-// from an earlier run fails even with the same tickers, and rows behind the cap cannot be stale), and its
-// head must equal overview.json row by row (Codex review 13.12.2026: a ticker-order check alone let old
-// values through). The list length follows overview.json (engine topN x 2), not a constant here.
+// Bound to the same run (Codex review 13.12.2026, rounds 1 and 2): the engine removes an older full overview
+// on every run before it writes overview.json (lib/smallcap-split.js writeOverviewFiles), so a file present
+// here was written by the run that wrote overview.json; a run with the switch off leaves none and the export
+// stops. On top, the file carries the sha256 of those overview.json bytes and its head must equal
+// overview.json row by row. A file copied in by hand from another run with the same first rows would pass the
+// hash; that is outside the pipeline. The list length follows overview.json (engine topN x 2).
 function buildSplitOverview(coverage, hgDir = HG_DIR) {
   const overviewBytes = fs.readFileSync(path.join(hgDir, 'overview.json'));
   const capped = JSON.parse(overviewBytes.toString('utf8'));
-  const datei = readJSON(path.join(hgDir, 'w21', 'overview-full.json'));
   const fremd = (warum) => new Error(`[findash-export] W21: w21/overview-full.json is not from the same run as overview.json (${warum}; stale or foreign file).`);
+  const vollPfad = path.join(hgDir, 'w21', 'overview-full.json');
+  if (!fs.existsSync(vollPfad)) throw fremd('missing: the engine ran without W21_SMALLCAP_SPLIT=1');
+  const datei = readJSON(vollPfad);
   if (!datei || Array.isArray(datei) || !Array.isArray(datei.rows) || typeof datei.overviewSha256 !== 'string') throw fremd('no run binding');
   if (datei.overviewSha256 !== overviewBinding(overviewBytes)) throw fremd('overview.json hash differs');
   const voll = datei.rows;

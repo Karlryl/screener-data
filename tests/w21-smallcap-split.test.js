@@ -21,7 +21,8 @@ const path = require('path');
 const FIXTURE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-split-'));
 process.env.FINDASH_SNAPSHOTS_DIR = FIXTURE_DIR;
 delete process.env.W21_SMALLCAP_SPLIT;
-const { teileNachGroesse, smallcapSplitOn, overviewBinding } = require('../lib/smallcap-split.js');
+const { teileNachGroesse, smallcapSplitOn, overviewBinding, writeOverviewFiles } = require('../lib/smallcap-split.js');
+const { writeJsonAtomic } = require('../lib/atomic-write.js');
 // Own predicate, independent of the code under test (score.js MCAP_KLASSEN_USD: micro and small are below 2 bn USD).
 const istSmallcap = (k) => k === 'micro' || k === 'small';
 const { produceRankings } = require('../src/scoring/score.js');
@@ -150,12 +151,8 @@ check('(e) overview: 150 small caps above 250 mid caps -> main list keeps the ov
   try {
     const lang = langeListe('O', 400, 150);
     fs.mkdirSync(path.join(dir, 'w21'));
-    // as the engine writes them: overview.json first, then the full overview bound to its bytes
-    const schreibeLauf = (capped, voll) => {
-      fs.writeFileSync(path.join(dir, 'overview.json'), JSON.stringify(capped));
-      const sha = overviewBinding(fs.readFileSync(path.join(dir, 'overview.json')));
-      fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify({ overviewSha256: sha, rows: voll }));
-    };
+    // through the engine's own write path (run-screener.js -> writeOverviewFiles)
+    const schreibeLauf = (capped, voll) => writeOverviewFiles(dir, capped, voll, writeJsonAtomic);
     schreibeLauf(lang.slice(0, 200), lang);
     const ov = wx.buildSplitOverview(null, dir);
     assert.equal(ov.rows.length, 200, 'main overview lost rows: the split ran after the cap');
@@ -188,6 +185,24 @@ check('(e) overview: 150 small caps above 250 mid caps -> main list keeps the ov
     // the old unbound format (a bare array) is refused
     fs.writeFileSync(path.join(dir, 'w21', 'overview-full.json'), JSON.stringify(lang));
     assert.throws(() => wx.buildSplitOverview(null, dir), /no run binding/);
+    // Codex review round 2: a later run with the same first 200 rows and a changed row behind the cap. The
+    // engine write path replaces the full overview, so the export shows the new value, never the old one.
+    schreibeLauf(lang.slice(0, 200), lang);
+    const neu = lang.map((r, i) => (i === 203 ? { ...r, marketCap: r.marketCap + 1e6 } : r));
+    assert.equal(neu[203].mcapKlasse, 'mid', 'fixture: row 204 must be a mid cap (main list)');
+    schreibeLauf(neu.slice(0, 200), neu);
+    const ov2 = wx.buildSplitOverview(null, dir);
+    const zeile = ov2.rows.find((r) => r.ticker === neu[203].ticker);
+    assert.ok(zeile, 'row 204 not on the main list');
+    assert.equal(zeile.marketCap, neu[203].marketCap, 'the full overview of the earlier run survived the new run');
+    // a run with the switch off leaves no full overview behind, and the export stops instead of reading an old one
+    writeOverviewFiles(dir, neu.slice(0, 200), undefined, writeJsonAtomic);
+    assert.ok(!fs.existsSync(path.join(dir, 'w21', 'overview-full.json')), 'a run with the switch off left a full overview behind');
+    assert.throws(() => wx.buildSplitOverview(null, dir), /missing/);
+    // with the switch off the engine writes overview.json exactly as before (same bytes as writeJsonAtomic alone)
+    const direkt = path.join(dir, 'direkt.json');
+    writeJsonAtomic(direkt, neu.slice(0, 200));
+    assert.equal(fs.readFileSync(path.join(dir, 'overview.json'), 'utf8'), fs.readFileSync(direkt, 'utf8'));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

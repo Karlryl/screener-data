@@ -17,7 +17,7 @@ function readScoringSnapshot(file) {
   return prepareYahooQ4Snapshot(JSON.parse(fs.readFileSync(file, 'utf8')));
 }
 const { scoreUniverse, produceRankings, calibrationDrift, quantile, MIN_COHORT_N, tickerOf } = require('./score.js');
-const { smallcapSplitOn, overviewBinding } = require('../../lib/smallcap-split.js');
+const { smallcapSplitOn, writeOverviewFiles } = require('../../lib/smallcap-split.js');
 const formulas = require('./formulas/index.js');
 // 3.1 QC-Board (DIAGNOSTIC, additiv): eigener Membership-Router + eigene Formel-Registry + Board-Status.
 const { qualityRoute } = require('./quality-route.js');
@@ -602,16 +602,11 @@ function run(topN) {
   // ohne Sonderpfad einfriert. Gleiche Form wie die Branch-Files: {profitable:[],unprofitable:[]}
   // passt hier nicht — survival bleibt flach, der Writer behandelt Arrays wie Kohorten-Listen.
   writeJsonAtomic(path.join(FULL_DIR, 'survival.json'), ranked.survival, { indent: 0 });
-  writeJsonAtomic(path.join(OUT_DIR, 'overview.json'), ranked.overview);
-  // W21 (draft, switch off by default): the uncapped overview for the size split in the export. In a subfolder:
-  // daily-pull.yml publishes only outputs/hypergrowth/*.json (flat) and the vintage writer reads full/, so the
-  // file never reaches gh-pages and never joins the frozen board family. It carries the sha256 of the
-  // overview.json bytes just written, so the export can refuse a full overview from another run.
-  if (ranked.overviewFull) {
-    fs.mkdirSync(path.join(OUT_DIR, 'w21'), { recursive: true });
-    const overviewSha256 = overviewBinding(fs.readFileSync(path.join(OUT_DIR, 'overview.json')));
-    writeJsonAtomic(path.join(OUT_DIR, 'w21', 'overview-full.json'), { overviewSha256, rows: ranked.overviewFull }, { indent: 0 });
-  }
+  // overview.json as always; W21 (draft, switch off by default): the uncapped overview for the size split in the
+  // export goes to w21/overview-full.json. In a subfolder: daily-pull.yml publishes only outputs/hypergrowth/*.json
+  // (flat) and the vintage writer reads full/, so the file never reaches gh-pages and never joins the frozen board
+  // family. writeOverviewFiles removes an older full overview first, so it always belongs to this run.
+  writeOverviewFiles(OUT_DIR, ranked.overview, ranked.overviewFull, writeJsonAtomic);
   writeJsonAtomic(path.join(OUT_DIR, 'survival.json'), ranked.survival);
   // audit/fix (Court Fall 7, F6/F46): index.json byte-deterministisch machen. Die Key-Reihenfolge
   // von branches/counts/excluded erbte von fs.readdirSync (OS-abhaengig -> CI-ubuntu != Windows).
