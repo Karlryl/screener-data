@@ -157,6 +157,19 @@ test('store age: no season limit for Brazil (weekly CVM files), the general limi
   assert.equal(run(base(), ctxOf(aged(7))).result.category, 'would-fill');
 });
 
+test('S1 (withholdThenFill) never reaches a Brazilian company: an off 2025-06-30 vendor cell stays a plain withhold', () => {
+  // Combined #147 + #167: the S1 path asks for the CNINFO/MOPS printed proof, which a CVM series does not have.
+  const s = base(), k = s.timeseries.revenueQEnds.indexOf('2025-06-30');
+  assert.ok(k >= 0, 'fixture carries the 2025-06-30 vendor quarter');
+  const c = s.timeseries.revenueQ[k];
+  if (typeof c === 'number') s.timeseries.revenueQ[k] = c * 1.05; else c.value *= 1.05;
+  const out = run(s);
+  assert.equal(out.result.category, 'would-withhold');
+  assert.deepEqual(out.result.withhold.map(w => w.period), ['2025-06-30']);
+  assert.equal(out.result.fill, null);
+  assert.equal(out.result.withholdThenFillBlocked, undefined);
+});
+
 // ── Break once (memory copies only) ──────────────────────────────────────────
 test('break once: without the Brazil November rule a restated comparative would fill (the guard is what stops it)', () => {
   const M = mutant("    if (res.market === 'BR' && x.latest['ITR ' + nextYear]) {", "    if (false) {");
@@ -190,6 +203,14 @@ test('break once: without the store-age rule an 9-day-old store would fill', () 
   const old = ctxOf(store((c, s) => { for (const x of Object.values(s.sources)) x.fetchedAt = new Date(at - 9 * 864e5).toISOString(); }));
   assert.equal(run(base(), old, 'fill-only', M).result.category, 'would-fill', 'mutant fills');
   assert.equal(run(base(), old).result.why, 'store-old', 'real module: unchecked');
+});
+
+test('break once: without the Brazil exclusion S1 reaches the Taiwan proof with a CVM series and throws', () => {
+  const M = mutant("  if (policy.withholdThenFill && market !== 'BR' && res.withhold.length &&", "  if (policy.withholdThenFill && res.withhold.length &&");
+  const s = base(), k = s.timeseries.revenueQEnds.indexOf('2025-06-30'), c = s.timeseries.revenueQ[k];
+  if (typeof c === 'number') s.timeseries.revenueQ[k] = c * 1.05; else c.value *= 1.05;
+  assert.throws(() => run(structuredClone(s), ctxOf(), 'fill-only', M), /keyOf is not a function/, 'mutant throws');
+  assert.equal(run(s).result.category, 'would-withhold', 'real module: plain withhold');
 });
 
 test('live files untouched (sha256 before = after)', () => {
