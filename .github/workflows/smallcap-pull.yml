@@ -212,6 +212,7 @@ jobs:
       # writes (--output has no read-only twin), and a byte copy goes to the baseline dir, which
       # stays untouched as the yardstick for "Isolate fresh shard output" below.
       - name: Copy restored store to baseline dir
+        id: baseline_copy
         run: |
           mkdir -p snapshots-smallcap snapshots-smallcap-baseline
           cp -r snapshots-smallcap/. snapshots-smallcap-baseline/
@@ -235,8 +236,12 @@ jobs:
       # Schritt hochlaedt — per Inhaltsvergleich gegen die unveraenderte Baseline (nicht
       # Datei-Alter/mtime: die Kopie im vorigen Schritt stempelt ohnehin neu). Der
       # Altbestand, den dieser Shard nie angefasst hat, verlaesst diesen Job nicht mehr.
+      # Only after a successful baseline copy (Codex review of #194, 13.12.2026): when "Require a restored store"
+      # fails (e.g. a prefix-only hit for the repair key) the copy is skipped, and without this condition the
+      # unchanged restored store would be isolated against an empty baseline and uploaded as "fresh" output.
+      # always() stays so a failed or timed-out pull leg still hands over what it did fetch.
       - name: Isolate fresh shard output
-        if: always()
+        if: always() && steps.baseline_copy.outcome == 'success'
         run: |
           mkdir -p snapshots-smallcap-fresh
           for f in snapshots-smallcap/*.json; do
@@ -250,7 +255,7 @@ jobs:
           echo "Frische/aktualisierte Dateien dieses Shards: $(ls snapshots-smallcap-fresh | wc -l)"
 
       - name: Upload shard snapshots
-        if: always()
+        if: always() && steps.baseline_copy.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: snapshots-smallcap-shard-${{ matrix.shard }}
