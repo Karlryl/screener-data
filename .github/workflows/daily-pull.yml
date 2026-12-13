@@ -2133,29 +2133,30 @@ jobs:
       # loadSmallcapUniverse() (run-screener.js) faellt wie bisher fail-soft auf den
       # Hauptkorpus zurueck. Kein Hart-Abbruch moeglich, kein neuer Blast-Radius fuer HG/QC.
       # Use today's merged earnings calendar before the same-run SEC overlay.
-      - name: Restore SEC board companyfacts
+      - name: Restore SEC board quarters
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: external-data/sec-xbrl
-          key: sec-board-companyfacts-${{ github.run_id }}
+          path: external-data/sec-quarters
+          key: sec-board-quarters-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-board-companyfacts-
+            sec-board-quarters-
 
       - name: Refresh reported US board quarters from SEC
+        id: sec_quarter_refresh
         continue-on-error: true
         timeout-minutes: 10
         env:
           SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
-        run: node pull-sec-xbrl.js --board-targeted --max 200
+        run: node pull-sec-xbrl.js --board-targeted --max 2225
 
-      - name: Save SEC board companyfacts
-        if: always()
+      - name: Save SEC board quarters
+        if: steps.sec_quarter_refresh.outputs.changed == 'true'
         continue-on-error: true
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: external-data/sec-xbrl
-          key: sec-board-companyfacts-${{ github.run_id }}
+          path: external-data/sec-quarters
+          key: sec-board-quarters-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Restore Small-Cap Store (5.2 WEG 1b, isoliert von smallcap-pull.yml)
         continue-on-error: true

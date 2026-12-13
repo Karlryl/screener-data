@@ -97,6 +97,8 @@ const C_NETINC = 'NetIncomeLoss';
 const C_OCF = 'NetCashProvidedByUsedInOperatingActivities';
 const C_CAPEX = 'PaymentsToAcquirePropertyPlantAndEquipment'; // positiver Cash-Abfluss
 const C_GP = 'GrossProfit';
+const SEC_QUARTER_CONCEPTS = [...REV_CONCEPTS, C_GP, C_OPINC, C_NETINC];
+const SEC_QUARTER_FIELDS = ['start', 'end', 'val', 'form', 'filed', 'accn', 'fy', 'fp'];
 // Bilanz (Phase 4.1): Assets/LiabilitiesCurrent -> invested = Assets - CurrLiab je FY (wie capitalEfficiency/
 // roicStability). Kanonische, ueber 10-15J stabile us-gaap-Tags (probe-verifiziert: MU 15J, MSFT/NVDA 16J
 // lueckenlos). Falls ein frueher Filer driftet: Prio-Union analog REV_CONCEPTS ergaenzen (add when).
@@ -491,7 +493,9 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
       const rows = read(concept);
       const annual = rows.filter(x => ['10-K', '10-K/A'].includes(x.form) && x.fp === 'FY' && isAnnualPoint(x));
       const nine = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isNineMonths(x));
-      const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x)).map(x => ({ ...x, concept }));
+      // Frame is intentionally absent: it is neither a decision input nor board provenance.
+      const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x))
+        .map(x => ({ ...Object.fromEntries(SEC_QUARTER_FIELDS.filter(k => Object.hasOwn(x, k)).map(k => [k, x[k]])), concept }));
       for (const a of annual) {
         const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy &&
           (Date.parse(a.end) - Date.parse(x.end)) / 86400000 >= 80 &&
@@ -754,7 +758,7 @@ function mergeSecIntoSnapshot(snapshot, sec, opts = {}) {
 
 module.exports = {
   extractSecSeries, mergeSecIntoSnapshot,
-  extractSecQuarters, fillSecQuarters,
+  extractSecQuarters, fillSecQuarters, SEC_QUARTER_CONCEPTS, SEC_QUARTER_FIELDS,
   // fuer Tests / gezielte Wiederverwendung
   buildAnnual, annualConcept, annualRevUnion, overlapDivergence,
   waehleTaxonomie, ANNUAL_FORMS, TAXONOMIEN,

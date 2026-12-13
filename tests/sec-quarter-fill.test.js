@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { extractSecQuarters, fillSecQuarters } = require('../merge-sec-xbrl.js');
+const { compactSecQuarters } = require('../lib/sec-quarter-store.js');
 const { latestQuarterFiled } = require('../pull-sec-xbrl.js');
 const fact = (start, end, val, form = '10-Q', filed = '2026-11-01', accn = '0000000000-26-000001', fy = 2026, fp = 'Q3') =>
   ({ start, end, val, form, filed, accn, fy, fp });
@@ -29,7 +30,14 @@ timeseries: { revenueQ: [{ value: 90 }, null], revenueQEnds: ['2026-06-30', '202
   opIncQ: [null, null], opIncQEnds: ['2026-06-30', '2025-09-30'],
   netIncomeQ: [null, null] } });
 
+cf.facts['us-gaap'].Revenues.units.USD[0].frame = 'CY2026Q3';
 const q = extractSecQuarters(cf, '2026-12-12');
+const compact = compactSecQuarters(cf, '2026-12-12T12:00:00Z');
+assert.deepEqual(extractSecQuarters(compact, '2026-12-12'), q,
+  'compact SEC facts preserve every extracted quarter and its provenance');
+assert.equal(compact.facts['us-gaap'].Revenues.units.USD[0].frame, undefined,
+  'SEC frame is excluded from the compact cache and is not a quarter decision input');
+assert.equal(compact.lastQuarterPeriod, '2026-12-31');
 assert.equal(q.revenueQ.get('2026-09-30').val, 105, 'amendment beats original, YTD never beats quarter');
 assert.equal(q.revenueQ.get('2026-09-30').accn, '0000000000-26-000002');
 assert.equal(q.grossProfitQ.get('2026-09-30').val, 50);

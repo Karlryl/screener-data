@@ -4,14 +4,41 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { main, selectTargetedBoardTickers, latestQuarterPeriod } = require('../pull-sec-xbrl.js');
+const { compactSecQuarters } = require('../lib/sec-quarter-store.js');
+const { parseFormIndex } = require('../lib/sec-daily-index.js');
 const fixture = require('./fixtures/sec-xbrl/targeted-refresh.json');
-const manifest = { entries: structuredClone(fixture.entries) };
+// SEC publishes company.*.idx only since 07.12.2026 (form.*.idx answers 403); the board refresh reads the company layout.
+const formIndex = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-quarters', 'company-20261211.idx'), 'utf8');
+const blankIndex = formIndex.split(/\r?\n/).slice(0, 11).join('\n');
+const { isDailyIndexText } = require('../lib/sec-daily-index.js');
+assert.equal(isDailyIndexText(blankIndex), true, 'header-only company index is a valid empty day');
+assert.equal(isDailyIndexText('<html>Access Denied</html>'), false, 'an error page is not an index');
+const oldLayout = parseFormIndex(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-quarters', 'form-20261211.idx'), 'utf8'));
+assert.deepEqual(oldLayout.map(x => x.form + ':' + x.cik), ['10-Q:0000000004', '8-K:0000000003', '10-K/A:0000000099'],
+  'the form.idx layout parses to the same rows');
+const real = parseFormIndex(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-quarters', 'company-20261210-excerpt.idx'), 'utf8'));
+assert.deepEqual(real.filter(x => x.form === '10-Q').map(x => x.cik), ['0002124080', '0000885245'],
+  'real company.idx excerpt of 10.12.2026: 10-Q rows found at the form column');
+assert.ok(real.some(x => x.form === '4') && real.some(x => x.form === 'SCHEDULE 13G/A'),
+  'numeric and multi-word form types parse');
+const rows = parseFormIndex(formIndex);
+assert.equal(rows.find(x => x.form === '10-Q').cik, '0000000004');
+assert.equal(rows.find(x => x.form === '8-K').cik, '0000000003');
+assert.equal(rows.find(x => x.form === '10-K/A').cik, '0000000099');
+const manifest = { entries: structuredClone(fixture.entries), lastIndexDay: '2026-12-10',
+  retryIndexDays: [], pendingCiks: {} };
 const selected = selectTargetedBoardTickers(fixture.tickers, manifest, fixture.calendar,
-  fixture.lagTickers, fixture.today, () => true);
+  fixture.lagTickers, fixture.today, () => true, new Set(['0000000004']));
 assert.deepEqual(selected.map(x => x.ticker), fixture.expectedSelection,
-  'lag and earnings get priority; fresh periods are excluded');
-const fact = { facts: { 'us-gaap': { Revenues: { units: { USD: [
-  { form: '10-Q', start: '2026-07-01', end: '2026-09-30', val: 4, filed: '2026-11-01' },
+  '10-Q filer first, lag and earnings second; 8-K-only and old periods excluded');
+assert.equal(selectTargetedBoardTickers(fixture.tickers, manifest, {}, [], fixture.today, () => false).length,
+  fixture.tickers.length, 'an empty compact cache backfills every board CIK before the CLI cap');
+const firstRun = Array.from({ length: 225 }, (_, i) => ({ ticker: 'T' + i, cik: String(i + 100).padStart(10, '0') }));
+assert.equal(selectTargetedBoardTickers(firstRun, { entries: {} }, {}, firstRun.map(x => x.ticker),
+  fixture.today, () => false).length, 225, 'the secondary priority cap never truncates an empty-cache backfill');
+const fact = { cik: 4, facts: { 'us-gaap': { Revenues: { units: { USD: [
+  { form: '10-Q', start: '2026-07-01', end: '2026-09-30', val: 4,
+    filed: '2026-12-11', accn: '0000000004-26-000001', fy: 2026, fp: 'Q3' },
 ] } } } } };
 assert.equal(latestQuarterPeriod(fact), '2026-09-30');
 const temp = fs.mkdtempSync(path.join(process.env.TEMP || os.tmpdir(), 'sec-board-refresh-'));
@@ -21,39 +48,99 @@ fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringi
   cohort: { profitable: fixture.tickers.map(x => ({ ticker: x.ticker })), unprofitable: [] },
 }));
 fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(manifest));
-for (const x of fixture.tickers) fs.writeFileSync(path.join(cacheDir, x.cik + '.json'), JSON.stringify(fact));
-const oldBody = fs.readFileSync(path.join(cacheDir, fixture.tickers[0].cik + '.json'), 'utf8');
+const compact = compactSecQuarters(fact, '2026-12-01T10:00:00Z');
+for (const x of fixture.tickers) fs.writeFileSync(path.join(cacheDir, x.cik + '.json'), JSON.stringify(compact));
+const oldBody = fs.readFileSync(path.join(cacheDir, '0000000004.json'), 'utf8');
 const requested = [], sleeps = [];
-main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'),
-  argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '2'],
-  fetchSecTickers: async () => new Map(fixture.tickers.map(x => [x.ticker, x])),
-  calendar: fixture.calendar, lagTickers: fixture.lagTickers,
-  get: async url => { requested.push(url); if (url.includes(fixture.tickers[0].cik)) throw new Error('test outage');
-    return { body: JSON.stringify(fact), lastModified: null }; },
-  sleep: async ms => { sleeps.push(ms); },
-}).then(async () => {
+let indexFail = true, companyFail = true;
+const get = async (url, _ifModified, _depth, compressed) => {
+  assert.equal(compressed, true, 'daily index and companyfacts request compressed responses');
+  if (url.includes('/company.')) {
+    if (url.includes('20261208') && indexFail) return { notFound: true };
+    if (url.includes('20261209') && indexFail) { const e = new Error('HTTP 403'); e.statusCode = 403; throw e; }
+    return { body: url.includes('20261211') ? formIndex : blankIndex };
+  }
+  requested.push(url);
+  if (url.includes('0000000004') && companyFail) throw new Error('test outage');
+  return { body: JSON.stringify({ ...fact, cik: Number(url.match(/CIK(\d+)\.json/)[1]) }), lastModified: null };
+};
+(async () => {
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '2'],
+    fetchSecTickers: async () => new Map(fixture.tickers.map(x => [x.ticker, x])),
+    calendar: fixture.calendar, lagTickers: fixture.lagTickers, get,
+    sleep: async ms => { sleeps.push(ms); },
+  });
   const updated = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
   assert.deepEqual(requested.map(x => x.match(/CIK(\d+)\.json/)[1]),
-    [fixture.tickers[0].cik, fixture.tickers[1].cik], 'request cap and priority hold');
-  assert.equal(fs.readFileSync(path.join(cacheDir, fixture.tickers[0].cik + '.json'), 'utf8'), oldBody,
-    'failed fetch preserves old companyfacts');
+    ['0000000004', '0000000001'], '10-Q and lag priority respect the request cap');
+  assert.equal(fs.readFileSync(path.join(cacheDir, '0000000004.json'), 'utf8'), oldBody,
+    'failed fetch preserves old compact entry');
   assert.equal(updated.summary.errors, 1);
   assert.equal(updated.summary.pulled, 1);
-  assert.deepEqual(sleeps, [200, 200, 200], 'ticker-list request and companyfacts stay at five per second');
+  assert.equal(updated.summary.indexErrors, 2);
+  assert.deepEqual(updated.retryIndexDays, ['2026-12-08', '2026-12-09'],
+    '404 and 403 index days are retained for retry');
+  assert.ok(sleeps.length >= 7 && sleeps.every(x => x === 200), 'all SEC requests stay at five per second');
+  indexFail = false; companyFail = false;
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '2'],
+    fetchSecTickers: async () => new Map(fixture.tickers.map(x => [x.ticker, x])),
+    calendar: fixture.calendar, lagTickers: fixture.lagTickers, get, sleep: async () => {},
+  });
+  const retried = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.deepEqual(retried.retryIndexDays, [], '403 and 404 days were retried and consumed');
+  assert.equal(retried.entries['0000000004'].lastQuarterFiled, '2026-12-11');
+  assert.notEqual(fs.readFileSync(path.join(cacheDir, '0000000004.json'), 'utf8'), oldBody);
+  const output = path.join(temp, 'step-output');
+  const priorOutput = process.env.GITHUB_OUTPUT;
+  process.env.GITHUB_OUTPUT = output;
+  try {
+    await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'),
+      argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '2225'],
+      fetchSecTickers: async () => new Map(fixture.tickers.map(x => [x.ticker, x])),
+      calendar: {}, lagTickers: [], get, sleep: async () => {},
+    });
+  } finally {
+    if (priorOutput === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = priorOutput;
+  }
+  assert.equal(fs.readFileSync(output, 'utf8').trim(), 'changed=false', 'unchanged store skips the Actions cache save');
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8');
+  assert.ok(workflow.includes('external-data/sec-quarters') && workflow.includes('--board-targeted --max 2225') &&
+    workflow.includes("steps.sec_quarter_refresh.outputs.changed == 'true'"));
   const legacy = { ticker: 'LEGACY', cik: '0000000006' };
   fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({
     cohort: { profitable: [legacy], unprofitable: [] },
   }));
   fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
     [legacy.cik]: { ticker: legacy.ticker, fetchedAt: '2026-12-01T10:00:00Z', lastQuarterPeriod: '2026-06-30' },
-  } }));
-  fs.writeFileSync(path.join(cacheDir, legacy.cik + '.json'), JSON.stringify(fact));
+  }, lastIndexDay: '2026-12-10', retryIndexDays: [], pendingCiks: {} }));
+  fs.writeFileSync(path.join(cacheDir, legacy.cik + '.json'), JSON.stringify(compact));
   let recovered = false;
+  const legacyIndex = blankIndex + '\n' + 'Legacy Inc'.padEnd(62) + '10-Q'.padEnd(17) + '6'.padEnd(12) + '20261211    edgar/data/6/0000000006-26-000001.txt\n';
   await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'),
     argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '1'],
     fetchSecTickers: async () => new Map(), calendar: {}, lagTickers: [], sleep: async () => {},
-    get: async url => { recovered = url.includes(legacy.cik); return { body: JSON.stringify(fact) }; },
+    get: async url => { if (url.includes('/company.')) return { body: url.includes('20261211') ? legacyIndex : blankIndex };
+      recovered = url.includes(legacy.cik); return { body: JSON.stringify({ ...fact, cik: 6 }) }; },
   });
-  assert.equal(recovered, true, 'a board CIK retained in the manifest is refreshed if absent from the current ticker list');
-  console.log('sec-board-refresh: priority, cap, rate and failed-fetch cache preservation green');
-}).catch(e => { console.error(e); process.exitCode = 1; });
+  assert.equal(recovered, true, 'manifest CIK remains eligible when ticker list is unavailable');
+  // Time budget counts from process start (the step timeout is 10 minutes): a spent budget fetches nothing,
+  // still writes the manifest, and a filed CIK that stayed pending longer than 14 days is dropped.
+  const staleManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  staleManifest.pendingCiks = { [legacy.cik]: '2026-11-20' };
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(staleManifest));
+  const lateRequests = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: 0,
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map(), calendar: {}, lagTickers: [legacy.ticker], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: blankIndex };
+      lateRequests.push(url); return { body: JSON.stringify({ ...fact, cik: 6 }) }; },
+  });
+  const late = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.deepEqual(lateRequests, [], 'a spent time budget starts no companyfacts request');
+  assert.equal(late.summary.selected, 1, 'the manifest is still written with the selection');
+  assert.deepEqual(late.pendingCiks, {}, 'a filing pending for more than 14 days is dropped');
+  assert.equal(late.summary.pendingExpired, 1);
+  console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
+})().catch(e => { console.error(e); process.exitCode = 1; });

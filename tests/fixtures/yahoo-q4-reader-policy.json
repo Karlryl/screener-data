@@ -1,5 +1,6 @@
 {
   "merge-sec-xbrl.js": { "mode": "upstream", "reason": "fillSecQuarters/extractSecQuarters receive the snapshot that prepareSnapshot (lib/yahoo-q4-known-cases.js) already prepared; the module reads no snapshot file itself." },
+  "lib/sec-quarter-store.js": { "mode": "exempt", "reason": "Compacts SEC companyfacts before snapshot preparation; reads no Yahoo snapshot quarterly fields." },
   "scripts/board-quarter-lag.js": { "mode": "hook", "hook": "prepareSnapshot(JSON.parse(fs.readFileSync(", "reason": "Daily watcher compares the same prepared quarter cells that scoring and export read; frozen history mode reads immutable PIT only." },
   "scripts/nse-shadow-report.js": { "mode": "exempt", "reason": "Read-only shadow comparison of NSE quarterly revenue against original snapshot revenueQ; writes no value into any snapshot, score or export." },
   "lib/g31-recency.js": { "mode": "upstream", "reason": "P184 production export and scoring callers supply prepared snapshots; additive shadows never change a live value, and scoring variants require an explicit synchronous measurement scope." },

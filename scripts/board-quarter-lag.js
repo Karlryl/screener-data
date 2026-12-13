@@ -57,7 +57,7 @@ function main(argv = process.argv) {
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
   const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay) : path.join(ROOT, 'outputs', 'hypergrowth', 'full');
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
-  const secDir = process.env.SEC_XBRL_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-xbrl');
+  const secDir = process.env.SEC_QUARTERS_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-quarters');
   const manifest = JSON.parse(fs.readFileSync(path.join(secDir, '_manifest.json'), 'utf8'));
   const cikByTicker = new Map(Object.entries(manifest.entries).map(([cik, e]) => [e.ticker, cik]));
   const stagedCalendar = process.env.SEC_EARNINGS_CALENDAR_PATH;

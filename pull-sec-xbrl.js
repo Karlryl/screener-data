@@ -14,6 +14,8 @@
  * Cache:
  *   external-data/sec-xbrl/<CIK>.json — git-ignored, runner-local
  *   external-data/sec-xbrl/_manifest.json — committed
+ *   --board-targeted: external-data/sec-quarters/<CIK>.json and _manifest.json
+ *   live only in the Actions cache; the monthly full-companyfacts path is separate.
  *
  * Rate-Limit: SEC erlaubt 10 req/sec. Wir nutzen 8 req/sec (125ms zwischen Calls)
  *             plus If-Modified-Since-Headers wo möglich.
@@ -24,10 +26,13 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const zlib = require('zlib');
 
 const { fetchSecTickers } = require('./discovery/sec-tickers.js');
 // Tag 189: F-SM-023 — atomic manifest writes.
 const { writeFileAtomic } = require('./lib/atomic-write.js');
+const { compactSecQuarters } = require('./lib/sec-quarter-store.js');
+const { companyIndexUrl, isDailyIndexText, isIndexDay, parseFormIndex } = require('./lib/sec-daily-index.js');
 
 // Cache location is overridable via SEC_XBRL_CACHE_DIR so a full local pull
 // (~15GB across ~10k tickers) can be written OUTSIDE a cloud-synced folder.
@@ -36,6 +41,14 @@ const { writeFileAtomic } = require('./lib/atomic-write.js');
 // keeps the original in-repo path (only _manifest.json is committed anyway).
 const CACHE_DIR = process.env.SEC_XBRL_CACHE_DIR || path.join(__dirname, 'external-data', 'sec-xbrl');
 const MANIFEST_PATH = path.join(CACHE_DIR, '_manifest.json');
+const QUARTERS_DIR = process.env.SEC_QUARTERS_CACHE_DIR || path.join(__dirname, 'external-data', 'sec-quarters');
+// The workflow step has a 10-minute timeout; the board refresh stops fetching 7.5 minutes after process start so the
+// manifest and the changed flag are always written (a killed step would save nothing and repeat the backfill daily).
+const PROCESS_START = Date.now();
+const BOARD_REFRESH_BUDGET_MS = 7.5 * 60000;
+// A filing that never yields a newer quarter fact (for example a 10-K/A without financial statements) would stay
+// pending and be refetched every day; it is dropped after this many days with a warning.
+const PENDING_MAX_DAYS = 14;
 // SEC EDGAR Terms of Use REQUIRE a User-Agent carrying a real contact. A
 // contactless UA (the old 'screener-data/1.0 (github.com/...)') is silently
 // served HTTP 403 by data.sec.gov — empirically confirmed: contactless → 403,
@@ -128,37 +141,34 @@ function latestQuarterPeriod(companyfacts) {
   return latest;
 }
 
-/** Prioritize reported lag and fresh earnings, then rotate old or uncached US filers.
+/** Prioritize newly filed quarters, reported lag and fresh earnings, then missing entries.
  * @param {object[]} entries SEC ticker records limited to board tickers.
  * @param {object} manifest Existing companyfacts manifest.
  * @param {object} calendar Earnings calendar keyed by ticker.
  * @param {string[]} lagTickers Tickers from the preceding lag report.
  * @param {string} today Frozen run day.
- * @param {Function} hasCache Whether the companyfacts body exists.
+ * @param {Function} hasCache Whether a compact entry exists.
+ * @param {Set<string>} filed CIKs pending from the daily index.
  * @returns {object[]} Eligible ticker records in priority order.
  */
-function selectTargetedBoardTickers(entries, manifest, calendar, lagTickers, today, hasCache) {
+function selectTargetedBoardTickers(entries, manifest, calendar, lagTickers, today, hasCache, filed = new Set()) {
   const lag = new Set(lagTickers);
-  const day = Date.parse(today);
   const selected = [];
   for (const ticker of entries) {
     if (!ticker.cik) continue;
     const prior = manifest.entries[ticker.cik] || {};
     const missing = !hasCache(ticker.cik);
-    if (!missing && prior.usQuarterFiler === false && prior.fetchedAt &&
-        day - Date.parse(prior.fetchedAt) < 90 * 86400000) continue;
     const earnings = Boolean(calendar[ticker.ticker]?.date &&
       calendar[ticker.ticker].date <= today && calendar[ticker.ticker].date > (prior.fetchedAt || '').slice(0, 10));
-    const period = prior.lastQuarterPeriod || null;
-    const oldPeriod = !period || (day - Date.parse(period)) / 86400000 >= 80;
     const listedLag = lag.has(ticker.ticker);
-    if (!missing && !earnings && !oldPeriod && !listedLag) continue;
-    if (!missing && prior.fetchedAt && day - Date.parse(prior.fetchedAt) < 20 * 3600000) continue;
-    selected.push({ ticker, priority: listedLag ? 0 : earnings ? 1 : missing ? 2 : 3,
+    if (!missing && !earnings && !listedLag && !filed.has(ticker.cik)) continue;
+    selected.push({ ticker, missing, priority: filed.has(ticker.cik) ? 0 : listedLag ? 1 : earnings ? 2 : 3,
       fetchedAt: prior.fetchedAt || '' });
   }
+  let secondary = 0;
   return selected.sort((a, b) => a.priority - b.priority ||
     a.fetchedAt.localeCompare(b.fetchedAt) || a.ticker.ticker.localeCompare(b.ticker.ticker))
+    .filter(x => x.priority === 0 || x.missing || ++secondary <= 100)
     .map(x => x.ticker);
 }
 
@@ -168,14 +178,22 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 // without a counter — a misconfigured SEC URL or infinite redirect chain
 // would blow the stack and crash the pull. Also drops the body of the redirect
 // response (was leaked when SEC sends large 301 pages).
-function get(url, ifModifiedSince, _redirectDepth) {
+let nextBoardRequestAt = 0;
+async function get(url, ifModifiedSince, _redirectDepth, compressed = false) {
   const depth = _redirectDepth | 0;
-  if (depth > 5) return Promise.reject(new Error('too many redirects (>5) for ' + url));
+  if (depth > 5) throw new Error('too many redirects (>5) for ' + url);
+  // The board path also paces redirects, which otherwise bypass the outer 200 ms launch interval.
+  if (compressed) {
+    const at = Math.max(Date.now(), nextBoardRequestAt);
+    nextBoardRequestAt = at + 200;
+    if (at > Date.now()) await sleep(at - Date.now());
+  }
   return new Promise((resolve, reject) => {
     const headers = { 'User-Agent': USER_AGENT, 'Accept': 'application/json' };
+    if (compressed) headers['Accept-Encoding'] = 'gzip, deflate';
     if (ifModifiedSince) headers['If-Modified-Since'] = ifModifiedSince;
     const req = https.get(url, { headers }, res => {
-      if (res.statusCode === 304) return resolve({ notModified: true });
+      if (res.statusCode === 304) { res.resume(); return resolve({ notModified: true }); }
       if (res.statusCode === 301 || res.statusCode === 302) {
         res.resume();  // drain the body so the socket can be reused
         const nextUrl = res.headers.location;
@@ -184,10 +202,11 @@ function get(url, ifModifiedSince, _redirectDepth) {
         try { next = new URL(nextUrl, url).href; } catch (e) {
           return reject(new Error('invalid redirect Location ' + JSON.stringify(nextUrl) + ' from ' + url));
         }
-        return get(next, ifModifiedSince, depth + 1).then(resolve).catch(reject);
+        return get(next, ifModifiedSince, depth + 1, compressed).then(resolve).catch(reject);
       }
-      if (res.statusCode === 404) return resolve({ notFound: true });
+      if (res.statusCode === 404) { res.resume(); return resolve({ notFound: true }); }
       if (res.statusCode !== 200) {
+        res.resume();
         // F-006 (audit 2026-06-08): carry the status code so the pull loop can
         // distinguish a transient 429 rate-limit from real errors.
         const err = new Error('HTTP ' + res.statusCode);
@@ -196,10 +215,15 @@ function get(url, ifModifiedSince, _redirectDepth) {
       }
       const chunks = [];
       res.on('data', c => chunks.push(c));
-      res.on('end', () => resolve({
-        body: Buffer.concat(chunks).toString('utf8'),
-        lastModified: res.headers['last-modified'] || null
-      }));
+      res.on('end', () => {
+        let body = Buffer.concat(chunks);
+        try {
+          const encoding = String(res.headers['content-encoding'] || '').toLowerCase();
+          if (compressed && encoding === 'gzip') body = zlib.gunzipSync(body);
+          else if (compressed && encoding === 'deflate') body = zlib.inflateSync(body);
+        } catch (e) { return reject(new Error('SEC response decompression failed: ' + e.message)); }
+        resolve({ body: body.toString('utf8'), lastModified: res.headers['last-modified'] || null });
+      });
       res.on('error', reject);
     });
     req.on('error', reject);
@@ -256,6 +280,124 @@ function validateCompanyfactsBody(body) {
   }
 }
 
+/** Refresh the independent compact store from newly indexed US board filings.
+ * @param {object} dependencies Test seams for filesystem, clock, SEC transport and selection.
+ * @param {object} args Parsed CLI arguments.
+ * @returns {Promise<void>} The monthly full-companyfacts cache is untouched.
+ */
+async function refreshBoardQuarters(dependencies, args) {
+  const fsApi = dependencies.fs || fs;
+  const cacheDir = dependencies.cacheDir || QUARTERS_DIR;
+  const manifestPath = dependencies.manifestPath || path.join(cacheDir, '_manifest.json');
+  const getFn = dependencies.get || get;
+  const sleepFn = dependencies.sleep || sleep;
+  const writeAtomic = dependencies.writeFileAtomic || writeFileAtomic;
+  const now = dependencies.now || new Date();
+  const today = process.env.RUN_DATE_UTC || now.toISOString().slice(0, 10);
+  const manifest = loadManifest(manifestPath, fsApi);
+  const before = JSON.stringify(manifest);
+  if (!fsApi.existsSync(cacheDir)) fsApi.mkdirSync(cacheDir, { recursive: true });
+  let tickers;
+  try { tickers = await (dependencies.fetchSecTickers || fetchSecTickers)(); }
+  catch (e) { console.warn('::warning::SEC ticker list unavailable: ' + e.message); tickers = new Map(); }
+  await sleepFn(200);
+  const board = boardTickers(dependencies.boardHistoryDir, fsApi);
+  const byCik = new Map([...tickers.values()].filter(t => t.cik && board.has(t.ticker)).map(t => [t.cik, t]));
+  for (const [cik, prior] of Object.entries(manifest.entries)) {
+    if (prior.ticker && board.has(prior.ticker) && !byCik.has(cik)) byCik.set(cik, { ticker: prior.ticker, cik });
+  }
+  if (!byCik.size) { console.warn('::warning::SEC board CIK list unavailable; compact cache retained.'); return; }
+  const pending = manifest.pendingCiks && typeof manifest.pendingCiks === 'object' ? manifest.pendingCiks : {};
+  const retry = new Set(manifest.retryIndexDays || []);
+  const indexDays = new Set(retry);
+  const start = Date.parse(manifest.lastIndexDay || new Date(Date.parse(today) - 3 * 86400000).toISOString().slice(0, 10));
+  for (let t = start - 2 * 86400000; t <= Date.parse(today); t += 86400000)
+    indexDays.add(new Date(t).toISOString().slice(0, 10));
+  let indexErrors = 0, indexRead = 0;
+  const nextRetry = new Set();
+  const allIndexDays = [...indexDays].sort();
+  const readDays = allIndexDays.length <= 30 ? allIndexDays
+    : [...allIndexDays.slice(0, 29), allIndexDays.at(-1)];
+  for (const day of allIndexDays) if (!readDays.includes(day)) nextRetry.add(day);
+  for (const day of readDays) {
+    if (!isIndexDay(day)) continue;
+    try {
+      // company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 (403); the company index carries the same rows.
+      const res = await getFn(companyIndexUrl(day), null, 0, true);
+      if (res.notFound || res.missing) throw new Error('index unavailable');
+      if (typeof res.body !== 'string') throw new Error('index body missing');
+      if (!isDailyIndexText(res.body)) throw new Error('invalid daily index header');
+      for (const row of parseFormIndex(res.body)) {
+        if (!['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(row.form) || !byCik.has(row.cik)) continue;
+        const prior = manifest.entries[row.cik];
+        if (!prior?.fetchedAt || prior.fetchedAt.slice(0, 10) <= day) pending[row.cik] = day;
+      }
+      if (!manifest.lastIndexDay || day > manifest.lastIndexDay) manifest.lastIndexDay = day;
+      indexRead++;
+    } catch (e) {
+      indexErrors++; nextRetry.add(day);
+      console.warn('::warning::SEC form index ' + day + ' failed: ' + e.message);
+    }
+    await sleepFn(200);
+  }
+  manifest.retryIndexDays = [...nextRetry].sort();
+  let pendingExpired = 0;
+  for (const [cik, day] of Object.entries(pending)) {
+    if ((Date.parse(today) - Date.parse(day)) / 86400000 > PENDING_MAX_DAYS) { delete pending[cik]; pendingExpired++; }
+  }
+  if (pendingExpired) console.warn(`::warning::SEC board refresh: ${pendingExpired} filed CIKs gave no newer quarter within ${PENDING_MAX_DAYS} days and are no longer prioritised.`);
+  manifest.pendingCiks = pending;
+  const calendarPath = process.env.SEC_EARNINGS_CALENDAR_PATH || path.join(__dirname, 'earnings-calendar.json');
+  let calendar = dependencies.calendar;
+  if (!calendar) { try { calendar = JSON.parse(fsApi.readFileSync(calendarPath, 'utf8')); } catch { calendar = {}; } }
+  let lagTickers = dependencies.lagTickers;
+  if (!lagTickers) { try { lagTickers = JSON.parse(fsApi.readFileSync(path.join(__dirname, 'data-health', 'board-quarter-lag.json'), 'utf8')).tickers || []; } catch { lagTickers = []; } }
+  const todo = selectTargetedBoardTickers([...byCik.values()], manifest, calendar, lagTickers, today,
+    cik => fsApi.existsSync(path.join(cacheDir, cik + '.json')), new Set(Object.keys(pending))).slice(0, args.max);
+  let pulled = 0, errors = 0, notFound = 0, bodyChanged = false;
+  const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
+  const active = new Set();
+  const fetchOne = async t => {
+    const filePath = path.join(cacheDir, t.cik + '.json');
+    try {
+      const res = await getFn(`https://data.sec.gov/api/xbrl/companyfacts/CIK${t.cik}.json`, null, 0, true);
+      if (res.notFound || res.missing) throw new Error('HTTP 404');
+      if (res.notModified) { if (!fsApi.existsSync(filePath)) throw new Error('304 without compact body'); }
+      else {
+        const compact = compactSecQuarters(validateCompanyfactsBody(res.body), now.toISOString());
+        if (String(compact.cik).padStart(10, '0') !== t.cik) throw new Error('companyfacts CIK mismatch');
+        const body = JSON.stringify(compact);
+        if (!fsApi.existsSync(filePath) || fsApi.readFileSync(filePath, 'utf8') !== body) {
+          writeAtomic(filePath, body); bodyChanged = true;
+        }
+        manifest.entries[t.cik] = { ticker: t.ticker, fetchedAt: compact.fetchedAt,
+          lastQuarterPeriod: latestQuarterPeriod(compact), lastQuarterFiled: latestQuarterFiled(compact) };
+        if (!pending[t.cik] || (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]) delete pending[t.cik];
+        pulled++;
+      }
+    } catch (e) {
+      errors++; if (e.message === 'HTTP 404') notFound++;
+      console.warn(`::warning::SEC board CIK${t.cik} fetch failed: ${e.message}`);
+      if (e.statusCode === 429) await sleepFn(RATE_LIMIT_BACKOFF_MS);
+    }
+  };
+  for (const t of todo) {
+    if (Date.now() > deadline) { console.warn('::warning::SEC board refresh time budget reached; remaining CIKs retry next run.'); break; }
+    while (active.size >= 5) await Promise.race(active);
+    if (Date.now() > deadline) { console.warn('::warning::SEC board refresh time budget reached; remaining CIKs retry next run.'); break; }
+    const request = fetchOne(t);
+    active.add(request);
+    request.finally(() => active.delete(request));
+    await sleepFn(200);
+  }
+  await Promise.all(active);
+  const changed = bodyChanged || JSON.stringify(manifest) !== before;
+  manifest.summary = { pulled, errors, notFound, indexRead, indexErrors, pendingExpired, selected: todo.length, totalKnown: byCik.size };
+  if (changed || JSON.stringify(manifest) !== before) writeAtomic(manifestPath, JSON.stringify(manifest));
+  if (process.env.GITHUB_OUTPUT) fsApi.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+  console.log(`SEC board quarters: selected=${todo.length} pulled=${pulled} errors=${errors} indexRead=${indexRead} indexErrors=${indexErrors} changed=${changed}`);
+}
+
 async function main(dependencies = {}) {
   const fsApi = dependencies.fs || fs;
   const cacheDir = dependencies.cacheDir || CACHE_DIR;
@@ -265,6 +407,7 @@ async function main(dependencies = {}) {
   const sleepFn = dependencies.sleep || sleep;
   const writeAtomic = dependencies.writeFileAtomic || writeFileAtomic;
   const args = parseArgs(dependencies.argv || process.argv);
+  if (args.boardTargeted) return refreshBoardQuarters(dependencies, args);
   const manifest = loadManifest(manifestPath, fsApi);
   if (!fsApi.existsSync(cacheDir)) fsApi.mkdirSync(cacheDir, { recursive: true });
 
