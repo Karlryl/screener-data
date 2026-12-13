@@ -497,12 +497,17 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
       const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x))
         .map(x => ({ ...Object.fromEntries(SEC_QUARTER_FIELDS.filter(k => Object.hasOwn(x, k)).map(k => [k, x[k]])), concept }));
       for (const a of annual) {
-        // Same reporting basis (Codex PR review 13.12.): only nine-month values already filed when the
-        // annual value was filed; a later restatement of the nine months never meets an unrestated year.
-        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy && x.filed <= a.filed &&
+        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy &&
           (Date.parse(a.end) - Date.parse(x.end)) / 86400000 >= 80 &&
           (Date.parse(a.end) - Date.parse(x.end)) / 86400000 <= 110)
           .sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
+        // Same reporting basis (PR 197 reviews 13.12.): the year and the nine months are only subtracted
+        // when every filed version of each agrees. After a restatement (10-K/A or 10-Q/A with another value)
+        // the order of the two amendments decides which bases would meet, so no fourth quarter is derived
+        // at all: an empty quarter, never a mixed one (G2).
+        const restated = versions => versions.some(v => v.val !== versions[0].val);
+        if (y && (restated(annual.filter(v => v.start === a.start && v.end === a.end && v.fy === a.fy)) ||
+          restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy)))) continue;
         if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
           start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
           accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed,
@@ -660,6 +665,16 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
           for (const sibling of ['opIncQ', 'grossProfitQ', 'netIncomeQ']) {
           if (!Array.isArray(copy.timeseries[sibling]) || !copy.timeseries[sibling].length) continue;
           copy.timeseries[sibling] = copy.timeseries[sibling].slice();
+          // An undated extra older net income cell (netIncomeExtra) only holds its place while the revenue
+          // axis keeps its old end; a quarter inserted at the old end would push it one period too far back
+          // (review 13.12.: a duplicate SEC/vendor value side by side), so it is dropped instead.
+          if (sibling === 'netIncomeQ' && !Array.isArray(copy.timeseries.netIncomeQEnds) &&
+              copy.timeseries.netIncomeQ.length === ends.length && pos === ends.length - 1) {
+            copy.timeseries.netIncomeQ.pop();
+            if (Array.isArray(copy.meta.statementPeriods.netIncomeQ) && copy.meta.statementPeriods.netIncomeQ.length === ends.length) {
+              copy.meta.statementPeriods.netIncomeQ = copy.meta.statementPeriods.netIncomeQ.slice(0, -1);
+            }
+          }
           copy.timeseries[sibling].splice(pos, 0, null);
           if (Array.isArray(copy.timeseries[sibling + 'Ends'])) {
             copy.timeseries[sibling + 'Ends'] = copy.timeseries[sibling + 'Ends'].slice();

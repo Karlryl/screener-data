@@ -92,11 +92,24 @@ const q4Input = require('../lib/export-provenance.js').captureSnapshot(q4Fill).i
 assert.equal(q4Input.filingForm, '10-K');
 assert.equal(q4Input.derivation.methodId, 'secQ4AnnualMinusNineMonths', 'a derived quarter is labelled as derived');
 assert.match(q4Input.derivation.expression, /^400 \(10-K .*\) - 290 \(10-Q /);
-// Codex PR review 13.12.: a nine-month restatement filed after the annual value never meets the unrestated year.
+// PR 197 reviews 13.12.: after a restatement of the year or of the nine months no fourth quarter is derived,
+// whatever the order of the amendments (an empty quarter, never two reporting bases mixed).
 const restated = structuredClone(cf);
 restated.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 240, '10-Q/A', '2027-04-01', '0000000000-27-000009'));
-assert.equal(extractSecQuarters(restated, '2027-05-01').revenueQ.get('2026-12-31').val, 110,
-  'Q4 = 400 - 290 from the same reporting basis, not 400 - 240');
+assert.equal(extractSecQuarters(restated, '2027-05-01').revenueQ.get('2026-12-31'), undefined,
+  'nine months restated after the 10-K: no 400 - 240');
+const restatedBoth = structuredClone(cf);
+restatedBoth.facts['us-gaap'].Revenues.units.USD.push(
+  fact('2026-01-01', '2026-12-31', 380, '10-K/A', '2027-05-01', '0000000000-27-000010', 2026, 'FY'),
+  fact('2026-01-01', '2026-09-30', 275, '10-Q/A', '2027-05-04', '0000000000-27-000011'));
+assert.equal(extractSecQuarters(restatedBoth, '2027-06-01').revenueQ.get('2026-12-31'), undefined,
+  '10-K/A before 10-Q/A: no 380 - 290');
+assert.equal(extractSecQuarters(restatedBoth, '2027-05-02').revenueQ.get('2026-12-31'), undefined,
+  'between the two amendments: no 380 - 290 either');
+const sameAgain = structuredClone(cf);
+sameAgain.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 290, '10-Q/A', '2027-04-01', '0000000000-27-000012'));
+assert.equal(extractSecQuarters(sameAgain, '2027-05-01').revenueQ.get('2026-12-31').val, 110,
+  'an amendment that repeats the same nine-month value still derives 400 - 290');
 // Codex cross-review 13.12.: netIncomeQ may carry one extra older, undated cell (netIncomeExtra); the shared
 // leading cells are still compared on the revenue axis and an agreeing series gets the new SEC quarter.
 const extraNet = structuredClone(cf);
@@ -106,6 +119,19 @@ extraSnap.timeseries.netIncomeQ = [{ value: 18 }, { value: 15 }, { value: 12 }];
 const extraFill = fillSecQuarters(extraSnap, extraNet, '2026-12-12');
 assert.equal(extraFill.snapshot.timeseries.netIncomeQ[0]?.value, 20, 'agreeing net income with an extra older cell is filled');
 assert.ok(!(extraFill.gated || []).some(g => g.field === 'netIncomeQ'), 'the extra cell does not gate the series');
+// Review 13.12.: a year-ago quarter inserted at the old end of the revenue axis drops the undated extra net
+// income cell instead of pushing it one period too far back next to the SEC value of the same quarter.
+const oldEnd = { cik: 9, facts: { 'us-gaap': {
+  Revenues: { units: { USD: [fact('2026-07-01', '2026-09-30', 100), fact('2025-07-01', '2025-09-30', 80, '10-Q', '2025-11-01', '0000000000-25-000001', 2025)] } },
+  NetIncomeLoss: { units: { USD: [fact('2026-07-01', '2026-09-30', 20), fact('2025-07-01', '2025-09-30', 7, '10-Q', '2025-11-01', '0000000000-25-000001', 2025)] } } } } };
+const oldEndSnap = { meta: { ticker: 'T', reportingCurrency: 'USD', reportingCurrencyOriginal: 'USD', fxRateApplied: 1, statementPeriods: {} },
+  timeseries: { revenueQ: [{ value: 100 }, { value: 95 }, { value: 90 }, { value: 85 }],
+    revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'],
+    netIncomeQ: [{ value: 20 }, { value: 18 }, { value: 16 }, { value: 9 }, { value: 7 }] } };
+const oldEndTs = fillSecQuarters(oldEndSnap, oldEnd, '2026-12-12').snapshot.timeseries;
+assert.equal(oldEndTs.revenueQEnds.at(-1), '2025-09-30');
+assert.deepEqual(oldEndTs.netIncomeQ.map(c => c?.value ?? null), [20, 18, 16, 9, 7],
+  'one value per revenue period, no undated duplicate behind the SEC year-ago quarter');
 const conflict = snap();
 conflict.timeseries.revenueQ.unshift({ value: 90 }); conflict.timeseries.revenueQEnds.unshift('2026-09-30');
 conflict.timeseries.grossProfitQ.unshift(null); conflict.timeseries.grossProfitQEnds.unshift('2026-09-30');
