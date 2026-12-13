@@ -5100,9 +5100,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       const earningsDay = _earningsCalendar[stock.ticker]?.date;
       const earningsEndT = Date.parse(earningsDay) + 86400000;
       let earningsOnlyCacheBypass = false;
+      let earningsRepairCacheFallback = false;
       if (staleEarnings && cached && Number.isFinite(earningsEndT) &&
           !(Date.parse(cached.cachedAt) >= earningsEndT)) {
-        earningsOnlyCacheBypass = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
+        const earningsCacheWasUsable = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
+        const earningsRepairNeeded = staleSchema || staleCurrency || vollPullAngefordert || !!canonical.meta._reportingCcyHandTableConflict;
+        earningsOnlyCacheBypass = earningsCacheWasUsable && !earningsRepairNeeded;
+        earningsRepairCacheFallback = earningsCacheWasUsable && !!earningsRepairNeeded;
         cacheBypassReason = 'earnings-newer-than-cache';
         // One line per firm, so the run log counts how many reports the 28-day cache had hidden.
         _log('INFO', `FTS-Cache verworfen (${stock.ticker}): earnings-newer-than-cache (Bericht ${earningsDay}, Cache ${cached.cachedAt})`);
@@ -5130,11 +5134,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
       let earningsFtsPartialFailure = false;
+      let repairUsedOldFTSCache = false;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
       let ftsPeriods = {};
-      if (useCache && cached.payload) {
+      const loadCachedFTS = () => {
         ftsPeriods = cached.payload.ftsPeriods || {};
         ftsAnnual = cached.payload.ftsAnnual;
         // FTI-Beschluss 02.09.2026: der Guard laeuft in mapFTSToAnnual — ein Buendel aus
@@ -5176,6 +5181,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         ftsAnnualRepurchase = cached.payload.ftsAnnualRepurchase || [];
         ftsAnnualDividendsPaid = cached.payload.ftsAnnualDividendsPaid || [];
         ftsAnnualNetCommonStockIssuance = cached.payload.ftsAnnualNetCommonStockIssuance || [];
+      };
+      const useRepairFTSCache = reason => {
+        loadCachedFTS();
+        repairUsedOldFTSCache = true;
+        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; using pre-report FTS cache for forced repair, retaining fundamentals clock`);
+      };
+      if (useCache && cached.payload) {
+        loadCachedFTS();
       } else {
         // Tag-14: fundamentalsTimeSeries-Pull für annualOpInc/FCF/opIncQ.
         if (staleQuarterSelected) reloadStats.pulled++;
@@ -5207,14 +5220,24 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           if (reloadOnly) return await reloadFailed('FTS fetch failed', ftsLastErr);
           const failure = new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
           if (earningsOnlyCacheBypass && _parsedSnapshot) return await retainEarningsRefresh('FTS fetch failed', failure);
-          throw failure;
+          if (earningsRepairCacheFallback) useRepairFTSCache('FTS fetch failed');
+          else throw failure;
         }
+        if (fts) {
         const ftsFailure = ftsFailureSummary(fts);
         if (staleQuarterSelected && ftsFailure.failedSeries > 0) reloadStats.fetch_failed++;
         if (reloadOnly && (ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded)) {
           return await reloadFailed('FTS series failed: ' + ftsFailure.failedSeries);
         }
         earningsFtsPartialFailure = ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded;
+        if (earningsRepairCacheFallback && earningsFtsPartialFailure) {
+          if (ftsFailure.failedSeries > 0) {
+            _ftsPartialTickers++;
+            _ftsFailedSeries += ftsFailure.failedSeries;
+          }
+          if (ftsFailure.allEmpty) _ftsAllEmptyTickers++;
+          useRepairFTSCache('FTS series failed');
+        } else {
         if (fts._quarterlySucceeded) { quarterlyFetchedAt = new Date().toISOString(); quarterlyClockSource = 'fts'; }
         _allFtsSeriesEmpty = ftsFailure.allEmpty;
         if (ftsFailure.failedSeries > 0) {
@@ -5318,6 +5341,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance
           } }));
         if (ftsPartial) canonical._ftsPartial = true;
+        }
+        }
       }
       // audit F-A-2026-06-21: the FTS-vs-quoteSummary merge below was 7 copies of
       // the same per-field "FTS wins iff it has more data" comparison, each with a
@@ -5968,6 +5993,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       if (quarterlyFetchedAt) canonical.meta.fundamentalsTimeseriesFetchedAt = quarterlyFetchedAt;
       canonical.meta.fundamentalsTimeseriesClockSource = quarterlyClockSource;
       if (_allFtsSeriesEmpty) canonical.meta.fundamentalsIncomplete = true;
+      if (repairUsedOldFTSCache) {
+        for (const field of ['fetchedAt', 'fundamentalsAsOf', 'fundamentalsTimeseriesFetchedAt',
+          'fundamentalsTimeseriesClockSource', 'fundamentalsIncomplete']) {
+          if (Object.hasOwn(_parsedSnapshot.meta, field)) canonical.meta[field] = _parsedSnapshot.meta[field];
+          else delete canonical.meta[field];
+        }
+      }
       // A held packet goes through both retention guards below: they would keep the old figures without a count.
       const reportingHold = canonical.meta._reportingCcyHandTableConflict;
       if (reportingHold) keepHoldClock(canonical.meta, _parsedSnapshot && _parsedSnapshot.meta);

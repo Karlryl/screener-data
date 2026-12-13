@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { fixture, snapshot, root, NOW } = require('./dl23-pull-fixture.js');
+const { fixture, snapshot, root, NOW, source } = require('./dl23-pull-fixture.js');
 
 const ticker = 'P165EARN';
 const calendar = { [ticker]: { date: '2026-09-27' } };
@@ -30,6 +30,67 @@ async function retainedCase(options, reason) {
   assert.equal(f.logs.filter(line => line.includes('::warning::' + ticker + ' earnings refresh: ' + reason)).length, 1);
 }
 
+const repairGuard = 'const earningsRepairNeeded = staleSchema || staleCurrency || vollPullAngefordert || !!canonical.meta._reportingCcyHandTableConflict;';
+assert.equal(source.split(repairGuard).length, 2, 'repair guard must occur once');
+const repairCases = [
+  {
+    name: 'schema-stale', guard: 'staleSchema',
+    setup(old) {
+      delete old.annual.annualBalance[0].currentAssets;
+    },
+    repaired(stored) { assert.equal(stored.annual.annualBalance[0].currentAssets, 200); },
+  },
+  {
+    name: 'currency-stale', guard: 'staleCurrency',
+    setup(old) { old.meta.reportingCurrency = 'EUR'; },
+    repaired(stored) {
+      assert.equal(stored.meta.reportingCurrency, 'USD');
+      assert.equal(stored.meta.reportingCurrencyOriginal, 'USD');
+    },
+  },
+  {
+    name: 'manual full pull', guard: 'vollPullAngefordert', options: { manual: [ticker] },
+    setup() {},
+    repaired(stored) { assert.equal(stored.meta.reportingCurrencyOriginal, 'USD'); },
+  },
+  {
+    name: 'reporting hold', ticker: 'PSQL', guard: '!!canonical.meta._reportingCcyHandTableConflict',
+    options: { summaryResponse: { price: { currency: 'USD', regularMarketPrice: 123, marketCap: 1.1e12 },
+      financialData: { financialCurrency: 'USD' }, quoteType: { quoteType: 'EQUITY' } } },
+    setup(old) {
+      Object.assign(old.meta, { reportingCurrencyOriginal: 'EUR', fxConverted: true, fxRateApplied: 1.2 });
+    },
+    repaired(stored) { assert.match(stored.meta._reportingCcyHandTableConflict, /USD != row EUR/); },
+  },
+];
+
+async function repairCase(spec, pullSource = source, extra = {}) {
+  const symbol = spec.ticker || ticker;
+  const old = snapshot(symbol);
+  spec.setup(old);
+  const f = fixture({ snapshots: [old], calendar: { [symbol]: { date: '2026-09-27' } }, env,
+    quotePrice: 123, quoteMarketCap: 1.1e12, ftsFails: true, ...spec.options, ...extra, pullSource });
+  // The cache comes from the original stored packet; the schema repair has a newer field in the cache.
+  if (spec.name === 'schema-stale') {
+    const cachePath = path.join(root, 'fundamentals-cache', symbol + '.json');
+    const cache = JSON.parse(f.files.get(cachePath));
+    cache.payload.ftsBalance[0].currentAssets = 200;
+    f.files.set(cachePath, Buffer.from(JSON.stringify(cache)));
+  }
+  const m = await f.run();
+  assert.equal(m.n_failed, 0, JSON.stringify(m.results));
+  assert.equal(m.n_ok, 1, JSON.stringify(m.results));
+  assert.equal(m.results[0].status, 'ok');
+  const stored = f.stored(symbol);
+  assert.equal(stored._pullMode, undefined);
+  assert.equal(stored.meta.fundamentalsAsOf, old.meta.fundamentalsAsOf);
+  assert.equal(stored.meta.fundamentalsTimeseriesFetchedAt, old.meta.fundamentalsTimeseriesFetchedAt);
+  assert.equal(stored.meta.fetchedAt, old.meta.fetchedAt);
+  spec.repaired(stored);
+  const reason = extra.ftsFails === false ? 'FTS series failed' : 'FTS fetch failed';
+  assert.equal(f.logs.filter(line => line.includes('::warning::' + symbol + ' earnings refresh: ' + reason + '; using pre-report FTS cache')).length, 1);
+}
+
 (async () => {
   await check('pre-report cache with failed FTS keeps fundamentals and updates price',
     () => retainedCase({ ftsFails: true }, 'FTS fetch failed'));
@@ -54,5 +115,16 @@ async function retainedCase(options, reason) {
     assert.equal(m.n_ok, 0);
     assert.equal(m.results.length, 0);
   });
+  for (const spec of repairCases) {
+    await check(spec.name + ' repair survives failed FTS and keeps the old clock', () => repairCase(spec));
+    await check(spec.name + ' guard breaks red on copied source', async () => {
+      const brokenSource = source.replace(repairGuard, repairGuard.replace(spec.guard, 'false'));
+      assert.notEqual(brokenSource, source, 'guard mutation must apply');
+      await assert.rejects(() => repairCase(spec, brokenSource), { code: 'ERR_ASSERTION' });
+      console.log('RED CONFIRMED ' + spec.name + ' guard removed');
+    });
+  }
+  await check('manual repair uses old cache after partial FTS response', () =>
+    repairCase(repairCases[2], source, { ftsFails: false, annualFails: 'cash-flow' }));
   process.exitCode = failed ? 1 : 0;
 })().catch(error => { console.error(error); process.exitCode = 1; });
