@@ -70,7 +70,8 @@ function run(loop, scenario) {
     '    *) log "git $1"; return 0 ;;',
     '  esac',
     '}',
-    'cp() { :; }; mkdir() { :; }; rm() { :; }; cmp() { return 0; }; sleep() { :; }',
+    // B15 review P1: the run stamp (scripts/ghpages-publish-stamp.js) is exercised with real git in tests/ghpages-push-race.test.js.
+    'cp() { :; }; mkdir() { :; }; rm() { :; }; cmp() { return 0; }; sleep() { :; }; node() { return 0; }',
   ].join('\n');
   // The attempt counter follows the loop variable; GitHub expressions are replaced by a placeholder.
   const body = loop.script.replace(/\$\{\{[^}]*\}\}/g, 'X')
@@ -105,24 +106,28 @@ test('bash is available, so the executed checks below really run', () => {
   assert.ok(BASH, 'no bash found (BASH, PATH, Git for Windows); the executed gh-pages loop checks cannot run');
 });
 
-// B15: no workflow pushes gh-pages with any force variant. `git push --force` (or -f, --force-with-lease, --mirror, a
+// B15: no workflow pushes with any force variant. `git push --force` (or -f, --force-with-lease, --mirror, a
 // +refspec) replaces a commit another run pushed in between without a word; a plain push is rejected instead and the loop
 // retries on the newer tip. Lines that are only comments do not count.
-const FORCE = /(^|\s)(--force(-with-lease|-if-includes)?\b|-f\b|--mirror\b|\+\S*gh-pages\b)/;
-/** @param {string} text Workflow text. @returns {string[]} Lines (1-based number and text) that force-push gh-pages. */
+// Blind Codex review P3: the target need not be on the line (`cd _ghp` and then a force push to HEAD is the same danger),
+// so every active git push with a force option counts, whatever branch it names.
+const FORCE = /(^|\s)(--force(-with-lease|-if-includes)?\b|-[a-zA-Z]*f[a-zA-Z]*\b|--mirror\b|\+\S+)/;
+/** @param {string} text Workflow text. @returns {string[]} Active git push lines (1-based number and text) with a force option. */
 function forcePushLines(text) {
-  return text.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => !/^\s*#/.test(l) && /git\b[^\n]*\bpush\b/.test(l) && /gh-pages/.test(l) && FORCE.test(l.replace(/^.*?\bpush\b/, ' ')))
+  return text.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => !/^\s*#/.test(l) && /\bgit\b[^\n]*\bpush\b/.test(l) && FORCE.test(l.replace(/^.*?\bpush\b/, ' ')))
     .map(([n, l]) => `${n}: ${l.trim()}`);
 }
 
-test('B15: no workflow force-pushes gh-pages (a plain push is rejected on a race instead of replacing the other run)', () => {
+test('B15: no workflow force-pushes, on any branch (a plain push is rejected on a race instead of replacing the other run)', () => {
   const bad = fs.readdirSync(DIR).filter(f => /\.ya?ml$/.test(f))
     .flatMap(f => forcePushLines(fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n')).map(l => `${f}:${l}`));
   assert.deepEqual(bad, []);
   // Break once on test lines: every force variant is caught, the plain push and a comment are not.
   for (const l of ['if git push --force origin gh-pages; then', 'git push -f origin gh-pages', 'git -C _ghp push --force-with-lease origin gh-pages',
-    'git push origin +gh-pages', 'git push origin +HEAD:gh-pages', 'git push --mirror origin gh-pages']) assert.equal(forcePushLines(l).length, 1, l);
-  for (const l of ['if git push origin gh-pages; then', '# git push --force origin gh-pages', 'git push origin HEAD:main --force']) assert.equal(forcePushLines(l).length, 0, l);
+    'git push origin +gh-pages', 'git push origin +HEAD:gh-pages', 'git push --mirror origin gh-pages', 'git push -f origin HEAD',
+    'git push origin HEAD:main --force', 'git push -uf origin HEAD', 'git push origin +refs/heads/gh-pages']) assert.equal(forcePushLines(l).length, 1, l);
+  for (const l of ['if git push origin gh-pages; then', '# git push --force origin gh-pages', 'git push origin HEAD:main', 'if git push origin HEAD:main; then ok=1; break; fi',
+    'git push -u origin feature', 'echo "gh-pages push attempt $i failed, retrying..."']) assert.equal(forcePushLines(l).length, 0, l);
 });
 
 test('the guard finds the gh-pages push loops of daily-pull.yml', () => {

@@ -10,8 +10,11 @@
 //                    exit 0, the other run's commit is an ancestor of the new tip and its file is still there.
 //   race always   -> every attempt loses: the step ends red (non-zero), the other run's last commit is the tip.
 //   no race       -> exit 0, this run's file is published, the seed file is untouched.
-// Break once (test data only): the same loop with `--force` put back must lose the other run's file in "race once";
-// if it does not, this guard could not see the bug it is for.
+//   newer run, same site -> the other run (higher run id) published THIS site with newer content in between: this older
+//                    run stops red before copying (run stamp, scripts/ghpages-publish-stamp.js), the newer content stays.
+//   older run, same site -> the other run (lower run id) published this site in between: this newer run re-applies on top.
+// Break once (test data only): the same loop with `--force` put back must lose the other run's file in "race once", and
+// the loop without its stamp call must let an older run lay its files over the newer ones; if not, this guard is blind.
 // Run: node tests/ghpages-push-race.test.js (exit 0/1). Needs git and bash (Git for Windows on Windows).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,12 +52,14 @@ function pushLoops(text) {
 
 /** The four loops by what they publish; `ours` is the path and content this run puts on gh-pages. */
 const KINDS = [
-  { kind: 'merge deploy', marker: 'cp ../index.html', ours: ['index.html', 'ours-index\n'] },
-  { kind: 'scoring deploy', marker: 'cp ../outputs/hypergrowth/', ours: ['outputs/hypergrowth/ours.json', '{"ours":1}\n'] },
-  { kind: 'board-history publish', marker: 'cp -r ../_public/board-history', ours: ['outputs/board-history/ours.json', '{"bh":1}\n'] },
-  { kind: 'status marker', marker: 'for rel in $MARKER_PFADE', ours: ['outputs/pipeline-status/v1/latest.json', '{"marker":"ours"}\n'] },
+  { kind: 'merge deploy', site: 'merge-deploy', marker: 'cp ../index.html', ours: ['index.html', 'ours-index\n'] },
+  { kind: 'scoring deploy', site: 'scoring-deploy', marker: 'cp ../outputs/hypergrowth/', ours: ['outputs/hypergrowth/ours.json', '{"ours":1}\n'] },
+  { kind: 'board-history publish', site: 'board-history', marker: 'cp -r ../_public/board-history', ours: ['outputs/board-history/ours.json', '{"bh":1}\n'] },
+  { kind: 'status marker', site: 'status-marker', marker: 'for rel in $MARKER_PFADE', ours: ['outputs/pipeline-status/v1/latest.json', '{"marker":"ours"}\n'] },
 ];
 const MARKER_REL = 'outputs/pipeline-status/v1/latest.json';
+const STAMP_SCRIPT = path.resolve(__dirname, '..', 'scripts', 'ghpages-publish-stamp.js');
+const OUR_RUN = '1000';
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ghp-race-'));
 let caseNo = 0;
@@ -74,11 +79,12 @@ function write(file, body) { fs.mkdirSync(path.dirname(file), { recursive: true 
  * Sets up a bare gh-pages remote with a seed commit, a clone for the other run, and the job folder with the files every
  * loop copies from `..`, then runs one loop in bash -eo pipefail (like Actions) inside a depth-1 clone.
  * races: how many of this run's pushes the other run beats by pushing a new commit right before them.
+ * other: optional { site, runId, files: {rel: content} } the other run also writes (its stamp of `site` and its files).
  * @returns {{code: number|null, out: string, remote: string, otherShas: string[]}}
  */
-function runLoop(script, races) {
+function runLoop(script, races, other = null) {
   const dir = path.join(tmpRoot, String(++caseNo));
-  const remote = path.join(dir, 'remote.git'), seed = path.join(dir, 'seed'), other = path.join(dir, 'other'), job = path.join(dir, 'job');
+  const remote = path.join(dir, 'remote.git'), seed = path.join(dir, 'seed'), otherDir = path.join(dir, 'other'), job = path.join(dir, 'job');
   fs.mkdirSync(dir, { recursive: true });
   git(['init', '-q', '--bare', '-b', 'gh-pages', remote], dir);
   git(['init', '-q', '-b', 'gh-pages', seed], dir);
@@ -89,8 +95,8 @@ function runLoop(script, races) {
   git(['add', '-A'], seed);
   git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'seed'], seed);
   git(['push', '-q', remote, 'gh-pages'], seed);
-  git(['clone', '-q', '--branch', 'gh-pages', fileUrl(remote), other], dir);
-  for (const [k, v] of [['user.name', 'other'], ['user.email', 'o@o'], ['core.autocrlf', 'false'], ['commit.gpgsign', 'false']]) git(['config', k, v], other);
+  git(['clone', '-q', '--branch', 'gh-pages', fileUrl(remote), otherDir], dir);
+  for (const [k, v] of [['user.name', 'other'], ['user.email', 'o@o'], ['core.autocrlf', 'false'], ['commit.gpgsign', 'false']]) git(['config', k, v], otherDir);
   // The job folder: what the loops copy from `..`.
   write(path.join(job, 'index.html'), 'ours-index\n');
   write(path.join(job, 'outputs', 'earnings-calendar.json'), '{"ours":"cal"}\n');
@@ -98,10 +104,12 @@ function runLoop(script, races) {
   write(path.join(job, 'outputs', 'findash-export', 'v1', 'index.json'), '{"v1":1}\n');
   write(path.join(job, MARKER_REL), '{"marker":"ours"}\n');
   write(path.join(job, '_public', 'board-history', 'ours.json'), '{"bh":1}\n');
+  // The loops call ../scripts/ghpages-publish-stamp.js from the gh-pages clone; the real script is copied next to it.
+  write(path.join(job, 'scripts', 'ghpages-publish-stamp.js'), fs.readFileSync(STAMP_SCRIPT, 'utf8'));
   const site = path.join(job, 'site');
   git(['clone', '-q', '--depth', '1', '--branch', 'gh-pages', fileUrl(remote), site], dir);
   for (const [k, v] of [['user.name', 'yahoo-pull-bot'], ['user.email', 'b@b'], ['core.autocrlf', 'false'], ['commit.gpgsign', 'false']]) git(['config', k, v], site);
-  const otherSh = other.split(path.sep).join('/');
+  const otherSh = otherDir.split(path.sep).join('/');
   const stub = [
     `RACES=${races}; N=0`,
     // The other run pushes a fresh commit (its own file) right before each of this run's first RACES pushes.
@@ -110,6 +118,7 @@ function runLoop(script, races) {
     '    RACES=$((RACES-1)); N=$((N+1))',
     `    command git -C "${otherSh}" fetch -q origin gh-pages && command git -C "${otherSh}" reset -q --hard origin/gh-pages || return 97`,
     `    mkdir -p "${otherSh}/outputs" && echo "other $N" > "${otherSh}/outputs/anderer-lauf-$N.txt"`,
+    ...otherWrites(otherSh, other),
     `    command git -C "${otherSh}" add -A && command git -C "${otherSh}" commit -q -m "other run $N" && command git -C "${otherSh}" push -q origin gh-pages || return 98`,
     `    command git -C "${otherSh}" rev-parse HEAD >> "${otherSh}/../other-shas.txt"`,
     '  fi',
@@ -119,12 +128,23 @@ function runLoop(script, races) {
   ].join('\n');
   const body = script.replace(/\$\{\{[^}]*\}\}/g, 'X');
   const r = spawnSync(BASH, ['-eo', 'pipefail', '-c', stub + '\n' + body], {
-    cwd: site, encoding: 'utf8', env: { ...process.env, MARKER_PFADE: MARKER_REL, GIT_TERMINAL_PROMPT: '0' },
+    cwd: site, encoding: 'utf8', env: { ...process.env, MARKER_PFADE: MARKER_REL, GIT_TERMINAL_PROMPT: '0', GITHUB_RUN_ID: OUR_RUN, GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: 'ours' },
   });
   const shaFile = path.join(dir, 'other-shas.txt');
   const otherShas = fs.existsSync(shaFile) ? fs.readFileSync(shaFile, 'utf8').trim().split('\n').filter(Boolean) : [];
   return { code: r.status, out: (r.stdout || '') + (r.stderr || ''), remote, otherShas };
 }
+/**
+ * Bash lines with which the other run writes its stamp of one site and its files (plain ASCII content without quotes).
+ * @param {string} otherSh The other clone (forward slashes). @param {{site: string, runId: string, files: Object<string, string>}|null} other
+ * @returns {string[]}
+ */
+function otherWrites(otherSh, other) {
+  if (!other) return [];
+  const files = { ...other.files, [`outputs/publish-stamps/${other.site}.json`]: JSON.stringify({ site: other.site, run_id: other.runId, written_at: 'x' }) + '\n' };
+  return Object.entries(files).map(([rel, body]) => `    mkdir -p "$(dirname "${otherSh}/${rel}")" && printf '%s' '${body.replace(/'/g, '')}' > "${otherSh}/${rel}"`);
+}
+
 /** @param {string} remote Bare repo. @param {string} rel Path. @returns {string|null} Content on gh-pages, or null. */
 function onPages(remote, rel) {
   const r = spawnSync('git', ['--git-dir', remote, 'show', `gh-pages:${rel}`], { encoding: 'utf8' });
@@ -183,6 +203,63 @@ for (const k of KINDS) {
     assert.equal(onPages(r.remote, 'outputs/keep.txt'), 'seed\n', `${k.kind}: the seed file is gone`);
   });
 }
+
+for (const k of KINDS) {
+  test(`${k.kind}: a NEWER run that published this site in between wins; this older run stops red and copies nothing`, () => {
+    assert.ok(BASH, 'bash required');
+    const loop = loops.find(l => l.script.includes(k.marker));
+    const r = runLoop(loop.script, 1, { site: k.site, runId: '2000', files: { [k.ours[0]]: 'newer-run\n' } });
+    assert.notEqual(r.code, 0, `${k.kind}: an older run must not end green over a newer run's publish:\n${r.out}`);
+    assert.match(r.out, /NICHT VEROEFFENTLICHT \(/, `${k.kind}: the red step does not say why`);
+    assert.equal(onPages(r.remote, k.ours[0]), 'newer-run\n', `${k.kind}: the newer run's file was replaced by this older run's`);
+    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_id, '2000');
+    const tip = spawnSync('git', ['--git-dir', r.remote, 'rev-parse', 'gh-pages'], { encoding: 'utf8' }).stdout.trim();
+    assert.equal(tip, r.otherShas[0], `${k.kind}: this older run pushed something after all`);
+  });
+
+  test(`${k.kind}: an OLDER run that published this site in between is replaced by this newer run, on top of its commit`, () => {
+    assert.ok(BASH, 'bash required');
+    const loop = loops.find(l => l.script.includes(k.marker));
+    const r = runLoop(loop.script, 1, { site: k.site, runId: '500', files: { [k.ours[0]]: 'older-run\n' } });
+    assert.equal(r.code, 0, `${k.kind}: ${r.out}`);
+    assert.equal(onPages(r.remote, k.ours[0]), k.ours[1], `${k.kind}: this newer run's file is not on gh-pages`);
+    assert.equal(JSON.parse(onPages(r.remote, `outputs/publish-stamps/${k.site}.json`)).run_id, OUR_RUN);
+    assert.ok(isAncestor(r.remote, r.otherShas[0]), `${k.kind}: the older run's commit is gone from the history`);
+  });
+}
+
+test('break once on test data: without its stamp call each loop lets an older run overwrite a newer one', () => {
+  assert.ok(BASH, 'bash required');
+  for (const k of KINDS) {
+    const loop = loops.find(l => l.script.includes(k.marker));
+    const call = `node ../scripts/ghpages-publish-stamp.js ${k.site} || exit 1`;
+    assert.ok(loop.script.includes(call), `${k.kind}: the loop has no "${call}"`);
+    // the status marker stages its stamp by name; without the stamp call that file is not there, so that line goes too
+    const mutant = loop.script.replace(call, ':').replace(`git add outputs/publish-stamps/${k.site}.json`, ':');
+    const r = runLoop(mutant, 1, { site: k.site, runId: '2000', files: { [k.ours[0]]: 'newer-run\n' } });
+    assert.equal(r.code, 0, `${k.kind}: ${r.out}`);
+    assert.equal(onPages(r.remote, k.ours[0]), k.ours[1], `${k.kind}: without the stamp the older run should overwrite; if not, the newer-run test above is blind`);
+  }
+});
+
+test('run stamp script: fails closed on a missing run id, an unknown site or an unreadable stamp; the same run may re-publish', () => {
+  const { stamp } = require(STAMP_SCRIPT);
+  const dir = fs.mkdtempSync(path.join(tmpRoot, 'stamp-'));
+  const now = new Date('2026-12-15T06:00:00Z');
+  assert.equal(stamp('merge-deploy', {}, dir, now).code, 2, 'no GITHUB_RUN_ID');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: 'abc' }, dir, now).code, 2, 'run id not a number');
+  assert.equal(stamp('elsewhere', { GITHUB_RUN_ID: '5' }, dir, now).code, 2, 'unknown site');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '5' }, dir, now).code, 0, 'first stamp');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '5', GITHUB_RUN_ATTEMPT: '2' }, dir, now).code, 0, 'same run again (retry or re-run of this run)');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '4' }, dir, now).code, 3, 'older run after a newer one');
+  assert.equal(stamp('merge-deploy', { GITHUB_RUN_ID: '6' }, dir, now).code, 0, 'newer run');
+  assert.equal(stamp('scoring-deploy', { GITHUB_RUN_ID: '4' }, dir, now).code, 0, 'sites are separate');
+  // ids beyond 2^53 compare exactly (BigInt)
+  assert.equal(stamp('board-history', { GITHUB_RUN_ID: '90071992547409930' }, dir, now).code, 0);
+  assert.equal(stamp('board-history', { GITHUB_RUN_ID: '90071992547409929' }, dir, now).code, 3);
+  fs.writeFileSync(path.join(dir, 'outputs', 'publish-stamps', 'status-marker.json'), '{broken');
+  assert.equal(stamp('status-marker', { GITHUB_RUN_ID: '9' }, dir, now).code, 2, 'unreadable stamp');
+});
 
 test('break once on test data: the same loops with --force put back lose the other run (the bug B15 is about)', () => {
   assert.ok(BASH, 'bash required');

@@ -1733,6 +1733,11 @@ jobs:
                 continue
               fi
             fi
+            # B15 review P1: the push below cannot lose a commit, but an OLDER run (late scoring job, a re-run of an old
+            # run's failed jobs) could still lay its older files over a newer run's. The stamp of this site on gh-pages
+            # holds the run id that published it last; a newer one stops this run here, red, before it copies anything.
+            # Checked on the tip of THIS attempt, so check and fast-forward push act on the same state.
+            node ../scripts/ghpages-publish-stamp.js merge-deploy || exit 1
             mkdir -p outputs
             cp ../index.html . 2>/dev/null || true
             cp -r ../outputs/. outputs/ 2>/dev/null || true
@@ -2514,6 +2519,8 @@ jobs:
                 continue
               fi
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js scoring-deploy || exit 1
             mkdir -p outputs/hypergrowth
             cp ../outputs/hypergrowth/*.json outputs/hypergrowth/
             # F11: Ziel-v1 VOR dem Kopieren leeren — sonst ueberleben aus dem frischen Export
@@ -2804,6 +2811,8 @@ jobs:
               sleep $((5 * i))
               continue
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js board-history || exit 1
             # Ziel VOR dem Kopieren leeren — sonst sammeln sich die Vintage-Ordner auf
             # gh-pages unbegrenzt an (jeder Tag legt einen neuen an, keiner geht je wieder).
             rm -rf outputs/board-history
@@ -3194,6 +3203,8 @@ jobs:
               sleep $((5 * i))
               continue
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js status-marker || exit 1
             for rel in $MARKER_PFADE; do
               mkdir -p "$(dirname "$rel")"
               cp "../$rel" "$rel"
@@ -3214,6 +3225,8 @@ jobs:
               echo "::error::Der Statusmarker erzeugt keinen Diff gegen gh-pages. completed_at wird bei jedem Lauf neu gestempelt, ein unveraenderter Marker kann es also nicht geben. Zwei Ursachen kommen in Frage: die Kopie ist nicht angekommen (der Regelfall), ODER ein frueherer Versuch dieser Schleife hat serverseitig doch gepusht und nur die Rueckmeldung ging verloren — dann liegt der Marker bereits richtig auf gh-pages und dieses rote X ist ein Fehlalarm. BEWUSST trotzdem rot: ein zu oft feuernder Alarm ist reparierbar, ein stiller gruener Haken auf einen nicht publizierten Alarm ist genau der Schaden vom 12.-15.08. PRUEFEN: outputs/pipeline-status/v1/latest.json auf gh-pages gegen die Lauf-Nummer dieses Laufs."
               exit 1
             fi
+            # The stamp is staged only now, after the no-diff check above, so that check still sees only the markers.
+            git add outputs/publish-stamps/status-marker.json
             git commit -m "deploy: pipeline status $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             # B15: plain fast-forward push, never --force (see the merge deploy; tests/ghpages-push-race.test.js).
             if git push origin gh-pages; then
