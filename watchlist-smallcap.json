@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 500,
+    "count": 490,
     "partial": false
   },
   "stocks": [
@@ -797,14 +797,6 @@
       "added_at": "2026-07-22T13:08:04.551Z"
     },
     {
-      "ticker": "NML",
-      "yahoo_symbol": "NML",
-      "name": "Neuberger Energy Infrastructure and Income Fund Inc. Common Stock",
-      "marketCapUsd": 592085760,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
       "ticker": "RMAX",
       "yahoo_symbol": "RMAX",
       "name": "RE/MAX Holdings, Inc. Class A Common Stock",
@@ -969,14 +961,6 @@
       "yahoo_symbol": "FLGT",
       "name": "Fulgent Genetics, Inc. - Common Stock",
       "marketCapUsd": 564604352,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "DDI",
-      "yahoo_symbol": "DDI",
-      "name": "DoubleDown Interactive Co., Ltd. - American Depository Shares",
-      "marketCapUsd": 562431552,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -1233,14 +1217,6 @@
       "yahoo_symbol": "ZURA",
       "name": "Zura Bio Limited - Class A Ordinary shares",
       "marketCapUsd": 538922432,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "MLAB",
-      "yahoo_symbol": "MLAB",
-      "name": "Mesa Laboratories, Inc. - Common Stock",
-      "marketCapUsd": 538736064,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -1817,14 +1793,6 @@
       "yahoo_symbol": "IPI",
       "name": "Intrepid Potash, Inc Common Stock",
       "marketCapUsd": 461290240,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "VVR",
-      "yahoo_symbol": "VVR",
-      "name": "Invesco Senior Income Trust Common Stock (DE)",
-      "marketCapUsd": 460235808,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -2649,14 +2617,6 @@
       "yahoo_symbol": "FCBM",
       "name": "First Carolina Financial Services, Inc. Common Stock",
       "marketCapUsd": 387145632,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "PFL",
-      "yahoo_symbol": "PFL",
-      "name": "PIMCO Income Strategy Fund Shares of Beneficial Interest",
-      "marketCapUsd": 386903072,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -3949,46 +3909,6 @@
       "added_at": "2026-12-05T15:27:32.457Z"
     },
     {
-      "ticker": "CAII",
-      "yahoo_symbol": "CAII",
-      "name": "Collective Acquisition Corp. II - Class A Ordinary Shares",
-      "marketCapUsd": 341605440,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
-      "ticker": "OBA",
-      "yahoo_symbol": "OBA",
-      "name": "Oxley Bridge Acquisition Limited - Class A Ordinary Shares",
-      "marketCapUsd": 329848768,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
-      "ticker": "CAES",
-      "yahoo_symbol": "CAES",
-      "name": "Cantor Equity Partners VII, Inc. - Class A Ordinary Shares",
-      "marketCapUsd": 319773984,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
-      "ticker": "LEGO",
-      "yahoo_symbol": "LEGO",
-      "name": "Legato Merger Corp. IV Ordinary Shares",
-      "marketCapUsd": 313604672,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
-      "ticker": "RIV",
-      "yahoo_symbol": "RIV",
-      "name": "RiverNorth Opportunities Fund, Inc. Common Stock",
-      "marketCapUsd": 304207776,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
       "ticker": "TXO",
       "yahoo_symbol": "TXO",
       "name": "TXO Partners, L.P. Common Units Representing Limited Partner Interests",
@@ -4013,22 +3933,57 @@
       "added_at": "2026-12-08T17:57:16.621Z"
     }
   ],
-  "lastReconcile": "2026-12-05T15:27:38.848Z",
+  "lastReconcile": "2026-12-12T21:56:17.085Z",
   "lastReconcileRemoved": [
     {
-      "ticker": "CBIO",
-      "grund": "band-austritt-oben",
-      "mcap": 1269200000
+      "ticker": "NML",
+      "grund": "nicht-operativ",
+      "mcap": 535426848
     },
     {
-      "ticker": "NVCT",
+      "ticker": "DDI",
       "grund": "band-austritt-oben",
-      "mcap": 815017152
+      "mcap": 800288064
     },
     {
-      "ticker": "IBEX",
+      "ticker": "MLAB",
       "grund": "band-austritt-oben",
-      "mcap": 820164416
+      "mcap": 847686848
+    },
+    {
+      "ticker": "VVR",
+      "grund": "nicht-operativ",
+      "mcap": 443304096
+    },
+    {
+      "ticker": "PFL",
+      "grund": "nicht-operativ",
+      "mcap": 327645536
+    },
+    {
+      "ticker": "CAII",
+      "grund": "nicht-operativ",
+      "mcap": 342623168
+    },
+    {
+      "ticker": "OBA",
+      "grund": "nicht-operativ",
+      "mcap": 330481248
+    },
+    {
+      "ticker": "CAES",
+      "grund": "nicht-operativ",
+      "mcap": 320092512
+    },
+    {
+      "ticker": "LEGO",
+      "grund": "nicht-operativ",
+      "mcap": 313604672
+    },
+    {
+      "ticker": "RIV",
+      "grund": "nicht-operativ",
+      "mcap": 309431552
     }
   ],
   "lastRefill": "2026-12-08T17:57:16.621Z",
