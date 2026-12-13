@@ -34,10 +34,27 @@ on:
     # binnen 2-3h durch; 06:00 UTC laesst reichlich Abstand, damit beide Workflows nie
     # gleichzeitig Yahoo belasten (Advocatus-Diaboli-Einwand).
     - cron: '0 6 * * 2-6'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # One-time repair (09.12.2026): restore exactly this cache key (shards and merge) instead of the
+      # newest store, e.g. the 05.12. store snapshots-smallcap-store-47535667064. Empty = newest, as always.
+      store_restore_key:
+        description: 'Exact cache key of the small-cap store to restore instead of the newest (empty = newest)'
+        required: false
+        default: ''
+        type: string
+      # Only for the case that the store cache is fully gone (evicted): lets the "Require a restored store"
+      # guard warn instead of fail, so the store is rebuilt from fresh data WITHOUT the revenue guard.
+      allow_cold_store:
+        description: 'Continue without a restored store (only after the store cache is fully gone; rebuilds without the revenue guard)'
+        required: false
+        default: false
+        type: boolean
 
 # Karl-Entscheid 27.07.2026 (Frage 1 = A): der Reconcile darf die Small-Cap-Liste
 # woechentlich selbst aufraeumen. Er committet AUSSCHLIESSLICH watchlist-smallcap.json.
+# Since 04.12.2026 also: the refill tops the list back up to 500, and a band leaver that the
+# reconcile removes is handed back to watchlist.json (only appended rows, never removals there).
 #
 # ⚠ KORREKTUR (unabhaengige Pruefung 27.07.): hier stand contents: write auf WORKFLOW-Ebene.
 # Das gibt auch den vier Abruf-Shards einen Schreib-Token, den sie nie brauchen — die ziehen
@@ -151,40 +168,62 @@ jobs:
           fi
 
       # Restore-only: der zuletzt gemergte Store (job "merge" unten schreibt ihn), damit
-      # die Freshness-Diaet in pull-yahoo.js greift. Restauriert in einen EIGENEN
-      # Baseline-Ordner, NICHT den --output-Pfad von pull-yahoo.js unten (NRL-SK-001-Fix,
-      # Hard Review 2026-08-02): vorher restaurierte dieser Schritt direkt nach
-      # snapshots-smallcap, denselben Ordner, den "Upload shard snapshots" komplett
-      # hochlud — jeder der 4 Shards lud damit den GESAMTEN (bis zu 24h alten) Altbestand
-      # als eigenes Artefakt hoch, nicht nur seine ~194 tatsaechlich angefassten Ticker.
-      # Beim Merge (merge-multiple) ueberschrieb dann, wer zuletzt entpackt wurde, die
-      # frischen Pulls der anderen Shards mit seiner Kopie des Altbestands. Fehlt der Cache
-      # (allererster Lauf) -> leerer Baseline-Ordner -> die Kopie im naechsten Schritt ist
-      # ein No-Op -> pull-yahoo.js macht fuer diesen Shard einen Voll-Pull (erwartet, einmalig).
+      # pull-yahoo.js den Vorzustand sieht (Umsatzschutz; die Freshness-Diaet ist mit MAX_AGE_DAYS=0 aus). NRL-SK-001 (Hard Review 2026-08-02): hochgeladen
+      # wird NIE der restaurierte Altbestand, sondern nur der Ordner snapshots-smallcap-fresh
+      # ("Isolate fresh shard output"), sonst ueberschriebe beim Merge der zuletzt entpackte Shard die
+      # frischen Pulls der anderen mit seiner Kopie des Altbestands. Fehlt der Cache (allererster Lauf)
+      # -> leere Ordner -> pull-yahoo.js macht fuer diesen Shard einen Voll-Pull (erwartet, einmalig).
+      #
+      # 09.12.2026 (small-cap overview 180 -> 13 rows): GitHub ties a cache entry to its PATH
+      # (cache version), not only to its key. The store is saved by the merge job with
+      # `path: snapshots-smallcap`, but this step restored with `path: snapshots-smallcap-baseline`
+      # and therefore never found it ("Cache not found" in every shard since August): pull-yahoo.js
+      # saw no stored snapshots, so the revenue guard had nothing to keep. The restore now uses the
+      # SAME path as the save; the baseline copy for the compare step is made from it below.
+      # Waechter: tests/smallcap-store-artifact-wiring.test.js (same path on every store step).
+      # store_restore_key (workflow_dispatch) restores exactly that key, no newest-key fallback.
       - name: Restore merged small-cap store (diet baseline)
+        id: restore_store
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: snapshots-smallcap-baseline
-          key: snapshots-smallcap-store-nonexistent
-          restore-keys: |
-            snapshots-smallcap-store-
+          path: snapshots-smallcap
+          key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
+          restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
 
-      # NRL-SK-001-Fix: den Baseline-Bestand in den Arbeitsordner kopieren, den
-      # pull-yahoo.js liest UND beschreibt (--output kennt keinen getrennten
-      # Nur-Lese-Parameter). Der Baseline-Ordner selbst bleibt unveraendert liegen — er
-      # ist der Vergleichsmassstab fuer "Isolate fresh shard output" weiter unten.
-      - name: Seed working dir from baseline
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
+        env:
+          STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
         run: |
-          mkdir -p snapshots-smallcap
-          if [ -d snapshots-smallcap-baseline ]; then
-            cp -r snapshots-smallcap-baseline/. snapshots-smallcap/
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
           fi
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
+          exit 1
+
+      # NRL-SK-001-Fix: the restored store stays in the working dir, which pull-yahoo.js reads AND
+      # writes (--output has no read-only twin), and a byte copy goes to the baseline dir, which
+      # stays untouched as the yardstick for "Isolate fresh shard output" below.
+      - name: Copy restored store to baseline dir
+        run: |
+          mkdir -p snapshots-smallcap snapshots-smallcap-baseline
+          cp -r snapshots-smallcap/. snapshots-smallcap-baseline/
 
       - name: Run Yahoo Pull (small-cap shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }})
         env:
           PULL_CONCURRENCY: '8'
           MIN_MCAP_USD: '300000000'
-          FUNDAMENTALS_MAX_AGE_DAYS: '7'
+          # '0' keeps the daily full pull the shards had while they saw no store. With '7' and the store now
+          # visible, the price-only path (resets meta.asOf daily) would defer fundamentals to the 30-day
+          # refresh. The revenue guard reads the stored snapshot regardless of age (pull-yahoo.js _parsedSnapshot).
+          FUNDAMENTALS_MAX_AGE_DAYS: '0'
           STALE_QUARTER_RELOAD: '0' # Enable only with an explicit smallcap plan.
           MISSING_CAP_CARRIER: '1'
         run: node pull-yahoo.js --shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }} --watchlist watchlist-smallcap.json --output snapshots-smallcap --rate-limit 2000
@@ -250,12 +289,30 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Restore merged small-cap store (baseline for tickers no shard touched this run)
+        id: restore_store
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: snapshots-smallcap
-          key: snapshots-smallcap-store-nonexistent
-          restore-keys: |
-            snapshots-smallcap-store-
+          key: ${{ inputs.store_restore_key || 'snapshots-smallcap-store-nonexistent' }}
+          restore-keys: ${{ inputs.store_restore_key == '' && 'snapshots-smallcap-store-' || '' }}
+
+      # Fail loudly instead of pulling cold: a job without a restored store would overwrite stored rows
+      # (shard: cold pull of its slice; merge: a store of fresh files only). A failed pull leg skips the
+      # merge job (`needs: pull`, no `if:`), so the stored data stays as it is until the next run.
+      # With store_restore_key set the entry must also be an EXACT hit (no fallback to a newer store).
+      - name: Require a restored store
+        if: steps.restore_store.outputs.cache-matched-key == '' || (inputs.store_restore_key != '' && steps.restore_store.outputs.cache-hit != 'true')
+        env:
+          STORE_RESTORE_KEY: ${{ inputs.store_restore_key }}
+          ALLOW_COLD_STORE: ${{ inputs.allow_cold_store }}
+        run: |
+          # Escape hatch (workflow_dispatch input only, empty on schedule): rebuild after the cache is fully gone.
+          if [ "$ALLOW_COLD_STORE" = "true" ] && [ -z "$STORE_RESTORE_KEY" ]; then
+            echo "::warning::cold-store bypass: no small-cap store restored, continuing cold. The store is rebuilt from fresh data WITHOUT the revenue guard."
+            exit 0
+          fi
+          echo "::error::no small-cap store restored (store_restore_key='$STORE_RESTORE_KEY'; empty = newest). Cache miss or expired entry - not pulling cold over the stored rows."
+          exit 1
 
       - name: Download all shard snapshots (keep baseline for missing-cap observations)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -302,8 +359,15 @@ jobs:
       # sondern eine Beruhigung. Sie feuert nur, wenn wirklich etwas nicht stimmt (ein Viertel
       # der Liste auf einmal, oder ein Verlust von mehr als 5 % in einem Lauf) — dann gehoert der
       # Lauf rot, auch an einem Tag, an dem nur der Bericht laeuft.
+      # REFILL (04.12.2026): nothing refilled the list, so it only shrank (494 on 17.10., 475 on
+      # 28.11.) until the collapse guard refused ordinary band exits and the run stayed red from
+      # 02.12. on. The refill runs FIRST and every day (it only adds names, removals stay weekly),
+      # so the guard keeps measuring the retained names and is not relaxed.
+      # Selection = the builder's rule (US listing, market cap inside the band), see the header of
+      # scripts/refill-smallcap.js. Waechter: tests/smallcap-refill.test.js
       - name: Small-Cap Reconciliation (Auflagen 4+5)
         run: |
+          node scripts/refill-smallcap.js --report smallcap-refill.json
           if [ "$(date -u +%u)" = "6" ]; then
             echo "Samstag — Reconcile schreibt."
             node scripts/reconcile-smallcap.js --max-remove-pct 40 --report smallcap-reconcile.json
@@ -330,7 +394,7 @@ jobs:
           fi
           git config user.name "yahoo-pull-bot"
           git config user.email "yahoo-pull-bot@users.noreply.github.com"
-          git add watchlist-smallcap.json
+          git add watchlist-smallcap.json watchlist.json
           if git diff --staged --quiet; then
             echo "Keine Aenderung an der Small-Cap-Liste."
           else
@@ -352,7 +416,11 @@ jobs:
                 const z = {};
                 for (const e of weg) z[e.grund] = (z[e.grund] || 0) + 1;
                 const g = Object.entries(z).sort((a,b) => b[1]-a[1]).map(([k,v]) => k + '=' + v).join(', ');
-                console.log(r.vorher + ' -> ' + r.nachher + ', ' + weg.length + ' entfernt' + (g ? ' (' + g + ')' : ''));
+                let neu = 0;
+                try { const f = require('./smallcap-refill.json'); neu = f.geschrieben ? f.hinzugefuegt.length : 0; } catch (_) {}
+                const zurueck = Array.isArray(r.zurueckgegeben) ? r.zurueckgegeben.length : 0;
+                console.log((neu ? neu + ' aufgefuellt, ' : '') + r.vorher + ' -> ' + r.nachher + ', ' + weg.length + ' entfernt' + (g ? ' (' + g + ')' : '')
+                  + (zurueck ? ', ' + zurueck + ' an watchlist.json zurueckgegeben' : ''));
               } catch (e) { console.log('Bericht nicht lesbar'); }
             ")
             git commit -m "chore: small-cap reconcile $(date -u +%F) — $zeile"
@@ -366,12 +434,31 @@ jobs:
                 echo "rebase fehlgeschlagen (Versuch $i) — vermutlich Konflikt an watchlist-smallcap.json"
                 sleep $((5 * i)); continue
               fi
+              # 05.12.2026 (CBIO/IBEX/NVCT): the daily run may have added a handed-back symbol
+              # after this run read watchlist.json; the rebase merges both rows cleanly. Collapse
+              # on the integrated content before every push. Waechter: tests/watchlist-push-race.test.js
+              # A separate commit, never --amend: the rebase drops this run's commit when its patch
+              # is already upstream, and amending would then rewrite another writer's tip (push
+              # rejected three times). A failed dedup still pushes the reconcile, then turns the
+              # step red below so the duplicate is seen the same day.
+              dedup_fehler=0
+              if ! node scripts/dedup-watchlist.js; then
+                echo "::error::dedup-watchlist fehlgeschlagen — watchlist.json kann doppelte yahoo_symbol-Zeilen enthalten"
+                dedup_fehler=1
+              elif ! git diff --quiet -- watchlist.json; then
+                git add watchlist.json
+                git commit -m "chore: dedup watchlist.json"
+              fi
               if git push origin HEAD:main; then erfolg=1; echo "Small-Cap-Liste committet"; break; fi
               echo "push fehlgeschlagen (Versuch $i)"
               sleep $((5 * i))
             done
             if [ "$erfolg" != "1" ]; then
               echo "::error::Small-Cap-Reconcile: die aufgeraeumte Liste konnte nach 3 Versuchen NICHT gepusht werden. Die Entfernungen sind NICHT wirksam — der naechste Lauf wiederholt sie. Bitte nachsehen, warum der Push scheitert."
+              exit 1
+            fi
+            if [ "$dedup_fehler" = "1" ]; then
+              echo "::error::Small-Cap-Liste gepusht, aber dedup-watchlist ist gescheitert — watchlist.json kann doppelte yahoo_symbol-Zeilen enthalten (R1-SK-010)."
               exit 1
             fi
           fi
@@ -382,7 +469,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: smallcap-reconcile
-          path: smallcap-reconcile.json
+          path: |
+            smallcap-reconcile.json
+            smallcap-refill.json
           if-no-files-found: warn
           retention-days: 30
 

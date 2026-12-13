@@ -524,7 +524,7 @@ const XBRL_FIXTURES = {
   '69689': 'OFSS-fy2021-cons.xml',        // Jahresergebnis GJ2021 (undeklarierte Kontexte)
 };
 function fakeFetch(url) {
-  if (/^https:\/\/www\.nseindia\.com\/(?:$|companies-listing)/.test(url)) {
+  if (/^https:\/\/www\.nseindia\.in\/(?:$|companies-listing)/.test(url)) {
     return Promise.resolve({ code: 200, body: Buffer.from('<html/>'), headers: { 'set-cookie': ['bm_sz=abc; Path=/'] } });
   }
   const sym = (/symbol=([^&]+)/.exec(url) || [])[1];
@@ -607,7 +607,7 @@ testAsync('ein abgelaufener Cookie wird einmal aufgefrischt statt den Ticker zu 
   // kurze Laeufe brauchbar.
   let bootstraps = 0, abgelaufen = true;
   const mitAblauf = (url) => {
-    if (/^https:\/\/www\.nseindia\.com\/(?:$|companies-listing)/.test(url)) {
+    if (/^https:\/\/www\.nseindia\.in\/(?:$|companies-listing)/.test(url)) {
       bootstraps += 1;
       if (bootstraps >= 3) abgelaufen = false;   // der zweite Bootstrap (2 Seiten) heilt sie
       return fakeFetch(url);
@@ -630,7 +630,7 @@ testAsync('die Notbremse haelt an, wenn die Quelle drei Namen in Folge nicht ant
   // kostet aber je Ticker ein Dutzend Wiederholungen gegen einen Host, der Nein gesagt hat.
   let apiAufrufe = 0;
   const totalAus = (url) => {
-    if (/^https:\/\/www\.nseindia\.com\/(?:$|companies-listing)/.test(url)) {
+    if (/^https:\/\/www\.nseindia\.in\/(?:$|companies-listing)/.test(url)) {
       return apiAufrufe === 0 ? fakeFetch(url) : Promise.reject(new Error('read ECONNRESET'));
     }
     if (/\/api\//.test(url)) { apiAufrufe += 1; return Promise.reject(new Error('read ECONNRESET')); }
@@ -759,7 +759,7 @@ testAsync('ein Aufwaerm-Umlauf ohne neue Cookies gilt NICHT als aufgefrischt', a
 });
 
 testAsync('main() bricht laut ab, wenn der Cookie-Bootstrap nichts liefert', async () => {
-  const ohneCookie = (url) => (/^https:\/\/www\.nseindia\.com\/(?:$|companies-listing)/.test(url)
+  const ohneCookie = (url) => (/^https:\/\/www\.nseindia\.in\/(?:$|companies-listing)/.test(url)
     ? Promise.resolve({ code: 200, body: Buffer.from('<html/>'), headers: {} })
     : Promise.reject(new Error('haette nie aufgerufen werden duerfen')));
   const tmp = path.join(os.tmpdir(), `in-secannual-boot-${process.pid}.json`);

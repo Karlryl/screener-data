@@ -624,7 +624,7 @@ jobs:
           AUSGANG="${{ needs.prep.outputs.pull_form4_outcome }}"
           case "$AUSGANG" in
             failure)
-              echo "::error::INSIDER-PULL GEFALLEN: der Schritt 'Pull Insider Form-4 (daily)' im prep-Job ist mit Exit != 0 geendet. Das Skript bricht NICHT bei einzelnen 404/Netzfehlern ab (die zaehlt es nur und laeuft weiter) — Exit != 0 heisst: external-data/sec-form4-cache.json ist unlesbar (korrupt geschrieben), ODER das Archiv external-data/archive/sec-form4/ ist beschaedigt oder nicht wiederlesbar (dann wurde nichts beschnitten), ODER der Lauf hat NULL Filings bei lauter Fehlern geholt (systemischer SEC-403/IP-Block), ODER watchlist.json / sec-ticker-cik-map.json fehlen, ODER der Schritt lief in sein 30-Minuten-Timeout. Der Insider-Cache ist fuer diesen Lauf NICHT fortgeschrieben und der Cursor nicht vorgerueckt (holt ein Lauf mehrere Tage nach, kann ein frueherer Tag schon geschrieben sein, bevor ein spaeterer scheitert; dabei geht nichts verloren). Der Tagesdatenlauf haengt nicht daran und ist weitergelaufen. NAECHSTER SCHRITT: Actions -> prep-Job -> Schritt 'Pull Insider Form-4 (daily)'."
+              echo "::error::INSIDER-PULL GEFALLEN: der Schritt 'Pull Insider Form-4 (daily)' im prep-Job ist mit Exit != 0 geendet. Das Skript bricht NICHT bei einzelnen 404/Netzfehlern ab (die zaehlt es nur und laeuft weiter) — Exit != 0 heisst: external-data/sec-form4-cache.json ist unlesbar (korrupt geschrieben), ODER das Archiv external-data/archive/sec-form4/ ist beschaedigt oder nicht wiederlesbar (dann wurde nichts beschnitten), ODER der Lauf hat NULL Filings bei lauter Fehlern geholt (systemischer SEC-403/IP-Block, weder form.idx noch company.idx lesbar), ODER ein Index-Tag ist seit 10 Kalendertagen eine ungeloeste Luecke geworden (::error:: "index gap final" nennt den Tag; seine Form-4-Meldungen fehlen, der Eintrag bleibt unter indexGaps im Cache und wird einmal pro Woche erneut versucht; mit DATE=JJJJMMTT laesst sich der Tag sofort von Hand nachholen), ODER watchlist.json / sec-ticker-cik-map.json fehlen, ODER der Schritt lief in sein 30-Minuten-Timeout. Cache und Cursor koennen fuer diesen Lauf schon teilweise fortgeschrieben sein; fehlende Index-Tage stehen als offene Luecken unter indexGaps und werden in den Folgelaeufen nachgeholt. Der Tagesdatenlauf haengt nicht daran und ist weitergelaufen. NAECHSTER SCHRITT: Actions -> prep-Job -> Schritt 'Pull Insider Form-4 (daily)'."
               exit 1
               ;;
             cancelled|skipped)
@@ -1345,6 +1345,27 @@ jobs:
                 echo "::warning::Rebase failed on attempt $i — aborting cleanly (preserves local commit)"
                 git rebase --abort || true
               else
+                # 05.12.2026 (CBIO/IBEX/NVCT): smallcap-pull.yml appends hand-back rows to
+                # watchlist.json, discovery inserts them in ticker order; the rebase merges both
+                # hunks cleanly and the symbol stands twice. Collapse on the integrated content,
+                # every attempt. A failure must not cost the day's data commit, so it is an
+                # ::error:: and the push goes on; the R1-SK-010 test in the next run's pre-pull
+                # blocking gate turns that run red before refresh-universe.js could collapse it
+                # (unlike smallcap-pull.yml, no exit 1 after the push: a red step here would skip the rest
+                # of the merge job, the merge-handoff upload included, and scoring needs merge
+                # success, so one duplicate row would cost the day's boards).
+                # A separate commit, never --amend: when the rebase drops this run's commit as
+                # already upstream, HEAD is another writer's commit and amending it would make
+                # every push a rejected non-fast-forward.
+                # Waechter: tests/watchlist-push-race.test.js
+                if node scripts/dedup-watchlist.js; then
+                  if ! git diff --quiet -- watchlist.json; then
+                    git add watchlist.json
+                    git commit -m "chore: dedup watchlist.json"
+                  fi
+                else
+                  echo "::error::dedup-watchlist failed — watchlist.json may hold duplicate yahoo_symbol rows"
+                fi
                 COMMIT_SHA=$(git rev-parse HEAD)
               fi
               if git push; then
@@ -1427,7 +1448,8 @@ jobs:
               # geprueft. Bewusst nur ::warning::: ob eine fehlende Tageszeile den Lauf ROT
               # machen soll, ist eine Methodik-Weiche (M1 ist per Urteil ausdruecklich
               # fail-soft, "reine Messung") — die gehoert vors Gericht, nicht in eine Wache.
-              tag=$(git log -1 --format='%cd' --date=short -- "$f")
+              # UTC wie der Lauftag: --date=short zeigt sonst die Ortszeit des Commit-Offsets.
+              tag=$(TZ=UTC git log -1 --format='%cd' --date=format-local:%Y-%m-%d -- "$f")
               echo "ok: $f ist committet (letzter Commit $(git log -1 --format='%h' -- "$f") vom $tag)."
               if [ -n "$RUN_DATE_UTC" ] && [ "$tag" != "$RUN_DATE_UTC" ]; then
                 echo "::warning::$f traegt den Commit vom $tag, der Lauf ist vom $RUN_DATE_UTC — dieser Lauf hat an der Datei NICHTS geaendert. Entweder ist die Messung fail-soft ausgefallen (dann steht ihr ::warning:: weiter oben) oder sie hat byte-gleichen Inhalt erzeugt. Persistenz ist in Ordnung, die Tageszeile ist es moeglicherweise nicht."
@@ -2337,7 +2359,9 @@ jobs:
       # Untangle F002 (13.11.2026): share-count hand-table rows with withholdUnverified stop applying after their reviewBy and
       # the market cap goes empty (lib/market-cap-guard.js). The deadline report ran in no workflow; here it surfaces every
       # deadline within 30 days as a warning and in the step summary. Reporting only, never blocks the run.
-      - name: Report hand-table deadlines (reporting only)
+      # ANDG (05.12.2026): the same step names every market-cap hand-table row whose vendor value drifted out of the
+      # row's 3 % band (the row silently stopped correcting), read from the snapshots/ of this job.
+      - name: Report hand-table deadlines and drift (reporting only)
         continue-on-error: true
         timeout-minutes: 2
         run: node scripts/handtabellen-fristen-melden.js

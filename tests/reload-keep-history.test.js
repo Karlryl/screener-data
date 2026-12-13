@@ -160,7 +160,20 @@ async function main() {
     const next = fixture({ snapshots: [s], annualResponses: nextRows, manual: ['OLD'], now: NOW + 86400000 });
     next.files.delete(path.join(root, 'fundamentals-cache/OLD.json'));
     assert.equal((await next.run()).results[0].status, 'ok');
-    assert.deepEqual(next.stored('OLD').annual.annualShares, [200, null, 200, 200]);
+    // Outage 05.12.2026: an answer without averages no longer switches to outstanding shares
+    // while the snapshot holds averages; the stored averages stay (tests/fts-shares-outage-carry.test.js).
+    const out = next.stored('OLD');
+    assert.deepEqual(out.annual.annualShares, [100, 100, 100, 100]);
+    assert(!out.meta.statementPeriods.annualShares.some(p => p.basis === 'outstanding-shares'));
+    // The reload-history guard itself still refuses to fill an outstanding-share hole with averages.
+    const candidate = clone(out);
+    candidate.annual.annualShares = [200, null, 200, 200];
+    candidate.meta.statementPeriods.annualShares = candidate.meta.statementPeriods.annualShares.map(p => {
+      const { carriedForward, ...rest } = p; return { ...rest, basis: 'outstanding-shares' };
+    });
+    delete candidate.meta.reloadHistoryRetained;
+    require('../lib/reload-history.js').preserveReloadHistory(candidate, s);
+    assert.deepEqual(candidate.annual.annualShares, [200, null, 200, 200]);
   });
   for (const old of [false, true]) for (const period of ['annual', 'quarterly']) {
     await check(`equal-count ${period} window respects ordinary/reload scope, old=${old}`, async () => {

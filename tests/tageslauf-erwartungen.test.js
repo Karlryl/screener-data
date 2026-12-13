@@ -113,6 +113,16 @@ test('nicht messbar: missing board field is reported, never erfüllt; filter fee
   assert.ok(r.lines.some(l => l.includes('Feld g31Hinweis fehlt')));
 });
 
+test('zaehle: a text counts as a fragment of the row text or of any list element, an exact text still counts, numbers stay exact', async () => {
+  const root = exportTree();
+  const sentence = 'Wert gesperrt, weil der Schlusskurs seit dem 01.12.2026 unverändert ist (5 Handelstage).';
+  fs.writeFileSync(path.join(root, 'filter', 'universum.json'), JSON.stringify({ schema: 'findash-export/v1', rows: [
+    { t: 'A', rk: 1, aus: [sentence] }, { t: 'B', rk: 1, aus: sentence }, { t: 'C', rk: 2, aus: ['gm-implausible', 'anderer Grund'] }, { t: 'D', rk: 1, aus: [] }] }));
+  const z = (zaehle, feld = 'aus') => e({ zaehle, board: 'filter/universum', feld, op: 'eq', wert: 0 });
+  const r = await verdicts([z('weil der Schlusskurs seit dem'), z(sentence), z('gm-implausible'), z('Grund'), z('nicht vorhanden'), z(1, 'rk'), z(3, 'rk')], root);
+  assert.deepEqual(r.report.ergebnisse.map(x => x.teile[0].gemessen), [2, 2, 1, 1, 0, 3, 0]);
+});
+
 test('gruppe: one erfüllt member is enough, otherwise the group fails as one expectation', async () => {
   const r = await verdicts([
     e({ gruppe: 'g1', ticker: 'LEG.SW', feld: 'rankGrund', op: 'eq', wert: 'dupIssuer' }),
@@ -216,7 +226,7 @@ test('Erwartung column: German label with the raw field name, unknown fields raw
     '| PR 99: GONE · Energie · Zeile fehlt | keine Zeile',
     '| PR 99: AAA · Energie · Zeile vorhanden | 1 Zeile(n)',
     '| PR 99: AAA · Energie · name enthält „AAA“ | AAA AG',
-    '| PR 99: Zeilen mit Ausschluss- oder Warncode (aus) = gm-implausible · Filter-Universum · Anzahl = 2 | 2',
+    '| PR 99: Zeilen mit Ausschluss- oder Warncode (aus) enthält „gm-implausible“ · Filter-Universum · Anzahl = 2 | 2',
   ]);
 });
 
@@ -319,6 +329,8 @@ test('invalid expectation file is exit 2, naming the entry', async () => {
     [{ op: 'contains', ticker: 'AAA', feld: 'name', wert: '' }, /contains braucht einen nicht leeren wert/],
     [{ op: 'contains', ticker: 'AAA', feld: 'name', muster: '' }, /contains braucht/],
     [{ op: 'eq', zaehle: 'gm', feld: 'aus', wert: 1, track: 'profitable', board: 'filter/universum' }, /track ist dort nicht erlaubt/],
+    [{ op: 'eq', zaehle: '', feld: 'aus', wert: 0, board: 'filter/universum' }, /zaehle darf kein leerer Text sein/],
+    [{ op: 'eq', zaehle: '  ', feld: 'aus', wert: 0, board: 'filter/universum' }, /zaehle darf kein leerer Text sein/],
     [{ op: 'present', ticker: 'AAA', gueltigAb: '2026-10-24', gueltigBis: '2026-10-23' }, /gueltigBis ungültig oder vor gueltigAb/],
   ]) {
     const r = await verdicts([e(bad)]);

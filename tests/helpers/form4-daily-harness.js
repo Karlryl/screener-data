@@ -15,10 +15,16 @@ const CALENDAR = path.join(ROOT, 'configs/edgar-holidays.json');
 
 function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
   env = {}, responses = {}, hits = {}, source = fs.readFileSync(SCRIPT, 'utf8'),
-  byTicker = {}, parse = () => [], formType = '4' } = {}) {
+  byTicker = {}, indexGaps = [], parse = () => [], formType = '4', listed = null, listings = {},
+  companyResponses = {}, companyBodies = {}, formBodies = {}, watchlistCik = '0000000001' } = {}) {
+  // Directory listings, titled like SEC's. `listed` is the quarter listing: null = every day
+  // of the quarter is listed; an array of YYYYMMDD = only those; a number = that HTTP status.
+  // `listings` overrides any folder by its path below daily-index/ ('2027/QTR1/', '2027/', ''):
+  // a number = HTTP status, a string = raw 200 body, an array = the href entries listed.
+  // Defaults: a year folder lists QTR1-4, the root lists 1993-2030.
   const requests = [], writes = [], logs = [], order = [];
   const attempts = new Map();
-  const initial = { lastIndexedDate: cursor, byTicker };
+  const initial = { lastIndexedDate: cursor, byTicker, indexGaps };
   // P280: the real archive module, but always writing to a fresh temp dir (never the
   // repo's external-data/archive/). order[] records archive vs cache writes.
   const archive = require('../../lib/form4-cache-archive.js');
@@ -32,7 +38,7 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
   const files = new Map([
     [path.join(ROOT, 'watchlist.json'), { stocks: [{ ticker: 'AAA' }] }],
     [path.join(ROOT, 'external-data/sec-ticker-cik-map.json'),
-      { byTicker: { AAA: { cik: '0000000001', name: 'Fixture issuer' } } }],
+      { byTicker: { AAA: { cik: watchlistCik, name: 'Fixture issuer' } } }],
   ]);
   const deps = {
     fs: {
@@ -50,18 +56,53 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
     https: {
       get(url, options, callback) {
         requests.push(url);
-        const match = /\/form\.(\d{8})\.idx$/.exec(url);
-        assert.ok(match || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/1\//.test(url),
+        const match = /\/(form|company)\.(\d{8})\.idx$/.exec(url);
+        const dir = /\/daily-index\/((\d{4})\/(?:QTR([1-4])\/)?)?$/.exec(url);
+        assert.ok(match || dir || /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\//.test(url),
           'Unexpected HTTP request: ' + url);
-        const date = match && match[1];
-        const reply = date ? (responses[date] ?? 200) : 200;
-        const attempt = attempts.get(date) ?? 0;
-        attempts.set(date, attempt + 1);
+        const kind = match && match[1];
+        const date = match && match[2];
+        const rel = dir ? (dir[1] ?? '') : null;
+        const own = dir && Object.hasOwn(listings, rel);
+        const spec = dir ? (own ? listings[rel] : dir[3] ? listed : null) : null;
+        const reply = date ? (kind === 'form' ? responses[date] ?? 200 : companyResponses[date] ?? 404)
+          : typeof spec === 'number' ? spec : 200;
+        const key = kind + ':' + date;
+        const attempt = attempts.get(key) ?? 0;
+        attempts.set(key, attempt + 1);
         const status = Array.isArray(reply) ? reply[Math.min(attempt, reply.length - 1)] : reply;
-        const body = date
-          ? Array.from({ length: hits[date] ?? 1 }, (_, i) =>
-            `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n')
-          : '<ownershipDocument/>';
+        let body = '<ownershipDocument/>';
+        if (date) {
+          if (kind === 'form') {
+            body = formBodies[date] ?? ('Description:           Daily Index of EDGAR Dissemination Feed by Form Type\n' +
+              'Form Type   Company Name                                                  CIK\n' +
+              '      Date Filed  File Name\n' + '-'.repeat(145) + '\n' +
+              Array.from({ length: hits[date] ?? 1 }, (_, i) =>
+                `${formType} Fixture issuer 1 ${date} edgar/data/1/${date}-${i}.txt`).join('\n'));
+          } else {
+            const header = 'Company Name'.padEnd(62) + 'Form Type   CIK';
+            body = companyBodies[date] ?? ('Description:           Daily Index of EDGAR Dissemination Feed by Company Name\n' +
+              `Last Data Received:    ${date}\n\n${header}\n      Date Filed  File Name\n${'-'.repeat(145)}\n` +
+              Array.from({ length: hits[date] ?? 1 }, (_, i) =>
+                'Fixture issuer'.padEnd(62) + formType.padEnd(12) + '1'.padEnd(10) +
+                date.padEnd(12) + `edgar/data/1/${date}-${i}.txt`).join('\n'));
+          }
+        } else if (dir && typeof spec === 'string') {
+          body = spec;
+        } else if (dir) {
+          let entries;
+          if (Array.isArray(spec)) entries = own ? spec : spec.map(d => /\.idx$/.test(d) ? d : `form.${d}.idx`);
+          else if (dir[3]) {
+            entries = [];
+            for (let t = Date.UTC(+dir[2], (dir[3] - 1) * 3, 1); new Date(t).getUTCMonth() < dir[3] * 3 &&
+              new Date(t).getUTCFullYear() === +dir[2]; t += 86400000) {
+              entries.push(`form.${new Date(t).toISOString().slice(0, 10).replace(/-/g, '')}.idx`);
+            }
+          } else if (dir[2]) entries = ['QTR1/', 'QTR2/', 'QTR3/', 'QTR4/'];
+          else entries = Array.from({ length: 38 }, (_, i) => `${1993 + i}/`);
+          body = `<title>Directory listing of daily-index/${rel}</title>\n` +
+            entries.map(e => `<tr><td><a href="${e}">${e}</a></td></tr>`).join('\n');
+        }
         const request = new EventEmitter();
         request.setTimeout = () => request;
         request.destroy = () => {};
@@ -85,7 +126,7 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
       },
     },
     './pull-insider-form4.js': {
-      ladeForm4Cache: () => structuredClone(initial),
+      ladeForm4Cache: () => archive.expandCache(structuredClone(initial)),
       parseForm4Xml: parse,
     },
     '../lib/form4-cache-archive.js': Object.assign({}, archive, {
@@ -120,7 +161,7 @@ function loadDaily({ now = '2026-09-26T07:00:00Z', cursor = '20260904',
         exit = error.exitCode;
       }
       return { exit, requests, writes, logs, cursor: writes.at(-1)?.lastIndexedDate,
-        indexDates: requests.flatMap(url => /\/form\.(\d{8})\.idx$/.exec(url)?.slice(1) ?? []),
+        indexDates: requests.flatMap(url => /\/(?:form|company)\.(\d{8})\.idx$/.exec(url)?.slice(1) ?? []),
         filingFetches: requests.filter(url => url.endsWith('.txt')).length };
     },
   };

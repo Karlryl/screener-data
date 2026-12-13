@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 475,
+    "count": 500,
     "partial": false
   },
   "stocks": [
@@ -645,14 +645,6 @@
       "added_at": "2026-07-22T13:08:04.551Z"
     },
     {
-      "ticker": "CBIO",
-      "yahoo_symbol": "CBIO",
-      "name": "Crescent Biopharma, Inc. - Common Stock",
-      "marketCapUsd": 615059648,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
       "ticker": "NVRI",
       "yahoo_symbol": "NVRI",
       "name": "Enviri Corporation Common Stock",
@@ -741,14 +733,6 @@
       "added_at": "2026-07-22T13:08:04.551Z"
     },
     {
-      "ticker": "NVCT",
-      "yahoo_symbol": "NVCT",
-      "name": "Nuvectis Pharma, Inc. - Common Stock",
-      "marketCapUsd": 601507136,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
       "ticker": "KRNY",
       "yahoo_symbol": "KRNY",
       "name": "Kearny Financial - Common Stock",
@@ -809,14 +793,6 @@
       "yahoo_symbol": "WHK",
       "name": "WhiteHawk Minerals Corp Class A Common Stock",
       "marketCapUsd": 593771712,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "NML",
-      "yahoo_symbol": "NML",
-      "name": "Neuberger Energy Infrastructure and Income Fund Inc. Common Stock",
-      "marketCapUsd": 592085760,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -985,14 +961,6 @@
       "yahoo_symbol": "FLGT",
       "name": "Fulgent Genetics, Inc. - Common Stock",
       "marketCapUsd": 564604352,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "DDI",
-      "yahoo_symbol": "DDI",
-      "name": "DoubleDown Interactive Co., Ltd. - American Depository Shares",
-      "marketCapUsd": 562431552,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -1249,14 +1217,6 @@
       "yahoo_symbol": "ZURA",
       "name": "Zura Bio Limited - Class A Ordinary shares",
       "marketCapUsd": 538922432,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "MLAB",
-      "yahoo_symbol": "MLAB",
-      "name": "Mesa Laboratories, Inc. - Common Stock",
-      "marketCapUsd": 538736064,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -1797,14 +1757,6 @@
       "added_at": "2026-07-22T13:08:04.551Z"
     },
     {
-      "ticker": "IBEX",
-      "yahoo_symbol": "IBEX",
-      "name": "IBEX Limited - Common Share",
-      "marketCapUsd": 467815680,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
       "ticker": "BMRC",
       "yahoo_symbol": "BMRC",
       "name": "Bank of Marin Bancorp - Common Stock",
@@ -1841,14 +1793,6 @@
       "yahoo_symbol": "IPI",
       "name": "Intrepid Potash, Inc Common Stock",
       "marketCapUsd": 461290240,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "VVR",
-      "yahoo_symbol": "VVR",
-      "name": "Invesco Senior Income Trust Common Stock (DE)",
-      "marketCapUsd": 460235808,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -2673,14 +2617,6 @@
       "yahoo_symbol": "FCBM",
       "name": "First Carolina Financial Services, Inc. Common Stock",
       "marketCapUsd": 387145632,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "PFL",
-      "yahoo_symbol": "PFL",
-      "name": "PIMCO Income Strategy Fund Shares of Beneficial Interest",
-      "marketCapUsd": 386903072,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -3811,19 +3747,336 @@
       "marketCapUsd": 300533632,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
-    }
-  ],
-  "lastReconcile": "2026-11-28T15:21:09.602Z",
-  "lastReconcileRemoved": [
-    {
-      "ticker": "IRWD",
-      "grund": "band-austritt-oben",
-      "mcap": 879074496
     },
     {
-      "ticker": "CLMB",
-      "grund": "band-austritt-oben",
-      "mcap": 820950400
+      "ticker": "RIGL",
+      "yahoo_symbol": "RIGL",
+      "name": "Rigel Pharmaceuticals, Inc. - Common Stock",
+      "marketCapUsd": 788787520,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "SLGL",
+      "yahoo_symbol": "SLGL",
+      "name": "Sol-Gel Technologies Ltd. - Ordinary Shares",
+      "marketCapUsd": 763150464,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "PLTK",
+      "yahoo_symbol": "PLTK",
+      "name": "Playtika Holding Corp. - Common Stock",
+      "marketCapUsd": 738562432,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "SCHL",
+      "yahoo_symbol": "SCHL",
+      "name": "Scholastic Corporation - Common Stock",
+      "marketCapUsd": 714286400,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "WOOF",
+      "yahoo_symbol": "WOOF",
+      "name": "Petco Health and Wellness Company, Inc. - Class A Common Stock",
+      "marketCapUsd": 693134848,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "ENTX",
+      "yahoo_symbol": "ENTX",
+      "name": "Entera Bio Ltd. - Ordinary Shares",
+      "marketCapUsd": 658240768,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "MFA",
+      "yahoo_symbol": "MFA",
+      "name": "MFA Financial, Inc.",
+      "marketCapUsd": 633584768,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "ZJYL",
+      "yahoo_symbol": "ZJYL",
+      "name": "JIN MEDICAL INTERNATIONAL LTD. - Class A Ordinary Shares",
+      "marketCapUsd": 609715008,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "ABX",
+      "yahoo_symbol": "ABX",
+      "name": "Abacus Global Management, Inc. Class A Common Stock",
+      "marketCapUsd": 582479360,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "IGR",
+      "yahoo_symbol": "IGR",
+      "name": "CBRE Global Real Estate Income Fund Common Shares of Beneficial Interest",
+      "marketCapUsd": 557969344,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "OPRT",
+      "yahoo_symbol": "OPRT",
+      "name": "Oportun Financial Corporation - common stock",
+      "marketCapUsd": 524849152,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "GNE",
+      "yahoo_symbol": "GNE",
+      "name": "Genie Energy Ltd. Class B Common Stock Stock",
+      "marketCapUsd": 491578176,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "RXT",
+      "yahoo_symbol": "RXT",
+      "name": "Rackspace Technology, Inc. - Common Stock",
+      "marketCapUsd": 474803200,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "OTLY",
+      "yahoo_symbol": "OTLY",
+      "name": "Oatly Group AB - American Depositary Shares",
+      "marketCapUsd": 459541088,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "PBAM",
+      "yahoo_symbol": "PBAM",
+      "name": "Private Bancorp of America, Inc. - Common Stock",
+      "marketCapUsd": 439154400,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "PEPG",
+      "yahoo_symbol": "PEPG",
+      "name": "PepGen Inc. - Common Stock",
+      "marketCapUsd": 418048768,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "HPP",
+      "yahoo_symbol": "HPP",
+      "name": "Hudson Pacific Properties, Inc. Common Stock",
+      "marketCapUsd": 399417920,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "MPLT",
+      "yahoo_symbol": "MPLT",
+      "name": "MapLight Therapeutics, Inc. - Common Stock",
+      "marketCapUsd": 374580352,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "JKS",
+      "yahoo_symbol": "JKS",
+      "name": "Jinko Holdings Limited American Depositary Shares (each representing 4 Ordinary Shares)",
+      "marketCapUsd": 364496512,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "TBI",
+      "yahoo_symbol": "TBI",
+      "name": "TrueBlue, Inc. Common Stock",
+      "marketCapUsd": 354533312,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-05T15:27:32.457Z"
+    },
+    {
+      "ticker": "TXO",
+      "yahoo_symbol": "TXO",
+      "name": "TXO Partners, L.P. Common Units Representing Limited Partner Interests",
+      "marketCapUsd": 703892160,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-08T17:57:16.621Z"
+    },
+    {
+      "ticker": "PSNYW",
+      "yahoo_symbol": "PSNYW",
+      "name": "Polestar Automotive Holding UK Limited - Class C-1 ADS (ADW)",
+      "marketCapUsd": 476412384,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-08T17:57:16.621Z"
+    },
+    {
+      "ticker": "AFRI",
+      "yahoo_symbol": "AFRI",
+      "name": "Forafric Global PLC - Ordinary Shares",
+      "marketCapUsd": 337856608,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-08T17:57:16.621Z"
+    },
+    {
+      "ticker": "HTLD",
+      "yahoo_symbol": "HTLD",
+      "name": "Heartland Express, Inc. - Common Stock",
+      "marketCapUsd": 771145792,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "MEGI",
+      "yahoo_symbol": "MEGI",
+      "name": "NYLIM CBRE Global Infrastructure Megatrends Term Fund Common Shares",
+      "marketCapUsd": 711489792,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "BCAX",
+      "yahoo_symbol": "BCAX",
+      "name": "Bicara Therapeutics Inc. - Common Stock",
+      "marketCapUsd": 646611264,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "PAXS",
+      "yahoo_symbol": "PAXS",
+      "name": "PIMCO Access Income Fund Common Shares of Beneficial Interest",
+      "marketCapUsd": 586570880,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "AEXA",
+      "yahoo_symbol": "AEXA",
+      "name": "American Exceptionalism Acquisition Corp. A Class A Ordinary Shares",
+      "marketCapUsd": 525767360,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "RVI",
+      "yahoo_symbol": "RVI",
+      "name": "Robinhood Ventures Fund I Common Shares of Beneficial Interest",
+      "marketCapUsd": 457753216,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "IPX",
+      "yahoo_symbol": "IPX",
+      "name": "IperionX Limited - American Depositary Share",
+      "marketCapUsd": 404622272,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "FVAV",
+      "yahoo_symbol": "FVAV",
+      "name": "Fortress Value Acquisition Corp. V - Class A Ordinary Shares",
+      "marketCapUsd": 365350112,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "RREV",
+      "yahoo_symbol": "RREV",
+      "name": "RRE Ventures Acquisition Corp. - Class A Ordinary Shares",
+      "marketCapUsd": 331666656,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
+    },
+    {
+      "ticker": "JGH",
+      "yahoo_symbol": "JGH",
+      "name": "Nuveen Global Credit Income Fund Common Shares of Beneficial Interest",
+      "marketCapUsd": 312196800,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-13T12:05:35.241Z"
     }
+  ],
+  "lastReconcile": "2026-12-12T21:56:17.085Z",
+  "lastReconcileRemoved": [
+    {
+      "ticker": "NML",
+      "grund": "nicht-operativ",
+      "mcap": 535426848
+    },
+    {
+      "ticker": "DDI",
+      "grund": "band-austritt-oben",
+      "mcap": 800288064
+    },
+    {
+      "ticker": "MLAB",
+      "grund": "band-austritt-oben",
+      "mcap": 847686848
+    },
+    {
+      "ticker": "VVR",
+      "grund": "nicht-operativ",
+      "mcap": 443304096
+    },
+    {
+      "ticker": "PFL",
+      "grund": "nicht-operativ",
+      "mcap": 327645536
+    },
+    {
+      "ticker": "CAII",
+      "grund": "nicht-operativ",
+      "mcap": 342623168
+    },
+    {
+      "ticker": "OBA",
+      "grund": "nicht-operativ",
+      "mcap": 330481248
+    },
+    {
+      "ticker": "CAES",
+      "grund": "nicht-operativ",
+      "mcap": 320092512
+    },
+    {
+      "ticker": "LEGO",
+      "grund": "nicht-operativ",
+      "mcap": 313604672
+    },
+    {
+      "ticker": "RIV",
+      "grund": "nicht-operativ",
+      "mcap": 309431552
+    }
+  ],
+  "lastRefill": "2026-12-13T12:05:35.241Z",
+  "lastRefillAdded": [
+    "HTLD",
+    "MEGI",
+    "BCAX",
+    "PAXS",
+    "AEXA",
+    "RVI",
+    "IPX",
+    "FVAV",
+    "RREV",
+    "JGH"
   ]
 }
