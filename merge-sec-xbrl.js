@@ -497,7 +497,9 @@ function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
       const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x))
         .map(x => ({ ...Object.fromEntries(SEC_QUARTER_FIELDS.filter(k => Object.hasOwn(x, k)).map(k => [k, x[k]])), concept }));
       for (const a of annual) {
-        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy &&
+        // Same reporting basis (Codex PR review 13.12.): only nine-month values already filed when the
+        // annual value was filed; a later restatement of the nine months never meets an unrestated year.
+        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy && x.filed <= a.filed &&
           (Date.parse(a.end) - Date.parse(x.end)) / 86400000 >= 80 &&
           (Date.parse(a.end) - Date.parse(x.end)) / 86400000 <= 110)
           .sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
@@ -582,8 +584,10 @@ function fillSecQuarters(snapshot, companyfacts, asOf) {
     if (['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ'].includes(field)) {
       let agree = 0, disagree = 0;
       // netIncomeQ may carry no own ends; its cells then sit on the revenue axis by position.
+      // An allowed extra older cell (netIncomeExtra, one longer than the revenue axis) stays undated and
+      // out of the comparison; the leading cells keep their revenue-axis period (Codex cross-review 13.12.).
       const gateEnds = field === 'netIncomeQ' && ends.every(e => e === null)
-        ? (values.length === copy.timeseries.revenueQEnds.length ? copy.timeseries.revenueQEnds : []) : ends;
+        ? values.map((_, i) => copy.timeseries.revenueQEnds[i] ?? null) : ends;
       const agreedConcepts = new Set();
       // A vendor series without any usable number cannot be mixed with SEC: every leg is then SEC.
       const vendorNumbers = values.filter(row => {

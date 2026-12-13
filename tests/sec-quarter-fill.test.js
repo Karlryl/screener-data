@@ -92,6 +92,20 @@ const q4Input = require('../lib/export-provenance.js').captureSnapshot(q4Fill).i
 assert.equal(q4Input.filingForm, '10-K');
 assert.equal(q4Input.derivation.methodId, 'secQ4AnnualMinusNineMonths', 'a derived quarter is labelled as derived');
 assert.match(q4Input.derivation.expression, /^400 \(10-K .*\) - 290 \(10-Q /);
+// Codex PR review 13.12.: a nine-month restatement filed after the annual value never meets the unrestated year.
+const restated = structuredClone(cf);
+restated.facts['us-gaap'].Revenues.units.USD.push(fact('2026-01-01', '2026-09-30', 240, '10-Q/A', '2027-04-01', '0000000000-27-000009'));
+assert.equal(extractSecQuarters(restated, '2027-05-01').revenueQ.get('2026-12-31').val, 110,
+  'Q4 = 400 - 290 from the same reporting basis, not 400 - 240');
+// Codex cross-review 13.12.: netIncomeQ may carry one extra older, undated cell (netIncomeExtra); the shared
+// leading cells are still compared on the revenue axis and an agreeing series gets the new SEC quarter.
+const extraNet = structuredClone(cf);
+extraNet.facts['us-gaap'].NetIncomeLoss.units.USD.push(fact('2026-04-01', '2026-06-30', 18, '10-Q', '2026-08-01', '0000000000-26-000004', 2026, 'Q2'));
+const extraSnap = snap();
+extraSnap.timeseries.netIncomeQ = [{ value: 18 }, { value: 15 }, { value: 12 }];
+const extraFill = fillSecQuarters(extraSnap, extraNet, '2026-12-12');
+assert.equal(extraFill.snapshot.timeseries.netIncomeQ[0]?.value, 20, 'agreeing net income with an extra older cell is filled');
+assert.ok(!(extraFill.gated || []).some(g => g.field === 'netIncomeQ'), 'the extra cell does not gate the series');
 const conflict = snap();
 conflict.timeseries.revenueQ.unshift({ value: 90 }); conflict.timeseries.revenueQEnds.unshift('2026-09-30');
 conflict.timeseries.grossProfitQ.unshift(null); conflict.timeseries.grossProfitQEnds.unshift('2026-09-30');

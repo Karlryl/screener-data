@@ -13,7 +13,7 @@
 | Firmen mit mindestens einem SEC-Quartal | 188 |
 | neueres Umsatzquartal | 137 |
 | neuerer Wachstumszeitraum | 140 |
-| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 208 |
+| SEC und Yahoo uneins (Konflikt vermerkt, nichts gefüllt) | 214 |
 | Score geändert | 163 |
 | Top-50-Wechsel (rein/raus, über 12 Board-Spuren) | 15 |
 | Margenverlauf entfällt (neues Quartal ohne passendes SEC-Betriebsergebnis, Regel BH-080) | 19 |
@@ -24,6 +24,8 @@ Top-50-Wechsel: Konsum zyklisch profitabel SCHAEFFLER.NS rein, FIVE raus; unprof
 Margenverlauf entfällt bei ADNT, BURL, CASY, DDS, DY, ESE, FLNC, GIII, ITG, REX, ROK, TJX, WLTH, WWD: Sie melden das neue Quartal ohne den XBRL-Posten `OperatingIncomeLoss`. Bei AVAV, CRWD, ENHA, MTN und PD meldet die SEC ein Betriebsergebnis, das in einem gemeinsamen Quartal mehr als 2 % von Yahoos Zeile abweicht; es wird deshalb nicht neben die Yahoo-Werte gestellt. Die Achse fällt in beiden Fällen wie bisher weg (Gewichte werden neu verteilt), statt eine ältere Marge als aktuell auszugeben oder zwei verschiedene Ergebniszeilen zu mischen.
 
 **Dritte Runde (13.12., nach der Blindprüfung):** Betriebs- und Nettoergebnis aus der SEC durchlaufen jetzt dieselbe Übereinstimmungsprüfung wie der Umsatz. Gegenüber dem Stand vor der Prüfung ändert das am selben Datentag den Margenverlauf von 8 Firmen (AVAV, CRWD, ENHA, MTN, PD, PLUS entfallen oder wechseln; HIW −0,41 → 0,003 und REG −0,33 → 0,005, beide vorher aus gemischten Zeilen) und den Score dieser 8 Firmen; in keiner Top 50 ändert sich ein Platz. Die übrigen Zahlen dieser Tabelle bleiben gleich. Nicht im Vorher/Nachher messbar ist die zweite Änderung dieser Runde in `pull-yahoo.js` (Bruttogewinn, Betriebs- und Nettoergebnis der zweiten Yahoo-Quelle nur noch bei eigener Übereinstimmung, ein Platzhalter 0 nie): Sie wirkt erst, wenn eine Firma neu geladen wird, und kann dann nur Felder leer lassen, keine neuen Werte setzen.
+
+**Vierte Runde (13.12., Codex-Gegenprüfung und PR-Prüfung):** Das abgeleitete vierte Quartal nimmt nur Neunmonatswerte, die spätestens mit dem Jahreswert eingereicht wurden, und die Prüfung des Nettoergebnisses lässt eine erlaubte zusätzliche ältere Zelle aus dem Vergleich. Am selben Datentag ändert das keinen Score und keinen Rang; vermerkt werden 6 Abweichungen mehr (214 statt 208), weil jetzt mehr gemeinsame Quartale verglichen werden.
 
 ## ULTA (Rang 70 → 237) und TER (Rang 25 → 111)
 
