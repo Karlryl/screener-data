@@ -65,8 +65,8 @@ const WRONG = {
   'FAST.AS': { px: 37.01837299, vendorShares: 38933085, mcap: 1441239431.6594176, issuer: 19752877 },
   'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 598235567 }, // 04.12.2026: ON-equivalents at the closes of 03.12.2026 (ratio 0.774; 04.11.2026: 583,349,906)
   '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 554280310 }, // 04.12.2026: October and November buybacks deducted (was 561,108,010)
-  // Snapshot of run 42356903064 (2026-11-07): JOJO with the announced, not yet effective 1:5 split on the unsplit price.
-  'JOJO.BO': { px: 1.1692045314, vendorShares: 689614000, mcap: 806299871.8150574, issuer: 137922800 },
+  // JOJO.BO left the table on 13.12.2026: its 1:5 split took effect (record date 11.12.2026), the vendor price fell from
+  // 143.95 to 28.79 INR the same day, and the row's wrong count 689,614,000 is now the right one (guard below).
   // Ranks 11 to 25 of 30.10.2026: no filing supports the vendor count (Geekplus, Solstad); all classes at one price (InnoCare, Hanwha).
   '2590.HK': { px: 0.7749991168, vendorShares: 2214575158, mcap: 1716293791.4556415, issuer: 1278220798 }, // 04.12.2026: buyback to 04.12.2026 netted (was 1,281,656,998)
   'SOFF.OL': { px: 7.639278149, vendorShares: 108605000, mcap: 829663826.409513, issuer: 82346672 }, // 04.12.2026: issued 82,346,796 minus 124 treasury shares (EGM minutes 24.09.2026)
@@ -101,8 +101,24 @@ const suffixRowsCarryFlag = table => Object.entries(table).filter(([k, v]) => !k
   .every(([, v]) => v.withholdUnverified === true);
 pruefe('every row of a suffixed (non-USD) listing carries withholdUnverified', () => {
   assert.ok(suffixRowsCarryFlag(TABLE), 'a suffixed row without withholdUnverified');
-  const copy = structuredClone(TABLE); delete copy['JOJO.BO'].withholdUnverified;
+  const copy = structuredClone(TABLE); delete copy['7911.T'].withholdUnverified;
   assert.equal(suffixRowsCarryFlag(copy), false, 'break-once: the guard sees a row without the flag');
+  breaks++;
+});
+// 13.12.2026: JOJO.BO after its split. Vendor state of 12.12.2026: 28.80 INR (about 0.3067 USD at the 07.11.2026 rate
+// 109.80 INR = 1.1692 USD) x 689,614,000 shares. The retired row (wrongShares 689,614,000) would divide that by five.
+pruefe('JOJO.BO stays out of the table after its 1:5 split (record date 11.12.2026)', () => {
+  assert.ok(!TABLE['JOJO.BO'], 'JOJO.BO is back in the table: after the split the vendor count 689,614,000 is right');
+  const px = 28.8 * (1.1692045314 / 109.8);
+  const s = leg({ ticker: 'JOJO.BO', px, vendorShares: 689614000 });
+  assert.strictEqual(unveraendert(s, 'JOJO.BO').status, 'no-row');
+  // Break-once on a copy: the retired row back in the table corrects the right post-split value to one fifth.
+  const copy = structuredClone(TABLE);
+  copy['JOJO.BO'] = { shares: 137922800, sharesAsOf: '2026-10-13', validFrom: '2026-10-13', reviewBy: '2026-11-30',
+    wrongShares: [689614000], withholdUnverified: true };
+  const s2 = leg({ ticker: 'JOJO.BO', px, vendorShares: 689614000 });
+  assert.strictEqual(applyShareCountTable(s2, 'JOJO.BO', px, copy).status, 'corrected', 'break-once: the retired row would not act');
+  assert.ok(Math.abs(s2.marketCap.value / (px * 689614000) - 0.2) < 1e-9, 'break-once: the retired row would not cut the value to a fifth');
   breaks++;
 });
 pruefe('presence: every recorded wrong state is corrected to price x issuer count', () => {
@@ -275,4 +291,4 @@ for (const [f, before] of hashes) {
   pruefe('live file unchanged: ' + f, () => assert.strictEqual(sha(f), before));
 }
 console.log(`share-count-hand-table: ${ok} ok, ${fail} fail, ${breaks} break-once fired`);
-if (fail || breaks !== 2) process.exit(1); // 07.11.2026: the suffix-flag guard adds the second break-once
+if (fail || breaks !== 3) process.exit(1); // 07.11.2026: the suffix-flag guard adds the second break-once; 13.12.2026: JOJO.BO the third
