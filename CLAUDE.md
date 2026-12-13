@@ -39,7 +39,7 @@ Sektor-Dossiers (evidence-graded, zitiert; ältere liegen noch englisch vor) lie
 ## Engineering-Regeln für Multi-Agent-Arbeit
 - **Nie shared Registry-Files parallel editieren:** `src/scoring/formulas/index.js`, `src/scoring/formulas/quality/index.js`, `src/scoring/score.js` → Write-Races. Parallelarbeit nach der Sperr-Regel des Kerns (je Projekt schreibt nur eine Sitzung); die Registry besitzt dabei ein einziger Schreiber (Coordinator-Pattern), die Reihenfolge der Zusammenführung entscheidet der Master der Sitzung. Neue `src/scoring/formulas/<sector>.js` kollidieren nicht, entstehen aber ebenfalls nur in einer eigenen Klon-Lane.
 - **`git commit` ohne Pathspec staged ALLES** (auch Dateien laufender Agenten) → vor Commit `git status --short`, dann gezielt `git commit -- <pfade>`.
-- **Alte Befehle nicht ausführen:** `.claude/commands/audit.md`, `.claude/commands/screener.md` und `.claude/skills/methods-audit/` arbeiten gegen die entfernte Engine (`methods/`, `tag28-tests.js`). Umgang mit Prüfbefunden nach dem Kern (erst nachstellen, dann beheben; Funde sind Vorschläge).
+- **Alte Befehle nicht ausführen:** `.claude/commands/audit.md`, `.claude/commands/screener.md` und `.claude/skills-archiv/methods-audit/` (seit 13.12.2026 archiviert, zusammen mit `workflow-audit`) arbeiten gegen die entfernte Engine (`methods/`, `tag28-tests.js`). Umgang mit Prüfbefunden nach dem Kern (erst nachstellen, dann beheben; Funde sind Vorschläge).
 
 ## Fallen
 Belegpfade der Form `done\…` und `ergebnisse\…` liegen unter `C:\Users\Anwender\.codex\reports\warteschlange-2026-10-05\`; „Brief §3.x“ meint dort `DIENER-BRIEF-20261006.md`.
