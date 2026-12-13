@@ -417,6 +417,14 @@ function fcfAnzeigeAus(snap) {
 
 function readJSON(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 function readJSONOrNull(p) { try { return readJSON(p); } catch (_) { return null; } }
+// Like readJSONOrNull, but a file that exists and cannot be parsed is marked, so "missing" and "unreadable" stay apart (F6).
+function readJSONOrUnreadable(p) { try { return readJSON(p); } catch (e) { return e.code === 'ENOENT' ? null : { _unreadable: true }; } }
+// The _failed marker carries the reason of a failed pass. A corrupt marker keeps the pass failed and says so (F4).
+function readFailedMarker(p, label) {
+  try { const m = readJSON(p); if (m && typeof m === 'object' && !Array.isArray(m)) return m; } catch (_) { /* reported below */ }
+  console.warn(`::warning::findash-export: ${label}/_failed unlesbar — Ausfallgrund geht verloren, Pass bleibt als FAILED markiert.`);
+  return { reason: 'Fehlermarker unlesbar (beschaedigt); der urspruengliche Ausfallgrund ist nicht mehr lesbar', markerUnreadable: true };
+}
 
 // ---- Waehrungs-Waechter (Waehrungs-Chunk 4a, 16.08.2026, Karl-Freigabe) -----------
 // WARUM HIER: das ist die Engstelle, durch die JEDE Zeile muss, bevor Karl sie sieht.
@@ -465,7 +473,7 @@ function ergaenzeMarketCapClassesShadow(out, snapshotStore = 'main') {
   if (!entry) return out;
   if (!_mcapClassesCache.has(entry)) {
     const snapshots = Object.fromEntries(entry.classes.map(({ ticker }) =>
-      [ticker, readJSONOrNull(path.join(_mcapClassesDir, safeSnapshotFilename(ticker)))]));
+      [ticker, readJSONOrUnreadable(path.join(_mcapClassesDir, safeSnapshotFilename(ticker)))]));
     _mcapClassesCache.set(entry, computeClassesShadow(entry, snapshots));
   }
   out.marketCapClassesShadow = _mcapClassesCache.get(entry);
@@ -1562,7 +1570,7 @@ function buildQuality(coverage, opts = {}) {
   const qoutDir = opts.qoutDir || QOUT_DIR;
   const mode = qualityExportMode(qualityDir);
   if (mode === 'failed') {
-    const failed = readJSONOrNull(path.join(qualityDir, '_failed')) || {};
+    const failed = readFailedMarker(path.join(qualityDir, '_failed'), 'quality');
     // T2: symmetrisch zum export-Zweig (X4/Tag 349) — qoutDir ERST leeren, DANN neu schreiben.
     // Sonst blieben Board-Dateien + index.json eines FRUEHEREN erfolgreichen Laufs liegen,
     // validateQualityExport/Deploy haetten sie stillschweigend als gueltig weiterserviert.
@@ -1661,9 +1669,18 @@ function smallcapNamedReasons(coverageFloor) {
   let files;
   try { files = fs.readdirSync(SMALLCAP_SNAP_DIR); }
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
-  const rows = files.filter(f => f.endsWith('.json') && !isMetadataSnapshot(f))
-    .map(f => readJSONOrNull(path.join(SMALLCAP_SNAP_DIR, f))).filter(Boolean);
-  if (!rows.length) return null;
+  // A snapshot that cannot be read is dropped from every count (run-screener counts it as parseFail); name it here (F3).
+  const unreadable = [];
+  const rows = files.filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).map(f => {
+    const v = readJSONOrNull(path.join(SMALLCAP_SNAP_DIR, f));
+    if (v) return v;
+    unreadable.push({ file: f, reasonDe: `Snapshot ${f} unlesbar oder beschaedigt: die Firma fehlt in allen Begruendungslisten.` });
+    return null;
+  }).filter(Boolean);
+  if (unreadable.length) console.warn(`::warning::findash-export: ${unreadable.length} Small-Cap-Snapshot(s) unlesbar: ${unreadable.map(u => u.file).join(', ')}`);
+  // Every snapshot corrupt: the lists cannot be built, but the named files must not vanish with them. The shape
+  // carries only `unreadable`; the boards are untouched (the scoring pass aborts on its own parse-fail share).
+  if (!rows.length) return unreadable.length ? { unreadable } : null;
   const watchlist = path.join(ROOT, 'watchlist-smallcap.json');
   // A row a guard holds shows no value, so no sentence about its size or its last value is true of it. The reader the
   // scoring pass uses decides, whichever guard holds the row; its pull clock still counts for the store's newest day.
@@ -1677,7 +1694,7 @@ function smallcapNamedReasons(coverageFloor) {
     .map(e => ({ ticker: e.ticker, name: e.name ?? null, coverageWeight: e.coverageWeight, coverageFloor,
       reasonDe: `Zu wenig belegte Kennzahlen: Abdeckung ${String(e.coverageWeight).replace('.', ',')} unter der festen Grenze ${coverageFloor.toFixed(3).replace('.', ',')}.` }))
     .sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
-  return { ...status, counts: { ...status.counts, thinCoverage: thin.length }, thinCoverage: thin };
+  return { ...status, counts: { ...status.counts, thinCoverage: thin.length }, thinCoverage: thin, ...(unreadable.length ? { unreadable } : {}) };
 }
 
 function buildSmallcapIndex(coverage, smallcapDir) {
@@ -1723,7 +1740,7 @@ function buildSmallcap(coverage, opts = {}) {
   const scoutDir = opts.scoutDir || SCOUT_DIR;
   const mode = smallcapExportMode(smallcapDir);
   if (mode === 'failed') {
-    const failed = readJSONOrNull(path.join(smallcapDir, '_failed')) || {};
+    const failed = readFailedMarker(path.join(smallcapDir, '_failed'), 'smallcap');
     fs.rmSync(scoutDir, { recursive: true, force: true });
     fs.mkdirSync(scoutDir, { recursive: true });
     writeJsonAtomic(path.join(scoutDir, '_failed'), { schema: SCHEMA, generated_at: new Date().toISOString(), ...failed });
@@ -2788,7 +2805,11 @@ function validateSmallcapIndex(mk, errs) {
   if (Array.isArray(mk.boards)) checkProfitSplit(mk, mk.boards, require('../src/scoring/formulas/smallcap'), kind, errs);
   // Optional, additive: every counted firm carries a stated reason, and the named thin-coverage firms
   // are exactly the ones the sealed pass counted.
-  if (mk.namedReasons != null) {
+  // `unreadable` entries name a file, not a firm: { file, reasonDe }. The shape { unreadable } alone (every snapshot
+  // corrupt) has no reason lists and nothing to compare with the sealed count.
+  if (mk.namedReasons != null && mk.namedReasons.unreadable !== undefined && (!Array.isArray(mk.namedReasons.unreadable) || !mk.namedReasons.unreadable.length || mk.namedReasons.unreadable.some(u => !u?.file || typeof u.reasonDe !== 'string' || !u.reasonDe.trim()))) errs.push(`${kind}: namedReasons.unreadable`);
+  const onlyUnreadable = mk.namedReasons != null && Object.keys(mk.namedReasons).join() === 'unreadable';
+  if (mk.namedReasons != null && !onlyUnreadable) {
     for (const k of ['belowFloor', 'aboveBand', 'noFreshValue', 'thinCoverage']) {
       const list = mk.namedReasons[k];
       if (!Array.isArray(list) || list.length !== mk.namedReasons.counts?.[k] || list.some(r => !r.ticker || !r.reasonDe)) errs.push(`${kind}: namedReasons.${k}`);

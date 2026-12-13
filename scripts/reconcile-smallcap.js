@@ -283,7 +283,10 @@ function main({ operational = true } = {}) {
   // on the list, no main snapshot), and prune-watchlist.js dropped its main row after 30 days
   // without a snapshot (CBIO, IBEX, NVCT on 04.12.). Removing it here alone would lose it from
   // both universes, so it goes back into watchlist.json in the same write.
-  const zurueckgeben = zurueckgabeZeilen(entfernt, mainTickers, entries, now);
+  // A main row may carry the symbol under another ticker; that also counts as present.
+  const mainSymbols = new Set((Array.isArray(mainEntries) ? mainEntries : [])
+    .map((e) => e && typeof e === 'object' && e.yahoo_symbol && String(e.yahoo_symbol).toUpperCase()).filter(Boolean));
+  const zurueckgeben = zurueckgabeZeilen(entfernt, mainTickers, entries, now, mainSymbols);
   if (args.report) {
     const rep = {
       erzeugt: new Date(now).toISOString(),
@@ -356,13 +359,15 @@ function main({ operational = true } = {}) {
  * @param {Set<string>} mainTickers tickers already in watchlist.json
  * @param {Array<object|string>} entries current small-cap list rows (source of name/symbol)
  * @param {number} now timestamp in ms
+ * @param {Set<string>} [mainSymbols] upper-case yahoo_symbols already in watchlist.json
  * @returns {Array<object>} rows to append to watchlist.json
  */
-function zurueckgabeZeilen(entfernt, mainTickers, entries, now) {
+function zurueckgabeZeilen(entfernt, mainTickers, entries, now, mainSymbols = new Set()) {
   const zeile = new Map(entries.map((e) => (typeof e === 'string' ? [e, { ticker: e }] : [e && e.ticker, e || {}])));
   const at = new Date(now).toISOString();
+  const symbolOf = (x) => String((zeile.get(x.ticker) || {}).yahoo_symbol || x.ticker).toUpperCase();
   return entfernt
-    .filter((x) => x.grund === 'band-austritt-oben' && !mainTickers.has(x.ticker))
+    .filter((x) => x.grund === 'band-austritt-oben' && !mainTickers.has(x.ticker) && !mainSymbols.has(symbolOf(x)))
     .map((x) => {
       const e = zeile.get(x.ticker) || {};
       // exchange_hint 'US': the small-cap list holds US listings only (NASDAQ-Trader source);
