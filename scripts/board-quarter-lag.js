@@ -130,15 +130,24 @@ function nextQuarter(end) {
  * @param {string[]} [argv] Process arguments. @returns {object} The written report.
  */
 function main(argv = process.argv) {
-  const historyAt = argv.indexOf('--history');
-  const historyDay = historyAt >= 0 ? argv[historyAt + 1] : null;
-  // Opus review of 3a1cfc00: --history needs its day (it ran the live mode silently without one) and its own output
-  // file (the default would overwrite the live report and its remembered report dates).
-  if (historyAt >= 0 && !/^\d{4}-\d{2}-\d{2}$/.test(historyDay || '')) throw new Error('--history needs a day YYYY-MM-DD');
+  // Opus reviews of 3a1cfc00 and ddc0846e: only three argument forms exist. Anything else (--history=DAY used to be
+  // ignored and ran the live mode, as did a misspelt flag) stops the run before a path is chosen.
+  const args = argv.slice(2);
+  let historyDay = null;
+  if (args.length) {
+    const inline = args.length === 1 ? /^--history=(.*)$/s.exec(args[0]) : null;
+    if (inline) historyDay = inline[1];
+    else if (args[0] === '--history' && args.length <= 2) historyDay = args[1] ?? '';
+    else throw new Error('unknown arguments: ' + args.join(' ') + ' (usage: board-quarter-lag.js [--history YYYY-MM-DD])');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(historyDay)) throw new Error('--history needs a day YYYY-MM-DD');
+  }
+  // --history needs its own output file (the default would overwrite the live report and its remembered report dates).
   if (historyDay && !process.env.BOARD_QUARTER_LAG_OUT) throw new Error('--history needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
-  // Opus review of e6bd430f: the test board seam would otherwise prune the live remembered report dates to a fixture.
-  if (!historyDay && process.env.BOARD_QUARTER_LAG_BOARD_DIR && !process.env.BOARD_QUARTER_LAG_OUT) {
-    throw new Error('BOARD_QUARTER_LAG_BOARD_DIR needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
+  // Opus reviews of e6bd430f and ddc0846e: a test seam would mix fixture data into the live report and prune its
+  // remembered report dates. The workflow sets none of them (only SEC_EARNINGS_CALENDAR_PATH and RUN_DATE_UTC).
+  const seams = ['BOARD_QUARTER_LAG_BOARD_DIR', 'FINDASH_SNAPSHOTS_DIR', 'SEC_QUARTERS_CACHE_DIR', 'EXCHANGE_QUARTERS_DIR'].filter(k => process.env[k]);
+  if (!historyDay && seams.length && !process.env.BOARD_QUARTER_LAG_OUT) {
+    throw new Error(seams.join(', ') + ' need BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
   }
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
   // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board; the workflow uses the default.
@@ -211,35 +220,60 @@ function main(argv = process.argv) {
     sources[key].entriesUnreadable++;
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} entry of ${ticker} unreadable (${e.message}); its lag is not counted.`);
   };
+  // Opus review of ddc0846e: the board itself is a source too. A board file in an unknown format, rows without a
+  // ticker and rows or snapshots whose series cannot be read are counted and warned; such a ticker is not counted at
+  // all (an empty stored series would make up a lag row). A board file that is not JSON still stops the run.
+  const boardSource = { files: 0, rows: 0, filesWithoutRows: [], rowsWithoutTicker: 0, rowsUnreadable: 0 };
+  sources.board = boardSource;
+  const seriesOf = (holder, read) => Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => {
+    const ends = holder?.[field + 'Ends'] ?? [], values = holder?.[field] ?? [];
+    if (!Array.isArray(ends) || !Array.isArray(values)) throw new Error(field + ' series is not a list');
+    return [field, ends.map((period, i) => ({ period, value: read(values[i]) }))];
+  }));
   const boardRows = [], frozenEarnings = new Map();
   for (const file of fs.readdirSync(boardDir).filter(x => x.endsWith('.json') && x !== 'calibration.json' && x !== 'regime.json')) {
     const doc = JSON.parse(fs.readFileSync(path.join(boardDir, file), 'utf8'));
     const board = file.slice(0, -5);
+    boardSource.files++;
     // Codex review of c0bd8268 (P2): run-screener writes the live full/survival.json as a flat array.
     const list = Array.isArray(doc) ? doc
-      : [...(doc.cohort?.profitable || doc.profitable || []), ...(doc.cohort?.unprofitable || doc.unprofitable || [])];
+      : [...(doc?.cohort?.profitable || doc?.profitable || []), ...(doc?.cohort?.unprofitable || doc?.unprofitable || [])];
+    let fileRows = 0;
     for (const row of list) {
-      if (!row?.ticker) continue;
+      if (!row?.ticker) { boardSource.rowsWithoutTicker++; continue; }
+      fileRows++;
       if (historyDay && /^\d{4}-\d{2}-\d{2}$/.test(row.pit?.earningsDate || '')) frozenEarnings.set(row.ticker, row.pit.earningsDate);
       let series;
-      if (historyDay) series = Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => [field,
-        (row.pit?.[field + 'Ends'] || []).map((period, i) => ({ period, value: row.pit?.[field]?.[i] }))]));
-      else {
-        if (!prepared.has(row.ticker)) {
-          let s = null;
-          try { s = prepareSnapshot(JSON.parse(fs.readFileSync(path.join(snapshotDir, safeSnapshotFilename(row.ticker)), 'utf8'))); }
-          catch (e) {
-            if (e.code === 'ENOENT') snapshots.missing++;
-            else { snapshots.unreadable++; console.log(`::warning::Board quarter lag watcher: snapshot of ${row.ticker} unreadable (${e.message}); its stored series counts as empty.`); }
-          }
-          prepared.set(row.ticker, s);
+      if (historyDay) {
+        try { series = seriesOf(row.pit, v => v); }
+        catch (e) {
+          boardSource.rowsUnreadable++;
+          console.log(`::warning::Board quarter lag watcher: board row ${row.ticker} in ${file} unreadable (${e.message}); it is not counted.`);
+          continue;
         }
-        const s = prepared.get(row.ticker);
-        series = Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => [field,
-          (s?.timeseries?.[field + 'Ends'] || []).map((period, i) => ({ period, value: value(s.timeseries[field]?.[i]) }))]));
+      } else {
+        if (!prepared.has(row.ticker)) {
+          let entry;
+          try {
+            const s = prepareSnapshot(JSON.parse(fs.readFileSync(path.join(snapshotDir, safeSnapshotFilename(row.ticker)), 'utf8')));
+            if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('not a snapshot object');
+            entry = { series: seriesOf(s.timeseries, value) };
+          } catch (e) {
+            // A hand-table failure is a failure of the run, as for every other snapshot reader, not a broken snapshot.
+            if (e.code === 'YAHOO_Q4_HAND_TABLE_FAILED') throw e;
+            if (e.code === 'ENOENT') snapshots.missing++;
+            else { snapshots.unreadable++; console.log(`::warning::Board quarter lag watcher: snapshot of ${row.ticker} unreadable (${e.message}); it is not counted.`); }
+            entry = { series: null };
+          }
+          prepared.set(row.ticker, entry);
+        }
+        series = prepared.get(row.ticker).series;
+        if (!series) continue;
       }
       boardRows.push({ board, ticker: row.ticker, series });
     }
+    boardSource.rows += fileRows;
+    if (!fileRows) boardSource.filesWithoutRows.push(file);
   }
   // Codex review of c0bd8268 (P2): the calendar keeps a past report date only three days once the next date is known
   // (pull-earnings-dates.js grace), the 10-day check needs it longer. The live run remembers the newest past date per
@@ -259,8 +293,12 @@ function main(argv = process.argv) {
     if (dates.length) pastEarnings[ticker] = dates.at(-1);
     return dates.at(-1) || null;
   };
+  // Opus review of ddc0846e: per source the board tickers it covers and those it yields a quarter (or a past report
+  // date) for; a source that covers many board tickers and yields nothing for any (a format change) is named.
+  const reach = Object.fromEntries(['sec', 'cn', 'tw', 'br', 'in', 'calendar'].map(k => [k, { covered: new Set(), yielded: new Set() }]));
   const sourcePeriods = (ticker, series) => {
     const out = [], cik = cikByTicker.get(ticker);
+    if (cik) reach.sec.covered.add(ticker);
     if (cik && !sec.has(cik)) {
       let q = null;
       try { q = extractSecQuarters(JSON.parse(fs.readFileSync(path.join(secDir, cik + '.json'), 'utf8')), dataDay); }
@@ -272,12 +310,13 @@ function main(argv = process.argv) {
     }
     for (const field of ['revenueQ', 'grossProfitQ']) {
       const q = sec.get(cik)?.[field];
-      if (q?.size) out.push({ source: 'sec-xbrl', field, period: [...q.keys()].sort().at(-1) });
+      if (q?.size) { out.push({ source: 'sec-xbrl', field, period: [...q.keys()].sort().at(-1) }); reach.sec.yielded.add(ticker); }
     }
     const market = /\.(SS|SZ)$/.test(ticker) ? 'CN' : /\.(TW|TWO)$/.test(ticker) ? 'TW' : null;
     if (market) {
       const key = market.toLowerCase(), store = stores[key];
       try {
+        if (store?.companies?.[ticker]) reach[key].covered.add(ticker);
         const x = store && exchangeQuarters(store, market, ticker, historyDay ? dataDay : null);
         if (x?.why === 'store-entry-invalid') throw new Error('store entry or one of its source runs cannot be read');
         if (x && !x.why) {
@@ -287,12 +326,13 @@ function main(argv = process.argv) {
               return Number.isFinite(v) && knownAt && knownAt <= dataDay;
             })
             .map(([period]) => period).sort();
-          if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
+          if (periods.length) { out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) }); reach[key].yielded.add(ticker); }
         }
       } catch (e) { entryFailed(key, ticker, e); }
     }
     const brKey = br?.tickers?.[ticker]?.cnpj;
     if (brKey && br.companies[brKey]) {
+      reach.br.covered.add(ticker);
       try {
         // A history day reads every BR document as received by then (a later re-filing would replace the one known
         // then); a document without a receipt date was not known then.
@@ -306,24 +346,28 @@ function main(argv = process.argv) {
           if (periods.length) found.push({ source: 'exchange', field, period: periods.at(-1) });
         }
         out.push(...found);
+        if (found.length) reach.br.yielded.add(ticker);
       } catch (e) { entryFailed('br', ticker, e); }
     }
     const inCompany = india?.companies?.[india?.aliases?.[ticker]];
     if (inCompany) {
       try {
         if (!Nse.financialTemplate(inCompany)) {
+          reach.in.covered.add(ticker);
           const periods = Object.entries(inCompany.quarterly || {}).filter(([, observations]) => {
             const o = nseAvailable(observations, dataDay);
             return o?.duration === '3M' && o.consolidated === true && o.currency === 'INR' && o.multiplier === 1 &&
               o.element === 'RevenueFromOperations' && Number.isFinite(o.revenue);
           }).map(([period]) => period).sort();
-          if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
+          if (periods.length) { out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) }); reach.in.yielded.add(ticker); }
         }
       } catch (e) { entryFailed('in', ticker, e); }
     }
     // Codex review of cfdabfb8 (P2): the expected quarter comes from each series itself, so a current revenue series
     // cannot hide a stale gross-profit series; a firm without gross-profit data falls back to its revenue, as before.
     const earnings = pastReport(ticker);
+    reach.calendar.covered.add(ticker);
+    if (earnings) reach.calendar.yielded.add(ticker);
     const latestOf = field => (series[field] || []).filter(x => Number.isFinite(x.value)).map(x => x.period).sort().at(-1);
     if (earnings && earnings <= new Date(Date.parse(dataDay) - 10 * 86400000).toISOString().slice(0, 10)) {
       for (const field of ['revenueQ', 'grossProfitQ']) {
@@ -334,7 +378,15 @@ function main(argv = process.argv) {
     return out;
   };
   if (!historyDay) sources.snapshots = snapshots;
-  const report = { dataDay, boardRows: boardRows.length, sources, ...countQuarterLag(boardRows, sourcePeriods) };
+  const counted = countQuarterLag(boardRows, sourcePeriods);
+  for (const [key, r] of Object.entries(reach)) {
+    if (!sources[key]?.available) continue;
+    const yieldKey = key === 'calendar' ? 'withPastReport' : 'withQuarters';
+    Object.assign(sources[key], { boardTickers: r.covered.size, [yieldKey]: r.yielded.size });
+    // At least 5 covered board tickers (50 for the calendar, which covers every one) before a total loss is named.
+    if (r.covered.size >= (key === 'calendar' ? 50 : 5) && !r.yielded.size) sources[key].collapsed = true;
+  }
+  const report = { dataDay, boardRows: boardRows.length, sources, ...counted };
   if (!historyDay) report.pastEarnings = Object.fromEntries(Object.entries(pastEarnings).sort());
   // Written whole or not at all: the next run reads its remembered report dates from this file.
   assertNotLive();
@@ -345,7 +397,12 @@ function main(argv = process.argv) {
   if (secSource.companyFilesMissing) console.log(`::warning::Board quarter lag watcher: ${secSource.companyFilesMissing} SEC company files listed in the manifest are missing; their SEC lag is not counted.`);
   for (const key of ['cn', 'tw', 'br', 'in', 'calendar']) if (!sources[key].available)
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source not read (${sources[key].reason}); its lag is not counted today.`);
-  if (snapshots.missing) console.log(`::warning::Board quarter lag watcher: ${snapshots.missing} board tickers have no snapshot; their stored series count as empty.`);
+  if (snapshots.missing) console.log(`::warning::Board quarter lag watcher: ${snapshots.missing} board tickers have no snapshot; they are not counted.`);
+  for (const file of boardSource.filesWithoutRows) console.log(`::warning::Board quarter lag watcher: board file ${file} has no rows in a known format.`);
+  if (boardSource.rowsWithoutTicker) console.log(`::warning::Board quarter lag watcher: ${boardSource.rowsWithoutTicker} board rows have no ticker.`);
+  for (const key of ['sec', 'cn', 'tw', 'br', 'in', 'calendar']) if (sources[key].collapsed) {
+    console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source yields no ${key === 'calendar' ? 'past report date' : 'quarter'} for any of its ${sources[key].boardTickers} board tickers; its lag is not counted today.`);
+  }
   if (report.tickerCount) console.log(`::warning::${report.tickerCount} board tickers have a newer reported quarter than the stored revenue or gross-profit series.`);
   return report;
 }
