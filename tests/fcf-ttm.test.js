@@ -347,8 +347,11 @@ async function g8() {
   const reads = [];
   global.fetch = async (url) => {
     const u = String(url);
-    if (u.includes('form.20261113.idx')) {
-      const body = '10-Q   MICRON   723125   20261113   x\n10-Q   ASTERA   1736297   20261113   y\n';
+    // company.*.idx since 07.12.2026 (form.*.idx answers 403); header as in the real file, row columns fixed width.
+    if (u.includes('company.20261113.idx')) {
+      const line = (name, cik) => name.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12) + '20261113    edgar/data/' + cik + '/x.txt';
+      const body = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60),
+        line('MICRON', '723125'), line('ASTERA', '1736297')].join('\n') + '\n';
       return { status: 200, ok: true, text: async () => body };
     }
     if (u.includes('/daily-index/')) return { status: 404, ok: false };

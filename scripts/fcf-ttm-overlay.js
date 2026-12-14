@@ -28,6 +28,7 @@ const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { secUserAgent, assertSecContact } = require('../lib/sec-user-agent.js');
 const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
 const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
+const { companyIndexUrl, isDailyIndexText, isIndexDay, parseFormIndex } = require('../lib/sec-daily-index.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -112,7 +113,8 @@ async function secGet(url, missingStatuses = [404]) {
 }
 
 /**
- * CIKs with a 10-K/10-Q (or amendment) in the EDGAR daily form index from `from` through `to`.
+ * CIKs with a 10-K/10-Q (or amendment) in the EDGAR daily company index from `from` through `to`
+ * (company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 and answers 403 for it since).
  * www.sec.gov answers 403 for an index day that does not exist; on a weekday that can also be
  * throttling, so it counts as an error there. Returns the last day actually read.
  */
@@ -122,20 +124,22 @@ async function filedCiks(days, deadline) {
   const failedDays = [];
   for (const day of days) {
     if (Date.now() > deadline) { failedDays.push(day); continue; } // out of time: read next run
-    const t = Date.parse(day), d = new Date(t), y = d.getUTCFullYear(), q = Math.floor(d.getUTCMonth() / 3) + 1;
-    const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+    // No index on weekends and EDGAR holidays (configs/edgar-holidays.json): never kept for a retry.
+    const noIndexDay = !isIndexDay(day);
     let res;
-    try { res = await secGet(`https://www.sec.gov/Archives/edgar/daily-index/${y}/QTR${q}/form.${day.replace(/-/g, '')}.idx`, [403, 404]); }
+    try { res = await secGet(companyIndexUrl(day), [403, 404]); }
     catch { failedDays.push(day); continue; }
     await sleep(RATE_DELAY_MS);
     // A weekday 403 can be throttling: kept as a failed day and read again (not on weekends: no index exists).
-    if (res.missing) { if (!weekend && res.status === 403) failedDays.push(day); continue; }
+    if (res.missing) { if (!noIndexDay && res.status === 403) failedDays.push(day); continue; }
     let text;
     try { text = await res.body.text(); } catch { failedDays.push(day); continue; } // body timeout: day kept (Codex round 3)
+    if (!isDailyIndexText(text)) { failedDays.push(day); continue; } // an error page is not an empty index day
     daysRead++; if (!lastRead || day > lastRead) lastRead = day;
-    for (const line of text.split('\n')) {
-      const m = line.match(/^(10-K|10-Q|10-KT)(\/A)?\s.*?\s(\d{1,10})\s+\d{4}-?\d{2}-?\d{2}\s/);
-      if (m) { const c = m[3].padStart(10, '0'); if (!ciks.has(c) || ciks.get(c) < day) ciks.set(c, day); }
+    for (const row of parseFormIndex(text)) {
+      if (['10-K', '10-K/A', '10-Q', '10-Q/A', '10-KT', '10-KT/A'].includes(row.form)) {
+        const c = row.cik; if (!ciks.has(c) || ciks.get(c) < day) ciks.set(c, day);
+      }
     }
   }
   return { ciks, daysRead, lastRead, failedDays };
