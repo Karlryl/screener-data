@@ -137,6 +137,7 @@ const get = async (url, _ifModified, _depth, compressed) => {
   // still writes the manifest, and a filed CIK that stayed pending longer than 14 days is dropped.
   const staleManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
   staleManifest.pendingCiks = { [legacy.cik]: '2026-11-20' };
+  staleManifest.pendingSince = { [legacy.cik]: '2026-11-20' };
   fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(staleManifest));
   const lateRequests = [], lateIndex = [];
   await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: 0,
@@ -153,6 +154,7 @@ const get = async (url, _ifModified, _depth, compressed) => {
   assert.equal(late.summary.selected, 1, 'the manifest is still written with the selection');
   assert.deepEqual(late.pendingCiks, {}, 'a filing pending for more than 14 days is dropped');
   assert.equal(late.summary.pendingExpired, 1);
+  assert.deepEqual(late.pendingSince, {}, 'the start day goes with the expired filing');
   // Codex review of 421dbffde1 (P2): companyfacts fetched after the filing day but still without the filing
   // (lastQuarterFiled older than the filing) keeps the filer pending; the fetch day alone proves nothing.
   fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
@@ -238,5 +240,49 @@ const get = async (url, _ifModified, _depth, compressed) => {
     get: async url => { if (url.includes('/company.')) return { body: blankIndex }; throw new Error('unexpected fetch ' + url); },
   });
   assert.equal(JSON.stringify(JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8')).entries), noList);
+  // Codex review of 03e7c47c (P2, 1): an index read late after an outage finds a filing of 20.11. on 12.12.; it is
+  // fetched, not dropped, because the 14 days count from the day it was first seen.
+  const late2 = { ticker: 'LATE', cik: '0000000010' };
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [late2], unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [late2.cik]: { ticker: late2.ticker, tickers: [late2.ticker], fetchedAt: '2026-11-01T10:00:00Z', lastQuarterPeriod: '2026-06-30', lastQuarterFiled: '2026-08-01' },
+  }, lastIndexDay: '2026-12-11', retryIndexDays: ['2026-11-20'], pendingCiks: {} }));
+  fs.writeFileSync(path.join(cacheDir, late2.cik + '.json'), JSON.stringify(compact));
+  const lateRow = blankIndex + '\n' + 'Late Inc'.padEnd(62) + '10-Q'.padEnd(17) + '10'.padEnd(12) + '20261120    edgar/data/10/0000000010-26-000001.txt\n';
+  const late2Fetch = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([[late2.ticker, late2]]), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: url.includes('20261120') ? lateRow : blankIndex };
+      late2Fetch.push(url); return { body: JSON.stringify({ ...fact, cik: 10 }) }; },
+  });
+  assert.ok(late2Fetch.some(u => u.includes(late2.cik)), 'a filing first read 22 days after filing is still fetched');
+  // Codex review of 03e7c47c (P2, 2): a stored firm off the board on 08.12. files a 10-Q; it returns on 12.12., outside
+  // the two-day look-back. The filing stayed pending while it was away and is fetched on return.
+  const away = { ticker: 'AWAY', cik: '0000000011' };
+  const other = { ticker: 'OTHER', cik: '0000000012' };
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [other], unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [away.cik]: { ticker: away.ticker, tickers: [away.ticker], fetchedAt: '2026-12-01T10:00:00Z', lastQuarterPeriod: '2026-06-30', lastQuarterFiled: '2026-08-01' },
+    [other.cik]: { ticker: other.ticker, tickers: [other.ticker], fetchedAt: '2026-12-01T10:00:00Z', lastQuarterPeriod: '2026-09-30', lastQuarterFiled: '2026-11-01' },
+  }, lastIndexDay: '2026-12-07', retryIndexDays: [], pendingCiks: {} }));
+  fs.writeFileSync(path.join(cacheDir, away.cik + '.json'), JSON.stringify(compact));
+  fs.writeFileSync(path.join(cacheDir, other.cik + '.json'), JSON.stringify(compact));
+  const awayRow = blankIndex + '\n' + 'Away Inc'.padEnd(62) + '10-Q'.padEnd(17) + '11'.padEnd(12) + '20261208    edgar/data/11/0000000011-26-000001.txt\n';
+  const awayFetch = [];
+  const awayGet = async url => { if (url.includes('/company.')) return { body: url.includes('20261208') ? awayRow : blankIndex };
+    awayFetch.push(url); return { body: JSON.stringify({ ...fact, cik: Number(url.match(/CIK(\d+)\.json/)[1]) }) }; };
+  const both = new Map([[away.ticker, away], [other.ticker, other]]);
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date('2026-12-08T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => both, calendar: {}, lagTickers: [], sleep: async () => {}, get: awayGet });
+  assert.deepEqual(awayFetch, [], 'off the board: no fetch');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8')).pendingCiks[away.cik], '2026-12-08',
+    'the filing of a stored firm off the board stays pending');
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [other, away], unprofitable: [] } }));
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => both, calendar: {}, lagTickers: [], sleep: async () => {}, get: awayGet });
+  assert.ok(awayFetch.some(u => u.includes(away.cik)), 'the firm is fetched on its return');
   console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
 })().catch(e => { console.error(e); process.exitCode = 1; });

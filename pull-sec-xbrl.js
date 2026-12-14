@@ -376,6 +376,9 @@ async function refreshBoardQuarters(dependencies, args) {
     if (!entry.tickers.includes(entry.ticker)) entry.ticker = entry.tickers[0] || null;
   }
   const pending = manifest.pendingCiks && typeof manifest.pendingCiks === 'object' ? manifest.pendingCiks : {};
+  // Codex review of 03e7c47c (P2): the 14 days count from the day a filing was first seen while its firm is on the
+  // board, never from the filing day (an index read late after an outage would drop a fresh find unfetched).
+  const pendingSince = manifest.pendingSince && typeof manifest.pendingSince === 'object' ? manifest.pendingSince : {};
   const retry = new Set(manifest.retryIndexDays || []);
   const indexDays = new Set(retry);
   const start = Date.parse(manifest.lastIndexDay || new Date(Date.parse(today) - 3 * 86400000).toISOString().slice(0, 10));
@@ -404,12 +407,17 @@ async function refreshBoardQuarters(dependencies, args) {
       if (typeof res.body !== 'string') throw new Error('index body missing');
       if (!isDailyIndexText(res.body)) throw new Error('invalid daily index header');
       for (const row of parseFormIndex(res.body)) {
-        if (!['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(row.form) || !byCik.has(row.cik)) continue;
+        // Codex review of 03e7c47c (P2): a stored firm that is off the board today keeps its new filing pending, so it
+        // is fetched when the firm returns (its cache file would otherwise block the refetch).
+        if (!['10-Q', '10-Q/A', '10-K', '10-K/A'].includes(row.form) || !(byCik.has(row.cik) || manifest.entries[row.cik])) continue;
         // Codex review 13.12. (P2): judged by the stored content, not by the fetch day. companyfacts fetched after the
         // filing day can still lack the filing; the filer stays pending until a quarter filed that day is stored
         // (the same rule that clears it below), or until PENDING_MAX_DAYS.
         const prior = manifest.entries[row.cik];
-        if ((prior?.lastQuarterFiled || '') < day && (!pending[row.cik] || pending[row.cik] < day)) pending[row.cik] = day;
+        if ((prior?.lastQuarterFiled || '') < day && (!pending[row.cik] || pending[row.cik] < day)) {
+          pending[row.cik] = day;
+          if (!pendingSince[row.cik]) pendingSince[row.cik] = today;
+        }
       }
       if (!manifest.lastIndexDay || day > manifest.lastIndexDay) manifest.lastIndexDay = day;
       indexRead++;
@@ -421,11 +429,17 @@ async function refreshBoardQuarters(dependencies, args) {
   }
   manifest.retryIndexDays = [...nextRetry].sort();
   let pendingExpired = 0;
-  for (const [cik, day] of Object.entries(pending)) {
-    if ((Date.parse(today) - Date.parse(day)) / 86400000 > PENDING_MAX_DAYS) { delete pending[cik]; pendingExpired++; }
+  for (const cik of Object.keys(pending)) {
+    // Off the board: the clock waits (the filing is fetched on return); older manifests without a start day start now.
+    if (!byCik.has(cik) || !pendingSince[cik]) { pendingSince[cik] = today; continue; }
+    if ((Date.parse(today) - Date.parse(pendingSince[cik])) / 86400000 > PENDING_MAX_DAYS) {
+      delete pending[cik]; delete pendingSince[cik]; pendingExpired++;
+    }
   }
+  for (const cik of Object.keys(pendingSince)) if (!pending[cik]) delete pendingSince[cik];
   if (pendingExpired) console.warn(`::warning::SEC board refresh: ${pendingExpired} filed CIKs gave no newer quarter within ${PENDING_MAX_DAYS} days and are no longer prioritised.`);
   manifest.pendingCiks = pending;
+  manifest.pendingSince = pendingSince;
   const calendarPath = process.env.SEC_EARNINGS_CALENDAR_PATH || path.join(__dirname, 'earnings-calendar.json');
   let calendar = dependencies.calendar;
   if (!calendar) { try { calendar = JSON.parse(fsApi.readFileSync(calendarPath, 'utf8')); } catch { calendar = {}; } }
@@ -451,7 +465,7 @@ async function refreshBoardQuarters(dependencies, args) {
         manifest.entries[t.cik] = { ticker: t.ticker,
           tickers: mappedTickers(t.cik, manifest.entries[t.cik] || {}, t.tickers || [t.ticker], tickers), fetchedAt: compact.fetchedAt,
           lastQuarterPeriod: latestQuarterPeriod(compact), lastQuarterFiled: latestQuarterFiled(compact) };
-        if (!pending[t.cik] || (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]) delete pending[t.cik];
+        if (!pending[t.cik] || (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]) { delete pending[t.cik]; delete pendingSince[t.cik]; }
         pulled++;
       }
     } catch (e) {
