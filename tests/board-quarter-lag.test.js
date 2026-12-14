@@ -139,7 +139,7 @@ try {
   // Codex P2 (13.12.): a missing SEC manifest leaves that one source out; the watcher still runs and says so.
   const missing = run(path.join(tmp, 'no-store'), 'missing');
   assert.ok(missing.report.boardRows > 0, 'board rows read without the SEC store');
-  assert.deepEqual(missing.report.sources.sec, { available: false, reason: 'manifest-missing' });
+  assert.deepEqual(missing.report.sources.sec, { available: false, reason: 'manifest-missing', companyFilesMissing: 0, companyFilesUnreadable: 0 });
   assert.equal(missing.report.bySource['sec-xbrl'], undefined, 'no SEC lag counted without the store');
   assert.match(missing.log, /::warning::Board quarter lag watcher ran without the SEC store \(manifest-missing\)/);
 
@@ -172,7 +172,7 @@ try {
     { start, end, val: 200, form: '10-Q', filed: '2026-12-13', accn: '0000000001-26-000002', fy: 2026, fp: 'Q3' },
   ] } } } } }));
   const withSec = run(store, 'with-sec');
-  assert.deepEqual(withSec.report.sources.sec, { available: true, reason: null });
+  assert.deepEqual(withSec.report.sources.sec, { available: true, reason: null, companyFilesMissing: 0, companyFilesUnreadable: 0 });
   const secRow = withSec.report.rows.find(r => r.ticker === target.ticker && r.source === 'sec-xbrl');
   assert.ok(secRow, 'a newer SEC quarter of a board ticker is counted');
   assert.equal(secRow.storedPeriod, stored);
@@ -261,3 +261,106 @@ assert.match(lagStep, /continue-on-error: true/, 'a watcher failure never stops 
 assert.ok(scoring.indexOf('name: Board quarter lag watcher') < scoring.indexOf('name: Write board-history vintage (2.3)'));
 assert.ok(scoring.includes('if [ -f data-health/board-quarter-lag.json ]; then git add data-health/board-quarter-lag.json; fi'));
 console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolerated, workflow caps green');
+
+// Opus review of 3a1cfc00 (round 3, P2) and the self-audit that followed: no source drops out silently and no unreadable
+// source file stops the watcher. Every source states in the report whether it was read; a history day reads BR as
+// known then; --history needs its day and its own output file.
+{
+  const dir = fs.mkdtempSync(path.join(process.env.TEMP || os.tmpdir(), 'bql-sources-'));
+  const run = (args, env) => {
+    try {
+      const stdout = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js'), ...args], {
+        cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } });
+      return { status: 0, stdout };
+    } catch (e) { return { status: e.status, stdout: String(e.stdout || ''), stderr: String(e.stderr || '') }; }
+  };
+  try {
+    const exDir = path.join(ROOT, 'external-data', 'exchange-quarters');
+    // 1. A SEC company file listed in the manifest that is corrupt or missing is counted and warned, the run goes on.
+    const secDir = path.join(dir, 'sec');
+    fs.mkdirSync(secDir);
+    fs.writeFileSync(path.join(secDir, '_manifest.json'), JSON.stringify({ entries: {
+      '0000320193': { ticker: 'AAPL', tickers: ['AAPL'] }, '0000789019': { ticker: 'MSFT', tickers: ['MSFT'] } } }));
+    fs.writeFileSync(path.join(secDir, '0000320193.json'), '{broken');
+    const out1 = path.join(dir, 'o1.json');
+    const r1 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: secDir, BOARD_QUARTER_LAG_OUT: out1 });
+    assert.equal(r1.status, 0, 'a corrupt SEC company file does not stop the watcher: ' + (r1.stderr || '').slice(-300));
+    const rep1 = JSON.parse(fs.readFileSync(out1, 'utf8'));
+    assert.equal(rep1.sources.sec.companyFilesUnreadable, 1, 'the corrupt company file is counted');
+    assert.equal(rep1.sources.sec.companyFilesMissing, 1, 'the company file listed but missing is counted');
+    assert.match(r1.stdout, /::warning::.*SEC company file/, 'and warned');
+    for (const key of ['cn', 'tw', 'br', 'in', 'calendar']) assert.equal(rep1.sources[key]?.available, true, key + ' read');
+
+    // 2. Missing exchange stores are named in the report and warned, not dropped silently.
+    const emptyEx = path.join(dir, 'empty-ex');
+    fs.mkdirSync(emptyEx);
+    const out2 = path.join(dir, 'o2.json');
+    const r2 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: emptyEx, BOARD_QUARTER_LAG_OUT: out2 });
+    assert.equal(r2.status, 0);
+    const rep2 = JSON.parse(fs.readFileSync(out2, 'utf8'));
+    for (const key of ['cn', 'tw', 'br', 'in']) {
+      assert.equal(rep2.sources[key]?.available, false, key + ' missing is reported');
+      assert.match(r2.stdout, new RegExp('::warning::.*' + key.toUpperCase() + ' '), key + ' missing is warned');
+    }
+    // A corrupt BR or IN store is reported the same way and does not stop the run.
+    const badEx = path.join(dir, 'bad-ex');
+    fs.mkdirSync(badEx);
+    for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(badEx, f));
+    fs.writeFileSync(path.join(badEx, 'br.json'), '{broken');
+    fs.writeFileSync(path.join(badEx, 'in.json'), JSON.stringify({ version: 2 }));
+    const out3 = path.join(dir, 'o3.json');
+    const r3 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: badEx, BOARD_QUARTER_LAG_OUT: out3 });
+    assert.equal(r3.status, 0, 'a corrupt BR store does not stop the watcher');
+    const rep3 = JSON.parse(fs.readFileSync(out3, 'utf8'));
+    assert.match(rep3.sources.br.reason, /unreadable/);
+    assert.match(rep3.sources.in.reason, /unexpected shape/);
+
+    // 3. A history day reads BR as known then: a later re-filing of GMAT3.SA (received 20.12.) leaves 12.12. unchanged.
+    const brLater = path.join(dir, 'br-later');
+    fs.mkdirSync(brLater);
+    for (const f of ['cn.json', 'tw.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(brLater, f));
+    const br = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
+    const gmat = br.companies[br.tickers['GMAT3.SA'].cnpj];
+    for (const list of Object.values(gmat.docs)) {
+      const later = structuredClone(list.at(-1));
+      later.received = '2026-12-20'; later.idDoc = 'zz-later';
+      later.values = Object.fromEntries(Object.entries(later.values).map(([k, v]) => [k, v + 1000]));
+      list.push(later);
+    }
+    fs.writeFileSync(path.join(brLater, 'br.json'), JSON.stringify(br));
+    const gmatRows = ex => {
+      const out = path.join(dir, 'gmat.json');
+      const r = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: ex, BOARD_QUARTER_LAG_OUT: out });
+      assert.equal(r.status, 0);
+      return JSON.parse(fs.readFileSync(out, 'utf8')).rows.filter(x => x.ticker === 'GMAT3.SA');
+    };
+    const plainGmat = gmatRows(exDir);
+    assert.ok(plainGmat.length > 0, 'GMAT3.SA lags on 12.12.');
+    assert.deepEqual(gmatRows(brLater), plainGmat, 'a later BR re-filing does not change the history day');
+
+    // 4. --history needs a valid day and its own output file, so it never overwrites the live report and its memory.
+    // With a readable live board the old code ran the live mode silently; now the missing day stops the run.
+    const dayBoard = path.join(dir, 'day-board');
+    fs.mkdirSync(dayBoard);
+    fs.writeFileSync(path.join(dayBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: [], unprofitable: [] } }));
+    const noDay = run(['--history'], { BOARD_QUARTER_LAG_OUT: path.join(dir, 'x.json'), BOARD_QUARTER_LAG_BOARD_DIR: dayBoard,
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') });
+    assert.notEqual(noDay.status, 0, '--history without a day fails');
+    assert.match(noDay.stderr, /--history needs a day/);
+    const r4 = run(['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: '' });
+    assert.notEqual(r4.status, 0, '--history without BOARD_QUARTER_LAG_OUT fails instead of overwriting the live report');
+
+    // 5. A truncated report of the day before is warned, and the new report is written whole.
+    const liveOut = path.join(dir, 'live.json');
+    fs.writeFileSync(liveOut, '{"pastEarnings": {"AAPL"');
+    const liveBoard = path.join(dir, 'board');
+    fs.mkdirSync(liveBoard);
+    fs.writeFileSync(path.join(liveBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: [{ ticker: 'NOSNAP' }], unprofitable: [] } }));
+    const r5 = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: liveBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: liveOut });
+    assert.equal(r5.status, 0);
+    assert.match(r5.stdout, /::warning::.*remembered report dates/, 'an unreadable memory is warned');
+    assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).dataDay, '2026-12-12');
+    assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).sources.snapshots.missing, 1, 'a board ticker without snapshot is counted');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}

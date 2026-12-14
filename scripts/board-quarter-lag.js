@@ -132,6 +132,10 @@ function nextQuarter(end) {
 function main(argv = process.argv) {
   const historyAt = argv.indexOf('--history');
   const historyDay = historyAt >= 0 ? argv[historyAt + 1] : null;
+  // Opus review of 3a1cfc00: --history needs its day (it ran the live mode silently without one) and its own output
+  // file (the default would overwrite the live report and its remembered report dates).
+  if (historyAt >= 0 && !/^\d{4}-\d{2}-\d{2}$/.test(historyDay || '')) throw new Error('--history needs a day YYYY-MM-DD');
+  if (historyDay && !process.env.BOARD_QUARTER_LAG_OUT) throw new Error('--history needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
   // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board; the workflow uses the default.
   const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay)
@@ -142,7 +146,7 @@ function main(argv = process.argv) {
   const secDir = process.env.SEC_QUARTERS_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-quarters');
   // Codex P2 (13.12.): the SEC store is one source among several. A missing or unreadable manifest (first run, cache
   // miss, failed refresh) leaves that source out and says so in the report; the exchange and calendar checks still run.
-  const secSource = { available: true, reason: null };
+  const secSource = { available: true, reason: null, companyFilesMissing: 0, companyFilesUnreadable: 0 };
   let cikByTicker = new Map();
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(secDir, '_manifest.json'), 'utf8'));
@@ -154,18 +158,25 @@ function main(argv = process.argv) {
   }
   const stagedCalendar = process.env.SEC_EARNINGS_CALENDAR_PATH;
   const calendarPath = stagedCalendar && fs.existsSync(stagedCalendar) ? stagedCalendar : path.join(ROOT, 'earnings-calendar.json');
-  const sec = new Map(), prepared = new Map(), calendar = JSON.parse(fs.readFileSync(calendarPath, 'utf8'));
-  const stores = X.loadStores();
-  let br = null;
-  try {
-    br = JSON.parse(fs.readFileSync(path.join(ROOT, 'external-data', 'exchange-quarters', 'br.json'), 'utf8'));
-    if (br.schemaVersion !== 1 || br.market !== 'BR' || !br.tickers || !br.companies) br = null;
-  } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  let india = null;
-  try {
-    india = JSON.parse(fs.readFileSync(path.join(ROOT, 'external-data', 'exchange-quarters', 'in.json'), 'utf8'));
-    if (india.version !== 1 || india.market !== 'IN' || !india.aliases || !india.companies) india = null;
-  } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  // Opus review of 3a1cfc00 (P2): every source says in the report whether it was read, a missing or unreadable one is
+  // warned, and no unreadable file stops the watcher (a crash left the report of the day before in place).
+  const sources = { sec: secSource };
+  const unreadable = e => (e.code === 'ENOENT' ? 'missing' : 'unreadable: ' + e.message);
+  const readSource = (key, file, valid) => {
+    try {
+      const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!valid(doc)) { sources[key] = { available: false, reason: 'unexpected shape' }; return null; }
+      sources[key] = { available: true, reason: null }; return doc;
+    } catch (e) { sources[key] = { available: false, reason: unreadable(e) }; return null; }
+  };
+  const calendar = readSource('calendar', calendarPath, doc => !!doc && typeof doc === 'object' && !Array.isArray(doc)) || {};
+  const sec = new Map(), prepared = new Map(), snapshots = { missing: 0, unreadable: 0 };
+  const exDir = process.env.EXCHANGE_QUARTERS_DIR || path.join(ROOT, 'external-data', 'exchange-quarters');
+  const stores = X.loadStores(exDir);
+  for (const key of ['cn', 'tw']) sources[key] = stores[key] ? { available: true, reason: null }
+    : { available: false, reason: stores.warnings.find(w => w.includes(key + '.json')) || 'not loaded' };
+  const br = readSource('br', path.join(exDir, 'br.json'), doc => doc?.schemaVersion === 1 && doc.market === 'BR' && !!doc.tickers && !!doc.companies);
+  const india = readSource('in', path.join(exDir, 'in.json'), doc => doc?.version === 1 && doc.market === 'IN' && !!doc.aliases && !!doc.companies);
   const boardRows = [], frozenEarnings = new Map();
   for (const file of fs.readdirSync(boardDir).filter(x => x.endsWith('.json') && x !== 'calibration.json' && x !== 'regime.json')) {
     const doc = JSON.parse(fs.readFileSync(path.join(boardDir, file), 'utf8'));
@@ -183,7 +194,10 @@ function main(argv = process.argv) {
         if (!prepared.has(row.ticker)) {
           let s = null;
           try { s = prepareSnapshot(JSON.parse(fs.readFileSync(path.join(snapshotDir, safeSnapshotFilename(row.ticker)), 'utf8'))); }
-          catch (e) { if (e.code !== 'ENOENT') throw e; }
+          catch (e) {
+            if (e.code === 'ENOENT') snapshots.missing++;
+            else { snapshots.unreadable++; console.log(`::warning::Board quarter lag watcher: snapshot of ${row.ticker} unreadable (${e.message}); its stored series counts as empty.`); }
+          }
           prepared.set(row.ticker, s);
         }
         const s = prepared.get(row.ticker);
@@ -199,7 +213,9 @@ function main(argv = process.argv) {
   let memory = {};
   if (!historyDay) {
     try { const prior = JSON.parse(fs.readFileSync(dest, 'utf8')).pastEarnings; if (prior && typeof prior === 'object') memory = prior; }
-    catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
+    catch (e) {
+      if (e.code !== 'ENOENT') console.log(`::warning::Board quarter lag watcher: remembered report dates unreadable (${e.message}); the calendar alone counts today.`);
+    }
   }
   const memoryCut = new Date(Date.parse(dataDay) - 180 * 86400000).toISOString().slice(0, 10);
   const pastEarnings = {};
@@ -214,7 +230,10 @@ function main(argv = process.argv) {
     if (cik && !sec.has(cik)) {
       let q = null;
       try { q = extractSecQuarters(JSON.parse(fs.readFileSync(path.join(secDir, cik + '.json'), 'utf8')), dataDay); }
-      catch (e) { if (e.code !== 'ENOENT') throw e; }
+      catch (e) {
+        if (e.code === 'ENOENT') secSource.companyFilesMissing++;
+        else { secSource.companyFilesUnreadable++; console.log(`::warning::Board quarter lag watcher: SEC company file ${cik} unreadable (${e.message}); its SEC lag is not counted.`); }
+      }
       sec.set(cik, q);
     }
     for (const field of ['revenueQ', 'grossProfitQ']) {
@@ -237,7 +256,10 @@ function main(argv = process.argv) {
     }
     const brKey = br?.tickers?.[ticker]?.cnpj;
     if (brKey && br.companies[brKey]) {
-      const quarters = brSingleQuarters(br.companies[brKey]);
+      // A history day reads every BR document as received by then (a later re-filing would replace the one known then).
+      const company = br.companies[brKey];
+      const quarters = brSingleQuarters(historyDay ? { ...company, docs: Object.fromEntries(Object.entries(company.docs || {})
+        .map(([key, list]) => [key, (Array.isArray(list) ? list : []).filter(o => (o?.received || '') <= dataDay)]).filter(([, list]) => list.length)) } : company);
       for (const [field, line] of [['revenueQ', 'rev'], ['grossProfitQ', 'gp']]) {
         const periods = Object.entries(quarters).filter(([, cells]) =>
           Number.isFinite(cells[line]?.value) && cells[line]?.received <= dataDay).map(([period]) => period).sort();
@@ -265,11 +287,18 @@ function main(argv = process.argv) {
     }
     return out;
   };
-  const report = { dataDay, boardRows: boardRows.length, sources: { sec: secSource }, ...countQuarterLag(boardRows, sourcePeriods) };
+  if (!historyDay) sources.snapshots = snapshots;
+  const report = { dataDay, boardRows: boardRows.length, sources, ...countQuarterLag(boardRows, sourcePeriods) };
   if (!historyDay) report.pastEarnings = Object.fromEntries(Object.entries(pastEarnings).sort());
-  fs.writeFileSync(dest, JSON.stringify(report, null, 2) + '\n');
+  // Written whole or not at all: the next run reads its remembered report dates from this file.
+  fs.writeFileSync(dest + '.tmp', JSON.stringify(report, null, 2) + '\n');
+  fs.renameSync(dest + '.tmp', dest);
   console.log(`[board-quarter-lag] ${report.tickerCount} tickers behind a known reported quarter; SEC=${report.bySource['sec-xbrl'] || 0}, exchange=${report.bySource.exchange || 0}, calendar=${report.bySource['earnings-calendar'] || 0}`);
   if (!secSource.available) console.log(`::warning::Board quarter lag watcher ran without the SEC store (${secSource.reason}); SEC lag is not counted today.`);
+  if (secSource.companyFilesMissing) console.log(`::warning::Board quarter lag watcher: ${secSource.companyFilesMissing} SEC company files listed in the manifest are missing; their SEC lag is not counted.`);
+  for (const key of ['cn', 'tw', 'br', 'in', 'calendar']) if (!sources[key].available)
+    console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source not read (${sources[key].reason}); its lag is not counted today.`);
+  if (snapshots.missing) console.log(`::warning::Board quarter lag watcher: ${snapshots.missing} board tickers have no snapshot; their stored series count as empty.`);
   if (report.tickerCount) console.log(`::warning::${report.tickerCount} board tickers have a newer reported quarter than the stored revenue or gross-profit series.`);
   return report;
 }

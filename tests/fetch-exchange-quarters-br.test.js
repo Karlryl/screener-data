@@ -361,7 +361,8 @@ const run = (dir, fetchBuffer, now = '2026-11-07T15:00:00Z', extra = {}) =>
   await t('shadow guarantee: no code outside the BR pass and its report opens br.json; loadStores reads cn and tw only', () => {
     // tests/cn-printed.helpers.js and tests/fetch-cn-printed.test.js only hash br.json / write a sentinel to prove the CN printed pass never touches it; they never parse it.
     // scripts/board-quarter-lag.js (12.12.2026) reads br.json only as evidence that a newer quarter was reported (lag count); it never feeds a board value.
-    const allowed = new Set(['scripts/fetch-exchange-quarters.js', 'scripts/br-shadow-report.js', 'scripts/board-quarter-lag.js', 'tests/fetch-exchange-quarters-br.test.js', 'tests/cn-printed.helpers.js', 'tests/fetch-cn-printed.test.js']);
+    // tests/board-quarter-lag.test.js (14.12.2026) copies br.json into a temp store dir to test the watcher; it never feeds a board value.
+    const allowed = new Set(['scripts/fetch-exchange-quarters.js', 'scripts/br-shadow-report.js', 'scripts/board-quarter-lag.js', 'tests/board-quarter-lag.test.js', 'tests/fetch-exchange-quarters-br.test.js', 'tests/cn-printed.helpers.js', 'tests/fetch-cn-printed.test.js']);
     const hits = [];
     const walk = (d) => {
       for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
