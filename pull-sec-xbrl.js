@@ -48,6 +48,9 @@ const PROCESS_START = Date.now();
 const BOARD_REFRESH_BUDGET_MS = 7.5 * 60000;
 // Codex review of b1344b38 (P2): no board request runs past this point, one minute before the step is killed.
 const BOARD_HARD_STOP_MS = 9 * 60000;
+// Codex review of 1fa85a93 (P2): the daily index loop may use at most this much of the budget, so slow failures of
+// index days cannot starve the companyfacts fetches; unread days retry next run.
+const BOARD_INDEX_PHASE_MS = 3 * 60000;
 // A filing that never yields a newer quarter fact (for example a 10-K/A without financial statements) would stay
 // pending and be refetched every day; it is dropped after this many days with a warning.
 const PENDING_MAX_DAYS = 14;
@@ -448,8 +451,11 @@ async function refreshBoardQuarters(dependencies, args) {
   let indexErrors = 0, indexRead = 0;
   const nextRetry = new Set();
   const recentDays = [...recent].sort(), retryDays = [...retry].filter(day => !recent.has(day)).sort();
-  const readRecent = recentDays.slice(-30);
-  const readDays = [...readRecent, ...retryDays.slice(0, 30 - readRecent.length)];
+  // Codex review of 1fa85a93 (P2): newest days first, recent window before retries, so slow failures of older days
+  // cannot keep a new index day unread run after run.
+  const readRecent = recentDays.slice(-30).reverse();
+  const retrySlots = 30 - readRecent.length;
+  const readDays = [...readRecent, ...(retrySlots > 0 ? retryDays.slice(-retrySlots).reverse() : [])];
   for (const day of [...recentDays, ...retryDays]) if (!readDays.includes(day) && day >= retryCutoff) nextRetry.add(day);
   if (retryDropped) console.warn(`::warning::SEC board refresh: ${retryDropped} index retry days older than 30 days dropped.`);
   // Codex review 13.12. (P2): the process budget also holds the index loop (20 timeouts of 30 s already pass the
@@ -457,16 +463,17 @@ async function refreshBoardQuarters(dependencies, args) {
   const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
   const hardStop = (dependencies.startedAt ?? PROCESS_START) + BOARD_HARD_STOP_MS;
   const stopAt = () => Math.min(hardStop, Date.now() + BOARD_REQUEST_TOTAL_MS);
+  const indexStop = (dependencies.startedAt ?? PROCESS_START) + BOARD_INDEX_PHASE_MS;
   let budgetHit = false;
   for (const day of readDays) {
-    if (budgetHit || Date.now() > deadline) {
-      if (!budgetHit) console.warn('::warning::SEC board refresh time budget reached in the index loop; unread days retry next run.');
+    if (budgetHit || Date.now() >= Math.min(deadline, indexStop)) {
+      if (!budgetHit) console.warn('::warning::SEC board refresh index time (3 min) used up; unread days retry next run.');
       budgetHit = true; nextRetry.add(day); continue;
     }
     if (!isIndexDay(day)) continue;
     try {
       // company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 (403); the company index carries the same rows.
-      const res = await getFn(companyIndexUrl(day), null, 0, true, stopAt());
+      const res = await getFn(companyIndexUrl(day), null, 0, true, Math.min(stopAt(), indexStop));
       if (res.notFound || res.missing) throw new Error('index unavailable');
       if (typeof res.body !== 'string') throw new Error('index body missing');
       if (!isDailyIndexText(res.body)) throw new Error('invalid daily index header');

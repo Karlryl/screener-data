@@ -132,7 +132,8 @@ function slowSec({ redirects, delayMs }) {
         if (url.includes('/company.')) return { notFound: true };
         const e = new Error('HTTP 429'); e.statusCode = 429; throw e;
       } });
-    assert.ok(requests.length >= 2, 'index days and the companyfacts body were requested');
+    // 7.4 minutes in, the index loop (3 minutes) is already over; only the companyfacts body is requested.
+    assert.ok(requests.length >= 1, 'the companyfacts body was requested');
     assert.ok(requests.every(r => Number.isFinite(r.stopAt)), 'every board request carries an absolute deadline');
     assert.ok(requests.every(r => r.stopAt <= startedAt + 9 * 60000), 'no request may run past the hard stop at 9 minutes');
     assert.ok(requests.every(r => r.stopAt <= r.at + 120000), 'no request deadline lies more than 120 s after its start');
@@ -155,6 +156,46 @@ function slowSec({ redirects, delayMs }) {
     ]);
     assert.equal(hung, 'done', 'the ticker list is cut after its timeout');
     assert.ok(fs.existsSync(path.join(cacheDir, '_manifest.json')), 'the manifest is still written');
+
+    // 8. Codex review of 1fa85a93 (P2): slow failures of older index days (07.-10.12., 120 s each) neither keep the
+    // new index of 11.12. unread nor starve the companyfacts fetches. Newest days are read first, and the index loop
+    // gets at most 3 minutes; unread days retry next run.
+    {
+      const realNow = Date.now;
+      let clock = realNow();
+      Date.now = () => clock;
+      try {
+        const slowCache = path.join(temp, 'slow-cache');
+        fs.mkdirSync(slowCache);
+        const four = { ticker: 'FOUR', cik: '0000000004' };
+        fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [{ ticker: 'FOUR' }], unprofitable: [] } }));
+        const fact = { cik: 4, facts: { 'us-gaap': { Revenues: { units: { USD: [
+          { form: '10-Q', start: '2026-07-01', end: '2026-09-30', val: 4, filed: '2026-12-11', accn: '0000000004-26-000001', fy: 2026, fp: 'Q3' }] } } } } };
+        fs.writeFileSync(path.join(slowCache, '0000000004.json'), '{}');
+        fs.writeFileSync(path.join(slowCache, '_manifest.json'), JSON.stringify({ lastIndexDay: '2026-12-08',
+          retryIndexDays: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'],
+          entries: { '0000000004': { ticker: 'FOUR', tickers: ['FOUR'], filedDay: '2026-11-02', filedAccns: ['0000000004-26-000000'],
+            lastQuarterFiled: '2026-11-02', lastQuarterPeriod: '2026-06-30', fetchedAt: '2026-11-03T00:00:00Z' } } }));
+        const companyIndex = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-quarters', 'company-20261211.idx'), 'utf8');
+        const startedAt = clock, seen = [];
+        await main({ ...base, cacheDir: slowCache, startedAt, fetchSecTickers: async () => new Map([[four.ticker, four]]),
+          sleep: async ms => { clock += ms; },
+          get: async (url, _ims, _depth, _compressed, stopAt) => {
+            seen.push({ url, at: clock - startedAt, stopAt });
+            if (url.includes('/company.20261211')) return { body: companyIndex };
+            if (url.includes('/company.')) { clock = Math.max(clock, stopAt); throw new Error('total timeout'); }
+            return { body: JSON.stringify(fact), lastModified: null };
+          } });
+        const indexUrls = seen.filter(x => x.url.includes('/company.')).map(x => x.url.match(/company\.(\d{8})/)[1]);
+        assert.equal(indexUrls[0], '20261211', 'the newest index day is read first (read: ' + indexUrls.join(',') + ')');
+        assert.ok(seen.filter(x => x.url.includes('/company.')).every(x => x.at < 3 * 60000), 'no index request starts after 3 minutes');
+        assert.ok(seen.filter(x => x.url.includes('/company.')).every(x => x.stopAt <= startedAt + 3 * 60000), 'no index request runs past 3 minutes');
+        assert.ok(seen.some(x => x.url.includes('CIK0000000004')), 'the new filing of 11.12. is fetched in the same run');
+        const after = JSON.parse(fs.readFileSync(path.join(slowCache, '_manifest.json'), 'utf8'));
+        for (const day of ['2026-12-07', '2026-12-10', '2026-12-03']) assert.ok(after.retryIndexDays.includes(day), day + ' waits as a retry');
+        assert.equal(after.lastIndexDay, '2026-12-11');
+      } finally { Date.now = realNow; }
+    }
 
     // 7. The command exits once the manifest is written, even when the ticker list request still holds a socket open
     // (discovery/sec-tickers.js has only an idle timeout).
