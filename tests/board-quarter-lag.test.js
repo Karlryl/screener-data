@@ -26,6 +26,53 @@ assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenue
   'a shifted fiscal end is not a newer quarter');
 assert.equal(nextQuarter('2026-08-31'), '2026-11-30');
 
+// The watcher mirrors the unexported exchangeSeries of the sealed lib/exchange-quarter-check.js. The original is
+// compiled here from its unchanged source with one test-only export and must agree on every CN and TW store company.
+{
+  const Module = require('module');
+  const { exchangeQuarters } = require('../scripts/board-quarter-lag.js');
+  const file = path.join(ROOT, 'lib', 'exchange-quarter-check.js');
+  const original = new Module(file, module);
+  original.filename = file;
+  original.paths = Module._nodeModulePaths(path.dirname(file));
+  original._compile(fs.readFileSync(file, 'utf8') + '\nmodule.exports.__exchangeSeries = exchangeSeries;\n', file);
+  const { __exchangeSeries: exchangeSeries, loadStores } = original.exports;
+  const stores = loadStores();
+  let companies = 0, periods = 0;
+  for (const [key, market] of [['cn', 'CN'], ['tw', 'TW']]) {
+    assert.ok(stores[key], key + ' store loads');
+    for (const ticker of Object.keys(stores[key].companies)) {
+      const a = exchangeSeries(stores[key], market, ticker), b = exchangeQuarters(stores[key], market, ticker);
+      companies++;
+      assert.equal(b.why, a.why, ticker + ' why');
+      if (a.why) continue;
+      assert.deepEqual(b.lines, a.lines, ticker + ' lines');
+      assert.deepEqual(b.quarters, a.quarters, ticker + ' quarters');
+      for (const p of new Set(a.lines.flatMap(line => Object.keys(a.quarters[line])))) {
+        periods++;
+        const pa = a.provenance(p), pb = b.provenance(p);
+        assert.deepEqual(pb && { noticeDate: pb.noticeDate, fetchedAt: pb.fetchedAt },
+          pa && { noticeDate: pa.noticeDate || null, fetchedAt: pa.fetchedAt }, ticker + ' ' + p + ' provenance');
+      }
+    }
+  }
+  assert.ok(companies > 100 && periods > 1000, 'mirror compared on ' + companies + ' companies, ' + periods + ' periods');
+  // Branches today's stores never reach: a newer run that re-read only the Q3 YTD (mixed vintages null the derived
+  // quarter) and a confirmation whose own fetch time differs from its source run (CN provenance uses the source).
+  const cn = structuredClone(stores.cn), probe = Object.keys(cn.companies).find(t => cn.companies[t].ytd?.['2026-09-30']?.length &&
+    cn.companies[t].ytd?.['2026-06-30']?.length && exchangeSeries(cn, 'CN', t).quarters?.[exchangeSeries(cn, 'CN', t).lines[0]]?.['2026-09-30'] != null);
+  assert.ok(probe, 'a CN company with a derived 2026-09-30 quarter');
+  cn.sources['zz-probe'] = { fetchedAt: '2099-01-01T00:00:00.000Z', periods: ['2026-09-30'] };
+  const q3 = cn.companies[probe].ytd['2026-09-30'].at(-1);
+  q3.confirmedBy = [...(q3.confirmedBy || []), { src: q3.confirmedBy.at(-1).src, fetchedAt: '1999-01-01T00:00:00.000Z' }];
+  const a = exchangeSeries(cn, 'CN', probe), b = exchangeQuarters(cn, 'CN', probe);
+  assert.equal(a.quarters[a.lines[0]]['2026-09-30'], null, 'probe reaches the mixed-vintage rule');
+  assert.deepEqual(b.quarters, a.quarters, 'mirror nulls the mixed-vintage quarter like the original');
+  assert.equal(b.provenance('2026-09-30').fetchedAt, a.provenance('2026-09-30').fetchedAt, 'CN provenance from the source run');
+  assert.notEqual(b.provenance('2026-09-30').fetchedAt, '1999-01-01T00:00:00.000Z');
+  assert.deepEqual(exchangeQuarters({ companies: {} }, 'CN', 'X.SS'), { why: 'no-store-entry' });
+}
+
 // main() on a frozen board-history day (read-only, immutable PIT), writing its report outside the repository.
 const DAY = '2026-12-12';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'board-quarter-lag-'));

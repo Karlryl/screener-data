@@ -35,12 +35,67 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { extractSecQuarters } = require('../merge-sec-xbrl.js');
 const X = require('../lib/exchange-quarter-check.js');
-const { brSingleQuarters } = require('../lib/exchange-quarter-store.js');
+const S = require('../lib/exchange-quarter-store.js');
+const { brSingleQuarters } = S;
 const Nse = require('../lib/nse-quarters.js');
 const { latestAvailable: nseAvailable } = require('./nse-shadow-report.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const value = x => typeof x === 'number' ? x : x?.value;
+
+// Read-only mirror of exchangeSeries in lib/exchange-quarter-check.js. That function is not exported, and the file is a
+// sealed GQS-00 dependency (its hash is registered in scripts/gqs00-freeze.js), so it is not edited for this watcher.
+// tests/board-quarter-lag.test.js compares this mirror with the original on every company of the CN and TW stores.
+const lastObs = list => Array.isArray(list) && list.length ? list[list.length - 1] : null;
+const lastConf = o => (o && Array.isArray(o.confirmedBy) && o.confirmedBy.length ? o.confirmedBy[o.confirmedBy.length - 1] : null);
+const prevQuarterEnd = p => ({ '06-30': '03-31', '09-30': '06-30', '12-31': '09-30' })[p.slice(5)];
+/** Exact reported single quarters of one CN or TW listing, with reporting provenance per period.
+ * @param {object} store Validated exchange store (cn or tw).
+ * @param {string} market CN or TW.
+ * @param {string} ticker Listing symbol.
+ * @returns {object} {lines, quarters, provenance}, or {why} when the store entry cannot be read.
+ */
+function exchangeQuarters(store, market, ticker) {
+  const c = store.companies[ticker];
+  if (!c) return { why: 'no-store-entry' };
+  try {
+    if (market === 'CN') {
+      const latest = {}, tables = new Set();
+      for (const [p, list] of Object.entries(c.ytd || {})) { const o = lastObs(list); if (o) { latest[p] = o; tables.add(o.table); } }
+      if (tables.size !== 1) return { why: tables.size ? 'mixed-table' : 'no-store-entry' };
+      const table = [...tables][0];
+      const lines = table === 'SINCOME' ? ['operate'] : table === 'GINCOME' ? ['total', 'operate'] : null;
+      if (!lines) return { why: 'unknown-table' };
+      const quarters = {};
+      for (const line of lines) {
+        const single = S.chinaSingleQuarters(latest, line);
+        if (!single) return { why: 'fiscal-year-chain' };
+        // One fetch vintage per derived quarter: both YTD operands last read by the same run.
+        for (const p of Object.keys(single)) {
+          const prev = prevQuarterEnd(p);
+          if (prev && latest[p.slice(0, 5) + prev] &&
+              S.lastConfirmedAt(store, ticker, p) !== S.lastConfirmedAt(store, ticker, p.slice(0, 5) + prev)) single[p] = null;
+        }
+        quarters[line] = single;
+      }
+      const provenance = p => {
+        const o = latest[p], conf = lastConf(o);
+        return o ? { noticeDate: o.noticeDate || null, fetchedAt: (conf && store.sources?.[conf.src]?.fetchedAt) || null } : null;
+      };
+      return { lines, quarters, provenance };
+    }
+    const latest = {}, lines = new Set();
+    for (const [k, list] of Object.entries(c.seasons || {})) { const o = lastObs(list); if (o) { latest[k] = o; lines.add(o.line); } }
+    if (lines.size !== 1) return { why: lines.size ? 'mixed-line' : 'no-store-entry' };
+    if (!['營業收入合計', '收益合計'].includes([...lines][0])) return { why: 'unknown-line' };
+    const keyOf = p => (Number(p.slice(0, 4)) - S.ROC_OFFSET) + 'Q' + (Number(p.slice(5, 7)) / 3);
+    const provenance = p => {
+      const o = latest[keyOf(p)], conf = lastConf(o);
+      return o ? { noticeDate: null, fetchedAt: conf?.fetchedAt || null } : null;
+    };
+    return { lines: ['printed'], quarters: { printed: S.taiwanSingleQuarters(latest) }, provenance };
+  } catch (e) { return { why: 'store-entry-invalid' }; }
+}
 
 /** Quarter end three months after a quarter end, keeping month-end alignment.
  * @param {string} end Quarter end YYYY-MM-DD. @returns {(string|null)} Next quarter end, or null for an invalid date.
@@ -127,7 +182,7 @@ function main(argv = process.argv) {
     const market = /\.(SS|SZ)$/.test(ticker) ? 'CN' : /\.(TW|TWO)$/.test(ticker) ? 'TW' : null;
     if (market) {
       const store = stores[market.toLowerCase()];
-      const x = store && X.exchangeSeries(store, market, ticker);
+      const x = store && exchangeQuarters(store, market, ticker);
       if (x && !x.why) {
         const periods = x.lines.flatMap(line => Object.entries(x.quarters[line] || {}))
           .filter(([period, v]) => {
@@ -174,4 +229,4 @@ function main(argv = process.argv) {
   return report;
 }
 if (require.main === module) main();
-module.exports = { countQuarterLag, nextQuarter, main };
+module.exports = { countQuarterLag, nextQuarter, exchangeQuarters, main };
