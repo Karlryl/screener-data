@@ -150,6 +150,8 @@ try {
   assert.equal(unreadable.report.sources.sec.available, false);
   assert.match(unreadable.report.sources.sec.reason, /^manifest-unreadable: /, 'a corrupt manifest is named, not hidden');
   assert.equal(unreadable.report.boardRows, missing.report.boardRows, 'the other sources still ran');
+  assert.ok(missing.report.rows.length > 0, 'exchange and calendar rows without the SEC store');
+  assert.deepEqual(unreadable.report.rows, missing.report.rows, 'a corrupt manifest leaves the exchange and calendar checks as they are');
 
   // With the store: one board ticker gets an SEC quarter one quarter after its stored newest quarter.
   let target = null;
@@ -337,6 +339,18 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     const plainGmat = gmatRows(exDir);
     assert.ok(plainGmat.length > 0, 'GMAT3.SA lags on 12.12.');
     assert.deepEqual(gmatRows(brLater), plainGmat, 'a later BR re-filing does not change the history day');
+    // A re-filing without a receipt date was not known on the history day either (Opus r1 on e6bd430f).
+    const brNoDate = path.join(dir, 'br-nodate');
+    fs.mkdirSync(brNoDate);
+    for (const f of ['cn.json', 'tw.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(brNoDate, f));
+    const brN = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
+    for (const list of Object.values(brN.companies[brN.tickers['GMAT3.SA'].cnpj].docs)) {
+      const later = structuredClone(list.at(-1));
+      delete later.received; later.idDoc = 'zz-nodate';
+      list.push(later);
+    }
+    fs.writeFileSync(path.join(brNoDate, 'br.json'), JSON.stringify(brN));
+    assert.deepEqual(gmatRows(brNoDate), plainGmat, 'a BR document without receipt date does not change the history day');
 
     // 4. --history needs a valid day and its own output file, so it never overwrites the live report and its memory.
     // With a readable live board the old code ran the live mode silently; now the missing day stops the run.
@@ -372,5 +386,60 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.match(r5.stdout, /::warning::.*remembered report dates/, 'an unreadable memory is warned');
     assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).dataDay, '2026-12-12');
     assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).sources.snapshots.missing, 1, 'a board ticker without snapshot is counted');
+
+    // 6. Opus r1 on e6bd430f (P2): one broken entry in the BR or IN store skips that firm, counted and warned; the run goes on.
+    const nullEx = path.join(dir, 'null-ex');
+    fs.mkdirSync(nullEx);
+    for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(nullEx, f));
+    const brNull = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
+    Object.values(brNull.companies[brNull.tickers['GMAT3.SA'].cnpj].docs)[0].push(null);
+    fs.writeFileSync(path.join(nullEx, 'br.json'), JSON.stringify(brNull));
+    const inNull = JSON.parse(fs.readFileSync(path.join(exDir, 'in.json'), 'utf8'));
+    Object.values(inNull.companies[inNull.aliases['CUPID.NS']].quarterly)[0].push(null);
+    fs.writeFileSync(path.join(nullEx, 'in.json'), JSON.stringify(inNull));
+    const nullBoard = path.join(dir, 'null-board');
+    fs.mkdirSync(nullBoard);
+    fs.writeFileSync(path.join(nullBoard, 'growth.json'), JSON.stringify({ cohort: { profitable:
+      [{ ticker: 'GMAT3.SA' }, { ticker: 'CUPID.NS' }, { ticker: 'ABEV3.SA' }], unprofitable: [] } }));
+    const out6 = path.join(dir, 'o6.json');
+    const r6 = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: nullBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: nullEx, BOARD_QUARTER_LAG_OUT: out6 });
+    assert.equal(r6.status, 0, 'a broken BR or IN entry does not stop the watcher: ' + (r6.stderr || '').slice(-300));
+    const rep6 = JSON.parse(fs.readFileSync(out6, 'utf8'));
+    assert.equal(rep6.sources.br.entriesUnreadable, 1, 'the broken BR entry is counted');
+    assert.equal(rep6.sources.in.entriesUnreadable, 1, 'the broken IN entry is counted');
+    assert.match(r6.stdout, /::warning::.*BR entry of GMAT3\.SA unreadable/);
+    assert.match(r6.stdout, /::warning::.*IN entry of CUPID\.NS unreadable/);
+    assert.ok(rep6.rows.some(x => x.ticker === 'ABEV3.SA' && x.source === 'exchange'), 'the other BR firms are still checked');
+    // A history day keeps only BR documents with a receipt date on or before that day.
+    const out6h = path.join(dir, 'o6h.json');
+    const r6h = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: nullEx, BOARD_QUARTER_LAG_OUT: out6h });
+    assert.equal(r6h.status, 0, 'history with a broken entry runs: ' + (r6h.stderr || '').slice(-300));
+
+    // 7. Opus r1 (P3, same data-loss path as --history): the test board seam never writes the live report.
+    const liveBefore7 = liveHash();
+    const r7 = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: nullBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: '' });
+    assert.notEqual(r7.status, 0, 'BOARD_QUARTER_LAG_BOARD_DIR without BOARD_QUARTER_LAG_OUT fails');
+    assert.match(r7.stderr, /BOARD_QUARTER_LAG_BOARD_DIR needs BOARD_QUARTER_LAG_OUT/);
+    assert.equal(liveHash(), liveBefore7, 'the live report is unchanged');
+
+    // 8. Opus r1 (P3): a history day takes its report dates from the frozen board, so the calendar file is not its
+    // source; live, the report names the calendar file it read, and a staged calendar that is missing is warned.
+    const badCal = path.join(dir, 'bad-calendar.json');
+    fs.writeFileSync(badCal, '{broken');
+    const out8 = path.join(dir, 'o8.json');
+    const r8 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), SEC_EARNINGS_CALENDAR_PATH: badCal, BOARD_QUARTER_LAG_OUT: out8 });
+    assert.equal(r8.status, 0);
+    const rep8 = JSON.parse(fs.readFileSync(out8, 'utf8'));
+    assert.deepEqual(rep8.sources.calendar, { available: true, reason: null, file: 'board-history pit.earningsDate' });
+    assert.doesNotMatch(r8.stdout, /CALENDAR source not read/);
+    assert.ok(rep8.rows.some(x => x.source === 'earnings-calendar'), 'the frozen report dates still count');
+    const out8l = path.join(dir, 'o8l.json');
+    const r8l = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: nullBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), SEC_EARNINGS_CALENDAR_PATH: path.join(dir, 'no-calendar.json'), BOARD_QUARTER_LAG_OUT: out8l });
+    assert.equal(r8l.status, 0);
+    assert.equal(JSON.parse(fs.readFileSync(out8l, 'utf8')).sources.calendar.file, 'earnings-calendar.json', 'the fallback calendar is named');
+    assert.match(r8l.stdout, /::warning::.*staged earnings calendar .*no-calendar\.json missing/, 'a missing staged calendar is warned');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

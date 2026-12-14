@@ -136,6 +136,10 @@ function main(argv = process.argv) {
   // file (the default would overwrite the live report and its remembered report dates).
   if (historyAt >= 0 && !/^\d{4}-\d{2}-\d{2}$/.test(historyDay || '')) throw new Error('--history needs a day YYYY-MM-DD');
   if (historyDay && !process.env.BOARD_QUARTER_LAG_OUT) throw new Error('--history needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
+  // Opus review of e6bd430f: the test board seam would otherwise prune the live remembered report dates to a fixture.
+  if (!historyDay && process.env.BOARD_QUARTER_LAG_BOARD_DIR && !process.env.BOARD_QUARTER_LAG_OUT) {
+    throw new Error('BOARD_QUARTER_LAG_BOARD_DIR needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
+  }
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
   // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board; the workflow uses the default.
   const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay)
@@ -180,7 +184,17 @@ function main(argv = process.argv) {
       sources[key] = { available: true, reason: null }; return doc;
     } catch (e) { sources[key] = { available: false, reason: unreadable(e) }; return null; }
   };
-  const calendar = readSource('calendar', calendarPath, doc => !!doc && typeof doc === 'object' && !Array.isArray(doc)) || {};
+  // Opus review of e6bd430f: a history day takes its report dates from the frozen board rows, never from today's
+  // calendar file; live, the report names the file it read, and a staged calendar that is missing is warned.
+  let calendar = {};
+  if (historyDay) sources.calendar = { available: true, reason: null, file: 'board-history pit.earningsDate' };
+  else {
+    if (stagedCalendar && calendarPath !== stagedCalendar) {
+      console.log(`::warning::Board quarter lag watcher: staged earnings calendar ${stagedCalendar} missing; read ${path.relative(ROOT, calendarPath)} instead.`);
+    }
+    calendar = readSource('calendar', calendarPath, doc => !!doc && typeof doc === 'object' && !Array.isArray(doc)) || {};
+    sources.calendar.file = path.relative(ROOT, calendarPath).split(path.sep).join('/');
+  }
   const sec = new Map(), prepared = new Map(), snapshots = { missing: 0, unreadable: 0 };
   const exDir = process.env.EXCHANGE_QUARTERS_DIR || path.join(ROOT, 'external-data', 'exchange-quarters');
   const stores = X.loadStores(exDir);
@@ -188,6 +202,12 @@ function main(argv = process.argv) {
     : { available: false, reason: stores.warnings.find(w => w.includes(key + '.json')) || 'not loaded' };
   const br = readSource('br', path.join(exDir, 'br.json'), doc => doc?.schemaVersion === 1 && doc.market === 'BR' && !!doc.tickers && !!doc.companies);
   const india = readSource('in', path.join(exDir, 'in.json'), doc => doc?.version === 1 && doc.market === 'IN' && !!doc.aliases && !!doc.companies);
+  // Opus review of e6bd430f (P2): one broken firm entry skips that firm, counted and warned, as the CN/TW mirror does.
+  for (const key of ['br', 'in']) if (sources[key].available) sources[key].entriesUnreadable = 0;
+  const entryFailed = (key, ticker, e) => {
+    sources[key].entriesUnreadable++;
+    console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} entry of ${ticker} unreadable (${e.message}); its lag is not counted.`);
+  };
   const boardRows = [], frozenEarnings = new Map();
   for (const file of fs.readdirSync(boardDir).filter(x => x.endsWith('.json') && x !== 'calibration.json' && x !== 'regime.json')) {
     const doc = JSON.parse(fs.readFileSync(path.join(boardDir, file), 'utf8'));
@@ -267,24 +287,33 @@ function main(argv = process.argv) {
     }
     const brKey = br?.tickers?.[ticker]?.cnpj;
     if (brKey && br.companies[brKey]) {
-      // A history day reads every BR document as received by then (a later re-filing would replace the one known then).
-      const company = br.companies[brKey];
-      const quarters = brSingleQuarters(historyDay ? { ...company, docs: Object.fromEntries(Object.entries(company.docs || {})
-        .map(([key, list]) => [key, (Array.isArray(list) ? list : []).filter(o => (o?.received || '') <= dataDay)]).filter(([, list]) => list.length)) } : company);
-      for (const [field, line] of [['revenueQ', 'rev'], ['grossProfitQ', 'gp']]) {
-        const periods = Object.entries(quarters).filter(([, cells]) =>
-          Number.isFinite(cells[line]?.value) && cells[line]?.received <= dataDay).map(([period]) => period).sort();
-        if (periods.length) out.push({ source: 'exchange', field, period: periods.at(-1) });
-      }
+      try {
+        // A history day reads every BR document as received by then (a later re-filing would replace the one known
+        // then); a document without a receipt date was not known then.
+        const company = br.companies[brKey];
+        const quarters = brSingleQuarters(historyDay ? { ...company, docs: Object.fromEntries(Object.entries(company.docs || {})
+          .map(([key, list]) => [key, (Array.isArray(list) ? list : []).filter(o => o?.received && o.received <= dataDay)]).filter(([, list]) => list.length)) } : company);
+        const found = [];
+        for (const [field, line] of [['revenueQ', 'rev'], ['grossProfitQ', 'gp']]) {
+          const periods = Object.entries(quarters).filter(([, cells]) =>
+            Number.isFinite(cells[line]?.value) && cells[line]?.received <= dataDay).map(([period]) => period).sort();
+          if (periods.length) found.push({ source: 'exchange', field, period: periods.at(-1) });
+        }
+        out.push(...found);
+      } catch (e) { entryFailed('br', ticker, e); }
     }
     const inCompany = india?.companies?.[india?.aliases?.[ticker]];
-    if (inCompany && !Nse.financialTemplate(inCompany)) {
-      const periods = Object.entries(inCompany.quarterly || {}).filter(([, observations]) => {
-        const o = nseAvailable(observations, dataDay);
-        return o?.duration === '3M' && o.consolidated === true && o.currency === 'INR' && o.multiplier === 1 &&
-          o.element === 'RevenueFromOperations' && Number.isFinite(o.revenue);
-      }).map(([period]) => period).sort();
-      if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
+    if (inCompany) {
+      try {
+        if (!Nse.financialTemplate(inCompany)) {
+          const periods = Object.entries(inCompany.quarterly || {}).filter(([, observations]) => {
+            const o = nseAvailable(observations, dataDay);
+            return o?.duration === '3M' && o.consolidated === true && o.currency === 'INR' && o.multiplier === 1 &&
+              o.element === 'RevenueFromOperations' && Number.isFinite(o.revenue);
+          }).map(([period]) => period).sort();
+          if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
+        }
+      } catch (e) { entryFailed('in', ticker, e); }
     }
     // Codex review of cfdabfb8 (P2): the expected quarter comes from each series itself, so a current revenue series
     // cannot hide a stale gross-profit series; a firm without gross-profit data falls back to its revenue, as before.
