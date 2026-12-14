@@ -97,6 +97,9 @@ const C_NETINC = 'NetIncomeLoss';
 const C_OCF = 'NetCashProvidedByUsedInOperatingActivities';
 const C_CAPEX = 'PaymentsToAcquirePropertyPlantAndEquipment'; // positiver Cash-Abfluss
 const C_GP = 'GrossProfit';
+// Compact SEC quarter store (lib/sec-quarter-store.js): the concepts and fact fields it keeps.
+const SEC_QUARTER_CONCEPTS = [...REV_CONCEPTS, C_GP, C_OPINC, C_NETINC];
+const SEC_QUARTER_FIELDS = ['start', 'end', 'val', 'form', 'filed', 'accn', 'fy', 'fp'];
 // Bilanz (Phase 4.1): Assets/LiabilitiesCurrent -> invested = Assets - CurrLiab je FY (wie capitalEfficiency/
 // roicStability). Kanonische, ueber 10-15J stabile us-gaap-Tags (probe-verifiziert: MU 15J, MSFT/NVDA 16J
 // lueckenlos). Falls ein frueher Filer driftet: Prio-Union analog REV_CONCEPTS ergaenzen (add when).
@@ -549,6 +552,7 @@ function mergeSecIntoSnapshot(snapshot, sec, opts = {}) {
 
 module.exports = {
   extractSecSeries, mergeSecIntoSnapshot,
+  SEC_QUARTER_CONCEPTS, SEC_QUARTER_FIELDS,
   // fuer Tests / gezielte Wiederverwendung
   buildAnnual, annualConcept, annualRevUnion, overlapDivergence,
   waehleTaxonomie, ANNUAL_FORMS, TAXONOMIEN,
