@@ -46,6 +46,8 @@ const QUARTERS_DIR = process.env.SEC_QUARTERS_CACHE_DIR || path.join(__dirname, 
 // manifest and the changed flag are always written (a killed step would save nothing and repeat the backfill daily).
 const PROCESS_START = Date.now();
 const BOARD_REFRESH_BUDGET_MS = 7.5 * 60000;
+// Codex review of b1344b38 (P2): no board request runs past this point, one minute before the step is killed.
+const BOARD_HARD_STOP_MS = 9 * 60000;
 // A filing that never yields a newer quarter fact (for example a 10-K/A without financial statements) would stay
 // pending and be refetched every day; it is dropped after this many days with a warning.
 const PENDING_MAX_DAYS = 14;
@@ -192,14 +194,20 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 // would blow the stack and crash the pull. Also drops the body of the redirect
 // response (was leaked when SEC sends large 301 pages).
 let nextBoardRequestAt = 0;
-async function get(url, ifModifiedSince, _redirectDepth, compressed = false) {
+async function get(url, ifModifiedSince, _redirectDepth, compressed = false, stopAt = null) {
   const depth = _redirectDepth | 0;
   if (depth > 5) throw new Error('too many redirects (>5) for ' + url);
+  // Codex review of b1344b38 (P2): on the board path one absolute deadline covers the whole redirect chain; it was
+  // 120 s per hop, so five slow redirects ran 174 s. A caller deadline (the hard stop) can only make it earlier.
+  const until = compressed
+    ? Math.min(Number.isFinite(stopAt) ? stopAt : Infinity, depth === 0 || !Number.isFinite(stopAt) ? Date.now() + BOARD_REQUEST_TOTAL_MS : Infinity)
+    : null;
   // The board path also paces redirects, which otherwise bypass the outer 200 ms launch interval.
   if (compressed) {
     const at = Math.max(Date.now(), nextBoardRequestAt);
     nextBoardRequestAt = at + 200;
-    if (at > Date.now()) await sleep(at - Date.now());
+    if (at > Date.now()) await sleep(Math.min(at, until) - Date.now());
+    if (Date.now() >= until) throw new Error('total timeout');
   }
   return new Promise((resolve, reject) => {
     const headers = { 'User-Agent': USER_AGENT, 'Accept': 'application/json' };
@@ -219,7 +227,7 @@ async function get(url, ifModifiedSince, _redirectDepth, compressed = false) {
         if (next.protocol !== 'https:' || !/(^|\.)sec\.gov$/i.test(next.hostname))
           return reject(new Error('redirect off sec.gov refused: ' + next.protocol + '//' + next.host));
         next = next.href;
-        return get(next, ifModifiedSince, depth + 1, compressed).then(resolve).catch(reject);
+        return get(next, ifModifiedSince, depth + 1, compressed, until).then(resolve).catch(reject);
       }
       if (res.statusCode === 404) { res.resume(); return resolve({ notFound: true }); }
       if (res.statusCode !== 200) {
@@ -254,7 +262,7 @@ async function get(url, ifModifiedSince, _redirectDepth, compressed = false) {
     req.setTimeout(30000, () => { req.destroy(); reject(new Error('timeout')); });
     // Security review 14.12. (L3): the idle timeout alone lets a trickling server hold the board step past its budget.
     if (compressed) {
-      const total = setTimeout(() => { req.destroy(); reject(new Error('total timeout')); }, BOARD_REQUEST_TOTAL_MS);
+      const total = setTimeout(() => { req.destroy(); reject(new Error('total timeout')); }, Math.max(0, until - Date.now()));
       total.unref?.();
       req.on('close', () => clearTimeout(total));
     }
@@ -382,9 +390,15 @@ async function refreshBoardQuarters(dependencies, args) {
   const manifest = loadManifest(manifestPath, fsApi);
   const before = JSON.stringify(manifest);
   if (!fsApi.existsSync(cacheDir)) fsApi.mkdirSync(cacheDir, { recursive: true });
-  let tickers;
-  try { tickers = await (dependencies.fetchSecTickers || fetchSecTickers)(); }
-  catch (e) { console.warn('::warning::SEC ticker list unavailable: ' + e.message); tickers = new Map(); }
+  let tickers, tickerTimer;
+  // Self-audit 14.12. (same class as the Codex P2): discovery/sec-tickers.js has only an idle timeout, so a trickling
+  // answer could hold the board step; the list gets the same 120 s total as every board request.
+  const tickerListMs = dependencies.tickerListTimeoutMs ?? BOARD_REQUEST_TOTAL_MS;
+  try {
+    tickers = await Promise.race([(dependencies.fetchSecTickers || fetchSecTickers)(),
+      new Promise((_, reject) => { tickerTimer = setTimeout(() => reject(new Error('timeout after ' + tickerListMs + ' ms')), tickerListMs); })]);
+  } catch (e) { console.warn('::warning::SEC ticker list unavailable: ' + e.message); tickers = new Map(); }
+  finally { clearTimeout(tickerTimer); }
   await sleepFn(200);
   const board = boardTickers(dependencies.boardHistoryDir, fsApi);
   // Codex review 13.12. (P2): several board tickers can share one CIK (Z and ZG). One fetch per CIK, but every
@@ -441,6 +455,8 @@ async function refreshBoardQuarters(dependencies, args) {
   // Codex review 13.12. (P2): the process budget also holds the index loop (20 timeouts of 30 s already pass the
   // 10-minute step timeout); every day not read waits as a retry instead of losing the manifest write.
   const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
+  const hardStop = (dependencies.startedAt ?? PROCESS_START) + BOARD_HARD_STOP_MS;
+  const stopAt = () => Math.min(hardStop, Date.now() + BOARD_REQUEST_TOTAL_MS);
   let budgetHit = false;
   for (const day of readDays) {
     if (budgetHit || Date.now() > deadline) {
@@ -450,7 +466,7 @@ async function refreshBoardQuarters(dependencies, args) {
     if (!isIndexDay(day)) continue;
     try {
       // company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 (403); the company index carries the same rows.
-      const res = await getFn(companyIndexUrl(day), null, 0, true);
+      const res = await getFn(companyIndexUrl(day), null, 0, true, stopAt());
       if (res.notFound || res.missing) throw new Error('index unavailable');
       if (typeof res.body !== 'string') throw new Error('index body missing');
       if (!isDailyIndexText(res.body)) throw new Error('invalid daily index header');
@@ -512,7 +528,7 @@ async function refreshBoardQuarters(dependencies, args) {
   const fetchOne = async t => {
     const filePath = path.join(cacheDir, t.cik + '.json');
     try {
-      const res = await getFn(`https://data.sec.gov/api/xbrl/companyfacts/CIK${t.cik}.json`, null, 0, true);
+      const res = await getFn(`https://data.sec.gov/api/xbrl/companyfacts/CIK${t.cik}.json`, null, 0, true, stopAt());
       if (res.notFound || res.missing) throw new Error('HTTP 404');
       if (res.notModified) { if (!fsApi.existsSync(filePath)) throw new Error('304 without compact body'); }
       else {
@@ -539,7 +555,8 @@ async function refreshBoardQuarters(dependencies, args) {
     } catch (e) {
       errors++; if (e.message === 'HTTP 404') notFound++;
       console.warn(`::warning::SEC board CIK${t.cik} fetch failed: ${e.message}`);
-      if (e.statusCode === 429) await sleepFn(RATE_LIMIT_BACKOFF_MS);
+      // Self-audit 14.12.: a backoff that ends past the budget only delays the manifest write; no request starts then.
+      if (e.statusCode === 429 && Date.now() + RATE_LIMIT_BACKOFF_MS <= deadline) await sleepFn(RATE_LIMIT_BACKOFF_MS);
     }
   };
   for (const t of todo) {
@@ -725,7 +742,10 @@ async function main(dependencies = {}) {
 }
 
 if (require.main === module) {
-  main().catch(e => { console.error(e); process.exit(1); });
+  // Self-audit 14.12.: the board refresh exits once its manifest is written, so a request the ticker list left open
+  // cannot hold the step until it is killed.
+  main().then(() => { if (process.argv.includes('--board-targeted')) process.exit(process.exitCode || 0); })
+    .catch(e => { console.error(e); process.exit(1); });
 }
 
 module.exports = {
