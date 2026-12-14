@@ -310,6 +310,34 @@ function validateCompanyfactsBody(body) {
   }
 }
 
+const FILING_FORMS = ['10-Q', '10-Q/A', '10-K', '10-K/A'];
+/** Accession number of a daily-index row, from its file name (edgar/data/<cik>/<accession>.txt).
+ * @param {{fileName:string}} row Parsed index row. @returns {(string|null)} Accession, or null when the name has none.
+ */
+function accessionOf(row) {
+  const m = /(\d{10}-\d{2}-\d{6})\.txt$/.exec(row?.fileName || '');
+  return m ? m[1] : null;
+}
+
+/** Filings a raw companyfacts body already carries, read before compaction so an amendment without quarter
+ * concepts (a Part III 10-K/A, say) still counts as arrived.
+ * @param {object} raw Parsed SEC companyfacts.
+ * @returns {{filedDay:(string|null), filedAccns:string[], accns:Set<string>}} Newest 10-Q/10-K filing day, the
+ *   accessions filed on that day, and every accession in the body.
+ */
+function rawFilings(raw) {
+  let filedDay = null;
+  const byDay = new Map(), accns = new Set();
+  for (const concepts of Object.values(raw?.facts || {})) for (const node of Object.values(concepts || {}))
+    for (const list of Object.values(node?.units || {})) for (const x of Array.isArray(list) ? list : []) {
+      if (x?.accn) accns.add(x.accn);
+      if (!x?.accn || !x.filed || !FILING_FORMS.includes(x.form)) continue;
+      if (!filedDay || x.filed > filedDay) filedDay = x.filed;
+      (byDay.get(x.filed) || byDay.set(x.filed, new Set()).get(x.filed)).add(x.accn);
+    }
+  return { filedDay, filedAccns: filedDay ? [...byDay.get(filedDay)].sort() : [], accns };
+}
+
 /** Tickers whose lag a companyfacts refetch can close: a newer quarter seen at the exchange or due by the earnings
  * calendar. A lag whose source is SEC XBRL itself is excluded, because SEC already has that quarter in the stored
  * facts; counting it would take the refetch slots from earnings-driven refreshes every day.
@@ -390,17 +418,26 @@ async function refreshBoardQuarters(dependencies, args) {
   // Codex review of 03e7c47c (P2): the 14 days count from the day a filing was first seen while its firm is on the
   // board, never from the filing day (an index read late after an outage would drop a fresh find unfetched).
   const pendingSince = manifest.pendingSince && typeof manifest.pendingSince === 'object' ? manifest.pendingSince : {};
-  const retry = new Set(manifest.retryIndexDays || []);
-  const indexDays = new Set(retry);
+  // Accessions of the pending filings of the pending day, so a second filing on the same day is told apart.
+  const pendingAccns = manifest.pendingAccns && typeof manifest.pendingAccns === 'object' ? manifest.pendingAccns : {};
+  // Codex review of c064f302 (P2): retries never take the slots of the newest index days. The recent window is read
+  // first; retries fill the rest of the 30 requests, and a retry day older than 30 days is dropped and counted (the
+  // same cut as scripts/fcf-ttm-overlay.js), so a permanently missing day cannot block the refresh.
+  const retryCutoff = new Date(Date.parse(today) - 30 * 86400000).toISOString().slice(0, 10);
+  let retryDropped = 0;
+  const retry = new Set();
+  for (const day of manifest.retryIndexDays || []) { if (day < retryCutoff) retryDropped++; else retry.add(day); }
+  const recent = new Set();
   const start = Date.parse(manifest.lastIndexDay || new Date(Date.parse(today) - 3 * 86400000).toISOString().slice(0, 10));
   for (let t = start - 2 * 86400000; t <= Date.parse(today); t += 86400000)
-    indexDays.add(new Date(t).toISOString().slice(0, 10));
+    recent.add(new Date(t).toISOString().slice(0, 10));
   let indexErrors = 0, indexRead = 0;
   const nextRetry = new Set();
-  const allIndexDays = [...indexDays].sort();
-  const readDays = allIndexDays.length <= 30 ? allIndexDays
-    : [...allIndexDays.slice(0, 29), allIndexDays.at(-1)];
-  for (const day of allIndexDays) if (!readDays.includes(day)) nextRetry.add(day);
+  const recentDays = [...recent].sort(), retryDays = [...retry].filter(day => !recent.has(day)).sort();
+  const readRecent = recentDays.slice(-30);
+  const readDays = [...readRecent, ...retryDays.slice(0, 30 - readRecent.length)];
+  for (const day of [...recentDays, ...retryDays]) if (!readDays.includes(day) && day >= retryCutoff) nextRetry.add(day);
+  if (retryDropped) console.warn(`::warning::SEC board refresh: ${retryDropped} index retry days older than 30 days dropped.`);
   // Codex review 13.12. (P2): the process budget also holds the index loop (20 timeouts of 30 s already pass the
   // 10-minute step timeout); every day not read waits as a retry instead of losing the manifest write.
   const deadline = (dependencies.startedAt ?? PROCESS_START) + BOARD_REFRESH_BUDGET_MS;
@@ -424,10 +461,17 @@ async function refreshBoardQuarters(dependencies, args) {
         // Codex review 13.12. (P2): judged by the stored content, not by the fetch day. companyfacts fetched after the
         // filing day can still lack the filing; the filer stays pending until a quarter filed that day is stored
         // (the same rule that clears it below), or until PENDING_MAX_DAYS.
+        // Codex review of c064f302 (P2): a filing is new by its accession, so a 10-Q/A on the day of the stored 10-Q
+        // is found. A newer filing gets its own 14 days; re-reading a known one changes nothing.
         const prior = manifest.entries[row.cik];
-        if ((prior?.lastQuarterFiled || '') < day && (!pending[row.cik] || pending[row.cik] < day)) {
-          pending[row.cik] = day;
-          if (!pendingSince[row.cik]) pendingSince[row.cik] = today;
+        const knownDay = prior?.filedDay || prior?.lastQuarterFiled || '';
+        const accn = accessionOf(row);
+        const isNew = knownDay < day || (knownDay === day && accn && Array.isArray(prior?.filedAccns) && !prior.filedAccns.includes(accn));
+        if (!isNew) continue;
+        if (!pending[row.cik] || pending[row.cik] < day) {
+          pending[row.cik] = day; pendingAccns[row.cik] = accn ? [accn] : []; pendingSince[row.cik] = today;
+        } else if (pending[row.cik] === day && accn && !(pendingAccns[row.cik] || []).includes(accn)) {
+          pendingAccns[row.cik] = [...(pendingAccns[row.cik] || []), accn].sort(); pendingSince[row.cik] = today;
         }
       }
       if (!manifest.lastIndexDay || day > manifest.lastIndexDay) manifest.lastIndexDay = day;
@@ -444,13 +488,15 @@ async function refreshBoardQuarters(dependencies, args) {
     // Off the board: the clock waits (the filing is fetched on return); older manifests without a start day start now.
     if (!byCik.has(cik) || !pendingSince[cik]) { pendingSince[cik] = today; continue; }
     if ((Date.parse(today) - Date.parse(pendingSince[cik])) / 86400000 > PENDING_MAX_DAYS) {
-      delete pending[cik]; delete pendingSince[cik]; pendingExpired++;
+      delete pending[cik]; delete pendingSince[cik]; delete pendingAccns[cik]; pendingExpired++;
     }
   }
   for (const cik of Object.keys(pendingSince)) if (!pending[cik]) delete pendingSince[cik];
+  for (const cik of Object.keys(pendingAccns)) if (!pending[cik]) delete pendingAccns[cik];
   if (pendingExpired) console.warn(`::warning::SEC board refresh: ${pendingExpired} filed CIKs gave no newer quarter within ${PENDING_MAX_DAYS} days and are no longer prioritised.`);
   manifest.pendingCiks = pending;
   manifest.pendingSince = pendingSince;
+  manifest.pendingAccns = pendingAccns;
   const calendarPath = process.env.SEC_EARNINGS_CALENDAR_PATH || path.join(__dirname, 'earnings-calendar.json');
   let calendar = dependencies.calendar;
   if (!calendar) { try { calendar = JSON.parse(fsApi.readFileSync(calendarPath, 'utf8')); } catch { calendar = {}; } }
@@ -470,7 +516,9 @@ async function refreshBoardQuarters(dependencies, args) {
       if (res.notFound || res.missing) throw new Error('HTTP 404');
       if (res.notModified) { if (!fsApi.existsSync(filePath)) throw new Error('304 without compact body'); }
       else {
-        const compact = compactSecQuarters(validateCompanyfactsBody(res.body), now.toISOString());
+        const raw = validateCompanyfactsBody(res.body);
+        const filings = rawFilings(raw);
+        const compact = compactSecQuarters(raw, now.toISOString());
         if (String(compact.cik).padStart(10, '0') !== t.cik) throw new Error('companyfacts CIK mismatch');
         const body = JSON.stringify(compact);
         if (!fsApi.existsSync(filePath) || fsApi.readFileSync(filePath, 'utf8') !== body) {
@@ -478,8 +526,14 @@ async function refreshBoardQuarters(dependencies, args) {
         }
         manifest.entries[t.cik] = { ticker: t.ticker,
           tickers: mappedTickers(t.cik, manifest.entries[t.cik] || {}, t.tickers || [t.ticker], tickers), fetchedAt: compact.fetchedAt,
-          lastQuarterPeriod: latestQuarterPeriod(compact), lastQuarterFiled: latestQuarterFiled(compact) };
-        if (!pending[t.cik] || (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]) { delete pending[t.cik]; delete pendingSince[t.cik]; }
+          lastQuarterPeriod: latestQuarterPeriod(compact), lastQuarterFiled: latestQuarterFiled(compact),
+          filedDay: filings.filedDay, filedAccns: filings.filedAccns };
+        // Arrived: every pending accession is in the raw body, or a newer filing day is; without accessions (an
+        // older manifest) the stored quarter filing day decides as before.
+        const waiting = pendingAccns[t.cik] || [];
+        const arrived = !pending[t.cik] || (filings.filedDay || '') > pending[t.cik] ||
+          (waiting.length ? waiting.every(a => filings.accns.has(a)) : (manifest.entries[t.cik].lastQuarterFiled || '') >= pending[t.cik]);
+        if (arrived) { delete pending[t.cik]; delete pendingSince[t.cik]; delete pendingAccns[t.cik]; }
         pulled++;
       }
     } catch (e) {
@@ -499,7 +553,7 @@ async function refreshBoardQuarters(dependencies, args) {
   }
   await Promise.all(active);
   const changed = bodyChanged || JSON.stringify(manifest) !== before;
-  manifest.summary = { pulled, errors, notFound, indexRead, indexErrors, pendingExpired, selected: todo.length, totalKnown: byCik.size };
+  manifest.summary = { pulled, errors, notFound, indexRead, indexErrors, retryDropped, pendingExpired, selected: todo.length, totalKnown: byCik.size };
   if (changed || JSON.stringify(manifest) !== before) writeAtomic(manifestPath, JSON.stringify(manifest));
   if (process.env.GITHUB_OUTPUT) fsApi.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
   console.log(`SEC board quarters: selected=${todo.length} pulled=${pulled} errors=${errors} indexRead=${indexRead} indexErrors=${indexErrors} changed=${changed}`);
