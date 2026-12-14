@@ -349,6 +349,16 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.match(noDay.stderr, /--history needs a day/);
     const r4 = run(['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: '' });
     assert.notEqual(r4.status, 0, '--history without BOARD_QUARTER_LAG_OUT fails instead of overwriting the live report');
+    // Nor when BOARD_QUARTER_LAG_OUT names the live report itself, absolute, in other letter case or relative.
+    const live = path.join(ROOT, 'data-health', 'board-quarter-lag.json');
+    const liveHash = () => (fs.existsSync(live) ? require('crypto').createHash('sha256').update(fs.readFileSync(live)).digest('hex') : 'absent');
+    const before = liveHash();
+    for (const target of [live, process.platform === 'win32' ? live.toUpperCase() : live, path.join('data-health', 'board-quarter-lag.json')]) {
+      const r = run(['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: target, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') });
+      assert.notEqual(r.status, 0, '--history refuses the live report as target: ' + target);
+      assert.match(r.stderr, /may not write the live report/);
+    }
+    assert.equal(liveHash(), before, 'the live report is unchanged');
 
     // 5. A truncated report of the day before is warned, and the new report is written whole.
     const liveOut = path.join(dir, 'live.json');

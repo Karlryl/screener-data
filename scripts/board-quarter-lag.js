@@ -141,7 +141,18 @@ function main(argv = process.argv) {
   const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay)
     : process.env.BOARD_QUARTER_LAG_BOARD_DIR || path.join(ROOT, 'outputs', 'hypergrowth', 'full');
   // BOARD_QUARTER_LAG_OUT lets tests write (and read the remembered dates) outside the repository.
-  const dest = process.env.BOARD_QUARTER_LAG_OUT || path.join(ROOT, 'data-health', 'board-quarter-lag.json');
+  const livePath = path.join(ROOT, 'data-health', 'board-quarter-lag.json');
+  const dest = process.env.BOARD_QUARTER_LAG_OUT || livePath;
+  // Master decision 14.12. (data-loss path): a history day never writes the live report, however the path is spelt.
+  // Checked here and again right before writing.
+  const assertNotLive = () => {
+    if (!historyDay) return;
+    const norm = p => { const r = path.resolve(p); return process.platform === 'win32' ? r.toLowerCase() : r; };
+    let same = norm(dest) === norm(livePath);
+    try { const a = fs.statSync(dest), b = fs.statSync(livePath); same ||= a.ino !== 0 && a.dev === b.dev && a.ino === b.ino; } catch { /* one of them does not exist */ }
+    if (same) throw new Error('--history may not write the live report ' + livePath);
+  };
+  assertNotLive();
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
   const secDir = process.env.SEC_QUARTERS_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-quarters');
   // Codex P2 (13.12.): the SEC store is one source among several. A missing or unreadable manifest (first run, cache
@@ -291,6 +302,7 @@ function main(argv = process.argv) {
   const report = { dataDay, boardRows: boardRows.length, sources, ...countQuarterLag(boardRows, sourcePeriods) };
   if (!historyDay) report.pastEarnings = Object.fromEntries(Object.entries(pastEarnings).sort());
   // Written whole or not at all: the next run reads its remembered report dates from this file.
+  assertNotLive();
   fs.writeFileSync(dest + '.tmp', JSON.stringify(report, null, 2) + '\n');
   fs.renameSync(dest + '.tmp', dest);
   console.log(`[board-quarter-lag] ${report.tickerCount} tickers behind a known reported quarter; SEC=${report.bySource['sec-xbrl'] || 0}, exchange=${report.bySource.exchange || 0}, calendar=${report.bySource['earnings-calendar'] || 0}`);
