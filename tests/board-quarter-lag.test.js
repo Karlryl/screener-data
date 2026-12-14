@@ -443,3 +443,70 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.match(r8l.stdout, /::warning::.*staged earnings calendar .*no-calendar\.json missing/, 'a missing staged calendar is warned');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
+
+// Master decision 14.12.2026: a crashed watcher turns a red X, without stopping the data run or the other guard jobs.
+{
+  const { checkLagReport } = require('../scripts/board-quarter-lag-check.js');
+  const { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(process.env.TEMP || os.tmpdir(), 'bql-verdict-'));
+  try {
+    const file = path.join(dir, 'lag.json');
+    const write = doc => fs.writeFileSync(file, typeof doc === 'string' ? doc : JSON.stringify(doc));
+    write({ dataDay: '2026-12-15', rows: [], sources: {} });
+    assert.equal(checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' }).ok, true, 'today\'s report is ok');
+    for (const outcome of ['failure', 'cancelled', 'skipped', '', undefined]) {
+      assert.equal(checkLagReport({ outcome, file, runDate: '2026-12-15' }).ok, false, 'step outcome ' + outcome + ' is not ok');
+    }
+    write({ dataDay: '2026-12-14', rows: [], sources: {} });
+    const stale = checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' });
+    assert.equal(stale.ok, false, 'the report of the day before (left by a crash) is not ok');
+    assert.match(stale.reason, /not today/);
+    write('{"dataDay": "2026-12-15", "rows": [');
+    assert.match(checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' }).reason, /unreadable/);
+    write({ dataDay: '2026-12-15' });
+    assert.equal(checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' }).ok, false, 'a report without rows is not ok');
+    assert.match(checkLagReport({ outcome: 'success', file: path.join(dir, 'none.json'), runDate: '2026-12-15' }).reason, /missing/);
+    // CLI: the verdict reaches GITHUB_OUTPUT and the check itself never fails the step.
+    const ghOut = path.join(dir, 'gh-out');
+    write({ dataDay: '2026-12-14', rows: [], sources: {} });
+    const cli = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag-check.js')], { encoding: 'utf8',
+      env: { ...process.env, LAG_WATCHER_OUTCOME: 'success', RUN_DATE_UTC: '2026-12-15', BOARD_QUARTER_LAG_OUT: file, GITHUB_OUTPUT: ghOut } });
+    assert.equal(cli.status, 0);
+    assert.match(fs.readFileSync(ghOut, 'utf8'), /^ok=false\nreason=report is for 2026-12-14, not today 2026-12-15\n$/);
+
+    // Wiring in daily-pull.yml.
+    const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n');
+    const block = (from, to) => { const a = wf.indexOf(from), b = wf.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, 'block ' + from.trim()); return wf.slice(a, b); };
+    const scoring = block('\n  scoring:\n', '\n  druckenmiller-guard:\n');
+    assert.match(scoring, /\n {6}lag_watcher_ok: \$\{\{ steps\.lag_verdict\.outputs\.ok \}\}\n/, 'scoring hands the verdict on');
+    assert.match(scoring, /\n {6}lag_watcher_reason: \$\{\{ steps\.lag_verdict\.outputs\.reason \}\}\n/);
+    const step = name => { const a = scoring.indexOf('\n      - name: ' + name + '\n'); assert.ok(a >= 0, 'step ' + name);
+      const b = scoring.indexOf('\n      - name: ', a + 1); return scoring.slice(a, b < 0 ? undefined : b); };
+    const watcher = step('Board quarter lag watcher'), verdict = step('Board quarter lag watcher verdict');
+    assert.match(watcher, /\n {8}id: lag_watcher\n/);
+    assert.match(watcher, /\n {8}continue-on-error: true\n/, 'the watcher never stops the data run');
+    assert.match(verdict, /\n {8}id: lag_verdict\n/);
+    assert.match(verdict, /\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/, 'the verdict is also written after an earlier failed step');
+    assert.match(verdict, /\n {8}continue-on-error: true\n/, 'the verdict step never stops the data run');
+    assert.match(verdict, /\n {10}LAG_WATCHER_OUTCOME: \$\{\{ steps\.lag_watcher\.outcome \}\}\n/);
+    assert.match(verdict, /\n {8}run: node scripts\/board-quarter-lag-check\.js\n/);
+    assert.ok(scoring.indexOf(verdict) === scoring.indexOf(watcher) + watcher.length, 'the verdict follows the watcher directly');
+    const job = block('\n  quartals-rueckstand-waechter:\n', '\n  laufstatus:\n');
+    assert.match(job, /\n {4}needs: scoring\n/);
+    assert.match(job, /\n {4}if: \$\{\{ !cancelled\(\) && needs\.scoring\.result == 'success' \}\}\n/, 'the job does not add a second red to a failed scoring');
+    assert.match(job, /\n {10}LAG_OK: \$\{\{ needs\.scoring\.outputs\.lag_watcher_ok \}\}\n/);
+    assert.match(block('\n  laufstatus:\n', '\n    runs-on:'), /needs: \[[^\]]*\bquartals-rueckstand-waechter\b[^\]]*\]/, 'the status marker waits for the job');
+    // The job's shell turns anything but ok=true red (an empty verdict too) and passes ok=true.
+    const shell = job.slice(job.indexOf('run: |\n') + 'run: |\n'.length).split('\n').map(l => l.slice(10)).join('\n');
+    const bash = spawnSync('bash', ['--version'], { encoding: 'utf8' });
+    if (bash.status === 0) {
+      const runJob = env => spawnSync('bash', ['-e', '-c', shell], { encoding: 'utf8', env: { ...process.env, LAG_OK: '', LAG_REASON: '', ...env } });
+      assert.equal(runJob({ LAG_OK: 'true', LAG_REASON: 'report of 2026-12-15 written' }).status, 0, 'ok stays green');
+      for (const ok of ['false', '']) {
+        const r = runJob({ LAG_OK: ok });
+        assert.equal(r.status, 1, 'verdict "' + ok + '" turns the job red');
+        assert.match(r.stdout, /::error::Der Quartals-Rueckstand-Waechter/);
+      }
+    } else console.log('note: bash not found, the job shell was not executed');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}

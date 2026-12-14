@@ -1960,6 +1960,9 @@ jobs:
     # Relayed for the jobs behind scoring, so they read the same frozen day without a second edge to prep.
     outputs:
       run_date: ${{ needs.prep.outputs.run_date }}
+      # Verdict of step "Board quarter lag watcher verdict", read by job quartals-rueckstand-waechter.
+      lag_watcher_ok: ${{ steps.lag_verdict.outputs.ok }}
+      lag_watcher_reason: ${{ steps.lag_verdict.outputs.reason }}
     # Daylauf 16 (12.11.2026): 15 -> 30. Run 42793685547 (10.11.) hit the 15-min cap at 15:12 in
     # "Rank-IC-Report erzeugen", after the board deploy, so the F-17a publish below was skipped
     # (findash arrows stale). Green runs took 8:23 (07.11.) and about 13 min (11.11.); Checkout
@@ -2586,11 +2589,25 @@ jobs:
       # (SEC store, exchange stores, earnings calendar) and changes no value. Its report feeds the next day's targeted
       # SEC refresh. 12 s on the 9,111 board rows of 11.12.2026 without the SEC store; 5 minutes caps a stall.
       - name: Board quarter lag watcher
+        id: lag_watcher
         continue-on-error: true
         timeout-minutes: 5
         env:
           SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
         run: node scripts/board-quarter-lag.js
+
+      # Master decision 14.12.2026: a watcher that crashes for good must not stay silent. This step only writes a
+      # verdict (step outcome, today's report on disk); the job quartals-rueckstand-waechter turns it red. Not red
+      # here: a red scoring job would skip druckenmiller-guard and feed-fill-waechter. continue-on-error, so the
+      # check itself can never stop the data run; a missing verdict counts as not ok in that job.
+      - name: Board quarter lag watcher verdict
+        id: lag_verdict
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          LAG_WATCHER_OUTCOME: ${{ steps.lag_watcher.outcome }}
+        run: node scripts/board-quarter-lag-check.js
 
       - name: Write board-history vintage (2.3)
         id: vintage
@@ -3078,8 +3095,28 @@ jobs:
           }
           node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"
 
+  # 14.12.2026 (master decision, PR #205): the board quarter lag watcher runs fail-soft inside scoring. This own job
+  # turns its crash, timeout or missing report of today into a red X, behind scoring like feed-fill-waechter, so
+  # neither the board publish nor the other guard jobs depend on it.
+  quartals-rueckstand-waechter:
+    needs: scoring
+    if: ${{ !cancelled() && needs.scoring.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Board quarter lag watcher ran and wrote today's report
+        env:
+          LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
+          LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
+        run: |
+          if [ "$LAG_OK" != "true" ]; then
+            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben (${LAG_REASON:-kein Urteil vom scoring-Job}). Die Boards sind davon nicht betroffen, aber die gezielte SEC-Auffrischung von morgen liest den alten Bericht."
+            exit 1
+          fi
+          echo "Board quarter lag watcher: $LAG_REASON"
+
   laufstatus:
-    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter]
+    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, quartals-rueckstand-waechter]
     if: always()
     runs-on: ubuntu-latest
     env:
