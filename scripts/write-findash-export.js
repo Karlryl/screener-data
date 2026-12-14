@@ -1441,8 +1441,26 @@ function buildSplitOverview(coverage, hgDir = HG_DIR) {
       ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length }) };
 }
 
+// W21 draft: any of the new fields turns the split checks on, and a file carrying only some of them is refused.
+// Codex review 14.12.2026 (new cycle, round 1, P2): gated on the head alone, small-cap rows without a head went unchecked.
+const SPLIT_FIELDS = {
+  overview: ['smallcapSplit', 'rowsSmallcap'],
+  board: ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallcap'],
+};
+function splitPresent(mk, fields, label, errs) {
+  const present = fields.filter(k => k in mk);
+  if (!present.length) return false;
+  if (present.length < fields.length) {
+    errs.push(`${label}: W21 split fields incomplete (present: ${present.join(', ')}; missing: ${fields.filter(k => !(k in mk)).join(', ')})`);
+  }
+  for (const k of present) if (k !== 'smallcapSplit' && !Array.isArray(mk[k])) errs.push(`${label}: ${k} not array`);
+  if ('smallcapSplit' in mk && (!mk.smallcapSplit || typeof mk.smallcapSplit !== 'object')) errs.push(`${label}: smallcapSplit not an object`);
+  return true;
+}
+const listOrEmpty = x => (Array.isArray(x) ? x : []);
+
 // Guard for every split file: no small cap on a main list, only small caps on a small-cap list, no ticker
-// on both. Runs in --check; a file without smallcapSplit is not touched.
+// on both. Runs in --check; a file without any split field is not touched.
 function checkSmallcapSplit(mainRows, smallRows, kind, errs) {
   if (!Array.isArray(smallRows)) { errs.push(`${kind}: smallcap list not array`); return; }
   const main = new Set();
@@ -2706,16 +2724,17 @@ function validateFile(mk, kind, errs, opts = {}) {
     checkScoreDescending(mk.rows, 'overview.rows', errs);  // R2.18 (b) — overview.json is globally score-desc
     checkScoreScale(mk.rows, kind, errs, false, opts.file);
     mk.rows.forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview[${i}]: newerPeriod outside its contract`); });
-    if ('smallcapSplit' in mk) { // W21 draft
-      const rankingS = tickerSet(mk.rowsSmallcap);
-      (mk.rowsSmallcap || []).forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
-      checkSmallcapSplit(mk.rows, mk.rowsSmallcap, 'overview', errs);
-      for (const [liste, feld] of [[mk.rows, 'rowsTotal'], [mk.rowsSmallcap || [], 'rowsSmallcapTotal']]) {
+    if (splitPresent(mk, SPLIT_FIELDS.overview, 'overview', errs)) { // W21 draft
+      const small = listOrEmpty(mk.rowsSmallcap);
+      const rankingS = tickerSet(small);
+      small.forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
+      checkSmallcapSplit(mk.rows, small, 'overview', errs); // also rank sequence and score order of the small list
+      for (const [liste, feld] of [[mk.rows, 'rowsTotal'], [small, 'rowsSmallcapTotal']]) {
         const total = mk.smallcapSplit && mk.smallcapSplit[feld];
         if (!Number.isInteger(total) || total < liste.length) errs.push(`overview.smallcapSplit.${feld}=${JSON.stringify(total)} below ${liste.length} delivered rows`);
       }
-      checkScoreScale(mk.rowsSmallcap || [], 'overview.smallcap', errs, false, opts.file);
-      (mk.rowsSmallcap || []).forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview.smallcap[${i}]: newerPeriod outside its contract`); });
+      checkScoreScale(small, 'overview.smallcap', errs, false, opts.file);
+      small.forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview.smallcap[${i}]: newerPeriod outside its contract`); });
     }
     return;
   }
@@ -2754,14 +2773,14 @@ function validateFile(mk, kind, errs, opts = {}) {
   checkScoreDescending(mk.profitable, `${kind}.profitable`, errs);
   checkRankSequence(mk.unprofitable, `${kind}.unprofitable`, errs);
   checkScoreDescending(mk.unprofitable, `${kind}.unprofitable`, errs);
-  if ('smallcapSplit' in mk) { // W21 draft: the small-cap lists carry their own delivery and ranks
+  if (splitPresent(mk, SPLIT_FIELDS.board, kind, errs)) { // W21 draft: the small-cap lists carry their own delivery and ranks
     const klein = { cohortDelivery: mk.smallcapSplit && mk.smallcapSplit.cohortDelivery, profitable: mk.profitableSmallcap, unprofitable: mk.unprofitableSmallcap };
     const eKlein = []; // kind stays the file id (it names full/<id>.json); messages say which list
     validateCohortDelivery(klein, kind, eKlein, { mode: 'topN' });
     errs.push(...eKlein.map(e => 'smallcap list: ' + e));
     for (const track of COHORT_TRACKS) {
       const rows = klein[track];
-      (rows || []).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(rows)));
+      listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(listOrEmpty(rows))));
       checkSmallcapSplit(mk[track], rows, `${kind}.${track}`, errs);
     }
   }

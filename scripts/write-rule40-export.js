@@ -1206,7 +1206,12 @@ function check(opts = {}) {
   if (!rows) { melde('[rule40] overview.rows ist kein Array.'); return { ok: false, errors: fehler }; }
   const gesehen = new Set(); // shared by both W21 lists: a ticker on both is reported as twice on the board
   // W21 draft: the same content checks run over the small-cap list (own ranks, own r40 order).
-  const klein = 'smallcapSplit' in overview && Array.isArray(overview.rowsSmallcap) ? overview.rowsSmallcap : [];
+  // Any of the two new fields turns these checks on; a file with only one is refused (Codex review 14.12.2026,
+  // new cycle, round 1, P2: gated on the head alone, small-cap rows without a head went unchecked).
+  const splitFelder = ['smallcapSplit', 'rowsSmallcap'].filter(k => k in overview);
+  const mitSplit = splitFelder.length > 0;
+  if (mitSplit && splitFelder.length < 2) melde('[rule40] W21-Felder unvollstaendig: nur ' + splitFelder.join(', ') + ' vorhanden, smallcapSplit und rowsSmallcap gehoeren zusammen.');
+  const klein = mitSplit && Array.isArray(overview.rowsSmallcap) ? overview.rowsSmallcap : [];
   // Empty only when both lists are empty: with W21 on, a result of small caps only leaves the main list rightly
   // empty (Codex review 13.12.2026, round 3). Without the split klein is [], so this is the old check.
   if (!rows.length && !klein.length) melde('[rule40] overview.rows ist leer.');
@@ -1291,8 +1296,8 @@ function check(opts = {}) {
       + Math.ceil(EBITDA_GRUND_MAX_ANTEIL * beide.length) + ' (' + (100 * EBITDA_GRUND_MAX_ANTEIL) + ' %): eher sind Yahoos Quartalszahlen gestoert als so viele Margen falsch.');
   }
 
-  if ('smallcapSplit' in overview) { // W21 draft: no small cap on the main list, only small caps beside it
-    const kopf = overview.smallcapSplit || {};
+  if (mitSplit) { // W21 draft: no small cap on the main list, only small caps beside it
+    const kopf = overview.smallcapSplit && typeof overview.smallcapSplit === 'object' ? overview.smallcapSplit : {};
     if (!Array.isArray(overview.rowsSmallcap)) melde('[rule40] rowsSmallcap ist kein Array.');
     rows.forEach((r, i) => { if (istSmallcap(klasseR40(r))) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): Small Cap auf der Hauptliste.'); });
     klein.forEach((r, i) => { if (!istSmallcap(klasseR40(r))) melde('[rule40] Small-Cap-Zeile ' + i + ' (' + r.ticker + '): keine Small Cap.'); });

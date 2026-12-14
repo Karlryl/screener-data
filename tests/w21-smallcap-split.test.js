@@ -278,6 +278,58 @@ check('(a) rule40 --check: an empty main list is fine when the small-cap list ha
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Codex review 14.12.2026 (new cycle, round 1, P2): the checks of the small-cap lists hung on the head
+// `smallcapSplit` alone. A file without the head but with small-cap rows passed with broken ranks and scores.
+// Any of the new fields turns the checks on, and a file carrying only some of them is refused.
+check('(a) --check: small-cap lists are checked without their head, an incomplete set of split fields is refused', () => {
+  const lang = langeListe('H', 160, 60);
+  const board = wx.buildSplitBoard('energy', null, { profitable: lang, unprofitable: [] },
+    { profitable: new Set(lang.map((r) => r.ticker)), unprofitable: new Set() });
+  const ohneKopf = JSON.parse(JSON.stringify(board));
+  delete ohneKopf.smallcapSplit;
+  ohneKopf.profitableSmallcap[0].rank = 99999;
+  ohneKopf.profitableSmallcap[0].score = 99999;
+  const eB = [];
+  wx.validateFile(ohneKopf, 'energy', eB, { deliveryMode: 'topN', cohortCounts: { profitable: 100, unprofitable: 0 } });
+  const alleB = eB.join(' | ');
+  assert.ok(/W21 split fields incomplete/.test(alleB), 'board without head accepted: ' + alleB);
+  assert.ok(/profitableSmallcap\[0\]|smallcap list/.test(alleB), 'small-cap rows of a board without head unchecked: ' + alleB);
+  const ohneListe = JSON.parse(JSON.stringify(board));
+  delete ohneListe.unprofitableSmallcap;
+  const eL = [];
+  wx.validateFile(ohneListe, 'energy', eL, { deliveryMode: 'topN', cohortCounts: { profitable: 100, unprofitable: 0 } });
+  assert.ok(eL.some((e) => /W21 split fields incomplete/.test(e)), 'board with head but one list missing accepted: ' + eL.join(' | '));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w21-kopf-'));
+  try {
+    const lov = langeListe('K', 400, 150);
+    fs.mkdirSync(path.join(dir, 'w21'));
+    writeOverviewFiles(dir, lov.slice(0, 200), lov, writeJsonAtomic);
+    const ov = wx.buildSplitOverview(null, dir);
+    const ovOhne = JSON.parse(JSON.stringify(ov));
+    delete ovOhne.smallcapSplit;
+    ovOhne.rowsSmallcap[0].rank = 99999;
+    ovOhne.rowsSmallcap[0].score = 99999;
+    const eO = [];
+    wx.validateFile(ovOhne, 'overview', eO, {});
+    const alleO = eO.join(' | ');
+    assert.ok(/W21 split fields incomplete/.test(alleO), 'overview without head accepted: ' + alleO);
+    assert.ok(/overview\.smallcap/.test(alleO), 'small-cap rows of an overview without head unchecked: ' + alleO);
+
+    const out = path.join(dir, 'rule40');
+    fs.mkdirSync(out);
+    const huelle = { schema: r40.SCHEMA, generated_at: '2026-12-05T00:00:00.000Z', coverage: null };
+    fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ ...huelle, boardStatus: {}, counts: {} }));
+    fs.writeFileSync(path.join(out, 'overview.json'), JSON.stringify({ ...huelle,
+      rows: [{ ticker: 'M', rank: 1, onBoard: true, mcapKlasse: 'mid' }],
+      rowsSmallcap: [{ ticker: 'S', rank: 99999, onBoard: true, mcapKlasse: 'mid' }] }));
+    const alleR = r40.check({ v1Dir: dir, outDir: out }).errors.join(' | ');
+    assert.ok(/W21-Felder unvollstaendig/.test(alleR), 'rule40 overview without head accepted: ' + alleR);
+    assert.ok(/Small-Cap-Zeile 0 \(S\): rank 99999/.test(alleR), 'rule40 small-cap rows without head unchecked: ' + alleR);
+    assert.ok(/S\): keine Small Cap/.test(alleR), 'rule40 class check skipped without head: ' + alleR);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 // Lane F walk 14.12.2026: with the switch set in the environment of the test gate, tests that expect the unsplit
 // lists went red (tests/rule40-source-ends.test.js). The gate keeps the switch out of every test file.
 check('test gate: W21_SMALLCAP_SPLIT never reaches a test file', () => {
