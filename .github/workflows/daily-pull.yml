@@ -3112,7 +3112,8 @@ jobs:
           LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
         run: |
           if [ "$LAG_OK" != "true" ]; then
-            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben (${LAG_REASON:-kein Urteil vom scoring-Job}). Die Boards sind davon nicht betroffen, aber die gezielte SEC-Auffrischung von morgen liest den alten Bericht."
+            echo "Verdict of the scoring job: ${LAG_REASON:-none}"
+            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben. Die Boards sind davon nicht betroffen, aber der Abruf neuer US-Quartalszahlen morgen richtet sich nach dem alten Bericht."
             exit 1
           fi
           echo "Board quarter lag watcher: $LAG_REASON"

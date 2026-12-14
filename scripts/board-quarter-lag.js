@@ -167,6 +167,8 @@ function main(argv = process.argv) {
     const manifest = JSON.parse(fs.readFileSync(path.join(secDir, '_manifest.json'), 'utf8'));
     if (!manifest || typeof manifest.entries !== 'object' || manifest.entries === null) throw new Error('manifest has no entries object');
     cikByTicker = require('../lib/sec-quarter-store.js').manifestTickerMap(manifest.entries);
+    // Opus review of 18c3027d: a manifest without a single company is no SEC source (a failed refresh), not a quiet one.
+    if (!cikByTicker.size) { secSource.available = false; secSource.reason = 'manifest-empty'; }
   } catch (e) {
     secSource.available = false;
     secSource.reason = e.code === 'ENOENT' ? 'manifest-missing' : 'manifest-unreadable: ' + e.message;
@@ -202,8 +204,9 @@ function main(argv = process.argv) {
     : { available: false, reason: stores.warnings.find(w => w.includes(key + '.json')) || 'not loaded' };
   const br = readSource('br', path.join(exDir, 'br.json'), doc => doc?.schemaVersion === 1 && doc.market === 'BR' && !!doc.tickers && !!doc.companies);
   const india = readSource('in', path.join(exDir, 'in.json'), doc => doc?.version === 1 && doc.market === 'IN' && !!doc.aliases && !!doc.companies);
-  // Opus review of e6bd430f (P2): one broken firm entry skips that firm, counted and warned, as the CN/TW mirror does.
-  for (const key of ['br', 'in']) if (sources[key].available) sources[key].entriesUnreadable = 0;
+  // Opus reviews of e6bd430f and 18c3027d (P2): one broken firm entry in any exchange store skips that firm, counted
+  // and warned; it neither stops the run nor drops out silently.
+  for (const key of ['cn', 'tw', 'br', 'in']) if (sources[key].available) sources[key].entriesUnreadable = 0;
   const entryFailed = (key, ticker, e) => {
     sources[key].entriesUnreadable++;
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} entry of ${ticker} unreadable (${e.message}); its lag is not counted.`);
@@ -273,17 +276,20 @@ function main(argv = process.argv) {
     }
     const market = /\.(SS|SZ)$/.test(ticker) ? 'CN' : /\.(TW|TWO)$/.test(ticker) ? 'TW' : null;
     if (market) {
-      const store = stores[market.toLowerCase()];
-      const x = store && exchangeQuarters(store, market, ticker, historyDay ? dataDay : null);
-      if (x && !x.why) {
-        const periods = x.lines.flatMap(line => Object.entries(x.quarters[line] || {}))
-          .filter(([period, v]) => {
-            const p = x.provenance(period), knownAt = p?.noticeDate || p?.fetchedAt?.slice(0, 10);
-            return Number.isFinite(v) && knownAt && knownAt <= dataDay;
-          })
-          .map(([period]) => period).sort();
-        if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
-      }
+      const key = market.toLowerCase(), store = stores[key];
+      try {
+        const x = store && exchangeQuarters(store, market, ticker, historyDay ? dataDay : null);
+        if (x?.why === 'store-entry-invalid') throw new Error('store entry or one of its source runs cannot be read');
+        if (x && !x.why) {
+          const periods = x.lines.flatMap(line => Object.entries(x.quarters[line] || {}))
+            .filter(([period, v]) => {
+              const p = x.provenance(period), knownAt = p?.noticeDate || p?.fetchedAt?.slice(0, 10);
+              return Number.isFinite(v) && knownAt && knownAt <= dataDay;
+            })
+            .map(([period]) => period).sort();
+          if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
+        }
+      } catch (e) { entryFailed(key, ticker, e); }
     }
     const brKey = br?.tickers?.[ticker]?.cnpj;
     if (brKey && br.companies[brKey]) {

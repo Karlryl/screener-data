@@ -441,6 +441,58 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.equal(r8l.status, 0);
     assert.equal(JSON.parse(fs.readFileSync(out8l, 'utf8')).sources.calendar.file, 'earnings-calendar.json', 'the fallback calendar is named');
     assert.match(r8l.stdout, /::warning::.*staged earnings calendar .*no-calendar\.json missing/, 'a missing staged calendar is warned');
+
+    // 9. Opus r2 on 18c3027d (P2): a broken CN or TW entry is counted and warned like BR and IN, never dropped silently
+    // and never a crash. History: one CN source run with a number as fetch time; live: a TW confirmation the same way.
+    const cnBadEx = path.join(dir, 'cn-bad-ex');
+    fs.mkdirSync(cnBadEx);
+    for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnBadEx, f));
+    const cnBad = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
+    const firstRun = Object.keys(cnBad.sources).sort()[0];
+    cnBad.sources[firstRun].fetchedAt = 20261002;
+    fs.writeFileSync(path.join(cnBadEx, 'cn.json'), JSON.stringify(cnBad));
+    const out9 = path.join(dir, 'o9.json');
+    const r9 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: cnBadEx, BOARD_QUARTER_LAG_OUT: out9 });
+    assert.equal(r9.status, 0, (r9.stderr || '').slice(-300));
+    const rep9 = JSON.parse(fs.readFileSync(out9, 'utf8'));
+    assert.ok(rep9.sources.cn.entriesUnreadable > 0, 'CN entries that cannot be read are counted, not dropped silently');
+    assert.match(r9.stdout, /::warning::.*CN entry of \S+ unreadable/);
+    const twBadEx = path.join(dir, 'tw-bad-ex');
+    fs.mkdirSync(twBadEx);
+    for (const f of ['cn.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(twBadEx, f));
+    const twBad = JSON.parse(fs.readFileSync(path.join(exDir, 'tw.json'), 'utf8'));
+    for (const list of Object.values(twBad.companies['6919.TW'].seasons)) for (const o of list) for (const c of o.confirmedBy || []) c.fetchedAt = 20261108;
+    fs.writeFileSync(path.join(twBadEx, 'tw.json'), JSON.stringify(twBad));
+    const twBoard = path.join(dir, 'tw-board');
+    fs.mkdirSync(twBoard);
+    fs.writeFileSync(path.join(twBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: [{ ticker: '6919.TW' }, { ticker: 'GMAT3.SA' }], unprofitable: [] } }));
+    const out9l = path.join(dir, 'o9l.json');
+    const r9l = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: twBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: twBadEx, BOARD_QUARTER_LAG_OUT: out9l });
+    assert.equal(r9l.status, 0, 'a broken TW entry does not stop the live run: ' + (r9l.stderr || '').slice(-300));
+    const rep9l = JSON.parse(fs.readFileSync(out9l, 'utf8'));
+    assert.equal(rep9l.sources.tw.entriesUnreadable, 1, 'the broken TW entry is counted');
+    assert.match(r9l.stdout, /::warning::.*TW entry of 6919\.TW unreadable/);
+    assert.ok(rep9l.rows.some(x => x.ticker === 'GMAT3.SA'), 'the other firms are still checked');
+    for (const key of ['cn', 'tw']) assert.equal(rep6.sources[key].entriesUnreadable, 0, key + ' counts zero on intact stores');
+
+    // 10. Opus r2 (P3): the report is written through a temp file; when that write fails, the old report stays whole.
+    const atomicOut = path.join(dir, 'atomic.json');
+    fs.writeFileSync(atomicOut, '{"old": true}');
+    fs.mkdirSync(atomicOut + '.tmp');
+    const r10 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: atomicOut });
+    assert.notEqual(r10.status, 0, 'a failed write is not reported as success');
+    assert.equal(fs.readFileSync(atomicOut, 'utf8'), '{"old": true}', 'the old report is untouched by a failed write');
+
+    // 11. Opus r2 (P3): an SEC manifest without entries is no SEC source; it is named and warned like a missing one.
+    const emptySec = path.join(dir, 'empty-sec');
+    fs.mkdirSync(emptySec);
+    fs.writeFileSync(path.join(emptySec, '_manifest.json'), JSON.stringify({ entries: {} }));
+    const out11 = path.join(dir, 'o11.json');
+    const r11 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: emptySec, BOARD_QUARTER_LAG_OUT: out11 });
+    assert.equal(r11.status, 0);
+    assert.equal(JSON.parse(fs.readFileSync(out11, 'utf8')).sources.sec.reason, 'manifest-empty');
+    assert.match(r11.stdout, /::warning::Board quarter lag watcher ran without the SEC store \(manifest-empty\)/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
