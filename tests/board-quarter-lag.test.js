@@ -517,7 +517,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       const expected = args[0] === '--history=2026-12-12' ? /--history needs BOARD_QUARTER_LAG_OUT/ : args[0] === '--history=' ? /--history needs a day/ : /unknown arguments/;
       assert.match(r.stderr, expected, 'named: ' + args.join(' '));
     }
-    for (const seam of ['FINDASH_SNAPSHOTS_DIR', 'SEC_QUARTERS_CACHE_DIR', 'EXCHANGE_QUARTERS_DIR']) {
+    for (const seam of ['FINDASH_SNAPSHOTS_DIR', 'SEC_QUARTERS_CACHE_DIR', 'EXCHANGE_QUARTERS_DIR', 'BOARD_QUARTER_LAG_HISTORY_DIR']) {
       const r = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_OUT: '', [seam]: path.join(dir, 'seam') });
       assert.notEqual(r.status, 0, seam + ' without BOARD_QUARTER_LAG_OUT is refused');
       assert.match(r.stderr, new RegExp(seam + '.* needs? BOARD_QUARTER_LAG_OUT'));
@@ -613,6 +613,32 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     assert.equal(rCal.status, 0);
     assert.equal(JSON.parse(fs.readFileSync(outCalBad, 'utf8')).sources.calendar.collapsed, true);
     assert.match(rCal.stdout, /::warning::.*CALENDAR source yields no past report date for any of its 50 board tickers/);
+
+    // A history row whose series is not a list is skipped, counted and warned (master 14.12.: tested on a temp copy of
+    // the frozen day through BOARD_QUARTER_LAG_HISTORY_DIR; the protected board-history stays byte for byte as it was).
+    const realDay = path.join(ROOT, 'board-history', '2026-12-12');
+    const dayHash = () => { const h = require('crypto').createHash('sha256');
+      for (const n of fs.readdirSync(realDay).sort()) h.update(n).update(fs.readFileSync(path.join(realDay, n))); return h.digest('hex'); };
+    const dayBefore = dayHash();
+    const histRoot = path.join(dir, 'history'), histDay = path.join(histRoot, '2026-12-12');
+    fs.mkdirSync(histDay, { recursive: true });
+    let brokenTicker = null;
+    for (const n of fs.readdirSync(realDay)) {
+      const doc = JSON.parse(fs.readFileSync(path.join(realDay, n), 'utf8'));
+      const list = Array.isArray(doc) ? doc : [...(doc?.cohort?.profitable || []), ...(doc?.cohort?.unprofitable || [])];
+      const row = !brokenTicker && list.find(r => r?.ticker && Array.isArray(r.pit?.revenueQEnds) && r.pit.revenueQEnds.length);
+      if (row) { brokenTicker = row.ticker; row.pit.revenueQEnds = 'not a list'; }
+      fs.writeFileSync(path.join(histDay, n), JSON.stringify(doc));
+    }
+    assert.ok(brokenTicker, 'a frozen row with a revenue series exists');
+    const outH = path.join(dir, 'o-hist.json');
+    const rH = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_HISTORY_DIR: histRoot, BOARD_QUARTER_LAG_OUT: outH });
+    assert.equal(rH.status, 0, 'a broken history row does not stop the run: ' + (rH.stderr || '').slice(-300));
+    const repH = JSON.parse(fs.readFileSync(outH, 'utf8'));
+    assert.equal(repH.sources.board.rowsUnreadable, 1, 'the broken history row is counted');
+    assert.match(rH.stdout, new RegExp('::warning::.*board row ' + brokenTicker.replace(/\./g, '\\.') + ' in .* unreadable \\(revenueQ series is not a list\\)'));
+    assert.equal(repH.boardRows, JSON.parse(fs.readFileSync(out12, 'utf8')).boardRows - 1, 'exactly that row is not counted');
+    assert.equal(dayHash(), dayBefore, 'the protected board-history day is unchanged');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 

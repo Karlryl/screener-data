@@ -145,13 +145,14 @@ function main(argv = process.argv) {
   if (historyDay && !process.env.BOARD_QUARTER_LAG_OUT) throw new Error('--history needs BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
   // Opus reviews of e6bd430f and ddc0846e: a test seam would mix fixture data into the live report and prune its
   // remembered report dates. The workflow sets none of them (only SEC_EARNINGS_CALENDAR_PATH and RUN_DATE_UTC).
-  const seams = ['BOARD_QUARTER_LAG_BOARD_DIR', 'FINDASH_SNAPSHOTS_DIR', 'SEC_QUARTERS_CACHE_DIR', 'EXCHANGE_QUARTERS_DIR'].filter(k => process.env[k]);
+  const seams = ['BOARD_QUARTER_LAG_BOARD_DIR', 'BOARD_QUARTER_LAG_HISTORY_DIR', 'FINDASH_SNAPSHOTS_DIR', 'SEC_QUARTERS_CACHE_DIR', 'EXCHANGE_QUARTERS_DIR'].filter(k => process.env[k]);
   if (!historyDay && seams.length && !process.env.BOARD_QUARTER_LAG_OUT) {
     throw new Error(seams.join(', ') + ' need BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
   }
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
-  // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board; the workflow uses the default.
-  const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay)
+  // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board, BOARD_QUARTER_LAG_HISTORY_DIR the
+  // history mode at a copy of board-history (the protected days are never edited for a test); the workflow uses neither.
+  const boardDir = historyDay ? path.join(process.env.BOARD_QUARTER_LAG_HISTORY_DIR || path.join(ROOT, 'board-history'), historyDay)
     : process.env.BOARD_QUARTER_LAG_BOARD_DIR || path.join(ROOT, 'outputs', 'hypergrowth', 'full');
   // BOARD_QUARTER_LAG_OUT lets tests write (and read the remembered dates) outside the repository.
   const livePath = path.join(ROOT, 'data-health', 'board-quarter-lag.json');
