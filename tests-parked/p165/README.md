@@ -1,6 +1,6 @@
 # P165 parked defect tests
 
-These 14 tests remain expected red on origin/main `a443bb832e0797ef34b4be640dac79b95f286511`. All 19 corrected DL23 tests were rerun offline in an isolated export of that commit before copying: 5 passed and 14 failed on their expected assertions, with no infrastructure failures.
+These 14 tests remain expected red on origin/main `a443bb832e0797ef34b4be640dac79b95f286511`. The FX timestamp PR (split from #198) fixed DL8 F-03 and activated its test under `tests/`, so 13 parked tests remain expected red. All 19 corrected DL23 tests were rerun offline in an isolated export of that commit before copying: 5 passed and 14 failed on their expected assertions, with no infrastructure failures.
 
 Each parked filename is its original DL23 filename plus `.parked`. The bytes are unchanged, and every SHA-256 below was recomputed and matched against DL23 `evidence/package-files.json` before and after copying. The five green tests and both DL23 helpers are in `tests/`, also byte-identical; no path edits were needed.
 
@@ -20,7 +20,7 @@ The original relative imports deliberately remain unchanged. These are stored te
 | `libb-sec-q4-intervals.test.js.parked` | F-21-sec-pit | Cross-year or overlapping quarters can produce an invalid derived Q4. | Unassigned; requires its own fix package. | `e7e816fec27780f9811ca7541074dfa3a2e8bf9b0fb0f7324fa046f151c1fefe` |
 | `pull-annual-side-series.test.js.parked` | DL8 F-05 | Different annual window lengths create an SBC gap despite equal latest fiscal dates. | P159 | `fb2ea2a31ac0f4932c0ec961f5ba926ea4f8cd5abffd75dbc4ab56146a1df67e` |
 | `pull-earnings-cache.test.js.parked` | DL8 F-04 | A pre-report cache satisfies an earnings-triggered refresh and can falsely advance the data clock. | Unassigned; requires its own fix package. | `70a1940eb61528746b8dede28733ad1627a0723161d8ee204e225f16b700a80d` |
-| `pull-fx-timestamp-validation.test.js.parked` | DL8 F-03 | Malformed top-level or per-currency timestamps leave an FX rate usable as live evidence. | Unassigned; requires its own fix package. | `8a1e52248ab85ba9b6b1b269e645c711735cd0c39ac2df6984cf6d21229c999c` |
+| `pull-fx-timestamp-validation.test.js.parked` | DL8 F-03 | Malformed top-level or per-currency timestamps leave an FX rate usable as live evidence. | Activated in tests/pull-fx-timestamp-validation.test.js by the FX timestamp PR (split from #198), parked copy kept for provenance. | `8a1e52248ab85ba9b6b1b269e645c711735cd0c39ac2df6984cf6d21229c999c` |
 | `pull-gbp-pence-targets.test.js.parked` | DL8 F-31 | GBP reporters quoting per-share targets in GBp receive a 100-fold target conversion. | P162 | `f4ad14daef4ed8c4966633b659976d8021fe3b629d8da169e8a157aa9880a356` |
 | `pull-insider-missing-shares.test.js.parked` | DL8 F-24 | A counted insider transaction with missing shares leaves a falsely known net-share total. | Unassigned; requires its own fix package. | `287cc9bc519047a4373a6fcee24c54ca952fcf675c7ca801c47c16225a383cde` |
 | `pull-shard-complete-grammar.test.js.parked` | DL8 F-26 | Malformed shard parameters are accepted and can select an unintended partition. | Unassigned; requires its own fix package. | `0bbb557c5979c39657fec3324a9cf168c4ee4b21859c403743e2678ed5f17008` |
