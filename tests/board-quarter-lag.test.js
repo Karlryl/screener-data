@@ -1,0 +1,116 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { countQuarterLag, nextQuarter } = require('../scripts/board-quarter-lag.js');
+
+const ROOT = path.join(__dirname, '..');
+const input = [{ board: 'consumer-staples', ticker: 'TEST', series: {
+  revenueQ: [{ period: '2026-06-30', value: 100 }],
+  grossProfitQ: [{ period: '2026-06-30', value: 40 }],
+} }];
+const result = countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-09-30' }]);
+assert.equal(result.tickerCount, 1, 'a reported newer quarter must be counted');
+assert.equal(result.byBoard['consumer-staples'].bySource['sec-xbrl'], 1);
+assert.deepEqual(result.tickers, ['TEST']);
+assert.equal(result.rows[0].storedPeriod, '2026-06-30');
+assert.equal(result.rows[0].reportedPeriod, '2026-09-30');
+assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-06-30' }]).tickerCount, 0,
+  'the same quarter is not a lag');
+assert.equal(countQuarterLag([{ board: 'consumer-staples', ticker: 'EMPTY', series: {
+  revenueQ: [], grossProfitQ: [] } }], () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-09-30' }]).tickerCount, 1,
+  'a wholly missing stored quarter also lags a confirmed source');
+assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-07-02' }]).tickerCount, 0,
+  'a shifted fiscal end is not a newer quarter');
+assert.equal(nextQuarter('2026-08-31'), '2026-11-30');
+
+// main() on a frozen board-history day (read-only, immutable PIT), writing its report outside the repository.
+const DAY = '2026-12-12';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'board-quarter-lag-'));
+const run = (secDir, name) => {
+  const out = path.join(tmp, name + '.json');
+  const log = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js'), '--history', DAY], {
+    cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, SEC_QUARTERS_CACHE_DIR: secDir, BOARD_QUARTER_LAG_OUT: out },
+  });
+  return { report: JSON.parse(fs.readFileSync(out, 'utf8')), log };
+};
+const liveReport = path.join(ROOT, 'data-health', 'board-quarter-lag.json');
+const liveBefore = fs.existsSync(liveReport) ? fs.readFileSync(liveReport) : null;
+try {
+  // Codex P2 (13.12.): a missing SEC manifest leaves that one source out; the watcher still runs and says so.
+  const missing = run(path.join(tmp, 'no-store'), 'missing');
+  assert.ok(missing.report.boardRows > 0, 'board rows read without the SEC store');
+  assert.deepEqual(missing.report.sources.sec, { available: false, reason: 'manifest-missing' });
+  assert.equal(missing.report.bySource['sec-xbrl'], undefined, 'no SEC lag counted without the store');
+  assert.match(missing.log, /::warning::Board quarter lag watcher ran without the SEC store \(manifest-missing\)/);
+
+  const broken = path.join(tmp, 'broken');
+  fs.mkdirSync(broken);
+  fs.writeFileSync(path.join(broken, '_manifest.json'), '{"entries": ');
+  const unreadable = run(broken, 'unreadable');
+  assert.equal(unreadable.report.sources.sec.available, false);
+  assert.match(unreadable.report.sources.sec.reason, /^manifest-unreadable: /, 'a corrupt manifest is named, not hidden');
+  assert.equal(unreadable.report.boardRows, missing.report.boardRows, 'the other sources still ran');
+
+  // With the store: one board ticker gets an SEC quarter one quarter after its stored newest quarter.
+  let target = null;
+  for (const file of fs.readdirSync(path.join(ROOT, 'board-history', DAY)).filter(x => x.endsWith('.json')).sort()) {
+    const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'board-history', DAY, file), 'utf8'));
+    const rows = [...(doc.cohort?.profitable || doc.profitable || []), ...(doc.cohort?.unprofitable || doc.unprofitable || [])];
+    target = rows.find(r => /^[A-Z]{1,5}$/.test(r.ticker) && /^\d{4}-\d{2}-\d{2}$/.test(r.pit?.revenueQEnds?.[0] || '') &&
+      Number.isFinite(r.pit?.revenueQ?.[0]) && !missing.report.tickers.includes(r.ticker));
+    if (target) break;
+  }
+  assert.ok(target, 'fixture needs a board ticker with a dated stored quarter and no lag yet');
+  const stored = target.pit.revenueQEnds[0];
+  const end = nextQuarter(stored);
+  const start = new Date(Date.parse(stored) + 86400000).toISOString().slice(0, 10);
+  const store = path.join(tmp, 'store');
+  fs.mkdirSync(store);
+  fs.writeFileSync(path.join(store, '_manifest.json'), JSON.stringify({ entries: { '0000000001': { ticker: target.ticker, tickers: [target.ticker] } } }));
+  fs.writeFileSync(path.join(store, '0000000001.json'), JSON.stringify({ cik: 1, facts: { 'us-gaap': { Revenues: { units: { USD: [
+    { start, end, val: 100, form: '10-Q', filed: '2026-12-01', accn: '0000000001-26-000001', fy: 2026, fp: 'Q3' },
+    { start, end, val: 200, form: '10-Q', filed: '2026-12-13', accn: '0000000001-26-000002', fy: 2026, fp: 'Q3' },
+  ] } } } } }));
+  const withSec = run(store, 'with-sec');
+  assert.deepEqual(withSec.report.sources.sec, { available: true, reason: null });
+  const secRow = withSec.report.rows.find(r => r.ticker === target.ticker && r.source === 'sec-xbrl');
+  assert.ok(secRow, 'a newer SEC quarter of a board ticker is counted');
+  assert.equal(secRow.storedPeriod, stored);
+  assert.equal(secRow.reportedPeriod, end);
+  assert.equal(withSec.report.boardRows, missing.report.boardRows);
+
+  // A filing after the data day is not yet known on that day.
+  const future = JSON.parse(fs.readFileSync(path.join(store, '0000000001.json'), 'utf8'));
+  for (const f of future.facts['us-gaap'].Revenues.units.USD) f.filed = '2026-12-20';
+  fs.writeFileSync(path.join(store, '0000000001.json'), JSON.stringify(future));
+  assert.equal(run(store, 'future').report.rows.some(r => r.ticker === target.ticker && r.source === 'sec-xbrl'), false,
+    'a filing after the data day does not count');
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+const liveAfter = fs.existsSync(liveReport) ? fs.readFileSync(liveReport) : null;
+assert.ok(liveBefore === null ? liveAfter === null : liveBefore.equals(liveAfter), 'the test never writes the live report');
+
+// Workflow: the watcher runs read-only in the scoring job with its own cap, its report is committed, and the job
+// cap keeps room for the SEC refresh (10) and the watcher on top of the 27.5-minute job of 10.-12.12.2026.
+const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8');
+const scoring = workflow.slice(workflow.indexOf('\n  scoring:'), workflow.indexOf('\n  druckenmiller-guard:'));
+const jobCap = Number(/\n    timeout-minutes: (\d+)/.exec(scoring)?.[1]);
+const capOf = (name, until) => {
+  const at = scoring.indexOf('name: ' + name);
+  assert.ok(at > 0, name + ' step in the scoring job');
+  return Number(/timeout-minutes: (\d+)/.exec(scoring.slice(at, scoring.indexOf(until, at)))?.[1]);
+};
+const lagCap = capOf('Board quarter lag watcher', 'run: node scripts/board-quarter-lag.js');
+const refreshCap = capOf('Refresh reported US board quarters from SEC', 'run: node pull-sec-xbrl.js --board-targeted');
+assert.ok(lagCap > 0 && lagCap <= 5, 'watcher step cap ' + lagCap);
+assert.ok(jobCap >= 28 + refreshCap + lagCap, 'scoring job cap ' + jobCap + ' leaves no room for refresh and watcher');
+const lagStep = scoring.slice(scoring.indexOf('name: Board quarter lag watcher'), scoring.indexOf('run: node scripts/board-quarter-lag.js'));
+assert.match(lagStep, /continue-on-error: true/, 'a watcher failure never stops the board publish');
+assert.ok(scoring.indexOf('name: Board quarter lag watcher') < scoring.indexOf('name: Write board-history vintage (2.3)'));
+assert.ok(scoring.includes('if [ -f data-health/board-quarter-lag.json ]; then git add data-health/board-quarter-lag.json; fi'));
+console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolerated, workflow caps green');
