@@ -98,42 +98,75 @@ async function repairCase(spec, pullSource = source, extra = {}) {
     () => retainedCase({ ftsFails: true }, 'FTS fetch failed'));
   await check('pre-report cache with failed cash-flow series keeps the old clock',
     () => retainedCase({ annualFails: 'cash-flow' }, 'FTS series failed'));
-  // Review round 3 (PR #198), P3 allEmpty: reproduced 14.12. as NOT reachable here, because the existing
-  // period guard already retains an answer without quarters. This pins that outcome for a pre-report cache.
-  await check('pre-report cache with an all-empty FTS answer keeps fundamentals and the old clock', async () => {
-    const old = snapshot(ticker);
-    const f = fixture({ snapshots: [old], calendar, env, quotePrice: 123, quoteMarketCap: 1.1e12, summaryMarketCap: 1.1e12,
-      annualEmpty: true, quarterEmpty: true });
-    const m = await f.run();
-    assert.equal(m.n_failed, 0);
-    assert.equal(m.results[0].status, 'price-only');
-    const stored = f.stored(ticker);
-    assert.equal(stored.meta.fundamentalsAsOf, old.meta.fundamentalsAsOf);
-    assert.equal(stored.meta.fundamentalsTimeseriesFetchedAt, old.meta.fundamentalsTimeseriesFetchedAt);
-    assert.deepEqual(stored.annual, old.annual);
-    assert.deepEqual(stored.timeseries.revenueQ, old.timeseries.revenueQ);
-  });
-  // Review round 3 (PR #198), P3 second quote: the loaded quoteSummary already carries price and market cap.
+  // Review 14.12. round 1 (P2): below the size floor the full-pull path decides as on main (skipped-mcap, snapshot
+  // and cache removed), whatever the quote endpoint answers; the retention never returns before it.
+  for (const [name, opts] of [
+    ['both quotes below the floor', { quoteMarketCap: 1e8, summaryMarketCap: 1e8 }],
+    ['quote endpoint without a quote', { quoteMissing: true, summaryMarketCap: 1e8 }],
+    ['quote endpoint disagreeing', { quoteMarketCap: 1e12, summaryMarketCap: 1e8 }],
+  ]) {
+    await check('pre-report cache, failed FTS, summary below the size floor (' + name + ') exits as skipped-mcap', async () => {
+      const f = fixture({ snapshots: [snapshot(ticker)], calendar, env, ftsFails: true, ...opts });
+      const m = await f.run();
+      assert.equal(m.n_failed, 0, JSON.stringify(m.failures));
+      assert.equal(m.n_ok, 0);
+      assert.equal(JSON.stringify(m.results.map(r => r.status)), '["skipped-mcap"]');
+      assert.equal(f.files.has(path.resolve(path.join(f.out, ticker + '.json'))), false);
+      assert.equal(f.files.has(path.resolve(path.join(root, 'fundamentals-cache', ticker + '.json'))), false);
+    });
+  }
+  // Review 14.12. round 1 (P1): an empty answer under a cache bypass is unusable; values and clocks stay.
+  const emptyCase = async (name, opts, setup, expectStatus, extra = () => {}) => {
+    await check(name, async () => {
+      const old = snapshot(ticker);
+      setup(old);
+      const f = fixture({ snapshots: [old], calendar, env, quotePrice: 123, quoteMarketCap: 1.1e12, summaryMarketCap: 1.1e12, ...opts });
+      const m = await f.run();
+      assert.equal(m.n_failed, 0, JSON.stringify(m.failures));
+      assert.equal(m.n_ok, 1);
+      assert.equal(m.results[0].status, expectStatus);
+      const stored = f.stored(ticker);
+      assert.deepEqual(stored.annual.annualRev, old.annual.annualRev);
+      assert.deepEqual(stored.timeseries.revenueQ, old.timeseries.revenueQ);
+      assert.equal(stored.meta.fundamentalsAsOf, old.meta.fundamentalsAsOf);
+      assert.equal(stored.meta.fundamentalsTimeseriesFetchedAt, old.meta.fundamentalsTimeseriesFetchedAt);
+      assert.equal(stored.meta.fundamentalsIncomplete, old.meta.fundamentalsIncomplete);
+      extra(stored, old, f);
+    });
+  };
+  await emptyCase('all-empty FTS answer with a schema repair keeps values and clocks', { annualEmpty: true, quarterEmpty: true },
+    old => { delete old.annual.annualBalance[0].currentAssets; }, 'ok');
+  await emptyCase('all-empty FTS answer with a currency repair keeps values and clocks and repairs the currency',
+    { annualEmpty: true, quarterEmpty: true }, old => { old.meta.reportingCurrency = 'EUR'; }, 'ok',
+    stored => { assert.equal(stored.meta.reportingCurrency, 'USD'); });
+  await emptyCase('all-empty FTS answer on an undated earnings-only snapshot keeps values and clocks',
+    { annualEmpty: true, quarterEmpty: true },
+    old => { delete old.timeseries.revenueQEnds; delete old.timeseries.grossProfitQEnds; delete old.timeseries.opIncQEnds; }, 'price-only');
+  await emptyCase('empty cash-flow answer where the cache has cash flow keeps annual FCF', { annualEmpty: 'cash-flow' },
+    old => { old.annual.annualFCF = [{ value: 40 }]; old.annual.annualOCF = [{ value: 60 }]; }, 'price-only',
+    (stored, old, f) => {
+      assert.deepEqual(stored.annual.annualFCF, [{ value: 40 }]);
+      assert.equal(f.logs.filter(l => l.includes('::warning::' + ticker + ' earnings refresh: fresh FTS answer empty where the pre-report cache has rows (annualCash)')).length, 1);
+    });
+  // Review round 3 (13.12.), P3 second quote: the loaded quoteSummary already carries price and market cap.
   await check('retention reuses the loaded quoteSummary and survives a failing second quote', async () => {
     const f = await retainedCase({ ftsFails: true, quoteMissing: true }, 'FTS fetch failed');
     // The one quote call left is the IPO-date lookup of the full pull (Tag 106), not the retention.
     assert.equal(quoteCalls(f), 1);
     assert.equal(f.stored(ticker).marketCap.source, 'yahoo_quoteSummary');
   });
-  await check('retention without a usable summary quote falls back to the quote call (copied source)', async () => {
-    const seam = 'summaryQuoteUsable ? summaryQuote : undefined';
-    assert.equal(source.split(seam).length, 2, 'summary quote seam must occur once');
-    const f = await retainedCase({ ftsFails: true, pullSource: source.replace(seam, 'undefined') }, 'FTS fetch failed');
-    assert.equal(quoteCalls(f), 2);
-    assert.equal(f.stored(ticker).marketCap.source, 'yahoo_quote');
-  });
-  await check('retention below the size floor still removes the snapshot through the quote call', async () => {
-    const f = fixture({ snapshots: [snapshot(ticker)], calendar, env, quotePrice: 123, quoteMarketCap: 1e8,
-      summaryMarketCap: 1e8, ftsFails: true });
+  await check('failed FTS without a usable summary price continues on the pre-report cache with the old clock', async () => {
+    const old = snapshot(ticker);
+    const f = fixture({ snapshots: [old], calendar, env, ftsFails: true, summaryResponse: { price: { regularMarketPrice: null,
+      currency: 'USD', marketCap: 1e12 }, financialData: { financialCurrency: 'USD' }, quoteType: { quoteType: 'EQUITY' } } });
     const m = await f.run();
-    assert.equal(m.n_ok, 0);
-    assert.equal(f.files.has(path.resolve(path.join(f.out, ticker + '.json'))), false);
-    assert.equal(quoteCalls(f), 2);
+    assert.equal(m.n_failed, 0, JSON.stringify(m.failures));
+    assert.equal(m.results[0].status, 'ok');
+    const stored = f.stored(ticker);
+    assert.deepEqual(stored.annual.annualRev, old.annual.annualRev);
+    assert.equal(stored.meta.fundamentalsAsOf, old.meta.fundamentalsAsOf);
+    assert.equal(stored.meta.fundamentalsTimeseriesFetchedAt, old.meta.fundamentalsTimeseriesFetchedAt);
+    assert.equal(f.logs.filter(l => l.includes('::warning::' + ticker + ' earnings refresh: FTS fetch failed; using pre-report FTS cache, retaining fundamentals clock')).length, 1);
   });
   await check('existing period guard still handles a failed quarterly series', async () => {
     const old = snapshot(ticker);
