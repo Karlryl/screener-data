@@ -449,23 +449,29 @@ function selectorBucket(ageMs, fundamentalsAgeMs,
 }
 
 /**
- * Names the FTS series that came back empty although the pre-report cache payload still holds rows for them.
- * @param {object} fts Fresh fetchFundamentalsTS answer (annualFin, quarterlyFin, annualCash, annualBs).
- * @param {object|null} payload Cached FTS payload (ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualCapex).
- * @returns {string[]} Series keys of the fresh answer that are empty while the cache has rows.
+ * Names the cached FTS series (payload keys, nested one level for ftsAnnual/ftsQuarterly) that hold rows in the
+ * pre-report cache but none in the freshly mapped answer.
+ * @param {object} payload Cached FTS payload.
+ * @param {object} fresh The freshly mapped series under the same keys as the payload.
+ * @returns {string[]} Dotted keys, e.g. "ftsAnnual.annualGP" or "ftsAnnualDepreciation".
  */
-function _ftsSeriesEmptiedVsCache(fts, payload) {
-  if (!fts || !payload) return [];
-  const rows = a => Array.isArray(a) && a.some(v => v != null && (typeof v !== 'object' || !('value' in v) || v.value != null));
-  const empty = k => !Array.isArray(fts[k]) || fts[k].length === 0;
-  const annual = payload.ftsAnnual || {}, quarterly = payload.ftsQuarterly || {};
-  const cacheHas = {
-    annualFin: rows(annual.annualRev) || rows(annual.annualNetIncome) || rows(annual.annualOpInc),
-    quarterlyFin: rows(quarterly.revenueQ) || rows(quarterly.opIncQ),
-    annualCash: rows(annual.annualFCF) || rows(annual.annualOCF) || rows(payload.ftsAnnualCapex),
-    annualBs: rows(payload.ftsBalance),
-  };
-  return Object.keys(cacheHas).filter(k => cacheHas[k] && empty(k));
+function _ftsSeriesEmptiedVsCache(payload, fresh) {
+  if (!payload || !fresh) return [];
+  const hasRows = a => Array.isArray(a) && a.some(v => v != null && (typeof v !== 'object' ||
+    ('value' in v ? v.value != null : Object.keys(v).length > 0)));
+  const out = [];
+  for (const [key, cachedValue] of Object.entries(payload)) {
+    if (!Object.prototype.hasOwnProperty.call(fresh, key)) continue;
+    if (Array.isArray(cachedValue)) {
+      if (hasRows(cachedValue) && !hasRows(fresh[key])) out.push(key);
+    } else if (cachedValue && typeof cachedValue === 'object') {
+      for (const [sub, arr] of Object.entries(cachedValue)) {
+        if (sub.startsWith('_') || !Array.isArray(arr)) continue;
+        if (hasRows(arr) && !hasRows(fresh[key] && fresh[key][sub])) out.push(key + '.' + sub);
+      }
+    }
+  }
+  return out;
 }
 
 function ftsFailureSummary(fts) {
@@ -5128,14 +5134,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       }
       const earningsDay = _earningsCalendar[stock.ticker]?.date;
       const earningsEndT = Date.parse(earningsDay) + 86400000;
-      let earningsOnlyCacheBypass = false;
-      let earningsRepairCacheFallback = false;
+      // Set when main would have used this pre-report cache. Any unusable fresh answer then falls back to exactly that
+      // cache (main's data and decisions: repairs, size floor, ADS, price), only the fundamentals clocks stay old so
+      // the next run tries again (review 14.12. rounds 1-2). After the 28-day TTL the cache, and with it the bypass, ends.
+      let earningsCacheFallback = false;
       if (staleEarnings && cached && Number.isFinite(earningsEndT) &&
           !(Date.parse(cached.cachedAt) >= earningsEndT)) {
-        const earningsCacheWasUsable = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
-        const earningsRepairNeeded = staleSchema || staleCurrency || vollPullAngefordert || !!canonical.meta._reportingCcyHandTableConflict;
-        earningsOnlyCacheBypass = earningsCacheWasUsable && !earningsRepairNeeded;
-        earningsRepairCacheFallback = earningsCacheWasUsable && !!earningsRepairNeeded;
+        earningsCacheFallback = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
         cacheBypassReason = 'earnings-newer-than-cache';
         // One line per firm, so the run log counts how many reports the 28-day cache had hidden.
         _log('INFO', `FTS-Cache verworfen (${stock.ticker}): earnings-newer-than-cache (Bericht ${earningsDay}, Cache ${cached.cachedAt})`);
@@ -5146,32 +5151,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         global.__ftsCacheStaleBypasses++;
         useCache = false;
       }
-      // Pure earnings case whose fresh FTS answer is unusable: keep the stored fundamentals and their clock, update
-      // the price from the already loaded quoteSummary (as the sibling retention guards do). Returns false, without
-      // writing anything, when that is not possible and the caller must let the full-pull path decide instead:
-      // a summary quote below the size floor (main's floor exit then decides on the same data, review r1 P2 of
-      // 14.12.), or on the early path a summary without a usable quote. The late path keeps the quote call then.
-      const retainEarningsRefresh = async (reason, { early = false, originalError = null } = {}) => {
-        const summaryQuote = {
-          regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
-          marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
-          regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
-        };
-        const summaryQuoteUsable = Number.isFinite(summaryQuote.marketCap) && Number.isFinite(summaryQuote.regularMarketPrice) &&
-          summaryQuote.regularMarketPrice > 0 && typeof summaryQuote.currency === 'string' && !!summaryQuote.currency.trim();
-        if (!summaryQuoteUsable && early) return false;
-        const pristine = _priorSnapshotText ? JSON.parse(_priorSnapshotText) : _parsedSnapshot;
-        let r;
-        try { r = await _priceOnlyUpdate(stock, outputDir, pristine, summaryQuoteUsable ? summaryQuote : undefined); }
-        catch (e) {
-          // The supplied path copies on write and refuses below the floor before touching any file.
-          if (summaryQuoteUsable && /^price-only floor: supplied/.test(String(e && e.message))) return false;
-          throw originalError || e;
-        }
-        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; retaining fundamentals and cache, updating price only`);
-        results.push({ ...r, fundamentalsRetainedReason: 'earnings refresh: ' + reason });
-        return true;
-      };
       let ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD;
       let ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares, ftsAnnualSharesBasic;
       // F-1 (Karl-Mandat 03.08.2026): Ausschuettungs-Reihen. Karls Trennung lautet
@@ -5181,7 +5160,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance;
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
-      let earningsFtsPartialFailure = false;
       let repairUsedOldFTSCache = false;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
@@ -5233,8 +5211,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       const useRepairFTSCache = reason => {
         loadCachedFTS();
         repairUsedOldFTSCache = true;
-        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; using pre-report FTS cache` +
-          `${earningsRepairCacheFallback ? ' for forced repair' : ''}, retaining fundamentals clock`);
+        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; using pre-report FTS cache, retaining fundamentals clock`);
       };
       if (useCache && cached.payload) {
         loadCachedFTS();
@@ -5268,11 +5245,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           if (staleQuarterSelected) reloadStats.fetch_failed++;
           if (reloadOnly) return await reloadFailed('FTS fetch failed', ftsLastErr);
           const failure = new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
-          if (earningsOnlyCacheBypass && _parsedSnapshot) {
-            if (await retainEarningsRefresh('FTS fetch failed', { early: true, originalError: failure })) return;
-            // Not retainable (size floor or no usable summary quote): continue on the pre-report cache, as main does.
-            useRepairFTSCache('FTS fetch failed');
-          } else if (earningsRepairCacheFallback) useRepairFTSCache('FTS fetch failed');
+          if (earningsCacheFallback) useRepairFTSCache('FTS fetch failed');
           else throw failure;
         }
         if (fts) {
@@ -5281,17 +5254,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (reloadOnly && (ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded)) {
           return await reloadFailed('FTS series failed: ' + ftsFailure.failedSeries);
         }
-        // Review r1 P1 of 14.12.: under a cache bypass an answer that is empty, or empty in a series the pre-report
-        // cache still holds, is as unusable as a failed one (main reused the cache there). Without a bypass nothing
-        // changes, so runs without an FTS cache (the CI daily run) behave as before.
-        const earningsBypass = earningsOnlyCacheBypass || earningsRepairCacheFallback;
-        const emptiedVsCache = earningsBypass ? _ftsSeriesEmptiedVsCache(fts, cached && cached.payload) : [];
-        earningsFtsPartialFailure = ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded ||
-          (earningsBypass && (ftsFailure.allEmpty || emptiedVsCache.length > 0));
-        if (earningsBypass && emptiedVsCache.length) {
-          console.warn(`::warning::${stock.ticker} earnings refresh: fresh FTS answer empty where the pre-report cache has rows (${emptiedVsCache.join(', ')})`);
-        }
-        if (earningsRepairCacheFallback && earningsFtsPartialFailure) {
+        // Under a cache fallback an answer with a failed or empty module is unusable: main reused the cache there.
+        // Without a fallback (no FTS cache, as on the CI runner) nothing changes.
+        const emptyModule = ['annualFin', 'quarterlyFin', 'annualCash', 'annualBs'].some(k => !Array.isArray(fts[k]) || fts[k].length === 0);
+        const earningsFtsPartialFailure = ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded || emptyModule;
+        if (earningsCacheFallback && earningsFtsPartialFailure) {
           if (ftsFailure.failedSeries > 0) {
             _ftsPartialTickers++;
             _ftsFailedSeries += ftsFailure.failedSeries;
@@ -5299,6 +5266,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           if (ftsFailure.allEmpty) _ftsAllEmptyTickers++;
           useRepairFTSCache('FTS series failed');
         } else {
+        const leadingDroppedBefore = _ftsLeadingEmptyDropped;   // restored if this answer is set aside below
         if (fts._quarterlySucceeded) { quarterlyFetchedAt = new Date().toISOString(); quarterlyClockSource = 'fts'; }
         _allFtsSeriesEmpty = ftsFailure.allEmpty;
         if (ftsFailure.failedSeries > 0) {
@@ -5383,6 +5351,20 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           }
           if (!yahooEnd || reload.quarterAgeDays(yahooEnd, Date.now()) > reloadConfig.maxQuarterAgeDays) reloadStats.still_old_yahoo++;
         }
+        // Under a cache fallback a mapped series that is empty while the pre-report cache has rows for it would lose
+        // stored values main kept (review 14.12. round 2 P1: depreciation, GP, SGA, quarterly NI): use the cache.
+        const emptiedVsCache = earningsCacheFallback ? _ftsSeriesEmptiedVsCache(cached.payload, {
+          ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD, ftsQuarterlyNI, ftsAnnualSGA,
+          ftsAnnualDepreciation, ftsAnnualShares, ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid,
+          ftsAnnualNetCommonStockIssuance }) : [];
+        if (emptiedVsCache.length) {
+          // Undo what this fresh answer staged; the cache path below stages nothing (as on main).
+          pendingRevenueTally = []; pendingSharesTally = null; _allFtsSeriesEmpty = false;
+          _ftsLeadingEmptyDropped = leadingDroppedBefore;
+          quarterlyFetchedAt = priorClock.at; quarterlyClockSource = priorClock.source;
+          useRepairFTSCache('FTS answer empty where the pre-report cache has rows (' + emptiedVsCache.slice(0, 5).join(', ') +
+            (emptiedVsCache.length > 5 ? ', ...' : '') + ')');
+        } else {
         // F-DP-005: detect partial FTS result — any module that returned empty array
         const ftsPartial = (
           (fts.annualFin || []).length === 0 ||
@@ -5402,6 +5384,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance
           } }));
         if (ftsPartial) canonical._ftsPartial = true;
+        }
         }
         }
       }
@@ -6227,13 +6210,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });
           return;
         } else pendingRevenueBoard = check;
-      }
-      // Earlier retention guards may already have kept the old clock. Only a partial FTS
-      // answer that would otherwise be written needs the earnings price-only fallback.
-      if (earningsOnlyCacheBypass && earningsFtsPartialFailure && _parsedSnapshot) {
-        if (await retainEarningsRefresh('FTS series failed')) return;
-        // The full-pull floor above already passed on the same summary; a refusal here keeps the stored snapshot.
-        throw new Error('earnings refresh: FTS series failed and the summary quote was refused at the size floor; stored snapshot retained');
       }
       _stampFullPullPrice(canonical, _y(yahoo.price, 'regularMarketPrice'));
       // The price-only attempt may have mutated its parsed input before falling back; use the pristine stored text.

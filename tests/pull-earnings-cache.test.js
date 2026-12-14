@@ -14,6 +14,12 @@ async function runCase(kind) {
     const cache = JSON.parse(f.files.get(cachePath)); cache.cachedAt = '2026-09-28T02:17:00Z';
     f.files.set(cachePath, Buffer.from(JSON.stringify(cache)));
   }
+  if (kind === 'pre-report-cache') {
+    // A complete fresh answer: the fixture's cache holds placeholder SGA/depreciation rows its fresh answer never has,
+    // and a series the cache holds but the answer lacks sends the pull back to the cache (see the price-fallback test).
+    const cache = JSON.parse(f.files.get(cachePath)); cache.payload.ftsAnnualSGA = []; cache.payload.ftsAnnualDepreciation = [];
+    f.files.set(cachePath, Buffer.from(JSON.stringify(cache)));
+  }
   if (kind === 'fresh-fetch-fails') f.files.delete(cachePath);
   const before = f.files.get(path.join(f.out, ticker + '.json'));
   const m = await f.run(), fetched = f.calls.filter(call => call[1].includes('/')).length;
