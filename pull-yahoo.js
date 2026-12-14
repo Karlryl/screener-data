@@ -786,6 +786,7 @@ function _isValidFxRate(r) {
 const FX_PROVENANCE_HARDCODED = 'fallback-hardcoded'; // intern: Herkunft EINES Kurses
 const FX_MARKER_HARDCODED = 'hardcoded-fallback';     // extern: Marker IM Snapshot
 const FX_STALE_DAYS = 14;
+const FX_FUTURE_TOLERANCE_DAYS = 1;
 function _parseFxTimestamp(value) {
   if (typeof value !== 'string') return null;
   const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
@@ -823,8 +824,11 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
     if (!raw || !raw.rates || typeof raw.rates !== 'object') return;
     const fetchedAt = _parseFxTimestamp(raw.fetchedAt);
     const ageDays = fetchedAt ? (Date.now() - fetchedAt.getTime()) / 86400000 : Infinity;
-    if (!fetchedAt || ageDays > FX_STALE_DAYS) {
-      if (raw.fetchedAt != null && !fetchedAt) {
+    // Review round 3 (PR #198): a stamp more than a day in the future is as untrustworthy as a malformed one.
+    if (!fetchedAt || ageDays > FX_STALE_DAYS || ageDays < -FX_FUTURE_TOLERANCE_DAYS) {
+      if (fetchedAt && ageDays < -FX_FUTURE_TOLERANCE_DAYS) {
+        console.warn('::warning::[FX] fx-rates.json fetchedAt lies in the future (' + JSON.stringify(raw.fetchedAt) + ') — using fallback');
+      } else if (raw.fetchedAt != null && !fetchedAt) {
         console.warn('[FX] fx-rates.json has invalid fetchedAt (' + JSON.stringify(raw.fetchedAt) + ') — using fallback');
       } else {
         console.log('[FX] fx-rates.json is ' + ageDays.toFixed(1) + 'd old — using fallback');
@@ -870,7 +874,8 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
       // the currency entirely so conversion fails closed).
       const rawRate = raw.rates[k];
       const rateIsValid = _isValidFxRate(rawRate);
-      if (perCurAgeDays > FX_STALE_DAYS || !rateIsValid) {
+      const lastSuccessInFuture = perCurAgeDays < -FX_FUTURE_TOLERANCE_DAYS;
+      if (perCurAgeDays > FX_STALE_DAYS || !rateIsValid || lastSuccessInFuture) {
         // F-DP-051 / F-DQ-008: revert to FX_FALLBACK; mark provenance so
         // snapshot-side ratios that depend on this currency can flag
         // fxRateSource accordingly.
@@ -882,6 +887,9 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
         FX_PROVENANCE[up] = FX_PROVENANCE_HARDCODED;
         if (!rateIsValid) {
           console.warn('[FX] ' + up + ' has invalid rate (' + rawRate + ') in fx-rates.json — using fallback');
+        } else if (lastSuccessInFuture) {
+          staleCount++;
+          console.warn('::warning::[FX] ' + up + ' has lastSuccessAt in the future (' + JSON.stringify(meta && meta.lastSuccessAt) + ') — using fallback');
         } else if (hasLastSuccess && !lastSuccess) {
           staleCount++;
           console.warn('[FX] ' + up + ' has invalid lastSuccessAt (' + JSON.stringify(meta.lastSuccessAt) + ') — using fallback');
@@ -5119,8 +5127,19 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         useCache = false;
       }
       const retainEarningsRefresh = async (reason, originalError) => {
+        // Review round 3 (PR #198): the loaded quoteSummary already carries price and market cap, as in the sibling
+        // retention guards; a second quote call only adds a request and a way to fail. Without a usable summary
+        // quote the old quote call stays the fallback.
+        const summaryQuote = {
+          regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
+          marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
+          regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+        };
+        const summaryQuoteUsable = Number.isFinite(summaryQuote.marketCap) && Number.isFinite(summaryQuote.regularMarketPrice) &&
+          summaryQuote.regularMarketPrice > 0 && typeof summaryQuote.currency === 'string' && !!summaryQuote.currency.trim();
+        const pristine = _priorSnapshotText ? JSON.parse(_priorSnapshotText) : _parsedSnapshot;
         let r;
-        try { r = await _priceOnlyUpdate(stock, outputDir, _parsedSnapshot); }
+        try { r = await _priceOnlyUpdate(stock, outputDir, pristine, summaryQuoteUsable ? summaryQuote : undefined); }
         catch (e) { throw originalError || e; }
         console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; retaining fundamentals and cache, updating price only`);
         results.push({ ...r, fundamentalsRetainedReason: 'earnings refresh: ' + reason });

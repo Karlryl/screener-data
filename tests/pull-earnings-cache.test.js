@@ -1,5 +1,6 @@
 'use strict';
-// EXPECTED RED until DL3 pull-yahoo-11 / DL8 F-04 is fixed.
+// Regression guard for DL8 F-04 (fixed in PR #198); original parked source:
+// tests-parked/p165/pull-earnings-cache.test.js.parked.
 // Pins actual processOne earnings forcing and FTS cache choice, lines4267-4269,4399-4495.
 const assert = require('node:assert/strict');
 const path = require('node:path');
