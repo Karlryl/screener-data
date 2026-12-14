@@ -120,6 +120,21 @@ async function repairCase(spec, pullSource = source, extra = {}) {
     assert.equal(quoteCalls(f), 1);
     assert.equal(f.stored(ticker).marketCap.source, 'yahoo_quoteSummary');
   });
+  await check('retention without a usable summary quote falls back to the quote call (copied source)', async () => {
+    const seam = 'summaryQuoteUsable ? summaryQuote : undefined';
+    assert.equal(source.split(seam).length, 2, 'summary quote seam must occur once');
+    const f = await retainedCase({ ftsFails: true, pullSource: source.replace(seam, 'undefined') }, 'FTS fetch failed');
+    assert.equal(quoteCalls(f), 2);
+    assert.equal(f.stored(ticker).marketCap.source, 'yahoo_quote');
+  });
+  await check('retention below the size floor still removes the snapshot through the quote call', async () => {
+    const f = fixture({ snapshots: [snapshot(ticker)], calendar, env, quotePrice: 123, quoteMarketCap: 1e8,
+      summaryMarketCap: 1e8, ftsFails: true });
+    const m = await f.run();
+    assert.equal(m.n_ok, 0);
+    assert.equal(f.files.has(path.resolve(path.join(f.out, ticker + '.json'))), false);
+    assert.equal(quoteCalls(f), 2);
+  });
   await check('existing period guard still handles a failed quarterly series', async () => {
     const old = snapshot(ticker);
     const f = fixture({ snapshots: [old], calendar, env, quarterFails: true, quotePrice: 123 });

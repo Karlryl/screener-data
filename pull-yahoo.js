@@ -5139,7 +5139,15 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           summaryQuote.regularMarketPrice > 0 && typeof summaryQuote.currency === 'string' && !!summaryQuote.currency.trim();
         const pristine = _priorSnapshotText ? JSON.parse(_priorSnapshotText) : _parsedSnapshot;
         let r;
-        try { r = await _priceOnlyUpdate(stock, outputDir, pristine, summaryQuoteUsable ? summaryQuote : undefined); }
+        try {
+          try { r = await _priceOnlyUpdate(stock, outputDir, pristine, summaryQuoteUsable ? summaryQuote : undefined); }
+          catch (e) {
+            // A supplied quote below the size floor keeps the snapshot; the quote call removes it and books the size
+            // exit, as before this review fix. The supplied path copies on write, so `pristine` is untouched.
+            if (!(summaryQuoteUsable && /^price-only floor: supplied/.test(String(e && e.message)))) throw e;
+            r = await _priceOnlyUpdate(stock, outputDir, pristine);
+          }
+        }
         catch (e) { throw originalError || e; }
         console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; retaining fundamentals and cache, updating price only`);
         results.push({ ...r, fundamentalsRetainedReason: 'earnings refresh: ' + reason });
