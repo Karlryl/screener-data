@@ -310,6 +310,17 @@ function validateCompanyfactsBody(body) {
   }
 }
 
+/** Tickers whose lag a companyfacts refetch can close: a newer quarter seen at the exchange or due by the earnings
+ * calendar. A lag whose source is SEC XBRL itself is excluded, because SEC already has that quarter in the stored
+ * facts; counting it would take the refetch slots from earnings-driven refreshes every day.
+ * @param {object} report data-health/board-quarter-lag.json (rows with ticker and source).
+ * @returns {string[]} Sorted unique tickers.
+ */
+function lagTickersFromReport(report) {
+  const rows = Array.isArray(report?.rows) ? report.rows : [];
+  return [...new Set(rows.filter(r => r && r.ticker && r.source !== 'sec-xbrl').map(r => r.ticker))].sort();
+}
+
 /** Board tickers of one CIK for the compact store's manifest: the stored names plus the current board names, without
  * a name the loaded SEC ticker list assigns to another CIK.
  * @param {string} cik 10-digit CIK of the entry.
@@ -444,7 +455,10 @@ async function refreshBoardQuarters(dependencies, args) {
   let calendar = dependencies.calendar;
   if (!calendar) { try { calendar = JSON.parse(fsApi.readFileSync(calendarPath, 'utf8')); } catch { calendar = {}; } }
   let lagTickers = dependencies.lagTickers;
-  if (!lagTickers) { try { lagTickers = JSON.parse(fsApi.readFileSync(path.join(__dirname, 'data-health', 'board-quarter-lag.json'), 'utf8')).tickers || []; } catch { lagTickers = []; } }
+  if (!lagTickers) {
+    try { lagTickers = lagTickersFromReport(JSON.parse(fsApi.readFileSync(dependencies.lagReportPath || path.join(__dirname, 'data-health', 'board-quarter-lag.json'), 'utf8'))); }
+    catch { lagTickers = []; }
+  }
   const todo = selectTargetedBoardTickers([...byCik.values()], manifest, calendar, lagTickers, today,
     cik => fsApi.existsSync(path.join(cacheDir, cik + '.json')), new Set(Object.keys(pending))).slice(0, args.max);
   let pulled = 0, errors = 0, notFound = 0, bodyChanged = false;
@@ -672,6 +686,7 @@ module.exports = {
   latestQuarterFiled,
   latestQuarterPeriod,
   selectTargetedBoardTickers,
+  lagTickersFromReport,
   _get: get,
   _secRateLimit: SEC_RATE_LIMIT,
 };

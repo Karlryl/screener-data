@@ -284,5 +284,31 @@ const get = async (url, _ifModified, _depth, compressed) => {
     argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
     fetchSecTickers: async () => both, calendar: {}, lagTickers: [], sleep: async () => {}, get: awayGet });
   assert.ok(awayFetch.some(u => u.includes(away.cik)), 'the firm is fetched on its return');
+  // A lag found in SEC XBRL itself cannot be closed by a refetch; only exchange and earnings-calendar lags take a
+  // priority slot, so they never crowd out earnings-driven refreshes (about 137 SEC-lag firms on 13.12.).
+  const { lagTickersFromReport } = require('../pull-sec-xbrl.js');
+  assert.deepEqual(lagTickersFromReport({ tickers: ['A', 'B', 'C'], rows: [
+    { ticker: 'A', source: 'sec-xbrl' }, { ticker: 'B', source: 'exchange' }, { ticker: 'C', source: 'earnings-calendar' },
+    { ticker: 'B', source: 'sec-xbrl' }] }), ['B', 'C']);
+  assert.deepEqual(lagTickersFromReport({ tickers: ['A'] }), [], 'a report without rows prioritises nothing');
+  assert.deepEqual(lagTickersFromReport(null), []);
+  const lagPath = path.join(temp, 'lag.json');
+  fs.writeFileSync(lagPath, JSON.stringify({ rows: [{ ticker: 'Z', source: 'sec-xbrl' }] }));
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [shared[0]], unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    '0000000007': { ticker: 'Z', tickers: ['Z'], fetchedAt: '2026-12-11T01:00:00Z', lastQuarterPeriod: '2026-09-30', lastQuarterFiled: '2026-11-01' },
+  }, lastIndexDay: '2026-12-11', retryIndexDays: [], pendingCiks: {} }));
+  const lagFetch = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(), lagReportPath: lagPath,
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([['Z', shared[0]]]), calendar: {}, sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: blankIndex }; lagFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 7 }) }; } });
+  assert.deepEqual(lagFetch, [], 'an SEC-sourced lag row from the report file triggers no refetch');
+  fs.writeFileSync(lagPath, JSON.stringify({ rows: [{ ticker: 'Z', source: 'earnings-calendar' }] }));
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date(fixture.today + 'T12:00:00Z'), startedAt: Date.now(), lagReportPath: lagPath,
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([['Z', shared[0]]]), calendar: {}, sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: blankIndex }; lagFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 7 }) }; } });
+  assert.equal(lagFetch.length, 1, 'a calendar lag from the report file triggers one refetch');
   console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
 })().catch(e => { console.error(e); process.exitCode = 1; });
