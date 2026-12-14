@@ -1963,6 +1963,7 @@ jobs:
       # Verdict of step "Board quarter lag watcher verdict", read by job quartals-rueckstand-waechter.
       lag_watcher_ok: ${{ steps.lag_verdict.outputs.ok }}
       lag_watcher_reason: ${{ steps.lag_verdict.outputs.reason }}
+      lag_watcher_kind: ${{ steps.lag_verdict.outputs.kind }}
     # Daylauf 16 (12.11.2026): 15 -> 30. Run 42793685547 (10.11.) hit the 15-min cap at 15:12 in
     # "Rank-IC-Report erzeugen", after the board deploy, so the F-17a publish below was skipped
     # (findash arrows stale). Green runs took 8:23 (07.11.) and about 13 min (11.11.); Checkout
@@ -3110,9 +3111,15 @@ jobs:
         env:
           LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
           LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
+          LAG_KIND: ${{ needs.scoring.outputs.lag_watcher_kind }}
         run: |
           if [ "$LAG_OK" != "true" ]; then
             echo "Verdict of the scoring job: ${LAG_REASON:-none}"
+            # Opus review of ec30e86b (B5): a written but incomplete report gets its own sentence.
+            if [ "$LAG_KIND" = "incomplete" ]; then
+              echo "::error::Der Quartals-Rueckstand-Waechter konnte heute nicht alle Quellen vollstaendig auswerten. Die Boards sind davon nicht betroffen, aber die Liste verspaeteter Quartalszahlen ist heute unvollstaendig."
+              exit 1
+            fi
             echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben. Die Boards sind davon nicht betroffen, aber der Abruf neuer US-Quartalszahlen morgen richtet sich nach dem alten Bericht."
             exit 1
           fi

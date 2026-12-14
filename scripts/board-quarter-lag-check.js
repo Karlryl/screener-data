@@ -25,6 +25,7 @@ function lagProblems(report) {
   if (board.filesWithoutRows?.length) out.push('board files without rows: ' + board.filesWithoutRows.join(', '));
   if (board.rowsWithoutTicker) out.push(board.rowsWithoutTicker + ' board rows without ticker');
   if (board.rowsUnreadable) out.push(board.rowsUnreadable + ' board rows unreadable');
+  if (src.calendar?.stagedMissing) out.push('calendar of this run missing, the older checkout calendar was read');
   if (src.snapshots?.unreadable) out.push(src.snapshots.unreadable + ' snapshots unreadable');
   if (src.snapshots?.missing) out.push(src.snapshots.missing + ' snapshots missing');
   for (const key of ['sec', 'calendar', 'cn', 'tw', 'br', 'in']) {
@@ -34,6 +35,7 @@ function lagProblems(report) {
     if (x.entriesUnreadable) out.push(`${x.entriesUnreadable} ${key} entries unreadable`);
     if (x.companyFilesUnreadable) out.push(x.companyFilesUnreadable + ' SEC company files unreadable');
     if (x.companyFilesMissing) out.push(x.companyFilesMissing + ' SEC company files missing');
+    for (const d of x.dropped || []) out.push(`${key} ${d.metric} fell from ${d.reference} (${d.referenceDay}) to ${d.today}`);
     if (x.collapsed) out.push(`${key} yields no ${key === 'calendar' ? 'past report date' : 'quarter'} for its ${x.boardTickers} board tickers`);
   }
   return out;
@@ -42,18 +44,19 @@ function lagProblems(report) {
 /**
  * Judge the watcher run of today.
  * @param {{outcome: string, file: string, runDate: string}} input Step outcome, report path and run day (YYYY-MM-DD).
- * @returns {{ok: boolean, reason: string}} The verdict and a one-line reason.
+ * @returns {{ok: boolean, kind: string, reason: string}} The verdict, its kind (ok; incomplete: today's report written but
+ *   something left out; missing: no valid report of today) and a one-line reason.
  */
 function checkLagReport({ outcome, file, runDate }) {
-  if (outcome !== 'success') return { ok: false, reason: `watcher step outcome '${outcome || '<empty>'}' (crash, timeout or not run)` };
+  if (outcome !== 'success') return { ok: false, kind: 'missing', reason: `watcher step outcome '${outcome || '<empty>'}' (crash, timeout or not run)` };
   let report;
   try { report = JSON.parse(fs.readFileSync(file, 'utf8')); }
-  catch (e) { return { ok: false, reason: e.code === 'ENOENT' ? 'report missing' : 'report unreadable: ' + e.message }; }
-  if (!report || !Array.isArray(report.rows) || !report.sources) return { ok: false, reason: 'report has no rows or sources' };
-  if (report.dataDay !== runDate) return { ok: false, reason: `report is for ${report.dataDay}, not today ${runDate}` };
+  catch (e) { return { ok: false, kind: 'missing', reason: e.code === 'ENOENT' ? 'report missing' : 'report unreadable: ' + e.message }; }
+  if (!report || !Array.isArray(report.rows) || !report.sources) return { ok: false, kind: 'missing', reason: 'report has no rows or sources' };
+  if (report.dataDay !== runDate) return { ok: false, kind: 'missing', reason: `report is for ${report.dataDay}, not today ${runDate}` };
   const problems = lagProblems(report);
-  if (problems.length) return { ok: false, reason: `report of ${runDate} written, but: ${problems.join('; ')}` };
-  return { ok: true, reason: `report of ${runDate} written (${report.rows.length} rows)` };
+  if (problems.length) return { ok: false, kind: 'incomplete', reason: `report of ${runDate} written, but: ${problems.join('; ')}` };
+  return { ok: true, kind: 'ok', reason: `report of ${runDate} written (${report.rows.length} rows)` };
 }
 
 if (require.main === module) {
@@ -64,7 +67,7 @@ if (require.main === module) {
     runDate: process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10),
   });
   const reason = verdict.reason.replace(/[\r\n]+/g, ' ');
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `ok=${verdict.ok}\nreason=${reason}\n`);
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `ok=${verdict.ok}\nkind=${verdict.kind}\nreason=${reason}\n`);
   console.log(`${verdict.ok ? '' : '::warning::'}Board quarter lag watcher verdict: ${verdict.ok ? 'ok' : 'NOT ok'}, ${reason}`);
 }
 
