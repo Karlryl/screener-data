@@ -71,6 +71,55 @@ assert.equal(nextQuarter('2026-08-31'), '2026-11-30');
   assert.equal(b.provenance('2026-09-30').fetchedAt, a.provenance('2026-09-30').fetchedAt, 'CN provenance from the source run');
   assert.notEqual(b.provenance('2026-09-30').fetchedAt, '1999-01-01T00:00:00.000Z');
   assert.deepEqual(exchangeQuarters({ companies: {} }, 'CN', 'X.SS'), { why: 'no-store-entry' });
+
+  // Codex review of cfdabfb8 (P2, 2): a history day picks the last observation known on that day; a later correction
+  // (here a December restatement of 2451.TW Q3) must not remove the quarter as it was known on 12.12.
+  const tw = structuredClone(stores.tw), twTicker = '2451.TW';
+  const before = exchangeQuarters(stores.tw, 'TW', twTicker, '2026-12-12');
+  assert.ok(before.quarters?.printed?.['2026-09-30'] != null, '2451.TW has a Q3 known on 12.12.');
+  const q3list = tw.companies[twTicker].seasons['115Q3'];
+  const restated = structuredClone(q3list.at(-1));
+  // The observation known then was read again after 12.12.; its provenance stays the confirmation known on 12.12.
+  q3list.at(-1).confirmedBy.push({ src: 'tw-zz-reread', fetchedAt: '2026-12-19T00:00:00.000Z', updateDate: 'x' });
+  restated.columns = restated.columns.map(([label, v]) => [label, v + 1000]);
+  restated.confirmedBy = [{ src: 'tw-zz-later', fetchedAt: '2026-12-20T00:00:00.000Z', updateDate: null }];
+  q3list.push(restated);
+  const asOf = exchangeQuarters(tw, 'TW', twTicker, '2026-12-12');
+  assert.deepEqual(asOf.quarters, before.quarters, 'the correction of 20.12. does not change the quarters known on 12.12.');
+  assert.ok(asOf.provenance('2026-09-30').fetchedAt <= '2026-12-12', 'provenance of the observation known then');
+  assert.notDeepEqual(exchangeQuarters(tw, 'TW', twTicker).quarters, before.quarters, 'without a day the newest observation counts');
+  const cnLater = structuredClone(stores.cn), cnTicker = probe;
+  const cnBefore = exchangeQuarters(stores.cn, 'CN', cnTicker, '2026-12-12');
+  const cnList = cnLater.companies[cnTicker].ytd['2026-09-30'];
+  const cnFix = structuredClone(cnList.at(-1));
+  for (const line of ['total', 'operate']) if (Number.isFinite(cnFix[line])) cnFix[line] += 1000;
+  cnFix.noticeDate = '2026-12-20';
+  cnFix.confirmedBy = [{ src: 'cn-zz-later', fetchedAt: '2026-12-20T00:00:00.000Z', updateDate: '2026-12-20' }];
+  cnLater.sources['cn-zz-later'] = { fetchedAt: '2026-12-20T00:00:00.000Z', periods: ['2026-09-30'] };
+  cnList.push(cnFix);
+  assert.deepEqual(exchangeQuarters(cnLater, 'CN', cnTicker, '2026-12-12').quarters, cnBefore.quarters,
+    'a CN correction of 20.12. does not change the quarters known on 12.12.');
+  // The history run hands its day to the mirror: the board of 12.12. reads the same lag for 6919.TW with a later
+  // correction of its Q3 in the store as without it.
+  const lagTicker = '6919.TW', twLater = structuredClone(stores.tw);
+  const lagQ3 = twLater.companies[lagTicker].seasons['115Q3'];
+  lagQ3.push({ ...structuredClone(lagQ3.at(-1)), columns: lagQ3.at(-1).columns.map(([l, v]) => [l, v + 1000]),
+    confirmedBy: [{ src: 'tw-zz-later', fetchedAt: '2026-12-20T00:00:00.000Z', updateDate: null }] });
+  const storeDir = fs.mkdtempSync(path.join(process.env.TEMP || os.tmpdir(), 'bql-tw-'));
+  try {
+    const historyRun = store => {
+      fs.writeFileSync(path.join(storeDir, 'tw.json'), JSON.stringify(store));
+      fs.copyFileSync(path.join(ROOT, 'external-data', 'exchange-quarters', 'cn.json'), path.join(storeDir, 'cn.json'));
+      const out = path.join(storeDir, 'out.json');
+      execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js'), '--history', '2026-12-12'], {
+        cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, EXCHANGE_QUARTERS_DIR: storeDir, SEC_QUARTERS_CACHE_DIR: path.join(storeDir, 'no-sec'), BOARD_QUARTER_LAG_OUT: out } });
+      return JSON.parse(fs.readFileSync(out, 'utf8')).rows.filter(r => r.ticker === lagTicker);
+    };
+    const plain = historyRun(stores.tw);
+    assert.ok(plain.some(r => r.source === 'exchange' && r.reportedPeriod === '2026-09-30'), '6919.TW lags behind its Q3 on 12.12.');
+    assert.deepEqual(historyRun(twLater), plain, 'a later correction does not change the history day');
+  } finally { fs.rmSync(storeDir, { recursive: true, force: true }); }
 }
 
 // main() on a frozen board-history day (read-only, immutable PIT), writing its report outside the repository.
@@ -152,17 +201,22 @@ try {
   for (const d of [liveBoard, snaps, liveStore]) fs.mkdirSync(d);
   // Codex review of c0bd8268 (P2, 1): run-screener writes full/survival.json as a flat array.
   fs.writeFileSync(path.join(liveBoard, 'survival.json'), JSON.stringify([{ ticker: 'SURV' }]));
-  fs.writeFileSync(path.join(liveBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: [{ ticker: 'CALX' }, { ticker: 'CALY' }], unprofitable: [] } }));
+  fs.writeFileSync(path.join(liveBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: [{ ticker: 'CALX' }, { ticker: 'CALY' }, { ticker: 'CALZ' }], unprofitable: [] } }));
   const snap = ticker => ({ meta: { ticker, reportingCurrency: 'USD', reportingCurrencyOriginal: 'USD', fxRateApplied: 1 },
     timeseries: { revenueQ: [100, 90], revenueQEnds: ['2026-06-30', '2026-03-31'], grossProfitQ: [40, 30], grossProfitQEnds: ['2026-06-30', '2026-03-31'] } });
   for (const t of ['CALX', 'CALY']) fs.writeFileSync(path.join(snaps, t + '.json'), JSON.stringify(snap(t)));
+  // Codex review of cfdabfb8 (P2, 1): CALZ has revenue until 30.09. but gross profit only until 30.06.; after its report
+  // of 20.11. the gross-profit lag is flagged from its own series, the revenue (already current) is not.
+  const calz = snap('CALZ');
+  calz.timeseries.revenueQ = [110, 100, 90]; calz.timeseries.revenueQEnds = ['2026-09-30', '2026-06-30', '2026-03-31'];
+  fs.writeFileSync(path.join(snaps, 'CALZ.json'), JSON.stringify(calz));
   fs.writeFileSync(path.join(liveStore, '_manifest.json'), JSON.stringify({ entries: { '0000000002': { ticker: 'SURV', tickers: ['SURV'] } } }));
   fs.writeFileSync(path.join(liveStore, '0000000002.json'), JSON.stringify({ cik: 2, facts: { 'us-gaap': { Revenues: { units: { USD: [
     { start: '2026-07-01', end: '2026-09-30', val: 5, form: '10-Q', filed: '2026-11-01', accn: '0000000002-26-000001', fy: 2026, fp: 'Q3' }] } } } } }));
   // Codex review of c0bd8268 (P2, 2): the calendar keeps a past report date only three days once the next date is
   // known; the watcher remembers past dates in its own report. CALX rolled over (memory 20.11.), CALY not yet (25.11.).
   const calendarFile = path.join(tmp, 'calendar.json');
-  fs.writeFileSync(calendarFile, JSON.stringify({ CALX: { date: '2027-02-10' }, CALY: { date: '2026-11-25' } }));
+  fs.writeFileSync(calendarFile, JSON.stringify({ CALX: { date: '2027-02-10' }, CALY: { date: '2026-11-25' }, CALZ: { date: '2026-11-20' } }));
   const liveOut = path.join(tmp, 'live.json');
   fs.writeFileSync(liveOut, JSON.stringify({ pastEarnings: { CALX: '2026-11-20', GONE: '2026-11-01' } }));
   const liveRun = () => execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js')], {
@@ -175,9 +229,12 @@ try {
   assert.ok(live.rows.some(r => r.ticker === 'CALX' && r.source === 'earnings-calendar' && r.reportedPeriod === '2026-09-30'),
     'a remembered past report date still flags the lag after the calendar rolled over');
   assert.ok(live.rows.some(r => r.ticker === 'CALY' && r.source === 'earnings-calendar'), 'a past date in the calendar flags the lag');
-  assert.deepEqual(live.pastEarnings, { CALX: '2026-11-20', CALY: '2026-11-25' }, 'past dates of board tickers remembered, others dropped');
+  assert.ok(live.rows.some(r => r.ticker === 'CALZ' && r.field === 'grossProfitQ' && r.source === 'earnings-calendar' &&
+    r.storedPeriod === '2026-06-30' && r.reportedPeriod === '2026-09-30'), 'a stale gross-profit series is flagged although revenue is current');
+  assert.ok(!live.rows.some(r => r.ticker === 'CALZ' && r.field === 'revenueQ'), 'the current revenue series is not flagged');
+  assert.deepEqual(live.pastEarnings, { CALX: '2026-11-20', CALY: '2026-11-25', CALZ: '2026-11-20' }, 'past dates of board tickers remembered, others dropped');
   liveRun();
-  assert.deepEqual(JSON.parse(fs.readFileSync(liveOut, 'utf8')).pastEarnings, { CALX: '2026-11-20', CALY: '2026-11-25' },
+  assert.deepEqual(JSON.parse(fs.readFileSync(liveOut, 'utf8')).pastEarnings, { CALX: '2026-11-20', CALY: '2026-11-25', CALZ: '2026-11-20' },
     'the memory carries over from run to run');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -49,19 +49,36 @@ const value = x => typeof x === 'number' ? x : x?.value;
 const lastObs = list => Array.isArray(list) && list.length ? list[list.length - 1] : null;
 const lastConf = o => (o && Array.isArray(o.confirmedBy) && o.confirmedBy.length ? o.confirmedBy[o.confirmedBy.length - 1] : null);
 const prevQuarterEnd = p => ({ '06-30': '03-31', '09-30': '06-30', '12-31': '09-30' })[p.slice(5)];
+// Codex review of cfdabfb8 (P2): a history day sees only what the store held then. A confirmation counts from its
+// fetch (China: the fetch of its source run, as in the provenance below); an observation from its first confirmation.
+const confFetch = (store, market, c) => (market === 'CN' ? store.sources?.[c?.src]?.fetchedAt || c?.fetchedAt : c?.fetchedAt) || null;
+const confsAt = (store, market, o, asOf) => (o?.confirmedBy || []).filter(c => { const t = confFetch(store, market, c); return t && t.slice(0, 10) <= asOf; });
+const obsAt = (store, market, list, asOf) => {
+  if (!asOf) return lastObs(list);
+  for (let i = (Array.isArray(list) ? list.length : 0) - 1; i >= 0; i--) if (confsAt(store, market, list[i], asOf).length) return list[i];
+  return null;
+};
+const confAt = (store, market, o, asOf) => (asOf ? confsAt(store, market, o, asOf).at(-1) || null : lastConf(o));
+const confirmedAt = (store, ticker, key, asOf) => {
+  if (!asOf) return S.lastConfirmedAt(store, ticker, key);
+  const known = { ...store, sources: Object.fromEntries(Object.entries(store.sources || {}).filter(([, v]) => (v?.fetchedAt || '').slice(0, 10) <= asOf)) };
+  return S.lastConfirmedAt(known, ticker, key);
+};
 /** Exact reported single quarters of one CN or TW listing, with reporting provenance per period.
  * @param {object} store Validated exchange store (cn or tw).
  * @param {string} market CN or TW.
  * @param {string} ticker Listing symbol.
+ * @param {string|null} [asOf] History day: only observations and source runs fetched by then count; omitted, the
+ *   newest observation counts, exactly as in lib/exchange-quarter-check.js.
  * @returns {object} {lines, quarters, provenance}, or {why} when the store entry cannot be read.
  */
-function exchangeQuarters(store, market, ticker) {
+function exchangeQuarters(store, market, ticker, asOf = null) {
   const c = store.companies[ticker];
   if (!c) return { why: 'no-store-entry' };
   try {
     if (market === 'CN') {
       const latest = {}, tables = new Set();
-      for (const [p, list] of Object.entries(c.ytd || {})) { const o = lastObs(list); if (o) { latest[p] = o; tables.add(o.table); } }
+      for (const [p, list] of Object.entries(c.ytd || {})) { const o = obsAt(store, 'CN', list, asOf); if (o) { latest[p] = o; tables.add(o.table); } }
       if (tables.size !== 1) return { why: tables.size ? 'mixed-table' : 'no-store-entry' };
       const table = [...tables][0];
       const lines = table === 'SINCOME' ? ['operate'] : table === 'GINCOME' ? ['total', 'operate'] : null;
@@ -74,23 +91,23 @@ function exchangeQuarters(store, market, ticker) {
         for (const p of Object.keys(single)) {
           const prev = prevQuarterEnd(p);
           if (prev && latest[p.slice(0, 5) + prev] &&
-              S.lastConfirmedAt(store, ticker, p) !== S.lastConfirmedAt(store, ticker, p.slice(0, 5) + prev)) single[p] = null;
+              confirmedAt(store, ticker, p, asOf) !== confirmedAt(store, ticker, p.slice(0, 5) + prev, asOf)) single[p] = null;
         }
         quarters[line] = single;
       }
       const provenance = p => {
-        const o = latest[p], conf = lastConf(o);
+        const o = latest[p], conf = confAt(store, 'CN', o, asOf);
         return o ? { noticeDate: o.noticeDate || null, fetchedAt: (conf && store.sources?.[conf.src]?.fetchedAt) || null } : null;
       };
       return { lines, quarters, provenance };
     }
     const latest = {}, lines = new Set();
-    for (const [k, list] of Object.entries(c.seasons || {})) { const o = lastObs(list); if (o) { latest[k] = o; lines.add(o.line); } }
+    for (const [k, list] of Object.entries(c.seasons || {})) { const o = obsAt(store, 'TW', list, asOf); if (o) { latest[k] = o; lines.add(o.line); } }
     if (lines.size !== 1) return { why: lines.size ? 'mixed-line' : 'no-store-entry' };
     if (!['營業收入合計', '收益合計'].includes([...lines][0])) return { why: 'unknown-line' };
     const keyOf = p => (Number(p.slice(0, 4)) - S.ROC_OFFSET) + 'Q' + (Number(p.slice(5, 7)) / 3);
     const provenance = p => {
-      const o = latest[keyOf(p)], conf = lastConf(o);
+      const o = latest[keyOf(p)], conf = confAt(store, 'TW', o, asOf);
       return o ? { noticeDate: null, fetchedAt: conf?.fetchedAt || null } : null;
     };
     return { lines: ['printed'], quarters: { printed: S.taiwanSingleQuarters(latest) }, provenance };
@@ -207,7 +224,7 @@ function main(argv = process.argv) {
     const market = /\.(SS|SZ)$/.test(ticker) ? 'CN' : /\.(TW|TWO)$/.test(ticker) ? 'TW' : null;
     if (market) {
       const store = stores[market.toLowerCase()];
-      const x = store && exchangeQuarters(store, market, ticker);
+      const x = store && exchangeQuarters(store, market, ticker, historyDay ? dataDay : null);
       if (x && !x.why) {
         const periods = x.lines.flatMap(line => Object.entries(x.quarters[line] || {}))
           .filter(([period, v]) => {
@@ -236,12 +253,16 @@ function main(argv = process.argv) {
       }).map(([period]) => period).sort();
       if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
     }
+    // Codex review of cfdabfb8 (P2): the expected quarter comes from each series itself, so a current revenue series
+    // cannot hide a stale gross-profit series; a firm without gross-profit data falls back to its revenue, as before.
     const earnings = pastReport(ticker);
-    const latest = (series.revenueQ || []).filter(x => Number.isFinite(x.value)).map(x => x.period).sort().at(-1);
-    const expected = latest && nextQuarter(latest);
-    if (earnings && earnings <= new Date(Date.parse(dataDay) - 10 * 86400000).toISOString().slice(0, 10) &&
-        expected && expected < earnings) for (const field of ['revenueQ', 'grossProfitQ'])
-      out.push({ source: 'earnings-calendar', field, period: expected });
+    const latestOf = field => (series[field] || []).filter(x => Number.isFinite(x.value)).map(x => x.period).sort().at(-1);
+    if (earnings && earnings <= new Date(Date.parse(dataDay) - 10 * 86400000).toISOString().slice(0, 10)) {
+      for (const field of ['revenueQ', 'grossProfitQ']) {
+        const latest = latestOf(field) || latestOf('revenueQ'), expected = latest && nextQuarter(latest);
+        if (expected && expected < earnings) out.push({ source: 'earnings-calendar', field, period: expected });
+      }
+    }
     return out;
   };
   const report = { dataDay, boardRows: boardRows.length, sources: { sec: secSource }, ...countQuarterLag(boardRows, sourcePeriods) };
