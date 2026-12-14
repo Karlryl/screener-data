@@ -1,5 +1,5 @@
 'use strict';
-// Regression guard for DL8 F-03 (fixed by the FX timestamp PR, split from #198); original parked source:
+// Regression guard for DL8 F-03 (fixed in PR #206, split from #198); original parked source:
 // tests-parked/p165/pull-fx-timestamp-validation.test.js.parked.
 // loadFx must not accept malformed stamps (NaN ages) nor stamps more than one day in the future.
 const assert = require('node:assert/strict');
