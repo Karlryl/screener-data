@@ -3102,9 +3102,11 @@ jobs:
     needs: scoring
     if: ${{ !cancelled() && needs.scoring.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      RUN_DATE_UTC: ${{ needs.scoring.outputs.run_date }}
     timeout-minutes: 2
     steps:
-      - name: Board quarter lag watcher ran and wrote today's report
+      - name: Board quarter lag watcher wrote the report of this run day
         env:
           LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
           LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
