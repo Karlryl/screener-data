@@ -1996,3 +1996,6 @@ Guard `tests/w21-smallcap-split.test.js`.
 `mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
 `dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
 Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
+Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
+Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
+`tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.

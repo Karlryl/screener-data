@@ -278,6 +278,17 @@ check('(a) rule40 --check: an empty main list is fine when the small-cap list ha
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Lane F walk 14.12.2026: with the switch set in the environment of the test gate, tests that expect the unsplit
+// lists went red (tests/rule40-source-ends.test.js). The gate keeps the switch out of every test file.
+check('test gate: W21_SMALLCAP_SPLIT never reaches a test file', () => {
+  const { testChildEnvironment } = require('../scripts/test-gate.js');
+  process.env.W21_SMALLCAP_SPLIT = '1';
+  try {
+    const env = testChildEnvironment();
+    assert.ok(!Object.keys(env).some((k) => k.toUpperCase() === 'W21_SMALLCAP_SPLIT'), 'switch leaked into the test environment');
+  } finally { delete process.env.W21_SMALLCAP_SPLIT; }
+});
+
 fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
