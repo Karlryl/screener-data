@@ -116,7 +116,11 @@ function main(argv = process.argv) {
   const historyAt = argv.indexOf('--history');
   const historyDay = historyAt >= 0 ? argv[historyAt + 1] : null;
   const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
-  const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay) : path.join(ROOT, 'outputs', 'hypergrowth', 'full');
+  // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board; the workflow uses the default.
+  const boardDir = historyDay ? path.join(ROOT, 'board-history', historyDay)
+    : process.env.BOARD_QUARTER_LAG_BOARD_DIR || path.join(ROOT, 'outputs', 'hypergrowth', 'full');
+  // BOARD_QUARTER_LAG_OUT lets tests write (and read the remembered dates) outside the repository.
+  const dest = process.env.BOARD_QUARTER_LAG_OUT || path.join(ROOT, 'data-health', 'board-quarter-lag.json');
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
   const secDir = process.env.SEC_QUARTERS_CACHE_DIR || path.join(ROOT, 'external-data', 'sec-quarters');
   // Codex P2 (13.12.): the SEC store is one source among several. A missing or unreadable manifest (first run, cache
@@ -145,11 +149,16 @@ function main(argv = process.argv) {
     india = JSON.parse(fs.readFileSync(path.join(ROOT, 'external-data', 'exchange-quarters', 'in.json'), 'utf8'));
     if (india.version !== 1 || india.market !== 'IN' || !india.aliases || !india.companies) india = null;
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const boardRows = [];
+  const boardRows = [], frozenEarnings = new Map();
   for (const file of fs.readdirSync(boardDir).filter(x => x.endsWith('.json') && x !== 'calibration.json' && x !== 'regime.json')) {
     const doc = JSON.parse(fs.readFileSync(path.join(boardDir, file), 'utf8'));
     const board = file.slice(0, -5);
-    for (const row of [...(doc.cohort?.profitable || doc.profitable || []), ...(doc.cohort?.unprofitable || doc.unprofitable || [])]) {
+    // Codex review of c0bd8268 (P2): run-screener writes the live full/survival.json as a flat array.
+    const list = Array.isArray(doc) ? doc
+      : [...(doc.cohort?.profitable || doc.profitable || []), ...(doc.cohort?.unprofitable || doc.unprofitable || [])];
+    for (const row of list) {
+      if (!row?.ticker) continue;
+      if (historyDay && /^\d{4}-\d{2}-\d{2}$/.test(row.pit?.earningsDate || '')) frozenEarnings.set(row.ticker, row.pit.earningsDate);
       let series;
       if (historyDay) series = Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => [field,
         (row.pit?.[field + 'Ends'] || []).map((period, i) => ({ period, value: row.pit?.[field]?.[i] }))]));
@@ -167,6 +176,22 @@ function main(argv = process.argv) {
       boardRows.push({ board, ticker: row.ticker, series });
     }
   }
+  // Codex review of c0bd8268 (P2): the calendar keeps a past report date only three days once the next date is known
+  // (pull-earnings-dates.js grace), the 10-day check needs it longer. The live run remembers the newest past date per
+  // board ticker in its own report (pastEarnings, 180 days); a history day uses the dates frozen in its PIT rows.
+  let memory = {};
+  if (!historyDay) {
+    try { const prior = JSON.parse(fs.readFileSync(dest, 'utf8')).pastEarnings; if (prior && typeof prior === 'object') memory = prior; }
+    catch (e) { if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e; }
+  }
+  const memoryCut = new Date(Date.parse(dataDay) - 180 * 86400000).toISOString().slice(0, 10);
+  const pastEarnings = {};
+  const pastReport = ticker => {
+    if (historyDay) { const d = frozenEarnings.get(ticker); return d && d <= dataDay ? d : null; }
+    const dates = [calendar[ticker]?.date, memory[ticker]].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d <= dataDay && d >= memoryCut).sort();
+    if (dates.length) pastEarnings[ticker] = dates.at(-1);
+    return dates.at(-1) || null;
+  };
   const sourcePeriods = (ticker, series) => {
     const out = [], cik = cikByTicker.get(ticker);
     if (cik && !sec.has(cik)) {
@@ -211,7 +236,7 @@ function main(argv = process.argv) {
       }).map(([period]) => period).sort();
       if (periods.length) out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) });
     }
-    const earnings = calendar[ticker]?.date;
+    const earnings = pastReport(ticker);
     const latest = (series.revenueQ || []).filter(x => Number.isFinite(x.value)).map(x => x.period).sort().at(-1);
     const expected = latest && nextQuarter(latest);
     if (earnings && earnings <= new Date(Date.parse(dataDay) - 10 * 86400000).toISOString().slice(0, 10) &&
@@ -220,8 +245,7 @@ function main(argv = process.argv) {
     return out;
   };
   const report = { dataDay, boardRows: boardRows.length, sources: { sec: secSource }, ...countQuarterLag(boardRows, sourcePeriods) };
-  // BOARD_QUARTER_LAG_OUT lets tests write outside the repository; the workflow uses the default.
-  const dest = process.env.BOARD_QUARTER_LAG_OUT || path.join(ROOT, 'data-health', 'board-quarter-lag.json');
+  if (!historyDay) report.pastEarnings = Object.fromEntries(Object.entries(pastEarnings).sort());
   fs.writeFileSync(dest, JSON.stringify(report, null, 2) + '\n');
   console.log(`[board-quarter-lag] ${report.tickerCount} tickers behind a known reported quarter; SEC=${report.bySource['sec-xbrl'] || 0}, exchange=${report.bySource.exchange || 0}, calendar=${report.bySource['earnings-calendar'] || 0}`);
   if (!secSource.available) console.log(`::warning::Board quarter lag watcher ran without the SEC store (${secSource.reason}); SEC lag is not counted today.`);
