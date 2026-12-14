@@ -75,11 +75,25 @@ const beforeExchange = raw => X.applyExchangeCheck(prepareSnapshot(X.stripOwn(ra
  * Numeric and object financial cells represent the same value cell. Counts are not result categories. */
 function cellChanges(before, after) {
   const cells = s => {
-    const out = new Map();
+    const out = new Map(), ts = s?.timeseries || {}, sp = s?.meta?.statementPeriods || {};
     const visit = (value, key) => {
-      if (/^(timeseries\.revenueQ|annual\.annualRev)\.\d+$/.test(key)) {
+      // Review R1 13.12. (P2-3): quarter cells are matched by their end, not their position, because a fill can insert
+      // a quarter into every quarterly series (four of the twelve S1 cases of 12.12.2026); the end lists themselves are
+      // then carried by the keys. Statement periods carry their own end.
+      if (/^timeseries\.\w+Ends\.\d+$/.test(key)) return;
+      // Undated quarterly siblings follow the revenue axis (the positional contract of insertQuarter).
+      const axis = f => ts[f + 'Ends'] || (['opIncQ', 'grossProfitQ', 'netIncomeQ'].includes(f) ? ts.revenueQEnds : null);
+      const q = /^timeseries\.(\w+)\.(\d+)$/.exec(key), e = q && axis(q[1])?.[Number(q[2])];
+      if (e) key = 'timeseries.' + q[1] + '@' + e;
+      const p = /^meta\.statementPeriods\.(\w+)\.(\d+)$/.exec(key), pe = p && (sp[p[1]]?.[Number(p[2])]?.end || axis(p[1])?.[Number(p[2])]);
+      if (pe) key = 'meta.statementPeriods.' + p[1] + '@' + pe;
+      // The period entry a fill inserts is fill provenance, like exchangeFill.
+      if (p && value?.basis === 'exchange-fill') return;
+      if (/^(timeseries\.revenueQ@[^.]+|annual\.annualRev\.\d+)$/.test(key)) {
         value = value && typeof value === 'object' ? { ...value } : { value: value ?? null };
         delete value.exchangeFill;
+        // The note on a withheld cell is the withhold's provenance; the emptied value is what counts.
+        if (/^exchange-/.test(value.financialMissing?.reasonCode || '')) delete value.financialMissing;
       }
       if (value && typeof value === 'object' && Object.keys(value).length) {
         for (const [k, v] of Object.entries(value)) visit(v, key ? key + '.' + k : k);
@@ -89,9 +103,9 @@ function cellChanges(before, after) {
   };
   const a = cells(before), b = cells(after), out = { filled: 0, withheld: 0, otherChanged: 0 };
   for (const key of new Set([...a.keys(), ...b.keys()])) {
-    if (a.has(key) === b.has(key) && Object.is(a.get(key), b.get(key))) continue;
-    const match = /^timeseries\.revenueQ\.(\d+)\.value$/.exec(key);
-    if (match && before.timeseries.revenueQEnds?.[Number(match[1])] === '2025-09-30' &&
+    if (Object.is(a.get(key) ?? null, b.get(key) ?? null)) continue; // an inserted empty quarter row is no change
+    const match = key === 'timeseries.revenueQ@2025-09-30.value';
+    if (match &&
         a.get(key) == null && Number.isFinite(b.get(key))) out.filled++;
     else if (Number.isFinite(a.get(key)) && b.get(key) == null) out.withheld++;
     else out.otherChanged++;
@@ -197,7 +211,7 @@ function fillOnlyReport(outFile) {
     '# Börsenfüllung vom 03.10.2026: vorher und nachher', '',
     `Rohdaten abgerufen am ${manifest.pulled_at}; Exportdateien erzeugt von ${dates[0]} bis ${dates.at(-1)}; historischer Vergleich vom ${baseline.date}.`, '',
     '## Messung', '',
-    'Vorher ist die bestehende Aufbereitung mit ausgeschaltetem Börsenschritt, nachher derselbe Stand mit ausdrücklich gesetztem fill-only und den eingefrorenen Eingaben. Jede skalare Zelle des gesamten aufbereiteten Snapshots wird verglichen; nur die zusätzlich eingetragene Herkunft exchangeFill wird ausgenommen. Ausgeblendet bedeutet vorhandene Zahl wird leer. Sonstige Änderungen sind alle übrigen Abweichungen außer einer leeren Umsatzquartalszelle vom 30.09.2025, die eine Zahl erhält. Abgeleitetes Wachstum wird separat ausgewiesen, es gehört nicht zu diesen Eingabezellen.', '',
+    'Vorher ist die bestehende Aufbereitung mit ausgeschaltetem Börsenschritt, nachher derselbe Stand mit ausdrücklich gesetztem fill-only und den eingefrorenen Eingaben. Jede skalare Zelle des gesamten aufbereiteten Snapshots wird verglichen, Quartalszellen nach ihrem Quartalsende (ein gefülltes Quartal kann eingefügt werden); ausgenommen sind nur die Herkunftsangaben, die der Börsenschritt selbst einträgt (exchangeFill, der Periodeneintrag eines gefüllten Quartals und der Vermerk an einer ausgeblendeten Zelle). Ausgeblendet bedeutet vorhandene Zahl wird leer. Sonstige Änderungen sind alle übrigen Abweichungen außer einer leeren Umsatzquartalszelle vom 30.09.2025, die eine Zahl erhält. Abgeleitetes Wachstum wird separat ausgewiesen, es gehört nicht zu diesen Eingabezellen.', '',
     'Gezählt werden eindeutige Ticker, keine Emittenten. Board bedeutet jede sichtbare Rangliste außer full/ und excluded.json; ein Ticker auf mehreren Boards zählt einmal. Gesamt umfasst alle Rohsnapshots, auch außerhalb Chinas und Taiwans. Die Detailtabelle und CSV enthalten dagegen jede Board-Zugehörigkeit einer gefüllten Firma.', '',
     table([['Bereich', 'Geprüfte Ticker', 'Gefüllte Zellen', 'Ausgeblendete Zellen', 'Sonstige Änderungen'], ['---', '---:', '---:', '---:', '---:'],
       ...['board', 'all'].map(k => [k === 'board' ? 'Boards' : 'Gesamtbestand', counts[k].rows, counts[k].filled, counts[k].withheld, counts[k].otherChanged])]), '',
@@ -240,6 +254,7 @@ function compactResult(r) {
   return { category: r.category, why: r.why, stratum: r.stratum, line: r.line,
     ...(r.whyText !== undefined ? { whyText: r.whyText } : {}),
     ...(r.noDataCodes !== undefined ? { noDataCodes: r.noDataCodes } : {}),
+    ...(r.withholdThenFillBlocked !== undefined ? { withholdThenFillBlocked: r.withholdThenFillBlocked } : {}), // review R1 13.12. (P2-2)
     pairs: r.pairs.map(p => ({ end: p.end, priorEnd: p.priorEnd, level: p.level, status: p.status,
       vendor: p.vendor.map(round), exchange: p.exchange.map(round), ratio: p.ratio && p.ratio.map(round) })),
     withhold: r.withhold.map(w => ({ period: w.period, level: w.level, vendorNative: round(w.vendorNative), exchangeNative: round(w.exchangeNative) })),
@@ -297,6 +312,7 @@ function main() {
       results.set(t, r);
       const key = r.category + (r.why ? '(' + r.why + ')' : '');
       cnt('all', key); cnt('all:' + r.market, key); cnt('all:' + (r.stratum || 'none'), key);
+      if (r.withholdThenFillBlocked) cnt('all:withholdThenFillBlocked', r.withholdThenFillBlocked); // review R1 13.12. (P2-2)
       if (r.category !== 'unchecked') checked.push({ t, s, r });
       const would = r.category.startsWith('would-');
       if (!onBoard && !would) continue;
@@ -309,6 +325,7 @@ function main() {
       if (onBoard) {
         cnt('board', key); cnt('board:' + r.market, key); cnt('board:' + (r.stratum || 'none'), key);
         if (r.fill?.blocked) cnt('board:fillBlocked', r.fill.blocked + (r.fill.otherwiseFillable ? '(otherwise fillable)' : ''));
+        if (r.withholdThenFillBlocked) cnt('board:withholdThenFillBlocked', r.withholdThenFillBlocked);
         if (r.growth) cnt('board:levelWithheldAnnual', r.growth.basisAfter + '/' + r.growth.status);
         if (gapBlocked(s)) { gapAll++; gapCnTw++; if (r.category === 'would-fill') gapFill++; }
         report.boardRows.push(row);
@@ -339,7 +356,7 @@ function main() {
     report.mustWithhold = must.map(t => {
       const r = results.get(t);
       return { ticker: t, category: r ? r.category : 'absent', why: r?.why || null, stratum: r?.stratum || null,
-        pass: !!r && (r.category === 'would-withhold' || r.category === 'would-withhold-growth'), onBoard: B.rows.has(t), boards: B.rows.get(t) || [] };
+        pass: !!r && (r.category === 'would-withhold' || r.category === 'would-withhold-growth' || (r.category === 'would-fill' && r.withhold?.length > 0)), onBoard: B.rows.has(t), boards: B.rows.get(t) || [] };
     });
     report.mustWithholdPass = report.mustWithhold.filter(x => x.pass).length + '/' + must.length;
   }

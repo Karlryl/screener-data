@@ -142,5 +142,86 @@ test('counter-check: removing the guard turns red', () => {
   assert.throws(() => pruefeGuard(woechentlich), /daily full pull/);
 });
 
+// 13.12.2026 (Codex review of #194, P3): when "Require a restored store" fails in a shard (e.g. a prefix-only hit
+// for the repair key), the baseline copy is skipped; isolate and upload ran anyway under always() and shipped the
+// unchanged restored store as "fresh" output. They must run only after a successful baseline copy.
+// The check SIMULATES the pull job's step conditions (GitHub Actions rules: a step without "if:" runs on success();
+// a failed step with continue-on-error does not fail the job), instead of only matching text.
+function pullSteps(sp) {
+  const s = sp.indexOf('\n  pull:\n');
+  assert.ok(s >= 0, 'job pull not found');
+  const sect = sp.slice(s, sp.indexOf('\n  merge:\n'));
+  const lines = sect.split(/\r?\n/);
+  const starts = lines.map((l, i) => (/^ {6}- (name|uses): /.test(l) ? i : -1)).filter((i) => i >= 0);
+  return starts.map((st, k) => {
+    const block = lines.slice(st, k + 1 < starts.length ? starts[k + 1] : lines.length).join('\n');
+    return {
+      name: (block.match(/- name: (.+)/) || [])[1] || '?',
+      id: feld(block, 'id'),
+      cond: feld(block, 'if'),
+      coe: feld(block, 'continue-on-error') === 'true',
+    };
+  });
+}
+// forced: { '<step name part>': 'failure' } -> outcome of every step ('success' | 'failure' | 'skipped')
+function simuliere(steps, forced) {
+  let jobFailed = false;
+  const outcome = {};
+  const res = [];
+  for (const st of steps) {
+    // GitHub adds an implicit success() when a condition names no status function
+    const c = !st.cond ? 'success()' : (/\b(always|success|failure|cancelled)\(\)/.test(st.cond) ? st.cond : 'success() && (' + st.cond + ')');
+    if (!/^[\w\s.()'=!&|-]+$/.test(c)) throw new Error('condition not simulable: ' + c);
+    const js = c
+      .replace(/\balways\(\)/g, 'true')
+      .replace(/\bsuccess\(\)/g, String(!jobFailed))
+      .replace(/\bfailure\(\)/g, String(jobFailed))
+      .replace(/steps\.(\w+)\.outcome\s*==\s*'(\w+)'/g, (m, id, v) => JSON.stringify(outcome[id] === v))
+      .replace(/steps\.restore_store\.outputs\.[\w-]+/g, "''")
+      .replace(/inputs\.\w+/g, "''")
+      .replace(/==/g, '===').replace(/!===/g, '!==');
+    let runs;
+    // the guard's own condition reads cache outputs; the scenario decides whether it ran and how
+    const key = Object.keys(forced).find((k) => st.name.includes(k));
+    if (key) runs = true; else runs = Function('return (' + js + ');')();
+    const o = !runs ? 'skipped' : (key ? forced[key] : 'success');
+    if (st.id) outcome[st.id] = o;
+    if (o === 'failure' && !st.coe) jobFailed = true;
+    res.push({ name: st.name, outcome: o });
+  }
+  return res;
+}
+function pruefeUploadNachBaseline(sp) {
+  const steps = pullSteps(sp);
+  const copy = steps.find((s) => s.name.includes('Copy restored store to baseline dir'));
+  assert.ok(copy, 'pull: baseline copy step missing');
+  assert.equal(copy.id, 'baseline_copy', 'pull: baseline copy step needs id baseline_copy');
+  const get = (res, n) => (res.find((r) => r.name.includes(n)) || {}).outcome;
+  // red store check: nothing may be isolated or uploaded
+  const rot = simuliere(steps, { 'Require a restored store': 'failure' });
+  assert.equal(get(rot, 'Copy restored store'), 'skipped', 'baseline copy must not run after a red store check');
+  assert.equal(get(rot, 'Isolate fresh shard output'), 'skipped', 'isolate runs after a red store check');
+  assert.equal(get(rot, 'Upload shard snapshots'), 'skipped', 'upload runs after a red store check (would ship the restored store as fresh)');
+  // store check passes, the Yahoo pull fails (continue-on-error): what was fetched is still handed over
+  const pullRot = simuliere(steps, { 'Run Yahoo Pull': 'failure' });
+  assert.equal(get(pullRot, 'Isolate fresh shard output'), 'success', 'isolate must still run when only the pull leg failed');
+  assert.equal(get(pullRot, 'Upload shard snapshots'), 'success', 'upload must still run when only the pull leg failed');
+  // normal run
+  const gruen = simuliere(steps, {});
+  assert.equal(get(gruen, 'Upload shard snapshots'), 'success', 'upload must run in a normal run');
+}
+test('shard: isolate and upload run only after a successful baseline copy (red store check stops the upload)', () => pruefeUploadNachBaseline(SP));
+test('counter-check: upload under plain always() turns red', () => {
+  const kaputt = SP.replace(/(- name: Upload shard snapshots\n\s+if: )always\(\) && steps\.baseline_copy\.outcome == 'success'/, '$1always()');
+  assert.notEqual(kaputt, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeUploadNachBaseline(kaputt), /upload runs after a red store check/);
+  const isoKaputt = SP.replace(/(- name: Isolate fresh shard output\n\s+if: )always\(\) && steps\.baseline_copy\.outcome == 'success'/, '$1always()');
+  assert.notEqual(isoKaputt, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeUploadNachBaseline(isoKaputt), /isolate runs after a red store check/);
+  const nieHoch = SP.replace(/(- name: Upload shard snapshots\n\s+if: always\(\) && steps\.baseline_copy\.outcome == )'success'/, "$1'failure'");
+  assert.notEqual(nieHoch, SP, 'mutation changed nothing');
+  assert.throws(() => pruefeUploadNachBaseline(nieHoch), /upload must still run when only the pull leg failed/);
+});
+
 console.log(`\nsmallcap-store-artifact-wiring.test.js: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);
