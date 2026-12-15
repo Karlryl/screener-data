@@ -2540,8 +2540,8 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 51807772672,
-      "newValue": 5135050752,
-      "factor": 10.089,
+      "newValue": 5105020928,
+      "factor": 10.1484,
       "firstSeen": "2026-10-02",
       "lastSeen": "2026-12-15",
       "cells": [
@@ -2549,8 +2549,8 @@
           "periodEnd": null,
           "acceptedValue": 51807772672,
           "acceptedFrom": "2026-10-01",
-          "newValue": 5135050752,
-          "factor": 10.089,
+          "newValue": 5105020928,
+          "factor": 10.1484,
           "firstSeen": "2026-10-02",
           "lastSeen": "2026-12-15",
           "acceptedShares": null,
@@ -2704,8 +2704,8 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 1502314167.103488,
-      "newValue": 6418874341.256659,
-      "factor": 4.2727,
+      "newValue": 6417128886.284353,
+      "factor": 4.2715,
       "firstSeen": "2026-10-06",
       "lastSeen": "2026-12-15",
       "cells": [
@@ -2713,8 +2713,8 @@
           "periodEnd": null,
           "acceptedValue": 1502314167.103488,
           "acceptedFrom": "2026-10-03",
-          "newValue": 6418874341.256659,
-          "factor": 4.2727,
+          "newValue": 6417128886.284353,
+          "factor": 4.2715,
           "firstSeen": "2026-10-06",
           "lastSeen": "2026-12-15",
           "acceptedShares": 80825000,
@@ -4238,8 +4238,8 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 1715041920,
-      "newValue": 6006342656,
-      "factor": 3.5022,
+      "newValue": 6053080064,
+      "factor": 3.5294,
       "firstSeen": "2026-11-13",
       "lastSeen": "2026-12-15",
       "cells": [
@@ -4247,8 +4247,8 @@
           "periodEnd": null,
           "acceptedValue": 1715041920,
           "acceptedFrom": "2026-11-12",
-          "newValue": 6006342656,
-          "factor": 3.5022,
+          "newValue": 6053080064,
+          "factor": 3.5294,
           "firstSeen": "2026-11-13",
           "lastSeen": "2026-12-15",
           "acceptedShares": 58235716,
@@ -5487,26 +5487,24 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 38454874112,
-      "newValue": 12508641280,
-      "factor": 3.0743,
+      "newValue": 12618302464,
+      "factor": 3.0475,
       "firstSeen": "2026-12-08",
-      "lastSeen": "2026-12-10",
+      "lastSeen": "2026-12-15",
       "cells": [
         {
           "periodEnd": null,
           "acceptedValue": 38454874112,
           "acceptedFrom": "2026-12-05",
-          "newValue": 12508641280,
-          "factor": 3.0743,
+          "newValue": 12618302464,
+          "factor": 3.0475,
           "firstSeen": "2026-12-08",
-          "lastSeen": "2026-12-10",
+          "lastSeen": "2026-12-15",
           "acceptedShares": 30209731,
-          "newShares": 30209731
+          "newShares": 90629193
         }
       ],
-      "labels": [
-        "zurueckgekehrt"
-      ],
+      "labels": [],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -6078,7 +6076,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -7224,7 +7224,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -7269,7 +7271,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -8216,7 +8220,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -8396,7 +8402,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -8423,7 +8431,9 @@
           "lastSeen": "2026-12-15"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -8570,6 +8580,114 @@
           "periodEnd": "2025-12-31",
           "acceptedValue": 51456598.4475,
           "acceptedFrom": "2026-12-10",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "WEST|grossProfitQ|2026-12-15",
+      "company": "WEST",
+      "board": "consumer-staples",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 41481000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-15",
+      "lastSeen": "2026-12-15",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 41481000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 37748000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 45768000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 38894000,
+          "acceptedFrom": "2026-12-09",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "FET|grossProfitQ|2026-12-15",
+      "company": "FET",
+      "board": "energy",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-09-30",
+      "acceptedValue": 74413000,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-15",
+      "lastSeen": "2026-12-15",
+      "cells": [
+        {
+          "periodEnd": "2026-09-30",
+          "acceptedValue": 74413000,
+          "acceptedFrom": "2026-12-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 71352000,
+          "acceptedFrom": "2026-12-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 60991000,
+          "acceptedFrom": "2026-12-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-15",
+          "lastSeen": "2026-12-15"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 61082000,
+          "acceptedFrom": "2026-12-12",
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-15",
