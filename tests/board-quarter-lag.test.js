@@ -24,6 +24,10 @@ assert.equal(countQuarterLag([{ board: 'consumer-staples', ticker: 'EMPTY', seri
   'a wholly missing stored quarter also lags a confirmed source');
 assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-07-02' }]).tickerCount, 0,
   'a shifted fiscal end is not a newer quarter');
+assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-07-14' }]).tickerCount, 0,
+  'a fiscal end up to 15 days later is the same quarter');
+assert.equal(countQuarterLag(input, () => [{ source: 'sec-xbrl', field: 'revenueQ', period: '2026-07-20' }]).tickerCount, 1,
+  'one 20 days later is a newer quarter');
 assert.equal(nextQuarter('2026-08-31'), '2026-11-30');
 
 // The watcher mirrors the unexported exchangeSeries of the sealed lib/exchange-quarter-check.js. The original is
@@ -225,7 +229,10 @@ try {
   const liveOut = path.join(tmp, 'live.json');
   // Opus review of ec30e86b (B2): remembered dates are kept up to 180 days, also for tickers not on today's board
   // (GONE); only dates older than 180 days, after the data day or not a day are dropped.
-  fs.writeFileSync(liveOut, JSON.stringify({ pastEarnings: { CALX: '2026-11-20', GONE: '2026-11-01', OLD: '2026-05-01', FUT: '2027-01-01', BAD: 'x' } }));
+  // Opus pre-check of d2f8a7a2 (B4, B7): a date after the run day (left by a later run day) is kept too; dates 175 days
+  // old are kept, 185 days old dropped.
+  fs.writeFileSync(liveOut, JSON.stringify({ pastEarnings: { CALX: '2026-11-20', GONE: '2026-11-01', OLD: '2026-05-01', FUT: '2027-01-01', BAD: 'x',
+    D175: '2026-06-20', D185: '2026-06-10' } }));
   const liveRun = () => execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js')], {
     cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: liveBoard, FINDASH_SNAPSHOTS_DIR: snaps,
@@ -239,10 +246,31 @@ try {
   assert.ok(live.rows.some(r => r.ticker === 'CALZ' && r.field === 'grossProfitQ' && r.source === 'earnings-calendar' &&
     r.storedPeriod === '2026-06-30' && r.reportedPeriod === '2026-09-30'), 'a stale gross-profit series is flagged although revenue is current');
   assert.ok(!live.rows.some(r => r.ticker === 'CALZ' && r.field === 'revenueQ'), 'the current revenue series is not flagged');
-  const kept = { CALX: '2026-11-20', CALY: '2026-11-25', CALZ: '2026-11-20', GONE: '2026-11-01' };
-  assert.deepEqual(live.pastEarnings, kept, 'past dates remembered up to 180 days, also off the board; old, future and broken ones dropped');
+  const kept = { CALX: '2026-11-20', CALY: '2026-11-25', CALZ: '2026-11-20', GONE: '2026-11-01', FUT: '2027-01-01', D175: '2026-06-20' };
+  assert.deepEqual(live.pastEarnings, kept, 'past dates remembered up to 180 days, also off the board; old and broken ones dropped');
   liveRun();
   assert.deepEqual(JSON.parse(fs.readFileSync(liveOut, 'utf8')).pastEarnings, kept, 'the memory carries over from run to run');
+  // Opus pre-check of d2f8a7a2 (B6): a calendar date up to 30 days after the remembered one is the same report moved
+  // to a later day; the remembered date is dropped and no lag is flagged from it. A date 96 days later is the next
+  // report and keeps the remembered one. A past report date only 5 days ago is still in its 10-day wait (B7).
+  {
+    const pBoard = path.join(tmp, 'p-board'), pSnaps = path.join(tmp, 'p-snaps'), pCal = path.join(tmp, 'p-cal.json'), pOut = path.join(tmp, 'p-out.json');
+    fs.mkdirSync(pBoard); fs.mkdirSync(pSnaps);
+    fs.writeFileSync(path.join(pBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: ['POST', 'NEXTQ', 'WAIT', 'LATER'].map(ticker => ({ ticker })), unprofitable: [] } }));
+    for (const t of ['POST', 'NEXTQ', 'WAIT', 'LATER']) fs.writeFileSync(path.join(pSnaps, t + '.json'), JSON.stringify(snap(t)));
+    fs.writeFileSync(pCal, JSON.stringify({ POST: { date: '2026-12-20' }, NEXTQ: { date: '2027-01-05' }, WAIT: { date: '2026-12-07' }, LATER: { date: '2026-11-01' } }));
+    fs.writeFileSync(pOut, JSON.stringify({ pastEarnings: { POST: '2026-11-20', NEXTQ: '2026-10-01', LATER: '2026-12-20' } }));
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag.js')], { cwd: ROOT, stdio: 'ignore',
+      env: { ...process.env, RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: pBoard, FINDASH_SNAPSHOTS_DIR: pSnaps,
+        SEC_QUARTERS_CACHE_DIR: liveStore, SEC_EARNINGS_CALENDAR_PATH: pCal, BOARD_QUARTER_LAG_OUT: pOut } });
+    const p = JSON.parse(fs.readFileSync(pOut, 'utf8'));
+    assert.ok(!p.rows.some(r => r.ticker === 'POST'), 'a moved report date flags no lag');
+    assert.ok(!('POST' in p.pastEarnings), 'and is no longer remembered');
+    assert.ok(p.rows.some(r => r.ticker === 'NEXTQ' && r.source === 'earnings-calendar' && r.reportedPeriod === '2026-09-30'), 'the next report keeps the remembered one');
+    assert.ok(!p.rows.some(r => r.ticker === 'WAIT'), 'a report 5 days ago is still in its 10-day wait');
+    assert.equal(p.pastEarnings.WAIT, '2026-12-07');
+    assert.equal(p.pastEarnings.LATER, '2026-12-20', 'a remembered date after the run day is not replaced by an earlier one (B4)');
+  }
   // B2 two-day case: CALY's snapshot is missing for a day while the calendar rolls over to its next date; its
   // remembered date survives that day, so the next day still flags its lag.
   const calySnap = path.join(snaps, 'CALY.json'), calySaved = fs.readFileSync(calySnap);
@@ -390,46 +418,70 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     for (const target of [live, process.platform === 'win32' ? live.toUpperCase() : live, path.join('data-health', 'board-quarter-lag.json')]) {
       const r = run(['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: target, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') });
       assert.notEqual(r.status, 0, '--history refuses the live report as target: ' + target);
-      assert.match(r.stderr, /may not write into data-health\//);
+      assert.match(r.stderr, /may not point into the repository/);
     }
     assert.equal(liveHash(), before, 'the live report is unchanged');
-    // Opus review of ec30e86b (B3): nor into board-history, in either mode. The targets lie in folders that do not
-    // exist, so even a broken guard could not write there (the write would fail); the message is what is checked.
+    // Opus reviews of ec30e86b (B3) and d2f8a7a2 (B1, B3): nowhere inside the repository, in either mode, also not
+    // in the UNC spelling of the same folder. The targets lie in folders that do not exist, so even a broken guard
+    // could not write there (the write would fail); the message is what is checked.
     const histHash = () => { const h = require('crypto').createHash('sha256'), d = path.join(ROOT, 'board-history', '2026-12-12');
       for (const n of fs.readdirSync(d).sort()) h.update(n).update(fs.readFileSync(path.join(d, n))); return h.digest('hex'); };
     const histBefore = histHash();
-    const guardTargets = [['--history', 'board-history', path.join(ROOT, 'board-history', '0000-guard-test', 'x.json')],
-      ['live', 'board-history', path.join(ROOT, 'board-history', '0000-guard-test', 'x.json')],
-      ['live', 'data-health', path.join(ROOT, 'data-health', '0000-guard-test', 'x.json')]];
-    for (const [mode, zone, target] of guardTargets) {
+    const unc = p => '\\\\localhost\\' + p[0] + '$' + p.slice(2);
+    const uncOk = process.platform === 'win32' && (() => { try { fs.statSync(unc(ROOT)); return true; } catch { return false; } })();
+    const guardTargets = [['--history', path.join(ROOT, 'board-history', '0000-guard-test', 'x.json')],
+      ['live', path.join(ROOT, 'board-history', '0000-guard-test', 'x.json')],
+      ['live', path.join(ROOT, 'data-health', '0000-guard-test', 'x.json')],
+      ['--history', path.join(ROOT, 'picks-history', '0000-guard-test', 'x.json')],
+      ['live', path.join(ROOT, '0000-guard-test', 'x.json')],
+      ...(uncOk ? [['--history', unc(path.join(ROOT, 'board-history', '0000-guard-test', 'x.json'))]] : [])];
+    if (!uncOk) console.log('note: \\\\localhost\\C$ not reachable here, the UNC spelling was not run end to end');
+    for (const [mode, target] of guardTargets) {
       const r = run(mode === 'live' ? [] : ['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: target, RUN_DATE_UTC: '2026-12-12',
         BOARD_QUARTER_LAG_BOARD_DIR: dayBoard, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') });
-      assert.notEqual(r.status, 0, mode + ' refuses a target in ' + zone);
-      assert.match(r.stderr, new RegExp('may not write into ' + zone + '/'), mode + ' names ' + zone);
-      assert.ok(!fs.existsSync(path.dirname(target)), 'nothing created in ' + zone);
+      assert.notEqual(r.status, 0, mode + ' refuses ' + target);
+      assert.match(r.stderr, /may not point into the repository/, mode + ' names the repository for ' + target);
+      assert.ok(!fs.existsSync(path.dirname(target)), 'nothing created for ' + target);
     }
     assert.equal(histHash(), histBefore, 'the frozen board day is unchanged');
-    // The guard itself on a temp root: through directory links (junctions on Windows), with the live report present
-    // and absent (B8), and as a hard link to the live report (B6).
-    const { protectedZone } = require('../scripts/board-quarter-lag.js');
+    // The guard itself on a temp root: through directory links (junctions on Windows), a file that exists and one that
+    // does not, any protected file, and the UNC spelling.
+    const { insideRoot } = require('../scripts/board-quarter-lag.js');
     const zr = path.join(dir, 'zone-root'), zo = path.join(dir, 'zone-out');
     fs.mkdirSync(path.join(zr, 'data-health'), { recursive: true });
     fs.mkdirSync(path.join(zr, 'board-history', '2026-12-12'), { recursive: true });
     fs.mkdirSync(zo);
     const zLive = path.join(zr, 'data-health', 'board-quarter-lag.json');
     fs.writeFileSync(zLive, '{}');
+    fs.writeFileSync(path.join(zr, 'earnings-calendar.json'), '{}');
     fs.writeFileSync(path.join(zr, 'board-history', '2026-12-12', 'survival.json'), '[]');
     fs.symlinkSync(path.join(zr, 'data-health'), path.join(zo, 'jdh'), 'junction');
     fs.symlinkSync(path.join(zr, 'board-history'), path.join(zo, 'jbh'), 'junction');
-    fs.linkSync(zLive, path.join(zo, 'hard.json'));
-    const zoneCases = [[zLive, 'data-health'], [process.platform === 'win32' ? zLive.toUpperCase() : zLive, 'data-health'],
-      [path.join(zo, 'jdh', 'board-quarter-lag.json'), 'data-health'], [path.join(zo, 'jbh', '2026-12-12', 'survival.json'), 'board-history'],
-      [path.join(zo, 'jbh', '2027-01-01', 'new.json'), 'board-history'], [path.join(zo, 'hard.json'), 'data-health'], [path.join(zo, 'free.json'), null]];
-    for (const [target, zone] of zoneCases) assert.equal(protectedZone(target, zr), zone, 'zone of ' + target);
-    fs.unlinkSync(path.join(zo, 'hard.json'));
+    const zoneCases = [[zLive, true], [process.platform === 'win32' ? zLive.toUpperCase() : zLive, true],
+      [path.join(zo, 'jdh', 'board-quarter-lag.json'), true], [path.join(zo, 'jbh', '2026-12-12', 'survival.json'), true],
+      [path.join(zo, 'jbh', '2027-01-01', 'new.json'), true], [path.join(zr, 'earnings-calendar.json'), true],
+      [path.join(zr, 'picks-history', 'x.json'), true], [path.join(zo, 'free.json'), false], [path.join(zo, 'new', 'free.json'), false],
+      ...(uncOk ? [[unc(path.join(zr, 'board-history', '2026-12-12', 'survival.json')), true], [unc(path.join(zr, 'data-health', 'new.json')), true],
+        [unc(path.join(zo, 'free.json')), false]] : [])];
+    for (const [target, inside] of zoneCases) assert.equal(insideRoot(target, zr), inside, 'inside the root: ' + target);
     fs.unlinkSync(zLive);
-    assert.equal(protectedZone(path.join(zo, 'jdh', 'board-quarter-lag.json'), zr), 'data-health', 'a link into data-health while the live report is missing');
-    assert.equal(protectedZone(path.join(dir, 'no-root', 'data-health', 'x.json'), path.join(dir, 'no-root')), 'data-health', 'a data-health that does not exist yet');
+    assert.equal(insideRoot(path.join(zo, 'jdh', 'board-quarter-lag.json'), zr), true, 'a link into the root while the live report is missing');
+    // Opus pre-check of d2f8a7a2 (B1): a link left at the temp file's name is removed, never written through.
+    const victim = path.join(dir, 'victim.json');
+    fs.writeFileSync(victim, 'keep me');
+    const tOut = path.join(dir, 't-out.json');
+    fs.linkSync(victim, tOut + '.tmp');
+    const rT = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: dayBoard, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: tOut });
+    assert.equal(rT.status, 0, (rT.stderr || '').slice(-300));
+    assert.equal(fs.readFileSync(victim, 'utf8'), 'keep me', 'the file behind a link at the temp name is unchanged');
+    assert.equal(JSON.parse(fs.readFileSync(tOut, 'utf8')).dataDay, '2026-12-12');
+    // Opus pre-check of d2f8a7a2 (B4): a run day after tomorrow or not a day stops the live run.
+    for (const bad of ['2099-01-01', '2026-13-45x']) {
+      const rF = run([], { RUN_DATE_UTC: bad, BOARD_QUARTER_LAG_BOARD_DIR: dayBoard, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: path.join(dir, 'f-out.json') });
+      assert.notEqual(rF.status, 0, 'RUN_DATE_UTC ' + bad + ' is refused');
+      assert.match(rF.stderr, /RUN_DATE_UTC .* is not a day up to/);
+    }
+    assert.ok(!fs.existsSync(path.join(dir, 'f-out.json')), 'and nothing is written');
 
     // 5. A truncated report of the day before is warned, and the new report is written whole.
     const liveOut = path.join(dir, 'live.json');
@@ -595,7 +647,9 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: out13 });
     assert.equal(r13.status, 0, 'a broken snapshot series does not stop the run: ' + (r13.stderr || '').slice(-300));
     const rep13 = JSON.parse(fs.readFileSync(out13, 'utf8'));
-    assert.deepEqual(rep13.sources.board, { files: 2, rows: 4, filesWithoutRows: ['growth.json'], rowsWithoutTicker: 1, rowsUnreadable: 0 });
+    const { reference: ref13, tickers: t13, withStoredQuarter: w13, ...board13 } = rep13.sources.board;
+    assert.deepEqual([t13, w13, Array.isArray(ref13?.days)], [1, 0, true], 'the one readable ticker (empty fixture series) has no stored quarter');
+    assert.deepEqual(board13, { files: 2, rows: 4, filesWithoutRows: ['growth.json'], rowsWithoutTicker: 1, rowsUnreadable: 0 });
     assert.match(r13.stdout, /::warning::.*board file growth\.json has no rows/);
     assert.match(r13.stdout, /::warning::.*1 board rows have no ticker/);
     assert.equal(rep13.sources.snapshots.unreadable, 2, 'a series in the wrong shape and a null snapshot are unreadable');
@@ -671,48 +725,93 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     // named, and stays named while it stays low (the reference is the last day without a drop); a recovery or an
     // accepted level lifts it. Day by day on one output file, as the live report carries its reference.
     const seq = path.join(dir, 'o-seq.json'), acceptFile = path.join(dir, 'accept.json');
-    const cnNoKeys = path.join(dir, 'cn-nokeys-ex');
-    fs.mkdirSync(cnNoKeys);
-    for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnNoKeys, f));
-    const cnGone = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
-    for (const t of cnTickers) delete cnGone.companies[t];
-    fs.writeFileSync(path.join(cnNoKeys, 'cn.json'), JSON.stringify(cnGone));
+    const exVariant = (name, edit) => {
+      const d = path.join(dir, name);
+      fs.mkdirSync(d);
+      for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(d, f));
+      if (edit) { const cn = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8')); edit(cn); fs.writeFileSync(path.join(d, 'cn.json'), JSON.stringify(cn)); }
+      return d;
+    };
+    const cnNoKeys = exVariant('cn-nokeys-ex', cn => { for (const t of cnTickers) delete cn.companies[t]; });
+    const cnLess1 = exVariant('cn-less1-ex', cn => { delete cn.companies[cnTickers[0]]; });
+    const cnLess2 = exVariant('cn-less2-ex', cn => { delete cn.companies[cnTickers[0]]; delete cn.companies[cnTickers[1]]; });
+    const cnAbsent = exVariant('cn-absent-ex', null);
     const day = (d, ex, extra = {}) => {
       const r = run([], { ...cnEnv, RUN_DATE_UTC: d, EXCHANGE_QUARTERS_DIR: ex, BOARD_QUARTER_LAG_OUT: seq, BOARD_QUARTER_LAG_ACCEPT_PATH: acceptFile, ...extra });
       assert.equal(r.status, 0, d + ': ' + (r.stderr || '').slice(-300));
       return { ...JSON.parse(fs.readFileSync(seq, 'utf8')).sources.cn, stdout: r.stdout };
     };
-    const d1 = day('2026-12-12', exDir);
-    assert.match(d1.stdout, /no earlier reference for .*cn/, 'the first run says the drop check starts tomorrow');
+    const fell = (x, metric) => (x.dropped || []).find(y => y.metric === metric);
+    const d1 = day('2026-12-01', exDir);
+    assert.match(d1.stdout, /no earlier reference for .*cn/, 'the first run says the drop check starts with the next run');
     assert.ok(d1.withQuarters >= 5 && !d1.dropped, 'the intact store yields for at least 5 tickers');
-    assert.deepEqual(d1.reference, { day: '2026-12-12', boardTickers: 6, withQuarters: d1.withQuarters });
-    const d2 = day('2026-12-13', cnFlatEx);
-    assert.deepEqual(d2.dropped, [{ metric: 'withQuarters', reference: d1.withQuarters, referenceDay: '2026-12-12', today: 0 }]);
-    assert.match(d2.stdout, /::warning::.*CN withQuarters fell from \d+ \(2026-12-12\) to 0/);
-    const v2 = checkLagReport({ outcome: 'success', file: seq, runDate: '2026-12-13' });
-    assert.equal(v2.kind, 'incomplete');
-    assert.match(v2.reason, /cn withQuarters fell from/);
-    const d3 = day('2026-12-14', cnFlatEx);
-    assert.equal(d3.dropped?.[0]?.referenceDay, '2026-12-12', 'a source that stays broken stays named (the reference is not overwritten)');
-    fs.writeFileSync(acceptFile, JSON.stringify({ cn: { day: '2026-12-15', reason: 'ok' } }));
-    assert.ok(day('2026-12-15', cnFlatEx).dropped, 'an acceptance without a reason is not applied');
-    fs.writeFileSync(acceptFile, JSON.stringify({ cn: { day: '2026-12-15', reason: 'checked by hand: the store really lost these quarters' } }));
-    const d4 = day('2026-12-15', cnFlatEx);
-    assert.ok(!d4.dropped && d4.accepted, 'an accepted level lifts the drop');
-    assert.deepEqual(d4.reference, { day: '2026-12-15', boardTickers: 6, withQuarters: 0 });
-    fs.writeFileSync(acceptFile, '{}');
-    const d5 = day('2026-12-16', cnNoKeys);
-    assert.deepEqual(d5.dropped, [{ metric: 'boardTickers', reference: 6, referenceDay: '2026-12-15', today: 0 }], 'a key change that empties the coverage is named');
-    const d6 = day('2026-12-17', exDir);
-    assert.ok(!d6.dropped, 'the recovered source is no longer named');
-    assert.equal(d6.reference.day, '2026-12-17');
+    assert.deepEqual(d1.reference, { days: [{ day: '2026-12-01', boardTickers: 6, withQuarters: d1.withQuarters }] });
+    // Opus pre-check of d2f8a7a2 (B5, B7): a decline in small steps is named once it reaches a quarter of the best of
+    // the last healthy runs (6 to 5 is 0.83, not named; 5 to 4 is 0.8 of yesterday but 0.67 of the best run).
+    const d2 = day('2026-12-02', cnLess1);
+    assert.ok(!d2.dropped, '6 to 5 board tickers is not named');
+    const d3 = day('2026-12-03', cnLess2);
+    assert.deepEqual(fell(d3, 'boardTickers'), { metric: 'boardTickers', reference: 6, referenceDay: '2026-12-01', today: 4 }, 'the slow decline is named');
+    assert.match(d3.stdout, /::warning::.*CN boardTickers fell from 6 \(2026-12-01\) to 4/);
+    const d4 = day('2026-12-04', exDir);
+    assert.ok(!d4.dropped, 'the recovered source is no longer named');
+    assert.deepEqual(d4.reference.days.map(x => x.day), ['2026-12-01', '2026-12-02', '2026-12-04'], 'a named day does not enter the reference');
+    const d5 = day('2026-12-05', cnFlatEx);
+    assert.deepEqual(fell(d5, 'withQuarters'), { metric: 'withQuarters', reference: d1.withQuarters, referenceDay: '2026-12-01', today: 0 });
+    const v5 = checkLagReport({ outcome: 'success', file: seq, runDate: '2026-12-05' });
+    assert.equal(v5.kind, 'incomplete');
+    assert.match(v5.reason, /cn withQuarters fell from/);
+    // A day without the CN store keeps the reference (B7), so the broken store is still named the day after.
+    const d6 = day('2026-12-06', cnAbsent);
+    assert.equal(d6.available, false);
+    assert.deepEqual(d6.reference.days.map(x => x.day), ['2026-12-01', '2026-12-02', '2026-12-04'], 'an unread source keeps its reference');
+    assert.equal(fell(day('2026-12-07', cnFlatEx), 'withQuarters')?.referenceDay, '2026-12-01', 'a source that stays broken stays named');
+    fs.writeFileSync(acceptFile, JSON.stringify({ cn: { day: '2026-12-08', reason: 'ok' } }));
+    assert.ok(day('2026-12-08', cnFlatEx).dropped, 'an acceptance without a reason is not applied');
+    fs.writeFileSync(acceptFile, JSON.stringify({ cn: { day: '2026-12-09', reason: 'checked by hand: the store really lost these quarters' } }));
+    const d9 = day('2026-12-09', cnFlatEx);
+    assert.ok(!d9.dropped && d9.accepted, 'an accepted level lifts the drop');
+    assert.deepEqual(d9.reference, { days: [{ day: '2026-12-09', boardTickers: 6, withQuarters: 0 }] });
+    // The acceptance applies once: left in place, it does not silence the next drop (B7).
+    const d10 = day('2026-12-10', cnNoKeys);
+    assert.deepEqual(d10.dropped, [{ metric: 'boardTickers', reference: 6, referenceDay: '2026-12-09', today: 0 }], 'a key change that empties the coverage is named');
+    assert.ok(!day('2026-12-11', exDir).dropped, 'the recovered source is no longer named');
+    const again = day('2026-12-11', exDir);
+    assert.equal(new Set(again.reference.days.map(x => x.day)).size, again.reference.days.length, 'a second run of the same day replaces its entry');
     // The calendar: board tickers with any valid date in today's calendar.
     const seqCal = path.join(dir, 'o-seq-cal.json');
-    assert.equal(run([], { ...calEnv, SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: seqCal }).status, 0);
-    assert.equal(JSON.parse(fs.readFileSync(seqCal, 'utf8')).sources.calendar.withDate, 50);
-    assert.equal(run([], { ...calEnv, RUN_DATE_UTC: '2026-12-13', SEC_EARNINGS_CALENDAR_PATH: calBad, BOARD_QUARTER_LAG_OUT: seqCal }).status, 0);
+    assert.equal(run([], { ...calEnv, RUN_DATE_UTC: '2026-12-01', SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: seqCal }).status, 0);
+    const cal1 = JSON.parse(fs.readFileSync(seqCal, 'utf8')).sources;
+    assert.equal(cal1.calendar.withDate, 50);
+    assert.deepEqual([cal1.board.tickers, cal1.board.withStoredQuarter], [50, 50], 'the board measure counts tickers with a dated stored quarter');
+    assert.equal(run([], { ...calEnv, RUN_DATE_UTC: '2026-12-02', SEC_EARNINGS_CALENDAR_PATH: calBad, BOARD_QUARTER_LAG_OUT: seqCal }).status, 0);
     assert.deepEqual(JSON.parse(fs.readFileSync(seqCal, 'utf8')).sources.calendar.dropped,
-      [{ metric: 'withDate', reference: 50, referenceDay: '2026-12-12', today: 0 }], 'a calendar without dates is named against its reference');
+      [{ metric: 'withDate', reference: 50, referenceDay: '2026-12-01', today: 0 }], 'a calendar without dates is named against its reference');
+    // Opus pre-check of d2f8a7a2 (B2): the board's own series empty for every ticker (a field emptied upstream) is
+    // named as collapsed and as a drop, not counted as 50 lags.
+    const emptySnaps = path.join(dir, 'cal-snaps-empty');
+    fs.mkdirSync(emptySnaps);
+    for (const t of many) fs.writeFileSync(path.join(emptySnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [] } }));
+    const rEmpty = run([], { ...calEnv, RUN_DATE_UTC: '2026-12-03', FINDASH_SNAPSHOTS_DIR: emptySnaps, SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: seqCal });
+    assert.equal(rEmpty.status, 0);
+    const emptyRep = JSON.parse(fs.readFileSync(seqCal, 'utf8'));
+    assert.deepEqual([emptyRep.sources.board.withStoredQuarter, emptyRep.sources.board.collapsed], [0, true]);
+    assert.deepEqual(emptyRep.sources.board.dropped, [{ metric: 'withStoredQuarter', reference: 50, referenceDay: '2026-12-01', today: 0 }]);
+    assert.match(rEmpty.stdout, /::warning::.*no board ticker has a stored revenue quarter \(50 tickers\)/);
+    const vEmpty = checkLagReport({ outcome: 'success', file: seqCal, runDate: '2026-12-03' });
+    assert.match(vEmpty.reason, /no stored revenue quarter for any of the 50 board tickers/);
+    assert.match(vEmpty.reason, /board withStoredQuarter fell from 50/);
+    // Renamed series fields in the snapshots are unreadable snapshots, not empty series.
+    const renSnaps = path.join(dir, 'cal-snaps-renamed');
+    fs.mkdirSync(renSnaps);
+    for (const t of many) fs.writeFileSync(path.join(renSnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQuarterlyEnds: ['2026-03-31'], revenueQuarterly: [1] } }));
+    const outRen = path.join(dir, 'o-ren.json');
+    const rRen = run([], { ...calEnv, FINDASH_SNAPSHOTS_DIR: renSnaps, SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: outRen });
+    assert.equal(rRen.status, 0);
+    const ren = JSON.parse(fs.readFileSync(outRen, 'utf8'));
+    assert.deepEqual([ren.sources.snapshots.unreadable, ren.rows.length], [50, 0], 'renamed fields: 50 unreadable snapshots, no invented lag');
+    assert.match(rRen.stdout, /snapshot of CAL0 unreadable \(revenueQ series missing\)/);
+    assert.match(checkLagReport({ outcome: 'success', file: outRen, runDate: '2026-12-12' }).reason, /50 snapshots unreadable/);
 
     // A history row whose series is not a list is skipped, counted and warned (master 14.12.: tested on a temp copy of
     // the frozen day through BOARD_QUARTER_LAG_HISTORY_DIR; the protected board-history stays byte for byte as it was).

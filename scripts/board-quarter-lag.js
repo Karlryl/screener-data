@@ -126,11 +126,13 @@ function nextQuarter(end) {
   return new Date(Date.UTC(y, m, monthEnd ? last : Math.min(d.getUTCDate(), last))).toISOString().slice(0, 10);
 }
 
-/** Write data-health/board-quarter-lag.json for the live board or a frozen board-history day (--history YYYY-MM-DD).
- * @param {string[]} [argv] Process arguments. @returns {object} The written report.
- */
 /** A source falling below this share of its reference is named (B1; derivation at the check in main). */
 const DROP_RATIO = 0.75;
+/** Healthy runs a source's reference keeps; the reference is their maximum, so a slow decline is named too. */
+const REFERENCE_RUNS = 7;
+/** A calendar date this many days after a remembered one moved the same report (it was postponed). */
+const POSTPONE_DAYS = 30;
+const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 
 /**
  * The real path a file would be written to: the nearest existing folder above it resolved through links (junctions,
@@ -151,25 +153,28 @@ function realTarget(file) {
 }
 
 /**
- * Which protected folder a path lands in: through links, in any spelling, or as a hard link to the live report.
+ * Whether a path lies inside the repository. Every existing folder above its real target is compared with the
+ * repository root by identity (device and file id), so links, other spellings of the same folder (UNC, short names,
+ * letter case) and folders that do not exist yet do not hide it.
  * @param {string} file Output path.
  * @param {string} root Repository root.
- * @returns {string|null} 'data-health', 'board-history' or null.
+ * @returns {boolean} True inside the repository.
  */
-function protectedZone(file, root) {
+function insideRoot(file, root) {
+  const id = p => { try { const st = fs.statSync(p, { bigint: true }); return st.ino ? `${st.dev}:${st.ino}` : null; } catch { return null; } };
   const norm = p => (process.platform === 'win32' ? p.toLowerCase() : p);
-  const target = norm(realTarget(file));
-  for (const zone of ['data-health', 'board-history']) {
-    const dir = norm(realTarget(path.join(root, zone)));
-    if (target === dir || target.startsWith(dir + path.sep)) return zone;
+  const rootId = id(root), rootReal = norm(realTarget(root));
+  for (let dir = realTarget(file); ; dir = path.dirname(dir)) {
+    if (norm(dir) === rootReal) return true;
+    const here = id(dir);
+    if (here !== null && here === rootId) return true;
+    if (path.dirname(dir) === dir) return false;
   }
-  try {
-    const a = fs.statSync(file), b = fs.statSync(path.join(root, 'data-health', 'board-quarter-lag.json'));
-    if (a.ino !== 0 && a.dev === b.dev && a.ino === b.ino) return 'data-health';
-  } catch { /* one of them does not exist: no hard link */ }
-  return null;
 }
 
+/** Write data-health/board-quarter-lag.json for the live board or a frozen board-history day (--history YYYY-MM-DD).
+ * @param {string[]} [argv] Process arguments. @returns {object} The written report.
+ */
 function main(argv = process.argv) {
   // Opus reviews of 3a1cfc00 and ddc0846e: only three argument forms exist. Anything else (--history=DAY used to be
   // ignored and ran the live mode, as did a misspelt flag) stops the run before a path is chosen.
@@ -190,7 +195,14 @@ function main(argv = process.argv) {
   if (!historyDay && seams.length && !process.env.BOARD_QUARTER_LAG_OUT) {
     throw new Error(seams.join(', ') + ' need BOARD_QUARTER_LAG_OUT; the live report is not overwritten');
   }
-  const dataDay = historyDay || process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10);
+  // Opus pre-check of d2f8a7a2 (B4): a run day is a day, and never after tomorrow; a hand run with a run day in the
+  // future would fill the remembered report dates with dates still to come.
+  const runDate = process.env.RUN_DATE_UTC;
+  if (!historyDay && runDate !== undefined) {
+    const latest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    if (!isDay(runDate) || runDate > latest) throw new Error(`RUN_DATE_UTC ${runDate} is not a day up to ${latest}`);
+  }
+  const dataDay = historyDay || runDate || new Date().toISOString().slice(0, 10);
   // BOARD_QUARTER_LAG_BOARD_DIR lets tests point the live mode at a fixture board, BOARD_QUARTER_LAG_HISTORY_DIR the
   // history mode at a copy of board-history (the protected days are never edited for a test); the workflow uses neither.
   const boardDir = historyDay ? path.join(process.env.BOARD_QUARTER_LAG_HISTORY_DIR || path.join(ROOT, 'board-history'), historyDay)
@@ -198,13 +210,13 @@ function main(argv = process.argv) {
   // BOARD_QUARTER_LAG_OUT lets tests write (and read the remembered dates) outside the repository.
   const livePath = path.join(ROOT, 'data-health', 'board-quarter-lag.json');
   const dest = process.env.BOARD_QUARTER_LAG_OUT || livePath;
-  // Master decisions 14.12. (data-loss paths, Opus review of ec30e86b B3, B6, B8): an output file set by hand never
-  // lands in data-health/ (the live report) or board-history/ (the frozen days), in either mode, however the path is
-  // spelt or linked and whether or not the file exists yet. Checked here and again right before writing.
+  // Master decisions 14.12. and 15.12. (data-loss paths, Opus reviews of ec30e86b and d2f8a7a2): an output file set
+  // by hand never lies inside the repository (live report, board-history and the other protected
+  // histories, earnings-calendar.json), in either mode, however the path is spelt or linked and whether or not it
+  // exists yet. The workflow never sets it. Checked here and again right before writing.
   const assertWritable = () => {
     if (!process.env.BOARD_QUARTER_LAG_OUT) return;
-    const zone = protectedZone(dest, ROOT);
-    if (zone) throw new Error(`BOARD_QUARTER_LAG_OUT may not write into ${zone}/ (live report and frozen board days): ${dest}`);
+    if (insideRoot(dest, ROOT)) throw new Error(`BOARD_QUARTER_LAG_OUT may not point into the repository (live report, protected histories): ${dest}`);
   };
   assertWritable();
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
@@ -269,7 +281,11 @@ function main(argv = process.argv) {
   // all (an empty stored series would make up a lag row). A board file that is not JSON still stops the run.
   const boardSource = { files: 0, rows: 0, filesWithoutRows: [], rowsWithoutTicker: 0, rowsUnreadable: 0 };
   sources.board = boardSource;
-  const seriesOf = (holder, read) => Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => {
+  // Opus pre-check of d2f8a7a2 (B2): in a live snapshot the revenue series must be there; a renamed or dropped field
+  // made every stored series empty and every reported quarter a lag. A missing gross-profit series falls back to the
+  // revenue (by design); a frozen history row may hold null series.
+  const seriesOf = (holder, read, strict) => Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => {
+    if (strict && field === 'revenueQ' && (holder?.revenueQ === undefined || holder?.revenueQEnds === undefined)) throw new Error('revenueQ series missing');
     const ends = holder?.[field + 'Ends'] ?? [], values = holder?.[field] ?? [];
     if (!Array.isArray(ends) || !Array.isArray(values)) throw new Error(field + ' series is not a list');
     return [field, ends.map((period, i) => ({ period, value: read(values[i]) }))];
@@ -301,7 +317,7 @@ function main(argv = process.argv) {
           try {
             const s = prepareSnapshot(JSON.parse(fs.readFileSync(path.join(snapshotDir, safeSnapshotFilename(row.ticker)), 'utf8')));
             if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('not a snapshot object');
-            entry = { series: seriesOf(s.timeseries, value) };
+            entry = { series: seriesOf(s.timeseries, value, true) };
           } catch (e) {
             // A hand-table failure is a failure of the run, as for every other snapshot reader, not a broken snapshot.
             if (e.code === 'YAHOO_Q4_HAND_TABLE_FAILED') throw e;
@@ -319,6 +335,13 @@ function main(argv = process.argv) {
     boardSource.rows += fileRows;
     if (!fileRows) boardSource.filesWithoutRows.push(file);
   }
+  // Opus pre-check of d2f8a7a2 (B2): the board's own measure, its tickers with a dated stored revenue quarter. Under
+  // the same collapse and drop rules as every source.
+  const boardTickerSet = new Set(boardRows.map(r => r.ticker));
+  boardSource.tickers = boardTickerSet.size;
+  boardSource.withStoredQuarter = new Set(boardRows.filter(r => (r.series.revenueQ || []).some(x => isDay(x.period) && Number.isFinite(x.value)))
+    .map(r => r.ticker)).size;
+  if (boardSource.tickers >= 50 && !boardSource.withStoredQuarter) boardSource.collapsed = true;
   // Codex review of c0bd8268 (P2): the calendar keeps a past report date only three days once the next date is known
   // (pull-earnings-dates.js grace), the 10-day check needs it longer. The live run remembers the newest past date per
   // board ticker in its own report (pastEarnings, 180 days); a history day uses the dates frozen in its PIT rows.
@@ -333,15 +356,22 @@ function main(argv = process.argv) {
     }
   }
   const memoryCut = new Date(Date.parse(dataDay) - 180 * 86400000).toISOString().slice(0, 10);
-  const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
   // Opus review of ec30e86b (B2, master decision 14.12.): a remembered date is kept up to 180 days, also for a ticker
   // that is off the board or unreadable for a day; before, one such day erased it and its next lag went uncounted.
-  const pastEarnings = Object.fromEntries(Object.entries(memory).filter(([, d]) => isDay(d) && d <= dataDay && d >= memoryCut));
+  // Opus pre-check of d2f8a7a2 (B4): a date after today's run day (left by a later run day) is kept as well.
+  const pastEarnings = Object.fromEntries(Object.entries(memory).filter(([, d]) => isDay(d) && d >= memoryCut));
   const pastReport = ticker => {
     if (historyDay) { const d = frozenEarnings.get(ticker); return d && d <= dataDay ? d : null; }
-    const dates = [calendar[ticker]?.date, memory[ticker]].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d <= dataDay && d >= memoryCut).sort();
-    if (dates.length) pastEarnings[ticker] = dates.at(-1);
-    return dates.at(-1) || null;
+    const cal = calendar[ticker]?.date, mem = memory[ticker];
+    // Opus pre-check of d2f8a7a2 (B6): a calendar date up to 30 days after the remembered one is the same report moved
+    // to a later day (13 to 15 days in the cases found: AMC, HBM, CORZ); the remembered date is dropped. The shortest
+    // regular gap between two reports (annual to first quarter) is longer.
+    const moved = isDay(cal) && isDay(mem) && cal > mem && (Date.parse(cal) - Date.parse(mem)) / 86400000 <= POSTPONE_DAYS;
+    if (moved && pastEarnings[ticker] === mem) delete pastEarnings[ticker];
+    const dates = [cal, moved ? null : mem].filter(d => isDay(d) && d <= dataDay && d >= memoryCut).sort();
+    const best = dates.at(-1) || null;
+    if (best && !(pastEarnings[ticker] > best)) pastEarnings[ticker] = best;
+    return best;
   };
   // Opus review of ddc0846e: per source the board tickers it covers and those it yields a quarter (or a past report
   // date) for; a source that covers many board tickers and yields nothing for any (a format change) is named.
@@ -455,18 +485,24 @@ function main(argv = process.argv) {
     }
     if (sources.calendar.available) sources.calendar.withDate = [...reach.calendar.covered].filter(t => isDay(calendar[t]?.date)).length;
     const unreferenced = [];
-    for (const key of ['sec', 'cn', 'tw', 'br', 'in', 'calendar']) {
-      const s = sources[key], ref = prior?.sources?.[key]?.reference;
-      const metrics = key === 'calendar' ? ['withDate'] : ['boardTickers', 'withQuarters'];
-      const hasRef = !!ref && isDay(ref.day) && metrics.every(m => Number.isFinite(ref[m]));
-      if (!s.available) { if (hasRef) s.reference = ref; continue; }
-      if (!hasRef) unreferenced.push(key);
-      const a = accept[key];
-      const accepted = hasRef && !!a && isDay(a.day) && a.day > ref.day && a.day <= dataDay && typeof a.reason === 'string' && a.reason.trim().length >= 10;
-      const dropped = hasRef && !accepted ? metrics.filter(m => ref[m] >= 5 && s[m] < DROP_RATIO * ref[m])
-        .map(m => ({ metric: m, reference: ref[m], referenceDay: ref.day, today: s[m] })) : [];
-      if (dropped.length) { s.dropped = dropped; s.reference = ref; }
-      else s.reference = { day: dataDay, ...Object.fromEntries(metrics.map(m => [m, s[m]])) };
+    // Opus pre-check of d2f8a7a2 (B5): the reference is the maximum of the last 7 healthy runs, so a decline in small
+    // steps is named once it reaches a quarter. Worst healthy ratio against that maximum, 15 board days: BR 0.909.
+    for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'in', 'calendar']) {
+      const s = sources[key];
+      const metrics = key === 'calendar' ? ['withDate'] : key === 'board' ? ['withStoredQuarter'] : ['boardTickers', 'withQuarters'];
+      const kept = prior?.sources?.[key]?.reference?.days;
+      const days = Array.isArray(kept) ? kept.filter(d => d && isDay(d.day) && d.day < dataDay && metrics.every(m => Number.isFinite(d[m]))) : [];
+      if (key !== 'board' && !s.available) { if (days.length) s.reference = { days }; continue; }
+      if (!days.length) unreferenced.push(key);
+      const newest = days.at(-1)?.day, a = accept[key];
+      const accepted = !!newest && !!a && isDay(a.day) && a.day > newest && a.day <= dataDay && typeof a.reason === 'string' && a.reason.trim().length >= 10;
+      const dropped = [];
+      if (!accepted) for (const m of metrics) {
+        const top = days.reduce((best, d) => (!best || d[m] > best[m] ? d : best), null);
+        if (top && top[m] >= 5 && s[m] < DROP_RATIO * top[m]) dropped.push({ metric: m, reference: top[m], referenceDay: top.day, today: s[m] });
+      }
+      if (dropped.length) { s.dropped = dropped; s.reference = { days }; }
+      else s.reference = { days: [...(accepted ? [] : days), { day: dataDay, ...Object.fromEntries(metrics.map(m => [m, s[m]])) }].slice(-REFERENCE_RUNS) };
       if (accepted) { s.accepted = { day: a.day, reason: a.reason.trim() }; console.log(`::notice::Board quarter lag watcher: ${key.toUpperCase()} level of ${dataDay} accepted (${a.reason.trim()}).`); }
     }
     if (unreferenced.length) console.log(`::warning::Board quarter lag watcher: no earlier reference for ${unreferenced.join(', ')}; their drop check starts with the next run.`);
@@ -474,8 +510,11 @@ function main(argv = process.argv) {
   const report = { dataDay, boardRows: boardRows.length, sources, ...counted };
   if (!historyDay) report.pastEarnings = Object.fromEntries(Object.entries(pastEarnings).sort());
   // Written whole or not at all: the next run reads its remembered report dates from this file.
+  // Opus pre-check of d2f8a7a2 (B1): the temp file is created new (a link left at its name is removed first, never
+  // written through), so nothing but this report is written.
   assertWritable();
-  fs.writeFileSync(dest + '.tmp', JSON.stringify(report, null, 2) + '\n');
+  try { fs.unlinkSync(dest + '.tmp'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  fs.writeFileSync(dest + '.tmp', JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
   fs.renameSync(dest + '.tmp', dest);
   console.log(`[board-quarter-lag] ${report.tickerCount} tickers behind a known reported quarter; SEC=${report.bySource['sec-xbrl'] || 0}, exchange=${report.bySource.exchange || 0}, calendar=${report.bySource['earnings-calendar'] || 0}`);
   if (!secSource.available) console.log(`::warning::Board quarter lag watcher ran without the SEC store (${secSource.reason}); SEC lag is not counted today.`);
@@ -488,11 +527,12 @@ function main(argv = process.argv) {
   for (const key of ['sec', 'cn', 'tw', 'br', 'in', 'calendar']) if (sources[key].collapsed) {
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source yields no ${key === 'calendar' ? 'past report date' : 'quarter'} for any of its ${sources[key].boardTickers} board tickers; its lag is not counted today.`);
   }
-  for (const key of ['sec', 'cn', 'tw', 'br', 'in', 'calendar']) for (const d of sources[key].dropped || []) {
+  if (boardSource.collapsed) console.log(`::warning::Board quarter lag watcher: no board ticker has a stored revenue quarter (${boardSource.tickers} tickers); the lag cannot be judged today.`);
+  for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'in', 'calendar']) for (const d of sources[key].dropped || []) {
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} ${d.metric} fell from ${d.reference} (${d.referenceDay}) to ${d.today}; its lag is undercounted until it recovers or the new level is accepted.`);
   }
   if (report.tickerCount) console.log(`::warning::${report.tickerCount} board tickers have a newer reported quarter than the stored revenue or gross-profit series.`);
   return report;
 }
 if (require.main === module) main();
-module.exports = { countQuarterLag, nextQuarter, exchangeQuarters, protectedZone, DROP_RATIO, main };
+module.exports = { countQuarterLag, nextQuarter, exchangeQuarters, insideRoot, DROP_RATIO, main };

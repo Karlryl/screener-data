@@ -25,6 +25,8 @@ function lagProblems(report) {
   if (board.filesWithoutRows?.length) out.push('board files without rows: ' + board.filesWithoutRows.join(', '));
   if (board.rowsWithoutTicker) out.push(board.rowsWithoutTicker + ' board rows without ticker');
   if (board.rowsUnreadable) out.push(board.rowsUnreadable + ' board rows unreadable');
+  if (board.collapsed) out.push(`no stored revenue quarter for any of the ${board.tickers} board tickers`);
+  for (const d of board.dropped || []) out.push(`board ${d.metric} fell from ${d.reference} (${d.referenceDay}) to ${d.today}`);
   if (src.calendar?.stagedMissing) out.push('calendar of this run missing, the older checkout calendar was read');
   if (src.snapshots?.unreadable) out.push(src.snapshots.unreadable + ' snapshots unreadable');
   if (src.snapshots?.missing) out.push(src.snapshots.missing + ' snapshots missing');
