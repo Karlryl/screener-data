@@ -1,68 +1,104 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-12T18:25:09.148Z",
+  "generated_at": "2026-12-15T20:37:33.142Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 85.1,
-    "generated_at": "2026-12-12T18:05:47.883Z",
-    "honest_coverage_pct": 98,
-    "n_addressable": 16265,
-    "n_ok": 15936,
-    "n_total": 18734,
+    "coverage_pct": 87.1,
+    "generated_at": "2026-12-15T20:10:29.841Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16262,
+    "n_ok": 15954,
+    "n_total": 18320,
     "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 434,
+  "generatedFromSnapshots": 424,
   "boards": [
+    "smallcap-consumer-discretionary",
     "smallcap-consumer-staples",
+    "smallcap-energy",
     "smallcap-financials",
+    "smallcap-health-care",
     "smallcap-industrials",
+    "smallcap-materials",
+    "smallcap-real-estate",
+    "smallcap-semiconductors",
     "smallcap-software-comm-services",
     "smallcap-utilities"
   ],
   "boardStatus": {
+    "smallcap-consumer-discretionary": "diagnostic",
     "smallcap-consumer-staples": "diagnostic",
+    "smallcap-energy": "diagnostic",
     "smallcap-financials": "diagnostic",
+    "smallcap-health-care": "diagnostic",
     "smallcap-industrials": "diagnostic",
+    "smallcap-materials": "diagnostic",
+    "smallcap-real-estate": "diagnostic",
+    "smallcap-semiconductors": "diagnostic",
     "smallcap-software-comm-services": "diagnostic",
     "smallcap-utilities": "diagnostic"
   },
   "counts": {
+    "smallcap-consumer-discretionary": {
+      "profitable": 10,
+      "unprofitable": 9
+    },
     "smallcap-consumer-staples": {
-      "profitable": 1,
+      "profitable": 9,
       "unprofitable": 0
+    },
+    "smallcap-energy": {
+      "profitable": 8,
+      "unprofitable": 3
     },
     "smallcap-financials": {
-      "profitable": 6,
-      "unprofitable": 1
+      "profitable": 8,
+      "unprofitable": 2
+    },
+    "smallcap-health-care": {
+      "profitable": 13,
+      "unprofitable": 24
     },
     "smallcap-industrials": {
-      "profitable": 1,
+      "profitable": 20,
+      "unprofitable": 10
+    },
+    "smallcap-materials": {
+      "profitable": 9,
       "unprofitable": 0
+    },
+    "smallcap-real-estate": {
+      "profitable": 12,
+      "unprofitable": 0
+    },
+    "smallcap-semiconductors": {
+      "profitable": 1,
+      "unprofitable": 1
     },
     "smallcap-software-comm-services": {
-      "profitable": 1,
-      "unprofitable": 0
+      "profitable": 24,
+      "unprofitable": 6
     },
     "smallcap-utilities": {
-      "profitable": 2,
+      "profitable": 4,
       "unprofitable": 0
     }
   },
   "excluded": {
     "balance-sheet-bank": 63,
+    "data-suspect": 5,
     "insurer": 9,
     "mortgage-reit": 6,
-    "no-axes": 17,
-    "no-revenue": 49,
+    "no-axes": 2,
+    "no-revenue": 34,
     "no-sector": 3,
-    "non-operating-rev": 8,
     "smallcap-mcap-missing": 9,
     "smallcap-mcap-out-of-band": 80,
-    "smallcap-thin-coverage": 169,
+    "smallcap-thin-coverage": 31,
     "telecom": 5,
     "unrouted": 4
   },
@@ -129,7 +165,7 @@
     }
   ],
   "coverageFloor": 0.58,
-  "coverageFloorLive": 0.17,
+  "coverageFloorLive": 0.342,
   "reference": {
     "version": "2026-10-31.1",
     "dataDay": "2026-10-31",
@@ -137,9 +173,9 @@
     "coverageFloor": 0.58,
     "renewalDue": true,
     "drift": {
-      "maxKs": 1,
+      "maxKs": 0.547,
       "ksThreshold": 0.15,
-      "axesDrifted": 89
+      "axesDrifted": 59
     },
     "notMonitored": [
       {
@@ -189,18 +225,24 @@
     ]
   },
   "profitSplit": {
+    "smallcap-consumer-discretionary": true,
     "smallcap-consumer-staples": false,
+    "smallcap-energy": true,
     "smallcap-financials": true,
+    "smallcap-health-care": true,
     "smallcap-industrials": true,
+    "smallcap-materials": false,
+    "smallcap-real-estate": false,
+    "smallcap-semiconductors": true,
     "smallcap-software-comm-services": true,
     "smallcap-utilities": true
   },
   "namedReasons": {
     "counts": {
       "belowFloor": 107,
-      "aboveBand": 2,
+      "aboveBand": 0,
       "noFreshValue": 0,
-      "thinCoverage": 169
+      "thinCoverage": 31
     },
     "belowFloor": [
       {
@@ -254,7 +296,7 @@
       {
         "ticker": "ARTV",
         "name": "Artiva Biotherapeutics, Inc.",
-        "marketCapUsd": 228377456,
+        "marketCapUsd": 231295968,
         "floorUsd": 300000000,
         "date": "2026-12-11",
         "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 11.12.2026"
@@ -718,7 +760,7 @@
       {
         "ticker": "OEC",
         "name": "Orion S.A.",
-        "marketCapUsd": 137915392,
+        "marketCapUsd": 137588304,
         "floorUsd": 300000000,
         "date": "2026-12-11",
         "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 11.12.2026"
@@ -1060,254 +1102,36 @@
         "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 11.12.2026"
       }
     ],
-    "aboveBand": [
-      {
-        "ticker": "DDI",
-        "name": "DoubleDown Interactive Co., Ltd.",
-        "marketCapUsd": 800288064,
-        "date": "2026-12-11",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 11.12.2026"
-      },
-      {
-        "ticker": "MLAB",
-        "name": "Mesa Laboratories, Inc.",
-        "marketCapUsd": 847686848,
-        "date": "2026-12-11",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 11.12.2026"
-      }
-    ],
+    "aboveBand": [],
     "noFreshValue": [],
     "thinCoverage": [
       {
-        "ticker": "ACCO",
-        "name": "Acco Brands Corporation",
-        "coverageWeight": 0.34,
+        "ticker": "ARVN",
+        "name": "Arvinas, Inc.",
+        "coverageWeight": 0.14,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ACTG",
-        "name": "Acacia Research Corporation",
-        "coverageWeight": 0.34,
+        "ticker": "ASMB",
+        "name": "Assembly Biosciences, Inc.",
+        "coverageWeight": 0.14,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ADV",
-        "name": "Advantage Solutions Inc.",
-        "coverageWeight": 0.38,
+        "ticker": "ASPI",
+        "name": "ASP Isotopes Inc.",
+        "coverageWeight": 0.17,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "AGNT",
-        "name": "AGNT, Inc",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "AHRT",
-        "name": "AH REALTY TRUST INC",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "AMCX",
-        "name": "AMC Global Media Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ANGO",
-        "name": "AngioDynamics, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "API",
-        "name": "Agora, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "AQST",
-        "name": "Aquestive Therapeutics, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ASIX",
-        "name": "AdvanSix Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ASPN",
-        "name": "Aspen Aerogels, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
       },
       {
         "ticker": "ASTL",
         "name": "Algoma Steel Group Inc.",
-        "coverageWeight": 0.29,
+        "coverageWeight": 0.33,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "BALY",
-        "name": "Bally's Corporation",
-        "coverageWeight": 0.09,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,09 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "BBCP",
-        "name": "Concrete Pumping Holdings, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "BWAY",
-        "name": "BrainsWay Ltd.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CARL",
-        "name": "Carlsmed, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CCCC",
-        "name": "C4 Therapeutics, Inc.",
-        "coverageWeight": 0.04,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CCSI",
-        "name": "Consensus Cloud Solutions, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CDRO",
-        "name": "Codere Online Luxembourg, S.A.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CERS",
-        "name": "Cerus Corporation",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CGNT",
-        "name": "Cognyte Software Ltd.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CMCO",
-        "name": "Columbus McKinnon Corporation",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CRMD",
-        "name": "CorMedix Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CRNC",
-        "name": "Cerence Inc.",
-        "coverageWeight": 0.18,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,18 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CSHR",
-        "name": "CoinShares PLC",
-        "coverageWeight": 0.51,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,51 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CTRN",
-        "name": "Citi Trends, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CV",
-        "name": "CapsoVision, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "CWCO",
-        "name": "Consolidated Water Co. Ltd.",
-        "coverageWeight": 0.13,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "DCTH",
-        "name": "Delcath Systems, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "DDL",
-        "name": "Dingdong (Cayman) Limited",
-        "coverageWeight": 0.32,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "DIN",
-        "name": "Dine Brands Global, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "DNUT",
-        "name": "Krispy Kreme, Inc.",
-        "coverageWeight": 0.32,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "EBF",
-        "name": "Ennis, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,33 unter der festen Grenze 0,580."
       },
       {
         "ticker": "ECC",
@@ -1317,67 +1141,18 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "ECX",
-        "name": "ECARX Holdings Inc.",
-        "coverageWeight": 0.23,
+        "ticker": "ERII",
+        "name": "Energy Recovery, Inc.",
+        "coverageWeight": 0.14,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "EGY",
-        "name": "VAALCO Energy, Inc.",
-        "coverageWeight": 0.19,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ELMT",
-        "name": "The Elmet Group Co.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "EOLS",
-        "name": "Evolus, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ESEA",
-        "name": "Euroseas Ltd.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ETD",
-        "name": "Ethan Allen Interiors Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "EVH",
-        "name": "Evolent Health, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
       },
       {
         "ticker": "EVMN",
         "name": "Evommune, Inc.",
-        "coverageWeight": 0.37,
+        "coverageWeight": 0.1,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "EVO",
-        "name": "Evotec SE",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,1 unter der festen Grenze 0,580."
       },
       {
         "ticker": "FAC",
@@ -1394,81 +1169,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "FENC",
-        "name": "Fennec Pharmaceuticals Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FIP",
-        "name": "FTAI Infrastructure Inc.",
-        "coverageWeight": 0.15,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FLGT",
-        "name": "Fulgent Genetics, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FNKO",
-        "name": "Funko, Inc.",
-        "coverageWeight": 0.23,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "FPH",
         "name": "Five Point Holdings, LLC",
-        "coverageWeight": 0.37,
+        "coverageWeight": 0.21,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FPI",
-        "name": "Farmland Partners Inc.",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FSTR",
-        "name": "L.B. Foster Company",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FVR",
-        "name": "FrontView REIT, Inc.",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "FWRD",
-        "name": "Forward Air Corporation",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "GAU",
-        "name": "Galiano Gold Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "GEVO",
-        "name": "Gevo, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,21 unter der festen Grenze 0,580."
       },
       {
         "ticker": "GNE",
@@ -1478,256 +1183,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "GOOD",
-        "name": "Gladstone Commercial Corporation",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "GYRE",
-        "name": "Gyre Therapeutics, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "HNRG",
-        "name": "Hallador Energy Company",
-        "coverageWeight": 0.13,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,13 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "HNST",
-        "name": "The Honest Company, Inc.",
-        "coverageWeight": 0.32,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "HPP",
         "name": "Hudson Pacific Properties, Inc.",
         "coverageWeight": 0.37,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "IIIV",
-        "name": "i3 Verticals, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ILPT",
-        "name": "Industrial Logistics Properties Trust",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "IPI",
-        "name": "Intrepid Potash, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ITRG",
-        "name": "Integra Resources Corp.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "JBI",
-        "name": "Janus International Group, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "JOUT",
-        "name": "Johnson Outdoors Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "KE",
-        "name": "Kimball Electronics, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "KELYA",
-        "name": "Kelly Services, Inc.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "KMDA",
-        "name": "Kamada Ltd.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "KNOP",
-        "name": "KNOT Offshore Partners LP",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "KRNT",
-        "name": "Kornit Digital Ltd.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "LEGH",
-        "name": "Legacy Housing Corporation",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "LOCO",
-        "name": "El Pollo Loco Holdings, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "LSAK",
-        "name": "Lesaka Technologies, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "LYEL",
-        "name": "Lyell Immunopharma, Inc.",
-        "coverageWeight": 0.04,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MASS",
-        "name": "908 Devices Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MBUU",
-        "name": "Malibu Boats, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MCFT",
-        "name": "MasterCraft Boat Holdings, Inc.",
-        "coverageWeight": 0.5,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,5 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MDXG",
-        "name": "MiMedx Group, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MOBI",
-        "name": "Mobia Medical, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MTLS",
-        "name": "Materialise NV",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "MYGN",
-        "name": "Myriad Genetics, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NEXN",
-        "name": "Nexxen International Ltd.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NGS",
-        "name": "Natural Gas Services Group, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NGVC",
-        "name": "Natural Grocers by Vitamin Cottage, Inc.",
-        "coverageWeight": 0.17,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NPCE",
-        "name": "NeuroPace, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NRC",
-        "name": "NRC Health",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NRDS",
-        "name": "NerdWallet, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "NVRI",
-        "name": "Enviri Corporation",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OABI",
-        "name": "OmniAb, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OCGN",
-        "name": "Ocugen, Inc.",
-        "coverageWeight": 0.04,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
         "ticker": "OCS",
@@ -1737,32 +1197,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "OFRM",
-        "name": "Once Upon A Farm, PBC",
-        "coverageWeight": 0.17,
+        "ticker": "OPI",
+        "name": "Office Properties Income Trust",
+        "coverageWeight": 0.51,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,17 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OIS",
-        "name": "Oil States International, Inc.",
-        "coverageWeight": 0.19,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OLP",
-        "name": "One Liberty Properties, Inc.",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OOMA",
-        "name": "Ooma, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,51 unter der festen Grenze 0,580."
       },
       {
         "ticker": "OTLY",
@@ -1772,55 +1211,6 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "OVID",
-        "name": "Ovid Therapeutics Inc.",
-        "coverageWeight": 0.04,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "OXM",
-        "name": "Oxford Industries, Inc.",
-        "coverageWeight": 0.23,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PANL",
-        "name": "Pangaea Logistics Solutions Ltd.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PBYI",
-        "name": "Puma Biotechnology, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PERI",
-        "name": "Perion Network Ltd.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PHR",
-        "name": "Phreesia, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PKOH",
-        "name": "Park-Ohio Holdings Corp.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "PLTK",
         "name": "Playtika Holding Corp.",
         "coverageWeight": 0.38,
@@ -1828,18 +1218,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "PNRG",
-        "name": "PrimeEnergy Resources Corporation",
-        "coverageWeight": 0.4,
+        "ticker": "PRTA",
+        "name": "Prothena Corporation plc",
+        "coverageWeight": 0.14,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "PRTH",
-        "name": "Priority Technology Holdings, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
       },
       {
         "ticker": "PSNYW",
@@ -1849,46 +1232,25 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,09 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "PTLO",
-        "name": "Portillo's Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "QNC",
         "name": "Quantum eMotion Corp.",
-        "coverageWeight": 0.15,
+        "coverageWeight": 0.31,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,31 unter der festen Grenze 0,580."
       },
       {
         "ticker": "QTTB",
         "name": "Q32 Bio Inc.",
-        "coverageWeight": 0.04,
+        "coverageWeight": 0.1,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,1 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "QUAD",
-        "name": "Quad/Graphics, Inc.",
-        "coverageWeight": 0.34,
+        "ticker": "RGNX",
+        "name": "REGENXBIO Inc.",
+        "coverageWeight": 0.14,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "RCKY",
-        "name": "Rocky Brands, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "REAX",
-        "name": "Real REMAX Group Inc.",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,14 unter der festen Grenze 0,580."
       },
       {
         "ticker": "RIGL",
@@ -1898,34 +1260,6 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "RLGT",
-        "name": "Radiant Logistics, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "RMNI",
-        "name": "Rimini Street, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "RPAY",
-        "name": "Repay Holdings Corporation",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "RSVR",
-        "name": "Reservoir Media, Inc.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "RXT",
         "name": "Rackspace Technology, Inc.",
         "coverageWeight": 0.38,
@@ -1933,53 +1267,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "RYAM",
-        "name": "Rayonier Advanced Materials Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SBC",
-        "name": "SBC Medical Group Holdings Incorporated",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "SCHL",
         "name": "Scholastic Corporation",
         "coverageWeight": 0.38,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SD",
-        "name": "SandRidge Energy, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SFIX",
-        "name": "Stitch Fix, Inc.",
-        "coverageWeight": 0.23,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SHIP",
-        "name": "Seanergy Maritime Holdings Corp",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SLDP",
-        "name": "Solid Power, Inc.",
-        "coverageWeight": 0.09,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,09 unter der festen Grenze 0,580."
       },
       {
         "ticker": "SLGL",
@@ -1996,109 +1288,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,48 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "SMC",
-        "name": "Summit Midstream Corporation",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SNDL",
-        "name": "SNDL Inc.",
-        "coverageWeight": 0.32,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SOPH",
-        "name": "SOPHiA GENETICS SA",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SPRY",
-        "name": "ARS Pharmaceuticals, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SPT",
-        "name": "Sprout Social, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "SRTA",
-        "name": "Strata Critical Medical, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "STRZ",
-        "name": "Starz Entertainment Corp.",
-        "coverageWeight": 0.28,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,28 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TATT",
-        "name": "TAT Technologies Ltd.",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "TBI",
         "name": "TrueBlue, Inc.",
         "coverageWeight": 0.29,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TCMD",
-        "name": "Tactile Systems Technology, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TITN",
-        "name": "Titan Machinery Inc.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TLS",
-        "name": "Telos Corporation",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TRC",
-        "name": "Tejon Ranch Co.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TRVG",
-        "name": "trivago N.V.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "TWIN",
-        "name": "Twin Disc, Incorporated",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
       },
       {
         "ticker": "TXO",
@@ -2108,53 +1302,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "UHT",
-        "name": "Universal Health Realty Income Trust",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ULH",
-        "name": "Universal Logistics Holdings, Inc.",
-        "coverageWeight": 0.29,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "USNA",
         "name": "USANA Health Sciences, Inc.",
         "coverageWeight": 0.32,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VALN",
-        "name": "Valneva SE",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VALU",
-        "name": "Value Line, Inc.",
-        "coverageWeight": 0.16,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,16 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VITL",
-        "name": "Vital Farms, Inc.",
-        "coverageWeight": 0.32,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,32 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VMD",
-        "name": "Viemed Healthcare, Inc.",
-        "coverageWeight": 0.39,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,39 unter der festen Grenze 0,580."
       },
       {
         "ticker": "VNDA",
@@ -2164,102 +1316,11 @@
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
       },
       {
-        "ticker": "VREX",
-        "name": "Varex Imaging Corporation",
-        "coverageWeight": 0.21,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,21 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VTEX",
-        "name": "VTEX",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "VTS",
-        "name": "Vitesse Energy, Inc.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "WHK",
-        "name": "WhiteHawk Minerals Corp.",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "WLKP",
-        "name": "Westlake Chemical Partners LP",
-        "coverageWeight": 0.4,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "WNC",
-        "name": "Wabash National Corporation",
-        "coverageWeight": 0.34,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
-      },
-      {
         "ticker": "WOOF",
         "name": "Petco Health and Wellness Company, Inc.",
         "coverageWeight": 0.4,
         "coverageFloor": 0.58,
         "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "WTI",
-        "name": "W&T Offshore, Inc.",
-        "coverageWeight": 0.19,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,19 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "XMAX",
-        "name": "XMax Inc.",
-        "coverageWeight": 0.15,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,15 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "XRN",
-        "name": "Chiron Real Estate Inc.",
-        "coverageWeight": 0.37,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,37 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "YEXT",
-        "name": "Yext, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ZIP",
-        "name": "ZipRecruiter, Inc.",
-        "coverageWeight": 0.38,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,38 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ZKH",
-        "name": "ZKH Group Limited",
-        "coverageWeight": 0.23,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,23 unter der festen Grenze 0,580."
-      },
-      {
-        "ticker": "ZVRA",
-        "name": "Zevra Therapeutics, Inc.",
-        "coverageWeight": 0.24,
-        "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,24 unter der festen Grenze 0,580."
       }
     ]
   }
