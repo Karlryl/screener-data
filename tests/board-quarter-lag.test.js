@@ -325,7 +325,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     // Live fixture boards below read their stored series from these snapshots (empty series: every reported quarter lags).
     fs.mkdirSync(path.join(dir, 'snaps'));
     for (const t of ['GMAT3.SA', 'CUPID.NS', 'ABEV3.SA', '6919.TW']) fs.writeFileSync(path.join(dir, 'snaps', require('../lib/snapshot-fs.js').safeSnapshotFilename(t)),
-      JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [] } }));
+      JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] } }));
     // 1. A SEC company file listed in the manifest that is corrupt or missing is counted and warned, the run goes on.
     const secDir = path.join(dir, 'sec');
     fs.mkdirSync(secDir);
@@ -476,7 +476,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.equal(fs.readFileSync(victim, 'utf8'), 'keep me', 'the file behind a link at the temp name is unchanged');
     assert.equal(JSON.parse(fs.readFileSync(tOut, 'utf8')).dataDay, '2026-12-12');
     // Opus pre-check of d2f8a7a2 (B4): a run day after tomorrow or not a day stops the live run.
-    for (const bad of ['2099-01-01', '2026-13-45x']) {
+    for (const bad of ['2099-01-01', '2026-13-45x', '2026-02-30']) {
       const rF = run([], { RUN_DATE_UTC: bad, BOARD_QUARTER_LAG_BOARD_DIR: dayBoard, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: path.join(dir, 'f-out.json') });
       assert.notEqual(rF.status, 0, 'RUN_DATE_UTC ' + bad + ' is refused');
       assert.match(rF.stderr, /RUN_DATE_UTC .* is not a day up to/);
@@ -639,16 +639,16 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     fs.writeFileSync(path.join(qBoard, 'value.json'), JSON.stringify({ cohort: { profitable: [{ ticker: 'GMAT3.SA' }, { ticker: 'BADSER' },
       { ticker: 'NULLSNAP' }, { ticker: 'NOSNAP2' }, { name: 'no ticker' }], unprofitable: [] } }));
     const snap = (t, ts) => fs.writeFileSync(path.join(qSnaps, safeSnapshotFilename(t)), JSON.stringify(ts === undefined ? null : { meta: { ticker: t }, timeseries: ts }));
-    snap('GMAT3.SA', { revenueQEnds: [], revenueQ: [] });
-    snap('BADSER', { revenueQEnds: 'x', revenueQ: [] });
+    snap('GMAT3.SA', { revenueQEnds: [], revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] });
+    snap('BADSER', { revenueQEnds: 'x', revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] });
     snap('NULLSNAP');
     const out13 = path.join(dir, 'o13.json');
     const r13 = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: qBoard, FINDASH_SNAPSHOTS_DIR: qSnaps,
       SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), BOARD_QUARTER_LAG_OUT: out13 });
     assert.equal(r13.status, 0, 'a broken snapshot series does not stop the run: ' + (r13.stderr || '').slice(-300));
     const rep13 = JSON.parse(fs.readFileSync(out13, 'utf8'));
-    const { reference: ref13, tickers: t13, withStoredQuarter: w13, ...board13 } = rep13.sources.board;
-    assert.deepEqual([t13, w13, Array.isArray(ref13?.days)], [1, 0, true], 'the one readable ticker (empty fixture series) has no stored quarter');
+    const { reference: ref13, tickers: t13, withStoredQuarter: w13, withStoredGrossProfit: g13, ...board13 } = rep13.sources.board;
+    assert.deepEqual([t13, w13, g13, Array.isArray(ref13?.days)], [1, 0, 0, true], 'the one readable ticker (empty fixture series) has no stored quarter');
     assert.deepEqual(board13, { files: 2, rows: 4, filesWithoutRows: ['growth.json'], rowsWithoutTicker: 1, rowsUnreadable: 0 });
     assert.match(r13.stdout, /::warning::.*board file growth\.json has no rows/);
     assert.match(r13.stdout, /::warning::.*1 board rows have no ticker/);
@@ -688,7 +688,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     const cnBoard = path.join(dir, 'cn-board'), cnSnaps = path.join(dir, 'cn-snaps');
     fs.mkdirSync(cnBoard); fs.mkdirSync(cnSnaps);
     fs.writeFileSync(path.join(cnBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: cnTickers.map(ticker => ({ ticker })), unprofitable: [] } }));
-    for (const t of cnTickers) fs.writeFileSync(path.join(cnSnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [] } }));
+    for (const t of cnTickers) fs.writeFileSync(path.join(cnSnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] } }));
     const cnEnv = { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: cnBoard, FINDASH_SNAPSHOTS_DIR: cnSnaps, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') };
     const outCnOk = path.join(dir, 'o-cn-ok.json');
     assert.equal(run([], { ...cnEnv, EXCHANGE_QUARTERS_DIR: exDir, BOARD_QUARTER_LAG_OUT: outCnOk }).status, 0);
@@ -708,7 +708,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     fs.mkdirSync(calBoard); fs.mkdirSync(calSnaps);
     const many = Array.from({ length: 50 }, (_, i) => 'CAL' + i);
     fs.writeFileSync(path.join(calBoard, 'growth.json'), JSON.stringify({ cohort: { profitable: many.map(ticker => ({ ticker })), unprofitable: [] } }));
-    for (const t of many) fs.writeFileSync(path.join(calSnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: ['2026-03-31'], revenueQ: [1] } }));
+    for (const t of many) fs.writeFileSync(path.join(calSnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: ['2026-03-31'], revenueQ: [1], grossProfitQEnds: [], grossProfitQ: [] } }));
     const calEnv = { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: calBoard, FINDASH_SNAPSHOTS_DIR: calSnaps, SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') };
     const calGood = path.join(dir, 'cal-good.json'), calBad = path.join(dir, 'cal-bad.json');
     fs.writeFileSync(calGood, JSON.stringify(Object.fromEntries(many.map(t => [t, { date: '2026-11-01' }]))));
@@ -791,7 +791,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     // named as collapsed and as a drop, not counted as 50 lags.
     const emptySnaps = path.join(dir, 'cal-snaps-empty');
     fs.mkdirSync(emptySnaps);
-    for (const t of many) fs.writeFileSync(path.join(emptySnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [] } }));
+    for (const t of many) fs.writeFileSync(path.join(emptySnaps, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] } }));
     const rEmpty = run([], { ...calEnv, RUN_DATE_UTC: '2026-12-03', FINDASH_SNAPSHOTS_DIR: emptySnaps, SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: seqCal });
     assert.equal(rEmpty.status, 0);
     const emptyRep = JSON.parse(fs.readFileSync(seqCal, 'utf8'));
@@ -812,6 +812,26 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     assert.deepEqual([ren.sources.snapshots.unreadable, ren.rows.length], [50, 0], 'renamed fields: 50 unreadable snapshots, no invented lag');
     assert.match(rRen.stdout, /snapshot of CAL0 unreadable \(revenueQ series missing\)/);
     assert.match(checkLagReport({ outcome: 'success', file: outRen, runDate: '2026-12-12' }).reason, /50 snapshots unreadable/);
+    // Opus round on efabdd39 (G1): the same for renamed gross-profit fields (revenue intact), and an emptied stored
+    // gross profit across the board is named as a drop of the board's second measure.
+    const gpSnaps = (name, gp) => { const d = path.join(dir, name); fs.mkdirSync(d);
+      for (const t of many) fs.writeFileSync(path.join(d, safeSnapshotFilename(t)), JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: ['2026-03-31'], revenueQ: [1], ...gp } }));
+      return d; };
+    const outGpRen = path.join(dir, 'o-gpren.json');
+    const rGpRen = run([], { ...calEnv, FINDASH_SNAPSHOTS_DIR: gpSnaps('gp-renamed', { grossProfitQuarterlyEnds: ['2026-03-31'], grossProfitQuarterly: [1] }),
+      SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: outGpRen });
+    assert.equal(rGpRen.status, 0);
+    const gpRen = JSON.parse(fs.readFileSync(outGpRen, 'utf8'));
+    assert.deepEqual([gpRen.sources.snapshots.unreadable, gpRen.rows.length], [50, 0], 'renamed gross-profit fields: 50 unreadable, no invented lag');
+    assert.match(rGpRen.stdout, /snapshot of CAL0 unreadable \(grossProfitQ series missing\)/);
+    const seqGp = path.join(dir, 'o-seq-gp.json');
+    for (const [d, snapsDir] of [['2026-12-01', gpSnaps('gp-full', { grossProfitQEnds: ['2026-03-31'], grossProfitQ: [1] })], ['2026-12-02', gpSnaps('gp-empty', { grossProfitQEnds: [], grossProfitQ: [] })]]) {
+      assert.equal(run([], { ...calEnv, RUN_DATE_UTC: d, FINDASH_SNAPSHOTS_DIR: snapsDir, SEC_EARNINGS_CALENDAR_PATH: calGood, BOARD_QUARTER_LAG_OUT: seqGp }).status, 0);
+    }
+    const gpBoard = JSON.parse(fs.readFileSync(seqGp, 'utf8')).sources.board;
+    assert.deepEqual([gpBoard.withStoredQuarter, gpBoard.withStoredGrossProfit, !!gpBoard.collapsed], [50, 0, false]);
+    assert.deepEqual(gpBoard.dropped, [{ metric: 'withStoredGrossProfit', reference: 50, referenceDay: '2026-12-01', today: 0 }]);
+    assert.match(checkLagReport({ outcome: 'success', file: seqGp, runDate: '2026-12-02' }).reason, /board withStoredGrossProfit fell from 50 \(2026-12-01\) to 0/);
 
     // A history row whose series is not a list is skipped, counted and warned (master 14.12.: tested on a temp copy of
     // the frozen day through BOARD_QUARTER_LAG_HISTORY_DIR; the protected board-history stays byte for byte as it was).

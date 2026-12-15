@@ -132,7 +132,8 @@ const DROP_RATIO = 0.75;
 const REFERENCE_RUNS = 7;
 /** A calendar date this many days after a remembered one moved the same report (it was postponed). */
 const POSTPONE_DAYS = 30;
-const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+// Opus round on efabdd39 (F4): a day is a real calendar day (2026-02-30 is not).
+const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 
 /**
  * The real path a file would be written to: the nearest existing folder above it resolved through links (junctions,
@@ -281,11 +282,12 @@ function main(argv = process.argv) {
   // all (an empty stored series would make up a lag row). A board file that is not JSON still stops the run.
   const boardSource = { files: 0, rows: 0, filesWithoutRows: [], rowsWithoutTicker: 0, rowsUnreadable: 0 };
   sources.board = boardSource;
-  // Opus pre-check of d2f8a7a2 (B2): in a live snapshot the revenue series must be there; a renamed or dropped field
-  // made every stored series empty and every reported quarter a lag. A missing gross-profit series falls back to the
-  // revenue (by design); a frozen history row may hold null series.
+  // Opus pre-check of d2f8a7a2 (B2) and Opus round on efabdd39 (G1): in a live snapshot both series must be there
+  // (every real snapshot with series carries all four keys, 11.12.: 16,100 of 16,104, the other 4 none at all); a
+  // renamed or dropped field made every stored series empty and every reported quarter a lag. An empty gross-profit
+  // series falls back to the revenue (by design); a frozen history row may hold null series.
   const seriesOf = (holder, read, strict) => Object.fromEntries(['revenueQ', 'grossProfitQ'].map(field => {
-    if (strict && field === 'revenueQ' && (holder?.revenueQ === undefined || holder?.revenueQEnds === undefined)) throw new Error('revenueQ series missing');
+    if (strict && (holder?.[field] === undefined || holder?.[field + 'Ends'] === undefined)) throw new Error(field + ' series missing');
     const ends = holder?.[field + 'Ends'] ?? [], values = holder?.[field] ?? [];
     if (!Array.isArray(ends) || !Array.isArray(values)) throw new Error(field + ' series is not a list');
     return [field, ends.map((period, i) => ({ period, value: read(values[i]) }))];
@@ -339,8 +341,12 @@ function main(argv = process.argv) {
   // the same collapse and drop rules as every source.
   const boardTickerSet = new Set(boardRows.map(r => r.ticker));
   boardSource.tickers = boardTickerSet.size;
-  boardSource.withStoredQuarter = new Set(boardRows.filter(r => (r.series.revenueQ || []).some(x => isDay(x.period) && Number.isFinite(x.value)))
+  const storedIn = field => new Set(boardRows.filter(r => (r.series[field] || []).some(x => isDay(x.period) && Number.isFinite(x.value)))
     .map(r => r.ticker)).size;
+  boardSource.withStoredQuarter = storedIn('revenueQ');
+  // Opus round on efabdd39 (G1): the stored gross profit under the drop rule too (not the collapse rule: a small
+  // board of banks may hold none).
+  boardSource.withStoredGrossProfit = storedIn('grossProfitQ');
   if (boardSource.tickers >= 50 && !boardSource.withStoredQuarter) boardSource.collapsed = true;
   // Codex review of c0bd8268 (P2): the calendar keeps a past report date only three days once the next date is known
   // (pull-earnings-dates.js grace), the 10-day check needs it longer. The live run remembers the newest past date per
@@ -489,7 +495,7 @@ function main(argv = process.argv) {
     // steps is named once it reaches a quarter. Worst healthy ratio against that maximum, 15 board days: BR 0.909.
     for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'in', 'calendar']) {
       const s = sources[key];
-      const metrics = key === 'calendar' ? ['withDate'] : key === 'board' ? ['withStoredQuarter'] : ['boardTickers', 'withQuarters'];
+      const metrics = key === 'calendar' ? ['withDate'] : key === 'board' ? ['withStoredQuarter', 'withStoredGrossProfit'] : ['boardTickers', 'withQuarters'];
       const kept = prior?.sources?.[key]?.reference?.days;
       const days = Array.isArray(kept) ? kept.filter(d => d && isDay(d.day) && d.day < dataDay && metrics.every(m => Number.isFinite(d[m]))) : [];
       if (key !== 'board' && !s.available) { if (days.length) s.reference = { days }; continue; }
