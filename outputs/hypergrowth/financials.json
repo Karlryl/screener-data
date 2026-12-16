@@ -1,8 +1,8 @@
 {
   "profitable": [
     {
-      "ticker": "MCX.NS",
-      "score": 91.5,
+      "ticker": "MCX.BO",
+      "score": 91.6,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -23,7 +23,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 10965854332.893265,
+      "marketCap": 10931834341.604328,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -32,7 +32,7 @@
       "ipoYear": 2012,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 112.94432322094741,
       "profitStreak": null,
@@ -47,7 +47,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 91.5,
+      "scoreCycleLegacy": 91.6,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -76,7 +76,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 72.1,
+          "pct": 72.4,
           "weight": 1.5
         },
         {
@@ -88,7 +88,7 @@
     },
     {
       "ticker": "TSFINV.NS",
-      "score": 84.4,
+      "score": 84.5,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -98,7 +98,7 @@
       "overview": {
         "kind": "gp",
         "value": 0.241,
-        "companion": 610.6,
+        "companion": 608.7,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30",
@@ -110,7 +110,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1081265200.8057077,
+      "marketCap": 1079851273.988358,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -119,7 +119,7 @@
       "ipoYear": 2018,
       "coverageAxes": "5/7",
       "coverageWeight": 0.84,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 843.2209752584586,
       "profitStreak": null,
@@ -134,7 +134,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 84.4,
+      "scoreCycleLegacy": 84.5,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -163,7 +163,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 36.1,
+          "pct": 36.3,
           "weight": 1.5
         },
         {
@@ -175,7 +175,7 @@
     },
     {
       "ticker": "PFSI",
-      "score": 84.1,
+      "score": 84.2,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -207,7 +207,7 @@
       "ipoYear": 2013,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 55.28853551652253,
       "profitStreak": {
@@ -228,7 +228,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 84.1,
+      "scoreCycleLegacy": 84.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -257,12 +257,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 38.3,
+          "pct": 38.5,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 87.9,
+          "pct": 87.8,
           "weight": 0.9
         }
       ]
@@ -289,7 +289,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 1402108595.3994238,
+      "marketCap": 1416238128.9199104,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -298,7 +298,7 @@
       "ipoYear": 2007,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 47.778945501883506,
       "profitStreak": null,
@@ -317,12 +317,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 90,
+          "pct": 89.9,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 90.4,
+          "pct": 90.3,
           "weight": 2.7
         },
         {
@@ -332,7 +332,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 82.9,
+          "pct": 82.8,
           "weight": 0.7
         },
         {
@@ -342,19 +342,105 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 65.6,
+          "pct": 65.9,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 68.3,
+          "pct": 68.1,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "6066.HK",
+      "score": 80.4,
+      "track": "profitable",
+      "lamps": [
+        "lowRoic",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.549,
+        "companion": 103.5,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31",
+          "priorPeriodEnd": "2024-12-31",
+          "reason": null
+        }
+      },
+      "name": "CSC Financial Co., Ltd.",
+      "country": "China",
+      "region": "Asia",
+      "sector": "Financial Services",
+      "marketCap": 9069494410.216488,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "mid",
+      "ipoRecency": "growth",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2016,
+      "coverageAxes": "5/7",
+      "coverageWeight": 0.84,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 44.98543080033739,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 82.9,
+      "scoreShrunk": 77.3,
+      "factors": {
+        "burn": 1,
+        "growth": 1.039,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 80.4,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 88.7,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 93,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 94.4,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 81.2,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 47.6,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "SEZL",
-      "score": 80.4,
+      "score": 80.3,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -386,7 +472,7 @@
       "ipoYear": 2023,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 42.55882050755162,
       "profitStreak": {
@@ -400,14 +486,14 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 77.3,
-      "scoreShrunk": 77.2,
+      "scoreShrunk": 77.1,
       "factors": {
         "burn": 1,
         "growth": 1.041,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 80.4,
+      "scoreCycleLegacy": 80.3,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -416,7 +502,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 44,
+          "pct": 44.1,
           "weight": 2.7
         },
         {
@@ -431,103 +517,17 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 86,
+          "pct": 85.4,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 85.5,
+          "pct": 85.4,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 94.1,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "6066.HK",
-      "score": 80.3,
-      "track": "profitable",
-      "lamps": [
-        "lowRoic",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.549,
-        "companion": 103.5,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31",
-          "priorPeriodEnd": "2024-12-31",
-          "reason": null
-        }
-      },
-      "name": "CSC Financial Co., Ltd.",
-      "country": "China",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 9147886941.176954,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "mid",
-      "ipoRecency": "growth",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2016,
-      "coverageAxes": "5/7",
-      "coverageWeight": 0.84,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 44.98543080033739,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 82.8,
-      "scoreShrunk": 77.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1.039,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 80.3,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 88.8,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 93,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 94.4,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 81.2,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 47.4,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
+          "pct": 94,
           "weight": 0.9
         }
       ]
@@ -558,7 +558,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 5387091281.857216,
+      "marketCap": 5333098939.3851185,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -567,7 +567,7 @@
       "ipoYear": 2004,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 77.34194844631158,
       "profitStreak": null,
@@ -596,7 +596,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 79.6,
+          "pct": 79.5,
           "weight": 1.8
         },
         {
@@ -646,7 +646,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1080623280.666234,
+      "marketCap": 1135422746.9230015,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -655,7 +655,7 @@
       "ipoYear": 2000,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 103.02710013700617,
       "profitStreak": null,
@@ -684,7 +684,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 74.7,
+          "pct": 74.5,
           "weight": 1.8
         },
         {
@@ -699,7 +699,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 46.5,
+          "pct": 46.7,
           "weight": 1.5
         },
         {
@@ -732,7 +732,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 5874357436.366766,
+      "marketCap": 5865085867.954279,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -741,7 +741,7 @@
       "ipoYear": 1995,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 20.155038759689916,
       "profitStreak": null,
@@ -749,7 +749,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 76.6,
-      "scoreShrunk": 76.5,
+      "scoreShrunk": 76.4,
       "factors": {
         "burn": 1,
         "growth": 1.03,
@@ -760,7 +760,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 68.9,
+          "pct": 68.8,
           "weight": 1
         },
         {
@@ -775,7 +775,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 50.7,
+          "pct": 50.6,
           "weight": 0.7
         },
         {
@@ -785,19 +785,19 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 42.2,
+          "pct": 42.4,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 47.2,
+          "pct": 46.9,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "6080.T",
-      "score": 77.5,
+      "score": 77.4,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -817,7 +817,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 848402958.1076955,
+      "marketCap": 821633346.7425054,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -826,14 +826,14 @@
       "ipoYear": 2013,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 50.07563488555047,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 77.8,
+      "scoreBase": 77.7,
       "scoreShrunk": 74.9,
       "factors": {
         "burn": 1,
@@ -841,7 +841,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 77.5,
+      "scoreCycleLegacy": 77.4,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -850,17 +850,17 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 86,
+          "pct": 85.9,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 45.5,
+          "pct": 45.3,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 90.7,
+          "pct": 90.6,
           "weight": 0.7
         },
         {
@@ -870,7 +870,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 81.6,
+          "pct": 81.5,
           "weight": 1.5
         },
         {
@@ -882,7 +882,7 @@
     },
     {
       "ticker": "003535.KS",
-      "score": 77.1,
+      "score": 77.2,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -905,7 +905,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 859259242.738248,
+      "marketCap": 872280163.2321535,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -914,7 +914,7 @@
       "ipoYear": 2005,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 66.05885775068248,
       "profitStreak": null,
@@ -929,11 +929,11 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 77.1,
+      "scoreCycleLegacy": 77.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 93.3,
+          "pct": 93.2,
           "weight": 1
         },
         {
@@ -948,7 +948,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 88.8,
+          "pct": 88.7,
           "weight": 0.7
         },
         {
@@ -963,7 +963,7 @@
         },
         {
           "key": "dilution",
-          "pct": 78.1,
+          "pct": 78,
           "weight": 0.9
         }
       ]
@@ -979,7 +979,7 @@
       "overview": {
         "kind": "gp",
         "value": null,
-        "companion": 591.6,
+        "companion": 589.8,
         "period": {
           "basis": "none",
           "periodEnd": null,
@@ -991,16 +991,16 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 3734285434.916352,
+      "marketCap": 3500327500.3959093,
       "phase": "established",
-      "mcapBand": "large",
+      "mcapBand": "mid",
       "mcapKlasse": "mid",
       "ipoRecency": "recent",
       "profitTier": "langfristig-profitabel",
       "ipoYear": 2025,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 579.362323531792,
       "profitStreak": null,
@@ -1008,7 +1008,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 99.5,
-      "scoreShrunk": 73.4,
+      "scoreShrunk": 73.5,
       "factors": {
         "burn": 1,
         "growth": 1.05,
@@ -1085,7 +1085,7 @@
       "ipoYear": 1992,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 199.00919594253907,
       "profitStreak": null,
@@ -1093,7 +1093,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 99.5,
-      "scoreShrunk": 73.4,
+      "scoreShrunk": 73.5,
       "factors": {
         "burn": 1,
         "growth": 1.049,
@@ -1141,7 +1141,7 @@
     },
     {
       "ticker": "PGHN.SW",
-      "score": 76.7,
+      "score": 76.6,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -1161,7 +1161,7 @@
       "country": "Switzerland",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 16680670797.267763,
+      "marketCap": 16644817137.481113,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1170,26 +1170,26 @@
       "ipoYear": 2006,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 21.94421047416142,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 76.9,
-      "scoreShrunk": 75,
+      "scoreBase": 76.8,
+      "scoreShrunk": 74.9,
       "factors": {
         "burn": 1,
         "growth": 1.023,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 76.7,
+      "scoreCycleLegacy": 76.6,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 72.7,
+          "pct": 72.6,
           "weight": 1
         },
         {
@@ -1199,7 +1199,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 75.1,
+          "pct": 75,
           "weight": 1.8
         },
         {
@@ -1219,7 +1219,7 @@
         },
         {
           "key": "dilution",
-          "pct": 41,
+          "pct": 40.7,
           "weight": 0.9
         }
       ]
@@ -1256,7 +1256,7 @@
       "ipoYear": 2008,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 51.626697355876374,
       "profitStreak": {
@@ -1286,12 +1286,12 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 86.5,
+          "pct": 86.4,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 29.4,
+          "pct": 29.1,
           "weight": 1.8
         },
         {
@@ -1306,7 +1306,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 78.6,
+          "pct": 78.9,
           "weight": 1.5
         },
         {
@@ -1317,8 +1317,99 @@
       ]
     },
     {
-      "ticker": "ECPG",
+      "ticker": "ATLC",
       "score": 76.2,
+      "track": "profitable",
+      "lamps": [
+        "opIncSynthetisch"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": null,
+        "companion": 281.7,
+        "period": {
+          "basis": "none",
+          "periodEnd": null,
+          "priorPeriodEnd": null,
+          "reason": "Kein vergleichbares Wertepaar vorhanden."
+        }
+      },
+      "name": "Atlanticus Holdings Corporation",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Financial Services",
+      "marketCap": 1115322624,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "veteran",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 1999,
+      "coverageAxes": "4/7",
+      "coverageWeight": 0.58,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 50.09401850174311,
+      "profitStreak": {
+        "jahre": 8,
+        "basis": "netIncome",
+        "tiefe": 15,
+        "mindestens": false,
+        "letzterVerlust": 2017
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "scoreBase": 90.6,
+      "scoreShrunk": 73.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1.041,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 76.2,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 90.6,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 91.1,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": null,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 96.6,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": null,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 84.2,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "ECPG",
+      "score": 76.1,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -1349,7 +1440,7 @@
       "ipoYear": 1999,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 18.28770530440771,
       "profitStreak": {
@@ -1362,19 +1453,19 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 74.3,
-      "scoreShrunk": 74.2,
+      "scoreBase": 74.2,
+      "scoreShrunk": 74.1,
       "factors": {
         "burn": 1,
-        "growth": 1.028,
+        "growth": 1.027,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 76.2,
+      "scoreCycleLegacy": 76.1,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 65.1,
+          "pct": 65,
           "weight": 1
         },
         {
@@ -1384,34 +1475,34 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 89.5,
+          "pct": 89.4,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 54.5,
+          "pct": 54.4,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 78,
+          "pct": 77.4,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 55.6,
+          "pct": 55.9,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 58.5,
+          "pct": 58.3,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "FUTU",
-      "score": 76.2,
+      "score": 76.1,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -1440,7 +1531,7 @@
       "ipoYear": 2019,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 4.492823564322412,
       "profitStreak": {
@@ -1461,11 +1552,11 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 76.2,
+      "scoreCycleLegacy": 76.1,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 31.1,
+          "pct": 31.2,
           "weight": 1
         },
         {
@@ -1480,7 +1571,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 21.6,
+          "pct": 21.7,
           "weight": 0.7
         },
         {
@@ -1495,197 +1586,14 @@
         },
         {
           "key": "dilution",
-          "pct": 72.9,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "ATLC",
-      "score": 76.1,
-      "track": "profitable",
-      "lamps": [
-        "opIncSynthetisch"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": null,
-        "companion": 281.7,
-        "period": {
-          "basis": "none",
-          "periodEnd": null,
-          "priorPeriodEnd": null,
-          "reason": "Kein vergleichbares Wertepaar vorhanden."
-        }
-      },
-      "name": "Atlanticus Holdings Corporation",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Financial Services",
-      "marketCap": 1115322624,
-      "phase": "established",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1999,
-      "coverageAxes": "4/7",
-      "coverageWeight": 0.58,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 50.09401850174311,
-      "profitStreak": {
-        "jahre": 8,
-        "basis": "netIncome",
-        "tiefe": 15,
-        "mindestens": false,
-        "letzterVerlust": 2017
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": null,
-      "scoreBase": 90.6,
-      "scoreShrunk": 73.2,
-      "factors": {
-        "burn": 1,
-        "growth": 1.041,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 76.1,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 90.7,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 91.1,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 96.6,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": null,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 84.3,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "EZPW",
-      "score": 76.1,
-      "track": "profitable",
-      "lamps": [
-        "peakMargin",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.288,
-        "companion": 83.6,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30",
-          "priorPeriodEnd": "2025-09-30",
-          "reason": null
-        }
-      },
-      "name": "EZCORP, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Financial Services",
-      "marketCap": 1457022848,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1991,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 32.73300021079946,
-      "profitStreak": {
-        "jahre": 6,
-        "basis": "opInc",
-        "tiefe": 16,
-        "mindestens": false,
-        "letzterVerlust": 2020
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 73.7,
-      "scoreShrunk": 73.6,
-      "factors": {
-        "burn": 1,
-        "growth": 1.033,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 76.1,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 82.6,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 84.8,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 77.4,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 74.3,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 57.4,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 60.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 55.4,
+          "pct": 72.8,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "GBM/O.MX",
-      "score": 76,
+      "score": 76.1,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -1707,7 +1615,7 @@
       "country": "Mexico",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 1377677783.2184873,
+      "marketCap": 1377175173.382275,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1716,7 +1624,7 @@
       "ipoYear": 2009,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 106.22950819672133,
       "profitStreak": null,
@@ -1724,14 +1632,14 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 97.8,
-      "scoreShrunk": 72.6,
+      "scoreShrunk": 72.7,
       "factors": {
         "burn": 1,
         "growth": 1.047,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 76,
+      "scoreCycleLegacy": 76.1,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -1771,8 +1679,100 @@
       ]
     },
     {
+      "ticker": "EZPW",
+      "score": 76,
+      "track": "profitable",
+      "lamps": [
+        "peakMargin",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.288,
+        "companion": 83.6,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30",
+          "priorPeriodEnd": "2025-09-30",
+          "reason": null
+        }
+      },
+      "name": "EZCORP, Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Financial Services",
+      "marketCap": 1457022848,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "veteran",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 1991,
+      "coverageAxes": "7/7",
+      "coverageWeight": 1,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 32.73300021079946,
+      "profitStreak": {
+        "jahre": 6,
+        "basis": "opInc",
+        "tiefe": 16,
+        "mindestens": false,
+        "letzterVerlust": 2020
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 73.7,
+      "scoreShrunk": 73.6,
+      "factors": {
+        "burn": 1,
+        "growth": 1.033,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 76,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 82.6,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 84.7,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 77.3,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 74.3,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 57.4,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 61.1,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 55.2,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
       "ticker": "GOLD",
-      "score": 75.9,
+      "score": 76,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -1801,7 +1801,7 @@
       "ipoYear": 2014,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": -11.288329657468033,
       "profitStreak": {
@@ -1822,11 +1822,11 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 75.9,
+      "scoreCycleLegacy": 76,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 9.3,
+          "pct": 9.4,
           "weight": 1
         },
         {
@@ -1851,7 +1851,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 72.9,
+          "pct": 73.3,
           "weight": 1.5
         },
         {
@@ -1883,7 +1883,7 @@
       "country": "Jersey",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 1648592522.631936,
+      "marketCap": 1636056249.409536,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1892,14 +1892,14 @@
       "ipoYear": 2007,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 82.05624270405687,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 97.5,
+      "scoreBase": 97.4,
       "scoreShrunk": 72.5,
       "factors": {
         "burn": 1,
@@ -1948,7 +1948,7 @@
     },
     {
       "ticker": "071050.KS",
-      "score": 75.5,
+      "score": 75.6,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -1969,7 +1969,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 6058931371.645599,
+      "marketCap": 5844208914.499922,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1978,7 +1978,7 @@
       "ipoYear": 2003,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 66.10209504946549,
       "profitStreak": null,
@@ -1986,14 +1986,14 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 96.5,
-      "scoreShrunk": 72,
+      "scoreShrunk": 72.1,
       "factors": {
         "burn": 1,
         "growth": 1.049,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 75.5,
+      "scoreCycleLegacy": 75.6,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -2058,7 +2058,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2773919675.869655,
+      "marketCap": 2743146404.610785,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -2067,7 +2067,7 @@
       "ipoYear": 2000,
       "coverageAxes": "5/7",
       "coverageWeight": 0.84,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 33.97037612337736,
       "profitStreak": null,
@@ -2096,7 +2096,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 85.9,
+          "pct": 85.8,
           "weight": 1.8
         },
         {
@@ -2111,7 +2111,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 29.2,
+          "pct": 29.3,
           "weight": 1.5
         },
         {
@@ -2153,7 +2153,7 @@
       "ipoYear": 2024,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 53.363598844407754,
       "profitStreak": {
@@ -2183,7 +2183,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 61.8,
+          "pct": 62,
           "weight": 2.7
         },
         {
@@ -2193,22 +2193,22 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 84.8,
+          "pct": 84.7,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 71.1,
+          "pct": 70.6,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 73.8,
+          "pct": 74.1,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 58,
+          "pct": 57.8,
           "weight": 0.9
         }
       ]
@@ -2235,7 +2235,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 58869189856.030876,
+      "marketCap": 58762416157.154015,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2244,7 +2244,7 @@
       "ipoYear": 2003,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 65.12778692251014,
       "profitStreak": null,
@@ -2322,7 +2322,7 @@
       "country": "South Korea",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1114310165.5554457,
+      "marketCap": 1105945568.6910083,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2331,7 +2331,7 @@
       "ipoYear": 2000,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 78.22720919155672,
       "profitStreak": null,
@@ -2350,7 +2350,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 95.2,
+          "pct": 95.1,
           "weight": 1
         },
         {
@@ -2408,7 +2408,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 30571408289.96108,
+      "marketCap": 30409695131.009186,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2417,7 +2417,7 @@
       "ipoYear": 2015,
       "coverageAxes": "5/7",
       "coverageWeight": 0.84,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 29.676859749328855,
       "profitStreak": null,
@@ -2441,7 +2441,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 90.9,
+          "pct": 90.8,
           "weight": 2.7
         },
         {
@@ -2461,7 +2461,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 43.1,
+          "pct": 43.3,
           "weight": 1.5
         },
         {
@@ -2497,7 +2497,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 6734482116.193484,
+      "marketCap": 6741852322.569011,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -2506,14 +2506,14 @@
       "ipoYear": 2015,
       "coverageAxes": "4/7",
       "coverageWeight": 0.64,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 185.98627290673858,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 83.3,
+      "scoreBase": 83.4,
       "scoreShrunk": 71.2,
       "factors": {
         "burn": 1,
@@ -2550,7 +2550,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 37.4,
+          "pct": 37.6,
           "weight": 1.5
         },
         {
@@ -2583,7 +2583,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 5512798686.881382,
+      "marketCap": 5496729746.65429,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -2592,7 +2592,7 @@
       "ipoYear": 1997,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 55.187939786562936,
       "profitStreak": null,
@@ -2626,7 +2626,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 97.8,
+          "pct": 97.7,
           "weight": 0.7
         },
         {
@@ -2648,7 +2648,7 @@
     },
     {
       "ticker": "0388.HK",
-      "score": 72.6,
+      "score": 72.7,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -2668,7 +2668,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 57046765192.23951,
+      "marketCap": 56729170408.091805,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2677,7 +2677,7 @@
       "ipoYear": 2000,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 28.873239436619723,
       "profitStreak": null,
@@ -2692,16 +2692,16 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 72.6,
+      "scoreCycleLegacy": 72.7,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 79.8,
+          "pct": 79.7,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 66.5,
+          "pct": 66.6,
           "weight": 2.7
         },
         {
@@ -2711,7 +2711,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 63.7,
+          "pct": 63.6,
           "weight": 0.7
         },
         {
@@ -2721,12 +2721,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 66,
+          "pct": 66.3,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 62.1,
+          "pct": 61.9,
           "weight": 0.9
         }
       ]
@@ -2753,7 +2753,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 952932358.2678682,
+      "marketCap": 953017471.0516376,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2762,7 +2762,7 @@
       "ipoYear": 2000,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 42.448926480156125,
       "profitStreak": null,
@@ -2781,7 +2781,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 87.4,
+          "pct": 87.3,
           "weight": 1
         },
         {
@@ -2818,7 +2818,7 @@
     },
     {
       "ticker": "319A.T",
-      "score": 72.3,
+      "score": 72.2,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -2839,7 +2839,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 902554787.3170555,
+      "marketCap": 966151852.5606706,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -2848,36 +2848,36 @@
       "ipoYear": 2025,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 143.61486486486484,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 71.3,
-      "scoreShrunk": 69.1,
+      "scoreBase": 71.2,
+      "scoreShrunk": 69,
       "factors": {
         "burn": 1,
         "growth": 1.046,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 72.3,
+      "scoreCycleLegacy": 72.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 97.8,
+          "pct": 97.7,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 82.1,
+          "pct": 82,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 83.2,
+          "pct": 83.1,
           "weight": 1.8
         },
         {
@@ -2887,12 +2887,12 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 89.4,
+          "pct": 88.9,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 0.6,
+          "pct": 0.7,
           "weight": 1.5
         },
         {
@@ -2904,7 +2904,7 @@
     },
     {
       "ticker": "PEUG.PA",
-      "score": 72.1,
+      "score": 72.2,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -2927,7 +2927,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 1427244029.1225598,
+      "marketCap": 1403651415.67872,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -2936,7 +2936,7 @@
       "ipoYear": 2000,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 44.80415667466027,
       "profitStreak": null,
@@ -2944,14 +2944,14 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 91.1,
-      "scoreShrunk": 69.4,
+      "scoreShrunk": 69.5,
       "factors": {
         "burn": 1,
         "growth": 1.039,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 72.1,
+      "scoreCycleLegacy": 72.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -2960,7 +2960,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 94.8,
+          "pct": 94.7,
           "weight": 2.7
         },
         {
@@ -3021,7 +3021,7 @@
       "ipoYear": 2025,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 22.985640604075797,
       "profitStreak": {
@@ -3034,11 +3034,11 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 69.8,
+      "scoreBase": 69.9,
       "scoreShrunk": 69.8,
       "factors": {
         "burn": 1,
-        "growth": 1.033,
+        "growth": 1.032,
         "cycle": 1,
         "cycleLegacy": 1
       },
@@ -3046,12 +3046,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 74.6,
+          "pct": 74.5,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 72.6,
+          "pct": 72.7,
           "weight": 2.7
         },
         {
@@ -3061,7 +3061,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 76,
+          "pct": 75.9,
           "weight": 0.7
         },
         {
@@ -3076,7 +3076,7 @@
         },
         {
           "key": "dilution",
-          "pct": 28.6,
+          "pct": 28.8,
           "weight": 0.9
         }
       ]
@@ -3107,7 +3107,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 15828982192.517675,
+      "marketCap": 15670384092.542141,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -3116,15 +3116,15 @@
       "ipoYear": 2023,
       "coverageAxes": "4/7",
       "coverageWeight": 0.64,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 227.2817816673742,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 79,
-      "scoreShrunk": 68.4,
+      "scoreBase": 79.1,
+      "scoreShrunk": 68.5,
       "factors": {
         "burn": 1,
         "growth": 1.048,
@@ -3160,7 +3160,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 25.8,
+          "pct": 25.9,
           "weight": 1.5
         },
         {
@@ -3192,7 +3192,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 16054844142.669659,
+      "marketCap": 15882598550.46402,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -3201,7 +3201,7 @@
       "ipoYear": 1994,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 36.68793482763033,
       "profitStreak": null,
@@ -3281,7 +3281,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3618674280.5055895,
+      "marketCap": 3612915262.01217,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -3290,18 +3290,18 @@
       "ipoYear": 2010,
       "coverageAxes": "5/7",
       "coverageWeight": 0.84,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 40.89911613623005,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 72.8,
-      "scoreShrunk": 68.9,
+      "scoreBase": 72.9,
+      "scoreShrunk": 69,
       "factors": {
         "burn": 1,
-        "growth": 1.037,
+        "growth": 1.036,
         "cycle": 1,
         "cycleLegacy": 1
       },
@@ -3314,7 +3314,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 64.8,
+          "pct": 64.9,
           "weight": 2.7
         },
         {
@@ -3324,7 +3324,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 77.7,
+          "pct": 77.6,
           "weight": 0.7
         },
         {
@@ -3334,12 +3334,192 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 55.2,
+          "pct": 55.4,
           "weight": 1.5
         },
         {
           "key": "dilution",
           "pct": null,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "IIFL.NS",
+      "score": 71.3,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "shortRunway",
+        "opIncSynthetisch"
+      ],
+      "overview": {
+        "kind": "revenue-badge",
+        "value": 0.327,
+        "companion": 75.3,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-06-30",
+          "priorPeriodEnd": "2025-06-30",
+          "reason": null
+        }
+      },
+      "name": "IIFL Finance Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Financial Services",
+      "marketCap": 2467778874.6241145,
+      "phase": "established",
+      "mcapBand": "mid",
+      "mcapKlasse": "mid",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2005,
+      "coverageAxes": "4/7",
+      "coverageWeight": 0.58,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 32.72521614857611,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 83.5,
+      "scoreShrunk": 69.1,
+      "factors": {
+        "burn": 1,
+        "growth": 1.032,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 71.3,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 82.3,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 89.1,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": null,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 69.5,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": null,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 78.5,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "SOFI",
+      "score": 71.3,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "shortRunway",
+        "opIncSynthetisch"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": null,
+        "companion": 101.3,
+        "period": {
+          "basis": "none",
+          "periodEnd": null,
+          "priorPeriodEnd": null,
+          "reason": "Kein vergleichbares Wertepaar vorhanden."
+        }
+      },
+      "name": "SoFi Technologies, Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Financial Services",
+      "marketCap": 15625998336,
+      "phase": "inflected",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "recent",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2021,
+      "coverageAxes": "4/7",
+      "coverageWeight": 0.58,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 44.04107737104825,
+      "profitStreak": {
+        "jahre": 2,
+        "basis": "netIncome",
+        "tiefe": 6,
+        "mindestens": false,
+        "letzterVerlust": 2023
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 82.9,
+      "scoreShrunk": 68.8,
+      "factors": {
+        "burn": 1,
+        "growth": 1.037,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 71.3,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 88.3,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 78.1,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": null,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 80,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": null,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 93.5,
           "weight": 0.9
         }
       ]
@@ -3378,7 +3558,7 @@
       "ipoYear": 2010,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 17.400197760225943,
       "profitStreak": {
@@ -3392,7 +3572,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 69.4,
-      "scoreShrunk": 69.4,
+      "scoreShrunk": 69.3,
       "factors": {
         "burn": 1,
         "growth": 1.029,
@@ -3403,7 +3583,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 62.3,
+          "pct": 62.2,
           "weight": 1
         },
         {
@@ -3413,207 +3593,27 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 54,
+          "pct": 53.8,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 43.4,
+          "pct": 43.2,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 88.9,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 77.3,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 71.9,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "IIFL.NS",
-      "score": 71.3,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "shortRunway",
-        "opIncSynthetisch"
-      ],
-      "overview": {
-        "kind": "revenue-badge",
-        "value": 0.327,
-        "companion": 75.3,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-06-30",
-          "priorPeriodEnd": "2025-06-30",
-          "reason": null
-        }
-      },
-      "name": "IIFL Finance Limited",
-      "country": "India",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 2440981968.2749805,
-      "phase": "established",
-      "mcapBand": "mid",
-      "mcapKlasse": "mid",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2005,
-      "coverageAxes": "4/7",
-      "coverageWeight": 0.58,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 32.72521614857611,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 83.5,
-      "scoreShrunk": 69.1,
-      "factors": {
-        "burn": 1,
-        "growth": 1.032,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 71.3,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 82.4,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 89.1,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 69.6,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": null,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 78.6,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "SOFI",
-      "score": 71.3,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "shortRunway",
-        "opIncSynthetisch"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": null,
-        "companion": 101.3,
-        "period": {
-          "basis": "none",
-          "periodEnd": null,
-          "priorPeriodEnd": null,
-          "reason": "Kein vergleichbares Wertepaar vorhanden."
-        }
-      },
-      "name": "SoFi Technologies, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Financial Services",
-      "marketCap": 15625998336,
-      "phase": "inflected",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2021,
-      "coverageAxes": "4/7",
-      "coverageWeight": 0.58,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 44.04107737104825,
-      "profitStreak": {
-        "jahre": 2,
-        "basis": "netIncome",
-        "tiefe": 6,
-        "mindestens": false,
-        "letzterVerlust": 2023
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 82.9,
-      "scoreShrunk": 68.8,
-      "factors": {
-        "burn": 1,
-        "growth": 1.037,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 71.3,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
           "pct": 88.3,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 78.2,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 80,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": null,
+          "pct": 77.6,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 93.6,
+          "pct": 71.8,
           "weight": 0.9
         }
       ]
@@ -3644,7 +3644,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2634364456.3726664,
+      "marketCap": 2580512114.919997,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -3653,7 +3653,7 @@
       "ipoYear": 2002,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 59.17660556388069,
       "profitStreak": null,
@@ -3677,12 +3677,12 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 61.1,
+          "pct": 61.2,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 92.2,
+          "pct": 92.1,
           "weight": 1.8
         },
         {
@@ -3692,17 +3692,17 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 74,
+          "pct": 73.4,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 13.2,
+          "pct": 13.3,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 90.5,
+          "pct": 90.4,
           "weight": 0.9
         }
       ]
@@ -3729,7 +3729,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1056049265.1349803,
+      "marketCap": 1050506233.15021,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3738,7 +3738,7 @@
       "ipoYear": 2001,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 31.312518945134894,
       "profitStreak": null,
@@ -3772,7 +3772,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 67,
+          "pct": 66.9,
           "weight": 0.7
         },
         {
@@ -3814,7 +3814,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 8243296917.702246,
+      "marketCap": 8268468242.038251,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -3823,14 +3823,14 @@
       "ipoYear": 2011,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 46.0136846625117,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 88.8,
+      "scoreBase": 88.7,
       "scoreShrunk": 68.3,
       "factors": {
         "burn": 1,
@@ -3899,7 +3899,7 @@
       "country": "Poland",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 973475372.5939201,
+      "marketCap": 996925065.7800499,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -3908,15 +3908,15 @@
       "ipoYear": 2010,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 17.328861942093997,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 71.6,
-      "scoreShrunk": 69.4,
+      "scoreBase": 71.5,
+      "scoreShrunk": 69.3,
       "factors": {
         "burn": 1,
         "growth": 1.014,
@@ -3927,7 +3927,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 62.1,
+          "pct": 62,
           "weight": 1
         },
         {
@@ -3937,22 +3937,22 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 63.9,
+          "pct": 63.7,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 65.1,
+          "pct": 65,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 83.7,
+          "pct": 83.1,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 69.9,
+          "pct": 70.2,
           "weight": 1.5
         },
         {
@@ -3985,7 +3985,7 @@
       "country": "Mexico",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 1748619389.3102305,
+      "marketCap": 1747981451.0959659,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -3994,7 +3994,7 @@
       "ipoYear": 2002,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 30.41070813289659,
       "profitStreak": null,
@@ -4002,7 +4002,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 70,
-      "scoreShrunk": 67.9,
+      "scoreShrunk": 68,
       "factors": {
         "burn": 1,
         "growth": 1.031,
@@ -4018,12 +4018,12 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 69.6,
+          "pct": 69.8,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 85,
+          "pct": 84.9,
           "weight": 1.8
         },
         {
@@ -4033,12 +4033,99 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 90,
+          "pct": 89.4,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 36.6,
+          "pct": 36.7,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "006800.KS",
+      "score": 70,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "shortRunway",
+        "opIncSynthetisch"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": null,
+        "companion": 548.1,
+        "period": {
+          "basis": "none",
+          "periodEnd": null,
+          "priorPeriodEnd": null,
+          "reason": "Kein vergleichbares Wertepaar vorhanden."
+        }
+      },
+      "name": "Mirae Asset Securities Co., Ltd.",
+      "country": "South Korea",
+      "region": "Asia",
+      "sector": "Financial Services",
+      "marketCap": 9895778661.297344,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "mid",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2000,
+      "coverageAxes": "3/7",
+      "coverageWeight": 0.48,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 238.30663321660063,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "scoreBase": 85.4,
+      "scoreShrunk": 66.8,
+      "factors": {
+        "burn": 1,
+        "growth": 1.048,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 70,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 99.4,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 76.7,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": null,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 99.4,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": null,
           "weight": 1.5
         },
         {
@@ -4070,7 +4157,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 22271322983.88308,
+      "marketCap": 21992626147.123035,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4079,7 +4166,7 @@
       "ipoYear": 2009,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 45.006950693357226,
       "profitStreak": null,
@@ -4103,17 +4190,17 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 29.1,
+          "pct": 29.2,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 86.8,
+          "pct": 86.7,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 81.7,
+          "pct": 81.6,
           "weight": 0.7
         },
         {
@@ -4123,7 +4210,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 91.6,
+          "pct": 91.5,
           "weight": 1.5
         },
         {
@@ -4156,7 +4243,7 @@
       "country": "Belgium",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 6840521417.816063,
+      "marketCap": 6754412159.475303,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -4165,7 +4252,7 @@
       "ipoYear": 2001,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 22.920608573667067,
       "profitStreak": null,
@@ -4221,7 +4308,7 @@
     },
     {
       "ticker": "600999.SS",
-      "score": 69.6,
+      "score": 69.7,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -4243,7 +4330,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 19925234362.12879,
+      "marketCap": 19806132020.2983,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4252,7 +4339,7 @@
       "ipoYear": 2009,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 28.198795323395775,
       "profitStreak": null,
@@ -4260,18 +4347,18 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 87.3,
-      "scoreShrunk": 67.6,
+      "scoreShrunk": 67.7,
       "factors": {
         "burn": 1,
         "growth": 1.03,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 69.6,
+      "scoreCycleLegacy": 69.7,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 79.6,
+          "pct": 79.5,
           "weight": 1
         },
         {
@@ -4338,7 +4425,7 @@
       "ipoYear": 2010,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 19.01550319698695,
       "profitStreak": {
@@ -4363,124 +4450,37 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 67,
+          "pct": 66.9,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 70.9,
+          "pct": 71,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 70.6,
+          "pct": 70.5,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 79.6,
+          "pct": 79.5,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 82.6,
+          "pct": 82,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 65.2,
+          "pct": 65.4,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 50.8,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "006800.KS",
-      "score": 69.6,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "shortRunway",
-        "opIncSynthetisch"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": null,
-        "companion": 548.1,
-        "period": {
-          "basis": "none",
-          "periodEnd": null,
-          "priorPeriodEnd": null,
-          "reason": "Kein vergleichbares Wertepaar vorhanden."
-        }
-      },
-      "name": "Mirae Asset Securities Co., Ltd.",
-      "country": "South Korea",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 10079433106.730568,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2000,
-      "coverageAxes": "3/7",
-      "coverageWeight": 0.48,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 238.30663321660063,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": null,
-      "scoreBase": 84.7,
-      "scoreShrunk": 66.4,
-      "factors": {
-        "burn": 1,
-        "growth": 1.048,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 69.6,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 99.4,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 75.5,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 99.4,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": null,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
+          "pct": 50.5,
           "weight": 0.9
         }
       ]
@@ -4507,7 +4507,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 4131147880.1481724,
+      "marketCap": 4125291007.842099,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -4516,7 +4516,7 @@
       "ipoYear": 2020,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 32.8688805787817,
       "profitStreak": null,
@@ -4572,7 +4572,7 @@
     },
     {
       "ticker": "600109.SS",
-      "score": 69.4,
+      "score": 69.5,
       "track": "profitable",
       "lamps": [
         "opIncSynthetisch"
@@ -4592,7 +4592,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 4415976863.203655,
+      "marketCap": 4376889308.144783,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -4601,14 +4601,14 @@
       "ipoYear": 1997,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 26.90096145485348,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 87.2,
+      "scoreBase": 87.1,
       "scoreShrunk": 67.6,
       "factors": {
         "burn": 1,
@@ -4616,16 +4616,16 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 69.4,
+      "scoreCycleLegacy": 69.5,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 78.4,
+          "pct": 78.3,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 88.2,
+          "pct": 88.1,
           "weight": 2.7
         },
         {
@@ -4678,7 +4678,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3317187652.7941875,
+      "marketCap": 3277869839.244722,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4687,7 +4687,7 @@
       "ipoYear": 1996,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 27.190213564890886,
       "profitStreak": null,
@@ -4721,7 +4721,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 86.9,
+          "pct": 86.8,
           "weight": 0.7
         },
         {
@@ -4743,7 +4743,7 @@
     },
     {
       "ticker": "CORD.L",
-      "score": 69.2,
+      "score": 69.3,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -4765,7 +4765,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 1126012648.386048,
+      "marketCap": 1124086801.339392,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4774,7 +4774,7 @@
       "ipoYear": 2021,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 49.5813731693673,
       "profitStreak": null,
@@ -4782,14 +4782,14 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 85,
-      "scoreShrunk": 66.5,
+      "scoreShrunk": 66.6,
       "factors": {
         "burn": 1,
         "growth": 1.041,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 69.2,
+      "scoreCycleLegacy": 69.3,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -4830,7 +4830,7 @@
     },
     {
       "ticker": "OPA.JO",
-      "score": 69,
+      "score": 68.9,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -4850,7 +4850,7 @@
       "country": "United Arab Emirates",
       "region": "Middle East",
       "sector": "Financial Services",
-      "marketCap": 993998894.6190336,
+      "marketCap": 990345295.614935,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -4859,7 +4859,7 @@
       "ipoYear": 2025,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 75.51110846545099,
       "profitStreak": null,
@@ -4874,7 +4874,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 69,
+      "scoreCycleLegacy": 68.9,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -4883,7 +4883,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 95.7,
+          "pct": 95.5,
           "weight": 2.7
         },
         {
@@ -4903,12 +4903,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 58.7,
+          "pct": 58.9,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 51.3,
+          "pct": 51,
           "weight": 0.9
         }
       ]
@@ -4938,7 +4938,7 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1475901592.400224,
+      "marketCap": 1459015466.6739457,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -4947,7 +4947,7 @@
       "ipoYear": 2025,
       "coverageAxes": "4/7",
       "coverageWeight": 0.54,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 68.52595953049614,
       "profitStreak": null,
@@ -4991,7 +4991,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 48.7,
+          "pct": 48.9,
           "weight": 1.5
         },
         {
@@ -5026,16 +5026,16 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1888857590.3783977,
+      "marketCap": 1915298917.136597,
       "phase": "established",
-      "mcapBand": "small",
+      "mcapBand": "mid",
       "mcapKlasse": "small",
       "ipoRecency": "mature",
       "profitTier": "langfristig-profitabel",
       "ipoYear": 2000,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 35.86318470502072,
       "profitStreak": null,
@@ -5043,7 +5043,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 66.4,
-      "scoreShrunk": 66.3,
+      "scoreShrunk": 66.4,
       "factors": {
         "burn": 1,
         "growth": 1.031,
@@ -5059,17 +5059,17 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 60.4,
+          "pct": 60.5,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 84.1,
+          "pct": 84,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 73.2,
+          "pct": 73.1,
           "weight": 0.7
         },
         {
@@ -5079,19 +5079,19 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 47,
+          "pct": 47.2,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 66.2,
+          "pct": 66.1,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "8628.T",
-      "score": 68.3,
+      "score": 68.4,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -5112,7 +5112,7 @@
       "country": "Japan",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1477300967.9261532,
+      "marketCap": 1460770978.4749587,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -5121,7 +5121,7 @@
       "ipoYear": 2001,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 28.996986655187264,
       "profitStreak": null,
@@ -5129,14 +5129,14 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 84.4,
-      "scoreShrunk": 66.2,
+      "scoreShrunk": 66.3,
       "factors": {
         "burn": 1,
         "growth": 1.032,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 68.3,
+      "scoreCycleLegacy": 68.4,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -5201,7 +5201,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 937988928.8384348,
+      "marketCap": 952783634.5986416,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -5210,14 +5210,14 @@
       "ipoYear": 2023,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 26.523803149038706,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 66.3,
+      "scoreBase": 66.2,
       "scoreShrunk": 66.2,
       "factors": {
         "burn": 1,
@@ -5234,17 +5234,17 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 56.2,
+          "pct": 56.1,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 91.3,
+          "pct": 91.2,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 59.9,
+          "pct": 59.8,
           "weight": 0.7
         },
         {
@@ -5254,12 +5254,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 47.8,
+          "pct": 48,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 74,
+          "pct": 73.8,
           "weight": 0.9
         }
       ]
@@ -5287,7 +5287,7 @@
       "country": "Chile",
       "region": "South America",
       "sector": "Financial Services",
-      "marketCap": 4276322910.519401,
+      "marketCap": 4253274461.778005,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5296,7 +5296,7 @@
       "ipoYear": 2000,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 14.782049990126778,
       "profitStreak": null,
@@ -5315,12 +5315,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 57.6,
+          "pct": 57.5,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 97,
+          "pct": 96.9,
           "weight": 2.7
         },
         {
@@ -5340,7 +5340,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 9.7,
+          "pct": 9.8,
           "weight": 1.5
         },
         {
@@ -5384,7 +5384,7 @@
       "ipoYear": 2021,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 11.773940345368917,
       "profitStreak": {
@@ -5409,12 +5409,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 50.2,
+          "pct": 50.1,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 37.7,
+          "pct": 37.8,
           "weight": 2.7
         },
         {
@@ -5424,7 +5424,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 77.9,
+          "pct": 77.8,
           "weight": 0.7
         },
         {
@@ -5434,7 +5434,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 81.2,
+          "pct": 81.1,
           "weight": 1.5
         },
         {
@@ -5466,7 +5466,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 1024797645.8940825,
+      "marketCap": 1023180195.5455488,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -5475,7 +5475,7 @@
       "ipoYear": 2006,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 12.727910696521594,
       "profitStreak": null,
@@ -5494,22 +5494,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 53.3,
+          "pct": 53.2,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 71.6,
+          "pct": 71.8,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 76.5,
+          "pct": 76.4,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 46.7,
+          "pct": 46.6,
           "weight": 0.7
         },
         {
@@ -5519,97 +5519,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 60.4,
+          "pct": 60.7,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 49.7,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "HABITAT.SN",
-      "score": 67.2,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.192,
-        "companion": 40.1,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31",
-          "priorPeriodEnd": "2024-12-31",
-          "reason": null
-        }
-      },
-      "name": "Administradora de Fondos de Pensiones Habitat S.A.",
-      "country": "Chile",
-      "region": "South America",
-      "sector": "Financial Services",
-      "marketCap": 1278057344,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2000,
-      "coverageAxes": "6/7",
-      "coverageWeight": 0.9,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 17.445214840246372,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 68.2,
-      "scoreShrunk": 66.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1.012,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 67.2,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 62.5,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 76.5,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 64.8,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 43.9,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 6,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 97.6,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
+          "pct": 49.5,
           "weight": 0.9
         }
       ]
@@ -5645,7 +5560,7 @@
       "ipoYear": 2006,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 14.008370146477557,
       "profitStreak": {
@@ -5670,22 +5585,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 56.4,
+          "pct": 56.3,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 66,
+          "pct": 66.1,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 64.3,
+          "pct": 64.2,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 73.4,
+          "pct": 73.3,
           "weight": 0.7
         },
         {
@@ -5700,7 +5615,92 @@
         },
         {
           "key": "dilution",
-          "pct": 34.8,
+          "pct": 35,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "HABITAT.SN",
+      "score": 67,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.192,
+        "companion": 40.1,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31",
+          "priorPeriodEnd": "2024-12-31",
+          "reason": null
+        }
+      },
+      "name": "Administradora de Fondos de Pensiones Habitat S.A.",
+      "country": "Chile",
+      "region": "South America",
+      "sector": "Financial Services",
+      "marketCap": 1265722203.9420795,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2000,
+      "coverageAxes": "6/7",
+      "coverageWeight": 0.9,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 17.445214840246372,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 68.1,
+      "scoreShrunk": 66.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1.012,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 67,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 62.4,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 76.2,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 64.6,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 43.7,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 6,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 97.6,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
           "weight": 0.9
         }
       ]
@@ -5730,7 +5730,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 12492472084.853554,
+      "marketCap": 12442567209.296608,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -5739,14 +5739,14 @@
       "ipoYear": 2015,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 32.763147472642,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 81.4,
+      "scoreBase": 81.3,
       "scoreShrunk": 64.8,
       "factors": {
         "burn": 1,
@@ -5758,12 +5758,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 82.9,
+          "pct": 82.8,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 83.8,
+          "pct": 83.7,
           "weight": 2.7
         },
         {
@@ -5773,7 +5773,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 69.9,
+          "pct": 69.8,
           "weight": 0.7
         },
         {
@@ -5825,7 +5825,7 @@
       "ipoYear": 1984,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 18.157503714710256,
       "profitStreak": {
@@ -5842,7 +5842,7 @@
       "scoreShrunk": 65.1,
       "factors": {
         "burn": 1,
-        "growth": 1.019,
+        "growth": 1.018,
         "cycle": 1,
         "cycleLegacy": 1
       },
@@ -5850,22 +5850,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 64.7,
+          "pct": 64.6,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 69.9,
+          "pct": 70,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 66.6,
+          "pct": 66.4,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 60.6,
+          "pct": 60.5,
           "weight": 0.7
         },
         {
@@ -5875,12 +5875,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 57.8,
+          "pct": 58,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 69.3,
+          "pct": 69.2,
           "weight": 0.9
         }
       ]
@@ -5908,7 +5908,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 1684480062.023424,
+      "marketCap": 1655928604.4420812,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -5917,7 +5917,7 @@
       "ipoYear": 1998,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 28.18633289963166,
       "profitStreak": null,
@@ -5951,7 +5951,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 63,
+          "pct": 62.9,
           "weight": 0.7
         },
         {
@@ -5993,7 +5993,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 812870490.8744321,
+      "marketCap": 815165906.3224319,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -6002,7 +6002,7 @@
       "ipoYear": 2007,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 18.992755874315105,
       "profitStreak": null,
@@ -6021,17 +6021,17 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 66.8,
+          "pct": 66.7,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 67.9,
+          "pct": 68.1,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 57.2,
+          "pct": 57,
           "weight": 1.8
         },
         {
@@ -6046,19 +6046,19 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 96.8,
+          "pct": 96.7,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 24.5,
+          "pct": 24.6,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "UPST",
-      "score": 66,
+      "score": 66.1,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -6089,7 +6089,7 @@
       "ipoYear": 2020,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 33.71176990671405,
       "profitStreak": {
@@ -6110,16 +6110,16 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 66,
+      "scoreCycleLegacy": 66.1,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 83.6,
+          "pct": 83.5,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 92.6,
+          "pct": 92.5,
           "weight": 2.7
         },
         {
@@ -6129,7 +6129,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 71.5,
+          "pct": 71.4,
           "weight": 0.7
         },
         {
@@ -6145,177 +6145,6 @@
         {
           "key": "dilution",
           "pct": 8,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "ENX.VI",
-      "score": 65.9,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.267,
-        "companion": 110.3,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30",
-          "priorPeriodEnd": "2025-09-30",
-          "reason": null
-        }
-      },
-      "name": "Euronext N.V.",
-      "country": "Netherlands",
-      "region": "Europe",
-      "sector": "Financial Services",
-      "marketCap": 18975104933.081085,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "recent",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2020,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 24.954337899543376,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 64.9,
-      "scoreShrunk": 64.9,
-      "factors": {
-        "burn": 1,
-        "growth": 1.015,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 65.9,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 76.5,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 73.3,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 68.4,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 83.8,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 63.1,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 37.9,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 51.8,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "GROWW.NS",
-      "score": 65.4,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.489,
-        "companion": 109,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30",
-          "priorPeriodEnd": "2025-09-30",
-          "reason": null
-        }
-      },
-      "name": "Billionbrains Garage Ventures Limited",
-      "country": "India",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 15813036382.686806,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2025,
-      "coverageAxes": "6/7",
-      "coverageWeight": 0.71,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 47.39089463454855,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 69,
-      "scoreShrunk": 63.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1.034,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 65.4,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 89.5,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": null,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 46.4,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 82.6,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 77.4,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 89,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 42,
           "weight": 0.9
         }
       ]
@@ -6342,7 +6171,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 2248085626.0356097,
+      "marketCap": 2098547990.0273972,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -6351,14 +6180,14 @@
       "ipoYear": 2007,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 42.34440626193206,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 77.7,
+      "scoreBase": 77.6,
       "scoreShrunk": 63,
       "factors": {
         "burn": 1,
@@ -6375,7 +6204,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 73.8,
+          "pct": 73.7,
           "weight": 2.7
         },
         {
@@ -6385,7 +6214,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 79.1,
+          "pct": 79,
           "weight": 0.7
         },
         {
@@ -6437,7 +6266,7 @@
       "ipoYear": 2015,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 39.907297502755256,
       "profitStreak": {
@@ -6451,7 +6280,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 63.3,
-      "scoreShrunk": 63.3,
+      "scoreShrunk": 63.2,
       "factors": {
         "burn": 1,
         "growth": 1.034,
@@ -6462,12 +6291,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 86.2,
+          "pct": 86.1,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 58.2,
+          "pct": 58.1,
           "weight": 2.7
         },
         {
@@ -6482,24 +6311,110 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 75.7,
+          "pct": 75.1,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 40.9,
+          "pct": 41.1,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 30.2,
+          "pct": 30.3,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "GROWW.NS",
+      "score": 65.3,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.489,
+        "companion": 109,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30",
+          "priorPeriodEnd": "2025-09-30",
+          "reason": null
+        }
+      },
+      "name": "Billionbrains Garage Ventures Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Financial Services",
+      "marketCap": 15901089609.974546,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "recent",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2025,
+      "coverageAxes": "6/7",
+      "coverageWeight": 0.71,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 47.39089463454855,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 68.8,
+      "scoreShrunk": 63.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1.034,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 65.3,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 89.5,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": null,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 46.2,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 82.6,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 76.9,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 88.9,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 41.7,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "V",
-      "score": 65.4,
+      "score": 65.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -6528,7 +6443,7 @@
       "ipoYear": 2008,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 13.194703468854897,
       "profitStreak": {
@@ -6541,29 +6456,29 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 65.2,
-      "scoreShrunk": 65.1,
+      "scoreBase": 65.1,
+      "scoreShrunk": 65,
       "factors": {
         "burn": 1,
         "growth": 1.004,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 65.4,
+      "scoreCycleLegacy": 65.3,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 54.7,
+          "pct": 54.6,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 64.5,
+          "pct": 64.7,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 52.7,
+          "pct": 52.5,
           "weight": 1.8
         },
         {
@@ -6573,7 +6488,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 64.3,
+          "pct": 63.7,
           "weight": 0.6
         },
         {
@@ -6583,7 +6498,7 @@
         },
         {
           "key": "dilution",
-          "pct": 45.1,
+          "pct": 44.8,
           "weight": 0.9
         }
       ]
@@ -6623,7 +6538,7 @@
       "ipoYear": 2020,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 93.74631268436578,
       "profitStreak": {
@@ -6636,7 +6551,7 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 71.7,
+      "scoreBase": 71.6,
       "scoreShrunk": 62.3,
       "factors": {
         "burn": 1,
@@ -6678,13 +6593,13 @@
         },
         {
           "key": "dilution",
-          "pct": 15.7,
+          "pct": 15.8,
           "weight": 0.9
         }
       ]
     },
     {
-      "ticker": "1776.HK",
+      "ticker": "000776.SZ",
       "score": 65,
       "track": "profitable",
       "lamps": [
@@ -6707,18 +6622,18 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 15090802545.782045,
+      "marketCap": 22305319368.344536,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
-      "ipoRecency": "growth",
+      "ipoRecency": "veteran",
       "profitTier": "langfristig-profitabel",
-      "ipoYear": 2015,
+      "ipoYear": 1997,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
-      "revGrowthYoYPct": 30.49398226298685,
+      "revGrowthYoYPct": 30.493982262986876,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -6735,12 +6650,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 81,
+          "pct": 80.9,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 79.4,
+          "pct": 79.3,
           "weight": 2.7
         },
         {
@@ -6750,7 +6665,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 66.1,
+          "pct": 66,
           "weight": 0.7
         },
         {
@@ -6792,7 +6707,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2336640010.959421,
+      "marketCap": 2322848253.4204416,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -6801,14 +6716,14 @@
       "ipoYear": 1997,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 17.99341210616412,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 79.9,
+      "scoreBase": 79.8,
       "scoreShrunk": 64.1,
       "factors": {
         "burn": 1,
@@ -6820,7 +6735,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 64.4,
+          "pct": 64.3,
           "weight": 1
         },
         {
@@ -6835,7 +6750,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 45.5,
+          "pct": 45.4,
           "weight": 0.7
         },
         {
@@ -6877,7 +6792,7 @@
       "country": "Chile",
       "region": "South America",
       "sector": "Financial Services",
-      "marketCap": 1058322830.236274,
+      "marketCap": 1052218684.7954075,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -6886,7 +6801,7 @@
       "ipoYear": 2015,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 18.23932234853558,
       "profitStreak": null,
@@ -6905,22 +6820,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 64.9,
+          "pct": 64.8,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 78.7,
+          "pct": 78.6,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 71.5,
+          "pct": 71.4,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 46.2,
+          "pct": 46.1,
           "weight": 0.7
         },
         {
@@ -6930,7 +6845,94 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 69.5,
+          "pct": 69.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "PGF.AX",
+      "score": 64.8,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "arDivergence",
+        "opIncSynthetisch"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": null,
+        "companion": 95.5,
+        "period": {
+          "basis": "none",
+          "periodEnd": null,
+          "priorPeriodEnd": null,
+          "reason": "Kein vergleichbares Wertepaar vorhanden."
+        }
+      },
+      "name": "PM Capital Global Opportunities Fund Limited",
+      "country": "Australia",
+      "region": "Oceania",
+      "sector": "Financial Services",
+      "marketCap": 1248098534.374236,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "growth",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2013,
+      "coverageAxes": "3/7",
+      "coverageWeight": 0.48,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 41.50340101996497,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "shareDilution": null,
+      "scoreBase": 76.4,
+      "scoreShrunk": 62.5,
+      "factors": {
+        "burn": 1,
+        "growth": 1.037,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 64.8,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 86.8,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 72,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": null,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 78.6,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": null,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": null,
           "weight": 1.5
         },
         {
@@ -6971,7 +6973,7 @@
       "ipoYear": 1987,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 16.88671556642216,
       "profitStreak": {
@@ -6996,7 +6998,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 60.9,
+          "pct": 60.8,
           "weight": 1
         },
         {
@@ -7026,56 +7028,56 @@
         },
         {
           "key": "dilution",
-          "pct": 60.1,
+          "pct": 59.8,
           "weight": 0.9
         }
       ]
     },
     {
-      "ticker": "PGF.AX",
+      "ticker": "600621.SS",
       "score": 64.7,
       "track": "profitable",
       "lamps": [
-        "burning",
+        "lowRoic",
         "arDivergence",
-        "opIncSynthetisch"
+        "opIncYahooAdjusted"
       ],
       "overview": {
-        "kind": "gp",
-        "value": null,
-        "companion": 95.5,
+        "kind": "revenue-badge",
+        "value": 0.27,
+        "companion": 62.1,
         "period": {
-          "basis": "none",
-          "periodEnd": null,
-          "priorPeriodEnd": null,
-          "reason": "Kein vergleichbares Wertepaar vorhanden."
+          "basis": "year",
+          "periodEnd": "2025-12-31",
+          "priorPeriodEnd": "2024-12-31",
+          "reason": null
         }
       },
-      "name": "PM Capital Global Opportunities Fund Limited",
-      "country": "Australia",
-      "region": "Oceania",
+      "name": "Shanghai Chinafortune Co., Ltd.",
+      "country": "China",
+      "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1282379866.3831809,
+      "marketCap": 1820837893.7064242,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
-      "ipoRecency": "growth",
+      "ipoRecency": "veteran",
       "profitTier": "langfristig-profitabel",
-      "ipoYear": 2013,
-      "coverageAxes": "3/7",
-      "coverageWeight": 0.48,
-      "cohortN": 438,
+      "ipoYear": 1992,
+      "coverageAxes": "4/7",
+      "coverageWeight": 0.64,
+      "cohortN": 437,
       "cohortFallback": false,
-      "revGrowthYoYPct": 41.50340101996497,
+      "revGrowthYoYPct": 27.005667852032445,
       "profitStreak": null,
       "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
+      "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 76.3,
-      "scoreShrunk": 62.4,
+      "scoreBase": 70.4,
+      "scoreShrunk": 63,
       "factors": {
         "burn": 1,
-        "growth": 1.037,
+        "growth": 1.028,
         "cycle": 1,
         "cycleLegacy": 1
       },
@@ -7083,12 +7085,12 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 86.9,
+          "pct": 78.6,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 71.8,
+          "pct": 86.7,
           "weight": 2.7
         },
         {
@@ -7098,7 +7100,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 78.6,
+          "pct": 60.8,
           "weight": 0.7
         },
         {
@@ -7108,7 +7110,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": null,
+          "pct": 40.2,
           "weight": 1.5
         },
         {
@@ -7140,7 +7142,7 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 16393141093.835264,
+      "marketCap": 16493827614.488987,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -7149,7 +7151,7 @@
       "ipoYear": 2000,
       "coverageAxes": "6/7",
       "coverageWeight": 0.93,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 13.777948016415875,
       "profitStreak": null,
@@ -7168,17 +7170,17 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 55.9,
+          "pct": 55.8,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 62.3,
+          "pct": 62.5,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 62.1,
+          "pct": 61.9,
           "weight": 1.8
         },
         {
@@ -7193,99 +7195,12 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 90.3,
+          "pct": 90.2,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 43.6,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "600621.SS",
-      "score": 64.7,
-      "track": "profitable",
-      "lamps": [
-        "lowRoic",
-        "arDivergence",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "revenue-badge",
-        "value": 0.27,
-        "companion": 62.1,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31",
-          "priorPeriodEnd": "2024-12-31",
-          "reason": null
-        }
-      },
-      "name": "Shanghai Chinafortune Co., Ltd.",
-      "country": "China",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 1840864341.1174195,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1992,
-      "coverageAxes": "4/7",
-      "coverageWeight": 0.64,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 27.005667852032445,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "scoreBase": 70.4,
-      "scoreShrunk": 62.9,
-      "factors": {
-        "burn": 1,
-        "growth": 1.028,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 64.7,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 78.6,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 86.7,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": null,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 60.9,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 40,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
+          "pct": 43.3,
           "weight": 0.9
         }
       ]
@@ -7312,7 +7227,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 6053888907.269897,
+      "marketCap": 6033545166.02794,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7321,14 +7236,14 @@
       "ipoYear": 2020,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 17.530047445636576,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 79.1,
+      "scoreBase": 79,
       "scoreShrunk": 63.7,
       "factors": {
         "burn": 1,
@@ -7340,7 +7255,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 62.8,
+          "pct": 62.7,
           "weight": 1
         },
         {
@@ -7355,7 +7270,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 49.3,
+          "pct": 49.2,
           "weight": 0.7
         },
         {
@@ -7376,8 +7291,94 @@
       ]
     },
     {
+      "ticker": "8313.SR",
+      "score": 64.4,
+      "track": "profitable",
+      "lamps": [
+        "peakMargin",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.905,
+        "companion": 219.2,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-06-30",
+          "priorPeriodEnd": "2025-06-30",
+          "reason": null
+        }
+      },
+      "name": "Rasan Information Technology Company",
+      "country": "Saudi Arabia",
+      "region": "Middle East",
+      "sector": "Financial Services",
+      "marketCap": 2949736068.6266365,
+      "phase": "established",
+      "mcapBand": "mid",
+      "mcapKlasse": "mid",
+      "ipoRecency": "recent",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2024,
+      "coverageAxes": "7/7",
+      "coverageWeight": 1,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 75.2849096575406,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "ungleicheKadenz",
+      "shareDilution": null,
+      "scoreBase": 61.6,
+      "scoreShrunk": 61.6,
+      "factors": {
+        "burn": 1,
+        "growth": 1.045,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 64.4,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 94,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 7.5,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 96.6,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 94.9,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 86.6,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 92.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 23.6,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
       "ticker": "FHI",
-      "score": 64.5,
+      "score": 64.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -7406,7 +7407,7 @@
       "ipoYear": 1998,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 8.06972473937364,
       "profitStreak": {
@@ -7419,39 +7420,39 @@
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 64.6,
-      "scoreShrunk": 64.5,
+      "scoreBase": 64.4,
+      "scoreShrunk": 64.3,
       "factors": {
         "burn": 1,
         "growth": 1,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 64.5,
+      "scoreCycleLegacy": 64.3,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 40.8,
+          "pct": 40.6,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 74.3,
+          "pct": 74.2,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 53.6,
+          "pct": 53.4,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 44.8,
+          "pct": 44.7,
           "weight": 0.7
         },
         {
           "key": "marginTrajectory",
-          "pct": 66,
+          "pct": 65.4,
           "weight": 0.6
         },
         {
@@ -7461,100 +7462,14 @@
         },
         {
           "key": "dilution",
-          "pct": 62.6,
-          "weight": 0.9
-        }
-      ]
-    },
-    {
-      "ticker": "8313.SR",
-      "score": 64.4,
-      "track": "profitable",
-      "lamps": [
-        "peakMargin",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.905,
-        "companion": 219.2,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-06-30",
-          "priorPeriodEnd": "2025-06-30",
-          "reason": null
-        }
-      },
-      "name": "Rasan Information Technology Company",
-      "country": "Saudi Arabia",
-      "region": "Middle East",
-      "sector": "Financial Services",
-      "marketCap": 2992795337.699021,
-      "phase": "established",
-      "mcapBand": "mid",
-      "mcapKlasse": "mid",
-      "ipoRecency": "recent",
-      "profitTier": "seit-kurzem-profitabel",
-      "ipoYear": 2024,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 438,
-      "cohortFallback": false,
-      "revGrowthYoYPct": 75.2849096575406,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "ungleicheKadenz",
-      "shareDilution": null,
-      "scoreBase": 61.6,
-      "scoreShrunk": 61.6,
-      "factors": {
-        "burn": 1,
-        "growth": 1.046,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "scoreCycleLegacy": 64.4,
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 94,
-          "weight": 1
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 7.4,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 96.6,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 94.9,
-          "weight": 0.7
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 87.1,
-          "weight": 0.6
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 92.9,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 23.5,
+          "pct": 62.4,
           "weight": 0.9
         }
       ]
     },
     {
       "ticker": "IEX.NS",
-      "score": 64.3,
+      "score": 64.2,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -7574,7 +7489,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1058110645.1766312,
+      "marketCap": 1076856941.3069046,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -7583,7 +7498,7 @@
       "ipoYear": 2017,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 14.605876068475588,
       "profitStreak": null,
@@ -7591,28 +7506,28 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 64,
-      "scoreShrunk": 64,
+      "scoreShrunk": 63.9,
       "factors": {
         "burn": 1,
         "growth": 1.005,
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 64.3,
+      "scoreCycleLegacy": 64.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 57.3,
+          "pct": 57.2,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 41.3,
+          "pct": 41.4,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 55.8,
+          "pct": 55.6,
           "weight": 1.8
         },
         {
@@ -7622,7 +7537,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 68.3,
+          "pct": 67.7,
           "weight": 0.6
         },
         {
@@ -7632,7 +7547,7 @@
         },
         {
           "key": "dilution",
-          "pct": 81.2,
+          "pct": 81.1,
           "weight": 0.9
         }
       ]
@@ -7660,7 +7575,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3734267353.6688123,
+      "marketCap": 3728973152.7150593,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7669,7 +7584,7 @@
       "ipoYear": 2001,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 25.016658541372827,
       "profitStreak": null,
@@ -7677,7 +7592,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "scoreBase": 76,
-      "scoreShrunk": 62.2,
+      "scoreShrunk": 62.3,
       "factors": {
         "burn": 1,
         "growth": 1.027,
@@ -7693,7 +7608,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 80.4,
+          "pct": 80.3,
           "weight": 2.7
         },
         {
@@ -7703,7 +7618,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 58.3,
+          "pct": 58.2,
           "weight": 0.7
         },
         {
@@ -7719,6 +7634,91 @@
         {
           "key": "dilution",
           "pct": null,
+          "weight": 0.9
+        }
+      ]
+    },
+    {
+      "ticker": "ENX.PA",
+      "score": 63.7,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.267,
+        "companion": 110.3,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30",
+          "priorPeriodEnd": "2025-09-30",
+          "reason": null
+        }
+      },
+      "name": "Euronext N.V.",
+      "country": "Netherlands",
+      "region": "Europe",
+      "sector": "Financial Services",
+      "marketCap": 18990996988.86574,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "growth",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2014,
+      "coverageAxes": "7/7",
+      "coverageWeight": 1,
+      "cohortN": 437,
+      "cohortFallback": false,
+      "revGrowthYoYPct": 24.954337899543354,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "scoreBase": 62.8,
+      "scoreShrunk": 62.7,
+      "factors": {
+        "burn": 1,
+        "growth": 1.015,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "scoreCycleLegacy": 63.7,
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 76.4,
+          "weight": 1
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 60,
+          "weight": 2.7
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 68.2,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 83.8,
+          "weight": 0.7
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 90.6,
+          "weight": 0.6
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 38,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 51.6,
           "weight": 0.9
         }
       ]
@@ -7748,7 +7748,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2606713830.748717,
+      "marketCap": 2621735456.016302,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -7757,14 +7757,14 @@
       "ipoYear": 2010,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 26.096290586345283,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "ungleicheKadenz",
       "shareDilution": null,
-      "scoreBase": 78.7,
+      "scoreBase": 78.6,
       "scoreShrunk": 63.5,
       "factors": {
         "burn": 1,
@@ -7776,7 +7776,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 77.9,
+          "pct": 77.8,
           "weight": 1
         },
         {
@@ -7791,7 +7791,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 59.2,
+          "pct": 59.1,
           "weight": 0.7
         },
         {
@@ -7833,7 +7833,7 @@
       "country": "Luxembourg",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 4521073057.408511,
+      "marketCap": 4495925061.632409,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7842,14 +7842,14 @@
       "ipoYear": 2017,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 163.74501992031873,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
-      "scoreBase": 71.8,
+      "scoreBase": 71.7,
       "scoreShrunk": 60.2,
       "factors": {
         "burn": 1,
@@ -7866,7 +7866,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 55.1,
+          "pct": 55,
           "weight": 2.7
         },
         {
@@ -7909,7 +7909,7 @@
       "overview": {
         "kind": "revenue-badge",
         "value": -0.714,
-        "companion": -102.6,
+        "companion": -102.7,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30",
@@ -7921,7 +7921,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 5116301968.453631,
+      "marketCap": 5177111007.903744,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -7930,7 +7930,7 @@
       "ipoYear": 2026,
       "coverageAxes": "5/7",
       "coverageWeight": 0.64,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": -71.35307208210875,
       "profitStreak": null,
@@ -7954,7 +7954,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 95.5,
+          "pct": 95.7,
           "weight": 2.7
         },
         {
@@ -7969,7 +7969,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 70,
+          "pct": 69.4,
           "weight": 0.6
         },
         {
@@ -8017,7 +8017,7 @@
       "ipoYear": 2021,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 35.23689728361781,
       "profitStreak": {
@@ -8042,17 +8042,17 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 84.8,
+          "pct": 84.7,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 37.9,
+          "pct": 38,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 88.6,
+          "pct": 88.5,
           "weight": 1.8
         },
         {
@@ -8062,7 +8062,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 85.4,
+          "pct": 84.9,
           "weight": 0.6
         },
         {
@@ -8099,7 +8099,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3085564789.963358,
+      "marketCap": 3086264575.434686,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -8108,7 +8108,7 @@
       "ipoYear": 2000,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 11.94037634441587,
       "profitStreak": null,
@@ -8127,22 +8127,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 50.7,
+          "pct": 50.6,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 73,
+          "pct": 73.2,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 60.8,
+          "pct": 60.6,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 33.9,
+          "pct": 34,
           "weight": 0.7
         },
         {
@@ -8193,7 +8193,7 @@
       "ipoYear": 2026,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 47.58797885777377,
       "profitStreak": null,
@@ -8227,7 +8227,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 87.4,
+          "pct": 87.3,
           "weight": 0.7
         },
         {
@@ -8237,7 +8237,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 34.8,
+          "pct": 35,
           "weight": 1.5
         },
         {
@@ -8249,7 +8249,7 @@
     },
     {
       "ticker": "601375.SS",
-      "score": 62.1,
+      "score": 62.2,
       "track": "profitable",
       "lamps": [
         "opIncSynthetisch"
@@ -8269,7 +8269,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2491137913.298944,
+      "marketCap": 2466818346.0789657,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -8278,7 +8278,7 @@
       "ipoYear": 2017,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 16.15549945418884,
       "profitStreak": null,
@@ -8293,16 +8293,16 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 62.1,
+      "scoreCycleLegacy": 62.2,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 59.9,
+          "pct": 59.8,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 88.7,
+          "pct": 88.6,
           "weight": 2.7
         },
         {
@@ -8312,7 +8312,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 41.3,
+          "pct": 41.4,
           "weight": 0.7
         },
         {
@@ -8334,7 +8334,7 @@
     },
     {
       "ticker": "BAM",
-      "score": 61.9,
+      "score": 62,
       "track": "profitable",
       "lamps": [
         "opIncSynthetisch"
@@ -8363,7 +8363,7 @@
       "ipoYear": 2022,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 21.03015075376884,
       "profitStreak": {
@@ -8384,11 +8384,11 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 61.9,
+      "scoreCycleLegacy": 62,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 71.3,
+          "pct": 71.2,
           "weight": 1
         },
         {
@@ -8447,7 +8447,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 17926548737.87577,
+      "marketCap": 17810049157.305466,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -8456,7 +8456,7 @@
       "ipoYear": 2017,
       "coverageAxes": "6/7",
       "coverageWeight": 0.9,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 34.09522739823474,
       "profitStreak": null,
@@ -8495,12 +8495,12 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 73.4,
+          "pct": 72.9,
           "weight": 0.6
         },
         {
           "key": "capitalEfficiency",
-          "pct": 77.7,
+          "pct": 78,
           "weight": 1.5
         },
         {
@@ -8512,7 +8512,7 @@
     },
     {
       "ticker": "AGM",
-      "score": 61.7,
+      "score": 61.8,
       "track": "profitable",
       "lamps": [
         "opIncSynthetisch"
@@ -8541,7 +8541,7 @@
       "ipoYear": 1993,
       "coverageAxes": "4/7",
       "coverageWeight": 0.58,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 20.531572970996372,
       "profitStreak": {
@@ -8562,16 +8562,16 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 61.7,
+      "scoreCycleLegacy": 61.8,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 69.6,
+          "pct": 69.5,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 75,
+          "pct": 74.9,
           "weight": 2.7
         },
         {
@@ -8581,7 +8581,7 @@
         },
         {
           "key": "ruleOfX",
-          "pct": 93.3,
+          "pct": 93.2,
           "weight": 0.7
         },
         {
@@ -8596,7 +8596,7 @@
         },
         {
           "key": "dilution",
-          "pct": 34.3,
+          "pct": 34.5,
           "weight": 0.9
         }
       ]
@@ -8624,7 +8624,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 3617233797.17376,
+      "marketCap": 3557225788.009513,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8633,7 +8633,7 @@
       "ipoYear": 2007,
       "coverageAxes": "5/7",
       "coverageWeight": 0.84,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 22.598707788980477,
       "profitStreak": null,
@@ -8652,22 +8652,22 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 73.9,
+          "pct": 73.8,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 51.3,
+          "pct": 51.2,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 67.5,
+          "pct": 67.3,
           "weight": 1.8
         },
         {
           "key": "ruleOfX",
-          "pct": 55.2,
+          "pct": 55.1,
           "weight": 0.7
         },
         {
@@ -8677,7 +8677,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 71.6,
+          "pct": 72,
           "weight": 1.5
         },
         {
@@ -8710,7 +8710,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3111528941.4921417,
+      "marketCap": 3097586428.1442304,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -8719,14 +8719,14 @@
       "ipoYear": 1997,
       "coverageAxes": "3/7",
       "coverageWeight": 0.48,
-      "cohortN": 438,
+      "cohortN": 437,
       "cohortFallback": false,
       "revGrowthYoYPct": 5.085069549960974,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
-      "scoreBase": 74.6,
+      "scoreBase": 74.5,
       "scoreShrunk": 61.6,
       "factors": {
         "burn": 1,
@@ -8738,7 +8738,7 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 33.2,
+          "pct": 33.1,
           "weight": 1
         },
         {
@@ -8809,7 +8809,7 @@
       "ipoYear": 2022,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 43.92090870845604,
       "profitStreak": {
@@ -8823,7 +8823,7 @@
       "einmalertragBewertbarkeit": "ungleicheKadenz",
       "shareDilution": null,
       "scoreBase": 68.5,
-      "scoreShrunk": 67.4,
+      "scoreShrunk": 67.5,
       "factors": {
         "burn": 1,
         "growth": 1.032,
@@ -8883,7 +8883,7 @@
       "overview": {
         "kind": "gp",
         "value": null,
-        "companion": 591.6,
+        "companion": 589.8,
         "period": {
           "basis": "none",
           "periodEnd": null,
@@ -8895,7 +8895,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 6144050410.156032,
+      "marketCap": 6111153035.312333,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8904,7 +8904,7 @@
       "ipoYear": 2001,
       "coverageAxes": "4/7",
       "coverageWeight": 0.63,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 338.0191693290734,
       "profitStreak": null,
@@ -8995,7 +8995,7 @@
       "ipoYear": 1997,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 24.087052748063442,
       "profitStreak": {
@@ -9057,7 +9057,7 @@
     },
     {
       "ticker": "CRCL",
-      "score": 61.9,
+      "score": 62,
       "track": "unprofitable",
       "lamps": [
         "unprofit",
@@ -9090,7 +9090,7 @@
       "ipoYear": 2025,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 16.914833074014645,
       "profitStreak": {
@@ -9111,7 +9111,7 @@
         "cycle": 1,
         "cycleLegacy": 1
       },
-      "scoreCycleLegacy": 61.9,
+      "scoreCycleLegacy": 62,
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
@@ -9175,7 +9175,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 2084026263.6823347,
+      "marketCap": 2081071667.027118,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -9184,7 +9184,7 @@
       "ipoYear": 2011,
       "coverageAxes": "6/7",
       "coverageWeight": 0.94,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 6.120287788993539,
       "profitStreak": null,
@@ -9251,7 +9251,7 @@
       "overview": {
         "kind": "revenue-badge",
         "value": -0.714,
-        "companion": -102.6,
+        "companion": -102.7,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30",
@@ -9272,7 +9272,7 @@
       "ipoYear": 2025,
       "coverageAxes": "5/7",
       "coverageWeight": 0.65,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -71.35307208210875,
       "profitStreak": {
@@ -9356,7 +9356,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 3307425848.0102396,
+      "marketCap": 3291060620.7058945,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -9365,7 +9365,7 @@
       "ipoYear": 2000,
       "coverageAxes": "6/7",
       "coverageWeight": 0.86,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 8.54147860977914,
       "profitStreak": null,
@@ -9445,7 +9445,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 11725990534.077644,
+      "marketCap": 11567280709.59444,
       "phase": "unprofitable",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -9454,7 +9454,7 @@
       "ipoYear": 1988,
       "coverageAxes": "5/7",
       "coverageWeight": 0.8,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 142.90837952396478,
       "profitStreak": null,
@@ -9462,7 +9462,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 88.7,
-      "scoreShrunk": 79.6,
+      "scoreShrunk": 79.7,
       "factors": {
         "burn": 0.627,
         "growth": 1.043,
@@ -9545,7 +9545,7 @@
       "ipoYear": 2026,
       "coverageAxes": "2/7",
       "coverageWeight": 0.2,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": null,
       "profitStreak": null,
@@ -9553,7 +9553,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 81.4,
-      "scoreShrunk": 57.2,
+      "scoreShrunk": 57.3,
       "factors": {
         "burn": 0.908,
         "growth": 1,
@@ -9624,7 +9624,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 989631636.267868,
+      "marketCap": 978692061.7357363,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -9633,7 +9633,7 @@
       "ipoYear": 2012,
       "coverageAxes": "6/7",
       "coverageWeight": 0.94,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -23.574417326434936,
       "profitStreak": null,
@@ -9721,7 +9721,7 @@
       "ipoYear": 2019,
       "coverageAxes": "6/7",
       "coverageWeight": 0.86,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 7.298148273852045,
       "profitStreak": null,
@@ -9799,7 +9799,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 2127634967.6820478,
+      "marketCap": 2116242872.8276992,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -9808,7 +9808,7 @@
       "ipoYear": 2000,
       "coverageAxes": "5/7",
       "coverageWeight": 0.8,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 29.13198573127227,
       "profitStreak": null,
@@ -9888,7 +9888,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 859595339.3188761,
+      "marketCap": 860819885.5027506,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -9897,7 +9897,7 @@
       "ipoYear": 2012,
       "coverageAxes": "4/7",
       "coverageWeight": 0.51,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 21.99857541459287,
       "profitStreak": null,
@@ -9987,7 +9987,7 @@
       "ipoYear": 2023,
       "coverageAxes": "1/7",
       "coverageWeight": 0.14,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": null,
       "profitStreak": null,
@@ -10065,7 +10065,7 @@
       "country": "Taiwan",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1128797730.203443,
+      "marketCap": 1128023655.6897075,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -10074,7 +10074,7 @@
       "ipoYear": 2007,
       "coverageAxes": "5/7",
       "coverageWeight": 0.58,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -8.636929007746952,
       "profitStreak": null,
@@ -10158,7 +10158,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 1565940594.1639678,
+      "marketCap": 1557556005.615667,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -10167,7 +10167,7 @@
       "ipoYear": 2005,
       "coverageAxes": "2/7",
       "coverageWeight": 0.2,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 101.77876278778659,
       "profitStreak": null,
@@ -10258,7 +10258,7 @@
       "ipoYear": 2021,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -5.000000000000004,
       "profitStreak": {
@@ -10345,7 +10345,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 904818348.1071615,
+      "marketCap": 889269182.6075903,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -10354,7 +10354,7 @@
       "ipoYear": 1993,
       "coverageAxes": "6/7",
       "coverageWeight": 0.94,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -26.622275252583925,
       "profitStreak": null,
@@ -10441,7 +10441,7 @@
       "ipoYear": 2013,
       "coverageAxes": "6/7",
       "coverageWeight": 0.94,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 11.05914771404175,
       "profitStreak": {
@@ -10516,7 +10516,7 @@
       "overview": {
         "kind": "gp",
         "value": 342.581,
-        "companion": 591.6,
+        "companion": 589.8,
         "period": {
           "basis": "year",
           "periodEnd": "2026-08-31",
@@ -10537,7 +10537,7 @@
       "ipoYear": 2025,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 4801.68625192563,
       "profitStreak": {
@@ -10636,7 +10636,7 @@
       "ipoYear": 2012,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -34.93403589398202,
       "profitStreak": {
@@ -10731,7 +10731,7 @@
       "ipoYear": 2025,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 11.738648947951269,
       "profitStreak": {
@@ -10830,7 +10830,7 @@
       "ipoYear": 2018,
       "coverageAxes": "6/7",
       "coverageWeight": 0.72,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -14.895222129086338,
       "profitStreak": {
@@ -10918,7 +10918,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 3552053827.79437,
+      "marketCap": 3543386375.7498283,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -10927,7 +10927,7 @@
       "ipoYear": 2023,
       "coverageAxes": "5/7",
       "coverageWeight": 0.58,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 22.58673673896583,
       "profitStreak": null,
@@ -11018,7 +11018,7 @@
       "ipoYear": 2016,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 0.6641550471899738,
       "profitStreak": {
@@ -11036,7 +11036,7 @@
       "factors": {
         "burn": 0.643,
         "growth": 1.025,
-        "cycle": 0.889,
+        "cycle": 0.89,
         "cycleLegacy": 1
       },
       "scoreCycleLegacy": 34.1,
@@ -11110,7 +11110,7 @@
       "ipoYear": 1995,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 14.191660570592536,
       "profitStreak": {
@@ -11128,7 +11128,7 @@
       "factors": {
         "burn": 1,
         "growth": 1,
-        "cycle": 0.502,
+        "cycle": 0.503,
         "cycleLegacy": 0.5
       },
       "scoreCycleLegacy": 29.5,
@@ -11196,7 +11196,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 1753561348.3532941,
+      "marketCap": 1725088464.1468906,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -11205,7 +11205,7 @@
       "ipoYear": 2013,
       "coverageAxes": "6/7",
       "coverageWeight": 0.86,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -31.179046214478845,
       "profitStreak": null,
@@ -11287,7 +11287,7 @@
       "country": "Australia",
       "region": "Oceania",
       "sector": "Financial Services",
-      "marketCap": 3127030991.8319616,
+      "marketCap": 3079670876.1216717,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -11296,7 +11296,7 @@
       "ipoYear": 1998,
       "coverageAxes": "5/7",
       "coverageWeight": 0.8,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 1.5186915887850594,
       "profitStreak": null,
@@ -11389,7 +11389,7 @@
       "ipoYear": 2026,
       "coverageAxes": "1/7",
       "coverageWeight": 0.14,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -14.486018117131039,
       "profitStreak": null,
@@ -11481,7 +11481,7 @@
       "ipoYear": 1994,
       "coverageAxes": "7/7",
       "coverageWeight": 1,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": 50.717703349282296,
       "profitStreak": {
@@ -11557,7 +11557,7 @@
       "overview": {
         "kind": "gp",
         "value": -0.935,
-        "companion": -102.6,
+        "companion": -102.7,
         "period": {
           "basis": "year",
           "periodEnd": "2025-12-31",
@@ -11569,7 +11569,7 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 957002910.0688319,
+      "marketCap": 944576380.9282176,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -11578,7 +11578,7 @@
       "ipoYear": 2000,
       "coverageAxes": "5/7",
       "coverageWeight": 0.8,
-      "cohortN": 34,
+      "cohortN": 35,
       "cohortFallback": false,
       "revGrowthYoYPct": -75.40500736377025,
       "profitStreak": null,
@@ -11586,7 +11586,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": null,
       "scoreBase": 7.4,
-      "scoreShrunk": 18.1,
+      "scoreShrunk": 18,
       "factors": {
         "burn": 0.782,
         "growth": 1,
