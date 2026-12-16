@@ -448,6 +448,32 @@ function selectorBucket(ageMs, fundamentalsAgeMs,
   return fundamentalsAgeMs > refreshMs ? 'overdue' : 'young-enough-clock';
 }
 
+/**
+ * Names the cached FTS series (payload keys, nested one level for ftsAnnual/ftsQuarterly) that hold rows in the
+ * pre-report cache but none in the freshly mapped answer.
+ * @param {object} payload Cached FTS payload.
+ * @param {object} fresh The freshly mapped series under the same keys as the payload.
+ * @returns {string[]} Dotted keys, e.g. "ftsAnnual.annualGP" or "ftsAnnualDepreciation".
+ */
+function _ftsSeriesEmptiedVsCache(payload, fresh) {
+  if (!payload || !fresh) return [];
+  const hasRows = a => Array.isArray(a) && a.some(v => v != null && (typeof v !== 'object' ||
+    ('value' in v ? v.value != null : Object.keys(v).length > 0)));
+  const out = [];
+  for (const [key, cachedValue] of Object.entries(payload)) {
+    if (!Object.prototype.hasOwnProperty.call(fresh, key)) continue;
+    if (Array.isArray(cachedValue)) {
+      if (hasRows(cachedValue) && !hasRows(fresh[key])) out.push(key);
+    } else if (cachedValue && typeof cachedValue === 'object') {
+      for (const [sub, arr] of Object.entries(cachedValue)) {
+        if (sub.startsWith('_') || !Array.isArray(arr)) continue;
+        if (hasRows(arr) && !hasRows(fresh[key] && fresh[key][sub])) out.push(key + '.' + sub);
+      }
+    }
+  }
+  return out;
+}
+
 function ftsFailureSummary(fts) {
   const keys = ['annualFin', 'quarterlyFin', 'annualCash', 'annualBs'];
   const failedSeries = Number(fts && fts._failedSeries) || 0;
@@ -786,6 +812,18 @@ function _isValidFxRate(r) {
 const FX_PROVENANCE_HARDCODED = 'fallback-hardcoded'; // intern: Herkunft EINES Kurses
 const FX_MARKER_HARDCODED = 'hardcoded-fallback';     // extern: Marker IM Snapshot
 const FX_STALE_DAYS = 14;
+const FX_FUTURE_TOLERANCE_DAYS = 1;
+function _parseFxTimestamp(value) {
+  if (typeof value !== 'string') return null;
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!parts) return null;
+  const [, year, month, day, hour, minute, second] = parts.map(Number);
+  const calendarDay = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDay.getUTCFullYear() !== year || calendarDay.getUTCMonth() !== month - 1 ||
+      calendarDay.getUTCDate() !== day || hour > 23 || minute > 59 || second > 59) return null;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+}
 let FX_TO_USD = FX_FALLBACK;
 let FX_SOURCE = FX_PROVENANCE_HARDCODED;
 // F-DQ-003 (Tag 181): track per-currency provenance so a per-stock conversion can
@@ -810,10 +848,17 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
     }
     const raw = JSON.parse(require('fs').readFileSync(fxPath, 'utf8'));
     if (!raw || !raw.rates || typeof raw.rates !== 'object') return;
-    const fetchedAt = raw.fetchedAt ? new Date(raw.fetchedAt) : null;
+    const fetchedAt = _parseFxTimestamp(raw.fetchedAt);
     const ageDays = fetchedAt ? (Date.now() - fetchedAt.getTime()) / 86400000 : Infinity;
-    if (ageDays > FX_STALE_DAYS) {
-      console.log('[FX] fx-rates.json is ' + ageDays.toFixed(1) + 'd old — using fallback');
+    // Review round 3 (PR #198): a stamp more than a day in the future is as untrustworthy as a malformed one.
+    if (!fetchedAt || ageDays > FX_STALE_DAYS || ageDays < -FX_FUTURE_TOLERANCE_DAYS) {
+      if (fetchedAt && ageDays < -FX_FUTURE_TOLERANCE_DAYS) {
+        console.warn('::warning::[FX] fx-rates.json fetchedAt lies in the future (' + JSON.stringify(raw.fetchedAt) + ') — using fallback');
+      } else if (raw.fetchedAt != null && !fetchedAt) {
+        console.warn('[FX] fx-rates.json has invalid fetchedAt (' + JSON.stringify(raw.fetchedAt) + ') — using fallback');
+      } else {
+        console.log('[FX] fx-rates.json is ' + ageDays.toFixed(1) + 'd old — using fallback');
+      }
       return;
     }
     // F-DP-008: raw.rates may carry verbatim casing (e.g. "Eur", "gbp") while
@@ -841,7 +886,8 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
     for (const k of Object.keys(raw.rates)) {
       const up = k.toUpperCase();
       const meta = currencyMeta[k] || currencyMeta[up] || null;
-      const lastSuccess = meta && meta.lastSuccessAt ? new Date(meta.lastSuccessAt) : fetchedAt;
+      const hasLastSuccess = meta && Object.prototype.hasOwnProperty.call(meta, 'lastSuccessAt');
+      const lastSuccess = hasLastSuccess ? _parseFxTimestamp(meta.lastSuccessAt) : fetchedAt;
       const perCurAgeDays = lastSuccess
         ? (Date.now() - lastSuccess.getTime()) / 86400000
         : Infinity;
@@ -854,7 +900,8 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
       // the currency entirely so conversion fails closed).
       const rawRate = raw.rates[k];
       const rateIsValid = _isValidFxRate(rawRate);
-      if (perCurAgeDays > FX_STALE_DAYS || !rateIsValid) {
+      const lastSuccessInFuture = perCurAgeDays < -FX_FUTURE_TOLERANCE_DAYS;
+      if (perCurAgeDays > FX_STALE_DAYS || !rateIsValid || lastSuccessInFuture) {
         // F-DP-051 / F-DQ-008: revert to FX_FALLBACK; mark provenance so
         // snapshot-side ratios that depend on this currency can flag
         // fxRateSource accordingly.
@@ -866,6 +913,12 @@ for (const k of Object.keys(FX_FALLBACK)) FX_PROVENANCE[k] = FX_PROVENANCE_HARDC
         FX_PROVENANCE[up] = FX_PROVENANCE_HARDCODED;
         if (!rateIsValid) {
           console.warn('[FX] ' + up + ' has invalid rate (' + rawRate + ') in fx-rates.json — using fallback');
+        } else if (lastSuccessInFuture) {
+          staleCount++;
+          console.warn('::warning::[FX] ' + up + ' has lastSuccessAt in the future (' + JSON.stringify(meta && meta.lastSuccessAt) + ') — using fallback');
+        } else if (hasLastSuccess && !lastSuccess) {
+          staleCount++;
+          console.warn('[FX] ' + up + ' has invalid lastSuccessAt (' + JSON.stringify(meta.lastSuccessAt) + ') — using fallback');
         } else {
           staleCount++;
           console.log('[FX] ' + up + ' stale (' + perCurAgeDays.toFixed(1) +
@@ -5079,6 +5132,19 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       if (cached && Date.parse(_parsedSnapshot?.meta?.fundamentalsTimeseriesFetchedAt) > Date.parse(cached.cachedAt)) {
         cacheBypassReason = 'snapshot-newer-than-cache';
       }
+      const earningsDay = _earningsCalendar[stock.ticker]?.date;
+      const earningsEndT = Date.parse(earningsDay) + 86400000;
+      // Set when main would have used this pre-report cache. Any unusable fresh answer then falls back to exactly that
+      // cache (main's data and decisions: repairs, size floor, ADS, price), only the fundamentals clocks stay old so
+      // the next run tries again (review 14.12. rounds 1-2). After the 28-day TTL the cache, and with it the bypass, ends.
+      let earningsCacheFallback = false;
+      if (staleEarnings && cached && Number.isFinite(earningsEndT) &&
+          !(Date.parse(cached.cachedAt) >= earningsEndT)) {
+        earningsCacheFallback = useCache && !!cached.payload && !cacheBypassReason && !staleQuarterSelected;
+        cacheBypassReason = 'earnings-newer-than-cache';
+        // One line per firm, so the run log counts how many reports the 28-day cache had hidden.
+        _log('INFO', `FTS-Cache verworfen (${stock.ticker}): earnings-newer-than-cache (Bericht ${earningsDay}, Cache ${cached.cachedAt})`);
+      }
       if (staleQuarterSelected) cacheBypassReason = reload.REASON;
       if (cacheBypassReason) {
         if (typeof global.__ftsCacheStaleBypasses === 'undefined') global.__ftsCacheStaleBypasses = 0;
@@ -5094,11 +5160,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance;
       let ftsQuarterlyNI;
       let pendingFTSCache = null;
+      let repairUsedOldFTSCache = false;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
       let ftsPeriods = {};
-      if (useCache && cached.payload) {
+      const loadCachedFTS = () => {
         ftsPeriods = cached.payload.ftsPeriods || {};
         ftsAnnual = cached.payload.ftsAnnual;
         // FTI-Beschluss 02.09.2026: der Guard laeuft in mapFTSToAnnual — ein Buendel aus
@@ -5140,6 +5207,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         ftsAnnualRepurchase = cached.payload.ftsAnnualRepurchase || [];
         ftsAnnualDividendsPaid = cached.payload.ftsAnnualDividendsPaid || [];
         ftsAnnualNetCommonStockIssuance = cached.payload.ftsAnnualNetCommonStockIssuance || [];
+      };
+      const useRepairFTSCache = reason => {
+        loadCachedFTS();
+        repairUsedOldFTSCache = true;
+        console.warn(`::warning::${stock.ticker} earnings refresh: ${reason}; using pre-report FTS cache, retaining fundamentals clock`);
+      };
+      if (useCache && cached.payload) {
+        loadCachedFTS();
       } else {
         // Tag-14: fundamentalsTimeSeries-Pull für annualOpInc/FCF/opIncQ.
         if (staleQuarterSelected) reloadStats.pulled++;
@@ -5169,13 +5244,29 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (ftsFetchFailed || !fts) {
           if (staleQuarterSelected) reloadStats.fetch_failed++;
           if (reloadOnly) return await reloadFailed('FTS fetch failed', ftsLastErr);
-          throw new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
+          const failure = new Error('FTS fetch failed for ' + stock.ticker + (ftsLastErr ? ': ' + ftsLastErr.message : ''));
+          if (earningsCacheFallback) useRepairFTSCache('FTS fetch failed');
+          else throw failure;
         }
+        if (fts) {
         const ftsFailure = ftsFailureSummary(fts);
         if (staleQuarterSelected && ftsFailure.failedSeries > 0) reloadStats.fetch_failed++;
         if (reloadOnly && (ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded)) {
           return await reloadFailed('FTS series failed: ' + ftsFailure.failedSeries);
         }
+        // Under a cache fallback an answer with a failed or empty module is unusable: main reused the cache there.
+        // Without a fallback (no FTS cache, as on the CI runner) nothing changes.
+        const emptyModule = ['annualFin', 'quarterlyFin', 'annualCash', 'annualBs'].some(k => !Array.isArray(fts[k]) || fts[k].length === 0);
+        const earningsFtsPartialFailure = ftsFailure.failedSeries > 0 || !fts._quarterlySucceeded || emptyModule;
+        if (earningsCacheFallback && earningsFtsPartialFailure) {
+          if (ftsFailure.failedSeries > 0) {
+            _ftsPartialTickers++;
+            _ftsFailedSeries += ftsFailure.failedSeries;
+          }
+          if (ftsFailure.allEmpty) _ftsAllEmptyTickers++;
+          useRepairFTSCache('FTS series failed');
+        } else {
+        const leadingDroppedBefore = _ftsLeadingEmptyDropped;   // restored if this answer is set aside below
         if (fts._quarterlySucceeded) { quarterlyFetchedAt = new Date().toISOString(); quarterlyClockSource = 'fts'; }
         _allFtsSeriesEmpty = ftsFailure.allEmpty;
         if (ftsFailure.failedSeries > 0) {
@@ -5260,6 +5351,20 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           }
           if (!yahooEnd || reload.quarterAgeDays(yahooEnd, Date.now()) > reloadConfig.maxQuarterAgeDays) reloadStats.still_old_yahoo++;
         }
+        // Under a cache fallback a mapped series that is empty while the pre-report cache has rows for it would lose
+        // stored values main kept (review 14.12. round 2 P1: depreciation, GP, SGA, quarterly NI): use the cache.
+        const emptiedVsCache = earningsCacheFallback ? _ftsSeriesEmptiedVsCache(cached.payload, {
+          ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD, ftsQuarterlyNI, ftsAnnualSGA,
+          ftsAnnualDepreciation, ftsAnnualShares, ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid,
+          ftsAnnualNetCommonStockIssuance }) : [];
+        if (emptiedVsCache.length) {
+          // Undo what this fresh answer staged; the cache path below stages nothing (as on main).
+          pendingRevenueTally = []; pendingSharesTally = null; _allFtsSeriesEmpty = false;
+          _ftsLeadingEmptyDropped = leadingDroppedBefore;
+          quarterlyFetchedAt = priorClock.at; quarterlyClockSource = priorClock.source;
+          useRepairFTSCache('FTS answer empty where the pre-report cache has rows (' + emptiedVsCache.slice(0, 5).join(', ') +
+            (emptiedVsCache.length > 5 ? ', ...' : '') + ')');
+        } else {
         // F-DP-005: detect partial FTS result — any module that returned empty array
         const ftsPartial = (
           (fts.annualFin || []).length === 0 ||
@@ -5279,6 +5384,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance
           } }));
         if (ftsPartial) canonical._ftsPartial = true;
+        }
+        }
+        }
       }
       // audit F-A-2026-06-21: the FTS-vs-quoteSummary merge below was 7 copies of
       // the same per-field "FTS wins iff it has more data" comparison, each with a
@@ -5929,6 +6037,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       if (quarterlyFetchedAt) canonical.meta.fundamentalsTimeseriesFetchedAt = quarterlyFetchedAt;
       canonical.meta.fundamentalsTimeseriesClockSource = quarterlyClockSource;
       if (_allFtsSeriesEmpty) canonical.meta.fundamentalsIncomplete = true;
+      if (repairUsedOldFTSCache) {
+        for (const field of ['fetchedAt', 'fundamentalsAsOf', 'fundamentalsTimeseriesFetchedAt',
+          'fundamentalsTimeseriesClockSource', 'fundamentalsIncomplete']) {
+          if (Object.hasOwn(_parsedSnapshot.meta, field)) canonical.meta[field] = _parsedSnapshot.meta[field];
+          else delete canonical.meta[field];
+        }
+      }
       // A held packet goes through both retention guards below: they would keep the old figures without a count.
       const reportingHold = canonical.meta._reportingCcyHandTableConflict;
       if (reportingHold) keepHoldClock(canonical.meta, _parsedSnapshot && _parsedSnapshot.meta);
