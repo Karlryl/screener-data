@@ -21,8 +21,9 @@
  * runs loud on purpose ("Bei Konflikt bewusst ROT: die Daten des ersten Schreibers gewinnen"); a queued run that checks
  * out the new tip and then `git add -A`s its own snapshots would overwrite the first run's data silently (this holds for
  * runs that overlap; a hand start after a finished run overwrites the same-day snapshots today, which is no new case).
- * The gh-pages force pushes of the board deploys follow Commit Snapshots with `if: success()` and scoring needs merge, so
- * the loser of two overlapping runs fails at the rebase and publishes no boards; the fourth force push, the status marker of
+ * The gh-pages pushes of the board deploys (plain fast-forward pushes since B15, 13.12.2026; before that force pushes)
+ * follow Commit Snapshots with `if: success()` and scoring needs merge, so
+ * the loser of two overlapping runs fails at the rebase and publishes no boards; the fourth gh-pages push, the status marker of
  * job `laufstatus` (`if: always()`), is a known residual gap (a red marker over right boards), not touched here. That decision
  * is pinned below so a later copy of this pattern onto daily-pull.yml fails here first.
  *
