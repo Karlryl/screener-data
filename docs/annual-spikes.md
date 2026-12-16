@@ -268,3 +268,38 @@ Jahres-Ausreisser: 149 in 16423 gelesenen Snapshots · davon NEU: 2
 Zaehlwerk: roh 2 · naiver Set-Key 2 · zwei Relationen 2 · zwei Relationen ohne Sperren 2 (erlaubt 5)
 Exit 0
 ```
+
+## Gezielte Aufnahme nach dem roten Lauf vom 15.12.2026
+
+Der Lauf vom 15.12. (49653851368) meldete sechs neue Ereignisse bei erlaubten fünf. Grundlage der Nachstellung ist das CI-Artefakt `snapshots` dieses Laufs (16.096 gelesene Dateien). Der unveränderte Wächter mit der Uhr `2026-12-15T12:00:00Z` liefert vorher dieselben sieben Funde in sechs Ereignissen wie das CI und endet mit Exit 1. Ein unabhängiger Helfer hat am 16.12. jede Dreiergruppe am Originalbericht bestätigt.
+
+| Fund | Geschäftsjahr | Urteil | Beleg |
+|---|---|---|---|
+| 002642.SZ annualNetIncome[2] | 2023: −357.281.482,25 CNY, Nachbarn 28.106.860,36 / 12.199.930,51 | echtes Sonderjahr (Ronglian) | [Abschluss 2024](https://static.cninfo.com.cn/finalpage/2025-04-02/1222985035.PDF), S. 11: `归属于母公司所有者的净利润 28,106,860.36 -357,281,482.25`; 2022 im [Geschäftsbericht 2022](https://disc.static.szse.cn/disc/disk03/finalpage/2023-04-21/edebaec0-1b3a-4f8a-a68c-936538bbd69f.PDF), S. 11 |
+| ADNT annualNetIncome[1] | bis 30.09.2025: −281 Mio. USD, Nachbarn −17 / 18 | echtes Sonderjahr (Adient) | [10-K FY2026, R3](https://www.sec.gov/Archives/edgar/data/1670541/000167054126000122/R3.htm): `Net income (loss) attributable to Adient $(17) $(281) $18` |
+| MLAB annualOpInc[2] und annualNetIncome[2] | bis 31.03.2024: −272.075 und −254.246 Tsd. USD | echtes Sonderjahr (Mesa Labs, Wertminderungen 156.892 Goodwill und 117.641 immaterielle Werte) | [10-K FY2025, R4](https://www.sec.gov/Archives/edgar/data/724004/000143774925018586/R4.htm): `Operating income (loss) 16,336 (272,075) 3,320`, `Net (loss) income (1,974) (254,246) 930` |
+| UL.VI annualNetIncome[2] | 2023: −1.629,1 Mio. EUR, Nachbarn 146,2 / 178,2 | echtes Sonderjahr, Wiener Notierung von URW; dieselbe Euro-Dreiergruppe wie die bekannten Zeilen URW.PA und 1BR1.DE | [Ergebnismitteilung FY2024](https://assets.eu.ctfassets.net/1e76kztii87u/4EhzmP9JdOra0E7PcZSMpI/b911f97526d49563a9298aef8a0c9ecf/2024_Full-Year_Results.pdf), PDF S. 14: `146.2 (1,629.1)`; 2022 in der [Ergebnismitteilung FY2022](https://echanges.dila.gouv.fr/OPENDATA/AMF/MKW/2023/02/FCMKW111614_20230209.pdf), PDF S. 14 |
+| 300278.SZ annualNetIncome[1] | 2020: −585,2 Mio. CNY | Jahr echt, aber das Yahoo-Paket ist veraltet; bleibt NEU, Rotstelle | siehe unten |
+| PCT.L annualRev[2] | 30.04.2024 | Methodenfrage P276 Punkt 4 offen; bleibt NEU, Rotstelle | P275 |
+
+**Ronglian, gemischte Basis.** 2024 und das angepasste 2023 stammen aus dem Bericht 2024; 2023 wurde dort nach einer Methodenänderung angepasst (ursprünglich −363.136.853,97 CNY). 2022 steht im Snapshot unangepasst (angepasst 12.651.758,08 CNY, Geschäftsbericht 2024 S. 7). Das Sonderjahr ist in beiden Fassungen eindeutig; aufgenommen ist genau die Dreiergruppe, die der Anbieter liefert.
+
+**Rotstellen.** Für diesen Wächter führt das Projekt keine maschinelle Rotstellenliste; die Ausschlussliste ist dafür ungeeignet, weil sie die Funde aus dem Budget nähme. Beide Fälle bleiben deshalb gezählt und sind hier und im Feld `hinweis` als Rotstelle eingetragen: zuständig der Master der Screener-Lane, Ablauf 29.12.2026, danach Alarm an Karl. Kein Automatismus meldet diesen Ablauf.
+- 300278.SZ (Huachangda): Der Verlust 2020 ist echt (Mitteilung 2022-047 an die Börse), aber das Paket ist veraltet: neuestes Jahr 2021, Umsatz 2020 und 2021 als 0, 2018 und 2019 fehlen. Vorschlag für Codex: Handtabelle, die das Paket per Fingerabdruck zurückhält, und ein Wächter für veraltete Geschäftsjahre.
+- PCT.L Umsatz: wie seit P275, die Anbieterzahl steht in keinem Bericht.
+
+Fünf USD-Schlüssel und fünf native Identitäten (Datenstand 15.12.2026) kommen hinzu: Bestand 172 → 177 Schlüssel, 154 → 159 native Einträge. Aufnahmedatum, Vergleichspopulation und Ausschlüsse bleiben. Wächtercode, Faktor 8, `MIN_BETRAG`, erlaubte Zahl 5 und Toleranz 1,02 sind unverändert. Die Mesa-Labs-Form ist eine neue 2-von-3-Eichform mit Faktorverhältnis 7,7; sie feuert nicht, die Pin-Liste in `tests/annual-spikes.test.js` zählt jetzt 25 Formen (8 feuernd, 17 nicht). Test: `tests/annual-spikes-rot-1215.test.js` (Quelle, Wechselkursdrift bei CNY und EUR, geänderte Werte, Währung, Jahr und Firma bleiben NEU, 300278.SZ und PCT.L-Umsatz werden nicht aufgenommen, Bruchprobe je Eintrag im Arbeitsspeicher). Zusätzlich wurde in einer Kopie des Tests ein Testwert geändert: Exit 1; Wächter und Bestand blieben bytegleich.
+
+**Boardwirkung: keine.** Keiner der Fälle steht in einer Top 10 (002642.SZ, ADNT, MLAB nur in Kohorten, UL.VI als Doppelnotierung ausgeschlossen); die Fallliste liest außer dem Wächter nur Diagnoseskripte.
+
+```text
+Vorher:
+Jahres-Ausreisser: 146 in 16096 gelesenen Snapshots · davon NEU: 7
+Zaehlwerk: roh 7 · naiver Set-Key 7 · zwei Relationen 6 · zwei Relationen ohne Sperren 6 (erlaubt 5)
+Exit 1
+
+Nachher:
+Jahres-Ausreisser: 146 in 16096 gelesenen Snapshots · davon NEU: 2
+Zaehlwerk: roh 2 · naiver Set-Key 2 · zwei Relationen 2 · zwei Relationen ohne Sperren 2 (erlaubt 5)
+Exit 0
+```
