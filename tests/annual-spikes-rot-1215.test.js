@@ -7,18 +7,24 @@ const W = require('../scripts/watch-annual-spikes.js');
 const B = require('../data-health/annual-spikes-baseline.json');
 
 // Native triples (index 0 = newer neighbour) as the watcher derives them from the 15.12. artifact, rounded to
-// ten significant digits like nativerSchluessel(); fx is the stored fxRateApplied of that day.
+// ten significant digits like nativerSchluessel(); fx is the stored fxRateApplied of that day; key is the USD key the
+// watcher printed for the artifact finding (stabilerSchluessel).
 const CASES = [
   { ticker: '002642.SZ', reihe: 'annualNetIncome', index: 2, end: '2023-12-31', ccy: 'CNY', fx: 0.15006903,
-    werte: [28106860.36, -357281482.3, 12199930.51], quelle: '1222985035' },
+    werte: [28106860.36, -357281482.3, 12199930.51], quelle: '1222985035',
+    key: '002642.SZ|annualNetIncome|werte:4217969.270570651|-53616885.47821972|1830831.7377031052' },
   { ticker: 'ADNT', reihe: 'annualNetIncome', index: 1, end: '2025-09-30', ccy: 'USD', fx: 1,
-    werte: [-17000000, -281000000, 18000000], quelle: '000167054126000122' },
+    werte: [-17000000, -281000000, 18000000], quelle: '000167054126000122',
+    key: 'ADNT|annualNetIncome|werte:-17000000|-281000000|18000000' },
   { ticker: 'MLAB', reihe: 'annualOpInc', index: 2, end: '2024-03-31', ccy: 'USD', fx: 1,
-    werte: [16336000, -272075000, 3320000], quelle: '000143774925018586' },
+    werte: [16336000, -272075000, 3320000], quelle: '000143774925018586',
+    key: 'MLAB|annualOpInc|werte:16336000|-272075000|3320000' },
   { ticker: 'MLAB', reihe: 'annualNetIncome', index: 2, end: '2024-03-31', ccy: 'USD', fx: 1,
-    werte: [-1974000, -254246000, 930000], quelle: '000143774925018586' },
+    werte: [-1974000, -254246000, 930000], quelle: '000143774925018586',
+    key: 'MLAB|annualNetIncome|werte:-1974000|-254246000|930000' },
   { ticker: 'UL.VI', reihe: 'annualNetIncome', index: 2, end: '2023-12-31', ccy: 'EUR', fx: 1.077006,
-    werte: [146200000, -1629100000, 178200000], quelle: '2024_Full-Year_Results' },
+    werte: [146200000, -1629100000, 178200000], quelle: '2024_Full-Year_Results',
+    key: 'UL.VI|annualNetIncome|werte:157458277.2|-1754550474.6|191922469.2' },
 ];
 
 // One synthetic snapshot per case: a filler year before the triple so the outlier sits at c.index, as in the artifact.
@@ -45,7 +51,9 @@ test('Rot 15.12.: each entry carries the derived native triple, its source and t
     assert.equal(entries.length, 1, `${c.ticker} ${c.reihe}`);
     assert.deepEqual(entries[0].nativ, { periode: c.end, waehrung: c.ccy, werte: c.werte });
     assert.equal(entries[0].fxRateApplied, c.fx);
-    assert.ok(B.faelle.includes(entries[0].schluessel), `${c.ticker} key in faelle`);
+    assert.equal(entries[0].schluessel, c.key, `${c.ticker} stored key is the artifact key`);
+    assert.ok(B.faelle.includes(c.key), `${c.ticker} key in faelle`);
+    if (c.ccy === 'USD') assert.equal(W.stabilerSchluessel(finding(c)), c.key, `${c.ticker} key matches the USD triple`);
     assert.ok(B.hinweis.includes(c.quelle), `${c.ticker} source in hinweis`);
     assert.equal(known(finding(c)), true, `${c.ticker} ${c.reihe}`);
   }
@@ -80,7 +88,8 @@ test('Rot 15.12.: 300278.SZ (stale Yahoo packet) and PCT.L revenue are not absor
   const pct = { ticker: 'PCT.L', reihe: 'annualRev', index: 2, end: '2024-04-30', ccy: 'GBP', fx: 1.2847196,
     werte: [122389000, 1118772000, -101774000] };
   assert.equal(known(finding(pct)), false, 'PCT.L revenue stays NEW');
-  assert.deepEqual(B.ausgeschlossen, [], 'no lock takes either case out of the budget');
+  assert.equal((B.ausgeschlossen || []).some(a => /^(300278\.SZ|PCT\.L)\|/.test(a.sperrschluessel)), false,
+    'no lock takes either case out of the budget');
 });
 
 test('Rot 15.12.: removing one authority turns the guard red in memory, live files stay byte-identical', () => {
