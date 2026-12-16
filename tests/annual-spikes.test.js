@@ -990,22 +990,23 @@ check('scanSnapshots: ein sauberes Verzeichnis meldet 0 Parse-Fehler (Gegenprobe
     const FEUERN_8 = ['001450.KS', '8795.T', 'KINV-A.ST', 'KINV-B.ST', 'KYN',
       'MFSL.BO', 'MFSL.NS', 'TDHOF'];
     // P211 adds one sourced Canlon form; the previous 23 calibration forms remain.
-    const STILL_16 = ['002446.SZ', '002759.SZ', '300715.SZ', '600166.SS', '600975.SS', '601068.SS',
-      '601606.SS', '601718.SS', 'CMHC.SW', 'CMOPF', 'COPN.VI', 'DIGIS.MC', 'NEOG',
+    // Red run 15.12.2026 adds the sourced Mesa Labs form (OpInc+NetIncome FY03/2024, factor ratio 7.7, does not fire).
+    const STILL_17 = ['002446.SZ', '002759.SZ', '300715.SZ', '600166.SS', '600975.SS', '601068.SS',
+      '601606.SS', '601718.SS', 'CMHC.SW', 'CMOPF', 'COPN.VI', 'DIGIS.MC', 'MLAB', 'NEOG',
       'VOGL.BO', 'VOGL.NS', 'VPLAY-A.ST'];
     const ZUSATZ_BEI_125 = ['002446.SZ', '600166.SS', '600975.SS', '601718.SS'];
 
-    check('Q1-3: die acht OpInc+Rev-Formen des Bestands feuern NAMENTLICH, keine der 16 anderen', () => {
+    check('Q1-3: die acht OpInc+Rev-Formen des Bestands feuern NAMENTLICH, keine der 17 anderen', () => {
       const r = faktorGleicheFaelle(bestandFormen());
-      assert.equal(r.zweiVonDrei.length, 24,
-        'die Fixture traegt 24 2-von-3-Formen — sonst ist die Eichung veraltet');
+      assert.equal(r.zweiVonDrei.length, 25,
+        'die Fixture traegt 25 2-von-3-Formen — sonst ist die Eichung veraltet');
       assert.deepEqual(ohneIndex(r.gleich), [...FEUERN_8].sort(), 'exakt diese acht Formen feuern');
       // Abwesenheits-Richtung NAMENTLICH, nicht nur als Zahl.
       const feuernd = new Set(ohneIndex(r.gleich));
-      for (const t of STILL_16) {
+      for (const t of STILL_17) {
         assert.ok(!feuernd.has(t), t + ' ist ein echtes Abschreibungsjahr und darf NICHT feuern');
       }
-      assert.deepEqual(ohneIndex(r.zweiVonDrei), [...FEUERN_8, ...STILL_16].sort(),
+      assert.deepEqual(ohneIndex(r.zweiVonDrei), [...FEUERN_8, ...STILL_17].sort(),
         'die Pin-Liste muss die Fixture vollstaendig und namentlich abdecken');
     });
 
