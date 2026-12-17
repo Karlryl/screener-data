@@ -1,6 +1,6 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-16T15:02:31.635Z",
+  "generated_at": "2026-12-17T10:06:58.004Z",
   "branch": "financials",
   "boardStatus": "diagnostic",
   "coverage": {
@@ -8,12 +8,12 @@
     "degraded": false,
     "blocked": false,
     "coverage_pct": 86.8,
-    "generated_at": "2026-12-16T14:37:46.251Z",
-    "honest_coverage_pct": 97.8,
-    "n_addressable": 16259,
-    "n_ok": 15909,
-    "n_total": 18332,
-    "n_failed": 78,
+    "generated_at": "2026-12-17T09:38:52.307Z",
+    "honest_coverage_pct": 97.9,
+    "n_addressable": 16258,
+    "n_ok": 15923,
+    "n_total": 18339,
+    "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -23,8 +23,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VINP",
-      "score": 78.5,
-      "scoreCycleLegacy": 78.5,
+      "score": 76.2,
+      "scoreCycleLegacy": 76.2,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -40,7 +40,7 @@
       "country": "Brazil",
       "region": "South America",
       "sector": "Financial Services",
-      "marketCap": 556697536,
+      "marketCap": 548459648,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -51,8 +51,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 82,
-      "scoreShrunk": 78.5,
+      "scoreBase": 79.5,
+      "scoreShrunk": 76.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -72,7 +72,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 92.9,
+          "pct": 85.7,
           "weight": 1.8
         },
         {
@@ -87,7 +87,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 64.3,
+          "pct": 57.1,
           "weight": 1.5
         },
         {
@@ -96,7 +96,7 @@
           "weight": 0.9
         }
       ],
-      "revGrowthYoYPct": 29.972691069275136,
+      "revGrowthYoYPct": 29.972691069275115,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -140,7 +140,7 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 29.972691069275136,
+          "pct": 29.972691069275115,
           "basis": "quarter",
           "periodEnd": "2026-09-30"
         }
@@ -159,8 +159,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "NOAH",
-      "score": 64.4,
-      "scoreCycleLegacy": 64.4,
+      "score": 62.5,
+      "scoreCycleLegacy": 62.5,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -174,7 +174,7 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 334991328,
+      "marketCap": 332931936,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -185,8 +185,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 66.2,
-      "scoreShrunk": 64.4,
+      "scoreBase": 64.1,
+      "scoreShrunk": 62.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -201,7 +201,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 84.4,
+          "pct": 81.3,
           "weight": 2.7
         },
         {
@@ -216,7 +216,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 91.7,
+          "pct": 83.3,
           "weight": 0.6
         },
         {
@@ -226,7 +226,7 @@
         },
         {
           "key": "dilution",
-          "pct": 21.4,
+          "pct": 14.3,
           "weight": 0.9
         }
       ],
@@ -283,7 +283,7 @@
         }
       },
       "g31OverviewShadow": {
-        "value": 0.5760127667048214,
+        "value": 0.5760127667048216,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-06-30"
@@ -320,7 +320,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 577558080,
+      "marketCap": 575277504,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -384,11 +384,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-15",
-        "fromClose": 12.99,
-        "toDate": "2026-12-15",
-        "toClose": 10.13,
-        "changePct": -22,
+        "fromDate": "2025-12-16",
+        "fromClose": 12.82,
+        "toDate": "2026-12-16",
+        "toClose": 10.03,
+        "changePct": -21.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 1.1,
@@ -457,7 +457,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 450660640,
+      "marketCap": 451121440,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -595,7 +595,7 @@
       "country": "Jersey",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 378209184,
+      "marketCap": 388751616,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -725,7 +725,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 571427328,
+      "marketCap": 562375744,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -792,8 +792,8 @@
         "fromDate": "2025-12-16",
         "fromClose": 19.66,
         "toDate": "2026-12-16",
-        "toClose": 14.6299,
-        "changePct": -25.6,
+        "toClose": 14.32,
+        "changePct": -27.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -861,7 +861,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 347137632,
+      "marketCap": 346952544,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -970,7 +970,15 @@
           "periodEnd": "2026-07-31"
         }
       },
-      "newerPeriod": null
+      "newerPeriod": {
+        "end": "2026-10-31",
+        "evidence": "yahoo",
+        "fields": {
+          "revGrowth": "anbieter-verzug",
+          "grossProfit": "anbieter-verzug"
+        },
+        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 31.10.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil die Quartalswerte des Anbieters noch nicht so weit reichen."
+      }
     },
     {
       "rank": 8,
@@ -992,7 +1000,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 560924800,
+      "marketCap": 550180992,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -1059,8 +1067,8 @@
         "fromDate": "2025-12-16",
         "fromClose": 51.46,
         "toDate": "2026-12-16",
-        "toClose": 39.52,
-        "changePct": -23.2,
+        "toClose": 39.62,
+        "changePct": -23,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.2,
@@ -1134,7 +1142,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 397715040,
+      "marketCap": 396961792,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1198,11 +1206,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-15",
-        "fromClose": 16.63,
-        "toDate": "2026-12-15",
-        "toClose": 10.56,
-        "changePct": -36.5,
+        "fromDate": "2025-12-16",
+        "fromClose": 16.91,
+        "toDate": "2026-12-16",
+        "toClose": 10.77,
+        "changePct": -36.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -3.8,
@@ -1277,7 +1285,7 @@
       "country": "Hong Kong",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 477025600,
+      "marketCap": 475521824,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "small",
