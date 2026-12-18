@@ -19,6 +19,7 @@ fundamentals-cache/
 
 # Tag 133k: SEC XBRL cache lives on the runner; only _manifest.json is committed
 external-data/sec-xbrl/*.json
+external-data/sec-quarters/
 !external-data/sec-xbrl/_manifest.json
 
 # Workstream A1: backfill-form345.js downloads + extracts quarterly form345
