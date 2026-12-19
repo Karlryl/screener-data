@@ -1950,7 +1950,7 @@ Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefe
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
 
-## 18. `vergleich/umsatzwachstum.json` — Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
+## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
 
 Karls Wunsch vom 22.11.2026: neben HyperGrowth eine schlichte Sortierung nach Umsatzwachstum. Die Liste ist die
 SORT-Auswahl der vorregistrierten Maschinenzählung S8 (`C:\Users\Anwender\.codex\reports\s8-maschinenzaehlung-2026-11-22\`,
