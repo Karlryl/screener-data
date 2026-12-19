@@ -44,6 +44,7 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { unzipFirstEntry } = require(path.join(ROOT, 'discovery/opendart-kr.js'));
 const S = require(path.join(ROOT, 'lib/exchange-quarter-store.js'));
 const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
+const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const LIVE_STORE = path.join(ROOT, 'external-data', 'exchange-quarters', 'kr.json');
 const BOARD_HISTORY = path.join(ROOT, 'board-history');
@@ -72,7 +73,7 @@ function argValue(argv, name) {
  */
 function boardTickers(dir) {
   const out = [];
-  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !n.startsWith('_')).sort()) {
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !isMetadataSnapshot(n)).sort()) {
     let j;
     try { j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { throw new Error('board file unreadable: ' + f + ' (' + e.message + ')'); }
     for (const rows of Object.values((j && j.cohort) || {})) {

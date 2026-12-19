@@ -5,7 +5,7 @@ name: KR DART Quarters
 # with the board (scripts/kr-dart-shadow-report.js, report as run artifact and step summary).
 # SHADOW: nothing reads kr.json for a board number (tests/kr-dart-quarters.test.js guards that); no board number moves.
 #
-# Own workflow, like hk-interims.yml and nse-quarters.yml next to exchange-quarters.yml: OpenDART answers slowly
+# Own workflow, like hk-interims.yml and the NSE workflow next to exchange-quarters.yml: OpenDART answers slowly
 # (19.12.2026: several seconds per call) and the first pass needs about 1,400 calls, so it must neither lengthen the
 # daily pull nor eat the 45-minute budget of exchange-quarters.yml (max 19.9 minutes measured). A failure here can
 # turn no other workflow red, and the fetch step itself has continue-on-error.

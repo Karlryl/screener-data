@@ -27,6 +27,7 @@ const ROOT = path.join(__dirname, '..');
 const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
 const { LIVE_STORE, newestBoardDir } = require(path.join(ROOT, 'scripts/fetch-kr-dart-quarters.js'));
 const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
+const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const THRESHOLD = 0.70;   // check threshold of the home sources (W2 decision 18.12., "Prüfschwelle 70 %")
 const FINANCIAL_BOARD = 'financials';
@@ -38,7 +39,7 @@ const FINANCIAL_BOARD = 'financials';
  */
 function boardRows(dir) {
   const out = new Map();
-  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !n.startsWith('_')).sort()) {
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !isMetadataSnapshot(n)).sort()) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     for (const rows of Object.values((j && j.cohort) || {})) {
       for (const r of Array.isArray(rows) ? rows : []) {
