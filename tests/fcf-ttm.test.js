@@ -347,7 +347,7 @@ async function g8() {
   const reads = [];
   global.fetch = async (url) => {
     const u = String(url);
-    // company.*.idx since 07.12.2026 (form.*.idx answers 403); header as in the real file, row columns fixed width.
+    // company.*.idx since 07.12.2026 (the run got 403 for form.*.idx then; 200 again on 19.12.); header as in the real file, row columns fixed width.
     if (u.includes('company.20261113.idx')) {
       const line = (name, cik) => name.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12) + '20261113    edgar/data/' + cik + '/x.txt';
       const body = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60),
@@ -442,7 +442,62 @@ async function g11() {
   ok++; console.log('  ok   G11 facts without a complete TTM keep the filer pending until extraction succeeds');
 }
 
-g8().then(g9).then(g11).then(() => {
+// G12 (Codex review of #208, P1-A, P1-B, P3-A): an unread weekday index day is never dropped silently. A weekday 404, a 403 and
+// an HTTP-200 error page ("<html>Access Denied</html>") keep the day in retryIndexDays, it does not count as read, and the next run
+// reads it. A day stays up to 40 days (longer than the longest periodic recheck, 36 days); only then it is dropped, with a warning
+// that names it. Break-once on test data: with isDailyIndexText stubbed to true in memory the error page counts as read and G12 is red.
+async function g12() {
+  const snaps = path.join(tmp, 'g12'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  const head = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60)];
+  const index = (day, rows = []) => head.concat(rows.map((cik) => 'MICRON'.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12)
+    + day + '    edgar/data/' + cik + '/x.txt')).join('\n') + '\n';
+  // 10.12. (404), 18.11. (403, 31 days old on 19.12.), 18.12. (error page), 05.11. (403, 44 days old): unreadable on the first run.
+  let broken = true;
+  const asked = [];
+  const realFetch = global.fetch, realDate = process.env.RUN_DATE_UTC, realContact = process.env.SEC_CONTACT, realWarn = console.warn;
+  const warnings = [];
+  global.fetch = async (url) => {
+    const u = String(url), m = u.match(/company\.(\d{8})\.idx/);
+    if (!m) return { status: 404, ok: false }; // companyfacts: not part of this check
+    asked.push(m[1]);
+    const wd = new Date(`${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6)}T00:00:00Z`).getUTCDay();
+    if (wd === 0 || wd === 6) return { status: 403, ok: false }; // no index on weekends, as at SEC
+    if (broken && m[1] === '20261210') return { status: 404, ok: false };
+    if (broken && (m[1] === '20261118' || m[1] === '20261105')) return { status: 403, ok: false };
+    if (broken && m[1] === '20261218') return { status: 200, ok: true, text: async () => '<html>Access Denied</html>' };
+    return { status: 200, ok: true, text: async () => index(m[1], m[1] === '20261210' ? ['723125'] : []) };
+  };
+  fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify({ byCik: { '0000723125': secE({ fetchedAt: '2026-12-01' }) },
+    lastIndexDate: '2026-12-17', retryIndexDays: ['2026-11-05', '2026-11-18', '2026-12-10'] }));
+  try {
+    process.env.SEC_CONTACT = 'test admin@example.org';
+    console.warn = (...a) => warnings.push(a.join(' '));
+    process.env.RUN_DATE_UTC = '2026-12-19';
+    await O.refreshSec([snaps], 0, 1);
+    let st = JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8'));
+    assert.deepEqual(st.retryIndexDays, ['2026-11-18', '2026-12-10', '2026-12-18'], 'unread weekdays younger than 40 days stay; 05.11. is dropped');
+    assert.equal(st.lastIndexDate, '2026-12-17', 'the error page of 18.12. does not move the cursor');
+    assert.ok(warnings.some((w) => w.includes('2026-11-05') && w.includes('no longer retried')), 'the dropped day is named');
+    assert.deepEqual(st.pendingCiks, [], 'nothing found yet');
+    broken = false; asked.length = 0;
+    process.env.RUN_DATE_UTC = '2026-12-20';
+    await O.refreshSec([snaps], 0, 1);
+    st = JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8'));
+    for (const d of ['20261118', '20261210', '20261218']) assert.ok(asked.includes(d), d + ' asked again');
+    assert.ok(!asked.includes('20261105'), 'the dropped day is not asked again');
+    assert.deepEqual(st.retryIndexDays, []);
+    assert.equal(st.lastIndexDate, '2026-12-18');
+    assert.deepEqual(st.pendingCiks, ['0000723125'], 'the filing of 10.12. found after the 404 is pending');
+  } finally {
+    global.fetch = realFetch; console.warn = realWarn;
+    if (realDate === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = realDate;
+    if (realContact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = realContact;
+  }
+  ok++; console.log('  ok   G12 an unread index day (404, 403, error page) is retried up to 40 days and only then dropped by name');
+}
+
+g8().then(g9).then(g11).then(g12).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`fcf-ttm: ${ok} checks passed`);
 }).catch((e) => { console.error(e); process.exitCode = 1; });

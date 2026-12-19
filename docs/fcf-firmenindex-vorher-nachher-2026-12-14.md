@@ -1,7 +1,7 @@
 # Free-Cash-Flow-Marge liest wieder neue SEC-Quartale: Vorher/Nachher vom 14.12.2026
 
 > **Auf einen Blick**
-> Seit dem 07.12.2026 kam kein neues US-Quartal mehr in die Free-Cash-Flow-Marge, weil die SEC eine Indexdatei abgeschaltet hat. PR 204 liest stattdessen den Firmenindex. Danach zeigen 28 von 3.148 US-Firmen eine neuere Marge.
+> Seit dem 07.12.2026 kam kein neues US-Quartal mehr in die Free-Cash-Flow-Marge, weil der Tageslauf den bisherigen SEC-Formularindex (form.*.idx) ab diesem Tag nicht mehr abrufen konnte (Antwort 403). Am 19.12.2026 lieferte dieselbe Datei wieder Daten; belegt ist also ein beobachteter Abruffehler, keine dauerhafte Abschaltung. PR 204 liest stattdessen den Firmenindex. Danach zeigen 28 von 3.148 US-Firmen eine neuere Marge.
 > - Auf dem Rule-40-Board ändern sich 2 von 203 US-Zeilen: IOT fällt von 13,8 auf 13,0 % (Quartal bis 31.10.2026), und NVDA behält 41,1 %, jetzt aus dem SEC-Bericht statt von Yahoo.
 > - Keine Firma verliert ihre Marge, keine bekommt erstmals eine. 26 bekommen ein neueres Quartal, 2 behalten dasselbe Quartal mit dem genauen Enddatum aus dem Bericht.
 

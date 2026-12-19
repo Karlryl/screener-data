@@ -38,6 +38,9 @@ const NEW_SOURCES = new Set(['sec-ttm', 'yahoo-fts-ttm']);
 // Every company is re-read at least every 23 to 36 days (amendments, missed index days); the spread by
 // CIK keeps the seeded companies from falling due on one day.
 const RECHECK_BASE_DAYS = 23, RECHECK_SPREAD_DAYS = 14;
+// An unread index day stays in retryIndexDays this long. Longer than the longest periodic recheck (23 + 13 = 36 days), so when a
+// day is finally dropped every company that filed on it has been re-read by the recheck anyway (Codex P1-B on #208).
+const RETRY_INDEX_KEEP_DAYS = 40;
 const INDEX_REREAD_DAYS = 3;       // the daily index of a day is published late: always read the last 3 days again
 const SEC_FLOOR = { usListings: 1000, minSecMargins: 200 }; // apply guard: the SEC path went missing
 
@@ -114,9 +117,10 @@ async function secGet(url, missingStatuses = [404]) {
 
 /**
  * CIKs with a 10-K/10-Q (or amendment) in the EDGAR daily company index from `from` through `to`
- * (company.*.idx: SEC stopped publishing form.*.idx on 07.12.2026 and answers 403 for it since).
- * www.sec.gov answers 403 for an index day that does not exist; on a weekday that can also be
- * throttling, so it counts as an error there. Returns the last day actually read.
+ * (company.*.idx: the daily run got 403 for form.*.idx from 07.12.2026 on; on 19.12.2026 the same files answered 200 again,
+ * so this is an observed fetch failure, not a proven shutdown; the company index carries the same filings).
+ * www.sec.gov answers 403 or 404 for an index day that does not exist; on a weekday either can also be throttling
+ * or a late upload, so it counts as an error there and the day is read again. Returns the last day actually read.
  */
 async function filedCiks(days, deadline) {
   const ciks = new Map(); // cik -> latest index day it filed on
@@ -130,8 +134,9 @@ async function filedCiks(days, deadline) {
     try { res = await secGet(companyIndexUrl(day), [403, 404]); }
     catch { failedDays.push(day); continue; }
     await sleep(RATE_DELAY_MS);
-    // A weekday 403 can be throttling: kept as a failed day and read again (not on weekends: no index exists).
-    if (res.missing) { if (!noIndexDay && res.status === 403) failedDays.push(day); continue; }
+    // A weekday 403 or 404 can be throttling or a late upload: kept as a failed day and read again (Codex P1-A on #208;
+    // not on weekends and holidays: no index exists).
+    if (res.missing) { if (!noIndexDay) failedDays.push(day); continue; }
     let text;
     try { text = await res.body.text(); } catch { failedDays.push(day); continue; } // body timeout: day kept (Codex round 3)
     if (!isDailyIndexText(text)) { failedDays.push(day); continue; } // an error page is not an empty index day
@@ -167,7 +172,7 @@ async function refreshSec(dirs, max, budgetMin) {
   const days = new Set(retryDays);
   for (let t = Date.parse(cursor) - INDEX_REREAD_DAYS * 86400000; t <= Date.parse(now); t += 86400000) days.add(isoDay(t));
   const idx = await filedCiks([...days].sort(), deadline);
-  if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/timeout/budget); kept for the next run.`);
+  if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/404/error page/timeout/budget); kept for the next run, at most ${RETRY_INDEX_KEEP_DAYS} days.`);
   // A filer is pending unless its entry was read on a later day than the filing (a read on the filing
   // day itself may have come before the filing; the overlap re-reads days). Codex round 3.
   const pendingSince = store.pendingSince && typeof store.pendingSince === 'object' ? store.pendingSince : {};
@@ -227,7 +232,10 @@ async function refreshSec(dirs, max, budgetMin) {
   store.pendingCiks = [...pending].sort();
   store.pendingSince = Object.fromEntries(store.pendingCiks.map((c) => [c, pendingSince[c] || now]));
   store.pendingAttempts = Object.fromEntries(store.pendingCiks.filter((c) => attempts[c]).map((c) => [c, attempts[c]]));
-  store.retryIndexDays = idx.failedDays.filter((d) => d >= isoDay(Date.parse(now) - 30 * 86400000)).sort();
+  const keepFrom = isoDay(Date.parse(now) - RETRY_INDEX_KEEP_DAYS * 86400000);
+  const dropped = idx.failedDays.filter((d) => d < keepFrom);
+  if (dropped.length) console.warn(`::warning::[fcf-ttm] index days ${dropped.join(', ')} still unread after ${RETRY_INDEX_KEEP_DAYS} days: no longer retried; their filers were re-read by the periodic recheck (at most 36 days).`);
+  store.retryIndexDays = idx.failedDays.filter((d) => d >= keepFrom).sort();
   // The cursor moves only to the last day actually read; failed days stay in retryIndexDays.
   if (idx.lastRead && (!store.lastIndexDate || idx.lastRead > store.lastIndexDate)) store.lastIndexDate = idx.lastRead;
   store.updatedAt = now;
