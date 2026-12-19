@@ -429,8 +429,10 @@ function parseDailyForm4Rows(text) {
   // following group index is bumped by one (m[2]=cik, m[3]=date, m[4]=
   // fileName, m[5]=accession).
   const re = /^(4(?:\/A)?)\s+.+?\s+(\d+)\s+(\d{8})\s+(edgar\/data\/\d+\/([0-9-]+)\.txt)\s*$/;
+  let listed = 0; // lines whose Form Type is exactly 4 or 4/A, parsed or not
   for (const line of lines) {
     if (line.charAt(0) !== '4') continue;       // FormType column starts with '4' (covers '4' and '4/A')
+    if (/^4(?:\/A)?\s/.test(line)) listed++;
     const m = re.exec(line);
     if (!m) continue;
     rows.push({
@@ -445,7 +447,23 @@ function parseDailyForm4Rows(text) {
       isAmendment: m[1] === '4/A'
     });
   }
+  assertForm4RowsParsed(listed, rows.length, 'form.idx');
   return rows;
+}
+
+/**
+ * M3 sweep 19.12.2026: a changed SEC row format with the same header made both parsers return [] without
+ * error, so the day counted as indexed and the cursor moved past its filings. Form 4 lines listed but none
+ * parsed is an invalid index: the caller then keeps the cursor (recent day) or opens a retryable gap (older day).
+ * @param {number} listed Lines whose Form Type is 4 or 4/A.
+ * @param {number} parsed Rows the parser accepted.
+ * @param {string} source Index name for the message.
+ * @returns {void}
+ */
+function assertForm4RowsParsed(listed, parsed, source) {
+  if (listed > 0 && parsed === 0) {
+    throw new Error('invalid ' + source + ' rows: ' + listed + ' Form 4 lines listed, 0 parsed (row format changed?)');
+  }
 }
 
 function wrappedIndexHeader(lines, firstLine) {
@@ -464,10 +482,12 @@ function parseDailyCompanyForm4Rows(text) {
   const formAt = header.indexOf('Form Type');
   const cikAt = header.indexOf('CIK', formAt + 1);
   const rows = [];
+  let listed = 0; // Form 4 / 4/A lines by the header's column, parsed or not
   for (const line of lines) {
     if (line.length <= cikAt) continue;
     const form = line.slice(formAt, cikAt).trim();
     if (form !== '4' && form !== '4/A') continue;
+    listed++;
     // The second SEC header line starts at column 6, while data dates follow
     // the CIK. Anchor the three trailing data fields rather than their columns.
     const match = /^\s*(\d+)\s+(\d{8})\s+(edgar\/data\/(\d+)\/([0-9-]+)\.txt)\s*$/.exec(line.slice(cikAt));
@@ -475,6 +495,7 @@ function parseDailyCompanyForm4Rows(text) {
     rows.push({ cik: Number(match[1]), dateFiled: match[2], fileName: match[3], accession: match[5],
       isAmendment: form === '4/A' });
   }
+  assertForm4RowsParsed(listed, rows.length, 'company.idx');
   return rows;
 }
 
