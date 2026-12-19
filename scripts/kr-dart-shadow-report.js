@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * scripts/kr-dart-shadow-report.js — read-only comparison of the OpenDART quarterly revenue store (kr.json) with
+ * the revenue the board shows for Korean companies on one board day (W2, 19.12.2026). Writes nothing but --out.
+ *
+ * Board value: board-history/<day>/<board>.json, row.pit.revenueQ[i] (USD) for row.pit.revenueQEnds[i], converted
+ * back to won with the rate the board itself applied (row.pit.fxRateApplied, KRW -> USD), so the comparison is in
+ * the filing currency and independent of today's rate. DART value: lib/kr-dart-quarters.js singleQuarters().
+ * A quarter agrees when |board - dart| <= tolerance x |dart| (default 1 %, W17 plan 4.1 "Beträge 1 % relativ").
+ *
+ * Level: firm (OpenDART corp_code), not ticker. A preferred share and its common share are one firm; the firm
+ * agrees only when every compared quarter of every ticker agrees, and disagrees when any one disagrees.
+ * Not in the rate (own categories, counted): firms without a mapping, without a December fiscal year, not fetched
+ * yet, firms on the financials board (banks, brokers, insurers file operating revenue 영업수익 with interest and
+ * commission income, another concept than the board's revenue; the label alone cannot be the test, because
+ * biotech and platform firms print 영업수익 for ordinary revenue, measured 19.12.2026 on 올릭스 and 카카오페이),
+ * and firms where no quarter could be compared (only gaps or only one side).
+ *
+ * Usage: node scripts/kr-dart-shadow-report.js [--store=<kr.json>] [--board-dir=<board-history/day>] [--out=<file>]
+ *        [--tolerance=0.01]
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
+const { LIVE_STORE, newestBoardDir } = require(path.join(ROOT, 'scripts/fetch-kr-dart-quarters.js'));
+const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
+
+const THRESHOLD = 0.70;   // check threshold of the home sources (W2 decision 18.12., "Prüfschwelle 70 %")
+const FINANCIAL_BOARD = 'financials';
+
+/**
+ * Board rows of the Korean tickers of one board day: ticker -> {board, pit} (first board wins).
+ * @param {string} dir board-history/<day>
+ * @returns {Map<string, {board:string, pit:object}>}
+ */
+function boardRows(dir) {
+  const out = new Map();
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !n.startsWith('_')).sort()) {
+    const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const rows of Object.values((j && j.cohort) || {})) {
+      for (const r of Array.isArray(rows) ? rows : []) {
+        if (r && K.krxCode(r.ticker) && !out.has(r.ticker)) out.set(r.ticker, { board: f.replace(/\.json$/, ''), pit: r.pit || null });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Cells of one ticker: one per board quarter end, plus the DART quarters newer than the board's newest.
+ * @param {object|null} pit board row pit block
+ * @param {Object<string, object>} quarters singleQuarters() of the firm
+ * @param {number} tol relative tolerance
+ * @returns {{cells:object[], boardNewest:string|null, dartNewest:string|null, boardError:string|null}}
+ */
+function compareTicker(pit, quarters, tol) {
+  const cells = [];
+  const values = pit && pit.revenueQ, ends = pit && pit.revenueQEnds, fx = pit && pit.fxRateApplied;
+  let boardError = null;
+  if (!pit) boardError = 'board row without pit block';
+  else if (pit.reportingCurrencyOriginal !== 'KRW') boardError = 'board currency is not KRW (' + pit.reportingCurrencyOriginal + ')';
+  else if (!Number.isFinite(fx) || fx <= 0) boardError = 'board fxRateApplied missing or invalid';
+  else if (!Array.isArray(values) || !Array.isArray(ends) || values.length !== ends.length) boardError = 'board revenueQ and revenueQEnds missing or of unequal length';
+  const dartEnds = Object.keys(quarters).filter((e) => quarters[e].value != null).sort();
+  const dartNewest = dartEnds.length ? dartEnds[dartEnds.length - 1] : null;
+  if (boardError) return { cells, boardNewest: null, dartNewest, boardError };
+  const boardEnds = [];
+  ends.forEach((rawEnd, i) => {
+    const end = typeof rawEnd === 'string' ? rawEnd.slice(0, 10) : null;
+    const v = values[i] && typeof values[i] === 'object' ? values[i].value : values[i];
+    const boardKrw = Number.isFinite(v) ? v / fx : null;
+    if (end) boardEnds.push(end);
+    const d = end ? quarters[end] : undefined;
+    const cell = { periodEnd: end, boardKrw: boardKrw == null ? null : Math.round(boardKrw), dartKrw: d && d.value != null ? d.value : null };
+    if (!end) { cell.cat = 'unchecked'; cell.reason = 'board period end invalid'; }
+    else if (!d) { cell.cat = boardKrw == null ? 'unchecked' : 'board-only'; cell.reason = 'no DART quarter stored'; }
+    else if (d.gap) { cell.cat = 'dart-gap'; cell.reason = d.gap; }
+    else if (boardKrw == null) { cell.cat = 'dart-only'; cell.reason = 'board value missing'; }
+    else {
+      const rel = Math.abs(boardKrw - d.value) / Math.max(Math.abs(d.value), 1);
+      cell.relativeDifference = Number(rel.toFixed(6));
+      cell.cat = rel <= tol ? 'agree' : 'disagree';
+      if (d.derived) cell.derived = true;
+    }
+    cells.push(cell);
+  });
+  const boardNewest = boardEnds.length ? boardEnds.sort()[boardEnds.length - 1] : null;
+  return { cells, boardNewest, dartNewest, boardError: null };
+}
+
+/**
+ * Firm-level comparison of a kr.json store with one board day.
+ * @param {object} store parsed kr.json
+ * @param {Map<string, {board:string, pit:object}>} rows boardRows() result
+ * @param {number} [tol] relative tolerance (default 0.01)
+ * @returns {{summary:object, firms:object[]}}
+ */
+function compare(store, rows, tol = 0.01) {
+  const firms = new Map();
+  for (const [ticker, row] of rows) {
+    const m = store.tickers && store.tickers[ticker];
+    const id = m ? m.corpCode : 'ticker:' + ticker;
+    if (!firms.has(id)) firms.set(id, { firm: id, corpCode: m ? m.corpCode : null, name: m ? m.name : null, tickers: [], category: null, reason: null, rows: [] });
+    const f = firms.get(id);
+    f.tickers.push({ ticker, board: row.board, mapping: m ? m.mapping : null });
+    if (!m) { f.category = 'unmatched'; f.reason = 'no OpenDART corp_code for this KRX code'; continue; }
+    const company = store.companies && store.companies[m.corpCode];
+    if (!company) { f.category = 'not-fetched'; f.reason = 'company not in kr.json yet'; continue; }
+    if (company.accMt !== '12') { f.category = 'non-december-fy'; f.reason = 'fiscal year ends in month ' + company.accMt; continue; }
+    const quarters = K.singleQuarters(company);
+    if (row.board === FINANCIAL_BOARD) { f.category = 'financials-board'; f.reason = 'financials board: operating revenue is another concept than board revenue'; }
+    const r = compareTicker(row.pit, quarters, tol);
+    f.rows.push({ ticker, ...r });
+  }
+  const cellCount = {};
+  let freshDart = 0;
+  for (const f of firms.values()) {
+    if (f.category) continue;
+    const cells = f.rows.flatMap((r) => r.cells);
+    for (const c of cells) cellCount[c.cat] = (cellCount[c.cat] || 0) + 1;
+    const dis = cells.some((c) => c.cat === 'disagree');
+    const agr = cells.some((c) => c.cat === 'agree');
+    f.category = dis ? 'disagree' : agr ? 'agree' : 'not-compared';
+    if (f.category === 'not-compared') f.reason = f.rows.map((r) => r.boardError).filter(Boolean)[0] || 'no quarter with a value on both sides';
+    if (f.rows.some((r) => r.dartNewest && r.boardNewest && r.dartNewest > r.boardNewest)) { f.dartNewer = true; freshDart += 1; }
+  }
+  const byCat = {};
+  for (const f of firms.values()) byCat[f.category] = (byCat[f.category] || 0) + 1;
+  const compared = (byCat.agree || 0) + (byCat.disagree || 0);
+  const rate = (n, d) => (d ? Number((n / d).toFixed(4)) : null);
+  const qCompared = (cellCount.agree || 0) + (cellCount.disagree || 0);
+  const summary = {
+    level: 'firm (OpenDART corp_code); a preferred share counts with its common share',
+    tolerance: tol,
+    threshold: THRESHOLD,
+    boardTickers: rows.size,
+    boardFirms: firms.size,
+    matchedFirms: firms.size - (byCat.unmatched || 0),
+    unmatchedFirms: byCat.unmatched || 0,
+    categories: byCat,
+    comparedFirms: compared,
+    agreementRate: rate(byCat.agree || 0, compared),
+    disagreementRate: rate(byCat.disagree || 0, compared),
+    passesThreshold: compared ? (byCat.agree || 0) / compared >= THRESHOLD : false,
+    notInRate: firms.size - compared,
+    quarterCells: cellCount,
+    quarterAgreementRate: rate(cellCount.agree || 0, qCompared),
+    firmsWhereDartIsNewer: freshDart,
+  };
+  return { summary, firms: [...firms.values()] };
+}
+
+function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
+  const arg = (n) => { const h = argv.find((a) => a.startsWith('--' + n + '=')); return h ? h.slice(n.length + 3) : null; };
+  const storeFile = arg('store') || LIVE_STORE;
+  const boardDir = arg('board-dir') || newestBoardDir(path.join(ROOT, 'board-history'));
+  const tol = arg('tolerance') ? Number(arg('tolerance')) : 0.01;
+  if (!(tol > 0 && tol < 1)) throw new Error('--tolerance must be between 0 and 1');
+  if (!fs.existsSync(storeFile)) { log('[kr-dart-report] no store at ' + storeFile + ': nothing to compare'); return null; }
+  const store = JSON.parse(fs.readFileSync(storeFile, 'utf8'));
+  const res = compare(store, boardRows(boardDir), tol);
+  res.summary.boardDay = path.basename(boardDir);
+  res.summary.storeSources = Object.keys(store.sources || {}).length;
+  const s = res.summary;
+  log(`[kr-dart-report] board day ${s.boardDay}: ${s.boardFirms} Korean board firms (${s.boardTickers} tickers), matched ${s.matchedFirms}, unmatched ${s.unmatchedFirms}; `
+    + `compared ${s.comparedFirms}: agree ${s.categories.agree || 0} (${s.agreementRate}), disagree ${s.categories.disagree || 0} (${s.disagreementRate}), `
+    + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold ? 'passed' : 'not passed'}; `
+    + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms`);
+  const out = arg('out');
+  if (out) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    writeFileAtomic(out, JSON.stringify({ generatedAt: new Date().toISOString(), ...res }, null, 1) + '\n');
+    log('[kr-dart-report] written ' + out);
+  }
+  return res;
+}
+
+if (require.main === module) {
+  try { main(); } catch (e) { console.error('::error::kr-dart-shadow-report: ' + e.message); process.exitCode = 1; }
+}
+
+module.exports = { compare, compareTicker, boardRows, main, THRESHOLD };

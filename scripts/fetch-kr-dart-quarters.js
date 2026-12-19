@@ -1,0 +1,297 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * scripts/fetch-kr-dart-quarters.js — append-only store of the revenue lines Korean board companies filed with
+ * OpenDART (FSS), for the second-source check of W2 ("richtige und frische Zahlen", 19.12.2026).
+ *   -> external-data/exchange-quarters/kr.json
+ *
+ * SHADOW: nothing reads kr.json for a board number (guard: tests/kr-dart-quarters.test.js). The comparison with
+ * the board is scripts/kr-dart-shadow-report.js.
+ *
+ * What one run does (workflow .github/workflows/kr-dart-quarters.yml, only when the secret OPENDART_API_KEY exists):
+ *   1. Korean tickers of the newest board day (board-history/<date>/*.json, .KS and .KQ).
+ *   2. Ticker -> corp_code from corpCode.xml (one download, only when a board ticker is unmapped and the last
+ *      download is 7 days old or the ticker was never tried). A preferred share maps to its common share's company.
+ *   3. company.json once per company for the fiscal year end (acc_mt). Only December years get quarters.
+ *   4. fnlttSinglAcntAll per company and report (window: the last 6 quarter ends, first call 20 days after the
+ *      quarter end), consolidated (CFS) first; a CFS answer 013 asks for the separate statements (OFS), and the
+ *      observation keeps its basis. Capped queue (--cap, default 900 calls): never asked first, then 013 retries
+ *      after 3 days, failed calls after 1 day, re-reads of stored reports after 30 days.
+ *   5. Each observation is the raw revenue line (value = thstrm_amount, ytd = thstrm_add_amount, won) or a named
+ *      gap; quarters are derived on reading (lib/kr-dart-quarters.js singleQuarters). Same numbers again add a
+ *      confirmation (with the receipt number), different numbers a new observation. Nothing is ever removed
+ *      (assertAppendOnly), the write is atomic.
+ *
+ * Failure behaviour: no key -> exit 0, nothing written. A key or access status (010, 011, 012, 101, 901) or a
+ * request limit (020) stops asking; what was read before is written. 020 and 800 (maintenance) exit 0 with a
+ * warning (the next run continues the queue), a key problem exits 1. 10 failed calls in a row, or at least 5 that
+ * are more than 20 % of the calls, stop the run with exit 1 after writing what passed. The workflow step has
+ * continue-on-error, so no DART error can turn another job red.
+ *
+ * The key travels only in the request URL (OpenDART has no header auth). Every message from a request is passed
+ * through redactKey before it is logged or thrown, and the store text is checked by assertNoKey before the write.
+ *
+ * Usage: node scripts/fetch-kr-dart-quarters.js [--store-out=<file>] [--board-dir=<dir>] [--cap=900] [--today=YYYY-MM-DD]
+ *   --store-out  write the store there instead of the live file (branch runs); the live file is still the base.
+ * Env: OPENDART_API_KEY (OPENDART_KEY accepted, the name the older KR scripts use).
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const { fetchJson, fetchBuffer } = require(path.join(ROOT, 'lib/fetch-retry.js'));
+const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
+const { unzipFirstEntry } = require(path.join(ROOT, 'discovery/opendart-kr.js'));
+const S = require(path.join(ROOT, 'lib/exchange-quarter-store.js'));
+const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
+
+const LIVE_STORE = path.join(ROOT, 'external-data', 'exchange-quarters', 'kr.json');
+const BOARD_HISTORY = path.join(ROOT, 'board-history');
+const API = 'https://opendart.fss.or.kr/api/';
+const USER_AGENT = 'screener-data opendart-quarters (github.com/Karlryl/screener-data)';
+const PAUSE_MS = 500;
+const DEFAULT_CAP = 900;
+const WINDOW_QUARTERS = 6;
+const LEAD_DAYS = 20;
+const DAY_MS = 24 * 3600 * 1000;
+const CORPCODE_EVERY_MS = 7 * DAY_MS;
+const RETRY_NODATA_MS = 3 * DAY_MS;
+const RETRY_FAIL_MS = 1 * DAY_MS;
+const REREAD_MS = 30 * DAY_MS;
+const QUOTA_STATUS = new Set(['020', '800']);
+
+function argValue(argv, name) {
+  const hit = argv.find((a) => a.startsWith('--' + name + '='));
+  return hit ? hit.slice(name.length + 3) : null;
+}
+
+/**
+ * Korean tickers of one board day, in file order, without duplicates.
+ * @param {string} dir board-history/<date>
+ * @returns {string[]} tickers ending in .KS or .KQ
+ */
+function boardTickers(dir) {
+  const out = [];
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json') && !n.startsWith('_')).sort()) {
+    let j;
+    try { j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { throw new Error('board file unreadable: ' + f + ' (' + e.message + ')'); }
+    for (const rows of Object.values((j && j.cohort) || {})) {
+      for (const r of Array.isArray(rows) ? rows : []) {
+        if (r && K.krxCode(r.ticker) && !out.includes(r.ticker)) out.push(r.ticker);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Newest board day folder under board-history/ (YYYY-MM-DD).
+ * @param {string} root board-history folder
+ * @returns {string} absolute path of the newest day
+ */
+function newestBoardDir(root) {
+  const days = fs.readdirSync(root).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (!days.length) throw new Error('no board day under ' + root);
+  return path.join(root, days[days.length - 1]);
+}
+
+function loadStore(file) {
+  if (!fs.existsSync(file)) return null;
+  const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (s.market !== 'KR' || !s.companies || !s.sources) throw new Error(file + ' is not a kr.json store');
+  return s;
+}
+
+function freshStore() {
+  return {
+    schemaVersion: 1,
+    market: 'KR',
+    currency: 'KRW',
+    unit: 'won',
+    source: 'OpenDART (Financial Supervisory Service, Korea), fnlttSinglAcntAll; amounts as filed, revenue line only',
+    tickers: {},
+    fetchState: {},
+    sources: {},
+    companies: {},
+  };
+}
+
+async function main(opts = {}) {
+  const argv = opts.argv || process.argv.slice(2);
+  const log = opts.log || ((m) => console.log(m));
+  const key = opts.key !== undefined ? opts.key : (process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '');
+  const say = (m) => log(K.redactKey(m, key));
+  if (!key) { say('[kr-dart] no OPENDART_API_KEY: skipped, nothing written'); return { exitCode: 0, skipped: true }; }
+  const now = (opts.now || (() => new Date()))();
+  const today = argValue(argv, 'today') || now.toISOString().slice(0, 10);
+  const nowIso = now.toISOString();
+  const nowMs = now.getTime();
+  const liveFile = opts.liveStore || LIVE_STORE;
+  const outFile = opts.storeOut || argValue(argv, 'store-out') || liveFile;
+  const cap = Number(argValue(argv, 'cap') || opts.cap || DEFAULT_CAP);
+  if (!Number.isInteger(cap) || cap < 1) throw new Error('--cap must be a positive integer');
+  const boardDir = opts.boardDir || argValue(argv, 'board-dir') || newestBoardDir(opts.boardHistory || BOARD_HISTORY);
+
+  const fetchOpts = { headers: { 'User-Agent': USER_AGENT }, pauseMs: opts.pauseMs !== undefined ? opts.pauseMs : PAUSE_MS };
+  const getJson = opts.getJson || ((u) => fetchJson(u, fetchOpts));
+  const getBuffer = opts.getBuffer || ((u) => fetchBuffer(u, { ...fetchOpts, timeoutMs: 120000 }).then((a) => a.body));
+  const url = (endpoint, params) => API + endpoint + '?crtfc_key=' + encodeURIComponent(key)
+    + Object.entries(params).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('');
+  // every request error passes through here: fetch-retry puts the full URL (with the key) into its messages
+  const safe = async (fn) => {
+    try { return { ok: true, v: await fn() }; } catch (e) { return { ok: false, err: K.redactKey(e && e.message, key) }; }
+  };
+
+  const prev = loadStore(liveFile);
+  const store = prev ? JSON.parse(JSON.stringify(prev)) : freshStore();
+  store.tickers = store.tickers || {};
+  store.fetchState = store.fetchState || {};
+  const fsr = store.fetchState;
+  fsr.reports = fsr.reports || {};
+  const tickers = boardTickers(boardDir);
+  say(`[kr-dart] board day ${path.basename(boardDir)}: ${tickers.length} Korean tickers`);
+
+  let calls = 0, failures = 0, failStreak = 0, stop = null, corpCodeFailed = false;
+  const stats = { asked: 0, new: 0, changed: 0, confirmed: 0, gaps: 0, nodata: 0 };
+  const fail = (what, err) => {
+    failures += 1; failStreak += 1;
+    say(`[kr-dart] ${what}: ${err}`);
+    if (failStreak >= 10 || (failures >= 5 && failures > calls * 0.2)) stop = stop || { reason: 'too many failed calls', exitCode: 1 };
+  };
+  const statusStop = (status, message, what) => {
+    if (QUOTA_STATUS.has(status)) stop = { reason: `OpenDART status ${status} at ${what} (${K.redactKey(message || '', key)}): continue next run`, exitCode: 0 };
+    else stop = { reason: `OpenDART status ${status} at ${what} (${K.redactKey(message || '', key)}): key or access problem`, exitCode: 1 };
+  };
+  const api = async (endpoint, params, what) => {
+    calls += 1;
+    const r = await safe(() => getJson(url(endpoint, params)));
+    if (!r.ok) { fail(what, r.err); return null; }
+    const j = r.v;
+    if (!j || typeof j !== 'object') { fail(what, 'answer is not a JSON object'); return null; }
+    if (K.FATAL_STATUS.has(String(j.status))) { statusStop(String(j.status), j.message, what); return null; }
+    failStreak = 0;
+    return j;
+  };
+
+  // 2. mapping
+  const unmapped = tickers.filter((t) => !store.tickers[t]);
+  const tried = new Set(fsr.unmapped || []);
+  const lastCorpCode = fsr.corpCodeAt ? Date.parse(fsr.corpCodeAt) : 0;
+  if (unmapped.length && (nowMs - lastCorpCode >= CORPCODE_EVERY_MS || unmapped.some((t) => !tried.has(t)))) {
+    calls += 1;
+    const r = await safe(() => getBuffer(url('corpCode.xml', {})));
+    let codes = null;
+    if (r.ok) {
+      const parsed = await safe(async () => K.parseCorpCodes(unzipFirstEntry(r.v).toString('utf8')));
+      if (parsed.ok) codes = parsed.v; else fail('corpCode.xml', parsed.err);
+    } else fail('corpCode.xml', r.err);
+    if (!codes) corpCodeFailed = true;
+    if (codes) {
+      fsr.corpCodeAt = nowIso;
+      for (const t of unmapped) {
+        const m = K.mapTicker(t, codes);
+        if (m) store.tickers[t] = { corpCode: m.corpCode, name: m.name, mapping: m.mapping, mappedAt: nowIso };
+      }
+      fsr.unmapped = tickers.filter((t) => !store.tickers[t]);
+      say(`[kr-dart] corpCode.xml: ${codes.size} listed codes, ${unmapped.length - fsr.unmapped.length} tickers mapped now, unmapped: ${fsr.unmapped.join(' ') || 'none'}`);
+    }
+  }
+
+  const corps = [];
+  for (const t of tickers) {
+    const m = store.tickers[t];
+    if (m && !corps.includes(m.corpCode)) corps.push(m.corpCode);
+  }
+
+  // 3. fiscal year end once per company
+  for (const corp of corps) {
+    if (stop || calls >= cap) break;
+    if (store.companies[corp] && store.companies[corp].accMt) continue;
+    const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
+    if (!j) continue;
+    if (j.status !== '000' || !/^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) { fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt)); continue; }
+    store.companies[corp] = { accMt: String(j.acc_mt), reports: {} };
+  }
+
+  // 4. report queue
+  const keys = K.reportWindow(today, WINDOW_QUARTERS, LEAD_DAYS);
+  const queue = [];
+  for (const corp of corps) {
+    const c = store.companies[corp];
+    if (!c || c.accMt !== '12') continue;
+    const st = fsr.reports[corp] || {};
+    keys.forEach((k, i) => {
+      const s = st[k];
+      const stored = !!(c.reports[k] && c.reports[k].length);
+      const age = s ? nowMs - Date.parse(s.at) : Infinity;
+      let rank = null;
+      if (!s && !stored) rank = 0;
+      else if (s && s.status === '013' && age >= RETRY_NODATA_MS) rank = 1;
+      else if (s && s.status === 'fail' && age >= RETRY_FAIL_MS) rank = 1;
+      else if (stored && age >= REREAD_MS) rank = 2;
+      if (rank !== null) queue.push({ corp, key: k, rank, order: i });
+    });
+  }
+  queue.sort((a, b) => a.rank - b.rank || a.order - b.order);
+  const mark = (corp, k, status) => { (fsr.reports[corp] = fsr.reports[corp] || {})[k] = { at: nowIso, status }; };
+
+  for (const item of queue) {
+    if (stop || calls >= cap) break;
+    const [year, reprt] = item.key.split('-');
+    const what = `fnlttSinglAcntAll ${item.corp} ${item.key}`;
+    stats.asked += 1;
+    let basis = 'CFS';
+    let j = await api('fnlttSinglAcntAll.json', { corp_code: item.corp, bsns_year: year, reprt_code: reprt, fs_div: 'CFS' }, what + ' CFS');
+    if (j && j.status === '013') {
+      if (stop || calls >= cap) break;
+      basis = 'OFS';
+      j = await api('fnlttSinglAcntAll.json', { corp_code: item.corp, bsns_year: year, reprt_code: reprt, fs_div: 'OFS' }, what + ' OFS');
+    }
+    if (!j) { if (!stop) mark(item.corp, item.key, 'fail'); continue; }
+    if (j.status === '013') { stats.nodata += 1; mark(item.corp, item.key, '013'); continue; }
+    if (j.status !== '000' || !Array.isArray(j.list)) { fail(what, 'status ' + j.status + ' ' + K.redactKey(j.message || '', key)); mark(item.corp, item.key, 'fail'); continue; }
+    let pick;
+    try { pick = K.pickRevenue(j.list); } catch (e) { fail(what, K.redactKey(e.message, key)); mark(item.corp, item.key, 'fail'); continue; }
+    const rcept = [...new Set(j.list.map((r) => r && r.rcept_no).filter(Boolean))];
+    const fresh = pick.gap
+      ? { basis, gap: pick.gap, ...(pick.detail ? { detail: pick.detail } : {}) }
+      : { basis, account: pick.account, sjDiv: pick.sjDiv, value: pick.value, ytd: pick.ytd };
+    if (pick.gap) stats.gaps += 1;
+    const list = (store.companies[item.corp].reports[item.key] = store.companies[item.corp].reports[item.key] || []);
+    const res = S.mergeObservation(list, fresh, { src: 'opendart', fetchedAt: nowIso, updateDate: rcept.length === 1 ? rcept[0] : rcept.join(',') || null });
+    stats[res === 'new' ? 'new' : res === 'changed' ? 'changed' : 'confirmed'] += 1;
+    mark(item.corp, item.key, '000');
+  }
+
+  // 5. write
+  if (calls > 0) {
+    let sid = 'opendart ' + nowIso;
+    for (let n = 2; store.sources[sid]; n += 1) sid = 'opendart ' + nowIso + ' #' + n;
+    store.sources[sid] = { fetchedAt: nowIso, boardDay: path.basename(boardDir), calls, failures, ...stats, ...(stop ? { stopped: stop.reason } : {}) };
+  }
+  const changedSomething = calls > 0;
+  if (changedSomething) {
+    S.assertAppendOnly(prev, store);
+    const text = S.serialiseStore(store);
+    K.assertNoKey(text, key, path.basename(outFile));
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    writeFileAtomic(outFile, text);
+  }
+  say(`[kr-dart] ${calls} calls (cap ${cap}), queue ${queue.length}, asked ${stats.asked}: new ${stats.new}, changed ${stats.changed}, `
+    + `confirmed ${stats.confirmed}, gaps ${stats.gaps}, no data yet ${stats.nodata}, failures ${failures}`
+    + (stop ? `; stopped: ${stop.reason}` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
+  // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
+  const exitCode = stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
+  if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');
+  return { exitCode, calls, failures, stats, stop, outFile };
+}
+
+if (require.main === module) {
+  main().then((r) => { process.exitCode = r.exitCode; }).catch((e) => {
+    const key = process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '';
+    console.error('::error::fetch-kr-dart-quarters: ' + K.redactKey(e && e.stack ? e.stack : e, key));
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { main, boardTickers, newestBoardDir, loadStore, LIVE_STORE };

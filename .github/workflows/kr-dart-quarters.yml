@@ -1,0 +1,120 @@
+name: KR DART Quarters
+
+# W2 (19.12.2026) — fills the append-only store external-data/exchange-quarters/kr.json with the revenue lines the
+# Korean board companies filed with OpenDART (FSS, Korea), see scripts/fetch-kr-dart-quarters.js, and compares them
+# with the board (scripts/kr-dart-shadow-report.js, report as run artifact and step summary).
+# SHADOW: nothing reads kr.json for a board number (tests/kr-dart-quarters.test.js guards that); no board number moves.
+#
+# Own workflow, like hk-interims.yml and nse-quarters.yml next to exchange-quarters.yml: OpenDART answers slowly
+# (19.12.2026: several seconds per call) and the first pass needs about 1,400 calls, so it must neither lengthen the
+# daily pull nor eat the 45-minute budget of exchange-quarters.yml (max 19.9 minutes measured). A failure here can
+# turn no other workflow red, and the fetch step itself has continue-on-error.
+# The key (secret OPENDART_API_KEY, Karl's account) reaches only the fetch step as env. Without the secret (forks,
+# a removed secret) the fetch, report and commit steps are skipped and the run is green.
+#
+# TIMING: 14:47 UTC, after exchange-quarters (13:47) and hk-interims (14:17), long before the next daily pull, which
+# writes the board day this run compares with. Capped queue (900 calls per run), the rest follows the next day.
+# Branch and pull-request runs (VEROEFFENTLICHEN false) fetch at most 300 calls into $RUNNER_TEMP, compare, upload the
+# store and the report as an artifact and commit nothing.
+on:
+  schedule:
+    - cron: '47 14 * * *'   # daily 14:47 UTC
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - 'lib/kr-dart-quarters.js'
+      - 'scripts/fetch-kr-dart-quarters.js'
+      - 'scripts/kr-dart-shadow-report.js'
+      - '.github/workflows/kr-dart-quarters.yml'
+
+# Only the scheduled run joins main-push (serialised with daily-pull and the other writers); a manual or pull-request
+# run gets its own group so it can never cancel a pending scheduled run of another workflow.
+concurrency:
+  group: ${{ github.event_name == 'schedule' && 'main-push' || format('manual-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+# ZWEIG-WACHE (see tests/zweig-wache.test.js): only refs/heads/main may publish.
+env:
+  VEROEFFENTLICHEN: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    # A hand start overlapping the schedule would rewrite kr.json from the same base; queue behind a running one on main
+    # and check out the branch tip at job start (same fault and fix as exchange-quarters.yml).
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'kr-dart-quarters-main' || format('kr-dart-quarters-{0}', github.run_id) }}
+      cancel-in-progress: false
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}  # tip of the branch at job start (see the job's concurrency note)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'  # BH-134: package.json engines requires >=22
+
+      # Only whether the secret exists leaves this step, never its value.
+      - name: Check for the OpenDART key
+        id: gate
+        env:
+          HAS_KEY: ${{ secrets.OPENDART_API_KEY != '' }}
+        run: |
+          echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != "true" ]; then echo "::notice::secret OPENDART_API_KEY not available: KR DART pass skipped"; fi
+
+      - name: Fetch KR DART quarters (shadow)
+        id: fetch
+        if: ${{ steps.gate.outputs.has_key == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+        run: |
+          if [ "$VEROEFFENTLICHEN" = "true" ]; then
+            node scripts/fetch-kr-dart-quarters.js
+          else
+            node scripts/fetch-kr-dart-quarters.js --store-out="$RUNNER_TEMP/kr-dart/kr.json" --cap=300
+          fi
+
+      - name: Compare with the board (shadow report)
+        if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/kr-dart"
+          if [ "$VEROEFFENTLICHEN" = "true" ]; then STORE=external-data/exchange-quarters/kr.json; else STORE="$RUNNER_TEMP/kr-dart/kr.json"; fi
+          node scripts/kr-dart-shadow-report.js --store="$STORE" --out="$RUNNER_TEMP/kr-dart/kr-dart-shadow.json" | tee "$RUNNER_TEMP/kr-dart/summary.txt"
+          { echo '### OpenDART shadow comparison'; echo; cat "$RUNNER_TEMP/kr-dart/summary.txt"; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload store and report
+        if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kr-dart-shadow
+          path: ${{ runner.temp }}/kr-dart/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Commit store + push
+        if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
+        run: |
+          if [ "$VEROEFFENTLICHEN" != "true" ]; then
+            echo "::warning::NICHT VEROEFFENTLICHT — Lauf auf $GITHUB_REF (Trockenlauf mit --store-out). OpenDART wurde abgefragt und geprueft, geschrieben und gepusht wurde nichts."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add external-data/exchange-quarters/kr.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "kein Delta"; exit 0; fi
+          git commit -m "chore: kr-dart-quarters store [skip ci]"
+          for i in 1 2 3; do
+            git rebase --abort >/dev/null 2>&1 || true
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then echo "gepusht (Versuch $i)"; exit 0; fi
+            echo "Push-Versuch $i fehlgeschlagen, retry..."; sleep 5
+          done
+          echo "::error::kr-dart-quarters push failed after 3 attempts — main-push conflict; the next run fetches again."
+          exit 1
