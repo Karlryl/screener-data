@@ -104,7 +104,8 @@ function unzipFirstEntry(buf) {
     comp = buf.slice(dataStart, cdIdx > 0 ? cdIdx : undefined);
   }
   if (method === 0) return comp;                    // STORED
-  if (method === 8) return zlib.inflateRawSync(comp); // DEFLATE
+  // CORPCODE.xml unpacked was about 30 MB (19.08.2026); the cap stops a zip bomb (security review 19.12.2026, L3)
+  if (method === 8) return zlib.inflateRawSync(comp, { maxOutputLength: 256 * 1024 * 1024 }); // DEFLATE
   throw new Error('unsupported ZIP method ' + method);
 }
 
