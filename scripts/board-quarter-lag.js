@@ -3,7 +3,8 @@
 /** Count dated board quarters behind a confirmed free source, without changing a value.
  * @param {object[]} boardRows Rows {board,ticker,series:{revenueQ,grossProfitQ}}.
  * @param {Function} sources Returns period candidates {source,field,period} for a ticker.
- * @returns {object} Counts per board and source and the affected ticker list.
+ * @returns {object} Counts per board and source and the affected ticker list. A ticker on several boards gives a row
+ *   and a count on each; tickerCount, bySource and tickers count it once.
  */
 function countQuarterLag(boardRows, sources) {
   const rows = [], byBoard = {}, bySource = {}, tickers = new Set();
@@ -15,8 +16,9 @@ function countQuarterLag(boardRows, sources) {
         .map(x => x.period).sort().at(-1) || null;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(candidate.period || '') ||
           (stored && (Date.parse(candidate.period) - Date.parse(stored)) / 86400000 <= 15)) continue;
-      const key = `${row.ticker}|${candidate.field}|${candidate.source}`;
-      if (rows.some(x => `${x.ticker}|${x.field}|${x.source}` === key)) continue;
+      // Codex review of 2d1c4c84 (F5): a ticker on two boards lags on both; only the global ticker count is deduped.
+      const key = `${row.board}|${row.ticker}|${candidate.field}|${candidate.source}`;
+      if (rows.some(x => `${x.board}|${x.ticker}|${x.field}|${x.source}` === key)) continue;
       rows.push({ board: row.board, ticker: row.ticker, field: candidate.field, source: candidate.source,
         storedPeriod: stored, reportedPeriod: candidate.period });
       board.tickers.add(row.ticker); (board.sources[candidate.source] ||= new Set()).add(row.ticker);
@@ -126,6 +128,8 @@ function nextQuarter(end) {
   return new Date(Date.UTC(y, m, monthEnd ? last : Math.min(d.getUTCDate(), last))).toISOString().slice(0, 10);
 }
 
+/** exchangeQuarters reasons for a stored entry that cannot be read (all but no-store-entry). */
+const UNREADABLE_ENTRY = new Set(['store-entry-invalid', 'mixed-table', 'unknown-table', 'fiscal-year-chain', 'mixed-line', 'unknown-line']);
 /** A source falling below this share of its reference is named (B1; derivation at the check in main). */
 const DROP_RATIO = 0.75;
 /** Healthy runs a source's reference keeps; the reference is their maximum, so a slow decline is named too. */
@@ -135,23 +139,8 @@ const POSTPONE_DAYS = 30;
 // Opus round on efabdd39 (F4): a day is a real calendar day (2026-02-30 is not).
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 
-/**
- * The real path a file would be written to: the nearest existing folder above it resolved through links (junctions,
- * symlinks), the rest appended as written.
- * @param {string} file Absolute or relative path.
- * @returns {string} Resolved path.
- */
-function realTarget(file) {
-  let dir = path.resolve(file);
-  const rest = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync.native(dir), ...rest); } catch { /* not there yet: one folder up */ }
-    const up = path.dirname(dir);
-    if (up === dir) return path.resolve(file);
-    rest.unshift(path.basename(dir));
-    dir = up;
-  }
-}
+// realTarget and outputRefusal live in the verdict script, which also checks GITHUB_OUTPUT (Codex review of 2d1c4c84, F1).
+const { realTarget, outputRefusal } = require('./board-quarter-lag-check.js');
 
 /**
  * Whether a path lies inside the repository. Every existing folder above its real target is compared with the
@@ -218,6 +207,9 @@ function main(argv = process.argv) {
   const assertWritable = () => {
     if (!process.env.BOARD_QUARTER_LAG_OUT) return;
     if (insideRoot(dest, ROOT)) throw new Error(`BOARD_QUARTER_LAG_OUT may not point into the repository (live report, protected histories): ${dest}`);
+    // Codex review of 2d1c4c84 (F1): nor into another checkout or anywhere outside a temp folder.
+    const refused = outputRefusal(dest);
+    if (refused) throw new Error(`BOARD_QUARTER_LAG_OUT ${refused}: ${dest}`);
   };
   assertWritable();
   const snapshotDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots');
@@ -404,7 +396,9 @@ function main(argv = process.argv) {
       try {
         if (store?.companies?.[ticker]) reach[key].covered.add(ticker);
         const x = store && exchangeQuarters(store, market, ticker, historyDay ? dataDay : null);
-        if (x?.why === 'store-entry-invalid') throw new Error('store entry or one of its source runs cannot be read');
+        // Codex review of 2d1c4c84 (F3): an entry the store holds but whose format cannot be read is unchecked, counted
+        // and warned like a broken one; only a ticker without observations (no-store-entry) is simply not covered.
+        if (x?.why && UNREADABLE_ENTRY.has(x.why)) throw new Error(x.why === 'store-entry-invalid' ? 'store entry or one of its source runs cannot be read' : 'store entry in an unreadable format (' + x.why + ')');
         if (x && !x.why) {
           const periods = x.lines.flatMap(line => Object.entries(x.quarters[line] || {}))
             .filter(([period, v]) => {

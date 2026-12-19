@@ -6,14 +6,54 @@
 // which turns red on its own (a red scoring job would skip druckenmiller-guard and feed-fill-waechter).
 // Not ok when the step did not succeed (crash, timeout), when the report is missing or unreadable, when it is not
 // today's report (the checkout always holds the report of the day before, so a crash leaves a readable old file), or
-// when the watcher left something out (lagProblems).
+// when the watcher left something out (lagProblems), a missing SEC manifest included.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 /**
+ * Real target of a path that may not exist yet: the deepest existing folder is resolved (junctions, symlinks), the
+ * rest appended as written.
+ * @param {string} file Absolute or relative path.
+ * @returns {string} Resolved path.
+ */
+function realTarget(file) {
+  let dir = path.resolve(file);
+  const rest = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync.native(dir), ...rest); } catch { /* not there yet: one folder up */ }
+    const up = path.dirname(dir);
+    if (up === dir) return path.resolve(file);
+    rest.unshift(path.basename(dir));
+    dir = up;
+  }
+}
+
+/**
+ * Why a file set by hand (BOARD_QUARTER_LAG_OUT, GITHUB_OUTPUT) may not be written, or null when it may (Codex review
+ * of 2d1c4c84, F1: a guard against this checkout alone let a path into another clone through). Allowed is only a file
+ * inside a temp folder (os.tmpdir(), TEMP, TMP, RUNNER_TEMP, where GitHub keeps GITHUB_OUTPUT) and inside no git
+ * checkout (no folder above it holds .git), after links are resolved.
+ * @param {string} file Output path.
+ * @returns {string|null} The reason it is refused, or null.
+ */
+function outputRefusal(file) {
+  if (typeof file !== 'string' || !file.trim()) return 'is empty';
+  const norm = p => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const target = norm(realTarget(file));
+  const temps = [os.tmpdir(), process.env.TEMP, process.env.TMP, process.env.RUNNER_TEMP].filter(Boolean).map(p => norm(realTarget(p)));
+  if (!temps.some(t => target.startsWith(t.endsWith(path.sep) ? t : t + path.sep))) return `lies in no temp folder (${[...new Set(temps)].join(', ')})`;
+  for (let dir = path.dirname(realTarget(file)); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, '.git'))) return 'lies in the git checkout ' + dir;
+    if (path.dirname(dir) === dir) return null;
+  }
+}
+
+/**
  * Everything the watcher skipped, could not read or found collapsed today (systematic pass after the Opus review of
- * ddc0846e: the verdict must not say ok while something was left out). Only a missing SEC manifest (first run or
- * cache miss) and unreadable remembered report dates stay warnings.
+ * ddc0846e: the verdict must not say ok while something was left out). A missing SEC manifest counts too (Codex review
+ * of 2d1c4c84, F2: without it the whole US source is out for the day); only unreadable remembered report dates stay
+ * warnings.
  * @param {object} report Parsed data-health/board-quarter-lag.json.
  * @returns {string[]} One short phrase per problem; empty when nothing was left out.
  */
@@ -33,7 +73,7 @@ function lagProblems(report) {
   for (const key of ['sec', 'calendar', 'cn', 'tw', 'br', 'in']) {
     const x = src[key];
     if (!x) continue;
-    if (!x.available && !(key === 'sec' && x.reason === 'manifest-missing')) out.push(`${key} not read (${x.reason})`);
+    if (!x.available) out.push(`${key} not read (${x.reason})`);
     if (x.entriesUnreadable) out.push(`${x.entriesUnreadable} ${key} entries unreadable`);
     if (x.companyFilesUnreadable) out.push(x.companyFilesUnreadable + ' SEC company files unreadable');
     if (x.companyFilesMissing) out.push(x.companyFilesMissing + ' SEC company files missing');
@@ -69,8 +109,14 @@ if (require.main === module) {
     runDate: process.env.RUN_DATE_UTC || new Date().toISOString().slice(0, 10),
   });
   const reason = verdict.reason.replace(/[\r\n]+/g, ' ');
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `ok=${verdict.ok}\nkind=${verdict.kind}\nreason=${reason}\n`);
   console.log(`${verdict.ok ? '' : '::warning::'}Board quarter lag watcher verdict: ${verdict.ok ? 'ok' : 'NOT ok'}, ${reason}`);
+  // F1: GITHUB_OUTPUT is appended to only where the runner keeps it; elsewhere nothing is written, the step fails and
+  // the missing verdict counts as not ok in job quartals-rueckstand-waechter.
+  if (process.env.GITHUB_OUTPUT) {
+    const refused = outputRefusal(process.env.GITHUB_OUTPUT);
+    if (refused) { console.log(`::error::GITHUB_OUTPUT ${refused}; the verdict was not written: ${process.env.GITHUB_OUTPUT}`); process.exitCode = 1; }
+    else fs.appendFileSync(process.env.GITHUB_OUTPUT, `ok=${verdict.ok}\nkind=${verdict.kind}\nreason=${reason}\n`);
+  }
 }
 
-module.exports = { checkLagReport, lagProblems };
+module.exports = { checkLagReport, lagProblems, outputRefusal, realTarget };
