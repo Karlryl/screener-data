@@ -63,7 +63,8 @@ const WRONG = {
   // Snapshots of run 41027769596 (2026-10-30): Fastned at twice its share count, ISA Energia with all classes at the ON price,
   // Toppan with the pre-split count against a post-split price.
   'FAST.AS': { px: 37.01837299, vendorShares: 38933085, mcap: 1441239431.6594176, issuer: 19752877 },
-  'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 598235567 }, // 04.12.2026: ON-equivalents at the closes of 03.12.2026 (ratio 0.774; 04.11.2026: 583,349,906)
+  // ISAE3.SA left the table on 19.12.2026 for the class sum (configs/mcap-class-sum.json, tests/mcap-class-sum-isae3-20261219.test.js;
+  // guard below): the row froze the ON/PN price ratio and showed 4.8 % too much on 19.12.2026.
   '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 554280310 }, // 04.12.2026: October and November buybacks deducted (was 561,108,010)
   // JOJO.BO left the table on 13.12.2026: its 1:5 split took effect (record date 11.12.2026), the vendor price fell from
   // 143.95 to 28.79 INR the same day, and the row's wrong count 689,614,000 is now the right one (guard below).
@@ -119,6 +120,21 @@ pruefe('JOJO.BO stays out of the table after its 1:5 split (record date 11.12.20
   const s2 = leg({ ticker: 'JOJO.BO', px, vendorShares: 689614000 });
   assert.strictEqual(applyShareCountTable(s2, 'JOJO.BO', px, copy).status, 'corrected', 'break-once: the retired row would not act');
   assert.ok(Math.abs(s2.marketCap.value / (px * 689614000) - 0.2) < 1e-9, 'break-once: the retired row would not cut the value to a fifth');
+  breaks++;
+});
+// 19.12.2026: ISA Energia (ON ISAE3.SA, PN ISAE4.SA) is valued by the class sum in the merge job. A share-count row would
+// correct the ON line at pull time with a frozen price ratio again. Vendor state of 19.12.2026 (run 50462063286): 6.3840658 USD
+// x 703,327,719 implied shares (all classes at the ON price).
+pruefe('ISAE3.SA stays out of the table; the class sum values both classes', () => {
+  assert.ok(!TABLE['ISAE3.SA'], 'ISAE3.SA is back in the table: the class sum (configs/mcap-class-sum.json) values it');
+  const s = leg({ ticker: 'ISAE3.SA', px: 6.3840658, vendorShares: 703327719 });
+  assert.strictEqual(unveraendert(s, 'ISAE3.SA').status, 'no-row');
+  // Break-once on a copy: the retired row back in the table corrects the vendor value with the ratio of 03.12.2026.
+  const copy = structuredClone(TABLE);
+  copy['ISAE3.SA'] = { shares: 598235567, sharesAsOf: '2026-12-04', validFrom: '2026-10-30', reviewBy: '2027-01-04',
+    wrongShares: [703327748, 660801338], withholdUnverified: true };
+  const s2 = leg({ ticker: 'ISAE3.SA', px: 6.3840658, vendorShares: 703327748 });
+  assert.strictEqual(applyShareCountTable(s2, 'ISAE3.SA', 6.3840658, copy).status, 'corrected', 'break-once: the retired row would not act');
   breaks++;
 });
 pruefe('presence: every recorded wrong state is corrected to price x issuer count', () => {
@@ -291,4 +307,4 @@ for (const [f, before] of hashes) {
   pruefe('live file unchanged: ' + f, () => assert.strictEqual(sha(f), before));
 }
 console.log(`share-count-hand-table: ${ok} ok, ${fail} fail, ${breaks} break-once fired`);
-if (fail || breaks !== 3) process.exit(1); // 07.11.2026: the suffix-flag guard adds the second break-once; 13.12.2026: JOJO.BO the third
+if (fail || breaks !== 4) process.exit(1); // 07.11.2026: the suffix-flag guard adds the second break-once; 13.12.2026: JOJO.BO the third; 19.12.2026: ISAE3.SA the fourth
