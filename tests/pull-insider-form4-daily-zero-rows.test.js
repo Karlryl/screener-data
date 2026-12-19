@@ -53,7 +53,21 @@ test('rows shifted and cut off, or skipped on every line, make the index invalid
   // A single disagreeing CIK/path pair stays a deliberate skip, as before.
   let once = false;
   const oneMismatch = company.split(/\r?\n/).map(l => (!once && /\s4\s+\d+\s+\d{8}\s+edgar/.test(l) ? (once = true, mismatchCik(l)) : l)).join('\n');
-  assert.equal(api.parseDailyCompanyForm4Rows(oneMismatch).length, 41);
+  const h = loadDaily();
+  assert.equal(h.api.parseDailyCompanyForm4Rows(oneMismatch).length, 41);
+  assert.equal(h.logs.filter(m => /::warning::company\.idx Form 4 row skipped: CIK column/.test(m)).length, 1, 'a skipped row is never silent');
+});
+
+test('a digit in the company name column is not a Form 4 line (review round 3)', () => {
+  const { api } = loadDaily();
+  const company = fixture('company.20261204.sample.idx');
+  const lines = company.split(/\r?\n/);
+  const header = lines.find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l));
+  const formAt = header.indexOf('Form Type'), cikAt = header.indexOf('CIK', formAt + 1);
+  const row = ('ACME  4  2026').padEnd(formAt) + '10-K'.padEnd(cikAt - formAt) + '1234567     20261204    edgar/data/1234567/0001234567-26-000001.txt';
+  const at = lines.findIndex(l => /^-+\s*$/.test(l));
+  const body = [...lines.slice(0, at + 1), row].join('\n');
+  assert.deepEqual(Array.from(api.parseDailyCompanyForm4Rows(body)), []);
 });
 
 test('a shifted Form Type column or one unparsed Form 4 row makes the index invalid', () => {

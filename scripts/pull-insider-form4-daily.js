@@ -505,14 +505,22 @@ function parseDailyCompanyForm4Rows(text) {
   for (const line of lines) {
     // A row cut off before the CIK column still counts as listed when its Form Type reads 4 or 4/A.
     const byColumn = line.length > formAt && ['4', '4/A'].includes(line.slice(formAt, cikAt).trim());
-    if (byColumn || COMPANY_IDX_FORM4_WITNESS.test(line) || COMPANY_IDX_FORM4_SHORT_WITNESS.test(line)) listed++;
+    // The short witness only counts a 4 that stands at or right of the Form Type column: a digit inside the
+    // company name column (left of it) is never a form type (review round 3).
+    const short = COMPANY_IDX_FORM4_SHORT_WITNESS.exec(line);
+    const shortAtForm = short !== null && short.index + short[0].search(/4/) >= formAt;
+    if (byColumn || COMPANY_IDX_FORM4_WITNESS.test(line) || shortAtForm) listed++;
     if (!byColumn) continue;
     const form = line.slice(formAt, cikAt).trim();
     // The second SEC header line starts at column 6, while data dates follow
     // the CIK. Anchor the three trailing data fields rather than their columns.
     const match = /^\s*(\d+)\s+(\d{8})\s+(edgar\/data\/(\d+)\/([0-9-]+)\.txt)\s*$/.exec(line.slice(cikAt));
     if (!match) continue;
-    if (Number(match[1]) !== Number(match[4])) { skipped++; continue; }
+    if (Number(match[1]) !== Number(match[4])) {
+      // Left out on purpose (the filer cannot be told), but never silently (review round 3).
+      console.warn('::warning::company.idx Form 4 row skipped: CIK column ' + match[1] + ' and path CIK ' + match[4] + ' disagree (' + match[3] + ')');
+      skipped++; continue;
+    }
     rows.push({ cik: Number(match[1]), dateFiled: match[2], fileName: match[3], accession: match[5],
       isAmendment: form === '4/A' });
   }
