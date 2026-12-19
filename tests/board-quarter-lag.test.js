@@ -1079,6 +1079,33 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     assert.match(linkedVerdict.stdout, /::error::GITHUB_OUTPUT .*more than one hard link/);
     assert.equal(fs.readFileSync(checkoutFile, 'utf8'), 'keep checkout', 'the checkout file is not changed');
     assert.equal(fs.readFileSync(linkedCmd, 'utf8'), 'keep checkout', 'the temp link is not changed');
+    // Codex review of 4975085 (F1): a symbolic link as output, also a dangling one whose target in a checkout does not
+    // exist yet, is refused before any write. In-process on every platform (lstat reports a link), and with a real
+    // dangling link where the system allows creating one (Linux CI; Windows without developer mode answers EPERM).
+    {
+      const { outputRefusal: refusal } = require('../scripts/board-quarter-lag-check.js');
+      const fakeLink = path.join(runnerTemp, '_runner_file_commands', 'fake_link_output');
+      const realLstat = fs.lstatSync;
+      fs.lstatSync = (p, ...rest) => (path.resolve(p) === path.resolve(fakeLink)
+        ? { isSymbolicLink: () => true, isFile: () => false } : realLstat(p, ...rest));
+      const prevRunner = process.env.RUNNER_TEMP;
+      process.env.RUNNER_TEMP = runnerTemp;
+      try { assert.equal(refusal(fakeLink), 'is a symbolic link', 'a link as output is refused'); }
+      finally { fs.lstatSync = realLstat; if (prevRunner === undefined) delete process.env.RUNNER_TEMP; else process.env.RUNNER_TEMP = prevRunner; }
+      const missingInCheckout = path.join(otherClone, 'new-output.txt'), danglingCmd = path.join(runnerTemp, '_runner_file_commands', 'dangling_output');
+      let linked = true;
+      try { fs.symlinkSync(missingInCheckout, danglingCmd, 'file'); } catch (e) {
+        if (e.code !== 'EPERM') throw e;
+        linked = false;
+        console.log('board-quarter-lag: real dangling-symlink case not run here: creating symbolic links is not allowed (EPERM)');
+      }
+      if (linked) {
+        const danglingVerdict = runVerdict(runnerTemp, danglingCmd);
+        assert.equal(danglingVerdict.status, 1, 'a dangling symlink as GITHUB_OUTPUT fails the verdict step');
+        assert.match(danglingVerdict.stdout, /::error::GITHUB_OUTPUT .*symbolic link/);
+        assert.ok(!fs.existsSync(missingInCheckout), 'no file is created in the checkout through the link');
+      }
+    }
 
     // Wiring in daily-pull.yml.
     const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n');

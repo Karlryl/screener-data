@@ -43,6 +43,13 @@ function outputRefusal(file) {
   const target = norm(realTarget(file));
   const temps = [os.tmpdir(), process.env.TEMP, process.env.TMP, process.env.RUNNER_TEMP].filter(Boolean).map(p => norm(realTarget(p)));
   if (!temps.some(t => target.startsWith(t.endsWith(path.sep) ? t : t + path.sep))) return `lies in no temp folder (${[...new Set(temps)].join(', ')})`;
+  // Codex review of 4975085 (F1): a symbolic link, also one whose target does not exist yet, is followed by the
+  // write and can create a file in a checkout; realTarget cannot resolve a dangling link. Only a plain file or none.
+  try {
+    const own = fs.lstatSync(path.resolve(file));
+    if (own.isSymbolicLink()) return 'is a symbolic link';
+    if (!own.isFile()) return 'is not a regular file';
+  } catch (e) { if (e.code !== 'ENOENT') return `cannot be inspected (${e.code || e.message})`; }
   // A hard link in a temp folder can be the same file as one in a checkout; resolving its path does not reveal this.
   try {
     const stat = fs.statSync(realTarget(file));
