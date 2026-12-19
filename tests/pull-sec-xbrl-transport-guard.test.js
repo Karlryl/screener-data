@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const https = require('node:https');
+const zlib = require('node:zlib');
 const test = require('node:test');
 const { _get: get } = require('../pull-sec-xbrl.js');
 
@@ -19,7 +20,7 @@ async function withTransport(steps, verify) {
     https.get = (url, options, onResponse) => {
       const step = steps[calls.length];
       assert.ok(step, 'unexpected HTTPS request: ' + url);
-      const call = { url, headers: { ...options.headers }, destroyed: false, resumed: false };
+      const call = { url, at: Date.now(), headers: { ...options.headers }, destroyed: false, resumed: false };
       calls.push(call);
       const request = new EventEmitter();
       request.setTimeout = (ms, onTimeout) => {
@@ -139,6 +140,36 @@ test('200 joins body chunks and returns Last-Modified or null', async () => {
       assert.deepEqual(await get(SEC_URL), { body: BODY, lastModified });
     });
   }
+});
+
+test('board refresh requests and decodes gzip across a redirect', async () => {
+  await withTransport([
+    { statusCode: 302, headers: { location: TARGET_URL } },
+    { statusCode: 200, headers: { 'content-encoding': 'gzip' }, chunks: [zlib.gzipSync(BODY)] },
+  ], async calls => {
+    assert.deepEqual(await get(SEC_URL, null, 0, true), { body: BODY, lastModified: null });
+    assert.ok(calls.every(call => call.headers['Accept-Encoding'] === 'gzip, deflate'));
+    assert.ok(calls[1].at - calls[0].at >= 190, 'redirects respect the five-per-second ceiling');
+  });
+});
+
+test('a redirect off sec.gov or off https is refused before any further request', async () => {
+  for (const location of ['https://attacker.example/CIK0000320193.json', 'http://data.sec.gov/x.json',
+    'https://sec.gov.attacker.example/x.json']) {
+    for (const compressed of [false, true]) {
+      await withTransport([{ statusCode: 302, headers: { location } }], async calls => {
+        await assert.rejects(get(SEC_URL, null, 0, compressed), /redirect off sec\.gov refused/);
+        assert.equal(calls.length, 1, 'no request to ' + location);
+      });
+    }
+  }
+  await withTransport([
+    { statusCode: 302, headers: { location: 'https://www.sec.gov/Archives/x.idx' } },
+    { statusCode: 200 },
+  ], async calls => {
+    assert.deepEqual(await get(SEC_URL), { body: BODY, lastModified: null });
+    assert.equal(calls[1].url, 'https://www.sec.gov/Archives/x.idx', 'a redirect within sec.gov still works');
+  });
 });
 
 test('If-Modified-Since is present only when supplied and survives redirects', async () => {

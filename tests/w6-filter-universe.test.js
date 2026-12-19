@@ -254,6 +254,16 @@ test('validator rejects bad shape, both directions of states, currencies, count 
   assert.deepEqual(validateUniverse(absent, Buffer.byteLength(JSON.stringify(absent))), []);
 });
 
+test('size cap stays below the 8 MiB default read cap of findash and above the published file', () => {
+  // findash data-layer/http-get.js DEFAULT_MAX_BYTES; screener-sync reads with 32 MiB since findash #177 (05.12.2026).
+  const FINDASH_DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
+  assert.equal(MAX_BYTES, 8_000_000, 'cap approved on 19.12.2026');
+  assert.ok(MAX_BYTES < FINDASH_DEFAULT_MAX_BYTES, 'MAX_BYTES ' + MAX_BYTES + ' must stay below ' + FINDASH_DEFAULT_MAX_BYTES);
+  // gh-pages filter/universum.json on 18.12.2026 (data day of deploy cd206df4b1) must pass with room to spare.
+  assert.ok(MAX_BYTES >= 6_350_090 * 1.2, 'cap leaves less than 20 % headroom over the published 6,350,090 bytes');
+  assert.ok(validateUniverse(make(), 6_350_090).every(e => !e.includes('Size')));
+});
+
 test('filter contract is appended after the unchanged section numbers 15 and 16', () => {
   const contract = fs.readFileSync(path.resolve(__dirname, '../docs/findash-export-v1.md'), 'utf8');
   const headings = contract.split(/\r?\n/).filter(line => /^## \d+\./.test(line));

@@ -435,7 +435,7 @@ it lists required fields and accepts additive optional keys.
 
 ## 8. Retention Grundgesetz 7 (Aufbewahrung)
 
-**Teil a — "nur latest" (UMGESETZT in 1.1):** Der Writer schreibt ausschliesslich `outputs/findash-export/v1/` und ueberschreibt es atomar bei jedem Lauf. **Keine** datierte Historie, **kein** Anhaengen. Der Deploy-Step force-pusht denselben Pfad auf gh-pages — der Vorlauf wird ersetzt, nicht akkumuliert. Das haelt gh-pages und den Runner-Footprint konstant.
+**Teil a — "nur latest" (UMGESETZT in 1.1):** Der Writer schreibt ausschliesslich `outputs/findash-export/v1/` und ueberschreibt es atomar bei jedem Lauf. **Keine** datierte Historie, **kein** Anhaengen. Der Deploy-Step pusht denselben Pfad auf gh-pages (seit B15, 13.12.2026, ohne --force: ein dazwischen gelandeter anderer Lauf bleibt erhalten) — der Vorlauf wird ersetzt, nicht akkumuliert. Das haelt gh-pages und den Runner-Footprint konstant.
 
 **Teil b — board-history (UMGESETZT, scharf seit Tag 303, Task 2.3):** Eine datierte Board-Vintage-Historie liegt unter `board-history/` (**nicht** `findash-export/history/YYYY-MM-DD/` — frueherer Platzhalter-Pfad dieser Doku, nie real gebaut). Geschrieben von `scripts/write-board-history.js` als **eigener Schritt** in `daily-pull.yml` (NACH dem gh-pages-Deploy), getrennt vom 1.1-Export-Writer (`write-findash-export.js`) und separat nach main committet — derselbe Pfad-getrennte Mechanismus wie `picks-history/` (eigener Job, eigener Commit, nicht ueber den scoring-Loop). Retention siehe §9: der Writer selbst loescht nie.
 
@@ -762,8 +762,14 @@ Rule-of-40-Liste, die durch genau die Formel vorgefiltert ist, gegen die sie die
 sein soll, waere keine; und reife Namen mit hoher Marge und massvollem Wachstum fehlten darin.
 Namen, die zusaetzlich auf einem Vollboard stehen, erben von dort `score`, `lamps`,
 `axisBreakdown`, Kohorte und das gepruefte `marketCap`; die uebrigen tragen `onBoard: false`,
-`score: null`, `lamps: []` und `marketCap: null` — der Beleg der Handelskurs-Umrechnung liegt
-im Haupt-Schreiber, und eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
+`score: null`, `lamps: []` und `marketCap: null`, ausser der Wert ist als USD belegt (in USD gehandelt,
+`mcapBelegt()`) — der Beleg der Handelskurs-Umrechnung liegt im Haupt-Schreiber, und eine ungeprueft
+durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD. Seit 19.12.2026
+tragen Zeilen ohne Brett auch `mcapKlasse` (`mcapKlasseOf(marketCap)`, dieselben USD-Grenzen wie
+das Scoring) und `mcapBand` (`mcapBandOf` mit den `mcapBounds` der Vollboards desselben Laufs);
+ohne belegtes `marketCap` sind beide null, ebenso `mcapBand`, wenn die Vollboards keine oder
+voneinander abweichende `mcapBounds` tragen oder mehr als eine Stunde vor oder nach der `index.json`
+geschrieben wurden, also aus einem anderen Lauf stammen (`tests/rule40-offboard-size-class.test.js`).
 
 **Die Groesse.** `r40 = revGrowthPctUsed + fcfMarginPct`, beides Prozentpunkte. Das ist
 `ruleOfX` mit alpha = 1 (`src/scoring/axes.js:257`) — der Unterschied zur Achse ist, dass hier
@@ -1681,9 +1687,12 @@ rows accepted by the separate Rule40 board have null `fcf` and `r40` here.
 **Validation:** `node scripts/write-filter-universe.js --check` is read-only and
 exits 1 for a malformed envelope/row, a missing required status/key, duplicate ticker,
 inconsistent value/status, missing exclusion reason, invalid number/date or more
-than **6,000,000 UTF-8 bytes, uncompressed**. The target remains 4,000,000 bytes.
+than **8,000,000 UTF-8 bytes, uncompressed**. The target remains 4,000,000 bytes.
 The master explicitly authorized a 6 MB hard cap for the full 10 October 2026
-universe. No field was removed. `asOf` is date-only to preserve size headroom.
+universe, raised to 6.5 MB on 18.11.2026 (FCF labels) and to 8,000,000 bytes on
+19.12.2026 (file 6,350,090 bytes on 18.12.; findash downloads this file with a 32 MiB cap in
+`data-layer/screener-nachladen.js` since its #177 and with a 12 MiB cap in its raw copy
+`data-layer/antizyklisch/rohkopie.js`; the cap stays below both and below findash's old 8 MiB default). No field was removed. `asOf` is date-only to preserve size headroom.
 The validator also rejects `d52` outside [-100, 0], FCF above 100%, the two
 placeholder-zero cases and invalid calendar dates. The build checks before atomic write. Boards and exclusions must
 share their UTC date and the current watchlist-filtered population. All saved
