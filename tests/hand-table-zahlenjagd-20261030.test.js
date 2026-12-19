@@ -173,7 +173,7 @@ test('a changed vendor value is never replaced by the old correction', () => {
 
 const CAP = {
   'FAST.AS': { shares: 19752877, usd: 731e6 },
-  'ISAE3.SA': { shares: 598235567, usd: 3943e6 }, // renewed 04.12.2026 at the closes of 03.12.2026 (04.11.2026: 583,349,906 and 3,845 M)
+  'ISAE3.SA': { shares: 570773832, usd: 3762e6 }, // renewed 19.12.2026 at the closes of 18.12.2026 (04.12.2026: 598,235,567 and 3,943 M; 04.11.2026: 583,349,906 and 3,845 M)
   '7911.T': { shares: 554280310, usd: 7500e6 }, // without treasury shares since 31.10.2026; October and November buybacks deducted 04.12.2026 (was 561,108,010 and 7,592 M)
 };
 const withImplied = (t, shares) => { const s = snap(t); s.marketCap.value = s.price.regularMarketPrice * shares; return s; };

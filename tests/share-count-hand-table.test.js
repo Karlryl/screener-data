@@ -63,7 +63,7 @@ const WRONG = {
   // Snapshots of run 41027769596 (2026-10-30): Fastned at twice its share count, ISA Energia with all classes at the ON price,
   // Toppan with the pre-split count against a post-split price.
   'FAST.AS': { px: 37.01837299, vendorShares: 38933085, mcap: 1441239431.6594176, issuer: 19752877 },
-  'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 598235567 }, // 04.12.2026: ON-equivalents at the closes of 03.12.2026 (ratio 0.774; 04.11.2026: 583,349,906)
+  'ISAE3.SA': { px: 6.5908541483, vendorShares: 660801338, mcap: 4355245483.017196, issuer: 570773832 }, // 19.12.2026: ON-equivalents at the closes of 18.12.2026 (ratio 0.715; 04.12.2026: 598,235,567 at 0.774; 04.11.2026: 583,349,906)
   '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 554280310 }, // 04.12.2026: October and November buybacks deducted (was 561,108,010)
   // JOJO.BO left the table on 13.12.2026: its 1:5 split took effect (record date 11.12.2026), the vendor price fell from
   // 143.95 to 28.79 INR the same day, and the row's wrong count 689,614,000 is now the right one (guard below).
