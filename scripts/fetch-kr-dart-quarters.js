@@ -119,9 +119,14 @@ function freshStore() {
 async function main(opts = {}) {
   const argv = opts.argv || process.argv.slice(2);
   const log = opts.log || ((m) => console.log(m));
-  const key = opts.key !== undefined ? opts.key : (process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '');
-  const say = (m) => log(K.redactKey(m, key));
+  const rawKey = opts.key !== undefined ? opts.key : (process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '');
+  const key = String(rawKey || '').trim();
+  // one line per message (an API text starting with '::' on its own line would be a workflow command), key removed
+  const say = (m) => log(K.redactKey(m, key).replace(/[\r\n]+/g, ' '));
   if (!key) { say('[kr-dart] no OPENDART_API_KEY: skipped, nothing written'); return { exitCode: 0, skipped: true }; }
+  // OpenDART keys are 40 letters and digits (guide: "발급받은 인증키(40자리)"). Anything else would travel URL-encoded
+  // and slip past the redaction (security review 19.12.2026, L1): refuse before the first call.
+  if (!K.KEY_RE.test(key)) { say('[kr-dart] OPENDART_API_KEY is not 40 letters or digits: no call made, fix the secret'); return { exitCode: 1, badKey: true }; }
   const now = (opts.now || (() => new Date()))();
   const today = argValue(argv, 'today') || now.toISOString().slice(0, 10);
   const nowIso = now.toISOString();
@@ -135,6 +140,8 @@ async function main(opts = {}) {
   const fetchOpts = { headers: { 'User-Agent': USER_AGENT }, pauseMs: opts.pauseMs !== undefined ? opts.pauseMs : PAUSE_MS };
   const getJson = opts.getJson || ((u) => fetchJson(u, fetchOpts));
   const getBuffer = opts.getBuffer || ((u) => fetchBuffer(u, { ...fetchOpts, timeoutMs: 120000 }).then((a) => a.body));
+  // corpCode.xml was 3.6 MB zipped on 19.08.2026; anything far larger is not the code list (security review L3)
+  const MAX_ZIP_BYTES = 50 * 1024 * 1024;
   const url = (endpoint, params) => API + endpoint + '?crtfc_key=' + encodeURIComponent(key)
     + Object.entries(params).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('');
   // every request error passes through here: fetch-retry puts the full URL (with the key) into its messages
@@ -182,7 +189,10 @@ async function main(opts = {}) {
     const r = await safe(() => getBuffer(url('corpCode.xml', {})));
     let codes = null;
     if (r.ok) {
-      const parsed = await safe(async () => K.parseCorpCodes(unzipFirstEntry(r.v).toString('utf8')));
+      const parsed = await safe(async () => {
+        if (r.v.length > MAX_ZIP_BYTES) throw new Error('corpCode.xml download of ' + r.v.length + ' bytes is above ' + MAX_ZIP_BYTES);
+        return K.parseCorpCodes(unzipFirstEntry(r.v).toString('utf8'));
+      });
       if (parsed.ok) codes = parsed.v; else fail('corpCode.xml', parsed.err);
     } else fail('corpCode.xml', r.err);
     if (!codes) corpCodeFailed = true;

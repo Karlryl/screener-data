@@ -135,6 +135,18 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.ok(!clean.includes(FAKE_KEY));
     assert.equal(clean.split('<OPENDART_API_KEY>').length - 1, 2);
     assert.doesNotThrow(() => K.assertNoKey(clean, FAKE_KEY, 'kr.json'));
+    // the URL-encoded form of an odd key is redacted and caught too (security review L1)
+    const odd = 'a b/c';
+    assert.equal(K.redactKey('x?crtfc_key=' + encodeURIComponent(odd), odd), 'x?crtfc_key=<OPENDART_API_KEY>');
+    assert.throws(() => K.assertNoKey('crtfc_key=' + encodeURIComponent(odd), odd, 'log'), /key found/);
+  });
+
+  await t('parseCorpCodes: CDATA, unterminated tags and a long broken document stay fast and safe', () => {
+    const codes = K.parseCorpCodes('<result><list><corp_code><![CDATA[00000001]]></corp_code><corp_name><![CDATA[이름]]></corp_name><stock_code>123450</stock_code></list></result>');
+    assert.deepEqual(codes.get('123450'), { corpCode: '00000001', name: '이름' });
+    const t0 = Date.now();
+    assert.equal(K.parseCorpCodes('<list><stock_code>' + ' '.repeat(200000) + '<list>'.repeat(40000)).size, 0, 'no record without a closing tag');
+    assert.ok(Date.now() - t0 < 2000, 'broken input parsed in ' + (Date.now() - t0) + ' ms');
   });
 
   // ── fetch script end to end against fakes ─────────────────────────────────────────────────────────────────
@@ -255,6 +267,21 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(fs.existsSync(path.join(dir, 'kr.json')), false);
   });
 
+  await t('fetch: a key that is not 40 letters or digits is refused before any call; messages stay on one line', async () => {
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const d = fakeDart();
+    const logs = [];
+    const r = await F.main({ argv: [], key: FAKE_KEY.slice(0, 39) + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'),
+      log: (m) => logs.push(m), getJson: d.getJson, getBuffer: d.getBuffer });
+    assert.equal(r.exitCode, 1);
+    assert.equal(d.calls.length, 0, 'no call with a malformed key');
+    assert.ok(!logs.join('').includes(FAKE_KEY.slice(0, 39)));
+    const r2 = await F.main({ argv: [], key: ' ' + FAKE_KEY + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), log: (m) => logs.push(m), getJson: async (u) => ({ status: '013', message: 'line one\n::error::injected' }), getBuffer: d.getBuffer });
+    assert.equal(r2.badKey, undefined, 'surrounding whitespace is trimmed');
+    assert.ok(logs.every((l) => !/[\r\n]/.test(l)), 'every logged message is one line');
+  });
+
   await t('fetch: append-only, a changed number is a new observation, the old one stays', async () => {
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
     await run(dir, fakeDart());
@@ -323,7 +350,10 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
         const rel = d ? d + '/' + e.name : e.name;
         if (e.isDirectory()) { if (!/^(node_modules|\.git|\.codex-worktrees|snapshots|snapshots-smallcap|prices-max|board-history|picks-history|data-cache|external-data|tests\/fixtures)$/.test(rel)) walk(rel); continue; }
         if (!/\.(js|cjs|mjs|ya?ml)$/.test(e.name) || allowed.has(rel)) continue;
-        if (/['"`]kr\.json['"`]|['"`]kr['"`]\s*\+\s*['"`]\.json/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))) hits.push(rel);
+        const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+        // the file name in code, or a market list with 'kr' in a file that builds exchange-quarters paths (review L7)
+        if (/['"`]kr\.json['"`]|['"`]kr['"`]\s*\+\s*['"`]\.json/.test(text)
+          || (/exchange-quarters/.test(text) && /\[[^\]\n]*['"`]kr['"`][^\]\n]*\]/.test(text))) hits.push(rel);
       }
     };
     walk('');
@@ -347,6 +377,10 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.match(wf, /steps\.gate\.outputs\.has_key == 'true'/);
     assert.match(wf, /continue-on-error: true/);
     assert.match(wf, /kr-dart-quarters-main/);
+    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\nconcurrency:'));
+    const triggers = on.split('\n').filter((l) => /^ {2}[a-z_]+:/.test(l)).map((l) => l.trim().split(':')[0]);
+    assert.deepEqual(triggers, ['schedule', 'workflow_dispatch'], 'no pull_request(_target) or workflow_run: they would hand the key to branch code or make VEROEFFENTLICHEN true');
+    assert.ok(!/uses: actions\/[a-z-]+@v\d/.test(wf), 'actions pinned by commit sha');
   });
 
   assert.equal(sha(LIVE), liveBefore, 'the live kr.json changed during the test');

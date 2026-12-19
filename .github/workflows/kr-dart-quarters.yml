@@ -14,21 +14,17 @@ name: KR DART Quarters
 #
 # TIMING: 14:47 UTC, after exchange-quarters (13:47) and hk-interims (14:17), long before the next daily pull, which
 # writes the board day this run compares with. Capped queue (900 calls per run), the rest follows the next day.
-# Branch and pull-request runs (VEROEFFENTLICHEN false) fetch at most 300 calls into $RUNNER_TEMP, compare, upload the
+# Branch runs (workflow_dispatch on a branch, VEROEFFENTLICHEN false) fetch at most 300 calls into $RUNNER_TEMP, compare, upload the
 # store and the report as an artifact and commit nothing.
 on:
   schedule:
     - cron: '47 14 * * *'   # daily 14:47 UTC
   workflow_dispatch: {}
-  pull_request:
-    paths:
-      - 'lib/kr-dart-quarters.js'
-      - 'scripts/fetch-kr-dart-quarters.js'
-      - 'scripts/kr-dart-shadow-report.js'
-      - '.github/workflows/kr-dart-quarters.yml'
+# No pull_request trigger (security review 19.12.2026): a PR run would hand the key and a write token to unreviewed
+# branch code. tests/kr-dart-quarters.test.js pins the trigger list.
 
-# Only the scheduled run joins main-push (serialised with daily-pull and the other writers); a manual or pull-request
-# run gets its own group so it can never cancel a pending scheduled run of another workflow.
+# Only the scheduled run joins main-push (serialised with daily-pull and the other writers); a manual run gets its
+# own group so it can never cancel a pending scheduled run of another workflow.
 concurrency:
   group: ${{ github.event_name == 'schedule' && 'main-push' || format('manual-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -50,10 +46,10 @@ jobs:
       cancel-in-progress: false
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ github.ref }}  # tip of the branch at job start (see the job's concurrency note)
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'  # BH-134: package.json engines requires >=22
 
