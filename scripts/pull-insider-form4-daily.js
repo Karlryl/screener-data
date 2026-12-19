@@ -429,7 +429,9 @@ function parseDailyForm4Rows(text) {
   // following group index is bumped by one (m[2]=cik, m[3]=date, m[4]=
   // fileName, m[5]=accession).
   const re = /^(4(?:\/A)?)\s+.+?\s+(\d+)\s+(\d{8})\s+(edgar\/data\/\d+\/([0-9-]+)\.txt)\s*$/;
+  let listed = 0; // Form 4 / 4/A lines, found by a layout-free witness or by column 1; parsed or not
   for (const line of lines) {
+    if (FORM_IDX_FORM4_WITNESS.test(line) || /^\s*4(?:\/A)?\s/.test(line)) listed++; // also shifted and cut off
     if (line.charAt(0) !== '4') continue;       // FormType column starts with '4' (covers '4' and '4/A')
     const m = re.exec(line);
     if (!m) continue;
@@ -445,7 +447,41 @@ function parseDailyForm4Rows(text) {
       isAmendment: m[1] === '4/A'
     });
   }
+  assertForm4RowsParsed(listed, rows.length, 0, 'form.idx');
   return rows;
+}
+
+// Layout-free witnesses of a Form 4 / 4/A data line (review round 1 of PR #210): they ignore columns and the
+// date format, so a shifted column, a short row or a new date layout is still counted as a listed Form 4 line.
+// form.idx: Form Type is the first token. company.idx: Form Type is the token right before CIK, Date Filed, File Name.
+const FORM_IDX_FORM4_WITNESS = /^\s*4(?:\/A)?\s+\S.*\s\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
+const COMPANY_IDX_FORM4_WITNESS = /(?:^|\s)4(?:\/A)?\s+\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
+// Review round 2: a company.idx row shifted AND cut off has no path left. Its Form Type is still a lone 4 or 4/A
+// after the padded name column, at the end of the line or before a number (CIK).
+const COMPANY_IDX_FORM4_SHORT_WITNESS = /\S\s{2,}4(?:\/A)?(?:\s*$|\s{2,}\d)/;
+
+/**
+ * M3 sweep 19.12.2026: a changed SEC row format with the same header made both parsers return [] without
+ * error, so the day counted as indexed and the cursor moved past its filings. Every listed Form 4 line must
+ * parse (or be a deliberate skip): one unparsed line makes the index invalid, and so does a day whose listed
+ * lines were all skipped (review round 2: every CIK/path pair disagreeing is a format change, not a quiet day).
+ * The caller then keeps the cursor and fails the run (recent day) or opens a retryable gap that alarms when it turns final (older day).
+ * @param {number} listed Form 4 / 4/A lines found by the witness or the column, parsed or not.
+ * @param {number} parsed Rows the parser accepted.
+ * @param {number} skipped Lines left out on purpose (company.idx: CIK column and file path disagree).
+ * @param {string} source Index name for the message.
+ * @returns {void}
+ */
+function assertForm4RowsParsed(listed, parsed, skipped, source) {
+  const unparsed = listed - parsed - skipped;
+  if (unparsed > 0) {
+    throw new Error('invalid ' + source + ' rows: ' + listed + ' Form 4 lines listed, ' + parsed + ' parsed, '
+      + unparsed + ' not parsed (row format changed?)');
+  }
+  if (listed > 0 && parsed === 0) {
+    throw new Error('invalid ' + source + ' rows: ' + listed + ' Form 4 lines listed, 0 parsed, ' + skipped
+      + ' skipped (CIK and file path disagree on every line)');
+  }
 }
 
 function wrappedIndexHeader(lines, firstLine) {
@@ -464,17 +500,31 @@ function parseDailyCompanyForm4Rows(text) {
   const formAt = header.indexOf('Form Type');
   const cikAt = header.indexOf('CIK', formAt + 1);
   const rows = [];
+  let listed = 0; // Form 4 / 4/A lines, found by a layout-free witness or by the header's column; parsed or not
+  let skipped = 0; // CIK column and file path disagree: left out on purpose, as before
   for (const line of lines) {
-    if (line.length <= cikAt) continue;
+    // A row cut off before the CIK column still counts as listed when its Form Type reads 4 or 4/A.
+    const byColumn = line.length > formAt && ['4', '4/A'].includes(line.slice(formAt, cikAt).trim());
+    // The short witness only counts a 4 that stands at or right of the Form Type column: a digit inside the
+    // company name column (left of it) is never a form type (review round 3).
+    const short = COMPANY_IDX_FORM4_SHORT_WITNESS.exec(line);
+    const shortAtForm = short !== null && short.index + short[0].search(/4/) >= formAt;
+    if (byColumn || COMPANY_IDX_FORM4_WITNESS.test(line) || shortAtForm) listed++;
+    if (!byColumn) continue;
     const form = line.slice(formAt, cikAt).trim();
-    if (form !== '4' && form !== '4/A') continue;
     // The second SEC header line starts at column 6, while data dates follow
     // the CIK. Anchor the three trailing data fields rather than their columns.
     const match = /^\s*(\d+)\s+(\d{8})\s+(edgar\/data\/(\d+)\/([0-9-]+)\.txt)\s*$/.exec(line.slice(cikAt));
-    if (!match || Number(match[1]) !== Number(match[4])) continue;
+    if (!match) continue;
+    if (Number(match[1]) !== Number(match[4])) {
+      // Left out on purpose (the filer cannot be told), but never silently (review round 3).
+      console.warn('::warning::company.idx Form 4 row skipped: CIK column ' + match[1] + ' and path CIK ' + match[4] + ' disagree (' + match[3] + ')');
+      skipped++; continue;
+    }
     rows.push({ cik: Number(match[1]), dateFiled: match[2], fileName: match[3], accession: match[5],
       isAmendment: form === '4/A' });
   }
+  assertForm4RowsParsed(listed, rows.length, skipped, 'company.idx');
   return rows;
 }
 
