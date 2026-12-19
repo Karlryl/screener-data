@@ -165,32 +165,34 @@ function compare(store, rows, tol = 0.01) {
 }
 
 function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
+  const key = process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '';
+  const say = (m) => log(K.redactKey(m, key));
   const arg = (n) => { const h = argv.find((a) => a.startsWith('--' + n + '=')); return h ? h.slice(n.length + 3) : null; };
   const storeFile = arg('store') || LIVE_STORE;
   const boardDir = arg('board-dir') || newestBoardDir(path.join(ROOT, 'board-history'));
   const tol = arg('tolerance') ? Number(arg('tolerance')) : 0.01;
   if (!(tol > 0 && tol < 1)) throw new Error('--tolerance must be between 0 and 1');
-  if (!fs.existsSync(storeFile)) { log('[kr-dart-report] no store at ' + storeFile + ': nothing to compare'); return null; }
+  if (!fs.existsSync(storeFile)) { say('[kr-dart-report] no store at ' + storeFile + ': nothing to compare'); return null; }
   const store = JSON.parse(fs.readFileSync(storeFile, 'utf8'));
   const res = compare(store, boardRows(boardDir), tol);
   res.summary.boardDay = path.basename(boardDir);
   res.summary.storeSources = Object.keys(store.sources || {}).length;
   const s = res.summary;
-  log(`[kr-dart-report] board day ${s.boardDay}: ${s.boardFirms} Korean board firms (${s.boardTickers} tickers), matched ${s.matchedFirms}, unmatched ${s.unmatchedFirms}; `
+  say(`[kr-dart-report] board day ${s.boardDay}: ${s.boardFirms} Korean board firms (${s.boardTickers} tickers), matched ${s.matchedFirms}, unmatched ${s.unmatchedFirms}; `
     + `compared ${s.comparedFirms}: agree ${s.categories.agree || 0} (${s.agreementRate}), disagree ${s.categories.disagree || 0} (${s.disagreementRate}), `
     + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold === null ? `not judged (compared ${s.comparedFirms} of ${s.eligibleFirms} comparable firms, needs ${s.minCoverage})` : s.passesThreshold ? 'passed' : 'not passed'}; `
     + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms`);
   const out = arg('out');
   if (out) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    writeFileAtomic(out, JSON.stringify({ generatedAt: new Date().toISOString(), ...res }, null, 1) + '\n');
-    log('[kr-dart-report] written ' + out);
+    writeFileAtomic(out, K.redactKey(JSON.stringify({ generatedAt: new Date().toISOString(), ...res }, null, 1) + '\n', key));
+    say('[kr-dart-report] written ' + out);
   }
   return res;
 }
 
 if (require.main === module) {
-  try { main(); } catch (e) { console.error('::error::kr-dart-shadow-report: ' + e.message); process.exitCode = 1; }
+  try { main(); } catch (e) { console.error('::error::kr-dart-shadow-report: ' + K.redactKey(e && e.message, process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '')); process.exitCode = 1; }
 }
 
 module.exports = { compare, compareTicker, boardRows, main, THRESHOLD, MIN_COVERAGE };

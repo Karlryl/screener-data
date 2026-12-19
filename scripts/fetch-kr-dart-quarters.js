@@ -246,11 +246,14 @@ async function main(opts = {}) {
       }
     }
     if (codes) {
-      fsr.corpCodeAt = nowIso;
       for (const [t, m] of unmapped.map((t) => [t, K.mapTicker(t, codes)]).filter(([, m]) => m)) {
         store.tickers[t] = { corpCode: m.corpCode, name: m.name, mapping: m.mapping, mappedAt: nowIso };
       }
       fsr.unmapped = tickers.filter((t) => !store.tickers[t]);
+      // The list may be truncated even when it has thousands of codes. Only a list that maps every board ticker
+      // earns the seven-day cache; unresolved tickers make the next run recheck the source.
+      if (!fsr.unmapped.length) fsr.corpCodeAt = nowIso;
+      else delete fsr.corpCodeAt;
       say(`[kr-dart] corpCode.xml: ${codes.size} listed codes, ${unmapped.length - fsr.unmapped.length} tickers mapped now, unmapped: ${fsr.unmapped.join(' ') || 'none'}`);
     }
   }
@@ -261,15 +264,23 @@ async function main(opts = {}) {
     if (m && !corps.includes(m.corpCode)) corps.push(m.corpCode);
   }
 
+  let lastCheckpoint = 0;
+  const checkpoint = () => {
+    if (calls - lastCheckpoint < (opts.checkpointCalls || CHECKPOINT_CALLS)) return;
+    persist(true);
+    lastCheckpoint = calls;
+    say(`[kr-dart] checkpoint: ${calls} calls, asked ${stats.asked}, new ${stats.new}, failures ${failures}, written`);
+  };
   // 3. fiscal year end once per company
   for (const corp of corps) {
     if (stop || calls >= cap || outOfTime()) break;
     if (store.companies[corp] && store.companies[corp].accMt) continue;
     const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
-    if (!j) continue;
-    if (j.status !== '000' || !/^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) { fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt)); continue; }
+    if (!j) { checkpoint(); continue; }
+    if (j.status !== '000' || !/^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) { fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt)); checkpoint(); continue; }
     store.companies[corp] = { accMt: String(j.acc_mt), reports: {} };
     failStreak = 0;
+    checkpoint();
   }
 
   // 4. report queue
@@ -294,14 +305,9 @@ async function main(opts = {}) {
   queue.sort((a, b) => a.rank - b.rank || a.order - b.order);
   const mark = (corp, k, status) => { (fsr.reports[corp] = fsr.reports[corp] || {})[k] = { at: nowIso, status }; };
 
-  let lastCheckpoint = calls;
   for (const item of queue) {
     if (stop || calls >= cap || outOfTime()) break;
-    if (calls - lastCheckpoint >= (opts.checkpointCalls || CHECKPOINT_CALLS)) {
-      persist(true);
-      lastCheckpoint = calls;
-      say(`[kr-dart] checkpoint: ${calls} calls, asked ${stats.asked}, new ${stats.new}, failures ${failures}, written`);
-    }
+    checkpoint();
     const [year, reprt] = item.key.split('-');
     const what = `fnlttSinglAcntAll ${item.corp} ${item.key}`;
     stats.asked += 1;

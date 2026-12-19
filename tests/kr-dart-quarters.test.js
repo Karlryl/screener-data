@@ -133,11 +133,12 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.throws(() => K.assertNoKey(leaked, FAKE_KEY, 'kr.json'), /key found in kr\.json/, 'RED on purpose: the watcher sees the key');
     const clean = K.redactKey(leaked, FAKE_KEY);
     assert.ok(!clean.includes(FAKE_KEY));
-    assert.equal(clean.split('<OPENDART_API_KEY>').length - 1, 2);
+    assert.ok(!clean.includes('crtfc_key='));
+    assert.equal(clean.split('<OPENDART_API_KEY>').length - 1, 1);
     assert.doesNotThrow(() => K.assertNoKey(clean, FAKE_KEY, 'kr.json'));
     // the URL-encoded form of an odd key is redacted and caught too (security review L1)
     const odd = 'a b/c';
-    assert.equal(K.redactKey('x?crtfc_key=' + encodeURIComponent(odd), odd), 'x?crtfc_key=<OPENDART_API_KEY>');
+    assert.equal(K.redactKey('x?crtfc_key=' + encodeURIComponent(odd), odd), 'x');
     assert.throws(() => K.assertNoKey('crtfc_key=' + encodeURIComponent(odd), odd, 'log'), /key found/);
   });
 
@@ -190,7 +191,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       .then((r) => ({ r, logs }));
   };
 
-  await t('fetch: first run maps, asks, stores raw lines with basis; second run asks nothing new and changes nothing', async () => {
+  await t('fetch: first run maps, asks, stores raw lines with basis; unresolved mapping is retried', async () => {
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
     const d1 = fakeDart();
     const { r } = await run(dir, d1);
@@ -208,11 +209,11 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(s.companies['00222222'].reports['2026-11014'][0].basis, 'OFS', 'CFS 013 asks the separate statements');
     assert.equal(s.fetchState.reports['00164779']['2026-11011'], undefined, '2026 annual is not in the window yet');
     assert.equal(s.fetchState.reports['00164779']['2025-11014'].status, '013');
-    const text1 = fs.readFileSync(path.join(dir, 'kr.json'), 'utf8');
+    assert.equal(s.fetchState.corpCodeAt, undefined, 'an unresolved ticker prevents seven-day caching');
     const d2 = fakeDart();
     const { r: r2 } = await run(dir, d2);
-    assert.equal(r2.calls, 0, 'nothing due on the same day: ' + d2.calls.join(', '));
-    assert.equal(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8'), text1);
+    assert.equal(r2.calls, 1, 'only the incomplete company list is retried: ' + d2.calls.join(', '));
+    assert.equal(d2.calls[0], 'corpCode');
   });
 
   await t('fetch: a 020 stops asking, keeps what was read, exit 0; a key status stops with exit 1', async () => {
@@ -238,7 +239,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(r.exitCode, 1, 'corpCode.xml failed and nothing is mapped: the run is red');
     assert.ok(logs.length > 1);
     for (const l of logs) assert.ok(!l.includes(FAKE_KEY), 'key in a log line: ' + l);
-    assert.ok(logs.some((l) => l.includes('<OPENDART_API_KEY>')), 'the URL is still visible, the key is replaced');
+    assert.ok(logs.every((l) => !l.includes('crtfc_key=')), 'the key query is removed from every log line');
     const text = fs.existsSync(path.join(dir, 'kr.json')) ? fs.readFileSync(path.join(dir, 'kr.json'), 'utf8') : '';
     assert.ok(!text.includes(FAKE_KEY));
     // the report calls too: a mapped store whose reports are due again, every call failing with the URL in the message
@@ -249,10 +250,49 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     fs.writeFileSync(path.join(dir2, 'kr.json'), JSON.stringify(s));
     const failing = fakeDart({ failWith: 'HTTP 500 (nicht wiederholbar)' });
     const { r: r2, logs: logs2 } = await run(dir2, failing);
-    assert.ok(failing.calls.filter((c) => c.startsWith('fnltt')).length >= 5, 'report calls were made: ' + failing.calls.length);
+    assert.ok(failing.calls.filter((c) => c.startsWith('fnltt')).length >= 4, 'report calls were made: ' + failing.calls.length);
     assert.equal(r2.exitCode, 1, 'failures above 20 % of the calls: red');
     for (const l of logs2) assert.ok(!l.includes(FAKE_KEY), 'key in a log line: ' + l);
     assert.ok(!fs.readFileSync(path.join(dir2, 'kr.json'), 'utf8').includes(FAKE_KEY));
+  });
+
+  await t('fake key is absent from stdout, stderr, store and report on success and failures', async () => {
+    const key = crypto.randomBytes(20).toString('hex');
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const originalOut = process.stdout.write, originalErr = process.stderr.write;
+    let output = '';
+    process.stdout.write = function (chunk) { output += String(chunk); return true; };
+    process.stderr.write = function (chunk) { output += String(chunk); return true; };
+    const prior = process.env.OPENDART_API_KEY, priorOld = process.env.OPENDART_KEY;
+    process.env.OPENDART_API_KEY = key;
+    process.env.OPENDART_KEY = key;
+    try {
+      const base = { argv: [], key, minListedCodes: 1, boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+        now: () => new Date('2026-12-19T13:00:00Z') };
+      const call = (name, getBuffer, getJson) => F.main({ ...base, liveStore: path.join(dir, name + '.json'), getBuffer, getJson });
+      const goodJson = async (u) => new URL(u).pathname.endsWith('company.json') ? { status: '000', acc_mt: '03' } : { status: '013' };
+      await call('success', async () => corpZip, goodJson);
+      await call('network', async (u) => { throw new Error('network ' + u + ' ' + key); }, goodJson);
+      await call('http', async () => corpZip, async (u) => ({ status: '900', message: 'HTTP 500 ' + u + ' ' + key }));
+      await call('badzip', async () => Buffer.from('PKbadzip'), goodJson);
+      const report = path.join(dir, 'report.json');
+      R.main(['--store=' + path.join(dir, 'success.json'), '--board-dir=' + path.join(dir, 'board', '2026-12-18'), '--out=' + report]);
+      const D = require('../discovery/opendart-kr.js');
+      await D.fetchOpenDartKr({ key, getBufferFn: async (u) => { throw new Error('network ' + u + ' ' + key); } });
+      await D.fetchOpenDartKr({ key, getBufferFn: async () => Buffer.from('PKbadzip') });
+      const B = require('../scripts/build-krannual.js');
+      await B.main({ out: path.join(dir, 'annual.json'), kr: { '000660.KS': '00164779' },
+        getJSON: async (u) => { throw new Error('HTTP 500 ' + u + ' ' + key); } }).catch((e) => { console.error(K.redactKey(e.message, key)); });
+      assert.ok(!output.includes(key), 'key reached stdout or stderr');
+      for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+        assert.ok(!fs.readFileSync(path.join(dir, name), 'utf8').includes(key), 'key reached ' + name);
+      }
+    } finally {
+      process.stdout.write = originalOut;
+      process.stderr.write = originalErr;
+      if (prior === undefined) delete process.env.OPENDART_API_KEY; else process.env.OPENDART_API_KEY = prior;
+      if (priorOld === undefined) delete process.env.OPENDART_KEY; else process.env.OPENDART_KEY = priorOld;
+    }
   });
 
   await t('fetch: no key -> skipped, nothing written; --store-out leaves the base file untouched', async () => {
@@ -310,6 +350,45 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.ok(Object.keys(seen[0].companies).length >= 1, 'the checkpoint holds the work done so far');
     assert.equal(r2.exitCode, 0);
     assert.ok(!Object.values(JSON.parse(fs.readFileSync(out2, 'utf8')).sources)[0].checkpoint);
+  });
+
+  await t('P2-1: a 2000-code list mapping only three of six board tickers is retried the next day', async () => {
+    const dir = tmp(), day = path.join(dir, 'board', '2026-12-18');
+    const tickers = Array.from({ length: 6 }, (_, i) => String(110000 + i * 10000) + '.KS');
+    boardDay(day, tickers.map((ticker) => ({ ticker, pit: null })));
+    const rows = Array.from({ length: 2000 }, (_, i) => [String(10000000 + i), 'firm' + i, String(700000 + i)]);
+    for (let i = 0; i < 3; i++) rows[i][2] = tickers[i].slice(0, 6);
+    const zip = zipOf('CORPCODE.xml', corpXml(rows));
+    let downloads = 0;
+    const opts = (date) => ({ argv: [], key: FAKE_KEY, cap: 1, liveStore: path.join(dir, 'kr.json'), boardDir: day, pauseMs: 0,
+      now: () => new Date(date), log: () => {}, getBuffer: async () => { downloads++; return zip; }, getJson: async () => { throw new Error('company lookup must wait for the next run'); } });
+    const first = await F.main(opts('2026-12-19T13:00:00Z'));
+    assert.equal(first.exitCode, 0);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8'));
+    assert.equal(Object.keys(saved.tickers).length, 3);
+    assert.equal(saved.fetchState.unmapped.length, 3);
+    assert.equal(saved.fetchState.corpCodeAt, undefined);
+    await F.main(opts('2026-12-20T13:00:00Z'));
+    assert.equal(downloads, 2, 'the partial list cannot suppress tomorrow\'s download');
+  });
+
+  await t('P2-2: 100 company lookups are durable before the 101st response', async () => {
+    const dir = tmp(), day = path.join(dir, 'board', '2026-12-18'), file = path.join(dir, 'kr.json');
+    const codes = Array.from({ length: 101 }, (_, i) => String(100000 + i));
+    boardDay(day, codes.map((code) => ({ ticker: code + '.KS', pit: null })));
+    const tickers = Object.fromEntries(codes.map((code, i) => [code + '.KS', { corpCode: String(10000000 + i), name: 'firm' + i, mapping: 'direct' }]));
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, market: 'KR', currency: 'KRW', unit: 'won', tickers,
+      fetchState: { corpCodeAt: '2026-12-19T00:00:00Z', reports: {} }, sources: {}, companies: {} }));
+    let answered = 0, beforeLast = null;
+    const result = await F.main({ argv: [], key: FAKE_KEY, cap: 101, liveStore: file, boardDir: day, pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), log: () => {},
+      getJson: async () => { if (++answered === 101) beforeLast = JSON.parse(fs.readFileSync(file, 'utf8')); return { status: '000', acc_mt: '03' }; },
+      getBuffer: async () => { throw new Error('complete mapping must stay cached'); } });
+    assert.equal(result.exitCode, 0);
+    assert.equal(answered, 101);
+    assert.equal(Object.keys(beforeLast.companies).length, 100, 'the first 100 responses are saved before response 101');
+    assert.equal(Object.values(beforeLast.sources)[0].checkpoint, true);
+    assert.equal(Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')).companies).length, 101);
   });
 
   await t('Codex review 19.12. P1: no hidden disagreement and no Q4 from an unconfirmed 9M', () => {
@@ -498,6 +577,10 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.ok(!/(echo|printf|cat)[^\n]*(\$\{?OPENDART_API_KEY|secrets\.OPENDART_API_KEY)/.test(wf), 'the key is never echoed');
     assert.ok(!/\$\{?OPENDART_API_KEY\b/.test(wf), 'no shell expansion of the key in any run block (the script reads it from env)');
     assert.ok(!/^\s+OPENDART_API_KEY:/m.test(wf.split('\n    steps:')[0]), 'no job- or workflow-wide key');
+    for (const step of wf.split(/^      - /m).slice(1)) {
+      if (!/^\s+OPENDART_API_KEY: \$\{\{ secrets\.OPENDART_API_KEY \}\}/m.test(step)) continue;
+      assert.match(step, /^\s+if:.*github\.ref == 'refs\/heads\/main'/m, 'a step receiving the key must run only on main');
+    }
     assert.match(wf, /steps\.gate\.outputs\.has_key == 'true'/);
     assert.match(wf, /continue-on-error: true/);
     assert.match(wf, /kr-dart-quarters-main/);
