@@ -1,0 +1,82 @@
+'use strict';
+/**
+ * Rule of 40 rows without a full-board row (onBoard:false) carry the same two size fields as board rows:
+ * mcapKlasse from mcapKlasseOf(marketCap) (score.js, absolute USD thresholds) and mcapBand from mcapBandOf
+ * with the universe quintile bounds the full boards publish (mcapBounds). Before 19.12.2026 the off-board
+ * branch left both null, so on 18.12. YO9.DE (1.82 bn USD) showed no size class (W21 before/after, point 7).
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const W = require('../scripts/write-rule40-export.js');
+const { snapshot, boardZeile, baueExport, setzeWachstum, laeufer } = require('./rule40-fixture.js');
+
+const { test, bilanz } = laeufer();
+
+function lauf(offBoard, mutate) {
+  const f = baueExport([
+    { row: boardZeile({ ticker: 'AAA', revGrowthYoYPct: 60, marketCap: 5e9 }), snap: snapshot({ fcfMarginTTM: 30 }) },
+    { row: boardZeile({ ticker: 'BBB', name: 'Beta Corp', revGrowthYoYPct: 50, marketCap: 3e9 }), branch: 'industrials',
+      snap: snapshot({ fcfMarginTTM: 25, ticker: 'BBB', name: 'Beta Corp' }) },
+  ]);
+  const snap = snapshot({ fcfMarginTTM: 28, ticker: 'OFFX', name: 'Off Board Inc', marketCap: offBoard.marketCap });
+  snap.meta.tradingCurrency = offBoard.currency;
+  snap.meta.reportingCurrency = offBoard.currency;
+  setzeWachstum(snap, 55);
+  snap.meta.ticker = 'OFFX';
+  fs.writeFileSync(path.join(f.snapshotsDir, 'OFFX.json'), JSON.stringify(snap));
+  if (mutate) mutate(f);
+  try {
+    W.build({ v1Dir: f.v1Dir, snapshotsDir: f.snapshotsDir, outDir: f.outDir });
+    const overview = JSON.parse(fs.readFileSync(path.join(f.outDir, 'overview.json'), 'utf8'));
+    return { rows: overview.rows, row: overview.rows.find((r) => r.ticker === 'OFFX') };
+  } finally {
+    f.aufraeumen();
+  }
+}
+
+test('off-board USD row: mcapKlasse from the absolute thresholds, mcapBand from the published bounds', () => {
+  const { row, rows } = lauf({ marketCap: 6e9, currency: 'USD' });
+  assert.ok(row, 'the off-board row must be on the board');
+  assert.equal(row.onBoard, false);
+  assert.equal(row.marketCap, 6e9);
+  assert.equal(row.mcapKlasse, 'mid', '6 bn USD is mid (2 to 10 bn)');
+  assert.equal(row.mcapBand, 'large', 'fixture bounds [1, 2, 5, 10] bn: 6 bn lies in the fourth quintile');
+  const aaa = rows.find((r) => r.ticker === 'AAA');
+  assert.equal(aaa.mcapKlasse, 'large', 'board rows keep their own fields');
+  assert.equal(aaa.mcapBand, 'large');
+});
+
+test('off-board row without a proven USD market cap keeps both size fields null', () => {
+  const { row } = lauf({ marketCap: 6e9, currency: 'EUR' });
+  assert.ok(row);
+  assert.equal(row.marketCap, null);
+  assert.equal(row.mcapKlasse, null);
+  assert.equal(row.mcapBand, null);
+});
+
+test('boards that disagree on mcapBounds give no band, the absolute class stays', () => {
+  const { row } = lauf({ marketCap: 6e9, currency: 'USD' }, (f) => {
+    const p = path.join(f.v1Dir, 'full', 'industrials.json');
+    const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+    b.mcapBounds = [1e9, 2e9, 7e9, 1e10];
+    fs.writeFileSync(p, JSON.stringify(b));
+  });
+  assert.equal(row.mcapKlasse, 'mid');
+  assert.equal(row.mcapBand, null, 'two different bound sets: no guessed band');
+});
+
+test('boards without usable mcapBounds give no band', () => {
+  const { row } = lauf({ marketCap: 6e9, currency: 'USD' }, (f) => {
+    for (const name of fs.readdirSync(path.join(f.v1Dir, 'full'))) {
+      const p = path.join(f.v1Dir, 'full', name);
+      const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+      b.mcapBounds = null;
+      fs.writeFileSync(p, JSON.stringify(b));
+    }
+  });
+  assert.equal(row.mcapKlasse, 'mid');
+  assert.equal(row.mcapBand, null);
+});
+
+bilanz('tests/rule40-offboard-size-class.test.js');
