@@ -1,0 +1,42 @@
+{
+ "_doku": "ISAE3.SA (ISA Energia Brasil) in the vendor state of the daily run of 2026-12-19 (run 50462063286, artifact snapshots, file ISAE3.SA.json): marketCap.value is the Yahoo value the pull saw (stored there as marketCap.yahooValue, before the share-count row corrected it), price and FX unchanged. Read by tests/hand-table-fristen-20261219.test.js. Written once; never regenerate.",
+ "snapshot": {
+  "meta": {
+   "ticker": "ISAE3.SA",
+   "asOf": "2026-12-19T08:31:18.962Z",
+   "tradingCurrency": "BRL",
+   "tradingCurrencyOriginal": "BRL",
+   "fxConverted": true,
+   "priceCurrency": "USD",
+   "tradingFxRateApplied": 0.17611216,
+   "fxRateApplied": 0.175334,
+   "fxRateSourceTrading": "fx-rates.json @ 2026-12-19T08:10:51.108Z",
+   "sharesOutstanding": 238170004,
+   "impliedSharesOutstanding": 703327748
+  },
+  "marketCap": {
+   "value": 4490090438.86506,
+   "source": "yahoo_quote",
+   "confidence": 0.9,
+   "asOf": "2026-12-19T08:31:18.962Z",
+   "regularMarketTime": "2026-12-18T15:26:42.000Z"
+  },
+  "price": {
+   "regularMarketPrice": 6.384065799999999,
+   "currencyUnit": "USD",
+   "asOf": "2026-12-19T08:31:18.962Z",
+   "currency": "BRL"
+  },
+  "metrics": {
+   "priceSales": null,
+   "enterpriseValue": null,
+   "enterpriseToRevenue": null,
+   "enterpriseToEbitda": null
+  },
+  "storedCorrected": {
+   "value": 3819175223.6283083,
+   "source": "hand-table:shares",
+   "vendorImpliedShares": 703327719
+  }
+ }
+}
