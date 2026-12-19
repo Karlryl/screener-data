@@ -8,7 +8,8 @@
 //   one; a renewed row would then divide the market cap by five. Until the split the vendor value stays empty, as since 01.12.2026.
 // - The six supplemented annual years: every source re-read, the vendor still ends on 2024-12-31; reviewBy one month on.
 // Values run through the REAL lib/market-cap-guard.js on the stored snapshots of the earlier fixtures. No wall clock.
-// Break-once on test data only: `node tests/hand-table-fristen-20261204.test.js --prove-red` puts the old date back on ISAE3.SA and must exit 1.
+// ISAE3.SA was renewed once more on 2026-12-19 (price ratio of 18.12.2026); that renewal is guarded in tests/hand-table-fristen-20261219.test.js.
+// Break-once on test data only: `node tests/hand-table-fristen-20261204.test.js --prove-red` puts the old date back on 7911.T and must exit 1.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
@@ -25,7 +26,6 @@ const beforeHashes = liveHashes();
 
 const FIRST_NEW_DAY = '2026-12-05';
 const ROWS = {
-  'ISAE3.SA': { shares: Math.round(238170004 + 465157744 * (26.690000534057617 / 34.47999954223633)), reviewBy: '2027-01-04', old: '2026-12-04' },
   '7911.T': { shares: 589412480 - 2 * (13947987 + 204248) - 2932600 - 3895100, reviewBy: '2027-02-15', old: '2026-11-30' },
   '3018.TW': { shares: 75377715, reviewBy: '2027-03-31', old: '2026-11-30' },
 };
@@ -51,13 +51,13 @@ function expectCorrects(t, wrong, day) {
 }
 
 if (process.argv.includes('--prove-red')) {
-  guard.table['ISAE3.SA'].reviewBy = '2026-12-04'; // the old date back on one row
-  expectCorrects('ISAE3.SA', 703327748, FIRST_NEW_DAY);
+  guard.table['7911.T'].reviewBy = '2026-11-30'; // the old date back on one row
+  expectCorrects('7911.T', guard.table['7911.T'].wrongShares[0], FIRST_NEW_DAY);
   console.log('hand-table-fristen-20261204: --prove-red did NOT fire');
   process.exit(0);
 }
 
-test('the three share-count rows are renewed with the check of 2026-12-04 and its evidence', () => {
+test('the share-count rows are renewed with the check of 2026-12-04 and its evidence', () => {
   for (const [t, want] of Object.entries(ROWS)) {
     const row = guard.table[t], r = row.renewal;
     assert.equal(row.withholdUnverified, true, t);
@@ -68,8 +68,6 @@ test('the three share-count rows are renewed with the check of 2026-12-04 and it
     assert.ok(r.source.url.startsWith('https://') && r.source.quote && r.vendorSeen && r.reviewByReason, t);
     assert.doesNotMatch(row.reason, /[–—]| - |kauf|verkauf/i, t);
   }
-  assert.equal(ROWS['ISAE3.SA'].shares, 598235567);
-  assert.match(guard.table['ISAE3.SA'].reason, /Schlusskursen 26,69 und 34,48 BRL vom 03\.12\.2026/);
 });
 
 test('from the first new data day each row still corrects every known wrong vendor count', () => {
@@ -103,10 +101,10 @@ test('the six annual years are renewed to 2027-01-04 with the check of 2026-12-0
   }
 });
 
-test('break-once: with the old date back on ISAE3.SA the first new data day is red', () => {
+test('break-once: with the old date back on 7911.T the first new data day is red', () => {
   const child = spawnSync(process.execPath, [__filename, '--prove-red'], { cwd: root, encoding: 'utf8' });
   assert.equal(child.status, 1, child.stdout);
-  assert.match(child.stderr, /ISAE3\.SA: the correction does not apply on 2026-12-05/);
+  assert.match(child.stderr, /7911\.T: the correction does not apply on 2026-12-05/);
 });
 
 test('live files stayed unchanged', () => assert.deepEqual(liveHashes(), beforeHashes));
