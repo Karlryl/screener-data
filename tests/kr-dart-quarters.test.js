@@ -366,6 +366,38 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(s3.fetchState.reports['00164779']['2026-11014'].status, 'fail');
   });
 
+  await t('Codex review 19.12. round 2: unusable code list, corpCode limit status, empty answer, limit stop visible', async () => {
+    const opts = (dir, extra) => ({ argv: [], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), ...extra });
+    // P2-1: a big list that maps none of six board tickers is not used and not remembered
+    const dirA = tmp();
+    boardDay(path.join(dirA, 'board', '2026-12-18'), ['100000', '200000', '300000', '400000', '500000', '600000'].map((c) => ({ ticker: c + '.KS', pit: null })));
+    const other = zipOf('CORPCODE.xml', corpXml(Array.from({ length: 30 }, (_, i) => [String(10000000 + i), 'x' + i, String(700000 + i)])));
+    const rA = await F.main(opts(dirA, { minListedCodes: 1, log: () => {}, getJson: fakeDart().getJson, getBuffer: async () => other }));
+    assert.equal(rA.exitCode, 1);
+    const sA = fs.existsSync(path.join(dirA, 'kr.json')) ? JSON.parse(fs.readFileSync(path.join(dirA, 'kr.json'), 'utf8')) : { tickers: {}, fetchState: {} };
+    assert.equal(sA.fetchState.corpCodeAt, undefined);
+    assert.deepEqual(sA.tickers, {});
+    // P2-2: corpCode.xml answers the limit status as XML -> quota stop, no further request, exit 0 with a warning line
+    const dirB = tmp(); board(path.join(dirB, 'board', '2026-12-18'));
+    const dB = fakeDart(); const logsB = [];
+    const rB = await F.main(opts(dirB, { minListedCodes: 1, log: (m) => logsB.push(m), getJson: dB.getJson,
+      getBuffer: async () => Buffer.from('<?xml version="1.0" encoding="UTF-8"?><result><status>020</status><message>요청 제한을 초과하였습니다.</message></result>') }));
+    assert.equal(rB.exitCode, 0);
+    assert.match(rB.stop.reason, /020/);
+    assert.equal(dB.calls.length, 0, 'no JSON request after the limit');
+    assert.ok(logsB.some((l) => l.startsWith('::warning::kr-dart stopped early')));
+    // P2-5: status 000 with an empty list is a failure, not a read report
+    const dirC = tmp(); board(path.join(dirC, 'board', '2026-12-18'));
+    const dC = fakeDart();
+    const rC = await F.main(opts(dirC, { minListedCodes: 1, log: () => {}, getBuffer: dC.getBuffer,
+      getJson: async (u) => (new URL(u).pathname.endsWith('fnlttSinglAcntAll.json') ? { status: '000', list: [] } : dC.getJson(u)) }));
+    assert.ok(rC.failures >= 1);
+    const sC = JSON.parse(fs.readFileSync(path.join(dirC, 'kr.json'), 'utf8'));
+    assert.equal((sC.companies['00164779'].reports['2026-11014'] || []).length, 0);
+    assert.equal(sC.fetchState.reports['00164779']['2026-11014'].status, 'fail');
+  });
+
   await t('fetch: append-only, a changed number is a new observation, the old one stays', async () => {
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
     await run(dir, fakeDart());
@@ -434,7 +466,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
 
   // ── shadow guarantee ───────────────────────────────────────────────────────────────────────────────────────
   await t('shadow guarantee: no code outside the KR pass, its report and this test opens kr.json; loadStores ignores it', () => {
-    const allowed = new Set(['scripts/fetch-kr-dart-quarters.js', 'scripts/kr-dart-shadow-report.js', 'tests/kr-dart-quarters.test.js', '.github/workflows/kr-dart-quarters.yml', 'lib/kr-dart-quarters.js']);
+    const allowed = new Set(['scripts/fetch-kr-dart-quarters.js', 'scripts/kr-dart-shadow-report.js', 'tests/kr-dart-quarters.test.js', '.github/workflows/kr-dart-quarters.yml']);
     const hits = [];
     const walk = (d) => {
       for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {

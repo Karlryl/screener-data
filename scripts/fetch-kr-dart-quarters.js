@@ -59,9 +59,7 @@ const DEFAULT_MAX_MINUTES = 22;
 const CHECKPOINT_CALLS = 100;
 // corpCode.xml listed 4,029 companies on 19.12.2026; fewer than this is a broken or cut download
 const MIN_LISTED_CODES = 2000;
-// --cap counts logical requests. lib/fetch-retry.js tries a request up to 4 times on network errors, HTTP 429 and 5xx,
-// so 900 logical requests are at most 3,600 transport requests, far below OpenDART's daily limit of about 20,000
-// (Codex review P2-5: the cap is not a hard limit on transport requests).
+// --cap counts requests sent: fetch-retry runs with one attempt per call (see fetchOpts).
 const WINDOW_QUARTERS = 6;
 const LEAD_DAYS = 20;
 const DAY_MS = 24 * 3600 * 1000;
@@ -154,7 +152,9 @@ async function main(opts = {}) {
   const outOfTime = () => { if (!timeUp && clock() >= deadline) timeUp = true; return timeUp; };
   const boardDir = opts.boardDir || argValue(argv, 'board-dir') || newestBoardDir(opts.boardHistory || BOARD_HISTORY);
 
-  const fetchOpts = { headers: { 'User-Agent': USER_AGENT }, pauseMs: opts.pauseMs !== undefined ? opts.pauseMs : PAUSE_MS };
+  // one transport request per counted call (versuche 1): --cap is a hard limit on requests sent to OpenDART; a failed
+  // request is retried by the queue a day later (Codex review round 2, P2-3)
+  const fetchOpts = { headers: { 'User-Agent': USER_AGENT }, pauseMs: opts.pauseMs !== undefined ? opts.pauseMs : PAUSE_MS, versuche: 1 };
   const getJson = opts.getJson || ((u) => fetchJson(u, fetchOpts));
   const getBuffer = opts.getBuffer || ((u) => fetchBuffer(u, { ...fetchOpts, timeoutMs: 120000 }).then((a) => a.body));
   // corpCode.xml was 3.6 MB zipped on 19.08.2026; anything far larger is not the code list (security review L3)
@@ -217,7 +217,15 @@ async function main(opts = {}) {
     calls += 1;
     const r = await safe(() => getBuffer(url('corpCode.xml', {})));
     let codes = null;
-    if (r.ok) {
+    // OpenDART answers corpCode.xml with an XML status instead of the ZIP on a limit or key problem (round 2, P2-2)
+    const head = r.ok && Buffer.isBuffer(r.v) ? r.v.subarray(0, 2).toString('latin1') : 'PK';
+    if (r.ok && head !== 'PK') {
+      const text = r.v.subarray(0, 2000).toString('utf8');
+      const st = (/<status>\s*(\d{3})\s*<\/status>/.exec(text) || [])[1] || '';
+      const msg = (/<message>([^<]{0,200})<\/message>/.exec(text) || [])[1] || '';
+      if (K.FATAL_STATUS.has(st)) statusStop(st, msg, 'corpCode.xml');
+      else fail('corpCode.xml', 'answer is not a ZIP' + (st ? ' (status ' + st + ')' : ''));
+    } else if (r.ok) {
       const parsed = await safe(async () => {
         if (r.v.length > MAX_ZIP_BYTES) throw new Error('corpCode.xml download of ' + r.v.length + ' bytes is above ' + MAX_ZIP_BYTES);
         return K.parseCorpCodes(unzipFirstEntry(r.v).toString('utf8'));
@@ -229,10 +237,18 @@ async function main(opts = {}) {
     if (codes && codes.size < minCodes) { fail('corpCode.xml', 'only ' + codes.size + ' listed codes (expected at least ' + minCodes + ')'); codes = null; }
     if (!codes) corpCodeFailed = true;
     if (codes) {
+      const found = unmapped.map((t) => [t, K.mapTicker(t, codes)]).filter(([, m]) => m);
+      // a list that holds fewer than half of five or more unmapped board tickers is not trusted: nothing is mapped
+      // from it and the download is not remembered, so the next run asks again (round 2, P2-1)
+      if (unmapped.length >= 5 && found.length < unmapped.length / 2) {
+        fail('corpCode.xml', `maps only ${found.length} of ${unmapped.length} unmapped board tickers: list not used`);
+        codes = null; corpCodeFailed = true;
+      }
+    }
+    if (codes) {
       fsr.corpCodeAt = nowIso;
-      for (const t of unmapped) {
-        const m = K.mapTicker(t, codes);
-        if (m) store.tickers[t] = { corpCode: m.corpCode, name: m.name, mapping: m.mapping, mappedAt: nowIso };
+      for (const [t, m] of unmapped.map((t) => [t, K.mapTicker(t, codes)]).filter(([, m]) => m)) {
+        store.tickers[t] = { corpCode: m.corpCode, name: m.name, mapping: m.mapping, mappedAt: nowIso };
       }
       fsr.unmapped = tickers.filter((t) => !store.tickers[t]);
       say(`[kr-dart] corpCode.xml: ${codes.size} listed codes, ${unmapped.length - fsr.unmapped.length} tickers mapped now, unmapped: ${fsr.unmapped.join(' ') || 'none'}`);
@@ -299,6 +315,7 @@ async function main(opts = {}) {
     if (!j) { if (!stop) mark(item.corp, item.key, 'fail'); continue; }
     if (j.status === '013') { stats.nodata += 1; failStreak = 0; mark(item.corp, item.key, '013'); continue; }
     if (j.status !== '000' || !Array.isArray(j.list)) { fail(what, 'status ' + j.status + ' ' + K.redactKey(j.message || '', key)); mark(item.corp, item.key, 'fail'); continue; }
+    if (!j.list.length) { fail(what, 'status 000 with an empty list'); mark(item.corp, item.key, 'fail'); continue; }
     // the answer must be the report that was asked for (review P2-3): every row names company, year and report
     const foreign = j.list.find((r) => !r || String(r.corp_code) !== item.corp || String(r.bsns_year) !== year || String(r.reprt_code) !== reprt);
     if (foreign) { fail(what, 'answer row for ' + [foreign && foreign.corp_code, foreign && foreign.bsns_year, foreign && foreign.reprt_code].join(' ') + ' is not the report asked for'); mark(item.corp, item.key, 'fail'); continue; }
@@ -325,6 +342,8 @@ async function main(opts = {}) {
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
   const exitCode = stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
   if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');
+  // a limit or maintenance stop exits 0 (the next run continues) but must still be seen in the run (round 2, P3-1)
+  if (stop && stop.exitCode === 0) say('::warning::kr-dart stopped early: ' + stop.reason);
   return { exitCode, calls, failures, stats, stop, outFile, timeUp };
 }
 
