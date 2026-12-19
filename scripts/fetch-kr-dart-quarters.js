@@ -31,7 +31,7 @@
  * The key travels only in the request URL (OpenDART has no header auth). Every message from a request is passed
  * through redactKey before it is logged or thrown, and the store text is checked by assertNoKey before the write.
  *
- * Usage: node scripts/fetch-kr-dart-quarters.js [--store-out=<file>] [--board-dir=<dir>] [--cap=900] [--today=YYYY-MM-DD]
+ * Usage: node scripts/fetch-kr-dart-quarters.js [--store-out=<file>] [--board-dir=<dir>] [--cap=900] [--max-minutes=22] [--today=YYYY-MM-DD]
  *   --store-out  write the store there instead of the live file (branch runs); the live file is still the base.
  * Env: OPENDART_API_KEY (OPENDART_KEY accepted, the name the older KR scripts use).
  */
@@ -52,6 +52,11 @@ const API = 'https://opendart.fss.or.kr/api/';
 const USER_AGENT = 'screener-data opendart-quarters (github.com/Karlryl/screener-data)';
 const PAUSE_MS = 500;
 const DEFAULT_CAP = 900;
+// 19.12.2026 CI dry run: about 2 s per call and 4 min for corpCode.xml, so 900 calls do not fit the 30-minute step.
+// The run stops asking after --max-minutes (default 22) and writes; it also writes every CHECKPOINT_CALLS calls, so a
+// killed step still leaves the work done so far in the store.
+const DEFAULT_MAX_MINUTES = 22;
+const CHECKPOINT_CALLS = 100;
 const WINDOW_QUARTERS = 6;
 const LEAD_DAYS = 20;
 const DAY_MS = 24 * 3600 * 1000;
@@ -136,6 +141,12 @@ async function main(opts = {}) {
   const outFile = opts.storeOut || argValue(argv, 'store-out') || liveFile;
   const cap = Number(argValue(argv, 'cap') || opts.cap || DEFAULT_CAP);
   if (!Number.isInteger(cap) || cap < 1) throw new Error('--cap must be a positive integer');
+  const maxMinutes = Number(argValue(argv, 'max-minutes') || opts.maxMinutes || DEFAULT_MAX_MINUTES);
+  if (!(maxMinutes > 0)) throw new Error('--max-minutes must be a positive number');
+  const clock = opts.clock || (() => Date.now());
+  const deadline = clock() + maxMinutes * 60000;
+  let timeUp = false;
+  const outOfTime = () => { if (!timeUp && clock() >= deadline) timeUp = true; return timeUp; };
   const boardDir = opts.boardDir || argValue(argv, 'board-dir') || newestBoardDir(opts.boardHistory || BOARD_HISTORY);
 
   const fetchOpts = { headers: { 'User-Agent': USER_AGENT }, pauseMs: opts.pauseMs !== undefined ? opts.pauseMs : PAUSE_MS };
@@ -161,6 +172,18 @@ async function main(opts = {}) {
 
   let calls = 0, failures = 0, failStreak = 0, stop = null, corpCodeFailed = false;
   const stats = { asked: 0, new: 0, changed: 0, confirmed: 0, gaps: 0, nodata: 0 };
+  let sid = 'opendart ' + nowIso;
+  for (let n = 2; store.sources[sid]; n += 1) sid = 'opendart ' + nowIso + ' #' + n;
+  // the one write path (checkpoint and final): append-only against the store read at the start, key check, atomic
+  const persist = (checkpoint) => {
+    store.sources[sid] = { fetchedAt: nowIso, boardDay: path.basename(boardDir), calls, failures, ...stats,
+      ...(stop ? { stopped: stop.reason } : {}), ...(timeUp ? { stopped: 'time budget' } : {}), ...(checkpoint ? { checkpoint: true } : {}) };
+    S.assertAppendOnly(prev, store);
+    const text = S.serialiseStore(store);
+    K.assertNoKey(text, key, path.basename(outFile));
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    writeFileAtomic(outFile, text);
+  };
   const fail = (what, err) => {
     failures += 1; failStreak += 1;
     say(`[kr-dart] ${what}: ${err}`);
@@ -216,7 +239,7 @@ async function main(opts = {}) {
 
   // 3. fiscal year end once per company
   for (const corp of corps) {
-    if (stop || calls >= cap) break;
+    if (stop || calls >= cap || outOfTime()) break;
     if (store.companies[corp] && store.companies[corp].accMt) continue;
     const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
     if (!j) continue;
@@ -246,8 +269,14 @@ async function main(opts = {}) {
   queue.sort((a, b) => a.rank - b.rank || a.order - b.order);
   const mark = (corp, k, status) => { (fsr.reports[corp] = fsr.reports[corp] || {})[k] = { at: nowIso, status }; };
 
+  let lastCheckpoint = calls;
   for (const item of queue) {
-    if (stop || calls >= cap) break;
+    if (stop || calls >= cap || outOfTime()) break;
+    if (calls - lastCheckpoint >= (opts.checkpointCalls || CHECKPOINT_CALLS)) {
+      persist(true);
+      lastCheckpoint = calls;
+      say(`[kr-dart] checkpoint: ${calls} calls, asked ${stats.asked}, new ${stats.new}, failures ${failures}, written`);
+    }
     const [year, reprt] = item.key.split('-');
     const what = `fnlttSinglAcntAll ${item.corp} ${item.key}`;
     stats.asked += 1;
@@ -275,26 +304,15 @@ async function main(opts = {}) {
   }
 
   // 5. write
-  if (calls > 0) {
-    let sid = 'opendart ' + nowIso;
-    for (let n = 2; store.sources[sid]; n += 1) sid = 'opendart ' + nowIso + ' #' + n;
-    store.sources[sid] = { fetchedAt: nowIso, boardDay: path.basename(boardDir), calls, failures, ...stats, ...(stop ? { stopped: stop.reason } : {}) };
-  }
   const changedSomething = calls > 0;
-  if (changedSomething) {
-    S.assertAppendOnly(prev, store);
-    const text = S.serialiseStore(store);
-    K.assertNoKey(text, key, path.basename(outFile));
-    fs.mkdirSync(path.dirname(outFile), { recursive: true });
-    writeFileAtomic(outFile, text);
-  }
+  if (changedSomething) persist(false);
   say(`[kr-dart] ${calls} calls (cap ${cap}), queue ${queue.length}, asked ${stats.asked}: new ${stats.new}, changed ${stats.changed}, `
     + `confirmed ${stats.confirmed}, gaps ${stats.gaps}, no data yet ${stats.nodata}, failures ${failures}`
-    + (stop ? `; stopped: ${stop.reason}` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
+    + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
   const exitCode = stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
   if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');
-  return { exitCode, calls, failures, stats, stop, outFile };
+  return { exitCode, calls, failures, stats, stop, outFile, timeUp };
 }
 
 if (require.main === module) {

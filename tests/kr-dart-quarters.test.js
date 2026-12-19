@@ -282,6 +282,36 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.ok(logs.every((l) => !/[\r\n]/.test(l)), 'every logged message is one line');
   });
 
+  await t('fetch: the time budget stops asking and still writes; checkpoints write every 100 calls', async () => {
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const d = fakeDart();
+    let t0 = 0; const clock = () => (t0 += 1000);          // every clock read is one second later
+    const out = path.join(dir, 'out', 'kr.json');
+    const logs = [];
+    const r = await F.main({ argv: ['--max-minutes=0.05'], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out,
+      boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0, now: () => new Date('2026-12-19T13:00:00Z'), clock,
+      log: (m) => logs.push(m), getJson: d.getJson, getBuffer: d.getBuffer });
+    assert.equal(r.timeUp, true, 'three seconds of budget end the run early');
+    assert.equal(r.exitCode, 0);
+    const st = JSON.parse(fs.readFileSync(out, 'utf8'));
+    const src = Object.values(st.sources)[0];
+    assert.equal(src.stopped, 'time budget');
+    assert.ok(!src.checkpoint, 'the final write replaces the checkpoint mark');
+    assert.match(logs.join('\n'), /time budget of 0.05 min used up/);
+    assert.ok(!logs.join('').includes(FAKE_KEY));
+    // checkpoint: with a write every 2 calls the store is on disk, marked as a checkpoint, before the run ends
+    const out2 = path.join(dir, 'out2', 'kr.json');
+    const seen = [];
+    const r2 = await F.main({ argv: [], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out2, checkpointCalls: 2,
+      boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0, now: () => new Date('2026-12-19T13:00:00Z'),
+      log: (m) => { if (/checkpoint/.test(m)) seen.push(JSON.parse(fs.readFileSync(out2, 'utf8'))); }, getJson: fakeDart().getJson, getBuffer: d.getBuffer });
+    assert.ok(seen.length >= 1, 'at least one checkpoint written');
+    assert.equal(Object.values(seen[0].sources)[0].checkpoint, true);
+    assert.ok(Object.keys(seen[0].companies).length >= 1, 'the checkpoint holds the work done so far');
+    assert.equal(r2.exitCode, 0);
+    assert.ok(!Object.values(JSON.parse(fs.readFileSync(out2, 'utf8')).sources)[0].checkpoint);
+  });
+
   await t('fetch: append-only, a changed number is a new observation, the old one stays', async () => {
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
     await run(dir, fakeDart());
@@ -333,7 +363,14 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(s.boardFirms, 6, 'common and preferred share are one firm');
     assert.deepEqual(s.categories, { agree: 1, disagree: 1, 'non-december-fy': 1, 'financials-board': 1, 'not-compared': 1, unmatched: 1 });
     assert.deepEqual([s.comparedFirms, s.agreementRate, s.disagreementRate, s.notInRate], [2, 0.5, 0.5, 4]);
-    assert.equal(s.passesThreshold, false);
+    assert.deepEqual([s.eligibleFirms, s.coverageOfEligible], [3, 0.6667]);
+    assert.equal(s.passesThreshold, null, 'two of three comparable firms is below the 80 % coverage: not judged');
+    // E gets a comparable quarter: 3 of 3 covered, 2 of 3 agree = 0.67 < 0.70 -> judged and not passed; all agree -> passed
+    const covered = JSON.parse(JSON.stringify(store));
+    covered.companies.E.reports['2026-11014'] = o(1000, null);
+    assert.equal(R.compare(covered, rows, 0.01).summary.passesThreshold, false);
+    const agreeing = new Map(rows); agreeing.set('005935.KS', { board: 's', pit: pit([0.5], ['2026-09-30']) });
+    assert.equal(R.compare(covered, agreeing, 0.01).summary.passesThreshold, true);
     assert.equal(s.firmsWhereDartIsNewer, 1);
     assert.equal(firms.find((f) => f.corpCode === 'E').reason, 'no quarter with a value on both sides');
     assert.equal(s.quarterCells['dart-gap'], 1);

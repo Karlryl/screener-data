@@ -30,6 +30,9 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const THRESHOLD = 0.70;   // check threshold of the home sources (W2 decision 18.12., "Prüfschwelle 70 %")
+// Builder's choice (19.12.2026), not a W2 decision: the threshold is only judged once at least 80 % of the firms that
+// can be compared (matched, December year, not on the financials board) were compared; below that it stays open.
+const MIN_COVERAGE = 0.80;
 const FINANCIAL_BOARD = 'financials';
 
 /**
@@ -133,6 +136,9 @@ function compare(store, rows, tol = 0.01) {
   const compared = (byCat.agree || 0) + (byCat.disagree || 0);
   const rate = (n, d) => (d ? Number((n / d).toFixed(4)) : null);
   const qCompared = (cellCount.agree || 0) + (cellCount.disagree || 0);
+  const eligible = firms.size - (byCat.unmatched || 0) - (byCat['non-december-fy'] || 0) - (byCat['financials-board'] || 0);
+  const coverage = rate(compared, eligible);
+  const judged = compared > 0 && eligible > 0 && compared / eligible >= MIN_COVERAGE;
   const summary = {
     level: 'firm (OpenDART corp_code); a preferred share counts with its common share',
     tolerance: tol,
@@ -145,7 +151,11 @@ function compare(store, rows, tol = 0.01) {
     comparedFirms: compared,
     agreementRate: rate(byCat.agree || 0, compared),
     disagreementRate: rate(byCat.disagree || 0, compared),
-    passesThreshold: compared ? (byCat.agree || 0) / compared >= THRESHOLD : false,
+    eligibleFirms: eligible,
+    coverageOfEligible: coverage,
+    minCoverage: MIN_COVERAGE,
+    // null = not judged yet (too few firms compared); true/false only from a covered comparison
+    passesThreshold: judged ? (byCat.agree || 0) / compared >= THRESHOLD : null,
     notInRate: firms.size - compared,
     quarterCells: cellCount,
     quarterAgreementRate: rate(cellCount.agree || 0, qCompared),
@@ -168,7 +178,7 @@ function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
   const s = res.summary;
   log(`[kr-dart-report] board day ${s.boardDay}: ${s.boardFirms} Korean board firms (${s.boardTickers} tickers), matched ${s.matchedFirms}, unmatched ${s.unmatchedFirms}; `
     + `compared ${s.comparedFirms}: agree ${s.categories.agree || 0} (${s.agreementRate}), disagree ${s.categories.disagree || 0} (${s.disagreementRate}), `
-    + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold ? 'passed' : 'not passed'}; `
+    + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold === null ? `not judged (compared ${s.comparedFirms} of ${s.eligibleFirms} comparable firms, needs ${s.minCoverage})` : s.passesThreshold ? 'passed' : 'not passed'}; `
     + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms`);
   const out = arg('out');
   if (out) {
@@ -183,4 +193,4 @@ if (require.main === module) {
   try { main(); } catch (e) { console.error('::error::kr-dart-shadow-report: ' + e.message); process.exitCode = 1; }
 }
 
-module.exports = { compare, compareTicker, boardRows, main, THRESHOLD };
+module.exports = { compare, compareTicker, boardRows, main, THRESHOLD, MIN_COVERAGE };
