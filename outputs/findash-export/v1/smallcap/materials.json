@@ -1,19 +1,19 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-18T09:47:43.310Z",
+  "generated_at": "2026-12-19T09:32:35.382Z",
   "branch": "materials",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 89.3,
-    "generated_at": "2026-12-18T09:20:44.650Z",
-    "honest_coverage_pct": 97.9,
-    "n_addressable": 16307,
-    "n_ok": 15969,
-    "n_total": 17883,
-    "n_failed": 77,
+    "coverage_pct": 89.5,
+    "generated_at": "2026-12-19T09:01:25.160Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16305,
+    "n_ok": 15976,
+    "n_total": 17853,
+    "n_failed": 80,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -38,7 +38,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 696959488,
+      "marketCap": 695196800,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "small",
@@ -159,6 +159,146 @@
       "rank": 2,
       "rankGrund": null,
       "rankGrundShadow": null,
+      "ticker": "ITRG",
+      "score": 63.2,
+      "scoreCycleLegacy": 63.2,
+      "track": "profitable",
+      "lamps": [
+        "lowRoic",
+        "opIncYahooAdjusted",
+        "shareCountDilution"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": -0.185,
+        "companion": 5.6
+      },
+      "name": "Integra Resources Corp.",
+      "country": "Canada",
+      "region": "North America",
+      "sector": "Basic Materials",
+      "marketCap": 306725408,
+      "phase": "inflected",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "growth",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2020,
+      "coverageAxes": "6/7",
+      "coverageWeight": 0.73,
+      "cohortN": 12,
+      "cohortFallback": true,
+      "scoreBase": 71.4,
+      "scoreShrunk": 63.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 36.4,
+          "weight": 0.5
+        },
+        {
+          "key": "revAcceleration",
+          "pct": null,
+          "weight": 1.9
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 95.5,
+          "weight": 0.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 18.2,
+          "weight": 0.6
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 25,
+          "weight": 0.4
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 86.4,
+          "weight": 2
+        },
+        {
+          "key": "dilution",
+          "pct": 95,
+          "weight": 0.8
+        }
+      ],
+      "revGrowthYoYPct": 2.4279125045983285,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": {
+        "ratePct": 7.9,
+        "pctl": 0.8
+      },
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-18",
+        "fromClose": 4.06,
+        "toDate": "2026-12-18",
+        "toClose": 1.5,
+        "changePct": -63.1,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "untrusted",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": null,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 2.4279125045983285,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": -0.18471872376154497,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
+      "rank": 3,
+      "rankGrund": null,
+      "rankGrundShadow": null,
       "ticker": "GEVO",
       "score": 61,
       "scoreCycleLegacy": 61,
@@ -179,9 +319,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 393328224,
+      "marketCap": 403223264,
       "phase": "unprofitable",
-      "mcapBand": "small",
+      "mcapBand": "mid",
       "mcapKlasse": "small",
       "ipoRecency": "mature",
       "profitTier": "kurz-vor-profitabel",
@@ -241,16 +381,16 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 18.6,
-        "pctl": 0.889
+        "pctl": 0.9
       },
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-17",
-        "fromClose": 2.09,
-        "toDate": "2026-12-17",
-        "toClose": 1.63,
-        "changePct": -22,
+        "fromDate": "2025-12-18",
+        "fromClose": 2.17,
+        "toDate": "2026-12-18",
+        "toClose": 1.7,
+        "changePct": -21.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -14.2,
@@ -300,7 +440,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 3,
+      "rank": 4,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ASIX",
@@ -320,9 +460,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 331935776,
+      "marketCap": 348411040,
       "phase": "established",
-      "mcapBand": "micro",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "seasoned",
       "profitTier": "langfristig-profitabel",
@@ -432,7 +572,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 4,
+      "rank": 5,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VHI",
@@ -456,7 +596,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 519977088,
+      "marketCap": 476362432,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -520,11 +660,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-17",
-        "fromClose": 12.1902,
-        "toDate": "2026-12-17",
-        "toClose": 16.82,
-        "changePct": 38,
+        "fromDate": "2025-12-18",
+        "fromClose": 11.9259,
+        "toDate": "2026-12-18",
+        "toClose": 17,
+        "changePct": 42.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -572,7 +712,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 5,
+      "rank": 6,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "IPI",
@@ -594,7 +734,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 404141536,
+      "marketCap": 416971456,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -706,7 +846,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 6,
+      "rank": 7,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "RYAM",
@@ -728,7 +868,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 308457600,
+      "marketCap": 329427296,
       "phase": "inflected",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -792,11 +932,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-17",
-        "fromClose": 5.73,
-        "toDate": "2026-12-17",
-        "toClose": 4.87,
-        "changePct": -15,
+        "fromDate": "2025-12-18",
+        "fromClose": 5.71,
+        "toDate": "2026-12-18",
+        "toClose": 4.81,
+        "changePct": -15.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -844,7 +984,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 7,
+      "rank": 8,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GAU",
@@ -863,7 +1003,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 505765056,
+      "marketCap": 516247232,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -982,7 +1122,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 8,
+      "rank": 9,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ASPN",
@@ -1005,7 +1145,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Basic Materials",
-      "marketCap": 410400000,
+      "marketCap": 422636672,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "small",

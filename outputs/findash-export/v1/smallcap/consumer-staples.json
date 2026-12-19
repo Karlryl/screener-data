@@ -1,19 +1,19 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-18T09:47:42.996Z",
+  "generated_at": "2026-12-19T09:32:35.070Z",
   "branch": "consumer-staples",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 89.3,
-    "generated_at": "2026-12-18T09:20:44.650Z",
-    "honest_coverage_pct": 97.9,
-    "n_addressable": 16307,
-    "n_ok": 15969,
-    "n_total": 17883,
-    "n_failed": 77,
+    "coverage_pct": 89.5,
+    "generated_at": "2026-12-19T09:01:25.160Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16305,
+    "n_ok": 15976,
+    "n_total": 17853,
+    "n_failed": 80,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -38,7 +38,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 498806240,
+      "marketCap": 501027136,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -163,138 +163,6 @@
       "rank": 2,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "LWAY",
-      "score": 63.9,
-      "scoreCycleLegacy": 63.9,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "shortRunway"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": -0.259,
-        "companion": 29
-      },
-      "name": "Lifeway Foods, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Consumer Defensive",
-      "marketCap": 300957280,
-      "phase": "established",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1988,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 16,
-      "cohortFallback": false,
-      "scoreBase": 65.7,
-      "scoreShrunk": 63.9,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 75,
-          "weight": 4.2
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 57.7,
-          "weight": 0.5
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 70.8,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 75,
-          "weight": 0.6
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 35.7,
-          "weight": 0.3
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 76.7,
-          "weight": 2
-        },
-        {
-          "key": "dilution",
-          "pct": 39.3,
-          "weight": 2.4
-        }
-      ],
-      "revGrowthYoYPct": 18.644453388866534,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": null,
-      "price12mReason": "stale-series:2026-12-03",
-      "fcfMarginPct": -13.9,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 18.644453388866534,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.25865431496830815,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 3,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "AGCC",
       "score": 60.7,
       "scoreCycleLegacy": 60.7,
@@ -313,9 +181,9 @@
       "country": "Taiwan",
       "region": "Asia",
       "sector": "Consumer Defensive",
-      "marketCap": 427437120,
+      "marketCap": 397914464,
       "phase": "established",
-      "mcapBand": "mid",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "seit-kurzem-profitabel",
@@ -425,7 +293,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 4,
+      "rank": 3,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "NGVC",
@@ -445,7 +313,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 629864320,
+      "marketCap": 635642944,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "small",
@@ -509,11 +377,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-17",
-        "fromClose": 25.1289,
-        "toDate": "2026-12-17",
-        "toClose": 27.5,
-        "changePct": 9.4,
+        "fromDate": "2025-12-18",
+        "fromClose": 24.532,
+        "toDate": "2026-12-18",
+        "toClose": 27.66,
+        "changePct": 12.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 2.5,
@@ -570,7 +438,7 @@
       }
     },
     {
-      "rank": 5,
+      "rank": 4,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "OFRM",
@@ -593,9 +461,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 554356160,
+      "marketCap": 584355584,
       "phase": null,
-      "mcapBand": "large",
+      "mcapBand": "mega",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "nicht-profitabel",
@@ -705,12 +573,12 @@
       "newerPeriod": null
     },
     {
-      "rank": 6,
+      "rank": 5,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SNDL",
-      "score": 40.9,
-      "scoreCycleLegacy": 40.9,
+      "score": 40.3,
+      "scoreCycleLegacy": 40.3,
       "track": "profitable",
       "lamps": [
         "unprofit",
@@ -726,7 +594,7 @@
       "country": "Canada",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 324202848,
+      "marketCap": 329078080,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -737,8 +605,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 39.8,
-      "scoreShrunk": 40.9,
+      "scoreBase": 39.1,
+      "scoreShrunk": 40.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -768,12 +636,12 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 25,
+          "pct": 21.4,
           "weight": 0.3
         },
         {
           "key": "capitalEfficiency",
-          "pct": 33.3,
+          "pct": 30,
           "weight": 2
         },
         {
@@ -782,7 +650,7 @@
           "weight": 2.4
         }
       ],
-      "revGrowthYoYPct": -2.5489417285305738,
+      "revGrowthYoYPct": -2.548941728530596,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -823,13 +691,13 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": -2.5489417285305738,
+          "pct": -2.548941728530596,
           "basis": "quarter",
           "periodEnd": "2026-09-30"
         }
       },
       "g31OverviewShadow": {
-        "value": -0.09802577247300448,
+        "value": -0.09802577247300437,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30"
@@ -838,7 +706,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 7,
+      "rank": 6,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VITL",
@@ -860,7 +728,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 389000256,
+      "marketCap": 390717696,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -922,7 +790,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 2.2,
-        "pctl": 0.9
+        "pctl": 0.889
       },
       "ath": null,
       "athReason": "not-seeded",
@@ -975,7 +843,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 8,
+      "rank": 7,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "DNUT",
@@ -998,9 +866,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 433750016,
+      "marketCap": 484064992,
       "phase": "unprofitable",
-      "mcapBand": "mid",
+      "mcapBand": "large",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "nicht-profitabel",
@@ -1062,11 +930,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-17",
-        "fromClose": 4.46,
-        "toDate": "2026-12-17",
-        "toClose": 2.79,
-        "changePct": -37.4,
+        "fromDate": "2025-12-18",
+        "fromClose": 4.64,
+        "toDate": "2026-12-18",
+        "toClose": 2.82,
+        "changePct": -39.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -1114,7 +982,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 9,
+      "rank": 8,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "HNST",
@@ -1135,7 +1003,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 486517856,
+      "marketCap": 521424992,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -1250,7 +1118,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 10,
+      "rank": 9,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "MAGN",
@@ -1272,7 +1140,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Defensive",
-      "marketCap": 440239808,
+      "marketCap": 447768352,
       "phase": "inflected",
       "mcapBand": "mid",
       "mcapKlasse": "small",

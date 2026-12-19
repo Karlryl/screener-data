@@ -1,21 +1,21 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-18T09:47:41.300Z",
+  "generated_at": "2026-12-19T09:32:33.326Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 89.3,
-    "generated_at": "2026-12-18T09:20:44.650Z",
-    "honest_coverage_pct": 97.9,
-    "n_addressable": 16307,
-    "n_ok": 15969,
-    "n_total": 17883,
-    "n_failed": 77,
+    "coverage_pct": 89.5,
+    "generated_at": "2026-12-19T09:01:25.160Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16305,
+    "n_ok": 15976,
+    "n_total": 17853,
+    "n_failed": 80,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 16121,
+  "generatedFromSnapshots": 16148,
   "boards": [
     "quality-consumer-discretionary",
     "quality-consumer-staples",
@@ -44,15 +44,15 @@
   },
   "counts": {
     "quality-consumer-discretionary": {
-      "profitable": 1012,
+      "profitable": 1011,
       "unprofitable": 0
     },
     "quality-consumer-staples": {
-      "profitable": 509,
+      "profitable": 508,
       "unprofitable": 0
     },
     "quality-energy": {
-      "profitable": 329,
+      "profitable": 332,
       "unprofitable": 0
     },
     "quality-health-care": {
@@ -60,7 +60,7 @@
       "unprofitable": 0
     },
     "quality-industrials": {
-      "profitable": 1840,
+      "profitable": 1841,
       "unprofitable": 0
     },
     "quality-it-services": {
@@ -76,31 +76,31 @@
       "unprofitable": 0
     },
     "quality-software-comm-services": {
-      "profitable": 462,
+      "profitable": 463,
       "unprofitable": 0
     },
     "quality-tech-hardware": {
-      "profitable": 531,
+      "profitable": 534,
       "unprofitable": 0
     },
     "quality-utilities": {
-      "profitable": 324,
+      "profitable": 323,
       "unprofitable": 0
     }
   },
   "excluded": {
-    "balance-sheet-bank": 731,
-    "data-suspect": 898,
-    "dup-issuer": 2028,
-    "insurer": 309,
+    "balance-sheet-bank": 730,
+    "data-suspect": 900,
+    "dup-issuer": 2038,
+    "insurer": 308,
     "mortgage-reit": 11,
     "no-axes": 22,
-    "no-revenue": 188,
+    "no-revenue": 195,
     "no-sector": 82,
-    "non-operating-rev": 161,
-    "non-us": 1753,
-    "qc-not-compounder": 1428,
-    "qc-sector-unsupported": 1330,
+    "non-operating-rev": 162,
+    "non-us": 1756,
+    "qc-not-compounder": 1427,
+    "qc-sector-unsupported": 1332,
     "telecom": 213
   }
 }
