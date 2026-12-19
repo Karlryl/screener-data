@@ -43,6 +43,11 @@ function outputRefusal(file) {
   const target = norm(realTarget(file));
   const temps = [os.tmpdir(), process.env.TEMP, process.env.TMP, process.env.RUNNER_TEMP].filter(Boolean).map(p => norm(realTarget(p)));
   if (!temps.some(t => target.startsWith(t.endsWith(path.sep) ? t : t + path.sep))) return `lies in no temp folder (${[...new Set(temps)].join(', ')})`;
+  // A hard link in a temp folder can be the same file as one in a checkout; resolving its path does not reveal this.
+  try {
+    const stat = fs.statSync(realTarget(file));
+    if (stat.isFile() && stat.nlink > 1) return 'has more than one hard link';
+  } catch (e) { if (e.code !== 'ENOENT') return `cannot be inspected (${e.code || e.message})`; }
   for (let dir = path.dirname(realTarget(file)); ; dir = path.dirname(dir)) {
     if (fs.existsSync(path.join(dir, '.git'))) return 'lies in the git checkout ' + dir;
     if (path.dirname(dir) === dir) return null;

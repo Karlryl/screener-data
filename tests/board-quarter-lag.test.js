@@ -91,6 +91,17 @@ assert.equal(nextQuarter('2026-08-31'), '2026-11-30');
   assert.equal(b.provenance('2026-09-30').fetchedAt, a.provenance('2026-09-30').fetchedAt, 'CN provenance from the source run');
   assert.notEqual(b.provenance('2026-09-30').fetchedAt, '1999-01-01T00:00:00.000Z');
   assert.deepEqual(exchangeQuarters({ companies: {} }, 'CN', 'X.SS'), { why: 'no-store-entry' });
+  for (const [key, market, field, ticker] of [['cn', 'CN', 'ytd', probe], ['tw', 'TW', 'seasons', '6919.TW']]) {
+    for (const [shape, value] of [['missing', undefined], ['null', null], ['array', []], ['number', 1], ['period not a list', { bad: {} }]]) {
+      const company = { ...stores[key].companies[ticker], [field]: value };
+      if (shape === 'missing') delete company[field];
+      const store = { ...stores[key], companies: { ...stores[key].companies, [ticker]: company } };
+      assert.deepEqual(exchangeQuarters(store, market, ticker), { why: 'store-entry-invalid' }, `${market} ${shape} is unreadable`);
+    }
+  }
+  const emptyTw = Object.keys(stores.tw.companies).find(t => !Object.keys(stores.tw.companies[t].seasons).length);
+  assert.ok(emptyTw, 'an intact TW entry with no observations exists');
+  assert.equal(exchangeQuarters(stores.tw, 'TW', emptyTw).why, 'no-store-entry', 'an intact empty TW entry is not unreadable');
 
   // Codex review of cfdabfb8 (P2, 2): a history day picks the last observation known on that day; a later correction
   // (here a December restatement of 2451.TW Q3) must not remove the quarter as it was known on 12.12.
@@ -307,8 +318,8 @@ assert.ok(liveBefore === null ? liveAfter === null : liveBefore.equals(liveAfter
 // Workflow: the watcher runs read-only in the scoring job with its own cap, its report is committed, and the job
 // cap keeps room for the SEC refresh, the watcher and its verdict at their caps on top of the longest scoring job
 // without them, plus a reserve (Codex review of 2d1c4c84, F6). Measured over all 24 scoring jobs of 19.11.-19.12.2026:
-// longest 33.1 minutes (run 50462063286, with 7.5 minutes of SEC refresh), longest without the refresh 28.7 (run
-// 50254638968); the steps after the watcher (vintage, commit, publish) took at most 0.5 minutes together.
+// longest 33.1 minutes (run 50462063286, with 7.5 minutes of SEC refresh), longest without the refresh 29.90 (run
+// 50009832444); the steps after the watcher (vintage, commit, publish) took at most 0.5 minutes together.
 const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8');
 const scoring = workflow.slice(workflow.indexOf('\n  scoring:'), workflow.indexOf('\n  druckenmiller-guard:'));
 const jobCap = Number(/\n    timeout-minutes: (\d+)/.exec(scoring)?.[1]);
@@ -322,7 +333,8 @@ const refreshCap = capOf('Refresh reported US board quarters from SEC', 'run: no
 assert.ok(lagCap > 0 && lagCap <= 5, 'watcher step cap ' + lagCap);
 const verdictCap = capOf('Board quarter lag watcher verdict', 'run: node scripts/board-quarter-lag-check.js');
 assert.ok(verdictCap > 0 && verdictCap <= 1, 'verdict step cap ' + verdictCap);
-const LONGEST_WITHOUT_NEW_STEPS = 29, RESERVE = 5;
+const LONGEST_WITHOUT_NEW_STEPS = 30, RESERVE = 5;
+assert.ok(LONGEST_WITHOUT_NEW_STEPS >= Math.ceil(29.90), 'the measured 29.90-minute scoring job must be budgeted');
 assert.ok(jobCap >= LONGEST_WITHOUT_NEW_STEPS + refreshCap + lagCap + verdictCap + RESERVE,
   `scoring job cap ${jobCap} < ${LONGEST_WITHOUT_NEW_STEPS} + refresh ${refreshCap} + watcher ${lagCap} + verdict ${verdictCap} + reserve ${RESERVE}`);
 const lagStep = scoring.slice(scoring.indexOf('name: Board quarter lag watcher'), scoring.indexOf('run: node scripts/board-quarter-lag.js'));
@@ -484,6 +496,18 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       assert.ok(!fs.existsSync(path.dirname(target)), 'nothing created for ' + target);
     }
     assert.equal(histHash(), histBefore, 'the frozen board day is unchanged');
+    // Both names refer to one file. BOARD_QUARTER_LAG_OUT must fail before its atomic replacement, even though that
+    // replacement alone would leave the checkout link unchanged.
+    const linkedClone = path.join(dir, 'linked-clone');
+    fs.mkdirSync(path.join(linkedClone, '.git'), { recursive: true });
+    const linkedCheckout = path.join(linkedClone, 'report.json'), linkedOutput = path.join(dir, 'linked-output.json');
+    fs.writeFileSync(linkedCheckout, 'keep checkout');
+    fs.linkSync(linkedCheckout, linkedOutput);
+    const linkedRun = runFake(['--history', '2026-12-12'], { BOARD_QUARTER_LAG_OUT: linkedOutput,
+      SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec') });
+    assert.equal(linkedRun.status, 1, 'a hardlinked BOARD_QUARTER_LAG_OUT is refused');
+    assert.match(linkedRun.stderr, /more than one hard link/);
+    assert.equal(fs.readFileSync(linkedCheckout, 'utf8'), 'keep checkout', 'the checkout link keeps its content');
     // The guard itself on a temp root: through directory links (junctions on Windows), a file that exists and one that
     // does not, any protected file, and the UNC spelling.
     const { insideRoot } = require('../scripts/board-quarter-lag.js');
@@ -662,6 +686,30 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       assert.equal(vFmt.kind, 'incomplete', 'the verdict names the unchecked entries');
       assert.match(vFmt.reason, /1 cn entries unreadable/);
       assert.match(vFmt.reason, /1 tw entries unreadable/);
+      const renamedEx = path.join(dir, 'renamed-ex');
+      fs.mkdirSync(renamedEx);
+      for (const f of ['br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(renamedEx, f));
+      const cnRenamed = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
+      cnRenamed.companies[cnTicker].renamedYtd = cnRenamed.companies[cnTicker].ytd;
+      delete cnRenamed.companies[cnTicker].ytd;
+      fs.writeFileSync(path.join(renamedEx, 'cn.json'), JSON.stringify(cnRenamed));
+      const twRenamed = JSON.parse(fs.readFileSync(path.join(exDir, 'tw.json'), 'utf8'));
+      twRenamed.companies['6919.TW'].renamedSeasons = twRenamed.companies['6919.TW'].seasons;
+      delete twRenamed.companies['6919.TW'].seasons;
+      fs.writeFileSync(path.join(renamedEx, 'tw.json'), JSON.stringify(twRenamed));
+      const outRenamed = path.join(dir, 'o-renamed.json');
+      const rRenamed = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: fmtBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
+        SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: renamedEx, BOARD_QUARTER_LAG_OUT: outRenamed });
+      assert.equal(rRenamed.status, 0, 'renamed fields do not stop the watcher: ' + (rRenamed.stderr || '').slice(-300));
+      const repRenamed = JSON.parse(fs.readFileSync(outRenamed, 'utf8'));
+      assert.equal(repRenamed.sources.cn.entriesUnreadable, 1, 'renamed CN ytd is counted as unreadable');
+      assert.equal(repRenamed.sources.tw.entriesUnreadable, 1, 'renamed TW seasons is counted as unreadable');
+      assert.match(rRenamed.stdout, /::warning::.*CN entry of \S+ unreadable/);
+      assert.match(rRenamed.stdout, /::warning::.*TW entry of 6919\.TW unreadable/);
+      const vRenamed = checkLagReport({ outcome: 'success', file: outRenamed, runDate: '2026-12-12' });
+      assert.equal(vRenamed.kind, 'incomplete', 'renamed store fields leave the report incomplete');
+      assert.match(vRenamed.reason, /1 cn entries unreadable/);
+      assert.match(vRenamed.reason, /1 tw entries unreadable/);
     }
 
     // 10. Opus r2 (P3): the report is written through a temp file; when that write fails, the old report stays whole.
@@ -1010,8 +1058,8 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     const cmdFile = path.join(runnerTemp, '_runner_file_commands', 'set_output_x');
     fs.mkdirSync(path.dirname(cmdFile), { recursive: true });
     fs.mkdirSync(childTemp);
-    const runVerdict = runner => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag-check.js')], { encoding: 'utf8',
-      env: { ...process.env, LAG_WATCHER_OUTCOME: 'success', RUN_DATE_UTC: '2026-12-14', BOARD_QUARTER_LAG_OUT: file, GITHUB_OUTPUT: cmdFile,
+    const runVerdict = (runner, target = cmdFile) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'board-quarter-lag-check.js')], { encoding: 'utf8',
+      env: { ...process.env, LAG_WATCHER_OUTCOME: 'success', RUN_DATE_UTC: '2026-12-14', BOARD_QUARTER_LAG_OUT: file, GITHUB_OUTPUT: target,
         TEMP: childTemp, TMP: childTemp, TMPDIR: childTemp, RUNNER_TEMP: runner } });
     const noRunner = runVerdict('');
     assert.equal(noRunner.status, 1, 'without RUNNER_TEMP that file is outside every temp folder');
@@ -1019,6 +1067,18 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     const withRunner = runVerdict(runnerTemp);
     assert.equal(withRunner.status, 0, 'GITHUB_OUTPUT under RUNNER_TEMP is written: ' + withRunner.stdout);
     assert.match(fs.readFileSync(cmdFile, 'utf8'), /^ok=true\nkind=ok\n/);
+    assert.equal(fs.statSync(cmdFile).nlink, 1, 'runner output has one link');
+    const singleAgain = runVerdict(runnerTemp);
+    assert.equal(singleAgain.status, 0, 'an existing single-link runner output is still written');
+    assert.match(fs.readFileSync(cmdFile, 'utf8'), /^ok=true\nkind=ok\n.*\nok=true\nkind=ok\n/s);
+    const checkoutFile = path.join(otherClone, 'linked-output'), linkedCmd = path.join(runnerTemp, '_runner_file_commands', 'linked_output');
+    fs.writeFileSync(checkoutFile, 'keep checkout');
+    fs.linkSync(checkoutFile, linkedCmd);
+    const linkedVerdict = runVerdict(runnerTemp, linkedCmd);
+    assert.equal(linkedVerdict.status, 1, 'a hardlinked GITHUB_OUTPUT fails the verdict step');
+    assert.match(linkedVerdict.stdout, /::error::GITHUB_OUTPUT .*more than one hard link/);
+    assert.equal(fs.readFileSync(checkoutFile, 'utf8'), 'keep checkout', 'the checkout file is not changed');
+    assert.equal(fs.readFileSync(linkedCmd, 'utf8'), 'keep checkout', 'the temp link is not changed');
 
     // Wiring in daily-pull.yml.
     const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n');

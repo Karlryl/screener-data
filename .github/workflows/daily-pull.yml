@@ -1981,10 +1981,11 @@ jobs:
     # (fetch-depth 0) and the Live-Universum-Gate grew most. Guard: tests/rank-ic-publish.test.js R6.
     # 45 (was 30): the scoring job took 20 to 27.5 minutes on 10.-12.12.2026, and the SEC board refresh step
     # below may add up to 10 more and the board quarter lag watcher up to 5; a job timeout would skip the board publish.
-    # 50 (Codex review of #205, F6): over all 24 scoring jobs of 19.11.-19.12.2026 the longest took 33.1 minutes with
-    # 7.5 of SEC refresh and 28.7 without; 29 + refresh 10 + watcher 5 + verdict 1 leaves 5 minutes for vintage,
-    # commit and publish. Guard: tests/board-quarter-lag.test.js.
-    timeout-minutes: 50
+    # 55 (Codex review of #205, F6): over all 24 scoring jobs of 19.11.-19.12.2026 the longest without SEC took
+    # 29.9 minutes (run 50009832444); the longest with SEC took 33.1 minutes, 7.5 of them SEC (run 50462063286).
+    # 30 + refresh 10 + watcher 5 + verdict 1 leaves 9 minutes for vintage, commit and publish.
+    # Guard: tests/board-quarter-lag.test.js.
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

@@ -75,8 +75,11 @@ const confirmedAt = (store, ticker, key, asOf) => {
  * @returns {object} {lines, quarters, provenance}, or {why} when the store entry cannot be read.
  */
 function exchangeQuarters(store, market, ticker, asOf = null) {
+  if (!Object.hasOwn(store.companies, ticker)) return { why: 'no-store-entry' };
   const c = store.companies[ticker];
-  if (!c) return { why: 'no-store-entry' };
+  const periods = c?.[market === 'CN' ? 'ytd' : 'seasons'];
+  if (!periods || typeof periods !== 'object' || Array.isArray(periods) || Object.getPrototypeOf(periods) !== Object.prototype ||
+      Object.values(periods).some(list => !Array.isArray(list))) return { why: 'store-entry-invalid' };
   try {
     if (market === 'CN') {
       const latest = {}, tables = new Set();
