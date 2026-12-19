@@ -27,17 +27,19 @@ const DAY = '2026-12-19';
 function packet(day = DAY, implied) {
   const s = structuredClone(fixture);
   delete s.storedCorrected;
-  if (day !== DAY) { s.marketCap.asOf = day + 'T09:00:00.000Z'; s.meta.asOf = s.marketCap.asOf; }
+  // A later data day brings its own quote time (the stale-price gate compares it with the run day).
+  if (day !== DAY) { s.marketCap.asOf = day + 'T09:00:00.000Z'; s.meta.asOf = s.marketCap.asOf; s.marketCap.regularMarketTime = day + 'T00:00:00.000Z'; }
   if (implied) s.marketCap.value = s.price.regularMarketPrice * implied;
   return s;
 }
-function quiet(fn) {
-  const warn = console.warn; console.warn = () => {};
-  try { return fn(); } finally { console.warn = warn; }
+/** Runs fn on data day `day`: the guard's run day is RUN_DATE_UTC, never the wall clock (P250 clock shift). */
+function quiet(fn, day = DAY) {
+  const warn = console.warn, run = process.env.RUN_DATE_UTC; console.warn = () => {}; process.env.RUN_DATE_UTC = day;
+  try { return fn(); } finally { console.warn = warn; if (run === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = run; }
 }
 function corrected(day = DAY) {
   const s = packet(day);
-  const out = quiet(() => guard.prepareMarketCap(s));
+  const out = quiet(() => guard.prepareMarketCap(s), day);
   assert.equal(out.marketCap.source, 'hand-table:shares', `${T}: the correction does not apply on ${day}`);
   assert.ok(Math.abs(out.marketCap.value / (s.price.regularMarketPrice * SHARES) - 1) < 1e-9, `${T}: not price x ${SHARES} on ${day}`);
   return out;
@@ -90,7 +92,7 @@ test('the row applies up to its new date and withholds from the day after', () =
   corrected(OLD_REVIEW);
   corrected('2027-01-05');
   corrected(REVIEW);
-  const out = quiet(() => guard.prepareMarketCap(packet('2027-01-20', 703327748)));
+  const out = quiet(() => guard.prepareMarketCap(packet('2027-01-20', 703327748)), '2027-01-20');
   assert.equal(out.marketCap.value, null);
   assert.match(out.meta.marketCapReason, /^Börsenwert nicht verlässlich:/);
 });
