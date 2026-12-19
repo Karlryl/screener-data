@@ -347,8 +347,11 @@ async function g8() {
   const reads = [];
   global.fetch = async (url) => {
     const u = String(url);
-    if (u.includes('form.20261113.idx')) {
-      const body = '10-Q   MICRON   723125   20261113   x\n10-Q   ASTERA   1736297   20261113   y\n';
+    // company.*.idx since 07.12.2026 (the run got 403 for form.*.idx then; 200 again on 19.12.); header as in the real file, row columns fixed width.
+    if (u.includes('company.20261113.idx')) {
+      const line = (name, cik) => name.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12) + '20261113    edgar/data/' + cik + '/x.txt';
+      const body = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60),
+        line('MICRON', '723125'), line('ASTERA', '1736297')].join('\n') + '\n';
       return { status: 200, ok: true, text: async () => body };
     }
     if (u.includes('/daily-index/')) return { status: 404, ok: false };
@@ -439,7 +442,132 @@ async function g11() {
   ok++; console.log('  ok   G11 facts without a complete TTM keep the filer pending until extraction succeeds');
 }
 
-g8().then(g9).then(g11).then(() => {
+// G12 (Codex review of #208, P1-A, P1-B, P3-A): an unread weekday index day is never dropped silently. A weekday 404, a 403 and
+// an HTTP-200 error page ("<html>Access Denied</html>") keep the day in retryIndexDays, it does not count as read, and the next run
+// reads it. Even after 40 days it stays until a successful index fetch, with an overdue warning.
+// Break-once on test data: with isDailyIndexText stubbed to true in memory the error page counts as read and G12 is red.
+async function g12() {
+  const snaps = path.join(tmp, 'g12'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  const head = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60)];
+  const index = (day, rows = []) => head.concat(rows.map((cik) => 'MICRON'.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12)
+    + day + '    edgar/data/' + cik + '/x.txt')).join('\n') + '\n';
+  // 10.12. (404), 18.11. (403, 31 days old on 19.12.), 18.12. (error page), 05.11. (403, 44 days old): unreadable on the first run.
+  let broken = true;
+  const asked = [];
+  const realFetch = global.fetch, realDate = process.env.RUN_DATE_UTC, realContact = process.env.SEC_CONTACT, realWarn = console.warn;
+  const warnings = [];
+  global.fetch = async (url) => {
+    const u = String(url), m = u.match(/company\.(\d{8})\.idx/);
+    if (!m) return { status: 404, ok: false }; // companyfacts: not part of this check
+    asked.push(m[1]);
+    const wd = new Date(`${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6)}T00:00:00Z`).getUTCDay();
+    if (wd === 0 || wd === 6) return { status: 403, ok: false }; // no index on weekends, as at SEC
+    if (broken && m[1] === '20261210') return { status: 404, ok: false };
+    if (broken && (m[1] === '20261118' || m[1] === '20261105')) return { status: 403, ok: false };
+    if (broken && m[1] === '20261218') return { status: 200, ok: true, text: async () => '<html>Access Denied</html>' };
+    return { status: 200, ok: true, text: async () => index(m[1], m[1] === '20261210' ? ['723125'] : []) };
+  };
+  fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify({ byCik: { '0000723125': secE({ fetchedAt: '2026-12-01' }) },
+    lastIndexDate: '2026-12-17', retryIndexDays: ['2026-11-05', '2026-11-18', '2026-12-10'] }));
+  try {
+    process.env.SEC_CONTACT = 'test admin@example.org';
+    console.warn = (...a) => warnings.push(a.join(' '));
+    process.env.RUN_DATE_UTC = '2026-12-19';
+    await O.refreshSec([snaps], 0, 1);
+    let st = JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8'));
+    assert.deepEqual(st.retryIndexDays, ['2026-11-05', '2026-11-18', '2026-12-10', '2026-12-18'], 'all unread weekdays stay, including 05.11.');
+    assert.equal(st.lastIndexDate, '2026-12-17', 'the error page of 18.12. does not move the cursor');
+    assert.ok(warnings.some((w) => w.includes('2026-11-05') && w.includes('overdue') && w.includes('0000723125')), 'the old day is flagged overdue with a wanted CIK');
+    assert.ok(!warnings.some((w) => w.includes('2026-11-18') && w.includes('overdue')), 'a younger day is not overdue');
+    assert.ok(!warnings.some((w) => w.includes('no longer retried')), 'no automatic-drop message');
+    assert.deepEqual(st.pendingCiks, [], 'nothing found yet');
+    broken = false; asked.length = 0;
+    process.env.RUN_DATE_UTC = '2026-12-20';
+    await O.refreshSec([snaps], 0, 1);
+    st = JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8'));
+    for (const d of ['20261105', '20261118', '20261210', '20261218']) assert.ok(asked.includes(d), d + ' asked again');
+    assert.deepEqual(st.retryIndexDays, []);
+    assert.equal(st.lastIndexDate, '2026-12-18');
+    assert.deepEqual(st.pendingCiks, ['0000723125'], 'the filing of 10.12. found after the 404 is pending');
+  } finally {
+    global.fetch = realFetch; console.warn = realWarn;
+    if (realDate === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = realDate;
+    if (realContact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = realContact;
+  }
+  ok++; console.log('  ok   G12 an unread index day (404, 403, error page) stays until a successful index fetch');
+}
+
+// G13: a failed index day stays regardless of company entries, successful company reads, or age.
+// An old day is warned once per run; a younger day is not overdue.
+async function g13() {
+  const snaps = path.join(tmp, 'g13'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  const head = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60)].join('\n') + '\n';
+  const realFetch = global.fetch, realDate = process.env.RUN_DATE_UTC, realContact = process.env.SEC_CONTACT, realWarn = console.warn;
+  const realNow = Date.now;
+  const warnings = [];
+  let facts = 0, factsOk = false, slow = false, shift = 0;
+  global.fetch = async (url) => {
+    const u = String(url), m = u.match(/company\.(\d{8})\.idx/);
+    if (!m) { facts++; return factsOk ? { status: 200, ok: true, json: async () => alab } : { status: 404, ok: false }; }
+    if (slow) { shift += 30000; return { status: 403, ok: false }; }
+    if (m[1] === '20261105' || m[1] === '20261210') return { status: 404, ok: false };
+    const wd = new Date(`${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6)}T00:00:00Z`).getUTCDay();
+    if (wd === 0 || wd === 6) return { status: 403, ok: false };
+    return { status: 200, ok: true, text: async () => head };
+  };
+  const store = (retry, byCik = {}) => fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify({
+    byCik, lastIndexDate: '2026-12-17', retryIndexDays: retry }));
+  const read = () => JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8'));
+  try {
+    process.env.SEC_CONTACT = 'test admin@example.org';
+    console.warn = (...a) => warnings.push(a.join(' '));
+    process.env.RUN_DATE_UTC = '2026-12-19';
+    // (a) MU has no stored entry; both index and companyfacts answer 404.
+    store(['2026-11-05']);
+    await O.refreshSec([snaps], 1500, 5);
+    let st = read();
+    assert.ok(facts >= 1, 'MU was due and asked');
+    assert.equal(st.byCik['0000723125'].ok, false, '404 creates only a failed entry');
+    assert.deepEqual(st.retryIndexDays.filter((d) => d === '2026-11-05'), ['2026-11-05'], '(a) the day stays once with no previous MU entry');
+    assert.equal(warnings.filter((w) => w.includes('index day 2026-11-05 overdue') && w.includes('0000723125')).length, 1, '(a) one overdue warning names day and CIK');
+    assert.ok(!warnings.some((w) => w.includes('no longer retried')), '(a) no false all-clear');
+    // (b) slow failing index days, the budget ends before any companyfacts request
+    const late = ['2026-11-05', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
+    store(late, { '0000723125': secE({ fetchedAt: '2026-11-04', end: '2026-09-03' }) }); facts = 0; warnings.length = 0; slow = true; shift = 0;
+    Date.now = () => realNow() + shift;
+    await O.refreshSec([snaps], 1500, 5);
+    Date.now = realNow; slow = false;
+    st = read();
+    assert.equal(facts, 0, '(b) no companyfacts request');
+    assert.ok(st.retryIndexDays.includes('2026-11-05'), '(b) the day stays');
+    assert.ok(!warnings.some((w) => w.includes('no longer retried')), '(b) no false all-clear');
+    // (c) Even a successful companyfacts read cannot remove a failed index day.
+    store(['2026-11-05']); warnings.length = 0; factsOk = true;
+    process.env.RUN_DATE_UTC = '2026-12-20';
+    await O.refreshSec([snaps], 1500, 5);
+    st = read();
+    assert.equal(st.byCik['0000723125'].fetchedAt, '2026-12-20');
+    assert.ok(st.retryIndexDays.includes('2026-11-05'), '(c) the failed index day stays after MU was read');
+    assert.equal(warnings.filter((w) => w.includes('index day 2026-11-05 overdue') && w.includes('0000723125')).length, 1, '(c) one overdue warning uses the first wanted CIK');
+    assert.ok(!warnings.some((w) => w.includes('no longer retried')), '(c) no automatic-drop message');
+    // (d) A younger failed index day stays without an overdue warning.
+    store(['2026-12-10']); warnings.length = 0; factsOk = false;
+    process.env.RUN_DATE_UTC = '2026-12-19';
+    await O.refreshSec([snaps], 0, 5);
+    st = read();
+    assert.ok(st.retryIndexDays.includes('2026-12-10'), '(d) the younger day stays');
+    assert.ok(!warnings.some((w) => w.includes('index day 2026-12-10 overdue')), '(d) the younger day has no overdue warning');
+  } finally {
+    global.fetch = realFetch; console.warn = realWarn; Date.now = realNow;
+    if (realDate === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = realDate;
+    if (realContact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = realContact;
+  }
+  ok++; console.log('  ok   G13 failed index days stay with or without SEC entries and overdue warnings follow age');
+}
+
+g8().then(g9).then(g11).then(g12).then(g13).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`fcf-ttm: ${ok} checks passed`);
 }).catch((e) => { console.error(e); process.exitCode = 1; });
