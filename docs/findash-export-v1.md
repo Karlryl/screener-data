@@ -1999,3 +1999,7 @@ Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
 Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
 Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
 `tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
+
+### board-history listen
+
+Mit dem Schalter trägt jedes neue Branchen-Vintage zuletzt `listen: { belowUsd, classes, haupt: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] }, smallcap: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] } }`. Reihenfolge und `rank` jeder Zeile sowie `belowUsd`/`classes` stammen aus der findash-Board-Datei desselben Laufs; `rank: null` bezeichnet eine ungerankte Zeile ohne Rangpfeil. Bei fehlender oder widersprüchlicher Datei fehlt der ganze Block mit einer Warnung. findash liest für Rangpfeile `listen`, wenn es vorhanden ist, und fällt nur bei ausgeschaltetem Schalter auf die Ränge der ungeteilten Kohorte zurück.

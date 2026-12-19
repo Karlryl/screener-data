@@ -60,6 +60,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
+const { smallcapSplitOn } = require('../lib/smallcap-split.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -88,6 +89,7 @@ function resolvePaths(base) {
   const isDefaultBase = base === REPO_ROOT;
   return {
     FULL_DIR: path.join(base, 'outputs', 'hypergrowth', 'full'),
+    FINDASH_EXPORT_DIR: path.join(base, 'outputs', 'findash-export', 'v1'),
     CALIBRATION_FILE: path.join(base, 'outputs', 'calibration.json'),
     MACRO_REGIME_FILE: path.join(base, 'outputs', 'macro-regime.json'),
     // T155/W3: Träger des Universums-Hashes, geschrieben von scripts/write-excluded-list.js.
@@ -927,6 +929,42 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
   };
 }
 
+// W21: only the delivered board knows the displayed class and order. The full cohort remains
+// the measurement source; a broken/missing export omits this display-only block with one warning.
+function listenFromExport(board, vintage) {
+  const warn = (reason) => { console.warn('::warning::[w21 listen] ' + board + ': ' + reason); return null; };
+  const file = path.join(P.FINDASH_EXPORT_DIR, board + '.json');
+  let exported;
+  try { exported = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (_) { return warn('findash export board file missing or unreadable'); }
+  if (!exported || exported.branch !== board) return warn('findash export board does not match the sector');
+  const split = exported.smallcapSplit;
+  if (!split || !Array.isArray(split.classes) || !Number.isFinite(split.belowUsd)) return warn('smallcapSplit missing or malformed');
+  const cohort = {
+    profitable: new Set(vintage.cohort.profitable.map((r) => r.ticker)),
+    unprofitable: new Set(vintage.cohort.unprofitable.map((r) => r.ticker)),
+  };
+  const orders = { haupt: {}, smallcap: {} };
+  for (const track of ['profitable', 'unprofitable']) {
+    const seen = new Set();
+    for (const [target, field] of [['haupt', track], ['smallcap', track + 'Smallcap']]) {
+      const rows = exported[field];
+      if (!Array.isArray(rows)) return warn(field + ' missing or malformed');
+      const entries = [];
+      for (const row of rows) {
+        const ticker = row && row.ticker;
+        if (typeof ticker !== 'string' || !ticker || !cohort[track].has(ticker)) return warn(field + ' has a ticker outside the ' + track + ' vintage cohort');
+        if (!Object.hasOwn(row, 'rank') || (row.rank !== null && (!Number.isInteger(row.rank) || row.rank < 1))) return warn(field + ' has a missing or invalid rank for ' + ticker);
+        if (seen.has(ticker)) return warn(field + ' repeats ticker ' + ticker);
+        seen.add(ticker);
+        entries.push({ ticker, rank: row.rank });
+      }
+      orders[target][track] = entries;
+    }
+  }
+  return { belowUsd: split.belowUsd, classes: split.classes, haupt: orders.haupt, smallcap: orders.smallcap };
+}
+
 // ── Integritäts-Vorrang (Court 02.09.2026, WB-4 — die FTI-Regel) ─────────────
 // Der Zuschlag des Datenschub-Arms deckt BEWEGUNG, niemals VERFALL. Eine Zeile, deren
 // Integrität über den Übergang abbaut, ist NIEMALS gedeckt — was auch immer das Register
@@ -1322,9 +1360,12 @@ function quartalLaneShadow(vintage, priorVintage, gate, gateState, bruch, board,
       n++;
       if (erklaert(p, r, runDate)) raus.add(r.ticker);
     }
-    const ohne = (v) => ({ ...v, cohort: { ...v.cohort,
-      profitable: ((v.cohort && v.cohort.profitable) || []).filter((r) => !raus.has(r.ticker)),
-      unprofitable: ((v.cohort && v.cohort.unprofitable) || []).filter((r) => !raus.has(r.ticker)) } });
+    const ohne = (v) => {
+      const { listen, ...coreVintage } = v; // display order never enters the shadow gate's copy
+      return { ...coreVintage, cohort: { ...v.cohort,
+        profitable: ((v.cohort && v.cohort.profitable) || []).filter((r) => !raus.has(r.ticker)),
+        unprofitable: ((v.cohort && v.cohort.unprofitable) || []).filter((r) => !raus.has(r.ticker)) } };
+    };
     const rest = evaluateGate(ohne(vintage), ohne(priorVintage), gateState, bruch, board, opts);
     const p99Rest = rest.p99Delta;
     // Alle übrigen Gründe (NaN-Bruch, Coverage, Integrität …) sieht die Spur nicht — sie bleiben stehen.
@@ -1907,6 +1948,11 @@ function run(opts) {
       priorDate: prior.date,             // Tag 1396: the date this board was actually compared against
       calibrationSamples: gs.dailyP99Samples.length,
     };
+    // Keep this LAST: all gates, counts and the quarter shadow above read only the full cohort.
+    if (smallcapSplitOn() && board !== 'survival' && !Array.isArray(boardData)) {
+      const listen = listenFromExport(board, vintage);
+      if (listen) vintage.listen = listen;
+    }
     if (structural) anyStructural = true;
     if (!dryRun) {
       fs.mkdirSync(dateDir, { recursive: true });
