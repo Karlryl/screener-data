@@ -66,6 +66,33 @@ test('boards that disagree on mcapBounds give no band, the absolute class stays'
   assert.equal(row.mcapBand, null, 'two different bound sets: no guessed band');
 });
 
+test('a full board from another run (one day older) does not lend its bounds', () => {
+  // Codex review of #215 (P2): all boards agreeing is not enough when they come from an older run.
+  const { row } = lauf({ marketCap: 6e9, currency: 'USD' }, (f) => {
+    for (const name of fs.readdirSync(path.join(f.v1Dir, 'full'))) {
+      const p = path.join(f.v1Dir, 'full', name);
+      const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+      b.generated_at = new Date(Date.parse(b.generated_at) - 86400000).toISOString();
+      b.mcapBounds = [1e9, 2e9, 7e9, 1e10];
+      fs.writeFileSync(p, JSON.stringify(b));
+    }
+  });
+  assert.equal(row.mcapKlasse, 'mid');
+  assert.equal(row.mcapBand, null, 'stale bounds would give "mid"; a band from another run is not shown');
+});
+
+test('boards written seconds after the index (as on gh-pages 19.12.: 09:32:26 index, 09:32:29 boards) keep the band', () => {
+  const { row } = lauf({ marketCap: 6e9, currency: 'USD' }, (f) => {
+    for (const name of fs.readdirSync(path.join(f.v1Dir, 'full'))) {
+      const p = path.join(f.v1Dir, 'full', name);
+      const b = JSON.parse(fs.readFileSync(p, 'utf8'));
+      b.generated_at = new Date(Date.parse(b.generated_at) + 3000).toISOString();
+      fs.writeFileSync(p, JSON.stringify(b));
+    }
+  });
+  assert.equal(row.mcapBand, 'large');
+});
+
 test('boards without usable mcapBounds give no band', () => {
   const { row } = lauf({ marketCap: 6e9, currency: 'USD' }, (f) => {
     for (const name of fs.readdirSync(path.join(f.v1Dir, 'full'))) {

@@ -15,7 +15,8 @@
  * vorgefiltert ist, gegen die sie die Gegenprobe sein soll, waere keine — und reife Namen
  * mit hoher Marge und massvollem Wachstum fehlten darin. Wer zusaetzlich auf einem Vollboard
  * steht, erbt von dort score/lamps/axisBreakdown/Kohorte und das geprueft umgerechnete
- * marketCap; alle anderen tragen onBoard:false, score:null und marketCap:null.
+ * marketCap; alle anderen tragen onBoard:false, score:null und marketCap:null, ausser ihr Wert ist als USD belegt
+ * (mcapBelegt: in USD gehandelt).
  *
  * R40 = Umsatzwachstum (%) + FCF-Marge TTM (%). Das ist ruleOfX mit alpha = 1
  * (src/scoring/axes.js:257). Der Unterschied zur Achse: hier steht die ZAHL im Brett,
@@ -458,6 +459,8 @@ function datenSuspekt(snapshot) {
  * Zaehlt mit, wie oft der Nicht-Brett-Weg getragen hat — die Oberflaeche muss sagen koennen,
  * was der Groessen-Filter sehen kann und was nicht.
  */
+const MCAP_BOUNDS_SAME_RUN_MS = 60 * 60 * 1000;
+
 /** [p20, p40, p60, p80] in USD, positive and strictly rising (the check of write-findash-export.js readMcapBounds), else null. */
 function gueltigeMcapBounds(b) {
   if (!Array.isArray(b) || b.length !== 4 || !b.every((x) => Number.isFinite(x) && x > 0)) return null;
@@ -565,7 +568,10 @@ function sammleKandidaten(opts = {}) {
   for (const branch of branches) {
     const board = readJsonOrNull(path.join(v1Dir, 'full', branch + '.json'));
     if (!board) { keinVollboard++; continue; }
-    boundSets.add(JSON.stringify(gueltigeMcapBounds(board.mcapBounds)));
+    // Bounds count only from a board of this run: written within MCAP_BOUNDS_SAME_RUN_MS of the index (gh-pages
+    // 19.12.2026: index 09:32:26, boards up to 09:32:29). An older board lends no band (Codex review of #215, P2).
+    const sameRun = Math.abs(Date.parse(board.generated_at) - Date.parse(index.generated_at)) <= MCAP_BOUNDS_SAME_RUN_MS;
+    boundSets.add(JSON.stringify(sameRun ? gueltigeMcapBounds(board.mcapBounds) : null));
     for (const track of ['profitable', 'unprofitable']) {
       for (const row of (Array.isArray(board[track]) ? board[track] : [])) {
         if (row && typeof row.ticker === 'string' && !boardZeilen.has(row.ticker)) {
@@ -852,10 +858,10 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
       Object.assign(zeile, athUndKurs(k.ticker));
       if (row.financialDataReasons?.length) zeile.financialDataReasons = row.financialDataReasons.slice();
       if (!k.onBoard) {
-        // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap bleibt
-        // BEWUSST null: der v1-Vertrag sagt marketCap ist IMMER USD, und der Beleg fuer die
-        // Handelskurs-Umrechnung liegt im Haupt-Schreiber (write-findash-export.js:298-311),
-        // nicht hier. Eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
+        // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap ist nur dann gesetzt,
+        // wenn mcapBelegt() den Wert als USD belegt (in USD gehandelt), sonst BEWUSST null: der
+        // v1-Vertrag sagt marketCap ist IMMER USD, und der Beleg fuer die Handelskurs-Umrechnung liegt
+        // im Haupt-Schreiber, nicht hier. Eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
         zeile.name = typeof k.meta.longName === 'string' ? k.meta.longName
           : (typeof k.meta.shortName === 'string' ? k.meta.shortName : null);
         zeile.country = typeof k.meta.country === 'string' ? k.meta.country : null;

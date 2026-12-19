@@ -756,13 +756,14 @@ Rule-of-40-Liste, die durch genau die Formel vorgefiltert ist, gegen die sie die
 sein soll, waere keine; und reife Namen mit hoher Marge und massvollem Wachstum fehlten darin.
 Namen, die zusaetzlich auf einem Vollboard stehen, erben von dort `score`, `lamps`,
 `axisBreakdown`, Kohorte und das gepruefte `marketCap`; die uebrigen tragen `onBoard: false`,
-`score: null`, `lamps: []` und `marketCap: null` — der Beleg der Handelskurs-Umrechnung liegt
-im Haupt-Schreiber, und eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
-(Eine in USD gehandelte Zeile ohne Brett traegt ihr `marketCap` direkt, `mcapBelegt()`.) Seit 19.12.2026
+`score: null`, `lamps: []` und `marketCap: null`, ausser der Wert ist als USD belegt (in USD gehandelt,
+`mcapBelegt()`) — der Beleg der Handelskurs-Umrechnung liegt im Haupt-Schreiber, und eine ungeprueft
+durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD. Seit 19.12.2026
 tragen Zeilen ohne Brett auch `mcapKlasse` (`mcapKlasseOf(marketCap)`, dieselben USD-Grenzen wie
 das Scoring) und `mcapBand` (`mcapBandOf` mit den `mcapBounds` der Vollboards desselben Laufs);
 ohne belegtes `marketCap` sind beide null, ebenso `mcapBand`, wenn die Vollboards keine oder
-voneinander abweichende `mcapBounds` tragen (`tests/rule40-offboard-size-class.test.js`).
+voneinander abweichende `mcapBounds` tragen oder mehr als eine Stunde vor oder nach der `index.json`
+geschrieben wurden, also aus einem anderen Lauf stammen (`tests/rule40-offboard-size-class.test.js`).
 
 **Die Groesse.** `r40 = revGrowthPctUsed + fcfMarginPct`, beides Prozentpunkte. Das ist
 `ruleOfX` mit alpha = 1 (`src/scoring/axes.js:257`) — der Unterschied zur Achse ist, dass hier
