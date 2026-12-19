@@ -1949,3 +1949,31 @@ Folgeänderung; es gibt keinen von der Rechneruhr abhängigen Wechsel in der Sco
 Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefernde
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
+
+## 18. `vergleich/umsatzwachstum.json` — Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
+
+Karls Wunsch vom 22.11.2026: neben HyperGrowth eine schlichte Sortierung nach Umsatzwachstum. Die Liste ist die
+SORT-Auswahl der vorregistrierten Maschinenzählung S8 (`C:\Users\Anwender\.codex\reports\s8-maschinenzaehlung-2026-11-22\`,
+von Codex am 19.12.2026 geprüft: TRAGFÄHIG MIT LÜCKEN, 90 %). Kein Score, kein Rang, keine Wirkung auf HyperGrowth:
+der Schreiber `scripts/write-umsatz-vergleich-export.js` liest nur den fertigen Export (`index.json`, `full/<branch>.json`,
+optional `waechter/plausibilitaet.json`) und schreibt nur diese eine Datei. Tagesschritt fail-soft nach dem rule40-Brett;
+bei einem Fehler fehlt nur `vergleich/`. Wächter: `--check` (Regeln plus Neubau aus demselben Export) und
+`tests/umsatz-vergleich-export.test.js`.
+
+Regeln je Branche: die volle bewertete Kohorte beider Spuren; Wachstumsbasis `quarter` (jüngstes Quartal gegen das
+Vorjahresquartal, die Zahl des Boards, `revGrowthYoYPct`); Quartalsende höchstens 183 Tage vor dem Datenstand
+(`RUN_DATE_UTC`); Vorjahresquartal 365 ± 15 Tage früher (Anzeige- und Quellenden); beide Umsätze positiv; Börsenwert
+mindestens 800 Mio. USD; 20 Plätze absteigend nach Wachstum, Gleichstand nach Kürzel; keine Spurenquote, kein
+Mindestwachstum; unter 40 zulässigen Zeilen eine leere Liste mit Satz. Zweitnotierungen (`rankGrund` `dupIssuer`)
+zählen nicht mit.
+
+Kopf: `schema`, `kind` = `vergleich-umsatzwachstum`, `generated_at`, `exportGeneratedAt` (= `index.json` `generated_at`),
+`datenstand`, `titel`, `beschreibung` (der eine Satz für den Reiter), `hinweise` (Abweichungen von der geprüften Fassung:
+weltweit statt nur US-Meldepflichtige, Kürzel statt CIK, Zweitnotierungen und Halbjahresmelder), `regeln`,
+`plausibilitaetGelesen`, `boards[]`. Je Board: `branch`, `kohorteZeilen`, `poolZeilen`, `ausgeschlossen` (Zähler je Grund,
+Summe + Pool = Kohorte), `hinweis` (nur bei leerer Liste), `rows[]`. Je Zeile: `platz`, `ticker`, `name`, `country`,
+`track`, `marketCap` (USD, Stand `datenstand`), `marketCapCurrency`, `revGrowthYoYPct`, `revGrowthPeriodEnd`,
+`revGrowthPriorPeriodEnd`, `zeitraum` (Satz mit beiden Quartalsenden), `hyperGrowthRang` (Rang der Zeile in ihrer Spur des
+Boards, `null` ohne Rang), `hinweise[]` (`{quelle, text}`: die Hinweise der Board-Zeile wörtlich, `g31Hinweis`,
+`newerPeriod`, `revGrowthReason`, `valueFlags` als Satz, `financialDataReasons`, dazu Fälle `wachstum-extrem` und
+`doppelte-firma` des Plausibilitätswächters für dieselbe Zeile).
