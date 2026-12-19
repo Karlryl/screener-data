@@ -1,0 +1,42 @@
+[
+ {
+  "id": "pr214-ISAE3SA-hinweis",
+  "pr": 214,
+  "gueltigAb": "2026-12-23",
+  "gueltigBis": "2026-12-30",
+  "ticker": "ISAE3.SA",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "financialDataReasons",
+  "op": "contains",
+  "wert": "Börsenwert als Summe der Aktienklassen",
+  "grund": "ISA Energia wird mit der Summe der Aktienklassen bewertet: 238,2 Mio. Stammaktien (ISAE3.SA) und 465,2 Mio. Vorzugsaktien (ISAE4.SA), jede zu ihrem eigenen Schlusskurs. Am Datentag 19.12.2026 nachgerechnet 3.653,1 Mio. USD; gezeigt wurden 3.819,2 Mio. USD mit dem eingefrorenen Kursverhältnis vom 03.12.2026, 4,8 % zu hoch. Der Hinweis stand an dem Tag noch auf „Stammaktien-Gegenwerten“, diese Erwartung war also rot. gueltigAb auf den ersten Datentag nach dem Zusammenführen setzen."
+ },
+ {
+  "id": "pr214-ISAE3SA-boersenwert",
+  "pr": 214,
+  "gueltigAb": "2026-12-23",
+  "gueltigBis": "2026-12-30",
+  "ticker": "ISAE3.SA",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "marketCap",
+  "op": "between",
+  "min": 2922000000,
+  "max": 4384000000,
+  "grund": "ISA Energia behält einen Börsenwert auf dem Versorger-Board, am Datentag 19.12.2026 nachgerechnet 3.653,1 Mio. USD (Spanne plus/minus 20 %). Der Yahoo-Wert ohne Korrektur (alle 703,3 Mio. Aktien zum Kurs der Stammaktie, 4.490,1 Mio. USD) liegt außerhalb. Alten und neuen Wert unterscheidet die Spanne nicht, weil sich die Kurse bis zum Prüftag bewegen; das prüft die Erwartung zum Hinweis und tests/mcap-class-sum-isae3-20261219.test.js."
+ },
+ {
+  "id": "pr214-ISAE3SA-groessenklasse",
+  "pr": 214,
+  "gueltigAb": "2026-12-23",
+  "gueltigBis": "2026-12-30",
+  "ticker": "ISAE3.SA",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "mcapKlasse",
+  "op": "contains",
+  "wert": "mid",
+  "grund": "Die Größenklasse von ISA Energia bleibt „mid“ (2 bis 10 Mrd. USD), am Datentag 19.12.2026 vorher 3.819,2 und nachher 3.653,1 Mio. USD."
+ }
+]
