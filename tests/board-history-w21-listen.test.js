@@ -20,11 +20,14 @@ const row = (ticker, score) => ({ ticker, score, scoreBase: score - 1, scoreShru
   coverageAxes: '7/7', lamps: [], axisBreakdown: [] });
 const splitBoard = {
   branch: 'energy',
+  generated_at: DAY1 + 'T10:00:00.000Z',
   profitable: [{ ticker: 'AAA', rank: 1 }, { ticker: 'BBB', rank: 2 }],
   unprofitable: [{ ticker: 'CCC', rank: 1 }],
   profitableSmallcap: [{ ticker: 'SML', rank: 1 }],
   unprofitableSmallcap: [{ ticker: 'MCR', rank: 1 }],
-  smallcapSplit: { belowUsd: 2000000000, classes: ['micro', 'small'] },
+  cohortDelivery: { profitable: { delivered: 2 }, unprofitable: { delivered: 1 } },
+  smallcapSplit: { belowUsd: 2000000000, classes: ['micro', 'small'],
+    cohortDelivery: { profitable: { delivered: 1 }, unprofitable: { delivered: 1 } } },
 };
 
 function fixture(base, exportBoard) {
@@ -59,33 +62,47 @@ function runCase(split, exportBoard, days = [DAY1, DAY2], customize) {
   if (customize) customize(base);
   const oldSwitch = process.env.W21_SMALLCAP_SPLIT;
   const oldSha = process.env.GITHUB_SHA;
-  const oldLog = console.log, oldWarn = console.warn;
-  const logs = [], warnings = [], runs = [], snapshots = [];
+  const oldLog = console.log, oldWarn = console.warn, oldError = console.error, oldRead = fs.readFileSync;
+  const logs = [], warnings = [], lines = [], runs = [], snapshots = [];
+  let exportReads = 0;
   try {
     if (split) process.env.W21_SMALLCAP_SPLIT = '1';
     else delete process.env.W21_SMALLCAP_SPLIT;
     process.env.GITHUB_SHA = 'fixture-commit';
-    console.log = (...parts) => logs.push(parts.join(' '));
-    console.warn = (...parts) => warnings.push(parts.join(' '));
+    for (const kind of ['log', 'warn', 'error']) console[kind] = (...parts) => {
+      const line = parts.join(' ');
+      lines.push([kind, line]);
+      if (kind === 'log') logs.push(line);
+      if (kind === 'warn') warnings.push(line);
+    };
+    fs.readFileSync = function(file, ...args) {
+      if (typeof file === 'string' && path.resolve(file).startsWith(path.join(base, 'outputs', 'findash-export') + path.sep)) exportReads++;
+      return oldRead.call(this, file, ...args);
+    };
     for (const day of days) {
       if (day === DAY2) {
         write(path.join(base, 'outputs', 'hypergrowth', 'full', 'energy.json'), {
           profitable: [row('AAA', 91), row('SML', 81), row('BBB', 71)],
           unprofitable: [row('CCC', 61), row('MCR', 51)],
         });
+        if (exportBoard && typeof exportBoard === 'object' && exportBoard.generated_at) {
+          write(path.join(base, 'outputs', 'findash-export', 'v1', 'energy.json'),
+            { ...exportBoard, generated_at: DAY2 + 'T10:00:00.000Z' });
+        }
       }
       runs.push(W.run({ baseDir: base, date: day }));
       snapshots.push(produced(base));
     }
   } finally {
-    console.log = oldLog; console.warn = oldWarn;
+    fs.readFileSync = oldRead;
+    console.log = oldLog; console.warn = oldWarn; console.error = oldError;
     if (oldSwitch === undefined) delete process.env.W21_SMALLCAP_SPLIT;
     else process.env.W21_SMALLCAP_SPLIT = oldSwitch;
     if (oldSha === undefined) delete process.env.GITHUB_SHA;
     else process.env.GITHUB_SHA = oldSha;
     W._setPaths(null);
   }
-  return { base, logs, warnings, runs, snapshots };
+  return { base, logs, warnings, lines, exportReads, runs, snapshots };
 }
 
 // Pinned from this fixture run against the unchanged writer before W21 listen was added.
@@ -117,6 +134,11 @@ const off = runCase(false, '{invalid export deliberately unreadable while switch
 assert.deepEqual(off.snapshots[0], EXPECTED_OFF_DAY1, 'off day 1 differs from unchanged writer');
 assert.deepEqual(off.snapshots[1], EXPECTED_OFF_DAY2, 'off day 2 differs from unchanged writer');
 assert.equal(off.warnings.filter((w) => w.includes('[w21 listen]')).length, 0);
+assert.equal(off.exportReads, 0, 'switch-off path read the findash export');
+// Every log/warn/error line and its order, pinned from the unchanged writer with only the temp root normalized.
+assert.equal(hash(JSON.stringify(off.lines.map(([kind, line]) => [kind, line.replaceAll(off.base, '<BASE>').replaceAll(path.sep, '/')]))),
+  'bd295c78d36e5e12883bd9fd5bab73f5b829afcf8c8858582f6e0b9062685a7f',
+  'switch-off console output differs from unchanged writer');
 
 const on = runCase(true, splitBoard);
 assert.equal(on.warnings.filter((w) => w.includes('[w21 listen]')).length, 0);
@@ -138,12 +160,16 @@ const smallRanks = smallTickers.map((ticker, i) => ({ ticker, rank: i === 8 ? nu
 const gapBoard = { ...splitBoard,
   profitable: [{ ticker: 'AAA', rank: 1 }, { ticker: 'BBB', rank: 3 }],
   unprofitableSmallcap: smallRanks,
+  smallcapSplit: { ...splitBoard.smallcapSplit,
+    cohortDelivery: { ...splitBoard.smallcapSplit.cohortDelivery, unprofitable: { delivered: smallRanks.length } } },
 };
-const gaps = runCase(true, gapBoard, [DAY1], (base) => write(
-  path.join(base, 'outputs', 'hypergrowth', 'full', 'energy.json'), {
+const gaps = runCase(true, gapBoard, [DAY1], (base) => {
+  write(path.join(base, 'outputs', 'hypergrowth', 'full', 'energy.json'), {
     profitable: [row('AAA', 90), row('SML', 80), row('BBB', 70)],
     unprofitable: [row('CCC', 60), ...smallTickers.map((ticker, i) => row(ticker, 50 - i))],
-  }));
+  });
+  write(path.join(base, 'outputs', 'findash-export', 'v1', 'energy.json'), gapBoard);
+});
 assert.equal(gaps.warnings.filter((w) => w.includes('[w21 listen]')).length, 0);
 const gapListen = JSON.parse(fs.readFileSync(vintageFile(gaps.base, DAY1, 'energy'), 'utf8')).listen;
 assert.deepEqual(gapListen.smallcap.unprofitable[8], { ticker: '600501.SS', rank: null }, 'unranked row disappeared');
@@ -174,9 +200,30 @@ for (const [file, digest] of Object.entries(off.snapshots[1])) {
   assert.equal(on.snapshots[1][file], digest, file + ' changed with the block');
 }
 
-for (const [label, board] of [['missing', undefined], ['foreign ticker', { ...splitBoard,
-  profitableSmallcap: [{ ticker: 'OTHER' }] }], ['missing header', { ...splitBoard, smallcapSplit: undefined }]]) {
-  const bad = runCase(true, board, [DAY1]);
+const missingGeneratedAt = { ...splitBoard };
+delete missingGeneratedAt.generated_at;
+const badCases = [
+  ['missing', undefined],
+  ['foreign ticker', { ...splitBoard, profitableSmallcap: [{ ticker: 'OTHER' }] }],
+  ['missing header', { ...splitBoard, smallcapSplit: undefined }],
+  ['old generated_at', { ...splitBoard, generated_at: '2025-01-01T10:00:00.000Z' }],
+  ['missing generated_at', missingGeneratedAt],
+  ['older export file', splitBoard, (base) => {
+    const file = path.join(base, 'outputs', 'findash-export', 'v1', 'energy.json');
+    fs.utimesSync(file, new Date('2026-07-12T00:00:00Z'), new Date('2026-07-12T00:00:00Z'));
+  }],
+  ['wrong classes', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit, classes: ['large'] } }],
+  ['empty classes', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit, classes: [] } }],
+  ['wrong belowUsd', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit, belowUsd: -1 } }],
+  ['main delivered mismatch', { ...splitBoard,
+    cohortDelivery: { ...splitBoard.cohortDelivery, profitable: { delivered: 3 } } }],
+  ['smallcap delivered mismatch', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit,
+    cohortDelivery: { ...splitBoard.smallcapSplit.cohortDelivery, profitable: { delivered: 2 } } } }],
+  ['duplicate non-null rank', { ...splitBoard,
+    profitable: [{ ticker: 'AAA', rank: 1 }, { ticker: 'BBB', rank: 1 }] }],
+];
+for (const [label, board, customize] of badCases) {
+  const bad = runCase(true, board, [DAY1], customize);
   assert.equal(bad.warnings.filter((w) => w.startsWith('::warning::[w21 listen] energy: ')).length, 1, label);
   assert.equal(hash(fs.readFileSync(vintageFile(bad.base, DAY1, 'energy'))),
     hash(fs.readFileSync(vintageFile(off.base, DAY1, 'energy'))), label + ': vintage changed');
@@ -198,7 +245,8 @@ W._setPaths(null);
 
 // A new W21 day neither backfills older dates nor refuses a same-day rerun.
 const older = [DAY1, DAY2].map((day) => hash(fs.readFileSync(vintageFile(off.base, day, 'energy'))));
-write(path.join(off.base, 'outputs', 'findash-export', 'v1', 'energy.json'), splitBoard);
+write(path.join(off.base, 'outputs', 'findash-export', 'v1', 'energy.json'),
+  { ...splitBoard, generated_at: DAY3 + 'T10:00:00.000Z' });
 const oldSwitch = process.env.W21_SMALLCAP_SPLIT;
 const oldLog = console.log, oldWarn = console.warn;
 try {
@@ -211,6 +259,8 @@ try {
     profitable: [row('AAA', 96), row('SML', 81), row('BBB', 71)],
     unprofitable: [row('CCC', 61), row('MCR', 51)],
   });
+  write(path.join(off.base, 'outputs', 'findash-export', 'v1', 'energy.json'),
+    { ...splitBoard, generated_at: DAY3 + 'T10:00:00.000Z' });
   W.run({ baseDir: off.base, date: DAY3 });
   assert.notEqual(hash(fs.readFileSync(vintageFile(off.base, DAY3, 'energy'))), firstHash, 'same-day rerun did not replace its vintage');
 } finally {

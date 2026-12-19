@@ -51,6 +51,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { isDeepStrictEqual } = require('node:util');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -60,7 +61,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
-const { smallcapSplitOn } = require('../lib/smallcap-split.js');
+const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -934,12 +935,20 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
 function listenFromExport(board, vintage) {
   const warn = (reason) => { console.warn('::warning::[w21 listen] ' + board + ': ' + reason); return null; };
   const file = path.join(P.FINDASH_EXPORT_DIR, board + '.json');
+  const fullFile = path.join(P.FULL_DIR, board + '.json');
   let exported;
-  try { exported = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  try {
+    if (fs.statSync(file).mtimeMs < fs.statSync(fullFile).mtimeMs) return warn('findash export board is older than its full cohort');
+    exported = JSON.parse(fs.readFileSync(file, 'utf8'));
+  }
   catch (_) { return warn('findash export board file missing or unreadable'); }
   if (!exported || exported.branch !== board) return warn('findash export board does not match the sector');
+  const generatedAt = exported.generated_at;
+  if (typeof generatedAt !== 'string' || !Number.isFinite(Date.parse(generatedAt))
+    || !/Z$|[+-]\d\d:\d\d$/.test(generatedAt)
+    || new Date(generatedAt).toISOString().slice(0, 10) !== vintage.date) return warn('findash export board is not bound to the vintage UTC day');
   const split = exported.smallcapSplit;
-  if (!split || !Array.isArray(split.classes) || !Number.isFinite(split.belowUsd)) return warn('smallcapSplit missing or malformed');
+  if (!split || !isDeepStrictEqual(split.classes, SMALL_KLASSEN) || split.belowUsd !== splitKopf().belowUsd) return warn('smallcapSplit missing or contradictory');
   const cohort = {
     profitable: new Set(vintage.cohort.profitable.map((r) => r.ticker)),
     unprofitable: new Set(vintage.cohort.unprofitable.map((r) => r.ticker)),
@@ -950,13 +959,20 @@ function listenFromExport(board, vintage) {
     for (const [target, field] of [['haupt', track], ['smallcap', track + 'Smallcap']]) {
       const rows = exported[field];
       if (!Array.isArray(rows)) return warn(field + ' missing or malformed');
+      const delivery = target === 'haupt' ? exported.cohortDelivery : split.cohortDelivery;
+      const trackDelivery = delivery && delivery[track];
+      if (trackDelivery && Object.hasOwn(trackDelivery, 'delivered')
+        && (!Number.isInteger(trackDelivery.delivered) || trackDelivery.delivered !== rows.length)) return warn(field + ' contradicts delivered count');
       const entries = [];
+      const ranks = new Set();
       for (const row of rows) {
         const ticker = row && row.ticker;
         if (typeof ticker !== 'string' || !ticker || !cohort[track].has(ticker)) return warn(field + ' has a ticker outside the ' + track + ' vintage cohort');
         if (!Object.hasOwn(row, 'rank') || (row.rank !== null && (!Number.isInteger(row.rank) || row.rank < 1))) return warn(field + ' has a missing or invalid rank for ' + ticker);
         if (seen.has(ticker)) return warn(field + ' repeats ticker ' + ticker);
+        if (row.rank !== null && ranks.has(row.rank)) return warn(field + ' repeats rank ' + row.rank);
         seen.add(ticker);
+        if (row.rank !== null) ranks.add(row.rank);
         entries.push({ ticker, rank: row.rank });
       }
       orders[target][track] = entries;
