@@ -176,7 +176,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       const corp = q.get('corp_code'), key = q.get('bsns_year') + '-' + q.get('reprt_code');
       if (corp === '00164779') return answers[corp + ' ' + key] && q.get('fs_div') === 'CFS' ? answers[corp + ' ' + key] : { status: '013', message: '조회된 데이타가 없습니다.' };
       if (corp === '00222222' && key === '2026-11014') {
-        return q.get('fs_div') === 'CFS' ? { status: '013', message: 'none' } : { status: '000', list: [rev('IS', '1,000,000', '3,000,000')] };
+        return q.get('fs_div') === 'CFS' ? { status: '013', message: 'none' } : { status: '000', list: [{ ...rev('IS', '1,000,000', '3,000,000'), corp_code: corp, bsns_year: '2026', reprt_code: '11014' }] };
       }
       return { status: '013', message: 'none' };
     };
@@ -185,7 +185,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   }
   const run = (dir, dart, extra = {}) => {
     const logs = [];
-    return F.main({ argv: [], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+    return F.main({ argv: [], minListedCodes: 1, key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
       now: () => new Date('2026-12-19T13:00:00Z'), log: (m) => logs.push(m), getJson: dart.getJson, getBuffer: dart.getBuffer, ...extra })
       .then((r) => ({ r, logs }));
   };
@@ -271,12 +271,12 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
     const d = fakeDart();
     const logs = [];
-    const r = await F.main({ argv: [], key: FAKE_KEY.slice(0, 39) + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'),
+    const r = await F.main({ argv: [], minListedCodes: 1, key: FAKE_KEY.slice(0, 39) + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'),
       log: (m) => logs.push(m), getJson: d.getJson, getBuffer: d.getBuffer });
     assert.equal(r.exitCode, 1);
     assert.equal(d.calls.length, 0, 'no call with a malformed key');
     assert.ok(!logs.join('').includes(FAKE_KEY.slice(0, 39)));
-    const r2 = await F.main({ argv: [], key: ' ' + FAKE_KEY + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+    const r2 = await F.main({ argv: [], minListedCodes: 1, key: ' ' + FAKE_KEY + '\n', liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
       now: () => new Date('2026-12-19T13:00:00Z'), log: (m) => logs.push(m), getJson: async (u) => ({ status: '013', message: 'line one\n::error::injected' }), getBuffer: d.getBuffer });
     assert.equal(r2.badKey, undefined, 'surrounding whitespace is trimmed');
     assert.ok(logs.every((l) => !/[\r\n]/.test(l)), 'every logged message is one line');
@@ -288,7 +288,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     let t0 = 0; const clock = () => (t0 += 1000);          // every clock read is one second later
     const out = path.join(dir, 'out', 'kr.json');
     const logs = [];
-    const r = await F.main({ argv: ['--max-minutes=0.05'], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out,
+    const r = await F.main({ argv: ['--max-minutes=0.05'], minListedCodes: 1, key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out,
       boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0, now: () => new Date('2026-12-19T13:00:00Z'), clock,
       log: (m) => logs.push(m), getJson: d.getJson, getBuffer: d.getBuffer });
     assert.equal(r.timeUp, true, 'three seconds of budget end the run early');
@@ -302,7 +302,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     // checkpoint: with a write every 2 calls the store is on disk, marked as a checkpoint, before the run ends
     const out2 = path.join(dir, 'out2', 'kr.json');
     const seen = [];
-    const r2 = await F.main({ argv: [], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out2, checkpointCalls: 2,
+    const r2 = await F.main({ argv: [], minListedCodes: 1, key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), storeOut: out2, checkpointCalls: 2,
       boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0, now: () => new Date('2026-12-19T13:00:00Z'),
       log: (m) => { if (/checkpoint/.test(m)) seen.push(JSON.parse(fs.readFileSync(out2, 'utf8'))); }, getJson: fakeDart().getJson, getBuffer: d.getBuffer });
     assert.ok(seen.length >= 1, 'at least one checkpoint written');
@@ -310,6 +310,60 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.ok(Object.keys(seen[0].companies).length >= 1, 'the checkpoint holds the work done so far');
     assert.equal(r2.exitCode, 0);
     assert.ok(!Object.values(JSON.parse(fs.readFileSync(out2, 'utf8')).sources)[0].checkpoint);
+  });
+
+  await t('Codex review 19.12. P1: no hidden disagreement and no Q4 from an unconfirmed 9M', () => {
+    const ob = (basis, value, ytd) => [{ basis, account: 'ifrs-full_Revenue', sjDiv: 'IS', value, ytd, confirmedBy: [] }];
+    const pit = (vals, ends) => ({ revenueQ: vals, revenueQEnds: ends, reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 });
+    const one = (reports, vals, ends) => R.compare({ tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports } } },
+      new Map([['000660.KS', { board: 's', pit: pit(vals, ends) }]]), 0.01).summary;
+    // P1-1: Q3 withheld for a broken chain -> Q4 is a gap too, never an agreeing derived value
+    const p11 = { '2025-11013': ob('CFS', 100, 100), '2025-11012': ob('CFS', 100, 200), '2025-11014': ob('CFS', 100, 450), '2025-11011': ob('CFS', 500, null) };
+    assert.equal(K.singleQuarters({ accMt: '12', reports: p11 })['2025-12-31'].gap, 'q3-ytd-chain-differs');
+    assert.equal(one(p11, [50], ['2025-12-31']).categories.agree, undefined);
+    // P1-2: a zero first quarter; the half year's three months equal its year to date and the chain holds -> compared
+    const p12 = { '2026-11013': ob('CFS', 0, 0), '2026-11012': ob('CFS', 100, 100) };
+    assert.equal(K.singleQuarters({ accMt: '12', reports: p12 })['2026-06-30'].value, 100);
+    const s12 = one(p12, [0, 120], ['2026-03-31', '2026-06-30']);
+    assert.equal(s12.categories.disagree, 1, '120 against 100 is a disagreement, not hidden');
+    // P1-3: a separate Q1 is no link for a consolidated half year: the printed CFS quarter is compared
+    const p13 = { '2026-11013': ob('OFS', 40, 40), '2026-11012': ob('CFS', 50, 150) };
+    assert.equal(K.singleQuarters({ accMt: '12', reports: p13 })['2026-06-30'].value, 50);
+    assert.equal(one(p13, [40, 500], ['2026-03-31', '2026-06-30']).categories.disagree, 1);
+    // without a link the cumulative check still withholds a half year that printed its year to date
+    assert.equal(K.singleQuarters({ accMt: '12', reports: { '2026-11012': ob('CFS', 150, 150) } })['2026-06-30'].gap, 'three-month-equals-ytd');
+  });
+
+  await t('Codex review 19.12. P2: a near-empty corpCode list fails, ten failed reports in a row stop, a foreign answer is not stored', async () => {
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    // P2-1: default minimum of listed codes; the fake list has three -> failure, no corpCodeAt, exit 1
+    const d = fakeDart();
+    const r1 = await F.main({ argv: [], key: FAKE_KEY, liveStore: path.join(dir, 'kr.json'), boardDir: path.join(dir, 'board', '2026-12-18'), pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), log: () => {}, getJson: d.getJson, getBuffer: d.getBuffer });
+    assert.equal(r1.exitCode, 1);
+    const s1 = fs.existsSync(path.join(dir, 'kr.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8')) : { fetchState: {} };
+    assert.equal(s1.fetchState.corpCodeAt, undefined, 'a broken list is not remembered as a successful download');
+    // P2-2: status 900 on every report answer -> stops as "too many failed calls" with exit 1
+    const dir2 = tmp(); board(path.join(dir2, 'board', '2026-12-18'));
+    const d2 = fakeDart({ statusFor: (ep) => (ep === 'fnlttSinglAcntAll.json' ? '900' : null) });
+    const r2 = await F.main({ argv: [], minListedCodes: 1, key: FAKE_KEY, liveStore: path.join(dir2, 'kr.json'), boardDir: path.join(dir2, 'board', '2026-12-18'), pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), log: () => {}, getJson: d2.getJson, getBuffer: d2.getBuffer });
+    assert.equal(r2.exitCode, 1);
+    assert.match(r2.stop.reason, /too many failed calls/);
+    // P2-3: the answer of another report (hynix half year for a Q3 question) is a failure, not a stored quarter
+    const dir3 = tmp(); board(path.join(dir3, 'board', '2026-12-18'));
+    const d3 = fakeDart();
+    const wrong = async (u) => {
+      const q = new URL(u).searchParams;
+      if (q.get('corp_code') === '00164779' && q.get('reprt_code') === '11014') return fx('hynix-2026-11012-cfs');
+      return d3.getJson(u);
+    };
+    const r3 = await F.main({ argv: [], minListedCodes: 1, key: FAKE_KEY, liveStore: path.join(dir3, 'kr.json'), boardDir: path.join(dir3, 'board', '2026-12-18'), pauseMs: 0,
+      now: () => new Date('2026-12-19T13:00:00Z'), log: () => {}, getJson: wrong, getBuffer: d3.getBuffer });
+    assert.ok(r3.failures >= 1);
+    const s3 = JSON.parse(fs.readFileSync(path.join(dir3, 'kr.json'), 'utf8'));
+    assert.equal((s3.companies['00164779'].reports['2026-11014'] || []).length, 0, 'nothing stored under the wrong report');
+    assert.equal(s3.fetchState.reports['00164779']['2026-11014'].status, 'fail');
   });
 
   await t('fetch: append-only, a changed number is a new observation, the old one stays', async () => {
@@ -380,7 +434,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
 
   // ── shadow guarantee ───────────────────────────────────────────────────────────────────────────────────────
   await t('shadow guarantee: no code outside the KR pass, its report and this test opens kr.json; loadStores ignores it', () => {
-    const allowed = new Set(['scripts/fetch-kr-dart-quarters.js', 'scripts/kr-dart-shadow-report.js', 'tests/kr-dart-quarters.test.js']);
+    const allowed = new Set(['scripts/fetch-kr-dart-quarters.js', 'scripts/kr-dart-shadow-report.js', 'tests/kr-dart-quarters.test.js', '.github/workflows/kr-dart-quarters.yml', 'lib/kr-dart-quarters.js']);
     const hits = [];
     const walk = (d) => {
       for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
@@ -389,7 +443,8 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
         if (!/\.(js|cjs|mjs|ya?ml)$/.test(e.name) || allowed.has(rel)) continue;
         const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
         // the file name in code, or a market list with 'kr' in a file that builds exchange-quarters paths (review L7)
-        if (/['"`]kr\.json['"`]|['"`]kr['"`]\s*\+\s*['"`]\.json/.test(text)
+        // also with a directory in front ('external-data/exchange-quarters/kr.json', Codex review P2-4)
+        if (/['"`/\\]kr\.json(?![\w.-])|['"`]kr['"`]\s*\+\s*['"`]\.json/.test(text)
           || (/exchange-quarters/.test(text) && /\[[^\]\n]*['"`]kr['"`][^\]\n]*\]/.test(text))) hits.push(rel);
       }
     };

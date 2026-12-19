@@ -57,6 +57,11 @@ const DEFAULT_CAP = 900;
 // killed step still leaves the work done so far in the store.
 const DEFAULT_MAX_MINUTES = 22;
 const CHECKPOINT_CALLS = 100;
+// corpCode.xml listed 4,029 companies on 19.12.2026; fewer than this is a broken or cut download
+const MIN_LISTED_CODES = 2000;
+// --cap counts logical requests. lib/fetch-retry.js tries a request up to 4 times on network errors, HTTP 429 and 5xx,
+// so 900 logical requests are at most 3,600 transport requests, far below OpenDART's daily limit of about 20,000
+// (Codex review P2-5: the cap is not a hard limit on transport requests).
 const WINDOW_QUARTERS = 6;
 const LEAD_DAYS = 20;
 const DAY_MS = 24 * 3600 * 1000;
@@ -200,7 +205,7 @@ async function main(opts = {}) {
     const j = r.v;
     if (!j || typeof j !== 'object') { fail(what, 'answer is not a JSON object'); return null; }
     if (K.FATAL_STATUS.has(String(j.status))) { statusStop(String(j.status), j.message, what); return null; }
-    failStreak = 0;
+    // failStreak is reset only by a caller that used the answer (Codex review P2-2)
     return j;
   };
 
@@ -219,6 +224,9 @@ async function main(opts = {}) {
       });
       if (parsed.ok) codes = parsed.v; else fail('corpCode.xml', parsed.err);
     } else fail('corpCode.xml', r.err);
+    // 4,029 listed codes on 19.12.2026: a list far smaller is a broken download, not the market (review P2-1)
+    const minCodes = opts.minListedCodes || MIN_LISTED_CODES;
+    if (codes && codes.size < minCodes) { fail('corpCode.xml', 'only ' + codes.size + ' listed codes (expected at least ' + minCodes + ')'); codes = null; }
     if (!codes) corpCodeFailed = true;
     if (codes) {
       fsr.corpCodeAt = nowIso;
@@ -245,6 +253,7 @@ async function main(opts = {}) {
     if (!j) continue;
     if (j.status !== '000' || !/^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) { fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt)); continue; }
     store.companies[corp] = { accMt: String(j.acc_mt), reports: {} };
+    failStreak = 0;
   }
 
   // 4. report queue
@@ -288,8 +297,11 @@ async function main(opts = {}) {
       j = await api('fnlttSinglAcntAll.json', { corp_code: item.corp, bsns_year: year, reprt_code: reprt, fs_div: 'OFS' }, what + ' OFS');
     }
     if (!j) { if (!stop) mark(item.corp, item.key, 'fail'); continue; }
-    if (j.status === '013') { stats.nodata += 1; mark(item.corp, item.key, '013'); continue; }
+    if (j.status === '013') { stats.nodata += 1; failStreak = 0; mark(item.corp, item.key, '013'); continue; }
     if (j.status !== '000' || !Array.isArray(j.list)) { fail(what, 'status ' + j.status + ' ' + K.redactKey(j.message || '', key)); mark(item.corp, item.key, 'fail'); continue; }
+    // the answer must be the report that was asked for (review P2-3): every row names company, year and report
+    const foreign = j.list.find((r) => !r || String(r.corp_code) !== item.corp || String(r.bsns_year) !== year || String(r.reprt_code) !== reprt);
+    if (foreign) { fail(what, 'answer row for ' + [foreign && foreign.corp_code, foreign && foreign.bsns_year, foreign && foreign.reprt_code].join(' ') + ' is not the report asked for'); mark(item.corp, item.key, 'fail'); continue; }
     let pick;
     try { pick = K.pickRevenue(j.list); } catch (e) { fail(what, K.redactKey(e.message, key)); mark(item.corp, item.key, 'fail'); continue; }
     const rcept = [...new Set(j.list.map((r) => r && r.rcept_no).filter(Boolean))];
@@ -300,6 +312,7 @@ async function main(opts = {}) {
     const list = (store.companies[item.corp].reports[item.key] = store.companies[item.corp].reports[item.key] || []);
     const res = S.mergeObservation(list, fresh, { src: 'opendart', fetchedAt: nowIso, updateDate: rcept.length === 1 ? rcept[0] : rcept.join(',') || null });
     stats[res === 'new' ? 'new' : res === 'changed' ? 'changed' : 'confirmed'] += 1;
+    failStreak = 0;
     mark(item.corp, item.key, '000');
   }
 
