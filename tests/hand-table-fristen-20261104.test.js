@@ -29,9 +29,10 @@ const beforeHashes = liveHashes();
 const OLD_DEADLINE = '2026-11-16', DAY_AFTER_OLD = '2026-11-17';
 // shares and reviewBy as renewed on 2026-11-04; seen = the count Yahoo implied that day (null: still the wrong count).
 // ISAE3.SA, 7911.T and 3018.TW were renewed again on 2026-12-04 (tests/hand-table-fristen-20261204.test.js); their current values stand here.
+// ISAE3.SA was renewed once more on 2026-12-19 (tests/hand-table-fristen-20261219.test.js).
 // 285A.T, 8035.T and QH were renewed again on 2026-12-04 before the deadlines of 15.12. and 31.12.2026 (tests/hand-table-fristen-20261231.test.js).
 const ROWS = {
-  'ISAE3.SA': { shares: 598235567, reviewBy: '2027-01-04', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
+  'ISAE3.SA': { shares: 570773832, reviewBy: '2027-01-19', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
   '285A.T': { shares: 1598768570, reviewBy: '2027-01-08', seen: 1597905577 },
   '8035.T': { shares: 2262895610, reviewBy: '2027-02-15', seen: 2263548630 },
   '7911.T': { shares: 554280310, reviewBy: '2027-02-15', seen: 561108020 },
@@ -114,11 +115,11 @@ test('Kioxia: the count is net of treasury shares and the reason names the day a
   assert.equal(row.renewal.previousShares, 1646307702 - 48402168);
 });
 
-test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-12-03 (renewed again 2026-12-04)', () => {
+test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-12-18 (renewed again 2026-12-19)', () => {
   const row = guard.table['ISAE3.SA'];
-  assert.equal(row.shares, Math.round(238170004 + 465157744 * (26.690000534057617 / 34.47999954223633)));
-  assert.match(row.reason, /Schlusskursen 26,69 und 34,48 BRL vom 03\.12\.2026/);
-  assert.equal(row.renewal.previousShares, 583349906);
+  assert.equal(row.shares, Math.round(238170004 + 465157744 * (25.920000076293945 / 36.25)));
+  assert.match(row.reason, /Schlusskursen 25,92 und 36,25 BRL vom 18\.12\.2026/);
+  assert.equal(row.renewal.previousShares, 598235567);
   // Both vendor counts that can come back stay recognised.
   assert.deepEqual([...row.wrongShares].sort(), [660801338, 703327748]);
 });
