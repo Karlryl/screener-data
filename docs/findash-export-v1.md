@@ -1959,7 +1959,8 @@ Kein Score und keine Wirkung auf vorhandene Ränge oder Exportdateien. Der Schre
 
 **Eingang und Quartalswahl.** Die volle bewertete Kohorte beider Spuren kommt aus `index.json` und
 `full/<branch>.json`. Im Tageslauf liest der Schreiber zusätzlich dieselben aufbereiteten Snapshots wie
-der Export (`prepareSnapshot`, einschließlich bestehender Zahlenkorrekturen). Umsatzwerte sind bereits
+der Export (`prepareSnapshot`, einschließlich bestehender Zahlenkorrekturen). Der Börsenwert steht
+kanonisch in `snapshot.marketCap.value` und muss ebenso wie das Kürzel zur Exportzeile passen. Umsatzwerte sind bereits
 in USD umgerechnet: `timeseries.revenueQ[0]` und `timeseries.revenueQEnds[0]`, dazu der datumsnächste
 Vorjahrespartner im Abstand von 365 ± 15 Tagen. Bei gleichem Abstand bleibt der erste gespeicherte Partner.
 Beide Werte müssen positiv und endlich sein. Niemals auf ein älteres positives Quartal zurückfallen.
@@ -1992,15 +1993,24 @@ Erzeugungssekunden der Vollboards sind erlaubt. Diese Prüfung ist kein kryptogr
 Der Plausibilitätsbericht ist Pflicht: Status `ok`, `vollstaendig: true`, kein Fehler, passender
 `exportGeneratedAt`, alle Boards und Snapshots gelesen. Für `wachstum-extrem`, `boersenwert-sprung`,
 `quartalspaar-abstand` und `doppelte-firma` müssen Fallzahl und vollständige Fallliste übereinstimmen,
-ohne Kürzung. Die Kürzung der Kategorie `umsatz-null-mit-boersenwert` betrifft nach der positiven
-Quartalspaarregel ausgeschlossene Zeilen; sie allein sperrt die Liste nicht. Fehlende, kaputte, alte,
+ohne Kürzung. Die Kategorie `umsatz-null-mit-boersenwert` enthält sowohl Jahres- als auch Quartalsumsätze.
+Ein fehlender Jahresumsatz sperrt ein gültiges Quartalspaar nicht, denn er geht hier nicht in die Rechnung ein.
+Ein fehlender oder nicht positiver jüngster Quartalsumsatz scheitert an der eigenen Quartalspaarprüfung,
+auch wenn dieser Fall in der gekürzten Liste nicht aufgeführt ist. Die Kürzung allein sperrt die Liste nicht.
+Fehlende, kaputte, alte,
 fehlgeschlagene oder für die angezeigten Werte unvollständige Prüfungen brechen den Schreiber vor dem
 Schreiben ab. Der bestehende fail-soft-Tagesschritt protokolliert den Grund, entfernt `vergleich/`
 und lässt die übrigen Boards weiterlaufen.
 
 **Hinweise.** Alle Hinweise der Board-Zeile bleiben mit vollständigem Originalinhalt erhalten, auch
 verschachtelte Hinweisfelder, sämtliche `valueFlags` einschließlich Feld, Zeitraum, Faktor und Datum.
-Jeder Hinweis hat `{quelle, text, details}`; `details` erhält den Originalinhalt unverändert.
+Jeder Eintrag hat `quelle` und `details`; `details` erhält den Originalinhalt unverändert.
+Nur tatsächliche Hinweise bekommen ein `text`-Feld mit lesbarem deutschem Text, niemals serialisierten
+Objekten oder Listen. Vorhandene Hinweissätze und deutsche Lampenbezeichnungen stehen einzeln darin;
+Wertwarnungen nennen die Kennzahl und den gespeicherten Zeitraum, oder ausdrücklich dessen Fehlen.
+Reine Hilfsdaten wie `annualPairsShadow`, `overviewPeriod`, `g31OverviewShadow` und
+`marketCapClassesShadow` bleiben ausschließlich unter `details`. `reason: null` erzeugt keinen Text.
+Einträge ohne `text` sind nur Zusatzdaten und werden nicht als Hinweis angezeigt.
 Gruppierte Wächterfälle erreichen alle in `werte.zeilen` genannten Board-Zeilen. Die neue Quartalszahl
 erhält außerdem einen eigenen Hinweis `vergleich:wachstum-extrem` bei mehr als +1.000 % oder weniger
 als −95 %, unabhängig von der abweichenden Board-Anzeige. Die Höhe allein schließt nichts aus.

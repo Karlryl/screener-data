@@ -8,7 +8,8 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildFeed, validate, build, check, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
+const { buildFeed, validate, build, check, hinweiseOf, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
+const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 
 const DAY = '2026-12-19';
 const GEN = '2026-12-19T09:32:26.499Z';
@@ -216,29 +217,104 @@ test('stored duration and source/display period guards remain active on the newe
 });
 
 test('production uses the prepared snapshot path; wrong source binding blocks, history replay never falls back', () => {
-  const rows = cohort('SNAP', 40), v1Dir = tree({ a: rows });
+  const fixture = path.resolve(__dirname, 'fixtures/export-w8/snapshot-files/CBDK.JK.json');
+  const fixtureHash = sha(fixture);
+  const prepared = prepareSnapshot(JSON.parse(fs.readFileSync(fixture, 'utf8')));
+  const realRow = row(prepared.meta.ticker, 0, { marketCap: prepared.marketCap.value,
+    quarterSource: { ...prepared.timeseries, marketCap: prepared.marketCap.value } });
+  const rows = [...cohort('SNAP', 40), realRow], v1Dir = tree({ a: rows });
   const snapshotsDir = path.join(v1Dir, 'snapshots');
   fs.mkdirSync(snapshotsDir);
   for (const r of rows) {
+    if (r === realRow) {
+      fs.copyFileSync(fixture, path.join(snapshotsDir, r.ticker + '.json'));
+      continue;
+    }
     const source = sourceOf(r);
     fs.writeFileSync(path.join(snapshotsDir, r.ticker + '.json'), JSON.stringify({
       meta: { ticker: r.ticker, reportingCurrency: 'USD', fetchedAt: GEN },
-      metrics: { marketCap: { value: r.marketCap } }, timeseries: {
+      marketCap: { value: r.marketCap }, timeseries: {
         revenueQ: source.revenueQ.map(value => ({ value, currency: 'USD' })), revenueQEnds: source.revenueQEnds } }));
   }
   const opts = { v1Dir, snapshotsDir, day: DAY, generatedAt: GEN };
-  build(opts);
+  const result = build(opts);
+  const actual = result.feed.boards[0].rows.find(r => r.ticker === realRow.ticker);
+  const pair = newestQuarter({ ...prepared.timeseries, snapshot: prepared });
+  assert.ok(actual, 'unchanged real snapshot reaches the selected output');
+  assert.equal(actual.marketCap, prepared.marketCap.value);
+  assert.equal(actual.revGrowthYoYPct, (pair.current / pair.prior - 1) * 100);
+  assert.equal(sha(path.join(snapshotsDir, realRow.ticker + '.json')), fixtureHash);
   assert.deepEqual(check(opts), []);
-  const file = path.join(snapshotsDir, 'SNAP000.json'), good = fs.readFileSync(file, 'utf8');
-  const bad = JSON.parse(good); bad.metrics.marketCap.value = 10;
-  fs.writeFileSync(file, JSON.stringify(bad));
-  assert.throws(() => build(opts), /snapshot does not match export/);
-  fs.writeFileSync(file, good);
-  assert.deepEqual(check(opts), []);
+  const file = path.join(snapshotsDir, realRow.ticker + '.json'), good = fs.readFileSync(file, 'utf8');
+  const outputHash = sha(result.file);
+  for (const mutate of [s => { s.marketCap.value = 10; }, s => { s.meta.ticker = 'WRONG'; }]) {
+    const bad = JSON.parse(good); mutate(bad);
+    fs.writeFileSync(file, JSON.stringify(bad));
+    assert.throws(() => build(opts), /snapshot does not match export/);
+    assert.equal(sha(result.file), outputHash, 'bad binding aborts before writing');
+    fs.writeFileSync(file, good);
+    assert.deepEqual(check(opts), []);
+  }
+  assert.equal(sha(fixture), fixtureHash, 'source fixture stays untouched');
   const historyFile = path.join(v1Dir, 'history', 'a.json');
   const h = JSON.parse(fs.readFileSync(historyFile, 'utf8')); h.date = '2026-12-18';
   fs.writeFileSync(historyFile, JSON.stringify(h));
   assert.throws(() => build({ ...options(v1Dir), snapshotsDir }), /historical source day/);
+});
+
+test('hint text is readable, lists split, shadows and null reasons remain details only', () => {
+  const r = { financialDataReasons: ['Erster echter Hinweis.', 'Zweiter echter Hinweis.'],
+    lamps: ['unprofit', 'lowRoic'], valueFlags: [{ field: 'revenueQ', periodEnd: '2025-09-30', factor: 4 }],
+    annualPairsShadow: { growth: { reason: 'Nur eine Hilfsrechnung.', today: 10 } },
+    overviewPeriod: { reason: null }, g31OverviewShadow: { reason: 'Nur eine Hilfsrechnung.' },
+    marketCapClassesShadow: { reason: null }, nested: { reason: null },
+    fcfMarginReason: 'stale', athReason: 'not-seeded', price12mReason: 'short-series:2026-02-16' };
+  const notes = hinweiseOf(r, []);
+  for (const [key, value] of Object.entries(r)) assert.deepEqual(notes.find(n => n.quelle === key)?.details, value);
+  assert.deepEqual(notes.filter(n => n.quelle === 'financialDataReasons').map(n => n.text), r.financialDataReasons);
+  assert.deepEqual(notes.filter(n => n.quelle === 'lamps').map(n => n.text), ['Unprofitabel', 'Schwache Kapitalrendite']);
+  assert.match(notes.find(n => n.quelle === 'valueFlags').text, /Quartalsumsatz.*30\.09\.2025/);
+  for (const key of ['annualPairsShadow', 'overviewPeriod', 'g31OverviewShadow', 'marketCapClassesShadow', 'nested']) {
+    assert.ok(notes.filter(n => n.quelle === key).every(n => !Object.hasOwn(n, 'text')), key);
+  }
+  assert.ok(notes.filter(n => n.quelle.endsWith('Reason')).every(n => /\s/.test(n.text)), 'codes become German explanations');
+  const feed = feedOf({ a: cohort('H', 40) });
+  for (const text of ['{"reason":null}', '["unprofit"]']) {
+    feed.boards[0].rows[0].hinweise = [{ quelle: 'test', text, details: r }];
+    assert.match(validate(feed, bytes(feed)).join(), /hinweise/);
+  }
+  feed.boards[0].rows[0].hinweise = notes;
+  assert.deepEqual(validate(feed, bytes(feed)), []);
+});
+
+test('capped zero-revenue cases distinguish annual from newest quarterly revenue', () => {
+  const annual = row('ANNUAL-MISSING', 200, { annualRev: null });
+  const missing = row('QUARTER-MISSING', 300, { quarterSource: {
+    revenueQ: [null, 400, 100, 100], revenueQEnds: ['2026-09-30', '2026-06-30', '2025-09-30', '2025-06-30'] } });
+  const watcher = { gekuerzt: { 'umsatz-null-mit-boersenwert': 110 },
+    faelle: [{ code: 'umsatz-null-mit-boersenwert', board: 'a', ticker: annual.ticker,
+      werte: { feld: 'annualRev', wert: null }, grund: 'Der neueste Jahresumsatz fehlt.' }] };
+  const feed = feedOf({ a: [...cohort('Z', 40), annual, missing] }, watcher);
+  assert.equal(feed.boards[0].poolZeilen, 41);
+  assert.ok(feed.boards[0].rows.some(r => r.ticker === annual.ticker));
+  assert.ok(!feed.boards[0].rows.some(r => r.ticker === missing.ticker));
+  assert.equal(feed.boards[0].ausgeschlossen.keinQuartal, 1);
+});
+
+// Optional frozen replay input for this build; never reads a live export or writes the fixture.
+if (process.env.W7_REPLAY_V1) test('19.12 replay contains no JSON object or array hint texts', () => {
+  const v1Dir = path.resolve(process.env.W7_REPLAY_V1);
+  const feed = JSON.parse(fs.readFileSync(path.join(v1Dir, REL_FILE), 'utf8'));
+  assert.equal(feed.datenstand, DAY);
+  assert.equal(feed.boards.flatMap(b => b.rows).length, 260);
+  for (const b of feed.boards) for (const r of b.rows) for (const n of r.hinweise) {
+    if (!Object.hasOwn(n, 'text')) continue;
+    assert.equal(typeof n.text, 'string');
+    let parsed;
+    try { parsed = JSON.parse(n.text); } catch { continue; }
+    assert.ok(parsed === null || typeof parsed !== 'object', `${r.ticker}/${n.quelle}`);
+  }
+  assert.deepEqual(validate(feed, bytes(feed)), []);
 });
 
 test('red-once: watcher failure, missing file, stale stamp and partial relevant checks block the file', () => {

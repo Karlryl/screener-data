@@ -41,7 +41,9 @@ const HINWEISE = [
   'Eine historische Trefferquote lässt sich nicht auf diese weltweite Liste übertragen. Sehr hohes Wachstum bleibt ungekappt und wird gekennzeichnet.',
 ];
 // Only these checks concern selected positive quarterly pairs, market cap or issuer identity.
-// The watcher's capped zero-revenue category concerns rows excluded by this list's positive-pair rule.
+// Its capped zero-revenue category mixes annual and quarterly revenue: missing annual revenue
+// is not an input here; missing/nonpositive newest quarterly revenue fails our own pair rule,
+// even when that ticker is absent from the capped case list. Truncation alone does not block.
 const WATCHER_CODES = new Set(['wachstum-extrem', 'doppelte-firma', 'boersenwert-sprung', 'quartalspaar-abstand']);
 const ROW_KEYS = ['platz', 'ticker', 'name', 'country', 'track', 'marketCap', 'marketCapCurrency', 'revGrowthYoYPct',
   'revGrowthPeriodEnd', 'revGrowthPriorPeriodEnd', 'zeitraum', 'hyperGrowthRang', 'hinweise'];
@@ -100,18 +102,85 @@ const caveatKey = key => /note|hint|hinweis|reason|flag|warning|lamp/i.test(key)
 const hasCaveat = value => value && typeof value === 'object' && Object.entries(value)
   .some(([key, child]) => caveatKey(key) || hasCaveat(child));
 
+// Display titles from findash/data-layer/lamp-legend.js (19.12.2026), no cross-repo runtime import.
+const LAMP_LABELS = {
+  unprofit: 'Unprofitabel', burning: 'Verbrennt Bargeld (inkl. Investitionen)',
+  shortRunway: 'Kurze Kassenreichweite', highDilution: 'Hohe Verwässerung',
+  peakMargin: 'Marge ungewöhnlich hoch', lowRoic: 'Schwache Kapitalrendite',
+  arDivergence: 'Forderungen wachsen schneller als Umsatz', crashRisk: 'Hohe Kursschwankung',
+  fcfArtefact: 'Cashflow-Ausreißer', cyclePeak: 'Zyklus-Hoch',
+  burnAccelerating: 'Operativer Verlust beschleunigt sich', newestQtrSuspect: 'Neuestes Quartal wirkt fehlerhaft',
+  annualCurrencyLeak: 'Währungsfehler in den Jahreszahlen', inflationSuspect: 'Hohe Inflation im Heimatland',
+  shareCountDilution: 'Aktienzahl wächst schnell', opIncSynthetisch: 'Betriebsergebnis zurückgerechnet',
+  opIncYahooAdjusted: 'Betriebsergebnis vom Datenanbieter', einmalertrag: 'Ein Quartal trägt den halben Umsatz',
+};
+const REASON_TEXT = {
+  fcfMarginReason: {
+    stale: 'Die Marge des freien Cashflows bleibt leer, weil die Daten zu alt sind.',
+    suppressed: 'Die Marge des freien Cashflows ist wegen unsicherer Daten ausgeblendet.',
+    none: 'Für die Marge des freien Cashflows fehlt ein Wert.',
+    untrusted: 'Die Marge des freien Cashflows passt nicht verlässlich zu den Jahresdaten.',
+    implausible: 'Die Marge des freien Cashflows bleibt wegen eines unplausiblen Werts leer.',
+    'no-snapshot': 'Für die Marge des freien Cashflows fehlt der Datensatz.',
+    'over-revenue': 'Der freie Cashflow übersteigt den Umsatz; die Marge bleibt leer.',
+    'unknown-source': 'Die Quelle der Marge des freien Cashflows ist nicht belegt.',
+    'no-period': 'Für die Marge des freien Cashflows fehlt ein gültiger Zeitraum.',
+  },
+  athReason: {
+    'not-seeded': 'Für das Allzeithoch fehlt die historische Kursreihe.',
+    'reseed-needed': 'Für das Allzeithoch muss die historische Kursreihe neu aufgebaut werden.',
+  },
+  price12mReason: {
+    'no-series': 'Für den Kursvergleich über zwölf Monate fehlt die Kursreihe.',
+    'short-series': 'Für den Kursvergleich über zwölf Monate ist die Kursreihe zu kurz.',
+    gap: 'Die Kursreihe für den Vergleich über zwölf Monate enthält eine Lücke.',
+    jump: 'Die Kursreihe für den Vergleich über zwölf Monate enthält einen ungeklärten Sprung.',
+    'stale-series': 'Die Kursreihe für den Vergleich über zwölf Monate ist veraltet.',
+    'store-unreadable': 'Die Kursreihe für den Vergleich über zwölf Monate ist nicht lesbar.',
+  },
+};
+const FIELD_LABELS = { revenueQ: 'Quartalsumsatz', grossProfitQ: 'Quartalsbruttogewinn', marketCap: 'Börsenwert' };
+const detailsOnly = key => /shadow$/i.test(key) || key === 'overviewPeriod';
+const jsonContainer = text => {
+  try { const parsed = JSON.parse(text); return parsed !== null && typeof parsed === 'object'; }
+  catch { return false; }
+};
+function hintTexts(key, value) {
+  if (value == null || detailsOnly(key)) return [];
+  if (key === 'lamps' && Array.isArray(value)) return value.map(l => Object.hasOwn(LAMP_LABELS, l) ? LAMP_LABELS[l] : 'Unbekannte Warnlampe. Daten mit Vorsicht genießen.');
+  if (key === 'valueFlags' && Array.isArray(value)) return value.map(f => {
+    const field = FIELD_LABELS[f.field] || 'Kennzahl';
+    const period = isDay(f.periodEnd) ? ` für den Zeitraum bis ${tag(f.periodEnd)}` : ' ohne angegebenen Zeitraum';
+    return `Offene Wertprüfung beim ${field}${period}: Der Anbieterwert weicht auffällig vom zuvor akzeptierten Wert ab.`;
+  });
+  if (typeof value === 'string') {
+    if (Object.hasOwn(REASON_TEXT, key)) {
+      const [code, date] = value.split(':');
+      const text = Object.hasOwn(REASON_TEXT[key], code) ? REASON_TEXT[key][code] : null;
+      return text ? [text + (isDay(date) ? ` Bezugsdatum ist der ${tag(date)}.` : '')] : [];
+    }
+    // Machine codes and serialized payloads stay in details, never become display text.
+    return /\s/.test(value) && !jsonContainer(value) ? [value] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap(v => hintTexts(key, v));
+  if (typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([k, v]) =>
+    (caveatKey(k) || k === 'text' || k === 'grund' || (v && typeof v === 'object')) ? hintTexts(k, v) : []);
+}
+
 /** Preserve every source caveat, including nested fields and complete flag metadata.
  * @param {object} row Original board row (not the recomputed selection row).
  * @param {object[]} watcherCases Relevant cases, including all grouped members.
- * @returns {object[]} Verbatim caveat payloads with readable text and source.
+ * @returns {object[]} Verbatim details and source; text only for actual readable hints.
  */
 function hinweiseOf(row, watcherCases) {
   const out = [];
   for (const [key, value] of Object.entries(row)) {
     if (!(caveatKey(key) || hasCaveat(value)) || value == null || value === ''
       || (Array.isArray(value) && !value.length)) continue;
-    const text = typeof value === 'string' ? value : value.reason || value.hint || JSON.stringify(value);
-    out.push({ quelle: key, text, details: value });
+    const texts = hintTexts(key, value);
+    if (texts.length) for (const text of texts) out.push({ quelle: key, text, details: value });
+    else out.push({ quelle: key, details: value });
   }
   for (const c of watcherCases) out.push({ quelle: 'plausibilitaet:' + c.code, text: c.grund, details: c });
   return out;
@@ -292,7 +361,9 @@ function validate(feed, bytes) {
       if (isDay(r.revGrowthPeriodEnd) && isDay(r.revGrowthPriorPeriodEnd)
         && r.zeitraum !== `Quartal bis ${tag(r.revGrowthPeriodEnd)} gegen Quartal bis ${tag(r.revGrowthPriorPeriodEnd)}`) err(w + ': period label');
       if (r.hyperGrowthRang !== null && !Number.isInteger(r.hyperGrowthRang)) err(w + ': hyperGrowthRang');
-      if (!Array.isArray(r.hinweise) || r.hinweise.some(h => typeof h?.quelle !== 'string' || typeof h?.text !== 'string' || !h.text)) err(w + ': hinweise');
+      if (!Array.isArray(r.hinweise) || r.hinweise.some(h => typeof h?.quelle !== 'string'
+        || !Object.hasOwn(h, 'details') || (Object.hasOwn(h, 'text')
+          && (typeof h.text !== 'string' || !h.text.trim() || jsonContainer(h.text))))) err(w + ': hinweise');
       const prev = b.rows[i - 1];
       if (prev && (prev.revGrowthYoYPct < r.revGrowthYoYPct || (prev.revGrowthYoYPct === r.revGrowthYoYPct && prev.ticker > r.ticker))) err(w + ': not sorted');
     });
@@ -331,7 +402,7 @@ function loadInputs(v1Dir, day, { historyDir, snapshotsDir = process.env.FINDASH
         quarterBoards[branch][row.ticker] = h.pit;
       } else {
         const snapshot = prepareSnapshot(readJson(path.join(snapshotsDir, safeSnapshotFilename(row.ticker))));
-        if (snapshot?.meta?.ticker !== row.ticker || snapshot.metrics?.marketCap?.value !== row.marketCap) throw new Error('[umsatz-vergleich] snapshot does not match export: ' + row.ticker);
+        if (snapshot?.meta?.ticker !== row.ticker || snapshot.marketCap?.value !== row.marketCap) throw new Error('[umsatz-vergleich] snapshot does not match export: ' + row.ticker);
         quarterBoards[branch][row.ticker] = { ...snapshot.timeseries, snapshot };
       }
     }
