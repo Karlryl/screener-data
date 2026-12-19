@@ -46,5 +46,27 @@
   "feld": "ebitdaMarginPct",
   "op": "null",
   "grund": "SiTime zeigt auf dem Rule-of-40-Brett keine EBITDA-Marge mehr: Der Anbieter nennt 22,6 %, aus den SEC-Zahlen der zwölf Monate bis 30.09.2026 ergeben sich 16,5 %. Vorher standen 22,6 % und ein R40 (EBITDA) von 202."
+ },
+ {
+  "id": "pr216-HOG-bruttomarge-leer",
+  "pr": 216,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "HOG",
+  "board": "filter/universum",
+  "feld": "gm",
+  "op": "null",
+  "grund": "Harley-Davidson zeigt keine Bruttomarge mehr: Der Anbieter nennt 19,7 %, aus den SEC-Zahlen ergeben sich je nach Lesart 22,9 bis 31,5 %, weil die Firma keine Bruttogewinnzeile druckt. Vorher standen 19,68 im Feld."
+ },
+ {
+  "id": "pr216-MFE-ebitda-leer",
+  "pr": 216,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "MFEB.MI",
+  "board": "rule40/overview",
+  "feld": "ebitdaMarginPct",
+  "op": "null",
+  "grund": "MFE zeigt auf dem Rule-of-40-Brett keine EBITDA-Marge mehr: Der Anbieter nennt 8,0 % und zählt die Abschreibung auf Fernsehrechte als Kosten, nach der Definition der Firma sind es 19,4 %. Vorher standen 8,0 % und ein R40 (EBITDA) von 144,2; der Rang (nach R40 mit FCF) ändert sich nicht."
  }
 ]

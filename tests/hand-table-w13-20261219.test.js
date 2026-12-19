@@ -9,6 +9,9 @@
 //   consolidated ordinary income (経常収益) in all four, 3-year growth 23.05 % -> 15.54 %. All four years are cased because a
 //   corrected annual series without a case per year is withheld whole.
 // - SITM (alias 3HS.DE) ebitdaMargins: vendor 22.584 % against 16.49 % from operating income plus D&A (SEC XBRL); withheld.
+// - HOG (aliases 1HOG.MI, HOG.VI) grossMargin, new hold type: vendor 19.677 %, no reading of the statements gives it; withheld.
+// - MFEB.MI (aliases MFEA.MI, MFEA.MC, MFE2.VI) ebitdaMargins: vendor 7.962 % counts TV-rights amortisation as cost; 19.4 % by the
+//   company definition; withheld.
 // Break-once: node tests/hand-table-w13-20261219.test.js --prove-red runs the same checks on the table without these entries and
 // must exit 1.
 const assert = require('node:assert/strict');
@@ -135,6 +138,36 @@ check('SITM, 3HS.DE: the vendor EBITDA margin 22.584 % is withheld; 16.49 % from
   // a different vendor value is shown again (the hold names one exact value)
   const moved = structuredClone(fx.SITM); moved.metrics.ebitdaMargins.value = 20.1;
   assert.equal(applyFinancialCases(moved, { table }).snapshot.metrics.ebitdaMargins.value, 20.1);
+});
+
+check('HOG, 1HOG.MI, HOG.VI: the vendor gross margin 19.677 % is withheld; 22.9 % from the SEC figures (motorcycles only)', () => {
+  assert.ok(Math.abs(((3603979 + 3145861 - 3213431) - (2741821 + 2304903 - 2320261)) / (3603979 + 3145861 - 3213431) * 100 - 22.90) < 0.005);
+  const h = live.metricHolds.find((x) => x.caseId === 'hog-grossMargin-w13');
+  assert.deepEqual([h.ticker, h.listingAliases, h.metric, h.expectedBadValue], ['HOG', ['1HOG.MI', 'HOG.VI'], 'grossMargin', 19.677]);
+  for (const t of ['HOG', '1HOG.MI', 'HOG.VI']) {
+    assert.equal(fx[t].metrics.grossMargin.value, 19.677, t + ' vendor value');
+    const { s } = shown(t);
+    assert.equal(s.metrics.grossMargin.value, null, t);
+    assert.match(s.metrics.grossMargin.financialMissing.reason, /22,9 %/, t);
+    assert.equal(require('../src/scoring/router.js').gpClass(s), 'real', t + ': routing rests on annualGP, unchanged');
+  }
+  const moved = structuredClone(fx.HOG); moved.metrics.grossMargin.value = 21.0;
+  assert.equal(applyFinancialCases(moved, { table }).snapshot.metrics.grossMargin.value, 21.0);
+  // the gate itself: a metric outside METRIC_HOLDS is refused at validation
+  const bad = structuredClone(live); bad.metricHolds = [...bad.metricHolds, { ...h, caseId: 'x-w13-gate', ticker: 'ZZZ', listingAliases: [], metric: 'operatingMargin' }];
+  assert.throws(() => validateTable(bad), /Invalid metric hold/);
+});
+
+check('MFEB.MI and aliases: the vendor EBITDA margin 7.962 % is withheld; 19.4 % by the company definition', () => {
+  assert.ok(Math.abs((866.9 + 716.8 - 374.1) / (4031.1 + 4136.4 - 1939.1) * 100 - 19.42) < 0.005);
+  const h = live.metricHolds.find((x) => x.caseId === 'mfe-ebitdaMargins-w13');
+  assert.deepEqual([h.ticker, h.listingAliases, h.metric], ['MFEB.MI', ['MFEA.MI', 'MFEA.MC', 'MFE2.VI'], 'ebitdaMargins']);
+  for (const t of ['MFEB.MI', 'MFEA.MI', 'MFEA.MC', 'MFE2.VI']) {
+    assert.equal(fx[t].metrics.ebitdaMargins.value, h.expectedBadValue, t + ' exact stored vendor value');
+    const { s } = shown(t);
+    assert.equal(s.metrics.ebitdaMargins.value, null, t);
+    assert.match(s.metrics.ebitdaMargins.financialMissing.reason, /19,4 %/, t);
+  }
 });
 
 check('only these issuers: an unrelated snapshot is unchanged by the four entries', () => {
