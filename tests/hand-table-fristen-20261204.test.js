@@ -8,7 +8,7 @@
 //   one; a renewed row would then divide the market cap by five. Until the split the vendor value stays empty, as since 01.12.2026.
 // - The six supplemented annual years: every source re-read, the vendor still ends on 2024-12-31; reviewBy one month on.
 // Values run through the REAL lib/market-cap-guard.js on the stored snapshots of the earlier fixtures. No wall clock.
-// ISAE3.SA was renewed once more on 2026-12-19 (price ratio of 18.12.2026); that renewal is guarded in tests/hand-table-fristen-20261219.test.js.
+// ISAE3.SA left the share-count table on 2026-12-19 for the class sum (configs/mcap-class-sum.json, tests/mcap-class-sum-isae3-20261219.test.js).
 // Break-once on test data only: `node tests/hand-table-fristen-20261204.test.js --prove-red` puts the old date back on 7911.T and must exit 1.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
