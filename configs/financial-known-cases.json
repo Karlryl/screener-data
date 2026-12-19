@@ -102,7 +102,8 @@
     { "ticker": "285A.T", "field": "grossProfitQ", "coversThrough": "2026-09-30" },
     { "ticker": "285A.T", "field": "opIncQ", "coversThrough": "2026-09-30" },
     { "ticker": "TLN", "field": "revenueQ", "coversThrough": "2026-06-30" },
-    { "ticker": "GUJENERGY.NS", "field": "revenueQ", "coversThrough": "2026-06-30" }
+    { "ticker": "GUJENERGY.NS", "field": "revenueQ", "coversThrough": "2026-06-30" },
+    { "ticker": "ADANIGREEN.NS", "field": "revenueQ", "coversThrough": "2026-09-30" }
   ],
   "cases": [
     {
@@ -31508,6 +31509,321 @@
           "verifiedAt": "2026-11-07"
         }
       ]
+    },
+    {
+      "caseId": "adanigreen-2026-09-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 41230000000,
+      "replacementValue": 42580000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (4.123 Crore INR) und lässt die Zeile „Others“ (135 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.09.2026: 4.258 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 42580000000,
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2026-06-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 43230000000,
+      "replacementValue": 44310000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (4.323 Crore INR) und lässt die Zeile „Others“ (108 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.06.2026: 4.431 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 44310000000,
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2026-03-31-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 33280000000,
+      "replacementValue": 35020000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (3.328 Crore INR) und lässt die Zeile „Others“ (174 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 31.03.2026: 3.502 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q4-fy26.pdf",
+          "page": "PDF 36 (scanned page, text layer), Consolidated Financial Results, columns 3 months ended 31.03.2026, 31.12.2025, 31.03.2025 (INR crore)",
+          "quote": "i. Power Supply 3,094 2,420; ii. Sale of Goods / Equipments and Related Services 234 13; iii. Others (Refer note 15) 174 185",
+          "value": 35020000000,
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2025-12-31-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2025-12-31",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 24330000000,
+      "replacementValue": 26180000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (2.433 Crore INR) und lässt die Zeile „Others“ (185 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 31.12.2025: 2.618 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q4-fy26.pdf",
+          "page": "PDF 36 (scanned page, text layer), Consolidated Financial Results, columns 3 months ended 31.03.2026, 31.12.2025, 31.03.2025 (INR crore)",
+          "quote": "i. Power Supply 3,094 2,420; ii. Sale of Goods / Equipments and Related Services 234 13; iii. Others (Refer note 15) 174 185",
+          "value": 26180000000,
+          "start": "2025-10-01",
+          "end": "2025-12-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q3-fy26.pdf",
+          "page": "PDF 12 (scanned page, text layer), Unaudited Consolidated Financial Results for the quarter and nine months ended 31st December, 2025, columns 3 months ended 31.12.2025, 30.09.2025 (INR crore)",
+          "quote": "ii. Sale of Goods / Equipments and Related Services 13 48; iii. Others (Refer note 16) 185 184",
+          "value": 26180000000,
+          "start": "2025-10-01",
+          "end": "2025-12-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2025-09-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 28240000000,
+      "replacementValue": 30080000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (2.824 Crore INR) und lässt die Zeile „Others“ (184 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.09.2025: 3.008 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 30080000000,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q3-fy26.pdf",
+          "page": "PDF 12 (scanned page, text layer), Unaudited Consolidated Financial Results for the quarter and nine months ended 31st December, 2025, columns 3 months ended 31.12.2025, 30.09.2025 (INR crore)",
+          "quote": "ii. Sale of Goods / Equipments and Related Services 13 48; iii. Others (Refer note 16) 185 184",
+          "value": 30080000000,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "gbm-2025-12-31-annualRev-w13",
+      "ticker": "GBM/O.MX",
+      "field": "annualRev",
+      "period": "2025-12-31",
+      "periodType": "12M",
+      "index": 0,
+      "currency": "MXN",
+      "expectedBadValue": 3774000000,
+      "replacementValue": null,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Jahresumsatz fehlt: Der Anbieter rechnet 2025 Ingresos por servicios plus Margen financiero (1.805 + 1.969 = 3.774 Mio. MXN), 2024 aber zusätzlich mit der Zeile Otros (1.256 + 460 + 114 = 1.830 Mio. MXN). Das Wachstum von 106,2 % mischt zwei Definitionen; einheitlich gerechnet wären es 119,9 % ohne und 76,9 % mit Otros. Ein Broker druckt keine Umsatzzeile, deshalb gibt es keinen eindeutigen Ersatzwert. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.bmv.com.mx/docs-pub/infoanua/infoanua_1554783_2025_1.pdf",
+          "page": "PDF 39 of 77, Estado de Resultados Consolidado (Cifras en millones de pesos), columns 2025, 2024, 2023",
+          "quote": "INGRESOS POR SERVICIOS 1,805 1,256 1,494; MARGEN FINANCIERO POR INTERMEDIACION 1,969 460 1,103; Otros (gastos) productos, neto -537 114 124",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2026-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2026-03-31",
+      "periodType": "12M",
+      "index": 0,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 305443000000,
+      "replacementValue": 305443000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "bestätigt: Konzern-Ordinary-Income (経常収益) für das Geschäftsjahr bis 31.03.2026 laut Kurzbericht (決算短信), 305.443 Mio. JPY; der Anbieterwert stimmt. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20260515.pdf",
+          "page": 1,
+          "title": "決算短信 2026年３月期 (15.05.2026), (１) 連結経営成績, 経常収益",
+          "quote": "2026年３月期 305,443 20.1",
+          "start": "2025-04-01",
+          "end": "2026-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 305443000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2025-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2025-03-31",
+      "periodType": "12M",
+      "index": 1,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 199313000000,
+      "replacementValue": 254193000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter führt für das Geschäftsjahr bis 31.03.2025 den Einzelabschluss der Bank (199.313 Mio. JPY), die übrigen Jahre im Konzern. Konzern-Ordinary-Income (経常収益) laut Kurzbericht: 254.193 Mio. JPY. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20250509.pdf",
+          "page": 1,
+          "title": "決算短信 2025年３月期 (09.05.2025), (１) 連結経営成績, 経常収益",
+          "quote": "2025年３月期 254,193 19.7",
+          "start": "2024-04-01",
+          "end": "2025-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 254193000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2024-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2024-03-31",
+      "periodType": "12M",
+      "index": 2,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 212201000000,
+      "replacementValue": 212201000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "bestätigt: Konzern-Ordinary-Income (経常収益) für das Geschäftsjahr bis 31.03.2024 laut Kurzbericht (決算短信), 212.201 Mio. JPY; der Anbieterwert stimmt. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20240510.pdf",
+          "page": 1,
+          "title": "決算短信 2024年３月期 (10.05.2024), (１) 連結経営成績, 経常収益",
+          "quote": "2024年３月期 212,201 7.1",
+          "start": "2023-04-01",
+          "end": "2024-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 212201000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2023-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2023-03-31",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 163932000000,
+      "replacementValue": 198009000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter führt für das Geschäftsjahr bis 31.03.2023 den Einzelabschluss der Bank (163.932 Mio. JPY), die übrigen Jahre im Konzern. Konzern-Ordinary-Income (経常収益) im Ausweis ab 2024: 198.009 Mio. JPY (Erstmeldung vom 28.04.2023: 202.228 Mio. JPY, vor einer Ausweisänderung). Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20240510.pdf",
+          "page": 1,
+          "title": "決算短信 2024年３月期 (10.05.2024), (１) 連結経営成績, 経常収益, Vorjahresspalte im Ausweis ab 2024",
+          "quote": "2023年３月期 198,009",
+          "start": "2022-04-01",
+          "end": "2023-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 198009000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
     }
   ],
   "quarantines": [
@@ -32873,6 +33189,38 @@
       ],
       "listingAliases": [
         "1IONQ.MI"
+      ]
+    },
+    {
+      "caseId": "sitm-ebitdaMargins-w13",
+      "ticker": "SITM",
+      "listingAliases": [
+        "3HS.DE"
+      ],
+      "metric": "ebitdaMargins",
+      "expectedBadValue": 22.584,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "EBITDA-Marge fehlt: Der Anbieter nennt 22,6 %. Betriebsergebnis plus Abschreibungen der zwölf Monate bis 30.09.2026 laut SEC (Geschäftsjahr 2025 plus neun Monate 2026 minus neun Monate 2025) ergeben 112,6 Mio. USD bei 683,0 Mio. USD Umsatz, also 16,5 %. Die Spalte R40 (EBITDA) bleibt deshalb leer. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1451809/000145180926000077/sitm-20260930.htm",
+          "form": "10-Q Q3 2026",
+          "accession": "0001451809-26-000077",
+          "verifiedAt": "2026-12-19",
+          "page": "XBRL facts, nine months 2026 and 2025 (RevenueFromContractWithCustomerExcludingAssessedTax, OperatingIncomeLoss, DepreciationDepletionAndAmortization)",
+          "unit": "USD",
+          "quote": "Revenue 569,670,000 and 213,375,000; operating income (loss) 4,210,000 and -68,742,000; depreciation and amortization 95,188,000 and 28,758,000"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001451809.json",
+          "form": "10-K 2025",
+          "accession": "0001451809-26-000012",
+          "verifiedAt": "2026-12-19",
+          "page": "XBRL facts, fiscal year 2025 (same concepts)",
+          "unit": "USD",
+          "quote": "Revenue 326,660,000; operating income (loss) -66,978,000; depreciation and amortization 40,189,000"
+        }
       ]
     }
   ]
