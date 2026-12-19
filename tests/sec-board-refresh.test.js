@@ -310,5 +310,88 @@ const get = async (url, _ifModified, _depth, compressed) => {
     fetchSecTickers: async () => new Map([['Z', shared[0]]]), calendar: {}, sleep: async () => {},
     get: async url => { if (url.includes('/company.')) return { body: blankIndex }; lagFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 7 }) }; } });
   assert.equal(lagFetch.length, 1, 'a calendar lag from the report file triggers one refetch');
+
+  // Codex review of c064f302 (P2, 1): a 10-Q/A filed on the same day as the stored 10-Q is a new filing. It is judged by
+  // its accession number, it stays pending until companyfacts carries it, and a known accession is never re-marked.
+  const same = { ticker: 'SAME', cik: '0000000013' };
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [same], unprofitable: [] } }));
+  const sameFact = (accn, form) => ({ form, start: '2026-07-01', end: '2026-09-30', val: 13, filed: '2026-12-11', accn, fy: 2026, fp: 'Q3' });
+  const sameBody = facts => JSON.stringify({ cik: 13, facts: { 'us-gaap': { Revenues: { units: { USD: facts } } } } });
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [same.cik]: { ticker: same.ticker, tickers: [same.ticker], fetchedAt: '2026-12-11T20:00:00Z', lastQuarterPeriod: '2026-09-30',
+      lastQuarterFiled: '2026-12-11', filedDay: '2026-12-11', filedAccns: ['0000000013-26-000001'] },
+  }, lastIndexDay: '2026-12-10', retryIndexDays: [], pendingCiks: {} }));
+  fs.writeFileSync(path.join(cacheDir, same.cik + '.json'), JSON.stringify(compact));
+  const sameRows = blankIndex + '\n' +
+    'Same Inc'.padEnd(62) + '10-Q'.padEnd(17) + '13'.padEnd(12) + '20261211    edgar/data/13/0000000013-26-000001.txt\n' +
+    'Same Inc'.padEnd(62) + '10-Q/A'.padEnd(17) + '13'.padEnd(12) + '20261211    edgar/data/13/0000000013-26-000002.txt\n';
+  let sameFacts = [sameFact('0000000013-26-000001', '10-Q')];
+  const sameFetch = [];
+  const sameRun = () => main({ cacheDir, boardHistoryDir: historyDir, now: new Date('2026-12-12T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([[same.ticker, same]]), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: url.includes('20261211') ? sameRows : blankIndex };
+      sameFetch.push(url); return { body: sameBody(sameFacts) }; } });
+  await sameRun();
+  let sameManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.equal(sameFetch.length, 1, 'a same-day amendment is fetched');
+  assert.equal(sameManifest.pendingCiks[same.cik], '2026-12-11', 'companyfacts without the amendment keeps it pending');
+  sameFacts = [...sameFacts, sameFact('0000000013-26-000002', '10-Q/A')];
+  sameManifest.retryIndexDays = ['2026-12-11'];
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(sameManifest));
+  await sameRun();
+  sameManifest = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.equal(sameFetch.length, 2, 'still pending: fetched again');
+  assert.equal(sameManifest.pendingCiks[same.cik], undefined, 'the amendment arrived: no longer pending');
+  assert.deepEqual(sameManifest.entries[same.cik].filedAccns, ['0000000013-26-000001', '0000000013-26-000002']);
+  sameManifest.retryIndexDays = ['2026-12-11'];
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify(sameManifest));
+  await sameRun();
+  assert.equal(sameFetch.length, 2, 'both accessions stored: re-reading the index marks nothing');
+
+  // Codex review of c064f302 (P2, 2): a newer filing found while an older one waits gets its own 14 days. Pending since
+  // 27.11., the index of 04.12. is read late on 12.12.: the new filing is fetched, not expired with the old one.
+  const wait = { ticker: 'WAIT', cik: '0000000014' };
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [wait], unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [wait.cik]: { ticker: wait.ticker, tickers: [wait.ticker], fetchedAt: '2026-11-27T20:00:00Z', lastQuarterPeriod: '2026-06-30', lastQuarterFiled: '2026-08-01' },
+  }, lastIndexDay: '2026-12-11', retryIndexDays: ['2026-12-04'], pendingCiks: { [wait.cik]: '2026-11-27' }, pendingSince: { [wait.cik]: '2026-11-27' } }));
+  fs.writeFileSync(path.join(cacheDir, wait.cik + '.json'), JSON.stringify(compact));
+  const waitRow = blankIndex + '\n' + 'Wait Inc'.padEnd(62) + '10-Q'.padEnd(17) + '14'.padEnd(12) + '20261204    edgar/data/14/0000000014-26-000003.txt\n';
+  const waitFetch = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date('2026-12-12T12:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([[wait.ticker, wait]]), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) return { body: url.includes('20261204') ? waitRow : blankIndex };
+      waitFetch.push(url); return { body: JSON.stringify({ ...fact, cik: 14 }) }; } });
+  const waited = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.ok(waitFetch.some(u => u.includes(wait.cik)), 'the newer filing is fetched');
+  assert.equal(waited.summary.pendingExpired, 0, 'the newer filing does not expire with the older one');
+
+  // Codex review of c064f302 (P2, 3): permanently failing old index days never crowd out the newest days. The recent
+  // window is always read; retries older than 30 days are dropped with a count (as in scripts/fcf-ttm-overlay.js).
+  const crowd = { ticker: 'CROWD', cik: '0000000015' };
+  fs.writeFileSync(path.join(historyDir, '2026-12-11', 'board.json'), JSON.stringify({ cohort: { profitable: [crowd], unprofitable: [] } }));
+  fs.writeFileSync(path.join(cacheDir, crowd.cik + '.json'), JSON.stringify(compact));
+  const oldDays = [];
+  for (let t = Date.parse('2026-12-04'); oldDays.length < 40; t -= 86400000) {
+    const d = new Date(t).toISOString().slice(0, 10), w = new Date(t).getUTCDay();
+    if (w !== 0 && w !== 6) oldDays.push(d);
+  }
+  fs.writeFileSync(path.join(cacheDir, '_manifest.json'), JSON.stringify({ entries: {
+    [crowd.cik]: { ticker: crowd.ticker, tickers: [crowd.ticker], fetchedAt: '2026-12-11T20:00:00Z', lastQuarterPeriod: '2026-09-30', lastQuarterFiled: '2026-11-01' },
+  }, lastIndexDay: '2026-12-10', retryIndexDays: oldDays.sort(), pendingCiks: {} }));
+  const crowdIndex = [];
+  await main({ cacheDir, boardHistoryDir: historyDir, now: new Date('2026-12-12T09:00:00Z'), startedAt: Date.now(),
+    argv: ['node', 'pull-sec-xbrl.js', '--board-targeted', '--max', '5'],
+    fetchSecTickers: async () => new Map([[crowd.ticker, crowd]]), calendar: {}, lagTickers: [], sleep: async () => {},
+    get: async url => { if (url.includes('/company.')) { crowdIndex.push(url); if (!url.includes('20261211')) return { notFound: true }; return { body: blankIndex }; }
+      return { body: JSON.stringify({ ...fact, cik: 15 }) }; } });
+  const crowded = JSON.parse(fs.readFileSync(path.join(cacheDir, '_manifest.json'), 'utf8'));
+  assert.ok(crowdIndex.some(u => u.includes('20261211')), 'Friday\x27s index is read on Saturday despite 40 failing old days');
+  assert.equal(crowded.lastIndexDay, '2026-12-11');
+  assert.ok(crowded.retryIndexDays.every(d => d >= '2026-11-12'), 'retry days older than 30 days are dropped');
+  assert.ok(crowded.summary.retryDropped > 0, 'dropped retry days are counted');
+  assert.ok(crowdIndex.length <= 30, 'at most 30 index requests per run');
   console.log('sec-board-refresh: index filing selection, 403 retry, cap, rate and cache preservation green');
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -53,6 +53,14 @@ const MARKER_REL = 'outputs/pipeline-status/v1/latest.json';
 // Vorwaerts-Schraegstriche: der Pfad wandert in einen `sh -c`-Block, und Backslashes
 // waeren dort Escape-Zeichen.
 const SKRIPT = path.join(ROOT, 'scripts', 'pipeline-status.js').replace(/\\/g, '/');
+// B15 review P1: the publish block calls the run stamp as ../scripts/...; the test runs in a tmp folder, so the path is made absolute.
+const STEMPEL = path.join(ROOT, 'scripts', 'ghpages-publish-stamp.js').replace(/\\/g, '/');
+/** @param {string} block Publish block. @returns {string} The block with the stamp script path made absolute (asserted). */
+function stempelAbsolut(block) {
+  const out = block.replace('node ../scripts/ghpages-publish-stamp.js', 'node ' + JSON.stringify(STEMPEL));
+  assert.notEqual(out, block, 'the run stamp call is missing from the publish block');
+  return out;
+}
 
 let pass = 0, fail = 0;
 function test(name, fn) {
@@ -197,7 +205,7 @@ test('(2) beide Schritte tragen `if: always()` und NICHT `if: success()`', () =>
 });
 
 test('(2) der Publish-Schritt pusht selbst (kein Mitfahren auf einem success()-Deploy)', () => {
-  assert.match(publishSchritt, /git push --force origin gh-pages/,
+  assert.match(publishSchritt, /^ *if git push origin gh-pages; then$/m,
     'der Publish-Schritt pusht nicht selbst nach gh-pages.');
   assert.match(publishSchritt, /git clone --depth 1 --branch gh-pages/,
     'der Publish-Schritt klont gh-pages nicht selbst.');
@@ -410,7 +418,7 @@ function laufFahren({ needs, vorgaenger, mitGhPages, veroeffentlichen = 'true' }
   });
 
   // Schritt "Veroeffentlichen" — verbatim, nur die Remote-URL zeigt aufs lokale bare-Repo.
-  let publish = runBlock(publishSchritt);
+  let publish = stempelAbsolut(runBlock(publishSchritt));
   const vorher = publish;
   publish = publish.replace(/^GHP_URL=".*"$/m, 'GHP_URL=' + JSON.stringify(remote));
   assert.notEqual(publish, vorher, 'die GHP_URL-Ersetzung hat nicht getroffen — der Test wuerde '
@@ -420,6 +428,8 @@ function laufFahren({ needs, vorgaenger, mitGhPages, veroeffentlichen = 'true' }
 
   const rPublish = sh(publish, { cwd, env: {
     MARKER_PFADE: MARKER_REL,
+    GITHUB_RUN_ID: '31769403945',
+    GITHUB_RUN_NUMBER: '1234',
     VEROEFFENTLICHEN: veroeffentlichen,
     GITHUB_REF: veroeffentlichen === 'true' ? 'refs/heads/main' : 'refs/heads/feature/probe',
     NUR_RECHNEN: 'false',
@@ -553,10 +563,10 @@ test('(2b) alle drei Push-Versuche erschoepft -> ROT (nicht still gruen)', () =>
   fs.mkdirSync(path.join(cwd, path.dirname(MARKER_REL)), { recursive: true });
   fs.writeFileSync(path.join(cwd, MARKER_REL), JSON.stringify({ schema: 'screener-pipeline-status/v1' }));
 
-  const publish = runBlock(publishSchritt).replace(/^GHP_URL=".*"$/m, 'GHP_URL=' + JSON.stringify(remote));
+  const publish = stempelAbsolut(runBlock(publishSchritt)).replace(/^GHP_URL=".*"$/m, 'GHP_URL=' + JSON.stringify(remote));
   assert.ok(!publish.includes('${{'), 'unersetzter GitHub-Ausdruck im Publish-Block');
   // VEROEFFENTLICHEN explizit: dieser Fall misst die Retry-Schleife, nicht die Zweig-Wache.
-  const r = sh(publish, { cwd, env: { MARKER_PFADE: MARKER_REL, VEROEFFENTLICHEN: 'true' } });
+  const r = sh(publish, { cwd, env: { MARKER_PFADE: MARKER_REL, GITHUB_RUN_ID: '31769403945', GITHUB_RUN_NUMBER: '1234', VEROEFFENTLICHEN: 'true' } });
 
   // Gegenprobe zuerst: kam ueberhaupt nichts an? Sonst misst dieser Test den falschen Fall.
   let angekommen = true;
