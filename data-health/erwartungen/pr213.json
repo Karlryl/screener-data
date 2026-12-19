@@ -1,0 +1,29 @@
+[
+ {
+  "id": "pr213-ISAE3SA-boersenwert",
+  "pr": 213,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "ISAE3.SA",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "marketCap",
+  "op": "between",
+  "min": 2915000000,
+  "max": 4373000000,
+  "grund": "ISA Energia behält ihren Börsenwert auf dem Versorger-Board, jetzt aus 570,8 Mio. Stammaktien-Gegenwerten (Schlusskurse 25,92 und 36,25 BRL vom 18.12.2026). Am Datentag 19.12.2026 hätte das 3.643,9 Mio. USD ergeben (Spanne plus/minus 20 %); gezeigt wurden an dem Tag 3.819,2 Mio. USD mit dem Kursverhältnis vom 03.12.2026, 4,8 % zu hoch. Der Yahoo-Wert ohne Zeile (alle 703,3 Mio. Aktien zum Kurs der Stammaktie) lag am 19.12.2026 bei 4.490,1 Mio. USD und liegt außerhalb der Spanne. Alter und neuer Wert unterscheidet diese Spanne nicht, weil sich der Kurs bis zum Prüftag bewegt; das prüft tests/hand-table-fristen-20261219.test.js."
+ },
+ {
+  "id": "pr213-ISAE3SA-groessenklasse",
+  "pr": 213,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "ISAE3.SA",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "mcapKlasse",
+  "op": "contains",
+  "wert": "mid",
+  "grund": "Die Größenklasse von ISA Energia bleibt „mid“ (2 bis 10 Mrd. USD), am Datentag 19.12.2026 vorher 3.819,2 und nachher 3.643,9 Mio. USD."
+ }
+]
