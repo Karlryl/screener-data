@@ -64,7 +64,7 @@ const WRONG = {
   // Toppan with the pre-split count against a post-split price.
   'FAST.AS': { px: 37.01837299, vendorShares: 38933085, mcap: 1441239431.6594176, issuer: 19752877 },
   // ISAE3.SA left the table on 19.12.2026 for the class sum (configs/mcap-class-sum.json, tests/mcap-class-sum-isae3-20261219.test.js;
-  // guard below): the row froze the ON/PN price ratio and showed 4.8 % too much on 19.12.2026.
+  // guard below): the row froze the ON/PN price ratio and showed 4.5 % above the class sum on 19.12.2026.
   '7911.T': { px: 13.5302723875, vendorShares: 280554025, mcap: 3795972378.0951247, issuer: 554280310 }, // 04.12.2026: October and November buybacks deducted (was 561,108,010)
   // JOJO.BO left the table on 13.12.2026: its 1:5 split took effect (record date 11.12.2026), the vendor price fell from
   // 143.95 to 28.79 INR the same day, and the row's wrong count 689,614,000 is now the right one (guard below).

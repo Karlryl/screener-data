@@ -1,7 +1,7 @@
 'use strict';
 // Guard for ISA Energia Brasil in the class sum (configs/mcap-class-sum.json "row:ISAE3.SA", added 2026-12-19).
 // Before: a share-count row valued the 465,157,744 PN shares in ON equivalents with the close ratio of 03.12.2026 (0.774). On
-// 18.12.2026 the ratio was 0.715, so the board showed 3,819 M USD on data day 19.12.2026, 4.8 % above the value of both classes at
+// 18.12.2026 the ratio was 0.715, so the board showed 3,819 M USD on data day 19.12.2026, 4.5 % above the value of both classes at
 // their own closes; Yahoo itself prices all 703,327,748 shares at the ON price (4,490 M USD that day).
 // After: ON 238,170,004 x ISAE3.SA close + PN 465,157,744 x ISAE4.SA close, both of one common finished session, times the BRLUSD=X
 // close of that day. ISAE4.SA is not pulled: the class sum fetches its chart itself; the missing snapshot costs only that line.
@@ -92,7 +92,8 @@ test('the ON line carries the sum, the missing PN snapshot costs nothing, no ven
   const isa = s['ISAE3.SA'];
   assert.equal(isa.marketCap.source, cs.SOURCE);
   assert.ok(Math.abs(isa.marketCap.value / reference('2026-12-18') - 1) < 1e-12);
-  assert.match(isa.meta.marketCapReason, /238,2 Mio\. ON-Aktien zu 36,25 BRL plus 465,2 Mio\. PN-Aktien zu 25,92 BRL/);
+  assert.match(isa.meta.marketCapReason, /238,2 Mio\. Stammaktien zu 36,25 BRL plus 465,2 Mio\. Vorzugsaktien zu 25,92 BRL/);
+  assert.doesNotMatch(isa.meta.marketCapReason, /\b(ON|PN)-Aktien/, 'German class names, not the B3 codes');
   for (const f of ['priceSales', 'enterpriseValue', 'enterpriseToRevenue', 'enterpriseToEbitda']) assert.equal(isa.metrics?.[f] ?? null, null, f);
   // twice is the same
   const again = structuredClone(isa);
@@ -120,6 +121,47 @@ test('break-once: with every share at the ON price the independent check is red'
   const child = spawnSync(process.execPath, [__filename, '--prove-red'], { cwd: root, encoding: 'utf8' });
   assert.equal(child.status, 1, child.stdout);
   assert.match(child.stderr, /ISAE3\.SA: class sum .* is not the two-price value/);
+});
+
+test('merge-job step with the live config of all 25 issuers on 19.12.2026: ISA valued and written, the 24 others empty with reason', async () => {
+  // The 24 issuers of 07.11.2026 only have charts of that day here (tests/mcap-class-sum.test.js values them on their own day);
+  // on 19.12. their newest common close is weeks old, so the step must leave them empty with a reason instead of a stale value.
+  const os = require('node:os');
+  const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+  const old = require('./fixtures/mcap-class-sum-charts-20261107.json').charts;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcap-class-sum-isa-'));
+  try {
+    fs.writeFileSync(path.join(dir, safeSnapshotFilename('ISAE3.SA')), JSON.stringify(pk.snapshot));
+    const logged = [];
+    const report = await cs.applyClassSums({ snapshotsDir: dir, dataDay: DAY, chart: stub({ ...old, ...ch.charts }), now: NOW, log: (l) => logged.push(l) });
+    assert.equal(report.length, 25);
+    const isa = report.find(r => r.issuer === 'ISA Energia Brasil S.A.');
+    assert.ok(Math.abs(isa.value / reference('2026-12-18') - 1) < 1e-12);
+    assert.deepEqual(isa.written, ['ISAE3.SA']);
+    const onDisk = JSON.parse(fs.readFileSync(path.join(dir, safeSnapshotFilename('ISAE3.SA')), 'utf8'));
+    assert.equal(onDisk.marketCap.source, cs.SOURCE);
+    assert.ok(Math.abs(onDisk.marketCap.value / reference('2026-12-18') - 1) < 1e-12);
+    const others = report.filter(r => r !== isa);
+    assert.equal(others.length, 24);
+    for (const r of others) {
+      assert.equal(r.value, null, r.issuer);
+      assert.match(r.reason, /mehr als 10 Tage zurück/, r.issuer);
+      assert.deepEqual(r.written, [], r.issuer + ': no snapshot of it exists here, nothing may be written');
+    }
+    assert.ok(logged.some(l => /^::error::Klassensumme: 24 von 25 Firmen ohne Börsenwert/.test(l)), JSON.stringify(logged.slice(-2)));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a German class name must be real text: the loader refuses an empty labelDe', () => {
+  const os = require('node:os');
+  const raw = JSON.parse(fs.readFileSync(path.join(root, 'configs/mcap-class-sum.json'), 'utf8'));
+  assert.equal(raw['row:ISAE3.SA'].classes[0].labelDe, 'Stammaktien');
+  assert.equal(raw['row:ISAE3.SA'].classes[1].labelDe, 'Vorzugsaktien');
+  raw['row:ISAE3.SA'].classes[1].labelDe = ' ';
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mcap-label-')), 'c.json');
+  fs.writeFileSync(f, JSON.stringify(raw));
+  assert.throws(() => cs.loadClassSumEntries(f), /ISAE4\.SA: labelDe must be a non-empty text/);
+  fs.rmSync(path.dirname(f), { recursive: true, force: true });
 });
 
 test('live files unchanged', () => assert.deepEqual(liveHashes(), beforeHashes));
