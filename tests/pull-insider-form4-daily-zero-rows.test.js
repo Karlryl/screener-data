@@ -34,6 +34,28 @@ const dashOneRow = body => { let done = false; return body.split(/\r?\n/).map(l 
   done = true; return l.replace(/(\s)(2026)(12)(04)(\s)/, '$1$2-$3-$4$5');
 }).join('\n'); };
 
+// Review round 2 of #210: rows shifted AND cut off (no path left), and company rows whose CIK column and path
+// disagree on every line.
+const shortForm = (body, only) => { let n = 0; return body.split(/\r?\n/).map(l => {
+  if (!/^4(?:\/A)?\s/.test(l) || (only && n++ > 0)) return l; return ' ' + l.slice(0, 40); }).join('\n'); };
+const shortCompany = (body, formAt) => body.split(/\r?\n/).map(l =>
+  (['4', '4/A'].includes(l.slice(formAt, formAt + 12).trim()) ? l.slice(0, formAt) + ' '.repeat(20) + l.slice(formAt, formAt + 12).trim() : l)).join('\n');
+const mismatchCik = body => body.replace(/edgar\/data\/(\d+)\//g, (_, cik) => 'edgar/data/' + (Number(cik) + 1) + '/');
+
+test('rows shifted and cut off, or skipped on every line, make the index invalid', () => {
+  const { api } = loadDaily();
+  const form = fixture('form.20261204.sample.idx'), company = fixture('company.20261204.sample.idx');
+  const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
+  assert.throws(() => api.parseDailyForm4Rows(shortForm(form)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyForm4Rows(shortForm(form, true)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(shortCompany(company, formAt)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(mismatchCik(company)), /42 Form 4 lines listed, 0 parsed, 42 skipped/);
+  // A single disagreeing CIK/path pair stays a deliberate skip, as before.
+  let once = false;
+  const oneMismatch = company.split(/\r?\n/).map(l => (!once && /\s4\s+\d+\s+\d{8}\s+edgar/.test(l) ? (once = true, mismatchCik(l)) : l)).join('\n');
+  assert.equal(api.parseDailyCompanyForm4Rows(oneMismatch).length, 41);
+});
+
 test('a shifted Form Type column or one unparsed Form 4 row makes the index invalid', () => {
   const { api } = loadDaily();
   const form = fixture('form.20261204.sample.idx'), company = fixture('company.20261204.sample.idx');
@@ -70,7 +92,9 @@ test('main keeps the cursor and fails loud when the recent day index rows no lon
   const company = fixture('company.20261204.sample.idx');
   const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
   for (const [source, body] of [['form', dashed(fixture('form.20261204.sample.idx'))], ['company', dashed(company)],
-    ['form', shiftForm(fixture('form.20261204.sample.idx'))], ['company', shiftCompany(company, formAt)]]) {
+    ['form', shiftForm(fixture('form.20261204.sample.idx'))], ['company', shiftCompany(company, formAt)],
+    ['form', shortForm(fixture('form.20261204.sample.idx'))], ['company', shortCompany(company, formAt)],
+    ['company', mismatchCik(company)]]) {
     const r = await loadDaily({ now: '2026-12-05T17:00:00Z', cursor: '20261203',
       listed: [...posted], responses: { '20261204': source === 'form' ? 200 : 403 },
       companyResponses: { '20261204': 200 },
