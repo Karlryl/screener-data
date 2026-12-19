@@ -1678,8 +1678,9 @@ inconsistent value/status, missing exclusion reason, invalid number/date or more
 than **8,000,000 UTF-8 bytes, uncompressed**. The target remains 4,000,000 bytes.
 The master explicitly authorized a 6 MB hard cap for the full 10 October 2026
 universe, raised to 6.5 MB on 18.11.2026 (FCF labels) and to 8,000,000 bytes on
-19.12.2026 (file 6,350,090 bytes on 18.12.; findash reads screener-data files with a
-32 MiB cap since its #177; the cap stays below findash's old 8 MiB default). No field was removed. `asOf` is date-only to preserve size headroom.
+19.12.2026 (file 6,350,090 bytes on 18.12.; findash reads this file with a 32 MiB cap in its
+on-demand filter loader since its #177 and with a 12 MiB cap in its raw copy
+`data-layer/antizyklisch/rohkopie.js`; the cap stays below both and below findash's old 8 MiB default). No field was removed. `asOf` is date-only to preserve size headroom.
 The validator also rejects `d52` outside [-100, 0], FCF above 100%, the two
 placeholder-zero cases and invalid calendar dates. The build checks before atomic write. Boards and exclusions must
 share their UTC date and the current watchlist-filtered population. All saved
