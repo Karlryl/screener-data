@@ -106,4 +106,30 @@ test('boards without usable mcapBounds give no band', () => {
   assert.equal(row.mcapBand, null);
 });
 
+test('--check rejects a wrong or missing size label on an off-board row (Codex review r2 of #215)', () => {
+  const f = baueExport([
+    { row: boardZeile({ ticker: 'AAA', revGrowthYoYPct: 60, marketCap: 5e9 }), snap: snapshot({ fcfMarginTTM: 30 }) },
+  ]);
+  try {
+    const snap = snapshot({ fcfMarginTTM: 28, ticker: 'OFFX', name: 'Off Board Inc', marketCap: 6e9 });
+    snap.meta.tradingCurrency = 'USD';
+    setzeWachstum(snap, 55);
+    snap.meta.ticker = 'OFFX';
+    fs.writeFileSync(path.join(f.snapshotsDir, 'OFFX.json'), JSON.stringify(snap));
+    W.build({ v1Dir: f.v1Dir, snapshotsDir: f.snapshotsDir, outDir: f.outDir });
+    const p = path.join(f.outDir, 'overview.json');
+    const original = fs.readFileSync(p, 'utf8');
+    const sizeErrors = () => W.check({ v1Dir: f.v1Dir, outDir: f.outDir }).errors.filter((e) => /mcapKlasse|mcapBand/.test(e));
+    assert.deepEqual(sizeErrors(), [], 'the written state passes');
+    for (const [field, value] of [['mcapKlasse', 'large'], ['mcapKlasse', null], ['mcapBand', 'mid'], ['mcapBand', null]]) {
+      const o = JSON.parse(original);
+      o.rows.find((r) => r.ticker === 'OFFX')[field] = value;
+      fs.writeFileSync(p, JSON.stringify(o));
+      assert.equal(sizeErrors().length, 1, field + ' = ' + JSON.stringify(value) + ' must fail the check');
+    }
+  } finally {
+    f.aufraeumen();
+  }
+});
+
 bilanz('tests/rule40-offboard-size-class.test.js');

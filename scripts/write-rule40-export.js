@@ -461,6 +461,23 @@ function datenSuspekt(snapshot) {
  */
 const MCAP_BOUNDS_SAME_RUN_MS = 60 * 60 * 1000;
 
+/**
+ * 19.12.2026: the universe quintile bounds of this run, for the mcapBand of off-board rows. Every full board carries
+ * the same readMcapBounds() result. A board counts only if written within MCAP_BOUNDS_SAME_RUN_MS of the v1 index
+ * (gh-pages 19.12.: index 09:32:26, boards up to 09:32:29; an older run lends no band, Codex review of #215). If they
+ * disagree, one is unusable or none is read, no band is guessed. Used by build and by check().
+ * @param {{generated_at: string}} index The v1 index.json.
+ * @param {Array<{generated_at: string, mcapBounds: unknown}>} koepfe Head fields of the full boards read.
+ * @returns {Array<number>|null} Bounds or null.
+ */
+function laufMcapBounds(index, koepfe) {
+  const sets = new Set(koepfe.map((b) => {
+    const sameRun = Math.abs(Date.parse(b.generated_at) - Date.parse(index.generated_at)) <= MCAP_BOUNDS_SAME_RUN_MS;
+    return JSON.stringify(sameRun ? gueltigeMcapBounds(b.mcapBounds) : null);
+  }));
+  return sets.size === 1 ? JSON.parse([...sets][0]) : null;
+}
+
 /** [p20, p40, p60, p80] in USD, positive and strictly rising (the check of write-findash-export.js readMcapBounds), else null. */
 function gueltigeMcapBounds(b) {
   if (!Array.isArray(b) || b.length !== 4 || !b.every((x) => Number.isFinite(x) && x > 0)) return null;
@@ -564,14 +581,11 @@ function sammleKandidaten(opts = {}) {
   // fuer die Namen, die es auf ein Brett geschafft haben.
   const boardZeilen = new Map();
   let keinVollboard = 0;
-  const boundSets = new Set();
+  const brettKoepfe = [];
   for (const branch of branches) {
     const board = readJsonOrNull(path.join(v1Dir, 'full', branch + '.json'));
     if (!board) { keinVollboard++; continue; }
-    // Bounds count only from a board of this run: written within MCAP_BOUNDS_SAME_RUN_MS of the index (gh-pages
-    // 19.12.2026: index 09:32:26, boards up to 09:32:29). An older board lends no band (Codex review of #215, P2).
-    const sameRun = Math.abs(Date.parse(board.generated_at) - Date.parse(index.generated_at)) <= MCAP_BOUNDS_SAME_RUN_MS;
-    boundSets.add(JSON.stringify(sameRun ? gueltigeMcapBounds(board.mcapBounds) : null));
+    brettKoepfe.push({ generated_at: board.generated_at, mcapBounds: board.mcapBounds });
     for (const track of ['profitable', 'unprofitable']) {
       for (const row of (Array.isArray(board[track]) ? board[track] : [])) {
         if (row && typeof row.ticker === 'string' && !boardZeilen.has(row.ticker)) {
@@ -764,9 +778,7 @@ function sammleKandidaten(opts = {}) {
   abgewiesen.dupEmittent = verloren.size;
   const entdoppelt = kandidaten.filter((k) => !verloren.has(k.ticker));
 
-  // 19.12.2026: the universe quintile bounds of this run, for the mcapBand of off-board rows. Every full board
-  // carries the same readMcapBounds() result; if they disagree or one is unusable, no band is guessed.
-  const mcapBounds = boundSets.size === 1 ? JSON.parse([...boundSets][0]) : null;
+  const mcapBounds = laufMcapBounds(index, brettKoepfe);
   return { index, kandidaten: entdoppelt, abgewiesen, gelesen, aufBrett: boardZeilen.size, mcapBounds };
 }
 
@@ -1189,9 +1201,20 @@ function check(opts = {}) {
   if (!rows) { melde('[rule40] overview.rows ist kein Array.'); return { ok: false, errors: fehler }; }
   if (!rows.length) melde('[rule40] overview.rows ist leer.');
 
+  // Codex review r2 of #215 (P2): off-board size fields must equal what the writer derives from marketCap and the
+  // same-run bounds, so a missing or wrong label cannot pass the gate.
+  const offBoardBounds = hauptIndex && Array.isArray(hauptIndex.branches)
+    ? laufMcapBounds(hauptIndex, hauptIndex.branches.map((b) => readJsonOrNull(path.join(v1Dir, 'full', b + '.json'))).filter(Boolean)
+      .map((b) => ({ generated_at: b.generated_at, mcapBounds: b.mcapBounds })))
+    : null;
   const gesehen = new Set();
   let letzterR40 = Infinity;
   rows.forEach((r, i) => {
+    if (r.onBoard === false) {
+      const mc = istZahl(r.marketCap) ? r.marketCap : null;
+      if (r.mcapKlasse !== mcapKlasseOf(mc)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): mcapKlasse ' + JSON.stringify(r.mcapKlasse) + ' passt nicht zu marketCap ' + mc + '.');
+      if (r.mcapBand !== mcapBandOf(mc, offBoardBounds)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): mcapBand ' + JSON.stringify(r.mcapBand) + ' passt nicht zu marketCap und den mcapBounds des Laufs.');
+    }
     const expected = applyDupIssuerShadow({ ticker: r.ticker }, dupIssuerShadow).dupIssuer;
     if (!isDeepStrictEqual(r.dupIssuer, expected)) {
       melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): dupIssuer stimmt nicht mit der Handtabelle ueberein.');
