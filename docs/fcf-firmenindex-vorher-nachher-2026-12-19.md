@@ -12,7 +12,7 @@ Ein Datentag (RUN_DATE_UTC 2026-12-19), alles andere eingefroren:
 - Anbieterspeicher `external-data/fcf-ttm-vendor.json` von 575d0ee, Ticker-CIK-Liste der Basis.
 - Snapshots des Laufs 50462063286 vom 19.12.2026 (16.150 Dateien, darin 3.162 US-Zeilen mit CIK; die Small-Cap-Snapshots lagen nicht vor).
 - Abruf mit dem Tageslauf-Aufruf `refreshSec(max 1500)`, Zeitbudget 120 statt 5 Minuten, damit beide Läufe dieselben Firmen schaffen.
-- Jede SEC-Antwort einmal abgerufen und für alle Läufe gleich wiedergegeben (1.545 Antworten, 231 MB gepackt).
+- Jede SEC-Antwort einmal abgerufen und für alle Läufe gleich wiedergegeben (1.565 Antworten im Zwischenspeicher: 20 Formularindex-, 20 Firmenindex- und 1.525 Firmendaten-Antworten, 231 MB gepackt).
 
 Drei Läufe:
 1. **Alt:** Overlay der Basis 3ad6340 (form.*.idx).
@@ -47,11 +47,11 @@ Ränge vom Export des 19.12.2026; die Ränge selbst wurden nicht neu berechnet.
 
 Speicherstände auf main: vom 08.12. bis 12.12.2026 blieb lastIndexDate auf 2026-12-04, die Tage 07. bis 11.12. standen als Nachholtage im Speicher. Am 15.12. las der alte Code wieder (lastIndexDate 2026-12-14), seit dem 19.12. steht er auf 2026-12-18. Der Formularindex war also vom 07. bis mindestens 12.12. nicht lesbar und antwortet seit dem 15.12. wieder; am 19.12. lieferte er auch beim unabhängigen Abruf der Codex-Prüfung 200. Belegt ist ein beobachteter Abruffehler, keine dauerhafte Abschaltung.
 
-Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Mit Tag 1640 kommt ein Feiertag gar nicht erst auf die Liste, und ein echter Werktag bleibt 40 Tage und wird beim Entfernen genannt.
+Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Mit Tag 1640 kommt ein Feiertag gar nicht erst auf die Liste, und ein echter Werktag bleibt mindestens 40 Tage. Danach wird er nur gestrichen, wenn jede Firma mit SEC-Zahlen nach diesem Tag erfolgreich neu gelesen wurde, und dabei genannt; sonst bleibt er und wird als überfällig gemeldet, mit den Firmen, die noch fehlen (Codex Runde 2, P2-A).
 
 ## Erwartungen
 
-`data-health/erwartungen/pr208.json` (ersetzt pr204.json, gültig 22. bis 29.12.2026): MU mit Periode 2026-12-03 und Marge 47,2 bis 52,2 %, IOT mit Periode 2026-10-31. Am Export vom 19.12. sind alle drei erfüllt, also auch ohne diesen PR. Sie unterscheiden nicht PR und Basis, sondern schlagen an, wenn das Lesen des SEC-Index wieder ausfällt. Eine Erwartung, die die Basis nicht erfüllt, gibt es nicht, solange der Formularindex antwortet.
+`data-health/erwartungen/pr208.json` (ersetzt pr204.json, gültig 22. bis 29.12.2026): MU mit Periode 2026-12-03 und Marge 47,2 bis 52,2 %, IOT mit Periode 2026-10-31. Am Export vom 19.12. sind alle drei erfüllt, also auch ohne diesen PR. Sie unterscheiden nicht PR und Basis. Sie sind ein Schutz vor Rückfall: Sie werden rot, wenn diese gespeicherten Werte auf die alten Quartale zurückfallen. Einen erneuten Ausfall des Indexlesens erkennen sie nicht, denn ein Ausfall setzt gespeicherte Werte nicht zurück (Codex Runde 2, P3-A). Eine Erwartung, die die Basis nicht erfüllt, gibt es nicht, solange der Formularindex antwortet.
 
 ## Wiederholen
 

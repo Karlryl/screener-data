@@ -38,8 +38,10 @@ const NEW_SOURCES = new Set(['sec-ttm', 'yahoo-fts-ttm']);
 // Every company is re-read at least every 23 to 36 days (amendments, missed index days); the spread by
 // CIK keeps the seeded companies from falling due on one day.
 const RECHECK_BASE_DAYS = 23, RECHECK_SPREAD_DAYS = 14;
-// An unread index day stays in retryIndexDays this long. Longer than the longest periodic recheck (23 + 13 = 36 days), so when a
-// day is finally dropped every company that filed on it has been re-read by the recheck anyway (Codex P1-B on #208).
+// An unread index day stays in retryIndexDays at least this long (longer than the longest periodic recheck, 23 + 13 = 36 days).
+// After that it is dropped only when every company with a usable SEC entry was read successfully on a later day, so a filing on
+// that day cannot be missing from the store; otherwise it stays and is reported as overdue (Codex P1-B and round-2 P2-A on #208:
+// the recheck makes a company due, it does not guarantee a successful read).
 const RETRY_INDEX_KEEP_DAYS = 40;
 const INDEX_REREAD_DAYS = 3;       // the daily index of a day is published late: always read the last 3 days again
 const SEC_FLOOR = { usListings: 1000, minSecMargins: 200 }; // apply guard: the SEC path went missing
@@ -172,7 +174,7 @@ async function refreshSec(dirs, max, budgetMin) {
   const days = new Set(retryDays);
   for (let t = Date.parse(cursor) - INDEX_REREAD_DAYS * 86400000; t <= Date.parse(now); t += 86400000) days.add(isoDay(t));
   const idx = await filedCiks([...days].sort(), deadline);
-  if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/404/error page/timeout/budget); kept for the next run, at most ${RETRY_INDEX_KEEP_DAYS} days.`);
+  if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/404/error page/timeout/budget); kept for the next run (dropped after ${RETRY_INDEX_KEEP_DAYS} days only once every company with SEC figures was read successfully after the day).`);
   // A filer is pending unless its entry was read on a later day than the filing (a read on the filing
   // day itself may have come before the filing; the overlap re-reads days). Codex round 3.
   const pendingSince = store.pendingSince && typeof store.pendingSince === 'object' ? store.pendingSince : {};
@@ -233,9 +235,19 @@ async function refreshSec(dirs, max, budgetMin) {
   store.pendingSince = Object.fromEntries(store.pendingCiks.map((c) => [c, pendingSince[c] || now]));
   store.pendingAttempts = Object.fromEntries(store.pendingCiks.filter((c) => attempts[c]).map((c) => [c, attempts[c]]));
   const keepFrom = isoDay(Date.parse(now) - RETRY_INDEX_KEEP_DAYS * 86400000);
-  const dropped = idx.failedDays.filter((d) => d < keepFrom);
-  if (dropped.length) console.warn(`::warning::[fcf-ttm] index days ${dropped.join(', ')} still unread after ${RETRY_INDEX_KEEP_DAYS} days: no longer retried; their filers were re-read by the periodic recheck (at most 36 days).`);
-  store.retryIndexDays = idx.failedDays.filter((d) => d >= keepFrom).sort();
+  // Companies whose stored SEC figures the board can use (ok), in the universe; a filing on an unread day can only be missing
+  // from an entry whose last successful read (fetchedAt) is not after that day. A failed read keeps the old fetchedAt.
+  const usable = [...wanted.keys()].map((c) => [c, store.byCik[c]]).filter(([, e]) => e && e.ok && e.fetchedAt);
+  const notReadSince = (d) => usable.filter(([, e]) => e.fetchedAt.slice(0, 10) <= d).map(([c]) => c);
+  const old = idx.failedDays.filter((d) => d < keepFrom);
+  const dropped = old.filter((d) => notReadSince(d).length === 0);
+  const overdue = old.filter((d) => notReadSince(d).length > 0);
+  if (dropped.length) console.warn(`::warning::[fcf-ttm] index days ${dropped.join(', ')} still unread after ${RETRY_INDEX_KEEP_DAYS} days: no longer retried; every company with SEC figures (${usable.length}) was read successfully after them.`);
+  for (const d of overdue) {
+    const open = notReadSince(d);
+    console.warn(`::warning::[fcf-ttm] index day ${d} unread for more than ${RETRY_INDEX_KEEP_DAYS} days (overdue), kept: ${open.length} companies with SEC figures not read successfully since then, e.g. CIK ${open.slice(0, 5).join(', ')}.`);
+  }
+  store.retryIndexDays = idx.failedDays.filter((d) => !dropped.includes(d)).sort();
   // The cursor moves only to the last day actually read; failed days stay in retryIndexDays.
   if (idx.lastRead && (!store.lastIndexDate || idx.lastRead > store.lastIndexDate)) store.lastIndexDate = idx.lastRead;
   store.updatedAt = now;
