@@ -8,7 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildFeed, validate, build, check, exclusionOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
+const { buildFeed, validate, build, check, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
 
 const DAY = '2026-12-19';
 const GEN = '2026-12-19T09:32:26.499Z';
@@ -26,24 +26,49 @@ function row(ticker, growth, extra = {}) {
 function cohort(prefix, n) {
   return Array.from({ length: n }, (_, i) => row(`${prefix}${String(i).padStart(3, '0')}`, n - i, { track: i % 2 ? 'unprofitable' : 'profitable', rank: Math.floor(i / 2) + 1 }));
 }
-function fullBoard(branch, rows) {
-  return { schema: 'findash-export/v1', generated_at: GEN, branch, profitable: rows.filter(r => r.track === 'profitable'), unprofitable: rows.filter(r => r.track === 'unprofitable') };
+function sourceOf(r) {
+  return r.quarterSource || { revenueQ: [r.revGrowthYoYPct === null ? null : 100 + r.revGrowthYoYPct, 100],
+    revenueQEnds: [r.revGrowthSourcePeriodEnd, r.revGrowthSourcePriorPeriodEnd],
+    reportedRevenueQEnds: [r.revGrowthPeriodEnd, r.revGrowthPriorPeriodEnd], marketCap: r.marketCap };
 }
-function tree(boards, watcher = null) {
+const exclusionOf = (r, day) => exclude(r, day, sourceOf(r));
+function fullBoard(branch, rows) {
+  const tracks = { profitable: rows.filter(r => r.track === 'profitable'), unprofitable: rows.filter(r => r.track === 'unprofitable') };
+  return { schema: 'findash-export/v1', generated_at: GEN, coverage: { generated_at: GEN }, branch, ...tracks,
+    cohortDelivery: { cap: null, fullBoard: null, ...Object.fromEntries(Object.entries(tracks).map(([k, rs]) => [k, { delivered: rs.length, total: rs.length, truncated: false }])) } };
+}
+function inputOf(boards, watcherPatch = {}) {
+  const fullBoards = Object.fromEntries(Object.entries(boards).map(([id, rows]) => [id, fullBoard(id, rows)]));
+  const total = Object.values(boards).reduce((n, rows) => n + rows.length, 0);
+  const counts = Object.fromEntries(Object.entries(fullBoards).map(([id, b]) => [id, { profitable: b.profitable.length, unprofitable: b.unprofitable.length }]));
+  const watcher = { exportGeneratedAt: GEN, generatedAt: GEN, status: 'ok', vollstaendig: true,
+    quellen: { boardZeilen: total, snapshotsGelesen: total, snapshotsFehlend: 0, boardsErwartet: Object.keys(boards).length, boardsGelesen: Object.keys(boards).length, boardsAbweichend: [] },
+    gekuerzt: {}, faelle: [], ...watcherPatch };
+  watcher.zusammenfassung ||= Object.fromEntries(['wachstum-extrem', 'doppelte-firma', 'boersenwert-sprung', 'quartalspaar-abstand'].map(code => [code, watcher.faelle.filter(c => c.code === code).length]));
+  return { index: { generated_at: GEN, coverage: { generated_at: GEN }, branches: Object.keys(boards), counts,
+    boardStatus: Object.fromEntries(Object.keys(boards).map(b => [b, 'core'])) }, fullBoards,
+    quarterBoards: Object.fromEntries(Object.entries(boards).map(([id, rs]) => [id, Object.fromEntries(rs.map(r => [r.ticker, sourceOf(r)]))])),
+    watcher, day: DAY, generatedAt: GEN };
+}
+function tree(boards, watcher = {}) {
+  const input = inputOf(boards, watcher);
   const v1Dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-vergleich-'));
   fs.mkdirSync(path.join(v1Dir, 'full'));
-  fs.writeFileSync(path.join(v1Dir, 'index.json'), JSON.stringify({ schema: 'findash-export/v1', generated_at: GEN, branches: Object.keys(boards) }));
+  fs.mkdirSync(path.join(v1Dir, 'history'));
+  fs.writeFileSync(path.join(v1Dir, 'index.json'), JSON.stringify(input.index));
   for (const [id, rows] of Object.entries(boards)) {
-    fs.writeFileSync(path.join(v1Dir, 'full', id + '.json'), JSON.stringify(fullBoard(id, rows)));
-    fs.writeFileSync(path.join(v1Dir, id + '.json'), JSON.stringify({ branch: id, top: true })); // a top-level board file
+    fs.writeFileSync(path.join(v1Dir, 'full', id + '.json'), JSON.stringify(input.fullBoards[id]));
+    fs.writeFileSync(path.join(v1Dir, id + '.json'), JSON.stringify({ branch: id, top: true }));
+    const h = { date: DAY, board: id, cohortCount: input.index.counts[id], cohort: Object.fromEntries(['profitable', 'unprofitable'].map(track => [track,
+      rows.filter(r => r.track === track).map(r => ({ ticker: r.ticker, track, pit: sourceOf(r) }))])) };
+    fs.writeFileSync(path.join(v1Dir, 'history', id + '.json'), JSON.stringify(h));
   }
-  if (watcher) { fs.mkdirSync(path.join(v1Dir, 'waechter')); fs.writeFileSync(path.join(v1Dir, 'waechter', 'plausibilitaet.json'), JSON.stringify(watcher)); }
+  fs.mkdirSync(path.join(v1Dir, 'waechter'));
+  fs.writeFileSync(path.join(v1Dir, 'waechter', 'plausibilitaet.json'), JSON.stringify(input.watcher));
   return v1Dir;
 }
-const feedOf = (boards, watcher = null) => buildFeed({
-  index: { generated_at: GEN, branches: Object.keys(boards) },
-  fullBoards: Object.fromEntries(Object.entries(boards).map(([id, rows]) => [id, fullBoard(id, rows)])),
-  watcher, day: DAY, generatedAt: GEN });
+const options = v1Dir => ({ v1Dir, day: DAY, generatedAt: GEN, historyDir: path.join(v1Dir, 'history') });
+const feedOf = (boards, watcher = {}) => buildFeed(inputOf(boards, watcher));
 const bytes = feed => Buffer.byteLength(JSON.stringify(feed));
 
 test('pool rules: each exclusion reason by hand, in the order of the backtest filter', () => {
@@ -51,13 +76,13 @@ test('pool rules: each exclusion reason by hand, in the order of the backtest fi
   assert.equal(exclusionOf(row('A', 50, { rankGrund: 'dupIssuer', rank: null }), DAY), 'zweitnotierung');
   assert.equal(exclusionOf(row('A', 50, { rankGrund: 'zuWenigBelegteAchsen', rank: null }), DAY), null, 'unranked rows stay in the scored cohort, like the backtest');
   assert.equal(exclusionOf(row('A', 50, { revGrowthBasis: 'halfYear' }), DAY), 'keinQuartal');
-  assert.equal(exclusionOf(row('A', 50, { revGrowthBasis: 'year' }), DAY), 'keinQuartal');
+  assert.equal(exclusionOf(row('A', 50, { revGrowthBasis: 'year' }), DAY), null);
   assert.equal(exclusionOf(row('A', null), DAY), 'keinQuartal');
   // 183 days is the limit: 19.06.2026 is exactly 183 days before 19.12.2026, 18.06.2026 is 184.
   assert.equal(exclusionOf(row('A', 50, { revGrowthPeriodEnd: '2026-06-19', revGrowthPriorPeriodEnd: '2025-06-19', revGrowthSourcePeriodEnd: '2026-06-19', revGrowthSourcePriorPeriodEnd: '2025-06-19' }), DAY), null);
   assert.equal(exclusionOf(row('A', 50, { revGrowthPeriodEnd: '2026-06-18', revGrowthPriorPeriodEnd: '2025-06-18', revGrowthSourcePeriodEnd: '2026-06-18', revGrowthSourcePriorPeriodEnd: '2025-06-18' }), DAY), 'quartalZuAlt');
   assert.equal(exclusionOf(row('A', 50, { revGrowthPeriodEnd: '2026-12-31' }), DAY), 'quartalZuAlt', 'a quarter after the data day is impossible');
-  assert.equal(exclusionOf(row('A', 50, { revGrowthPeriodEnd: null }), DAY), 'quartalZuAlt');
+  assert.equal(exclusionOf(row('A', 50, { revGrowthPeriodEnd: null, revGrowthSourcePeriodEnd: null }), DAY), 'quartalZuAlt');
   // 365 +- 15: 350 and 380 days pass, 349 and 381 fail, on the display pair and on the source pair.
   assert.equal(exclusionOf(row('A', 50, { revGrowthPriorPeriodEnd: '2025-10-15' }), DAY), null); // 350 days
   assert.equal(exclusionOf(row('A', 50, { revGrowthPriorPeriodEnd: '2025-10-16' }), DAY), 'vorjahrAbstand'); // 349 days
@@ -95,7 +120,7 @@ test('selection: both tracks merged, top 20 by growth, tie by ticker, no lane qu
 
 test('pool below 40: empty list with a note, never a short list', () => {
   const rows = cohort('Q', 39);
-  rows.push(row('OLD', 500, { revGrowthBasis: 'year' }));
+  rows.push(row('OLD', 500, { quarterSource: { revenueQ: [] } }));
   const feed = feedOf({ itsvc: rows });
   const b = feed.boards[0];
   assert.equal(b.poolZeilen, 39);
@@ -107,31 +132,137 @@ test('pool below 40: empty list with a note, never a short list', () => {
   assert.equal(feedOf({ x: cohort('R', 40) }).boards[0].rows.length, 20);
 });
 
-test('caveats of the board row and of the plausibility watcher are carried verbatim; a watcher of another export is ignored', () => {
+test('all source caveats retain their full fields and periods; grouped cases reach every member', () => {
   const rows = cohort('H', 40);
-  Object.assign(rows[0], {
+  const caveats = {
     g31Hinweis: { code: 'aelteres-quartalspaar', reason: 'Gezeigt wird der ältere Quartalsvergleich.' },
     newerPeriod: { end: '2026-12-31', hint: 'Neuerer Zeitraum veröffentlicht.' },
-    valueFlags: [{ field: 'grossProfitQ', firstSeen: '2026-10-01' }, { field: 'revenueQ', firstSeen: '2026-11-26' }, { field: 'marketCap', firstSeen: '2026-11-20' }],
-    financialDataReasons: ['Umsatz aus der Börsenmeldung.'],
-  });
-  const watcher = { exportGeneratedAt: GEN, gekuerzt: {}, faelle: [
-    { code: 'wachstum-extrem', board: 'hc', ticker: 'H000', grund: 'Umsatzwachstum außerhalb der Spanne.' },
-    { code: 'kurs-alt', board: 'hc', ticker: 'H000', grund: 'nicht relevant hier' },
-    { code: 'wachstum-extrem', board: 'other', ticker: 'H000', grund: 'anderes Board' }] };
-  const feed = feedOf({ hc: rows }, watcher);
+    valueFlags: [{ field: 'grossProfitQ', firstSeen: '2026-10-01' }, { field: 'revenueQ', periodEnd: '2025-09-30', factor: 4, firstSeen: '2026-11-26' }, { field: 'marketCap', factor: 5, firstSeen: '2026-11-20' }],
+    financialDataReasons: ['Umsatz aus der Börsenmeldung.'], anotherNote: { text: 'Zusätzliche Einschränkung', periodEnd: '2026-09-30' },
+    nested: { value: 3, hint: 'Ein verschachtelter Hinweis.' }, revGrowthReason: 'Andere Anzeigeperiode.' };
+  Object.assign(rows[0], caveats);
+  const cases = [
+    { code: 'wachstum-extrem', board: 'hc', ticker: 'H000', grund: 'Umsatzwachstum außerhalb der Spanne.', werte: { periodEnd: '2025-12-31' } },
+    { code: 'boersenwert-sprung', board: 'hc', ticker: 'H000', grund: 'Börsenwertsprung.' },
+    { code: 'doppelte-firma', board: 'hc', ticker: 'H001', grund: 'Zwei Notierungen.', werte: { zeilen: [{ board: 'hc', ticker: 'H001' }, { board: 'hc', ticker: 'H000' }] } },
+  ];
+  const feed = feedOf({ hc: rows }, { faelle: cases });
+  const notes = feed.boards[0].rows[0].hinweise;
+  for (const [key, value] of Object.entries(caveats)) assert.deepEqual(notes.find(n => n.quelle === key)?.details, value, key);
+  for (const c of cases) assert.deepEqual(notes.find(n => n.quelle === 'plausibilitaet:' + c.code)?.details, c);
+  assert.ok(feed.boards[0].rows[1].hinweise.some(n => n.quelle === 'plausibilitaet:doppelte-firma'));
   assert.equal(feed.plausibilitaetGelesen, true);
-  assert.deepEqual(feed.boards[0].rows[0].hinweise, [
-    { quelle: 'g31Hinweis', text: 'Gezeigt wird der ältere Quartalsvergleich.' },
-    { quelle: 'newerPeriod', text: 'Neuerer Zeitraum veröffentlicht.' },
-    { quelle: 'valueFlags', text: 'Dieser Wert hat sich seit 20.11.2026 um mehr als das Dreifache verändert und wird noch geprüft.' },
-    { quelle: 'financialDataReasons', text: 'Umsatz aus der Börsenmeldung.' },
-    { quelle: 'plausibilitaet:wachstum-extrem', text: 'Umsatzwachstum außerhalb der Spanne.' }]);
-  const stale = feedOf({ hc: rows }, { ...watcher, exportGeneratedAt: '2026-12-18T09:47:34.241Z' });
-  assert.equal(stale.plausibilitaetGelesen, false);
-  assert.ok(!stale.boards[0].rows[0].hinweise.some(h => h.quelle.startsWith('plausibilitaet')));
-  const cut = feedOf({ hc: rows }, { ...watcher, gekuerzt: { 'wachstum-extrem': 3 } });
-  assert.equal(cut.plausibilitaetGelesen, false, 'a truncated case list could miss a row, so it is not used at all');
+});
+
+test('newest anchor only: negative and empty newest values never fall back, year display does not exclude', () => {
+  const input = inputOf({ hc: cohort('Q', 40) });
+  const add = (ticker, current, basis) => {
+    const r = row(ticker, 23075, { revGrowthBasis: basis });
+    input.fullBoards.hc.profitable.push(r);
+    input.quarterBoards.hc[ticker] = { revenueQ: [current, 238935000, 1000000, 1031000],
+      revenueQEnds: ['2026-09-30', '2026-06-30', '2025-09-30', '2025-06-30'] };
+    return r;
+  };
+  const vir = add('VIR-LIKE', -200000, 'quarter');
+  const empty = add('EMPTY', null, 'quarter');
+  const annual = add('ANNUAL-DISPLAY', 2000000, 'year');
+  for (const r of [vir, empty]) assert.notEqual(exclude(r, DAY, input.quarterBoards.hc[r.ticker]), null);
+  assert.equal(exclude(annual, DAY, input.quarterBoards.hc[annual.ticker]), null);
+  const boards = { hc: [...input.fullBoards.hc.profitable, ...input.fullBoards.hc.unprofitable] };
+  for (const r of boards.hc) r.quarterSource = input.quarterBoards.hc[r.ticker];
+  const feed = feedOf(boards);
+  assert.equal(feed.boards[0].poolZeilen, 41);
+  assert.ok(!feed.boards[0].rows.some(r => ['VIR-LIKE', 'EMPTY'].includes(r.ticker)));
+  assert.equal(feed.boards[0].rows[0].ticker, 'ANNUAL-DISPLAY');
+  assert.equal(feed.boards[0].rows[0].revGrowthYoYPct, 100);
+  assert.equal(feed.boards[0].rows[0].revGrowthPeriodEnd, '2026-09-30');
+  const tie = newestQuarter({ revenueQ: [200, 100, 50], revenueQEnds: ['2026-09-30', '2025-10-01', '2025-09-29'] });
+  assert.equal(tie.prior, 100, 'equidistant partner keeps first (younger) stored entry');
+  assert.equal(exclude(annual, DAY, { revenueQ: [2, 0, 1], revenueQEnds: ['2026-09-30', '2025-09-30', '2025-09-29'] }), 'umsatzNichtPositiv', 'never skip a nonpositive closest partner');
+});
+
+test('red-once: incomplete or misdated input blocks building; restored input passes', () => {
+  const good = inputOf({ a: cohort('A', 40), b: cohort('B', 40) });
+  const mutations = [
+    [i => i.fullBoards.a.profitable.pop(), /cohortDelivery/],
+    [i => { i.index.branches.pop(); delete i.fullBoards.b; }, /incomplete boards/],
+    [i => { delete i.fullBoards.a; }, /incomplete boards/],
+    [i => { i.day = '2026-12-20'; }, /data day/],
+    [i => { i.index.generated_at = '2026-12-18T09:32:26.499Z'; }, /data day/],
+    [i => { i.fullBoards.a.generated_at = '2026-12-19T08:00:00Z'; }, /another export run/],
+    [i => { delete i.fullBoards.a.generated_at; }, /another export run/],
+    [i => { i.fullBoards.a.coverage.generated_at = '2026-12-19T08:00:00Z'; }, /another export run/],
+    [i => { delete i.quarterBoards.a.A000; }, /missing quarterly source/],
+  ];
+  for (const [mutate, pattern] of mutations) {
+    const bad = structuredClone(good); mutate(bad);
+    assert.throws(() => buildFeed(bad), pattern);
+    assert.deepEqual(validate(buildFeed(good), bytes(buildFeed(good))), []);
+  }
+});
+
+test('stored duration and source/display period guards remain active on the newest pair', () => {
+  const r = row('DURATION', 50);
+  const snapshot = { timeseries: { revenueQ: [{ value: 150 }, { value: 100 }], revenueQEnds: ['2026-09-30', '2025-09-30'] },
+    meta: { statementPeriods: { revenueQ: [{ end: '2026-09-30', duration: '6M' }, { end: '2025-09-30', duration: '6M' }] } } };
+  const source = { ...snapshot.timeseries, snapshot };
+  assert.equal(exclude(r, DAY, source), 'keinQuartal');
+  snapshot.meta.statementPeriods.revenueQ[0].duration = '3M';
+  assert.equal(exclude(r, DAY, source), 'keinQuartal');
+  snapshot.meta.statementPeriods.revenueQ[1].duration = '3M';
+  assert.equal(exclude(r, DAY, source), null);
+  source.reportedRevenueQEnds = ['2026-09-30', '2025-06-30'];
+  assert.equal(exclude(r, DAY, source), 'vorjahrAbstand');
+});
+
+test('production uses the prepared snapshot path; wrong source binding blocks, history replay never falls back', () => {
+  const rows = cohort('SNAP', 40), v1Dir = tree({ a: rows });
+  const snapshotsDir = path.join(v1Dir, 'snapshots');
+  fs.mkdirSync(snapshotsDir);
+  for (const r of rows) {
+    const source = sourceOf(r);
+    fs.writeFileSync(path.join(snapshotsDir, r.ticker + '.json'), JSON.stringify({
+      meta: { ticker: r.ticker, reportingCurrency: 'USD', fetchedAt: GEN },
+      metrics: { marketCap: { value: r.marketCap } }, timeseries: {
+        revenueQ: source.revenueQ.map(value => ({ value, currency: 'USD' })), revenueQEnds: source.revenueQEnds } }));
+  }
+  const opts = { v1Dir, snapshotsDir, day: DAY, generatedAt: GEN };
+  build(opts);
+  assert.deepEqual(check(opts), []);
+  const file = path.join(snapshotsDir, 'SNAP000.json'), good = fs.readFileSync(file, 'utf8');
+  const bad = JSON.parse(good); bad.metrics.marketCap.value = 10;
+  fs.writeFileSync(file, JSON.stringify(bad));
+  assert.throws(() => build(opts), /snapshot does not match export/);
+  fs.writeFileSync(file, good);
+  assert.deepEqual(check(opts), []);
+  const historyFile = path.join(v1Dir, 'history', 'a.json');
+  const h = JSON.parse(fs.readFileSync(historyFile, 'utf8')); h.date = '2026-12-18';
+  fs.writeFileSync(historyFile, JSON.stringify(h));
+  assert.throws(() => build({ ...options(v1Dir), snapshotsDir }), /historical source day/);
+});
+
+test('red-once: watcher failure, missing file, stale stamp and partial relevant checks block the file', () => {
+  const mutations = [
+    i => { i.watcher = {}; }, i => { i.watcher.status = 'fehler'; },
+    i => { i.watcher.fehler = 'contradictory failure'; }, i => { i.watcher.vollstaendig = false; },
+    i => { i.watcher.exportGeneratedAt = '2026-12-18T09:32:26.499Z'; },
+    i => { i.watcher.quellen.snapshotsFehlend = 1; }, i => { i.watcher.quellen.boardsGelesen--; },
+    i => { i.watcher.gekuerzt['wachstum-extrem'] = 1; },
+    i => { i.watcher.zusammenfassung['boersenwert-sprung'] = 1; },
+    i => { i.watcher.zusammenfassung['quartalspaar-abstand'] = null; },
+  ];
+  for (const mutate of mutations) {
+    const good = inputOf({ a: cohort('A', 40) }), bad = structuredClone(good); mutate(bad);
+    assert.throws(() => buildFeed(bad), /plausibility watcher/);
+    assert.equal(buildFeed(good).boards[0].rows.length, 20);
+  }
+  for (const content of [null, '{broken', JSON.stringify({ status: 'fehler' })]) {
+    const v1Dir = tree({ a: cohort('A', 40) });
+    const file = path.join(v1Dir, 'waechter', 'plausibilitaet.json');
+    if (content === null) fs.renameSync(file, file + '.saved'); else fs.writeFileSync(file, content);
+    assert.throws(() => build(options(v1Dir)));
+    assert.equal(fs.existsSync(path.join(v1Dir, REL_FILE)), false);
+  }
 });
 
 test('no data day: nothing is built or written', () => {
@@ -139,7 +270,9 @@ test('no data day: nothing is built or written', () => {
   assert.throws(() => build({ v1Dir, day: null, generatedAt: GEN }), /no valid data day/);
   assert.equal(fs.existsSync(path.join(v1Dir, REL_FILE)), false);
   const r = spawnSync(process.execPath, [script], { cwd: v1Dir, encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: '' } });
-  assert.notEqual(r.status, 0);
+  assert.equal(r.error, undefined, 'Child process could not start: ' + r.error);
+  assert.equal(r.status, 1, 'Expected application failure exit, not a launch failure');
+  assert.match(r.stderr, /no valid data day/);
 });
 
 test('build writes exactly one new file; every other file of the tree keeps its bytes', () => {
@@ -147,25 +280,26 @@ test('build writes exactly one new file; every other file of the tree keeps its 
   const v1Dir = tree({ semis: cohort('S', 50), energy: cohort('E', 12) }, watcher);
   const list = dir => fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(path.join(dir, f)).isFile()).sort();
   const before = Object.fromEntries(list(v1Dir).map(f => [f, sha(path.join(v1Dir, f))]));
-  build({ v1Dir, day: DAY, generatedAt: GEN });
+  build(options(v1Dir));
   const after = Object.fromEntries(list(v1Dir).map(f => [f, sha(path.join(v1Dir, f))]));
   const added = Object.keys(after).filter(f => !(f in before));
   assert.deepEqual(added, [REL_FILE]);
   for (const [f, h] of Object.entries(before)) assert.equal(after[f], h, f);
-  assert.deepEqual(check({ v1Dir }), []);
+  assert.deepEqual(check(options(v1Dir)), []);
+  assert.match(check({ ...options(v1Dir), day: '2026-12-22' }).join(), /expected RUN_DATE_UTC/);
 });
 
 // Watcher made red on purpose, on test data only: every tamper must turn --check red.
 test('--check is red for every tampered file (sorted order, age, pair, size, note, labels, stale rebuild)', () => {
   const v1Dir = tree({ semis: cohort('T', 50), small: cohort('U', 10) });
-  build({ v1Dir, day: DAY, generatedAt: GEN });
+  build(options(v1Dir));
   const file = path.join(v1Dir, REL_FILE);
   const good = fs.readFileSync(file, 'utf8');
   const tamper = (fn, pattern) => {
     const feed = JSON.parse(good);
     fn(feed);
     fs.writeFileSync(file, JSON.stringify(feed));
-    const errs = check({ v1Dir });
+    const errs = check(options(v1Dir));
     assert.ok(errs.some(e => pattern.test(e)), `${pattern}: ${errs.join(' | ')}`);
   };
   tamper(f => { const r = f.boards[0].rows; [r[0], r[1]] = [r[1], r[0]]; r[0].platz = 1; r[1].platz = 2; }, /not sorted/);
@@ -178,9 +312,9 @@ test('--check is red for every tampered file (sorted order, age, pair, size, not
   tamper(f => { f.boards[0].rows[5].marketCap = 5e8; }, /below floor/);
   tamper(f => { f.boards[0].ausgeschlossen.keinQuartal = 3; }, /cohort = pool \+ exclusions/);
   fs.writeFileSync(file, good);
-  assert.deepEqual(check({ v1Dir }), []);
+  assert.deepEqual(check(options(v1Dir)), []);
   fs.rmSync(file);
-  assert.deepEqual(check({ v1Dir }), ['file missing: ' + REL_FILE]);
+  assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE]);
 });
 
 test('workflow wiring: fail-soft step after the plausibility watcher and rule40, removes only vergleich/, before the deploy', () => {

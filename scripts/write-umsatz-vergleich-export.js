@@ -1,33 +1,22 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * W7 (Karl 22.11.2026, built 19.12.2026): additive comparison list next to HyperGrowth,
- * "Top 20 je Branche nach Umsatzwachstum des jüngsten Quartals".
- *
- *   node scripts/write-umsatz-vergleich-export.js           # build v1/vergleich/umsatzwachstum.json
- *   node scripts/write-umsatz-vergleich-export.js --check   # rebuild in memory and validate the written file, exit 1 on breach
- *
- * READS only the FINISHED v1 export (after its contract gate): v1/index.json, v1/full/<branch>.json and, optional,
- * v1/waechter/plausibilitaet.json. WRITES only v1/vergleich/umsatzwachstum.json (atomic). It never touches a board
- * file, a score, a rank or any other export file: the list is a plain sort, not a score, and nothing reads it back.
- *
- * Method = SORT of the pre-registered backtest S8 (C:\Users\Anwender\.codex\reports\s8-maschinenzaehlung-2026-11-22,
- * vorregistrierung.md "Cells and eligibility" and code/auswertung.js buildPools/pickSort), as the Codex review of
- * 19.12.2026 asked for the live list: per board the full scored cohort of BOTH tracks merged; the row's growth leg is
- * the newest quarter against the year-ago quarter (revGrowthBasis 'quarter'); quarter end at most 183 days before the
- * data day; year-ago quarter end 365 +- 15 days earlier (display and source ends both); both revenues positive (the
- * engine requires the prior quarter > 0, so growth > -100 % means the current quarter is > 0 too); market cap at least
- * the board floor of 800 M USD; 20 places by growth descending; no 10/10 lane quota and no minimum growth; an empty
- * list with a note when fewer than 40 rows qualify.
- * Deviations from the checked backtest, named in the file itself (HINWEISE): the live board is global while the backtest
- * covered US 10-K/10-Q filers only; tie-break by ticker (the export carries no CIK); secondary listings of the same issuer
- * (rankGrund 'dupIssuer') are left out, which the CIK-keyed backtest did implicitly; half-year reporters have no
- * quarter leg and are not in the pool.
+ * W7: additive S8 SORT comparison, never changes a source board, score or rank.
+ * Reads the finished v1 export and its complete relevant plausibility checks.
+ * Production reads the same prepared, USD-normalized snapshots as the export writer.
+ * Historical replay explicitly supplies historyDir (board-history/<day>, read only),
+ * using pit.revenueQ and pit.revenueQEnds, never today's snapshots as a fallback.
+ * Writes only vergleich/umsatzwachstum.json; the existing workflow catches errors,
+ * logs them and removes vergleich/ while publishing the other boards unchanged.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { dataDay } = require('../lib/annual-pairs.js');
+const { validateCohortDelivery } = require('./write-findash-export.js');
+const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { quarterDurations, currenciesMatch } = require('../lib/g31-recency.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const V1_DIR = path.join(ROOT, 'outputs', 'findash-export', 'v1');
@@ -41,63 +30,129 @@ const DAY_MS = 864e5;
 const TITEL = 'Top 20 je Branche nach Umsatzwachstum des jüngsten Quartals';
 const BESCHREIBUNG = 'Diese Vergleichsliste sortiert je Branche alle bewerteten Firmen ab 800 Mio. USD Börsenwert nur nach dem Umsatzwachstum ihres jüngsten gemeldeten Quartals gegenüber dem gleichen Quartal des Vorjahres; sie ist kein Score und ändert nichts an HyperGrowth.';
 const HINWEISE = [
-  'Die rückwärts geprüfte Fassung (22.11.2026, von Codex am 19.12.2026 geprüft) umfasste nur US-Firmen mit 10-K/10-Q-Meldungen; das Board hier ist weltweit.',
-  'Bei gleichem Wachstum entscheidet das Kürzel, in der geprüften Fassung die SEC-Nummer (CIK).',
-  'Zweitnotierungen derselben Firma (Rang-Grund dupIssuer) zählen nicht mit; Firmen, die nur Halbjahre melden, haben kein Quartalswachstum und fehlen.',
-  'Das Wachstum ist die Zahl des Boards; steht bei einer Zeile ein Hinweis, gilt er auch hier.',
+  'Die rückwärts geprüfte Fassung umfasste nur Firmen mit US-Meldeformularen 10-K/10-Q; diese Liste verwendet den heutigen weltweiten Bestand.',
+  'Branchen und Zulassung stammen aus den heutigen Boards und ihren heutigen Formeln, nicht aus den historisch rekonstruierten SEC-Beständen und deren SIC-Branchen.',
+  'Die Umsätze stammen aus den heutigen aufbereiteten Anbieter- und Börsendaten, nicht aus der historischen SEC-Datenquelle. Verwendet werden die bereits in USD umgerechneten Werte.',
+  'Der damalige Informationsstand wird hier nicht rekonstruiert. Dass eine Meldung erst am Tag nach ihrer Einreichung verwendet wird (T+1), ist hier nicht zugesichert.',
+  'Die Liste wird am jeweiligen Datentag erstellt, nicht nur zu den historischen Quartalsenden. Der heutige Börsenwert ersetzt die historischen Preis- und Bestandsdaten.',
+  'Bei gleichem Wachstum entscheidet das Kürzel, in der geprüften Fassung die SEC-Nummer (CIK). Weitere Börsennotierungen derselben Firma zählen nicht mehrfach; die Erkennung folgt dem heutigen Board und ist keine unabhängige weltweite Firmenprüfung.',
+  'Bekannte Halbjahreswerte, unpassende Perioden und bekannte Währungsmischungen werden ausgeschlossen. Nicht gespeicherte Berichtsdauern werden nicht aus Originalmeldungen nachgeprüft; Quartale nach dem Datentag werden ausgeschlossen.',
+  'Das Wachstum wird gesondert aus dem jüngsten gespeicherten Quartal und seinem datumsnahen Vorjahresquartal gerechnet. Es kann von der Board-Anzeige abweichen; mitgeführte Board-Hinweise behalten ihren ursprünglichen Feld- und Periodenbezug.',
+  'Eine historische Trefferquote lässt sich nicht auf diese weltweite Liste übertragen. Sehr hohes Wachstum bleibt ungekappt und wird gekennzeichnet.',
 ];
-// Watcher codes that speak about a number this list shows (growth) or about the same firm twice.
-const WATCHER_CODES = new Set(['wachstum-extrem', 'doppelte-firma']);
+// Only these checks concern selected positive quarterly pairs, market cap or issuer identity.
+// The watcher's capped zero-revenue category concerns rows excluded by this list's positive-pair rule.
+const WATCHER_CODES = new Set(['wachstum-extrem', 'doppelte-firma', 'boersenwert-sprung', 'quartalspaar-abstand']);
 const ROW_KEYS = ['platz', 'ticker', 'name', 'country', 'track', 'marketCap', 'marketCapCurrency', 'revGrowthYoYPct',
   'revGrowthPeriodEnd', 'revGrowthPriorPeriodEnd', 'zeitraum', 'hyperGrowthRang', 'hinweise'];
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
-  && new Date(Date.parse(v + 'T00:00:00Z')).toISOString().slice(0, 10) === v;
+  && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(Date.parse(v + 'T00:00:00Z')).toISOString().slice(0, 10) === v;
 const days = (later, earlier) => Math.round((Date.parse(later + 'T00:00:00Z') - Date.parse(earlier + 'T00:00:00Z')) / DAY_MS);
 const tag = d => d.split('-').reverse().join('.');
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const pairOk = (end, prior) => isDay(end) && isDay(prior) && Math.abs(days(end, prior) - YEAR_DAYS) <= PAIR_TOL_DAYS;
 
-/**
- * Why a cohort row is not in the pool, or null when it qualifies. Order = the order of EXCLUSION_KEYS.
- * @param {object} row Row of v1/full/<branch>.json.
- * @param {string} day Data day YYYY-MM-DD.
- * @returns {string|null} One of EXCLUSION_KEYS, or null.
+/** Select S8's index-0 anchor and nearest date partner, never an older positive fallback.
+ * @param {object} source Stored USD revenue series and optional original prepared snapshot.
+ * @returns {object} Quarter values, source/display ends and duration eligibility.
  */
-function exclusionOf(row, day) {
+function newestQuarter(source = {}) {
+  const values = source.revenueQ || [], ends = source.revenueQEnds || [];
+  const value = v => typeof v === 'object' && v !== null ? v.value : v;
+  let prior = null, deviation = Infinity;
+  if (isDay(ends[0])) for (let j = 1; j < ends.length; j++) {
+    if (!isDay(ends[j])) continue;
+    const d = Math.abs(days(ends[0], ends[j]) - YEAR_DAYS);
+    if (d < deviation) { deviation = d; prior = j; }
+  }
+  if (deviation > PAIR_TOL_DAYS) prior = null;
+  const snapshot = source.snapshot;
+  const duration = snapshot && prior !== null ? quarterDurations(snapshot, 'revenueQ', 0, prior) : {};
+  const labels = source.reportedRevenueQEnds;
+  const label = i => Array.isArray(labels) && labels.length === values.length && isDay(labels[i]) ? labels[i] : ends[i];
+  return { current: value(values[0]), prior: prior === null ? null : value(values[prior]),
+    end: label(0), priorEnd: prior === null ? null : label(prior), sourceEnd: ends[0],
+    sourcePriorEnd: prior === null ? null : ends[prior],
+    invalidPeriod: !!duration.reason || duration.duration === '6M'
+      || (snapshot && prior !== null && !currenciesMatch(snapshot, 'timeseries', 'revenueQ', [0, prior])) };
+}
+
+/** Why a row is outside the S8 pool. Board growth is never an input.
+ * @param {object} row Full board row.
+ * @param {string} day Expected data day.
+ * @param {object} source Stored USD quarterly series.
+ * @returns {string|null} Exclusion reason or null.
+ */
+function exclusionOf(row, day, source) {
   if (row.rankGrund === 'dupIssuer') return 'zweitnotierung';
-  if (row.revGrowthBasis !== 'quarter' || !Number.isFinite(row.revGrowthYoYPct)) return 'keinQuartal';
-  if (!isDay(row.revGrowthPeriodEnd) || days(day, row.revGrowthPeriodEnd) > MAX_AGE_DAYS || days(day, row.revGrowthPeriodEnd) < 0) return 'quartalZuAlt';
-  if (!pairOk(row.revGrowthPeriodEnd, row.revGrowthPriorPeriodEnd)
-    || !pairOk(row.revGrowthSourcePeriodEnd, row.revGrowthSourcePriorPeriodEnd)) return 'vorjahrAbstand';
-  if (!(row.revGrowthYoYPct > -100)) return 'umsatzNichtPositiv';
+  const q = newestQuarter(source);
+  if (row.revGrowthBasis === 'halfYear' || q.invalidPeriod || !Number.isFinite(q.current)) return 'keinQuartal';
+  if (!isDay(q.sourceEnd) || !isDay(q.end) || [q.sourceEnd, q.end].some(e => days(day, e) > MAX_AGE_DAYS || days(day, e) < 0)) return 'quartalZuAlt';
+  if (!pairOk(q.end, q.priorEnd) || !pairOk(q.sourceEnd, q.sourcePriorEnd)) return 'vorjahrAbstand';
+  if (!(q.current > 0 && Number.isFinite(q.prior) && q.prior > 0)) return 'umsatzNichtPositiv';
   if (!(Number.isFinite(row.marketCap) && row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
   return null;
 }
 
-/**
- * Caveats the board row already carries for the numbers shown here, copied verbatim, plus the plausibility watcher's
- * cases for the same board and ticker.
- * @param {object} row Board row.
- * @param {object[]} watcherCases Watcher cases of this board and ticker.
- * @returns {{quelle:string, text:string}[]} Notes, possibly empty.
+const caveatKey = key => /note|hint|hinweis|reason|flag|warning|lamp/i.test(key);
+const hasCaveat = value => value && typeof value === 'object' && Object.entries(value)
+  .some(([key, child]) => caveatKey(key) || hasCaveat(child));
+
+/** Preserve every source caveat, including nested fields and complete flag metadata.
+ * @param {object} row Original board row (not the recomputed selection row).
+ * @param {object[]} watcherCases Relevant cases, including all grouped members.
+ * @returns {object[]} Verbatim caveat payloads with readable text and source.
  */
 function hinweiseOf(row, watcherCases) {
   const out = [];
-  if (row.g31Hinweis?.reason) out.push({ quelle: 'g31Hinweis', text: row.g31Hinweis.reason });
-  if (row.newerPeriod?.hint) out.push({ quelle: 'newerPeriod', text: row.newerPeriod.hint });
-  if (typeof row.revGrowthReason === 'string' && row.revGrowthReason) out.push({ quelle: 'revGrowthReason', text: row.revGrowthReason });
-  const flags = Array.isArray(row.valueFlags) ? row.valueFlags.filter(f => f.field === 'revenueQ' || f.field === 'marketCap') : [];
-  if (flags.length) {
-    const first = flags.map(f => f.firstSeen).filter(isDay).sort()[0];
-    if (first) out.push({ quelle: 'valueFlags', text: `Dieser Wert hat sich seit ${tag(first)} um mehr als das Dreifache verändert und wird noch geprüft.` });
+  for (const [key, value] of Object.entries(row)) {
+    if (!(caveatKey(key) || hasCaveat(value)) || value == null || value === ''
+      || (Array.isArray(value) && !value.length)) continue;
+    const text = typeof value === 'string' ? value : value.reason || value.hint || JSON.stringify(value);
+    out.push({ quelle: key, text, details: value });
   }
-  for (const reason of Array.isArray(row.financialDataReasons) ? row.financialDataReasons : []) {
-    if (typeof reason === 'string' && reason) out.push({ quelle: 'financialDataReasons', text: reason });
-  }
-  for (const c of watcherCases) out.push({ quelle: 'plausibilitaet:' + c.code, text: c.grund });
+  for (const c of watcherCases) out.push({ quelle: 'plausibilitaet:' + c.code, text: c.grund, details: c });
   return out;
+}
+
+function assertInputs(index, fullBoards, watcher, day) {
+  if (!isDay(day)) throw new Error('[umsatz-vergleich] no valid data day (RUN_DATE_UTC); nothing is written');
+  if (!index || !Array.isArray(index.branches) || !index.branches.length) throw new Error('[umsatz-vergleich] index has no branches');
+  if (index.generated_at?.slice(0, 10) !== day || !Number.isFinite(Date.parse(index.generated_at))) throw new Error('[umsatz-vergleich] index data day differs from RUN_DATE_UTC');
+  const keys = Object.keys(index.counts || {}).sort().join();
+  if (!keys || [...index.branches].sort().join() !== keys || Object.keys(fullBoards).sort().join() !== keys
+    || Object.keys(index.boardStatus || {}).sort().join() !== keys) throw new Error('[umsatz-vergleich] incomplete boards/counts');
+  if (!watcher || watcher.status !== 'ok' || watcher.vollstaendig !== true || watcher.fehler
+    || watcher.exportGeneratedAt !== index.generated_at || !Array.isArray(watcher.faelle)
+    || !Number.isFinite(Date.parse(watcher.generatedAt)) || Date.parse(watcher.generatedAt) < Date.parse(index.generated_at)) {
+    throw new Error('[umsatz-vergleich] plausibility watcher missing, failed, partial or stale; no comparison file');
+  }
+  const q = watcher.quellen;
+  const total = Object.values(index.counts).reduce((n, c) => n + c.profitable + c.unprofitable, 0);
+  if (!q || q.boardsErwartet !== index.branches.length || q.boardsGelesen !== index.branches.length
+    || !Array.isArray(q.boardsAbweichend) || q.boardsAbweichend.length || q.boardZeilen !== total
+    || q.snapshotsGelesen !== total || q.snapshotsFehlend !== 0) throw new Error('[umsatz-vergleich] plausibility watcher coverage incomplete');
+  for (const code of WATCHER_CODES) {
+    const count = watcher.zusammenfassung?.[code];
+    const listed = watcher.faelle.filter(c => c.code === code);
+    if (!Number.isInteger(count) || count < 0 || count !== listed.length || watcher.gekuerzt?.[code]
+      || listed.some(c => !c.board || !c.ticker || typeof c.grund !== 'string' || !c.grund)) {
+      throw new Error('[umsatz-vergleich] plausibility watcher incomplete category: ' + code);
+    }
+  }
+  for (const branch of index.branches) {
+    const full = fullBoards[branch];
+    if (!full || full.branch !== branch || !Array.isArray(full.profitable) || !Array.isArray(full.unprofitable)) throw new Error('[umsatz-vergleich] full board missing or malformed: ' + branch);
+    const stamp = Date.parse(full.generated_at);
+    if (!Number.isFinite(stamp) || full.generated_at.slice(0, 10) !== day || stamp < Date.parse(index.generated_at)
+      || stamp > Date.parse(watcher.generatedAt) || !index.coverage?.generated_at
+      || full.coverage?.generated_at !== index.coverage.generated_at) throw new Error('[umsatz-vergleich] full board belongs to another export run: ' + branch);
+    const errors = [];
+    validateCohortDelivery(full, branch, errors, { mode: 'full', counts: index.counts[branch] });
+    if (errors.length) throw new Error('[umsatz-vergleich] ' + errors.join('; '));
+  }
 }
 
 /**
@@ -105,38 +160,40 @@ function hinweiseOf(row, watcherCases) {
  * @param {object} input Parsed inputs.
  * @param {object} input.index Parsed v1/index.json.
  * @param {Object<string, object>} input.fullBoards Parsed v1/full/<branch>.json by branch id.
- * @param {object|null} input.watcher Parsed v1/waechter/plausibilitaet.json, or null.
+ * @param {Object<string, object>} input.quarterBoards Stored quarter sources by board and ticker.
+ * @param {object} input.watcher Complete relevant v1/waechter/plausibilitaet.json checks.
  * @param {string} input.day Data day (RUN_DATE_UTC).
  * @param {string} input.generatedAt Timestamp of this build.
  * @returns {object} The feed written to v1/vergleich/umsatzwachstum.json.
  */
-function buildFeed({ index, fullBoards, watcher, day, generatedAt }) {
-  if (!isDay(day)) throw new Error('[umsatz-vergleich] no valid data day (RUN_DATE_UTC); nothing is written');
-  if (!index || !Array.isArray(index.branches) || !index.branches.length) throw new Error('[umsatz-vergleich] v1/index.json has no branches');
-  // The watcher must describe exactly this export, else its cases could belong to another day's rows.
-  const watcherUsable = !!watcher && watcher.exportGeneratedAt === index.generated_at && Array.isArray(watcher.faelle)
-    && !Object.keys(watcher.gekuerzt || {}).some(code => WATCHER_CODES.has(code));
+function buildFeed({ index, fullBoards, quarterBoards, watcher, day, generatedAt }) {
+  assertInputs(index, fullBoards, watcher, day);
   const cases = new Map();
-  if (watcherUsable) for (const c of watcher.faelle) {
-    if (!WATCHER_CODES.has(c.code) || typeof c.grund !== 'string') continue;
-    const key = c.board + '|' + c.ticker;
-    if (!cases.has(key)) cases.set(key, []);
-    cases.get(key).push(c);
+  for (const c of watcher.faelle) {
+    if (!WATCHER_CODES.has(c.code)) continue;
+    const members = [{ board: c.board, ticker: c.ticker }, ...(c.werte?.zeilen || [])];
+    for (const key of new Set(members.map(r => r.board + '|' + r.ticker))) {
+      if (!cases.has(key)) cases.set(key, []);
+      cases.get(key).push(c);
+    }
   }
   const boards = index.branches.map(branch => {
     const full = fullBoards[branch];
-    if (!full || full.branch !== branch || !Array.isArray(full.profitable) || !Array.isArray(full.unprofitable)) {
-      throw new Error(`[umsatz-vergleich] full/${branch}.json missing or malformed`);
-    }
-    if (full.generated_at && index.generated_at && full.generated_at.slice(0, 10) !== index.generated_at.slice(0, 10)) {
-      throw new Error(`[umsatz-vergleich] full/${branch}.json is from another export run than index.json`);
-    }
     const cohort = [...full.profitable, ...full.unprofitable];
     const ausgeschlossen = Object.fromEntries(EXCLUSION_KEYS.map(k => [k, 0]));
     const pool = [];
     for (const row of cohort) {
-      const why = exclusionOf(row, day);
-      if (why) ausgeschlossen[why]++; else pool.push(row);
+      const source = quarterBoards?.[branch]?.[row.ticker];
+      if (!source) throw new Error(`[umsatz-vergleich] missing quarterly source: ${branch}/${row.ticker}`);
+      const why = exclusionOf(row, day, source);
+      if (why) ausgeschlossen[why]++;
+      else {
+        const q = newestQuarter(source);
+        const growth = (q.current / q.prior - 1) * 100;
+        if (!Number.isFinite(growth)) throw new Error('[umsatz-vergleich] non-finite growth: ' + row.ticker);
+        pool.push({ ...row, revGrowthYoYPct: growth, revGrowthPeriodEnd: q.end,
+          revGrowthPriorPeriodEnd: q.priorEnd, sourceRow: row });
+      }
     }
     const seen = new Set();
     for (const row of pool) {
@@ -158,7 +215,11 @@ function buildFeed({ index, fullBoards, watcher, day, generatedAt }) {
       revGrowthPriorPeriodEnd: row.revGrowthPriorPeriodEnd,
       zeitraum: `Quartal bis ${tag(row.revGrowthPeriodEnd)} gegen Quartal bis ${tag(row.revGrowthPriorPeriodEnd)}`,
       hyperGrowthRang: Number.isInteger(row.rank) ? row.rank : null,
-      hinweise: hinweiseOf(row, cases.get(branch + '|' + row.ticker) || []),
+      hinweise: hinweiseOf(row.sourceRow, cases.get(branch + '|' + row.ticker) || []).concat(
+        (row.revGrowthYoYPct > 1000 || row.revGrowthYoYPct < -95) ? [{ quelle: 'vergleich:wachstum-extrem',
+          text: 'Das Umsatzwachstum dieses Quartalspaars ist auffällig hoch oder niedrig; eine kleine Vorjahresbasis kann den Ausschlag geben.',
+          details: { code: 'wachstum-extrem', revGrowthYoYPct: row.revGrowthYoYPct,
+            periodEnd: row.revGrowthPeriodEnd, priorPeriodEnd: row.revGrowthPriorPeriodEnd } }] : []),
     }));
     return {
       branch,
@@ -181,7 +242,7 @@ function buildFeed({ index, fullBoards, watcher, day, generatedAt }) {
     regeln: { listenGroesse: LIST_SIZE, mindestPool: MIN_POOL, maxQuartalsAlterTage: MAX_AGE_DAYS,
       vorjahrAbstandTage: [YEAR_DAYS - PAIR_TOL_DAYS, YEAR_DAYS + PAIR_TOL_DAYS], boersenwertGrenzeUsd: FLOOR_USD,
       basis: 'quarter', gleichstand: 'ticker' },
-    plausibilitaetGelesen: watcherUsable,
+    plausibilitaetGelesen: true,
     boards,
   };
 }
@@ -239,15 +300,43 @@ function validate(feed, bytes) {
   return errs;
 }
 
-function loadInputs(v1Dir) {
+function loadInputs(v1Dir, day, { historyDir, snapshotsDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots') } = {}) {
   const index = readJson(path.join(v1Dir, 'index.json'));
   const fullBoards = Object.fromEntries((index.branches || []).map(id => [id, readJson(path.join(v1Dir, 'full', id + '.json'))]));
-  const watcherFile = path.join(v1Dir, 'waechter', 'plausibilitaet.json');
-  let watcher = null;
-  if (fs.existsSync(watcherFile)) {
-    try { watcher = readJson(watcherFile); } catch (e) { console.warn('::warning::[umsatz-vergleich] plausibilitaet.json unreadable, rows carry no watcher notes: ' + e.message); }
+  const watcher = readJson(path.join(v1Dir, 'waechter', 'plausibilitaet.json'));
+  assertInputs(index, fullBoards, watcher, day);
+  const quarterBoards = {};
+  for (const branch of index.branches) {
+    const full = fullBoards[branch];
+    let history;
+    if (historyDir) {
+      const h = readJson(path.join(historyDir, branch + '.json'));
+      if (h.date !== day || h.board !== branch) throw new Error('[umsatz-vergleich] historical source day/board mismatch');
+      history = new Map();
+      for (const track of ['profitable', 'unprofitable']) {
+        const rows = h.cohort?.[track];
+        if (!Array.isArray(rows) || rows.length !== index.counts[branch][track]
+          || h.cohortCount?.[track] !== rows.length) throw new Error('[umsatz-vergleich] historical source incomplete');
+        for (const r of rows) {
+          if (history.has(r.ticker)) throw new Error('[umsatz-vergleich] duplicate historical source');
+          history.set(r.ticker, { ...r, track });
+        }
+      }
+    }
+    quarterBoards[branch] = {};
+    for (const row of [...full.profitable, ...full.unprofitable]) {
+      if (history) {
+        const h = history.get(row.ticker);
+        if (!h || h.track !== row.track || h.pit?.marketCap !== row.marketCap) throw new Error('[umsatz-vergleich] historical source does not match export: ' + row.ticker);
+        quarterBoards[branch][row.ticker] = h.pit;
+      } else {
+        const snapshot = prepareSnapshot(readJson(path.join(snapshotsDir, safeSnapshotFilename(row.ticker))));
+        if (snapshot?.meta?.ticker !== row.ticker || snapshot.metrics?.marketCap?.value !== row.marketCap) throw new Error('[umsatz-vergleich] snapshot does not match export: ' + row.ticker);
+        quarterBoards[branch][row.ticker] = { ...snapshot.timeseries, snapshot };
+      }
+    }
   }
-  return { index, fullBoards, watcher };
+  return { index, fullBoards, quarterBoards, watcher };
 }
 
 /**
@@ -255,17 +344,19 @@ function loadInputs(v1Dir) {
  * @param {object} [opts] Options.
  * @param {string} [opts.v1Dir] Export directory (default outputs/findash-export/v1).
  * @param {string|null} [opts.day] Data day (default RUN_DATE_UTC).
+ * @param {string} [opts.historyDir] Explicit dated history directory for historical replay.
+ * @param {string} [opts.snapshotsDir] Prepared production snapshot input directory.
  * @param {string} [opts.generatedAt] Timestamp (default now).
  * @returns {{file:string, feed:object}} Written path and feed.
  */
-function build({ v1Dir = V1_DIR, day = dataDay(), generatedAt = new Date().toISOString() } = {}) {
+function build({ v1Dir = V1_DIR, day = dataDay(), generatedAt = new Date().toISOString(), historyDir, snapshotsDir } = {}) {
   if (!isDay(day)) throw new Error('[umsatz-vergleich] no valid data day (RUN_DATE_UTC); nothing is written');
-  const feed = buildFeed({ ...loadInputs(v1Dir), day, generatedAt });
-  const problems = validate(feed, Buffer.byteLength(JSON.stringify(feed)));
+  const feed = buildFeed({ ...loadInputs(v1Dir, day, { historyDir, snapshotsDir }), day, generatedAt });
+  const problems = validate(feed, Buffer.byteLength(JSON.stringify(feed) + '\n'));
   if (problems.length) throw new Error('[umsatz-vergleich] built feed invalid: ' + problems.slice(0, 5).join('; '));
   const file = path.join(v1Dir, REL_FILE);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  writeJsonAtomic(file, feed, { assertFinite: true });
+  writeJsonAtomic(file, feed, { assertFinite: true, indent: 0 });
   return { file, feed };
 }
 
@@ -273,9 +364,12 @@ function build({ v1Dir = V1_DIR, day = dataDay(), generatedAt = new Date().toISO
  * Validates the written file and checks that a rebuild from the same export gives the same lists.
  * @param {object} [opts] Options.
  * @param {string} [opts.v1Dir] Export directory.
+ * @param {string} [opts.day] Independently expected day, default RUN_DATE_UTC.
+ * @param {string} [opts.historyDir] Explicit dated history directory for replay.
+ * @param {string} [opts.snapshotsDir] Production snapshot directory.
  * @returns {string[]} Problems, empty when valid.
  */
-function check({ v1Dir = V1_DIR } = {}) {
+function check({ v1Dir = V1_DIR, day = dataDay(), historyDir, snapshotsDir } = {}) {
   const file = path.join(v1Dir, REL_FILE);
   if (!fs.existsSync(file)) return ['file missing: ' + REL_FILE];
   const bytes = fs.statSync(file).size;
@@ -283,7 +377,10 @@ function check({ v1Dir = V1_DIR } = {}) {
   try { feed = readJson(file); } catch (e) { return ['file does not parse: ' + e.message]; }
   const errs = validate(feed, bytes);
   if (errs.length) return errs;
-  const again = buildFeed({ ...loadInputs(v1Dir), day: feed.datenstand, generatedAt: feed.generated_at });
+  if (feed.datenstand !== day) return ['datenstand differs from expected RUN_DATE_UTC'];
+  let again;
+  try { again = buildFeed({ ...loadInputs(v1Dir, day, { historyDir, snapshotsDir }), day, generatedAt: feed.generated_at }); }
+  catch (e) { return [e.message]; }
   if (JSON.stringify(again) !== JSON.stringify(feed)) errs.push('file differs from a rebuild from the same export (stale or edited)');
   return errs;
 }
@@ -300,5 +397,8 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { buildFeed, validate, build, check, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (e) { console.error('[umsatz-vergleich] no comparison file: ' + e.message); process.exitCode = 1; }
+}
+module.exports = { newestQuarter, buildFeed, validate, build, check, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };
