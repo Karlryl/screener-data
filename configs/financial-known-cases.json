@@ -33301,6 +33301,152 @@
           "quote": "T0J2 NL0015001OI1 MFE-MEDIAFOREU. A EO -,06 EQUITY"
         }
       ]
+    },
+    {
+      "caseId": "pssa3sa-pe-kgv20261221",
+      "ticker": "PSSA3.SA",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.0009365406,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Porto Seguro ein KGV von 0,00094. Laut Ergebnismeldung für 2025 hat Porto Seguro 3.380,9 Mio. R$ verdient bei einem Börsenwert von 31,3 Mrd. R$ (Dezember 2025); das ergibt ein KGV von etwa 9. Das erwartete KGV des Anbieters liegt bei 6,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://filemanager-cdn.mziq.com/published/b77a3922-d280-4451-b3ee-0afec4577834/19bc6865-5ec0-4d81-a826-c2543932ada9_release_4t25_04.02.pdf",
+          "form": "Release 4T25",
+          "published": "2026-02-05",
+          "unit": "BRL millions",
+          "page": "PDF page 5 (net income) and page 31 (market value)",
+          "quote": "Lucro Líquido do Período 838,7 670,8 25,0 831,9 0,8 3.380,9 2.644,8 27,8; Valor de Mercado: R$ 31,3 bi",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "2488kl-pe-kgv20261221",
+      "ticker": "2488.KL",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.35602507,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Alliance Bank Malaysia ein KGV von 0,36. Die Bank meldet für das Geschäftsjahr bis 31.03.2026 einen Gewinn je Aktie von 49,3 sen; bei einem Kurs um 4,40 RM ergibt das ein KGV von etwa 9. Das erwartete KGV des Anbieters liegt bei 8,6. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.alliancebank.com.my/Alliance/media/ABMB/IR-QuarterlyResults/FinancialYear2025-2026/qr_q4_2025.pdf",
+          "form": "Condensed interim financial statements Q4 FY2026",
+          "unit": "sen per share",
+          "page": "PDF page 2, consolidated income statement",
+          "quote": "Basic (sen) (a) 11.9 12.8 49.3 48.5",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "me8usi-pe-kgv20261221",
+      "ticker": "ME8U.SI",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.27843803,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Mapletree Industrial Trust ein KGV von 0,28. Der Trust meldet für das Geschäftsjahr bis 31.03.2026 einen Gewinn je Anteil von 7,40 Cent; bei einem Kurs um 1,63 S$ ergibt das ein KGV von etwa 22. Das erwartete KGV des Anbieters liegt bei 13,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://links.sgx.com/1.0.0/corporate-announcements/B5K5LXJU7I2F5UP8/886484_20260428_4QFY25%20Results_Financial%20Statement.pdf",
+          "form": "4QFY25 results, financial statement (SGX)",
+          "published": "2026-04-28",
+          "unit": "SGD cents per unit",
+          "page": "PDF page 4, statement of profit or loss",
+          "quote": "Earnings per unit – basic and diluted (cents) 7.40 11.81",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "8957t-pe-kgv20261221",
+      "ticker": "8957.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 15875.451,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Tokyu REIT ein KGV von 15.875. Der REIT meldet für die zwei Halbjahre bis 31.01.2026 einen Gewinn je Anteil von 5.027 und 5.385 Yen, zusammen 10.412 Yen; bei einem Kurs um 181.300 Yen ergibt das ein KGV von etwa 17. Das erwartete KGV des Anbieters liegt bei 23,7. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.tokyu-reit.co.jp/file/index?type=46&id=45&file=.pdf",
+          "form": "Securities report, 45th fiscal period",
+          "published": "2026-04-24",
+          "unit": "JPY per unit",
+          "page": "PDF page 210 (printed 209)",
+          "quote": "１口当たり当期純利益 5,027円 5,385円",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "8966t-pe-kgv20261221",
+      "ticker": "8966.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 14144.037,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Heiwa Real Estate REIT ein KGV von 14.144. Der REIT meldet für die zwei Halbjahre bis 31.05.2026 einen Gewinn je Anteil von 4.162 und 4.536 Yen, zusammen 8.698 Yen; bei einem Kurs um 119.600 Yen ergibt das ein KGV von etwa 14. Das erwartete KGV des Anbieters liegt bei 22,4. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/89660/140120260716595009.pdf",
+          "form": "Kessan tanshin, fiscal period ended May 2026",
+          "published": "2026-07-16",
+          "unit": "JPY per unit",
+          "page": "Page 1, summary",
+          "quote": "2026年５月期 １口当たり 当期純利益 4,536 4,162",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "ykbnkis-pe-kgv20261221",
+      "ticker": "YKBNK.IS",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 606.6667,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Yapı Kredi ein KGV von 607. Die Bank meldet für 2025 einen Konzerngewinn von 47.090.151 Tsd. TL und einen Gewinn je Aktie von 0,0557 je Aktie mit 1 Kuruş Nennwert, also etwa 5,57 TL je Aktie zu 1 TL; bei einem Kurs um 32 TL ergibt das ein KGV von etwa 6. Teilt man den Kurs durch 0,0557, entsteht der Anbieterwert. Das erwartete KGV des Anbieters liegt bei 3,8. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://kap.org.tr/en/api/BildirimPdf/1552722",
+          "form": "Bank financial report, consolidated, 2025 Q4 (KAP)",
+          "published": "2026-02-05",
+          "unit": "TRY thousands; TRY per share of 1 kurus",
+          "page": "PDF page 14 (net profit) and page 15 (profit per share)",
+          "quote": "Profit (Loss) per Share 0,05570000 0,03440000",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "3543t-pe-kgv20261221",
+      "ticker": "3543.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 388.25757,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für KOMEDA Holdings ein KGV von 388. Die Firma meldet für das Geschäftsjahr bis 28.02.2026 einen Gewinn je Aktie von 141,98 Yen; bei einem Kurs um 3.045 Yen ergibt das ein KGV von etwa 21. Das erwartete KGV des Anbieters liegt bei 19,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/35430/081220260408599823_tse-acedifsm-35430-20260408335430-ixbrl.htm",
+          "form": "Kessan tanshin (IFRS, consolidated), fiscal year ended February 2026",
+          "published": "2026-04-08",
+          "unit": "JPY per share",
+          "page": "Page 1, summary",
+          "quote": "基本的１株当たり 当期利益 141.98 127.66",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
     }
   ]
 }
