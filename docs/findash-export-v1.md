@@ -756,8 +756,14 @@ Rule-of-40-Liste, die durch genau die Formel vorgefiltert ist, gegen die sie die
 sein soll, waere keine; und reife Namen mit hoher Marge und massvollem Wachstum fehlten darin.
 Namen, die zusaetzlich auf einem Vollboard stehen, erben von dort `score`, `lamps`,
 `axisBreakdown`, Kohorte und das gepruefte `marketCap`; die uebrigen tragen `onBoard: false`,
-`score: null`, `lamps: []` und `marketCap: null` — der Beleg der Handelskurs-Umrechnung liegt
-im Haupt-Schreiber, und eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
+`score: null`, `lamps: []` und `marketCap: null`, ausser der Wert ist als USD belegt (in USD gehandelt,
+`mcapBelegt()`) — der Beleg der Handelskurs-Umrechnung liegt im Haupt-Schreiber, und eine ungeprueft
+durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD. Seit 19.12.2026
+tragen Zeilen ohne Brett auch `mcapKlasse` (`mcapKlasseOf(marketCap)`, dieselben USD-Grenzen wie
+das Scoring) und `mcapBand` (`mcapBandOf` mit den `mcapBounds` der Vollboards desselben Laufs);
+ohne belegtes `marketCap` sind beide null, ebenso `mcapBand`, wenn die Vollboards keine oder
+voneinander abweichende `mcapBounds` tragen oder mehr als eine Stunde vor oder nach der `index.json`
+geschrieben wurden, also aus einem anderen Lauf stammen (`tests/rule40-offboard-size-class.test.js`).
 
 **Die Groesse.** `r40 = revGrowthPctUsed + fcfMarginPct`, beides Prozentpunkte. Das ist
 `ruleOfX` mit alpha = 1 (`src/scoring/axes.js:257`) — der Unterschied zur Achse ist, dass hier
@@ -1952,3 +1958,98 @@ Folgeänderung; es gibt keinen von der Rechneruhr abhängigen Wechsel in der Sco
 Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefernde
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
+
+## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
+
+Karls Wunsch vom 22.11.2026 ist eine schlichte Sortierung neben HyperGrowth. Die Auswahl folgt der
+SORT-Regel der vorregistrierten Maschinenzählung S8, mit den unten ausdrücklich genannten Abweichungen.
+Kein Score und keine Wirkung auf vorhandene Ränge oder Exportdateien. Der Schreiber
+`scripts/write-umsatz-vergleich-export.js` schreibt nur `vergleich/umsatzwachstum.json`.
+
+**Eingang und Quartalswahl.** Die volle bewertete Kohorte beider Spuren kommt aus `index.json` und
+`full/<branch>.json`. Im Tageslauf liest der Schreiber zusätzlich dieselben aufbereiteten Snapshots wie
+der Export (`prepareSnapshot`, einschließlich bestehender Zahlenkorrekturen). Der Börsenwert steht
+kanonisch in `snapshot.marketCap.value` und muss ebenso wie das Kürzel zur Exportzeile passen. Umsatzwerte sind bereits
+in USD umgerechnet: `timeseries.revenueQ[0]` und `timeseries.revenueQEnds[0]`, dazu der datumsnächste
+Vorjahrespartner im Abstand von 365 ± 15 Tagen. Bei gleichem Abstand bleibt der erste gespeicherte Partner.
+Beide Werte müssen positiv und endlich sein. Niemals auf ein älteres positives Quartal zurückfallen.
+Die Jahresanzeige einer Board-Zeile ist kein Ausschlussgrund für ein gültiges jüngstes Quartalspaar.
+
+Für einen historischen Vergleich muss `historyDir` ausdrücklich auf `board-history/<Datentag>` zeigen.
+Dann werden ausschließlich `cohort.<Spur>[].pit.revenueQ` und `pit.revenueQEnds` dieses Tages gelesen,
+ohne Rückfall auf heutige Snapshots und ohne erneute Währungsumrechnung. Datum, Board, Spuren,
+Zeilenanzahlen, Kürzel und gespeicherter Börsenwert werden gegen den Export geprüft.
+Diese eingefrorenen Reihen enthalten nicht alle ursprünglichen Dauer- und Währungsmetadaten;
+der historische Nachbau belegt deshalb die numerische Quartalswahl, nicht jede ursprüngliche Berichtsdauer.
+
+**Pool.** Quartalsende höchstens 183 Tage vor `RUN_DATE_UTC`, kein zukünftiges Quartal; Vorjahresabstand
+365 ± 15 Tage sowohl für Quellenden als auch für vorhandene Anzeigeenden. Bekannte Halbjahreswerte,
+unpassende Dauern und bekannte Währungsmischungen werden ausgeschlossen. Ohne gespeicherte Dauer gilt
+die bisherige Behandlung der Quartalsreihe; es wird keine dreimonatige Dauer erfunden.
+Börsenwert mindestens 800 Mio. USD. Beide Spuren gemeinsam, Top 20 nach ungerundetem Wachstum,
+Gleichstand nach Kürzel. Keine Spurenquote, kein Mindestwachstum und keine Obergrenze (M1).
+Unter 40 zulässigen Zeilen bleibt das Board leer mit erklärendem Satz. Weitere Börsennotierungen
+derselben Firma zählen nicht mehrfach (`rankGrund: dupIssuer`).
+
+**Eingangswächter.** `index.counts`, `index.branches`, `index.boardStatus` und vorhandene Vollboards
+müssen dieselbe Board-Menge nennen. Der bestehende Prüfer `validateCohortDelivery` prüft die tatsächlichen
+Zeilen und Spuren gegen die Indexzahlen. Der erwartete Datentag kommt unabhängig von der Zieldatei aus
+`RUN_DATE_UTC` oder der ausdrücklich übergebenen Option `day`, auch bei `--check`.
+Index und Vollboards müssen zu diesem Tag gehören. Der gemeinsame `coverage.generated_at` und die
+Reihenfolge Index, Vollboard, Wächter begrenzen die Zugehörigkeit zum Exportlauf; unterschiedliche
+Erzeugungssekunden der Vollboards sind erlaubt. Diese Prüfung ist kein kryptografischer Herkunftsnachweis.
+
+Der Plausibilitätsbericht ist Pflicht: Status `ok`, `vollstaendig: true`, kein Fehler, passender
+`exportGeneratedAt`, alle Boards und Snapshots gelesen. Für `wachstum-extrem`, `boersenwert-sprung`,
+`quartalspaar-abstand` und `doppelte-firma` müssen Fallzahl und vollständige Fallliste übereinstimmen,
+ohne Kürzung. Die Kategorie `umsatz-null-mit-boersenwert` enthält sowohl Jahres- als auch Quartalsumsätze.
+Ein fehlender Jahresumsatz sperrt ein gültiges Quartalspaar nicht, denn er geht hier nicht in die Rechnung ein.
+Ein fehlender oder nicht positiver jüngster Quartalsumsatz scheitert an der eigenen Quartalspaarprüfung,
+auch wenn dieser Fall in der gekürzten Liste nicht aufgeführt ist. Die Kürzung allein sperrt die Liste nicht.
+Fehlende, kaputte, alte,
+fehlgeschlagene oder für die angezeigten Werte unvollständige Prüfungen brechen den Schreiber vor dem
+Schreiben ab. Der bestehende fail-soft-Tagesschritt protokolliert den Grund, entfernt `vergleich/`
+und lässt die übrigen Boards weiterlaufen.
+
+**Hinweise.** Alle Hinweise der Board-Zeile bleiben mit vollständigem Originalinhalt erhalten, auch
+verschachtelte Hinweisfelder, sämtliche `valueFlags` einschließlich Feld, Zeitraum, Faktor und Datum.
+Jeder Eintrag hat `quelle` und `details`; `details` erhält den Originalinhalt unverändert.
+Nur tatsächliche Hinweise bekommen ein `text`-Feld mit lesbarem deutschem Text, niemals serialisierten
+Objekten oder Listen. Vorhandene Hinweissätze und deutsche Lampenbezeichnungen stehen einzeln darin;
+Wertwarnungen nennen die Kennzahl und den gespeicherten Zeitraum, oder ausdrücklich dessen Fehlen.
+Reine Hilfsdaten wie `annualPairsShadow`, `overviewPeriod`, `g31OverviewShadow` und
+`marketCapClassesShadow` bleiben ausschließlich unter `details`. `reason: null` erzeugt keinen Text.
+Einträge ohne `text` sind nur Zusatzdaten und werden nicht als Hinweis angezeigt.
+Gruppierte Wächterfälle erreichen alle in `werte.zeilen` genannten Board-Zeilen. Die neue Quartalszahl
+erhält außerdem einen eigenen Hinweis `vergleich:wachstum-extrem` bei mehr als +1.000 % oder weniger
+als −95 %, unabhängig von der abweichenden Board-Anzeige. Die Höhe allein schließt nichts aus.
+Die bisherigen Board-Hinweise behalten ihren ursprünglichen Feld- und Periodenbezug.
+
+**Abweichungen von der vorregistrierten S8-Fassung**, auch als `hinweise` in der Datei genannt:
+
+- Heutiger weltweiter Bestand statt historischer Firmen mit US-Meldeformularen 10-K/10-Q.
+- Heutige Branchen, Formeln und Zulassung der Boards statt rekonstruierter SEC-Kohorten und SIC-Zuordnung.
+- Heutige aufbereitete Anbieter- und Börsendaten mit gespeicherter USD-Umrechnung statt historischer SEC-Daten;
+  heutiger Börsenwert statt historischer Preis- und Bestandsdaten.
+- Heutiger Datentag statt der historischen Quartalsendanker. Keine Rekonstruktion des damaligen Informationsstands;
+  die Nutzung erst am Tag nach Einreichung einer Meldung (T+1) wird hier nicht zugesichert.
+- Gleichstand nach Kürzel statt CIK. Firmenbereinigung nach dem heutigen Board statt CIK-Schlüssel;
+  keine zusätzliche unabhängige weltweite Firmenidentitätsprüfung.
+- Zusätzliche bestehende Periodensicherungen gegen Zukunftsquartale, bekannte Halbjahre, unpassende Dauern
+  und Währungen; fehlende Dauerangaben werden nicht gegen Originalmeldungen nachgeprüft.
+
+Eine historische Trefferquote wird ausdrücklich nicht auf diese weltweite Liste übertragen.
+
+**Dateivertrag.** Kopf: `schema`, `kind = vergleich-umsatzwachstum`, `generated_at`, `exportGeneratedAt`,
+`datenstand`, `titel`, `beschreibung`, `hinweise`, `regeln`, `plausibilitaetGelesen`, `boards[]`.
+Je Board: `branch`, `kohorteZeilen`, `poolZeilen`, `ausgeschlossen` (Summe plus Pool gleich Kohorte),
+`hinweis` bei leerer Liste, `rows[]`. Je Zeile: `platz`, `ticker`, `name`, `country`, `track`,
+`marketCap`, `marketCapCurrency`, `revGrowthYoYPct`, `revGrowthPeriodEnd`, `revGrowthPriorPeriodEnd`,
+`zeitraum`, `hyperGrowthRang`, `hinweise[]`. Beide Quartalsenden stehen im Zeitraumtext; der gemeinsame
+Datentag gilt für die Liste. Er ersetzt keinen separat belegten Handelszeitpunkt des Börsenwerts.
+Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränderten Limits von 1.000.000 Bytes.
+
+**Regressionen aus Review 1.** `tests/umsatz-vergleich-export.test.js` sichert insbesondere den VIR-Fall
+(neuestes Quartal negativ trotz positivem älteren Paar), leere neueste Werte, gültige Quartale neben
+Jahresanzeigen, unvollständige oder falsch datierte Eingaben, Wächterausfälle und vollständige Hinweise.
+Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt; eine Startsperre zählt als rot.

@@ -13,7 +13,8 @@
 // - 0097.KL, ETERNAL.BO, PASS3.SA, PAYTM.BO: annual operating income matches no filed line and not the vendor's own quarters.
 // - PARADEEP.NS: annual revenue 101.9 against filed 218.3 bn INR; the board's quarterly growth stays.
 // - FAST.AS, ISAE3.SA, 7911.T: market cap from a wrong share count (twice too many; all share classes at the ordinary-share
-//   price; the pre-split count against a post-split price).
+//   price; the pre-split count against a post-split price). ISAE3.SA left the share-count table on 19.12.2026 for the class
+//   sum (configs/mcap-class-sum.json, tests/mcap-class-sum-isae3-20261219.test.js); here it only proves the row is gone.
 // Every red probe changes an in-memory copy only; live files are hashed before and after.
 // Break-once on test data: `node tests/hand-table-zahlenjagd-20261030.test.js --prove-red` runs the after-check without
 // this lane's rows and must exit 1.
@@ -173,12 +174,11 @@ test('a changed vendor value is never replaced by the old correction', () => {
 
 const CAP = {
   'FAST.AS': { shares: 19752877, usd: 731e6 },
-  'ISAE3.SA': { shares: 570773832, usd: 3762e6 }, // renewed 19.12.2026 at the closes of 18.12.2026 (04.12.2026: 598,235,567 and 3,943 M; 04.11.2026: 583,349,906 and 3,845 M)
   '7911.T': { shares: 554280310, usd: 7500e6 }, // without treasury shares since 31.10.2026; October and November buybacks deducted 04.12.2026 (was 561,108,010 and 7,592 M)
 };
 const withImplied = (t, shares) => { const s = snap(t); s.marketCap.value = s.price.regularMarketPrice * shares; return s; };
 
-test('market cap: the three rows land on price x issuer count, with reason, and the derived vendor ratios are blanked', () => {
+test('market cap: the two rows land on price x issuer count, with reason, and the derived vendor ratios are blanked', () => {
   for (const [t, w] of Object.entries(CAP)) {
     const out = guard.prepareMarketCap(snap(t));
     assert.equal(out.marketCap.source, 'hand-table:shares', t);
@@ -189,16 +189,17 @@ test('market cap: the three rows land on price x issuer count, with reason, and 
     for (const f of ['priceSales', 'enterpriseValue', 'enterpriseToRevenue', 'enterpriseToEbitda']) assert.equal(out.metrics[f] ?? null, null, `${t}: ${f}`);
   }
   assert.equal(guard.correctedBelowFloor(guard.prepareMarketCap(snap('FAST.AS'))), true, 'Fastned falls below the 800 million floor of the main boards');
-  assert.equal(guard.correctedBelowFloor(guard.prepareMarketCap(snap('ISAE3.SA'))), false);
+  // ISAE3.SA: no row any more; at read time the vendor value of this packet passes unchanged (the merge job's class sum values it).
+  assert.equal(guard.table['ISAE3.SA'], undefined);
+  assert.equal(guard.prepareMarketCap(snap('ISAE3.SA')).marketCap.value, fixtures['ISAE3.SA'].marketCap.value);
 });
 
-test('market cap: a fixed vendor count is confirmed; ISAE3.SA also survives the vendor moving to the full share total', () => {
+test('market cap: a fixed vendor count is confirmed', () => {
   for (const [t, w] of Object.entries(CAP)) {
     const out = guard.prepareMarketCap(withImplied(t, w.shares));
     assert.notEqual(out.marketCap.source, 'hand-table:shares', t);
     assert.equal(out.meta.marketCapReason, undefined, t);
   }
-  assert.equal(guard.prepareMarketCap(withImplied('ISAE3.SA', 703327748)).marketCap.source, 'hand-table:shares');
 });
 
 test('market cap: an unknown vendor count is withheld with reason, never corrected blindly', () => {

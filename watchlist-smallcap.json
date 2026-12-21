@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 500,
+    "count": 489,
     "partial": false
   },
   "stocks": [
@@ -873,14 +873,6 @@
       "yahoo_symbol": "IIIV",
       "name": "i3 Verticals, Inc. - Common Stock",
       "marketCapUsd": 577623744,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
-      "ticker": "LAES",
-      "yahoo_symbol": "LAES",
-      "name": "SEALSQ Corp - Ordinary Shares",
-      "marketCapUsd": 576984640,
       "added_via": "smallcap-builder",
       "added_at": "2026-07-22T13:08:04.551Z"
     },
@@ -3333,14 +3325,6 @@
       "added_at": "2026-07-22T13:08:04.551Z"
     },
     {
-      "ticker": "TLS",
-      "yahoo_symbol": "TLS",
-      "name": "Telos Corporation - Common Stock",
-      "marketCapUsd": 333693536,
-      "added_via": "smallcap-builder",
-      "added_at": "2026-07-22T13:08:04.551Z"
-    },
-    {
       "ticker": "PALI",
       "yahoo_symbol": "PALI",
       "name": "Palisade Bio, Inc. - Common Stock",
@@ -3757,14 +3741,6 @@
       "added_at": "2026-12-05T15:27:32.457Z"
     },
     {
-      "ticker": "SLGL",
-      "yahoo_symbol": "SLGL",
-      "name": "Sol-Gel Technologies Ltd. - Ordinary Shares",
-      "marketCapUsd": 763150464,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
       "ticker": "PLTK",
       "yahoo_symbol": "PLTK",
       "name": "Playtika Holding Corp. - Common Stock",
@@ -3801,14 +3777,6 @@
       "yahoo_symbol": "MFA",
       "name": "MFA Financial, Inc.",
       "marketCapUsd": 633584768,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-05T15:27:32.457Z"
-    },
-    {
-      "ticker": "ZJYL",
-      "yahoo_symbol": "ZJYL",
-      "name": "JIN MEDICAL INTERNATIONAL LTD. - Class A Ordinary Shares",
-      "marketCapUsd": 609715008,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-05T15:27:32.457Z"
     },
@@ -3941,42 +3909,10 @@
       "added_at": "2026-12-13T12:05:35.241Z"
     },
     {
-      "ticker": "MEGI",
-      "yahoo_symbol": "MEGI",
-      "name": "NYLIM CBRE Global Infrastructure Megatrends Term Fund Common Shares",
-      "marketCapUsd": 711489792,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
-    },
-    {
       "ticker": "BCAX",
       "yahoo_symbol": "BCAX",
       "name": "Bicara Therapeutics Inc. - Common Stock",
       "marketCapUsd": 646611264,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
-    },
-    {
-      "ticker": "PAXS",
-      "yahoo_symbol": "PAXS",
-      "name": "PIMCO Access Income Fund Common Shares of Beneficial Interest",
-      "marketCapUsd": 586570880,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
-    },
-    {
-      "ticker": "AEXA",
-      "yahoo_symbol": "AEXA",
-      "name": "American Exceptionalism Acquisition Corp. A Class A Ordinary Shares",
-      "marketCapUsd": 525767360,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
-    },
-    {
-      "ticker": "RVI",
-      "yahoo_symbol": "RVI",
-      "name": "Robinhood Ventures Fund I Common Shares of Beneficial Interest",
-      "marketCapUsd": 457753216,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-13T12:05:35.241Z"
     },
@@ -3987,83 +3923,64 @@
       "marketCapUsd": 404622272,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-13T12:05:35.241Z"
+    }
+  ],
+  "lastReconcile": "2026-12-19T11:48:47.658Z",
+  "lastReconcileRemoved": [
+    {
+      "ticker": "LAES",
+      "grund": "band-austritt-oben",
+      "mcap": 821717568
+    },
+    {
+      "ticker": "TLS",
+      "grund": "band-austritt-oben",
+      "mcap": 850041152
+    },
+    {
+      "ticker": "SLGL",
+      "grund": "band-austritt-oben",
+      "mcap": 893089728
+    },
+    {
+      "ticker": "ZJYL",
+      "grund": "band-austritt-oben",
+      "mcap": 931288000
+    },
+    {
+      "ticker": "MEGI",
+      "grund": "nicht-operativ",
+      "mcap": 704203136
+    },
+    {
+      "ticker": "PAXS",
+      "grund": "nicht-operativ",
+      "mcap": 596472768
+    },
+    {
+      "ticker": "AEXA",
+      "grund": "nicht-operativ",
+      "mcap": 525272768
+    },
+    {
+      "ticker": "RVI",
+      "grund": "nicht-operativ",
+      "mcap": 499986432
     },
     {
       "ticker": "FVAV",
-      "yahoo_symbol": "FVAV",
-      "name": "Fortress Value Acquisition Corp. V - Class A Ordinary Shares",
-      "marketCapUsd": 365350112,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
+      "grund": "nicht-operativ",
+      "mcap": 364988768
     },
     {
       "ticker": "RREV",
-      "yahoo_symbol": "RREV",
-      "name": "RRE Ventures Acquisition Corp. - Class A Ordinary Shares",
-      "marketCapUsd": 331666656,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
+      "grund": "nicht-operativ",
+      "mcap": 332333344
     },
     {
       "ticker": "JGH",
-      "yahoo_symbol": "JGH",
-      "name": "Nuveen Global Credit Income Fund Common Shares of Beneficial Interest",
-      "marketCapUsd": 312196800,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-13T12:05:35.241Z"
-    }
-  ],
-  "lastReconcile": "2026-12-12T21:56:17.085Z",
-  "lastReconcileRemoved": [
-    {
-      "ticker": "NML",
       "grund": "nicht-operativ",
-      "mcap": 535426848
-    },
-    {
-      "ticker": "DDI",
-      "grund": "band-austritt-oben",
-      "mcap": 800288064
-    },
-    {
-      "ticker": "MLAB",
-      "grund": "band-austritt-oben",
-      "mcap": 847686848
-    },
-    {
-      "ticker": "VVR",
-      "grund": "nicht-operativ",
-      "mcap": 443304096
-    },
-    {
-      "ticker": "PFL",
-      "grund": "nicht-operativ",
-      "mcap": 327645536
-    },
-    {
-      "ticker": "CAII",
-      "grund": "nicht-operativ",
-      "mcap": 342623168
-    },
-    {
-      "ticker": "OBA",
-      "grund": "nicht-operativ",
-      "mcap": 330481248
-    },
-    {
-      "ticker": "CAES",
-      "grund": "nicht-operativ",
-      "mcap": 320092512
-    },
-    {
-      "ticker": "LEGO",
-      "grund": "nicht-operativ",
-      "mcap": 313604672
-    },
-    {
-      "ticker": "RIV",
-      "grund": "nicht-operativ",
-      "mcap": 309431552
+      "mcap": 310790496
     }
   ],
   "lastRefill": "2026-12-13T12:05:35.241Z",

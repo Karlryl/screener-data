@@ -4,6 +4,7 @@
 // Each was re-read against the newest issuer filing or exchange register and against what Yahoo shows now:
 // - Kioxia: the count is now net of the 48,402,168 treasury shares of 2026-09-30 (the old row was 2.8 % too high, just inside the 3 % tolerance).
 // - ISA Energia: the share counts are unchanged, the row follows the price ratio of the two share classes (closes of 2026-11-03).
+//   On 2026-12-19 the row left the table for the class sum (configs/mcap-class-sum.json, tests/mcap-class-sum-isae3-20261219.test.js).
 // - Tokyo Electron, Toppan, 3018.TW, QH: count unchanged, only the date moves. Yahoo is right again at the first three, still wrong at QH.
 // What the date means in code: after reviewBy a withholdUnverified row withholds the market cap even when the vendor is right again,
 // so letting a row run out is not "back to the vendor value"; a row the vendor has fixed has to be removed on purpose.
@@ -16,7 +17,6 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const guard = require('../lib/market-cap-guard.js');
-const { applyShareCountTable } = require('../lib/ads-hand-table.js');
 const zj = require('./fixtures/hand-table-zahlenjagd-20261030.json').snapshots;
 const p205 = require('./fixtures/market-cap-p205.json');
 
@@ -28,11 +28,9 @@ const beforeHashes = liveHashes();
 
 const OLD_DEADLINE = '2026-11-16', DAY_AFTER_OLD = '2026-11-17';
 // shares and reviewBy as renewed on 2026-11-04; seen = the count Yahoo implied that day (null: still the wrong count).
-// ISAE3.SA, 7911.T and 3018.TW were renewed again on 2026-12-04 (tests/hand-table-fristen-20261204.test.js); their current values stand here.
-// ISAE3.SA was renewed once more on 2026-12-19 (tests/hand-table-fristen-20261219.test.js).
+// 7911.T and 3018.TW were renewed again on 2026-12-04 (tests/hand-table-fristen-20261204.test.js); their current values stand here.
 // 285A.T, 8035.T and QH were renewed again on 2026-12-04 before the deadlines of 15.12. and 31.12.2026 (tests/hand-table-fristen-20261231.test.js).
 const ROWS = {
-  'ISAE3.SA': { shares: 570773832, reviewBy: '2027-01-19', seen: null }, // the pull's API field still implied 660,801,338 on 2026-11-04
   '285A.T': { shares: 1598768570, reviewBy: '2027-01-08', seen: 1597905577 },
   '8035.T': { shares: 2262895610, reviewBy: '2027-02-15', seen: 2263548630 },
   '7911.T': { shares: 554280310, reviewBy: '2027-02-15', seen: 561108020 },
@@ -40,9 +38,6 @@ const ROWS = {
   QH: { shares: 2750940, reviewBy: '2027-01-15', seen: null },
 };
 const TICKERS = Object.keys(ROWS);
-// About 585.6 M ON equivalents: Yahoo's key-statistics web page read on 2026-11-04 showed 19.57 bn BRL, which matches the close of 2026-11-03 (33.42 BRL x 585.6 M).
-// The pull's API field implied 660,801,338 at the price of 2026-11-04 (34.60 BRL). The figure is not a reading of the pull, so it stays out of `seen`.
-const ISA_WEB_FIGURE = 585600000;
 
 // Converted non-USD snapshot in the real key shape, as in tests/hand-table-boersenwerte-20261024.test.js.
 const synthetic = (ticker, fx, px) => ({
@@ -53,7 +48,7 @@ const synthetic = (ticker, fx, px) => ({
   price: { regularMarketPrice: px, currencyUnit: 'USD', currency: 'JPY' },
 });
 const BASE = {
-  'ISAE3.SA': () => zj['ISAE3.SA'], '7911.T': () => zj['7911.T'], QH: () => p205.QH, '3018.TW': () => p205['3018.TW'],
+  '7911.T': () => zj['7911.T'], QH: () => p205.QH, '3018.TW': () => p205['3018.TW'],
   '8035.T': () => synthetic('8035.T', 0.00636748, 60.22362584), '285A.T': () => synthetic('285A.T', 0.00636748, 81.2172074),
 };
 /** Snapshot whose vendor market cap implies `count` shares on data day `day`. */
@@ -85,7 +80,7 @@ if (process.argv.includes('--prove-red')) {
   process.exit(0);
 }
 
-test('the six rows are renewed: new date, checked on 2026-11-04, with the evidence of the check', () => {
+test('the five remaining rows are renewed: new date, checked on 2026-11-04, with the evidence of the check', () => {
   for (const t of TICKERS) {
     const row = guard.table[t], want = ROWS[t];
     assert.ok(row && row.withholdUnverified === true, t + ': a strict row');
@@ -115,13 +110,8 @@ test('Kioxia: the count is net of treasury shares and the reason names the day a
   assert.equal(row.renewal.previousShares, 1646307702 - 48402168);
 });
 
-test('ISA Energia: the count is ON plus PN times the price ratio of the closes of 2026-12-18 (renewed again 2026-12-19)', () => {
-  const row = guard.table['ISAE3.SA'];
-  assert.equal(row.shares, Math.round(238170004 + 465157744 * (25.920000076293945 / 36.25)));
-  assert.match(row.reason, /Schlusskursen 25,92 und 36,25 BRL vom 18\.12\.2026/);
-  assert.equal(row.renewal.previousShares, 598235567);
-  // Both vendor counts that can come back stay recognised.
-  assert.deepEqual([...row.wrongShares].sort(), [660801338, 703327748]);
+test('ISA Energia left the table on 2026-12-19: the class sum values both share classes', () => {
+  assert.equal(guard.table['ISAE3.SA'], undefined, 'a share-count row would correct the ON line with a frozen price ratio again');
 });
 
 test('the day after the old deadline every row still corrects the known wrong vendor count', () => {
@@ -147,17 +137,6 @@ test('a vendor value that is right again stays untouched, also after the old dea
     assert.equal(out.marketCap.value, s.marketCap.value, t + ': vendor value changed');
     assert.equal(out.meta.marketCapReason, undefined, t);
   }
-});
-
-test('ISA Energia: a vendor count at the sum of both classes is confirmed, where the count before the renewal would have withheld it', () => {
-  const s = packet('ISAE3.SA', ISA_WEB_FIGURE, DAY_AFTER_OLD);
-  const out = quiet(() => guard.prepareMarketCap(s));
-  assert.notEqual(out.marketCap.source, 'hand-table:shares');
-  assert.equal(out.marketCap.value, s.marketCap.value);
-  // The count before the renewal, run through the real applier: the same vendor value is stale there (outside the 3 % tolerance).
-  const oldRow = { ...guard.table['ISAE3.SA'], shares: 564711511 };
-  const before = applyShareCountTable(packet('ISAE3.SA', ISA_WEB_FIGURE, DAY_AFTER_OLD), 'ISAE3.SA', s.price.regularMarketPrice, { 'ISAE3.SA': oldRow });
-  assert.equal(before.status, 'stale', 'the old count would have withheld this vendor value');
 });
 
 test('a vendor count that matches neither the row nor a known wrong count is withheld, never multiplied', () => {
