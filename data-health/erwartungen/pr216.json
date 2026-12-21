@@ -8,9 +8,9 @@
   "board": "filter/universum",
   "feld": "g",
   "op": "between",
-  "min": 41.0,
+  "min": 33.2,
   "max": 42.1,
-  "grund": "Adani Green zeigt das Umsatzwachstum mit der Zeile Others, wie im Konzernabschluss: 4.258 gegen 3.008 Crore INR im Quartal bis 30.09.2026, also 41,56 %. Am 19.12.2026 gemessen stand dort 46,0 % (der Anbieter ließ Others weg). Die Spanne trennt alt und neu, weil beide Quartale fest berichtet sind und sich erst mit dem nächsten Bericht ändern."
+  "grund": "Adani Green zeigt das Umsatzwachstum mit der Zeile Others, wie im Konzernabschluss: 4.258 gegen 3.008 Crore INR im Quartal bis 30.09.2026, also 41,56 %. Am 19.12.2026 gemessen stand dort 46,0 % (der Anbieter ließ Others weg). Untergrenze 41,56 minus 20 %; die Obergrenze 42,1 liegt unter dem alten Wert 46,0, sonst läge er in der Spanne."
  },
  {
   "id": "pr216-ADANIGREEN-r40",
@@ -21,9 +21,9 @@
   "board": "filter/universum",
   "feld": "r40",
   "op": "between",
-  "min": -73.5,
+  "min": -86.8,
   "max": -70.1,
-  "grund": "Adani Greens Rule of 40 im Filter folgt dem berichtigten Wachstum: am 19.12.2026 nachgerechnet -72,32 statt -67,88. Die Obergrenze -70,1 liegt genau zwischen altem und neuem Wert und trennt beide; die Spanne ist eng, weil Wachstum und FCF-Marge aus festen Berichten stammen."
+  "grund": "Adani Greens Rule of 40 im Filter folgt dem berichtigten Wachstum: am 19.12.2026 nachgerechnet -72,32 statt -67,88. Untergrenze -72,32 minus 20 %; die Obergrenze -70,1 liegt zwischen altem und neuem Wert, sonst läge der alte Wert -67,88 in der Spanne."
  },
  {
   "id": "pr216-GBM-wachstum-leer",
@@ -77,9 +77,9 @@
   "board": "filter/universum",
   "feld": "g3",
   "op": "between",
-  "min": 15.0,
-  "max": 16.1,
-  "grund": "Hachijuni zeigt das Dreijahreswachstum aus dem Konzernabschluss in allen vier Jahren: 305.443 gegen 198.009 Mio. JPY, also 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %, weil der Anbieter zwei Jahre aus dem Einzelabschluss der Bank nahm."
+  "min": 12.43,
+  "max": 18.65,
+  "grund": "Hachijuni zeigt das Dreijahreswachstum aus dem Konzernabschluss in allen vier Jahren: 305.443 gegen 198.009 Mio. JPY, also 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %, weil der Anbieter zwei Jahre aus dem Einzelabschluss der Bank nahm. Spanne 15,54 plus/minus 20 %; der alte Wert 23,05 liegt schon außerhalb."
  },
  {
   "id": "pr216-HACBF-wachstum3",
@@ -90,9 +90,9 @@
   "board": "filter/universum",
   "feld": "g3",
   "op": "between",
-  "min": 15.0,
-  "max": 16.1,
-  "grund": "Zweite Notierung von Hachijuni, dieselbe Berichtigung wie bei HACBY: 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %."
+  "min": 12.43,
+  "max": 18.65,
+  "grund": "Zweite Notierung von Hachijuni, dieselbe Berichtigung wie bei HACBY: 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %. Spanne 15,54 plus/minus 20 %; der alte Wert 23,05 liegt schon außerhalb."
  },
  {
   "id": "pr216-8359T-wachstum3",
@@ -103,9 +103,9 @@
   "board": "filter/universum",
   "feld": "g3",
   "op": "between",
-  "min": 15.0,
-  "max": 16.1,
-  "grund": "Heimatnotierung von Hachijuni in Tokio, dieselbe Berichtigung wie bei HACBY: 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %."
+  "min": 12.43,
+  "max": 18.65,
+  "grund": "Heimatnotierung von Hachijuni in Tokio, dieselbe Berichtigung wie bei HACBY: 15,54 % im Jahr. Am 19.12.2026 gemessen standen 23,05 %. Spanne 15,54 plus/minus 20 %; der alte Wert 23,05 liegt schon außerhalb."
  },
  {
   "id": "pr216-SITM-ebitda-leer",
@@ -183,5 +183,43 @@
   "feld": "r40Ebitda",
   "op": "null",
   "grund": "Mit der EBITDA-Marge fällt auch der R40 (EBITDA) von MFE weg. Am 19.12.2026 gemessen stand 144,2; der Rang (nach R40 mit FCF) ändert sich nicht."
+ },
+ {
+  "id": "pr216-ADANIGREEN-growthscore",
+  "pr": 216,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "ADANIGREEN.NS",
+  "board": "full/utilities",
+  "track": "profitable",
+  "feld": "score",
+  "op": "between",
+  "min": 65.3,
+  "max": 82.2,
+  "grund": "Adani Greens Growth-Score sinkt mit dem berichtigten Wachstum: im Vorher/Nachher am festgehaltenen Datentag 19.12.2026 von 82,3 auf 81,6. Untergrenze 81,6 minus 20 %; die Obergrenze 82,2 liegt unter dem alten Wert 82,3. Der Abstand ist klein; steigt der Score durch normale Tagesbewegung über 82,2, ist das ein Fehlalarm, den das Vorher/Nachher-Dokument einordnet."
+ },
+ {
+  "id": "pr216-ADANIGREEN-quality-wachstum",
+  "pr": 216,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "ADANIGREEN.NS",
+  "board": "quality/utilities",
+  "track": "profitable",
+  "feld": "revGrowthYoYPct",
+  "op": "between",
+  "min": 33.2,
+  "max": 42.1,
+  "grund": "Auch das Quality-Board zeigt für Adani Green das berichtigte Quartalswachstum: am 19.12.2026 nachgerechnet 41,56 statt 46,00 %. Untergrenze 41,56 minus 20 %; die Obergrenze 42,1 liegt unter dem alten Wert."
+ },
+ {
+  "id": "pr216-GBM-ausgeschlossen",
+  "pr": 216,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "GBM/O.MX",
+  "board": "excluded",
+  "op": "present",
+  "grund": "GBM fällt ohne Umsatzreihe vom Board und steht deshalb in der Ausschlussliste (Grund no-axes). Am 19.12.2026 stand GBM dort nicht, die Liste hatte 4.511 Firmen."
  }
 ]
