@@ -191,7 +191,7 @@ check('after the recheck date (run day) the value stays withheld and a stale met
   assert.ok(!peEvents(moved).some((e) => e.reasonCode === 'metric-recheck-due'));
 });
 
-// Replay: the vendor P/E of each pull between 30.10. and 16.12.2026, as published in the filter universe (rounded to 2 decimals;
+// Replay: each distinct vendor P/E (by row date asOf, 14.10. to 16.12.2026) as published in the filter universe (rounded to 2 decimals;
 // PSSA3.SA 5 decimals), run through the hold on the 19.12. packet with that pull date. Wrong regime: held. Right at the time: shown.
 const HISTORY = {
   'PSSA3.SA': [[7.88, '11-03', 0], [7.9, '11-05', 0], [7.7, '11-06', 0], [8.09, '11-13', 0], [7.74, '11-20', 0], [0.00098, '11-27', 1], [0.00096, '12-05', 1], [0.00094, '12-12', 1]],
@@ -212,7 +212,7 @@ check('anchor drift: every wrong value the vendor published since October lies w
   }
 });
 
-check('replay of every published pull since October: wrong values held, values that were right at the time shown', () => {
+check('replay of every P/E value published in the filter export since October: wrong values held, values that were right at the time shown', () => {
   for (const [t, pulls] of Object.entries(HISTORY)) for (const [v, day, wrong] of pulls) {
     const r = applyFinancialCases(withPe(t, v, `2026-${day}T12:00:00.000Z`), { table });
     assert.equal(r.snapshot.metrics.pe.value, wrong ? null : v, `${t} ${v} pulled ${day}`);
