@@ -9,9 +9,11 @@
 //   consolidated ordinary income (経常収益) in all four, 3-year growth 23.05 % -> 15.54 %. All four years are cased because a
 //   corrected annual series without a case per year is withheld whole.
 // - SITM (alias 3HS.DE) ebitdaMargins: vendor 22.584 % against 16.49 % from operating income plus D&A (SEC XBRL); withheld.
-// - HOG (aliases 1HOG.MI, HOG.VI) grossMargin, new hold type: vendor 19.677 %, no reading of the statements gives it; withheld.
-// - MFEB.MI (aliases MFEA.MI, MFEA.MC, MFE2.VI) ebitdaMargins: vendor 7.962 % counts TV-rights amortisation as cost; 19.4 % by the
-//   company definition; withheld.
+// - HOG (aliases 1HOG.MI, HOG.VI) grossMargin, new hold type: vendor 19.677 %; the consolidated statement has no gross-profit
+//   line, motorcycles alone give 22.9 %, total revenue minus motorcycle COGS 31.5 %; which consolidated margin is meant is open; withheld.
+// - MFEB.MI (aliases MFEA.MI, MFEA.MC, MFE2.VI, T0J2.DE) ebitdaMargins: vendor 7.962 % against 19.4 % by the company definition;
+//   how the vendor gets 7.962 % is unexplained (minus TV-rights amortisation it would be 8.5 %); withheld. T0J2.DE (Xetra, ISIN
+//   NL0015001OI1, class A) carries the same exact vendor value and was added in round 2.
 // Break-once: node tests/hand-table-w13-20261219.test.js --prove-red runs the same checks on the table without these entries and
 // must exit 1.
 const assert = require('node:assert/strict');
@@ -161,8 +163,8 @@ check('HOG, 1HOG.MI, HOG.VI: the vendor gross margin 19.677 % is withheld; 22.9 
 check('MFEB.MI and aliases: the vendor EBITDA margin 7.962 % is withheld; 19.4 % by the company definition', () => {
   assert.ok(Math.abs((866.9 + 716.8 - 374.1) / (4031.1 + 4136.4 - 1939.1) * 100 - 19.42) < 0.005);
   const h = live.metricHolds.find((x) => x.caseId === 'mfe-ebitdaMargins-w13');
-  assert.deepEqual([h.ticker, h.listingAliases, h.metric], ['MFEB.MI', ['MFEA.MI', 'MFEA.MC', 'MFE2.VI'], 'ebitdaMargins']);
-  for (const t of ['MFEB.MI', 'MFEA.MI', 'MFEA.MC', 'MFE2.VI']) {
+  assert.deepEqual([h.ticker, h.listingAliases, h.metric], ['MFEB.MI', ['MFEA.MI', 'MFEA.MC', 'MFE2.VI', 'T0J2.DE'], 'ebitdaMargins']);
+  for (const t of ['MFEB.MI', 'MFEA.MI', 'MFEA.MC', 'MFE2.VI', 'T0J2.DE']) {
     assert.equal(fx[t].metrics.ebitdaMargins.value, h.expectedBadValue, t + ' exact stored vendor value');
     const { s } = shown(t);
     assert.equal(s.metrics.ebitdaMargins.value, null, t);

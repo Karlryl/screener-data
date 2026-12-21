@@ -31679,13 +31679,19 @@
       "replacementValue": null,
       "revision": "2026-12-19-w13",
       "verifiedAt": "2026-12-19",
-      "reason": "Jahresumsatz fehlt: Der Anbieter rechnet 2025 Ingresos por servicios plus Margen financiero (1.805 + 1.969 = 3.774 Mio. MXN), 2024 aber zusätzlich mit der Zeile Otros (1.256 + 460 + 114 = 1.830 Mio. MXN). Das Wachstum von 106,2 % mischt zwei Definitionen; einheitlich gerechnet wären es 119,9 % ohne und 76,9 % mit Otros. Ein Broker druckt keine Umsatzzeile, deshalb gibt es keinen eindeutigen Ersatzwert. Geprüft am 19.12.2026.",
+      "reason": "Jahresumsatz fehlt: Der Anbieter rechnet 2025 Ingresos por servicios plus Margen financiero (1.805 + 1.969 = 3.774 Mio. MXN), 2024 aber zusätzlich mit der Zeile Otros (1.256 + 460 + 114 = 1.830 Mio. MXN). Das Wachstum von 106,2 % mischt zwei Definitionen; einheitlich gerechnet wären es 119,9 % ohne und 76,9 % mit Otros. Der Bericht druckt mehrere Umsatzgrößen: in der Übersicht (PDF-Seite 38) eine Zeile Ingresos mit 7.617,1 Mio. MXN für 2025 und 6.694,3 Mio. MXN für 2024, in der Segmentübersicht (PDF-Seite 138) die Zwischensumme Margen financiero por intermediación y comisiones y tarifas netas. Welche davon der Screener für einen Broker als Umsatz nimmt, ist noch nicht entschieden; bis dahin bleibt das Feld leer statt eines gemischten Werts. Geprüft am 19.12.2026, Begründung berichtigt am 21.12.2026.",
       "sources": [
         {
           "url": "https://www.bmv.com.mx/docs-pub/infoanua/infoanua_1554783_2025_1.pdf",
           "page": "PDF 39 of 77, Estado de Resultados Consolidado (Cifras en millones de pesos), columns 2025, 2024, 2023",
           "quote": "INGRESOS POR SERVICIOS 1,805 1,256 1,494; MARGEN FINANCIERO POR INTERMEDIACION 1,969 460 1,103; Otros (gastos) productos, neto -537 114 124",
           "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.bmv.com.mx/docs-pub/infoanua/infoanua_1554783_2025_1.pdf",
+          "page": "PDF 38 of 77, [424000-N] Informacion financiera, columns 2025, 2024, 2023 (MXN)",
+          "quote": "Ingresos 7,617,074,408.0 6,694,293,009.0 6,421,492,254.0",
+          "verifiedAt": "2026-12-21"
         }
       ]
     },
@@ -33234,15 +33240,15 @@
       "expectedBadValue": 19.677,
       "revision": "2026-12-19-w13",
       "verifiedAt": "2026-12-19",
-      "reason": "Bruttomarge fehlt: Harley-Davidson druckt keine Zeile Bruttogewinn. Der Anbieter nennt 19,7 %, aus den SEC-Zahlen der zwölf Monate bis 30.09.2026 ergeben sich 22,9 % (nur Motorräder) bis 31,5 % (Gesamtumsatz); keine Lesart ergibt den Anbieterwert. Geprüft am 19.12.2026.",
+      "reason": "Bruttomarge fehlt: Die Konzern-Gewinnrechnung von Harley-Davidson (10-Q, Seite 3) hat keine Zeile Bruttogewinn, und als Konzernzahl meldet die Firma Bruttogewinn an die SEC zuletzt für 2009. Der Anbieter nennt 19,7 %. Aus den SEC-Zahlen der zwölf Monate bis 30.09.2026 ergeben sich 22,9 %, wenn man nur das Motorradgeschäft rechnet, und 31,5 %, wenn man den Gesamtumsatz mit Finanzsparte gegen die Herstellkosten der Motorräder stellt. Welche Konzern-Bruttomarge richtig ist, ist nicht geklärt; die zwei Rechnungen zeigen nur, dass der Anbieterwert keiner davon entspricht. Geprüft am 19.12.2026, Begründung berichtigt am 21.12.2026.",
       "sources": [
         {
-          "url": "https://www.sec.gov/Archives/edgar/data/793952/000079395226000070/R2.htm",
+          "url": "https://www.sec.gov/Archives/edgar/data/793952/000079395226000070/hog-20260930.htm",
           "form": "10-Q Q3 2026",
           "accession": "0000793952-26-000070",
-          "verifiedAt": "2026-12-19",
+          "verifiedAt": "2026-12-21",
           "unit": "USD thousands",
-          "page": "R2, Consolidated statements of operations, nine months 2026 and 2025",
+          "page": "Page 3, Consolidated statements of operations, nine months 2026 and 2025",
           "quote": "Motorcycles and related products 3,145,861 and 3,213,431; Motorcycles and related products cost of goods sold 2,304,903 and 2,320,261; Total revenue 3,485,606 and 3,977,018"
         },
         {
@@ -33262,13 +33268,14 @@
       "listingAliases": [
         "MFEA.MI",
         "MFEA.MC",
-        "MFE2.VI"
+        "MFE2.VI",
+        "T0J2.DE"
       ],
       "metric": "ebitdaMargins",
       "expectedBadValue": 7.9619995999999995,
       "revision": "2026-12-19-w13",
       "verifiedAt": "2026-12-19",
-      "reason": "EBITDA-Marge fehlt: Der Anbieter nennt 8,0 % und zählt die Abschreibung auf Fernsehrechte als Kosten. Nach der Definition der Firma (operatives Ergebnis plus alle Abschreibungen) ergeben die zwölf Monate bis 30.09.2026 1.209,6 Mio. EUR EBITDA bei 6.228,4 Mio. EUR Umsatz, also 19,4 %. Geprüft am 19.12.2026.",
+      "reason": "EBITDA-Marge fehlt: Der Anbieter nennt 8,0 %. Nach der Definition der Firma ergeben die zwölf Monate bis 30.09.2026 1.209,6 Mio. EUR EBITDA bei 6.228,4 Mio. EUR Umsatz, also 19,4 %. Wie der Anbieter auf 8,0 % kommt, ist ungeklärt: Zieht man die Abschreibung auf Fernsehrechte ab (436,8 + 491,7 - 250,6 = 677,9 Mio. EUR), ergeben sich 8,5 %, nicht 8,0 %. T0J2.DE ist die Xetra-Notierung derselben Aktie (ISIN NL0015001OI1, Klasse A). Geprüft am 19.12.2026, Begründung berichtigt und T0J2.DE ergänzt am 21.12.2026.",
       "sources": [
         {
           "url": "https://www.mfemediaforeurope.com/binary/documentRepository/52/MFE%20Group%20-%20Interim%20Financial%20Report%20at%2030%20September%202026_2539.pdf",
@@ -33284,7 +33291,14 @@
           "verifiedAt": "2026-12-19",
           "unit": "EUR million",
           "page": "Income statement table, FY2025",
-          "quote": "Consolidated net revenues 4,031.1; Gross Operating Result (EBITDA) 866.9"
+          "quote": "Consolidated net revenues 4,031.1; Gross Operating Result (EBITDA) 866.9; TV Rights amortisation (436.8)"
+        },
+        {
+          "url": "https://www.cashmarket.deutsche-boerse.com/cash-en/Stay-Informed/newsroom/Xetra-Frankfurt-Newsboard/XETR-NEW-INSTRUMENT-AVAILABLE-19.10.2026-NL0015001OI1-5646162",
+          "form": "Xetra newsboard, new instrument",
+          "verifiedAt": "2026-12-21",
+          "page": "Notice of 19.10.2026 (listing alias T0J2.DE)",
+          "quote": "T0J2 NL0015001OI1 MFE-MEDIAFOREU. A EO -,06 EQUITY"
         }
       ]
     }
