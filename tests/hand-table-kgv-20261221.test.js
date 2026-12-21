@@ -156,6 +156,24 @@ check('a value outside the band (changed vendor earnings) is shown and logged as
 });
 
 const onRunDay = (day, fn) => { const old = process.env.RUN_DATE_UTC; process.env.RUN_DATE_UTC = day; try { return fn(); } finally { process.env.RUN_DATE_UTC = old; } };
+check('both band edges of all ten anchors are withheld, also in the export; values just outside are shown as changed', () => {
+  for (const h of holds) {
+    for (const f of [1 - h.band, 1 + h.band]) {
+      const v = h.expectedBadValue * f, s = withPe(h.ticker, v), r = applyFinancialCases(s, { table });
+      assert.equal(r.snapshot.metrics.pe.value, null, `${h.ticker} edge x${f}: ${v}`);
+      const feed = buildUniverse({ snapshots: [r.snapshot], excluded: new Map([[h.ticker, ['non-operating-rev']]]), generatedAt: '2026-12-19T09:32:26.499Z' });
+      assert.deepEqual(validateUniverse(feed, Buffer.byteLength(JSON.stringify(feed))), []);
+      assert.equal(feed.rows[0].pe, undefined, `${h.ticker} edge x${f} export`);
+      assert.ok(feed.rows[0].aus.includes('pe-implausible'), `${h.ticker} edge x${f} reason`);
+    }
+    for (const f of [(1 - h.band) * (1 - 1e-6), (1 + h.band) * (1 + 1e-6)]) {
+      const v = h.expectedBadValue * f, r = applyFinancialCases(withPe(h.ticker, v), { table });
+      assert.equal(r.snapshot.metrics.pe.value, v, `${h.ticker} outside x${f}`);
+      assert.ok(peEvents(r).some((e) => e.reasonCode === 'metric-value-changed'), `${h.ticker} outside x${f} event`);
+    }
+  }
+});
+
 check('after the recheck date (run day) the value stays withheld and a stale metric-recheck-due event is raised', () => {
   // An old vendor pull date (8966.T pulled 15.12.2026) on a late run day: the row is not re-pulled, the hold still comes due.
   const late = onRunDay('2027-01-21', () => applyFinancialCases(structuredClone(fx['8966.T']), { table }));
@@ -204,7 +222,8 @@ check('replay of every published pull since October: wrong values held, values t
 
 check('the table rejects a band without recheck date, too wide a band, a far recheck date and a band on another metric', () => {
   const base = holds[0];
-  for (const bad of [{ recheckBy: undefined }, { band: 1 }, { band: 0 }, { recheckBy: '2027-02-01' }, { recheckBy: '2026-12-20' }, { metric: 'ebitdaMargins' }]) {
+  for (const bad of [{ recheckBy: undefined }, { band: 1 }, { band: 0 }, { recheckBy: '2027-02-01' }, { recheckBy: '2026-12-20' }, { metric: 'ebitdaMargins' },
+    { band: '0.5' }, { band: [0.5] }, { band: NaN }, { verifiedAt: '2026-02-29', recheckBy: '2026-03-02' }, { verifiedAt: '2026-02-28', recheckBy: '2026-02-30' }]) {
     const h = { ...base, ...bad }; for (const k of Object.keys(bad)) if (bad[k] === undefined) delete h[k];
     assert.throws(() => validateTable({ ...live, metricHolds: [h] }), /Invalid metric hold/, JSON.stringify(bad));
   }
