@@ -287,6 +287,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
     const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
+    // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
+    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;
@@ -402,6 +404,7 @@ function validateUniverse(feed, bytes) {
     if (row.fpe != null && row.fpe <= 0) errors.push(where + ': non-positive forward P/E');
     if (row.fpe != null && row.fpe < FPE_MIN) errors.push(where + ': forward P/E below floor');
     if (row.aus.includes('fpe-implausible') && row.fpe != null) errors.push(where + ': inconsistent fpe reason');
+    if (row.aus.includes('pe-implausible') && row.pe != null) errors.push(where + ': inconsistent pe reason');
     if (!['zahlt', 'keine', 'unbekannt'].includes(row.dySt)
         || (row.dy != null) !== (row.dySt === 'zahlt') || (row.dy != null && row.dy <= 0)) errors.push(where + ': inconsistent dySt');
     const mixed = row.aus.includes('mischwaehrung');
