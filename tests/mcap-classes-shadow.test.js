@@ -279,7 +279,13 @@ test('Rule of 40: old keys byte-identical to origin/main, shadow passed through 
     !['marketCapClassesShadow', 'marketCapClassesDeviationPct', 'revGrowthSourcePeriodEnd', 'revGrowthSourcePriorPeriodEnd', 'revAccelerationBasis', 'newerPeriod', ...G31_TRAILING_KEYS,
       'fcfMarginSource', 'fcfMarginPeriodEnd', 'fcfMarginPctOld',
       'athReason', 'price12m', 'price12mReason'].includes(key)))); // 07.11.2026: additive acceleration basis label; 18.11.2026: FCF TTM source, period, comparison (lib/fcf-ttm.js); 23.11.2026: card data contract
-  assert.equal(JSON.stringify(stripped), JSON.stringify(fixture.before.rows));
+  // 19.12.2026 (tests/rule40-offboard-size-class.test.js): off-board rows now carry mcapKlasse from their proven
+  // USD value; the frozen baseline had null. baueZeilen is called without bounds here, so mcapBand stays null.
+  const expected = structuredClone(fixture.before.rows);
+  const offBoard = expected.find((row) => row.ticker === '9969.HK');
+  assert.equal(offBoard.mcapKlasse, null, 'frozen baseline: off-board row without class');
+  offBoard.mcapKlasse = 'small';
+  assert.equal(JSON.stringify(stripped), JSON.stringify(expected));
   const byTicker = Object.fromEntries(rows.map((row) => [row.ticker, row]));
   assert.deepEqual(byTicker['688428.SS'].marketCapClassesShadow, shadow, 'on-board: same issuer value as the sector board');
   assert.ok(Math.abs(byTicker['688428.SS'].marketCapClassesDeviationPct - (1350 / 710 - 1) * 100) < 1e-9);

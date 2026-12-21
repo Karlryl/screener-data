@@ -2387,6 +2387,20 @@ jobs:
       - name: Verify rule40 board (additive, fail-soft)
         run: node scripts/write-rule40-export.js --check || true
 
+      # W7 (Karl 22.11.2026): comparison list "Top 20 je Branche nach Umsatzwachstum des juengsten Quartals" next to
+      # HyperGrowth, the SORT selection of the backtest S8 (Codex review 19.12.2026). It reads only the FINISHED v1 export
+      # (full/, index.json, waechter/plausibilitaet.json, so it sits after the plausibility watcher) and writes only
+      # v1/vergleich/umsatzwachstum.json; no score, rank or board file reads it. The count gates above count v1/*.json and
+      # v1/full/*.json without recursion, and the Pages deploy copies `../outputs/findash-export/v1/.` completely, so
+      # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
+      - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
+        run: |
+          set -o pipefail
+          {
+            node scripts/write-umsatz-vergleich-export.js &&
+            node scripts/write-umsatz-vergleich-export.js --check
+          } || { rm -rf outputs/findash-export/v1/vergleich; echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
+
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards
       # duerfen nie an diesem Feed haengen. Faellt Bau, Pruefung oder Zaehlung durch, geht der
