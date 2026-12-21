@@ -30,9 +30,15 @@ const ROOT = path.resolve(__dirname, '..');
 const nextReportOf = reportCalendar(path.join(ROOT, 'earnings-calendar.json')); // Stufe 4, the file the board writer reads
 const SCHEMA = 'findash-export/v1';
 // The master approved 6 MB for the complete universe; retain all fields. 18.11.2026: 6.5 MB for the FCF
-// period and source labels (G31; measured +0.2 MB after compaction, base 5.8 MB); findash reads up to
-// 8 MiB (data-layer/http-get.js DEFAULT_MAX_BYTES), so the budget stays below the consumer's cap.
-const MAX_BYTES = 6_500_000;
+// period and source labels (G31; measured +0.2 MB after compaction, base 5.8 MB). 19.12.2026: 8,000,000 bytes.
+// The gh-pages file was 6,350,090 bytes on 18.12. (2.3 % under the former 6.5 MB cap, 20.6 % under 8,000,000;
+// +28 KB a day from 17.11. to 05.12.). findash downloads this file in two places: the on-demand loader
+// data-layer/screener-nachladen.js (fetchToFile of
+// data-layer/screener-sync.js, SCREENER_MAX_BYTES 32 MiB since its #177, 05.12.2026) and the raw copy
+// data-layer/antizyklisch/rohkopie.js (MAX_BYTES 12 MiB). The cap stays below both and below the old 8 MiB
+// DEFAULT_MAX_BYTES of data-layer/http-get.js, so a reader still on that default keeps working (test in
+// w6-filter-universe.test.js).
+const MAX_BYTES = 8_000_000;
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');

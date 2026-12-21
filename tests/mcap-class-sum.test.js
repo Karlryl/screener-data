@@ -26,7 +26,10 @@ const live = ['configs/mcap-class-sum.json', 'scripts/write-filter-universe.js',
 const liveHashes = () => live.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex'));
 const beforeHashes = liveHashes();
 const DAY = pk.dataDay, NOW = ch.fetchedAt;
-const entries = cs.loadClassSumEntries();
+// Issuers added after 07.11.2026 have no packets or charts in the fixtures of that day; each has its own guard file.
+const ADDED_LATER = { 'row:ISAE3.SA': 'tests/mcap-class-sum-isae3-20261219.test.js' };
+const all = cs.loadClassSumEntries();
+const entries = all.filter(e => !Object.hasOwn(ADDED_LATER, e.name));
 const byIssuer = name => entries.find(e => e.issuer.startsWith(name));
 const stub = (charts = ch.charts) => async s => { if (!charts[s]) throw new Error('no chart ' + s); return structuredClone(charts[s]); };
 const market = async (charts, now = NOW) => cs.fetchMarket(entries, { chart: stub(charts), now, pauseMs: 0 });
@@ -65,7 +68,9 @@ if (process.argv.includes('--prove-red')) {
 
 test('config: 24 issuers, every class once with its own count, day and source; no class line still has a share-count row', () => {
   assert.equal(entries.length, 24);
-  for (const e of entries) for (const c of e.classes) {
+  assert.equal(all.length, 24 + Object.keys(ADDED_LATER).length, 'an issuer added later needs its own guard named in ADDED_LATER');
+  for (const f of Object.values(ADDED_LATER)) assert.ok(fs.existsSync(path.join(root, f)), f);
+  for (const e of all) for (const c of e.classes) {
     assert.ok(/^https?:\/\//.test(c.source.url) && c.source.quote.length > 10, c.ticker);
     assert.equal(guard.table[c.ticker], undefined, c.ticker + ': a share-count row would correct the line a second time');
   }
@@ -425,7 +430,12 @@ test('the merge-job writer: a temp generation gets the sum on disk; the step sit
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcap-class-sum-'));
   for (const t of Object.keys(pk.snapshots)) fs.writeFileSync(path.join(dir, safeSnapshotFilename(t)), JSON.stringify(pulled(t)));
   const logged = [];
-  const report = await cs.applyClassSums({ snapshotsDir: dir, dataDay: DAY, chart: stub(), now: NOW, log: (l) => logged.push(l) });
+  // The config of the 24 issuers of 07.11.2026 (the later ones have no charts in this fixture).
+  const raw = JSON.parse(fs.readFileSync(path.join(root, 'configs/mcap-class-sum.json'), 'utf8'));
+  for (const k of Object.keys(ADDED_LATER)) delete raw[k];
+  const configFile = path.join(dir, '_config.json');
+  fs.writeFileSync(configFile, JSON.stringify(raw));
+  const report = await cs.applyClassSums({ snapshotsDir: dir, dataDay: DAY, chart: stub(), now: NOW, configFile, log: (l) => logged.push(l) });
   assert.ok(logged.length > 0 && logged.every(l => /^::warning::.*: Hinweis: Yahoo nennt als Gesamtzahl der Aktien /.test(l)), 'only vendor-contradiction hints are logged: ' + JSON.stringify(logged));
   assert.equal(report.length, 24);
   assert.equal(report.filter(r => r.value === null).length, 0);
@@ -440,8 +450,9 @@ test('the merge-job writer: a temp generation gets the sum on disk; the step sit
 
 test('daily deadline report names the class-sum review date 30 days ahead and after it', () => {
   assert.deepEqual(cs.reviewLines('2026-11-07'), []);
-  const [line] = cs.reviewLines('2027-03-01');
+  const [line] = cs.reviewLines('2027-03-01', 30, entries);
   assert.match(line, /^Frist 31\.03\.2027 \(in 30 Tagen\): Die Aktienzahlen der Klassensumme von 24 Firmen sind neu zu belegen/);
+  assert.match(cs.reviewLines('2027-03-01')[0], new RegExp(`von ${all.length} Firmen sind neu zu belegen`), 'the live config counts every issuer');
   assert.match(cs.reviewLines('2027-04-02')[0], /seit 2 Tagen überschritten/);
   const wf = fs.readFileSync(path.join(root, 'scripts/tageslauf-erwartungen.js'), 'utf8');
   assert.ok(wf.includes("require('../lib/mcap-class-sum.js').reviewLines(datum)"));
