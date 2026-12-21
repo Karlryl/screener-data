@@ -14,10 +14,10 @@
 - Dieselben Daten des Tageslaufs auf beiden Seiten: Watchlist, Board-Verlauf bis 18.12., `data-health/`, Kurse, Berichtskalender und Wechselkurse aus dem Lauf-Commit `c9d0d256bf6dd5ee119fa0982a10f59101d16b48`; `external-data/` aus diesem Zweig (derselbe Stand, mit dem die Veröffentlichung nachgerechnet wird); `coverage-status.json` und `macro-regime.json` aus gh-pages `54e626ffa86ae700f306f1a22423a67754a40ab5` (Stand 19.12.).
 - Feste Uhr 2026-12-19T09:32:26.499Z und feste Laufkennung auf beiden Seiten, `W21_SMALLCAP_SPLIT` nicht gesetzt.
 - Derselbe Code auf beiden Seiten (dieser Zweig). Einziger Unterschied ist `configs/financial-known-cases.json`: vorher die Tabelle von main `be01108`, nachher die Tabelle dieses PR.
-- Gerechnet wird mit den Schritten des Tageslaufs in seiner Reihenfolge: Betriebsergebnis-Quelle, FCF-Anwendung, HyperGrowth-Engine, offene Bewertungsposten, findash-Export mit Prüfung, Ausschlussliste, Plausibilitätswächter, Rule of 40 mit Prüfung, Umsatzvergleichsliste mit Prüfung, Filter-Universum mit Prüfung, Bewertung mit Prüfung. Danach werden alle Ausgabedateien beider Seiten Feld für Feld verglichen, Zeilen über ihren Ticker zugeordnet.
-- Kontrolle des Nachbaus: Die Vorher-Seite trifft die Veröffentlichung vom 19.12.2026 bei Score und Rang aller 8.971 Growth-Zeilen ohne Abweichung.
+- Das ist ein Vergleich mit dem Code dieses Zweigs und festgehaltenen Eingängen, kein vollständiger Nachbau des historischen Tageslaufs. Gerechnet wird mit diesen Schritten des Tageslaufs in seiner Reihenfolge: Betriebsergebnis-Quelle, FCF-Anwendung, HyperGrowth-Engine, offene Bewertungsposten, findash-Export mit Prüfung, Ausschlussliste, Plausibilitätswächter, Rule of 40 mit Prüfung, Umsatzvergleichsliste mit Prüfung, Filter-Universum mit Prüfung, Bewertung mit Prüfung. Danach werden alle Ausgabedateien beider Seiten Feld für Feld verglichen, Zeilen über ihren Ticker zugeordnet.
+- Kontrolle des Nachbaus: Die Vorher-Seite trifft die Veröffentlichung vom 19.12.2026 bei Score und Rang aller 8.971 Growth-Zeilen ohne Abweichung. Andere Felder weichen ab: Der damalige frische Karten-Kursbestand (`FINDASH_PRICES_DIR`) war nicht gesetzt, deshalb unterscheiden sich bei 4.084 Growth-Zeilen die Kursfelder `price12m` von der Veröffentlichung, und bei ISAE3.SA fehlt ein damaliger Erläuterungstext. Beides ist auf Vorher- und Nachher-Seite gleich und berührt die Wirkung der Tabelle nicht.
 - Werkzeug außerhalb des Repos (öffentliches Repo, deshalb nicht eingecheckt): `C:/Users/Anwender/.codex/t/a-216r2/run-arm.sh` (ein Lauf je Seite), `compare-arms.js` (Vergleich), Ergebnis `cmp-r3.json` mit jeder geänderten Zeile und jedem geänderten Feld.
-- Nicht nachgestellt: der Small-Cap-Bestand (`snapshots-smallcap/`) lag nicht vor; die findash-Prüfung meldet deshalb auf beiden Seiten gleich `smallcap/index: boards`, und die Small-Cap-Dateien sind auf beiden Seiten gleich leer. Die W13-Firmen sind keine Small Caps. Nicht gerechnet wurden Schritte ohne Bezug zur Tabelle (Preisschritt, Druckenmiller, Board-Verlauf, Veröffentlichung).
+- Nicht nachgestellt: der Small-Cap-Bestand (`snapshots-smallcap/`) lag nicht vor; die findash-Prüfung meldet deshalb auf beiden Seiten gleich `smallcap/index: boards`, und die Small-Cap-Dateien sind auf beiden Seiten gleich leer. Die W13-Firmen sind keine Small Caps. Nicht gerechnet wurden Schritte ohne Bezug zur Tabelle (Preisschritt, Druckenmiller, Board-Verlauf, Veröffentlichung) und der Karten-Kursbestand (siehe oben).
 
 ## Unmittelbar geänderte Zellen (25)
 
@@ -58,7 +58,7 @@ GBM: Mit dem Jahr 2025 werden die älteren Jahre der Reihe mit zurückgehalten (
 | Datei oder Gruppe | Zeilen geändert | Was sich ändert |
 |---|---:|---|
 | `v1/full/<branche>.json` (13 Boards) | 530 von 8.970, dazu GBM weg | Financials 409 Zeilen (Scores 286 anderer Notierungen, 22 Rangzahlen, Score-Details), Utilities 16 (Scores 8 anderer Notierungen, 6 Rangzahlen), übrige Boards nur Begleitwerte (`overview.companion`, `fcfShadow.ruleOfX*`) und eine Größenklasse |
-| `v1/<branche>.json` (veröffentlichte Top 100) | Financials 99 und GBM gegen SBICARD.NS getauscht, übrige Boards 1 bis 20 | wie oben, nur die ersten 100 |
+| `v1/<branche>.json` (veröffentlichte Top 100) | Financials 99 und GBM gegen SBICARD.NS getauscht; Health Care 20, Utilities 12, Semiconductors 13, Tech Hardware 11, Industrials 7, Software 6, IT Services 4, Consumer Discretionary und Real Estate je 2, Energy und Materials je 1; Consumer Staples 0 (nur Dateiangaben) | wie oben, nur die ersten 100 |
 | `v1/overview.json` | 31 von 200 | 18 Rangzahlen (etwa HER.MI 122 → 119, CEG 137 → 134, PFSI 182 → 175), 4 Scores, 12 Begleitwerte; Mitgliedschaft gleich |
 | `v1/quality/utilities.json` | 2 von 100 | HER.MI Score 68,7 → 68,8; ADANIGREEN.NS Score 60,7 → 60,6 und Wachstum 46,00 → 41,56 %. Die anderen 10 Quality-Boards sind byte-gleich (zusammen 2 von 1.100 Zeilen) |
 | `v1/rule40/overview.json` | 16 von 467 | Tabelle unten |
@@ -67,9 +67,9 @@ GBM: Mit dem Jahr 2025 werden die älteren Jahre der Reihe mit zurückgehalten (
 | `v1/excluded.json` | 1 dazu | GBM/O.MX neu mit Grund `no-axes`; Firmen 4.511 → 4.512, Notierungen 7.003 → 7.004; 4 Zeilen nur im Begründungstext |
 | `v1/index.json`, `v1/rule40/index.json` | Zähler | Financials profitabel 429 → 428, `no-axes` 62 → 63, Rule-of-40-Boardzeilen 8.971 → 8.970 |
 | `v1/waechter/plausibilitaet.json` | 2 von 239 | Rang AADHARHFC.NS 80 → 79, BAJAJHFL.NS 162 → 163 |
-| `v1/provenance/hypergrowth.json` | 3 Belege | Belege von GBM durch die von SBICARD.NS ersetzt (Top-100-Tausch) |
+| `v1/provenance/hypergrowth.json` | 3 Belege geändert, 4 weg, 4 dazu | 3 Belege von Adani geändert (neuer Wert); 4 Belege von GBM entfernt und 4 von SBICARD.NS ergänzt (Top-100-Tausch); die Manifest-Kennung ändert sich, Status bleibt `ok` |
 | alle Boards: `mcapBounds` | 4 Grenzen | Grenzen der Größenklassen verschieben sich um höchstens 0,02 %, weil GBM aus der Kohorte fällt; dadurch 688046.SS mid → small |
-| `outputs/hypergrowth/**` (Engine) | wie die findash-Dateien | dieselben Zeilen, Quelle der findash-Dateien |
+| `outputs/hypergrowth/**` (Engine) | Vollboards 521, davon 520 mit einer Zahl; Übersicht 16 von 200 | dieselbe Mitgliedschaft wie in findash, aber weniger Felder je Zeile, deshalb kleinere Zählungen als in den findash-Dateien (530 und 31) |
 | Byte-gleich (42 Dateien) | 0 | `survival.json`, `filter/bewertung.json`, 10 Quality-Boards, Small-Cap-Dateien, Rule-of-40-Belege und andere |
 
 Die Liste der Dateien stammt aus dem Lauf selbst; die Gegenprobe gegen die am 19.12. veröffentlichten gh-pages-Dateien findet 16 veröffentlichte findash-Dateien, die hier fehlen: 11 Small-Cap-Boards (Bestand lag nicht vor, siehe oben), 4 Druckenmiller-Dateien und `filter/preisschritt.json` (Schritte ohne Bezug zur Tabelle, nicht gerechnet). `vergleich/umsatzwachstum.json` war am 19.12. noch nicht veröffentlicht; sie kam mit #209 auf main und ist hier mitgerechnet.
@@ -83,7 +83,7 @@ Der Growth-Score bewertet jede Kennzahl relativ zu den anderen Firmen derselben 
 | financials / profitable | 294 | 286 |
 | utilities / profitable | 13 | 8 |
 
-Insgesamt 307 Zeilen einschließlich GBM: 296 geänderte Scores (davon 294 bei anderen Notierungen als den sechs Firmen, je höchstens 0,2 Punkte), 28 geänderte Rangzahlen, 2 geänderte Umsatzwachstumswerte (Adani, GBM). Weitere 224 Zeilen ändern nur Zahlen in den Details (Begleitwerte auf anderen Brettern, Schattenwerte `fcfShadow.ruleOfXHeute`/`ruleOfXShadow`, Achsenanteile), nicht Score, Rang oder Wachstum. Zählt man auch reine Text- und Statusänderungen, sind es 533 Zeilen.
+Insgesamt 307 Zeilen einschließlich GBM: 296 geänderte Scores (davon 294 bei anderen Notierungen als den sechs Firmen, je höchstens 0,2 Punkte), 28 geänderte Rangzahlen, 2 geänderte Umsatzwachstumswerte (Adani, GBM). Weitere 224 Zeilen ändern nur Zahlen in den Details (Begleitwerte auf anderen Brettern, Schattenwerte `fcfShadow.ruleOfXHeute`/`ruleOfXShadow`, Achsenanteile), nicht Score, Rang oder Wachstum. Zählt man auch reine Text- und Statusänderungen, sind es 533 bleibende Zeilen, dazu GBM entfernt (534 einschließlich GBM).
 
 Die Rangzahl ist nicht die Position im veröffentlichten Board: HDBFS.NS (Rang 100 → 101) und UWMC (101 → 99) tauschen nur ihre Rangzahlen im vollständigen Board; keine der beiden steht in den veröffentlichten ersten 100 von Financials. Dort fällt GBM (bisher Position 18, ohne Rangzahl) weg, und SBICARD.NS (Rang 68, Score 61,2 → 61,3) rückt als hundertste Zeile nach.
 
@@ -98,11 +98,11 @@ Die Rangzahl ist nicht die Position im veröffentlichten Board: HDBFS.NS (Rang 1
 
 Nicht als Erwartung geprüft, mit Grund:
 
-- Adanis Quality-Score (60,7 → 60,6) und die 294 Scores anderer Notierungen (je 0,1 bis 0,2 Punkte): Der alte Wert liegt nur 0,1 bis 0,2 neben dem neuen; jede Spanne, die ihn ausschließt, wird schon bei normaler Tagesbewegung rot. Belegt sind sie hier, am festgehaltenen Datentag.
+- Adanis Quality-Score (60,7 → 60,6) und die 294 Scores anderer Notierungen (je 0,1 bis 0,2 Punkte): Der alte Wert liegt nur 0,1 bis 0,2 neben dem neuen; eine Spanne, die ihn ausschließt, kann schon bei normaler Tagesbewegung einen Fehlalarm geben. Belegt sind sie hier, am festgehaltenen Datentag.
 - Rangzahlen und Plätze (Übersicht, Umsatzvergleichsliste, Plausibilitätswächter): Sie verschieben sich bis zum 22.12. durch neue Kurse ohnehin; ein Wert um eine Stelle lässt sich davon nicht trennen.
 - Die Umsatzvergleichsliste selbst: `scripts/tageslauf-erwartungen.js` liest Zeilen nur aus `profitable`, `unprofitable` oder `rows`; diese Datei hat ihre Zeilen unter `boards[].rows` und ist deshalb nicht adressierbar. Adanis Wachstum dort ist dieselbe Zahl wie im Filter und auf dem Quality-Board und wird dort geprüft.
-- Die Größenklasse von 688046.SS: Sie hängt an 9.563 USD Abstand zur neuen Grenze und kippt mit jedem Kurs; sie ist eine Randwirkung, keine Berichtigung.
-- Der Tausch GBM gegen SBICARD.NS in den ersten 100 von Financials: Die hundertste Zeile wechselt mit jedem Tageslauf; GBMs Fehlen prüft der Eintrag „auf keinem Growth-Board“.
+- Die Größenklasse von 688046.SS: Sie hängt an 9.563 USD Abstand zur neuen Grenze und kann mit dem nächsten Kurs wieder wechseln; sie ist eine Randwirkung, keine Berichtigung.
+- Der Tausch GBM gegen SBICARD.NS in den ersten 100 von Financials: Die hundertste Zeile kann mit jedem Tageslauf wechseln; GBMs Fehlen prüft der Eintrag „auf keinem Growth-Board“.
 
 ## Rule of 40 (16 Zeilen mit irgendeiner Änderung)
 
@@ -125,7 +125,7 @@ Nicht als Erwartung geprüft, mit Grund:
 | FLY | overviewCompanion 583,3 → 583,4 |
 | 2258.TW | overviewCompanion 583,3 → 583,4 |
 
-`overviewCompanion` ist der Growth-Score, der auf dem Rule-of-40-Brett als Begleitwert mitläuft; er folgt der Kalibrierung oben.
+`overviewCompanion` ist der Rule-of-X-Begleitwert (`src/scoring/overview.js`, übernommen in `scripts/write-rule40-export.js`), nicht der Growth-Score; er hängt an den Growth-Grenzen und folgt deshalb der Kalibrierung oben. Beispiel 2408.TW: Begleitwert 641 → 641,1, Growth-Score 45,5 und Rang 151 unverändert.
 
 ## Filter-Universum: Notierungen der sechs Firmen
 
