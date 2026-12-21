@@ -82,5 +82,17 @@
   "op": "contains",
   "wert": "pe-implausible",
   "grund": "KOMEDA zeigt kein KGV mehr, sondern den Hinweis pe-implausible: Der Anbieter nennt 388,26, nach dem Abschluss der Firma liegt das KGV bei etwa 21. Am 19.12.2026 gemessen stand 388,26 im Feld pe, ohne diesen Hinweis. Erfüllt nur, solange der Anbieter denselben Wert liefert; ein neuer Wert wird gezeigt und als veraltete Sperre gemeldet."
+ },
+ {
+  "id": "pr219-2442HK-kgv-leer",
+  "pr": 219,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "2442.HK",
+  "board": "filter/universum",
+  "feld": "aus",
+  "op": "contains",
+  "wert": "pe-implausible",
+  "grund": "Easy Smart zeigt kein KGV mehr, sondern den Hinweis pe-implausible: Der Anbieter nennt ein positives KGV von 1.164, laut Jahresabschluss hat die Firma im Geschäftsjahr bis 30.06.2026 aber Verlust gemacht. Am 19.12.2026 gemessen stand 1.164,29 im Feld pe, ohne diesen Hinweis. Erfüllt nur, solange der Anbieter denselben Wert liefert; ein neuer Wert wird gezeigt und als veraltete Sperre gemeldet."
  }
 ]

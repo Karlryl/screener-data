@@ -33414,7 +33414,7 @@
       "expectedBadValue": 606.6667,
       "revision": "2026-12-21-kgv",
       "verifiedAt": "2026-12-21",
-      "reason": "KGV fehlt: Der Datenanbieter nennt für Yapı Kredi ein KGV von 607. Die Bank meldet für 2025 einen Konzerngewinn von 47.090.151 Tsd. TL und einen Gewinn je Aktie von 0,0557 je Aktie mit 1 Kuruş Nennwert, also etwa 5,57 TL je Aktie zu 1 TL; bei einem Kurs um 32 TL ergibt das ein KGV von etwa 6. Teilt man den Kurs durch 0,0557, entsteht der Anbieterwert. Das erwartete KGV des Anbieters liegt bei 3,8. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Yapı Kredi ein KGV von 607. Die Bank meldet für 2025 einen Konzerngewinn von 47.090.151 Tsd. TL und einen Gewinn je Aktie von 0,0557 je Aktie mit 1 Kuruş Nennwert, also etwa 5,57 TL je Aktie zu 1 TL; bei einem Kurs um 31 TL ergibt das ein KGV von etwa 6. Die Größenordnung des Anbieterwerts passt zu einer Verwechslung dieser Aktien-Einheit. Das erwartete KGV des Anbieters liegt bei 3,8. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
       "sources": [
         {
           "url": "https://kap.org.tr/en/api/BildirimPdf/1552722",
@@ -33444,6 +33444,27 @@
           "unit": "JPY per share",
           "page": "Page 1, summary",
           "quote": "基本的１株当たり 当期利益 141.98 127.66",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "2442hk-pe-kgv20261221",
+      "ticker": "2442.HK",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 1164.2858,
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Easy Smart ein positives KGV von 1.164. Laut Jahresabschluss hat die Firma im Geschäftsjahr bis 30.06.2026 einen Verlust von 30,6 Mio. HK$ gemacht (7,49 HK-Cent je Aktie), im Jahr davor ebenfalls einen kleinen Verlust; ein positives KGV ergibt sich daraus nicht. Woher der Anbieterwert kommt, ist nicht geklärt. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0928/2026092801829.pdf",
+          "form": "Annual results announcement, year ended 30 June 2026 (HKEX)",
+          "published": "2026-09-28",
+          "unit": "HKD thousands; HK cents per share",
+          "page": "PDF page 2, consolidated statement of profit or loss",
+          "quote": "Loss and total comprehensive expense for the year (30,558) (476); Loss per share: Basic and diluted (HK cents) (7.49) (0.12)",
           "verifiedAt": "2026-12-21"
         }
       ]
