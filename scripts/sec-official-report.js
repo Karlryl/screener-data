@@ -8,7 +8,8 @@
  *   node scripts/sec-official-report.js --sec <dir with facts/, subs/, ciks.json> --universe <filter/universum.json>
  *     --snapshots <dir> --as-of YYYY-MM-DD [--instances <cache of scripts/sec-instance-fetch.js>] [--out outputs/sec-official] [--workers 3]
  *
- * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing).
+ * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing),
+ * <out>/pruefliste.csv (what an independent reader checks against the printed filings).
  * Exit 0 when every firm could be read, 1 when one could not, 2 on wrong arguments.
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
@@ -69,6 +70,44 @@ function explain(companyfacts, cell, today, asOf, meta) {
   return 'other-line:' + hits[0];
 }
 
+const GAIN_LINES = [['derivatives', /Derivative|Hedg|CommodityContracts/], ['investments', /InvestmentIncomeNet|GainLossOnInvestments|InvestmentGainsLosses|PrincipalTransactions|SecuritiesRealizedGainLoss|IncomeLossFromEquityMethodInvestments|GainLossOnSecurities/]];
+const CONTRACTS = [REVENUE_ORDER[0], REVENUE_ORDER[2]];
+const COSTS = ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold', 'CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization'];
+
+/**
+ * Counts for the open method questions, from the newest filing alone; nothing here changes a figure.
+ * gains: the total is not contract revenue, and the filing names a derivative or investment result above 5 % of it. Whether that
+ * line is part of the total is shown only where contract revenue plus the line gives the total.
+ */
+function questions(facts, official) {
+  const q = official.quarters?.[0], out = {};
+  if (!q || !facts) return out;
+  const gaap = facts.facts['us-gaap'] || {}, unit = official.currency;
+  const same = (a, b) => Math.abs(a - b) <= 0.002 * Math.max(Math.abs(a), Math.abs(b));
+  const at = (concept, cell) => (gaap[concept]?.units?.[unit] || []).find((f) => f.accn === cell.accn && f.start === cell.start && f.end === cell.end)?.val;
+  const behind = (c) => (c.parts ? { ...c.parts[0], value: c.parts[0].val } : c);
+  if (has(q.revenue)) {
+    const cell = behind(q.revenue), total = cell.value;
+    if (!CONTRACTS.includes(q.revenue.concept) && total !== 0) for (const [kind, re] of GAIN_LINES) {
+      const lines = Object.keys(gaap).filter((c) => re.test(c) && !/OtherComprehensive|Tax|Asset|Liabilit|Notional|Reclassif/.test(c)).map((c) => [c, at(c, cell)]).filter(([, v]) => Number.isFinite(v) && Math.abs(v) > 0.05 * Math.abs(total));
+      if (!lines.length) continue;
+      const contract = CONTRACTS.map((c) => at(c, cell)).find(Number.isFinite), adds = contract !== undefined && lines.find(([, v]) => same(contract + v, total));
+      out.gains = { kind, total, contract: contract ?? null, lines: Object.fromEntries((adds ? [adds] : lines).slice(0, 4)),
+        clean: adds ? 'contract-revenue-plus-line-is-the-total' : contract !== undefined ? 'contract-revenue-filed-but-other-parts-beside' : 'only-total-minus-line-membership-not-shown' };
+      break;
+    }
+    const cost = COSTS.find((c) => Number.isFinite(at(c, cell)));
+    if (q.grossProfit.reason === 'not-in-filing') out.grossProfit = cost ? 'cost-line-filed:' + cost : 'no-cost-line';
+  }
+  if (q.netIncome.reason === 'only-other-concept:ProfitLoss') {
+    const accn = official.newest.accn, filed = (c) => (gaap[c]?.units?.[unit] || []).some((f) => f.accn === accn && f.val !== 0);
+    out.netIncome = ['NetIncomeLossAttributableToNoncontrollingInterest', 'MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'IncomeLossAttributableToNoncontrollingInterest'].some(filed) ? 'minorities-in-the-filing' : 'no-minority-line-in-the-filing';
+  }
+  const g = official.derived?.growthYoY;
+  if (has(g) && g.uncertainty) out.growth = Math.abs(g.value) < 3 * g.uncertainty ? 'growth-below-three-times-its-rounding' : 'growth-with-rounding';
+  return out;
+}
+
 function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); }
 
 /** The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. */
@@ -104,9 +143,25 @@ function processFirm({ cik, listings }, opt) {
       row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
     row.set = cutOver(official);
+    row.questions = questions(facts, official);
+    row.figures = figures(official, subs);
     return row;
   });
   return { entry, rows };
+}
+
+/** The figures an independent reader checks against the filing: value or reason, and the filings behind it. */
+function figures(official, subs) {
+  const q = official.quarters[0], y = official.years[0], recent = subs?.filings?.recent, out = {};
+  const link = (accn) => { const i = recent ? recent.accessionNumber.indexOf(accn) : -1; return 'https://www.sec.gov/Archives/edgar/data/' + Number(subs?.cik || 0) + '/' + accn.replace(/-/g, '') + '/' + (i >= 0 ? recent.primaryDocument[i] : ''); };
+  for (const [period, row, names] of [['newest quarter', q, ['revenue', 'grossProfit', 'operatingIncome', 'netIncome']], ['newest year', y, ['operatingCashFlow', 'capex']]]) for (const name of names) {
+    const c = row?.[name];
+    if (!c) { out[name] = { period, reason: official.status === 'ok' ? 'no-row' : official.status }; continue; }
+    const accns = [...new Set([...(c.parts || []).map((x) => x.accn), c.accn].filter(Boolean))];
+    out[name] = { period, end: row.end, start: c.start || null, value: has(c) ? c.value : null, reason: c.reason || null, unit: c.unit || official.currency, concept: c.concept || null, derivation: c.derivation || null, form: c.form || null,
+      restated: !!c.restated, links: (accns.length ? accns : official.newest?.accn ? [official.newest.accn] : []).map(link) };
+  }
+  return out;
 }
 
 /** What a listing would show at the cut: every group either complete or with the first gap and its reason. */
@@ -156,6 +211,45 @@ const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)));
 const short = (r) => String(r).split(':').slice(0, 3).join(':');
 
+const SAMPLE_SEED = 20261222, SAMPLE_SIZE = 30;
+/** Seeded generator (mulberry32), so that the sample can be drawn again. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Thirty firms for the check against the printed filing, drawn by seed and never by how well a figure fits: three each with a
+ * fiscal year not ending in December, a derived newest quarter, and a restated year figure or a refused concept; the rest goes
+ * to the boards with the fewest firms so far.
+ * @param {object[]} rows Listing rows. @returns {object[]} The drawn rows.
+ */
+function drawSample(rows) {
+  const next = seeded(SAMPLE_SEED), pool = rows.filter((r) => r.status === 'ok' && r.figures.revenue.end).sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
+  for (let i = pool.length - 1; i > 0; i--) { const k = Math.floor(next() * (i + 1)); [pool[i], pool[k]] = [pool[k], pool[i]]; }
+  const drawn = [], firms = new Set(), boards = {};
+  const take = (r, group) => { drawn.push({ ...r, group }); firms.add(r.cik); boards[r.board] = (boards[r.board] || 0) + 1; };
+  const strata = [['fiscal year not in December', (r) => r.figures.operatingCashFlow.end && !/-(12-\d\d|01-0\d)$/.test(r.figures.operatingCashFlow.end)], ['derived newest quarter', (r) => /^year-minus/.test(r.figures.revenue.derivation || '')],
+    ['restated or changed concept', (r) => Object.values(r.figures).some((f) => f.restated) || (r.fields.revenue.rejected || []).length > 0]];
+  const emptiest = (list) => { const low = Math.min(...list.map((r) => boards[r.board] || 0)); return list.find((r) => (boards[r.board] || 0) === low); };
+  for (const [name, fits] of strata) for (let k = 0; k < 3; k++) { const list = pool.filter((r) => !firms.has(r.cik) && fits(r)); if (list.length) take(emptiest(list), name); }
+  while (drawn.length < SAMPLE_SIZE) { const list = pool.filter((r) => !firms.has(r.cik)); if (!list.length) break; take(emptiest(list), 'random'); }
+  return drawn;
+}
+
+/** The list for the independent check: unexplained differences of the profit lines, then the seeded sample. */
+function checkList(rows) {
+  const quote = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const head = ['part', 'group', 'ticker', 'board', 'figure', 'period', 'start', 'end', 'official', 'unit', 'reasonIfEmpty', 'today', 'todayEnd', 'concept', 'derivation', 'form', 'filing', 'earlierFilings'], lines = [head.join(',')];
+  const add = (part, group, r, name) => {
+    const f = r.figures[name], t = r.fields[name] || {};
+    lines.push([part, group, r.ticker, r.board, name, f.period, f.start, f.end, f.value, f.unit, f.reason, t.today, t.todayEnd, f.concept, f.derivation, f.form, f.links?.[0], (f.links || []).slice(1).join(' ')].map(quote).join(','));
+  };
+  for (const name of ['grossProfit', 'operatingIncome', 'netIncome']) for (const r of rows) if (r.fields[name].cause === 'unexplained') add('unexplained', '', r, name);
+  for (const r of drawSample(rows)) for (const name of ['revenue', 'netIncome', 'operatingCashFlow', 'capex']) add('sample', r.group, r, name);
+  return lines.join('\n') + '\n';
+}
+
 /** Counts over all listings; every figure with its reverse. */
 function summarise(rows) {
   const firms = new Set(rows.map((r) => r.cik)), report = { listings: rows.length, firms: firms.size, status: {}, fields: {}, cut: {} };
@@ -192,6 +286,14 @@ function summarise(rows) {
     }
     set.missesOnly = sorted(set.missesOnly); set.missesAny = sorted(set.missesAny);
   }
+  const ask = report.methodQuestions = { gains: { listings: 0, bySicGroup: {}, clean: {}, tickers: {} }, grossProfit: {}, netIncome: {}, growth: {} };
+  for (const r of rows) {
+    const x = r.questions;
+    for (const k of ['grossProfit', 'netIncome', 'growth']) if (x[k]) inc(ask[k], x[k]);
+    if (!x.gains) continue;
+    const group = String(r.sic || '').padStart(4, '0').slice(0, 2), key = x.gains.kind + ' / ' + x.gains.clean;
+    ask.gains.listings++; inc(ask.gains.clean, key); const b = ask.gains.bySicGroup[group] = ask.gains.bySicGroup[group] || {}; inc(b, key); (ask.gains.tickers[key] = ask.gains.tickers[key] || []).push(r.ticker);
+  }
   report.newerQuarterThanToday = { officialNewer: 0, same: 0, todayNewer: 0, unknown: 0 };
   for (const r of rows) {
     const n = r.fields.revenue.value === null || !r.todayEnd ? 'unknown' : dist(r.newest, r.todayEnd) <= END_TOL ? 'same' : r.newest > r.todayEnd ? 'officialNewer' : 'todayNewer';
@@ -227,6 +329,7 @@ async function main(argv) {
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
+  writeFileAtomic(path.join(opt.out, 'pruefliste.csv'), checkList(rows));
   writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify(report, null, 1));
   if (errors.length) console.error(errors.length + ' firms could not be read');
@@ -234,4 +337,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { compare, cutOver, summarise, vendorNewest };
+module.exports = { compare, cutOver, summarise, vendorNewest, drawSample, questions };

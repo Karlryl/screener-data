@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { compare, vendorNewest } = require('../scripts/sec-official-report.js');
+const { compare, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -42,4 +42,45 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     assert.deepEqual(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors.map((e) => e.cik), ['0000000002']);
     assert.equal(spawnSync(process.execPath, [SCRIPT, '--as-of', '2026-12-19']).status, 2);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+const row = (i, over = {}) => ({ ticker: 'T' + String(i).padStart(3, '0'), cik: String(i), board: ['a', 'b', 'c', 'd'][i % 4], status: 'ok', fields: { revenue: {} },
+  figures: { revenue: { end: '2026-09-30', derivation: i % 10 ? 'reported-3M' : 'year-minus-9M' }, operatingCashFlow: { end: i % 7 ? '2025-12-31' : '2026-06-30', restated: i % 9 === 0 } }, ...over });
+test('the sample is drawn by its seed alone: the same thirty firms in any input order, every board and every group in it', () => {
+  const rows = Array.from({ length: 200 }, (_, i) => row(i)), a = drawSample(rows), b = drawSample([...rows].reverse());
+  assert.deepEqual(a.map((r) => r.ticker), b.map((r) => r.ticker));
+  assert.deepEqual([a.length, new Set(a.map((r) => r.cik)).size], [30, 30]);
+  const groups = a.reduce((o, r) => ({ ...o, [r.group]: (o[r.group] || 0) + 1 }), {});
+  assert.deepEqual(groups, { 'fiscal year not in December': 3, 'derived newest quarter': 3, 'restated or changed concept': 3, random: 21 });
+  const boards = Object.values(a.reduce((o, r) => ({ ...o, [r.board]: (o[r.board] || 0) + 1 }), {}));
+  assert.ok(Math.max(...boards) - Math.min(...boards) <= 1, 'spread over the boards: ' + boards);
+  assert.equal(drawSample(rows.map((r) => ({ ...r, status: 'files-20-F' }))).length, 0);
+});
+
+const cell = (value) => (value === null ? { value, reason: 'not-in-filing' } : { value });
+const ends = ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31', '2024-12-31'];
+const firm = (gap) => ({ status: 'ok', quarters: ends.map((end, i) => ({ end, revenue: cell(gap === i ? null : 100), operatingIncome: cell(10), netIncome: cell(5), grossProfit: cell(40), dilutedShares: cell(7) })),
+  years: [2025, 2024, 2023, 2022, 2021].map((y) => ({ end: y + '-12-31', revenue: cell(400), operatingIncome: cell(40), netIncome: cell(20), grossProfit: cell(160), freeCashFlow: cell(30), shareBasedCompensation: cell(1), dilutedShares: cell(7) })),
+  balance: [{ end: ends[0], cash: cell(1), assets: cell(9), equity: cell(4), currentAssets: cell(3), currentLiabilities: cell(2), liabilities: cell(5) }],
+  derived: { ttm: { revenue: cell(400), netIncome: cell(20), freeCashFlow: cell(30) }, growthYoY: cell(3) } });
+test('a complete set needs eight adjoining quarters; one gap names its place and its reason, and is counted once', () => {
+  const full = cutOver(firm(null)), gap = cutOver(firm(6)), short = cutOver({ ...firm(null), quarters: firm(null).quarters.filter((_, i) => i !== 3) });
+  assert.deepEqual([full.revenue8Q, full.revenue5Y, full.balance, full.dilutedSharesNewest, full.freeCashFlowYear], [null, null, null, null, null]);
+  assert.deepEqual([gap.revenue8Q, gap.operatingIncome8Q], ['other-quarter:not-in-filing', null]);
+  assert.equal(short.revenue8Q, 'quarters-do-not-adjoin');
+  assert.equal(cutOver({ status: 'files-20-F', quarters: [] }).revenue8Q, 'files-20-F');
+  const listing = (set, i, status = 'ok') => ({ ticker: 'X' + i, cik: String(i), board: 'a', sic: '3571', status, newest: ends[0], todayEnd: null, set, questions: {},
+    fields: Object.fromEntries(['revenue', 'grossProfit', 'operatingIncome', 'netIncome'].map((k) => [k, { value: 1, state: 'within' }])) });
+  const r = summarise([listing(full, 1), listing(gap, 2), listing(cutOver({ status: 'files-20-F', quarters: [] }), 3, 'files-20-F')]).completeSets.quarters;
+  assert.deepEqual([r.complete, r.incomplete, r.missesOnly, r.boards.a.complete], [1, 2, { 'no-10-Q-or-10-K': 1, revenue8Q: 1 }, 1]);
+});
+test('a gain line counts as part of the total only where contract revenue plus the line gives it', () => {
+  const span = { start: '2026-07-01', end: '2026-09-30', accn: 'q' }, facts = (o) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries(o).map(([c, val]) => [c, { units: { USD: [{ ...span, val }] } }])) } });
+  const official = { currency: 'USD', newest: { accn: 'q' }, quarters: [{ revenue: { ...span, value: 842, concept: 'Revenues' }, grossProfit: { value: null, reason: 'not-in-filing' }, netIncome: { value: 1 } }], derived: {} };
+  const EX = 'RevenueFromContractWithCustomerExcludingAssessedTax', G = 'DerivativeGainLossOnDerivativeNet';
+  assert.equal(questions(facts({ [EX]: 784, [G]: 58 }), official).gains.clean, 'contract-revenue-plus-line-is-the-total');
+  assert.equal(questions(facts({ [EX]: 700, [G]: 58 }), official).gains.clean, 'contract-revenue-filed-but-other-parts-beside');
+  assert.equal(questions(facts({ [G]: -58, CostOfRevenue: 5 }), official).gains.clean, 'only-total-minus-line-membership-not-shown');
+  assert.equal(questions(facts({ [G]: 40 }), official).gains, undefined, 'below 5 %');
+  assert.equal(questions(facts({ CostOfRevenue: 5 }), official).grossProfit, 'cost-line-filed:CostOfRevenue');
 });

@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.js', 'lib/sec-xbrl-instance.js', 'scripts/sec-official-report.js', 'scripts/sec-instance-fetch.js', 'scripts/sec-official-boards.js',
-  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-xbrl-instance.test.js']);
+  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js']);
 const MARK = /sec-official|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
 
