@@ -327,6 +327,28 @@ The reader now refuses them by name, tag or place; a line without its own row st
 - Dividends: payments to other owners of a subsidiary, to a parent, to holders of a firm taken over or as withholding tax are none.
 - Short-term investments: `printed-among-noncurrent-assets` when tag or place says so (Fair Isaac, Royal Gold, Eversource).
 - Debt: loan costs beside a loan printed net of them, and liabilities "other than long-term debt" (ONE Gas), are none.
+- Buybacks: shares of a subsidiary are not the firm's own (ACM Research).
+
+### A part of the debt never stands for the whole
+
+A second check found balance sheets where one kind of loan was shown as the debt. The census over 40,430 printed balance sheets
+(rows filed as debt that the reader passed over) gave the names below.
+
+- A printed total stands only for rows whose sum it is, or for smaller rows of its own term. Vulcan's "Total short-term debt" does not
+  cover the maturities above it.
+- Read as debt now: asset-backed and asset-based debt (Opendoor, Warner Music), securitization and warehouse facilities (TransDigm, Corpay,
+  JLL, Block), "Securities due within one year" (Southern, Dominion), "current maturities" alone (Grainger, Chesapeake Utilities),
+  subordinated, term, promissory and exchangeable notes.
+- `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is (Ormat's "Full recourse"), and no printed total
+  takes it up. All five debt lines are then empty. So a filled debt line means that every row filed or named as debt was read, apart from
+  the names listed last.
+- Rows of a page printed only below an axis (related party, kind of loan) make the lines `printed-only-for-parts-of-the-firm`, as the data
+  sets already did (RH, AutoNation, Air Products). Statements of subsidiaries on the same page do not.
+- `only-the-due-part-on-statement`: a utility prints its long-term debt only within a total of the capitalization
+  (Chesapeake Utilities). Where it stands below the equity, it is read there (MGE).
+- Not debt by name, although some filers tag them so: royalty and revenue-interest obligations, tax receivable agreements, other liabilities.
+  Leases, sale-and-leaseback financing and repurchase agreements stay outside; whether they belong in is a definition question for the review.
+
 
 Against the state before, 474 cells of 51 firms change, 238 of them become empty (derived cells such as free cash flow included).
 

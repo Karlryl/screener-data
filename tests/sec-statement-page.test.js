@@ -20,7 +20,7 @@ test('the pages of a filing: one income statement and one cash flow statement, n
 });
 test('a page gives concept, printed label, amounts in its unit and whether a row belongs to a part of the firm', () => {
   const p = page('nee-10q-income'), rows = p.rows.filter((r) => r.concept === 'us-gaap:OperatingIncomeLoss');
-  assert.deepEqual([p.unit, rows.map((r) => r.member)], [1e6, [false, true]]);
+  assert.deepEqual([p.unit, rows.map((r) => r.member), typeof rows[0].axis, /Axis$/.test(rows[1].axis)], [1e6, [false, true], 'undefined', true]);
   assert.ok(rows[0].values.includes(2624) && rows[1].values.includes(2235), 'the group and its subsidiary');
   assert.ok(page('opy-10q-income').rows.some((r) => r.concept === 'us-gaap:NetIncomeLossAttributableToNoncontrollingInterest' && r.values.includes(-55)), 'brackets are negative');
   assert.throws(() => readPage('<html>Access denied</html>'), /no statement table/);
