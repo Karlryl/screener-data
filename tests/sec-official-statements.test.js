@@ -220,3 +220,17 @@ test('balance: assets against liabilities and equity, with minorities and tempor
   const only = b(at('Assets', 1000e6), at('LiabilitiesAndStockholdersEquity', 1000e6), at('StockholdersEquity', 400e6), at('CashAndCashEquivalentsAtCarryingValue', 1200e6));
   assert.deepEqual([only.liabilities.reason, only.cash.reason, only.netPPE.reason], ['only-other-concept:LiabilitiesAndStockholdersEquity', 'larger-than-assets', 'not-in-filing']);
 });
+
+test('operating income: a segment total under the same concept is refused, a figure the filing\'s own sums give stays, a real estate firm needs such a sum', () => {
+  const PRE = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest';
+  const year = (o, sic) => officialStatements(firm(Object.fromEntries(Object.entries({ NetIncomeLoss: 5e9 + 1e6, ...o }).map(([c, v]) => [c, [f('2025-01-01', '2025-12-31', v, '2026-02-20', 'k25', '10-K')]])), 'USD', 90001e6), { asOf: '2026-12-19', sic }).years[0].operatingIncome;
+  // Walt Disney's fiscal 2026: 19,728 is the total of its segments; revenue less costs gives 16,497, before tax 14,212 are left.
+  const disney = { Revenues: 102344e6, OperatingIncomeLoss: 19728e6, CostsAndExpenses: 85847e6, [PRE]: 14212e6, InterestExpense: 1906e6 };
+  assert.deepEqual([year(disney).value, year(disney).reason], [null, 'own-sums-give-another-operating-income']);
+  assert.deepEqual([year({ ...disney, OperatingIncomeLoss: 16497e6 }).value, year({ ...disney, OperatingIncomeLoss: 16497e6 }).proof], [16497e6, 'revenue-less-total-costs']);
+  assert.equal(year({ ...disney, OperatingIncomeLoss: 16497e6 + 1906e6 }).proof, 'own-sum-before-interest', 'total costs that include the interest');
+  assert.equal(year({ Revenues: 900e6, OperatingIncomeLoss: 100e6, [PRE]: 90e6, InterestExpense: 14e6, OtherNonoperatingIncomeExpense: 4e6 }).proof, 'pre-tax-before-interest');
+  const bare = { Revenues: 900e6, OperatingIncomeLoss: 600e6 };
+  assert.deepEqual([year(bare, 3571).value, year(bare, 3571).proof], [600e6, 'none']);
+  assert.deepEqual([year(bare, 6798).value, year(bare, 6798).reason], [null, 'unproven-operating-income-of-a-financial-firm']);
+});

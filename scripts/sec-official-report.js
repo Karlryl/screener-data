@@ -15,6 +15,7 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
+const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
@@ -22,6 +23,8 @@ const { writeFileAtomic } = require('../lib/atomic-write.js');
 const TOL = 0.01, DAY = 86400000, SET_QUARTERS = 8;
 // Yahoo moves a filed period end to a month end; a quarter lies 91 days from the next, so 20 days cannot mix two.
 const END_TOL = 20;
+const FAR = 0.25; // share of the larger figure from which an older quarter counts as far apart
+const CLEARED = require('../configs/sec-registrant-cleared.json').entries;
 const has = (c) => !!c && c.value !== null && c.value !== undefined;
 const dist = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const close = (a, b) => Math.abs(a - b) <= TOL * Math.max(Math.abs(a), Math.abs(b));
@@ -134,12 +137,15 @@ function processFirm({ cik, listings }, opt) {
   const instances = cachedInstances(opt.instances, cik), facts = instances.length ? withInstances(plain, instances) : plain;
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
-  const official = officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings });
+  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), official = officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings, registrant });
+  // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
+  const held = registrant.unclear ? officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings }) : null;
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, ticker + '.json'), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };
-    const meta = { fx: !!snap && (snap.meta.reportingCurrency !== official.currency || (snap.meta.reportingCurrencyOriginal || snap.meta.reportingCurrency) !== official.currency) };
+    const currency = (held || official).currency;
+    const meta = { fx: !!snap && (snap.meta.reportingCurrency !== currency || (snap.meta.reportingCurrencyOriginal || snap.meta.reportingCurrency) !== currency) };
     const today = vendorNewest(snap?.timeseries, 'revenueQ', 'revenueQEnds');
     row.todayEnd = today?.end || null; row.revenueToday = today && row.todayEnd && row.newest && dist(row.todayEnd, row.newest) <= END_TOL ? today.value : null;
     const q0 = official.quarters[0];
@@ -149,6 +155,8 @@ function processFirm({ cik, listings }, opt) {
       if (c.state === 'outside') c.cause = explain(facts, cell, c.today, opt.asOf, meta);
       row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
+    if (registrant.unclear) row.registrant = { reason: registrant.reason, changes: registrant.changes, withoutThisRule: { status: held.status, set: cutOver(held) } };
+    row.series = seriesDifference(held || official, snap?.timeseries, meta.fx);
     row.annual = compareYears(official, snap?.annual);
     row.set = cutOver(official);
     row.questions = questions(facts, official);
@@ -170,6 +178,28 @@ function figures(official, subs) {
       restated: !!c.restated, links: (accns.length ? accns : official.newest?.accn ? [official.newest.accn] : []).map(link) };
   }
   return out;
+}
+
+/**
+ * Second net for a merger without a change of name: older quarters whose official figure is far from today's series. It only
+ * lists firms for a person to look at and never chooses a figure. Revenue decides; net income only where fewer than two older
+ * quarters of revenue meet.
+ * @param {object} official Result of officialStatements. @param {object} timeseries The snapshot's quarters. @param {boolean} fx Today's series is in another currency.
+ * @returns {object|null} { line, met, far, strong, quarters } or null when fewer than two older quarters meet.
+ */
+function seriesDifference(official, timeseries, fx) {
+  if (fx || !timeseries || official.status !== 'ok') return null;
+  for (const [name, key, ends] of [QUARTER_FIELDS[0], QUARTER_FIELDS[3]]) {
+    const quarters = [];
+    for (const q of official.quarters.slice(1, 8)) {
+      const i = has(q[name]) ? (timeseries[ends] || []).findIndex((e) => e && dist(e.slice(0, 10), q.end) <= END_TOL) : -1, today = i < 0 ? null : num(timeseries[key]?.[i]);
+      if (today !== null) quarters.push({ end: q.end, official: q[name].value, today, far: Math.abs(q[name].value - today) > FAR * Math.max(Math.abs(q[name].value), Math.abs(today)) });
+    }
+    if (quarters.length < 2) continue;
+    const far = quarters.filter((q) => q.far).length;
+    return { line: name, met: quarters.length, far, strong: far >= 2 && far * 2 >= quarters.length, quarters };
+  }
+  return null;
 }
 
 /**
@@ -319,11 +349,22 @@ function summarise(rows) {
       const m = needs.filter((k) => r.set[k] !== null), b = set.boards[r.board] = set.boards[r.board] || { complete: 0, incomplete: 0, missesOnly: {} };
       if (!m.length) { set.complete++; b.complete++; continue; }
       set.incomplete++; b.incomplete++;
-      if (r.status !== 'ok') { inc(set.missesOnly, 'no-10-Q-or-10-K'); inc(b.missesOnly, 'no-10-Q-or-10-K'); continue; }
+      if (r.status !== 'ok') { const why = r.registrant ? r.status : 'no-10-Q-or-10-K'; inc(set.missesOnly, why); inc(b.missesOnly, why); continue; }
       for (const k of m) inc(set.missesAny, k);
       if (m.length === 1) { inc(set.missesOnly, m[0]); inc(b.missesOnly, m[0]); }
     }
     set.missesOnly = sorted(set.missesOnly); set.missesAny = sorted(set.missesAny);
+  }
+  report.registrant = { heldBack: [], reasons: {}, completeWithoutThisRule: {} };
+  report.strongDifference = { compared: 0, tooFewQuarters: 0, strong: [], heldBackAnyway: [] };
+  for (const r of rows) {
+    if (r.registrant) {
+      report.registrant.heldBack.push(r.ticker); inc(report.registrant.reasons, r.registrant.reason);
+      for (const [name, needs] of Object.entries(SETS)) if (needs.every((k) => r.registrant.withoutThisRule.set[k] === null)) inc(report.registrant.completeWithoutThisRule, name);
+    }
+    if (!r.series) { report.strongDifference.tooFewQuarters++; continue; }
+    report.strongDifference.compared++;
+    if (r.series.strong) report.strongDifference[r.registrant ? 'heldBackAnyway' : 'strong'].push(r.ticker);
   }
   const ask = report.methodQuestions = { gains: { listings: 0, bySicGroup: {}, clean: {}, tickers: {} }, grossProfit: {}, netIncome: {}, growth: {} };
   for (const r of rows) {
@@ -369,6 +410,7 @@ async function main(argv) {
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
   writeFileAtomic(path.join(opt.out, 'pruefliste.csv'), checkList(rows));
+  writeFileAtomic(path.join(opt.out, 'reihenabweichung.csv'), ['ticker,cik,board,heldBack,line,quartersMet,quartersFar,end,official,today', ...rows.filter((r) => r.series?.strong).flatMap((r) => r.series.quarters.map((q) => [r.ticker, r.cik, r.board, r.registrant ? 'yes' : 'no', r.series.line, r.series.met, r.series.far, q.end, q.official, q.today].join(',')))].join('\n') + '\n');
   writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify(report, null, 1));
   if (errors.length) console.error(errors.length + ' firms could not be read');
@@ -376,4 +418,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { compare, compareYears, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };

@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { compare, compareYears, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -23,18 +23,27 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     for (const d of ['sec/facts', 'sec/subs', 'snaps']) fs.mkdirSync(p(d), { recursive: true });
     const aapl = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json'));
     fs.writeFileSync(p('sec/facts/0000320193.json.gz'), zlib.gzipSync(aapl));
+    const filings = { files: [], recent: { form: ['8-K'], filingDate: ['2026-06-10'], reportDate: ['2026-06-10'], items: ['2.01'], accessionNumber: ['a'] } }, subs = (cik, formerNames) => fs.writeFileSync(p('sec/subs/' + cik + '.json.gz'), zlib.gzipSync(JSON.stringify({ cik, formerNames, filings })));
+    subs('0000320193', []); subs('0000000002', []);
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
-    fs.writeFileSync(p('snaps/AAPL.json'), JSON.stringify({ meta: { reportingCurrency: 'USD' }, timeseries: { revenueQ: [{ value: 114477e6 }], revenueQEnds: ['2026-09-30'], netIncomeQ: [{ value: 30e9 }] } }));
+    fs.writeFileSync(p('snaps/AAPL.json'), JSON.stringify({ meta: { reportingCurrency: 'USD' }, timeseries: { revenueQ: [{ value: 114477e6 }, { value: 1e6 }, { value: 1e6 }], revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31'], netIncomeQ: [{ value: 30e9 }] } }));
     const args = [SCRIPT, '--sec', p('sec'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--as-of', '2026-12-19', '--out', p('out'), '--workers', '2'];
     const run = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const r = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
     assert.deepEqual([r.boardListings, r.listings, r.notLinked], [4, 2, { withSuffix: 1, withoutCik: ['UNKNOWN'] }]);
     assert.deepEqual([r.fields.revenue.official, r.fields.revenue.empty, r.fields.revenue.emptyReasons], [1, 1, { 'no-companyfacts': 1 }]);
+    assert.deepEqual(r.strongDifference.strong, ['AAPL']);
     assert.deepEqual([r.fields.revenue.state.within, r.fields.netIncome.state.outside], [1, 1]);
     const store = zlib.gunzipSync(fs.readFileSync(p('out/statements.ndjson.gz'))).toString('utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.deepEqual(store.map((s) => [s.cik, s.status]), [['0000000002', 'no-companyfacts'], ['0000320193', 'ok']]);
+    // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
+    subs('0000320193', [{ name: 'Old', to: '2026-06-01T00:00:00.000Z' }]);
+    assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
+    const h = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([h.fields.revenue.official, h.registrant.heldBack, h.completeSets.quarters.missesOnly['registrant-history-unclear']], [0, ['AAPL'], 1]);
+    assert.deepEqual(h.strongDifference.heldBackAnyway, ['AAPL'], 'the second net looks at the figures that are held back');
     // A firm that cannot be read turns the run red and is named; it is never counted as merely empty.
     fs.writeFileSync(p('sec/facts/0000000002.json.gz'), 'broken');
     const bad = spawnSync(process.execPath, args, { encoding: 'utf8' });
@@ -93,4 +102,15 @@ test('years meet today\'s figures by fiscal year end, never by position; payment
   assert.deepEqual([c['year:capex'].state, c['year:capex'].within, c['year:capex'].outside], ['within', 1, 1]);
   assert.deepEqual([c['balance:assets'].state, c['balance:assets'].within], ['within', 1]);
   assert.deepEqual([compareYears({ status: 'ok', years: [] }, null)['year:revenue'].reason, compareYears({ status: 'files-20-F' }, null)['year:revenue'].reason], ['no-annual-report-yet', 'files-20-F']);
+});
+
+test('the second net lists a firm when at least two older quarters, and half of those that meet, lie far apart; the newest quarter does not count', () => {
+  const series = (values) => ({ revenueQ: values.map((value) => ({ value })), revenueQEnds: ends.slice(0, values.length), netIncomeQ: [] });
+  const strong = (values, fx) => seriesDifference(firm(null), series(values), !!fx);
+  assert.deepEqual([strong([100, 60, 60, 100, 100]).strong, strong([100, 60, 60, 100, 100]).far], [true, 2]);
+  assert.equal(strong([100, 60, 60, 100, 100, 100]).strong, false, 'two of five');
+  assert.equal(strong([50, 60, 100, 100]).strong, false, 'the newest quarter is left out');
+  assert.equal(strong([100, 60, 100]).strong, false, 'one far quarter is not enough');
+  assert.equal(strong([100, 76, 76, 76]).strong, false, 'below a quarter apart');
+  assert.deepEqual([strong([100, 60]), strong([100, 60, 60], true), seriesDifference(firm(null), null, false)], [null, null, null]);
 });
