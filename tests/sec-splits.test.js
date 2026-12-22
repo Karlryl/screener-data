@@ -76,6 +76,11 @@ test('Capital One, real: the shares issued for Discover are no split and nothing
   assert.deepEqual(o.quarters.filter((r) => r.dilutedShares.reason === 'split-basis-unknown'), []);
 });
 
+test('a report filed on the effective day itself has no certain basis', () => {
+  const onTheDay = readings(CRWD).map((e) => ({ ...e, from: '2026-06-04', to: '2026-06-04' })), o = run('crwd', CRWD, { splits: onTheDay });
+  assert.equal(q(o, '2026-04-30').why, 'filed-around-the-effective-date');
+});
+
 test('every reading names the filing that states it, a ratio and an effective date', () => {
   for (const e of ENTRIES.filter((x) => !x.notASplit)) {
     assert.ok(e.factor > 0 && e.factor !== 1, e.name);
