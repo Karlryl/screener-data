@@ -2104,3 +2104,7 @@ Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränder
 (neuestes Quartal negativ trotz positivem älteren Paar), leere neueste Werte, gültige Quartale neben
 Jahresanzeigen, unvollständige oder falsch datierte Eingaben, Wächterausfälle und vollständige Hinweise.
 Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt; eine Startsperre zählt als rot.
+
+## `sec/latest-report.json`: newest SEC report per US listing (W17, 22.12.2026, additive)
+
+Revenue and net income of the newest 10-Q or 10-K as printed, for one box on findash's company page. No board, score or rank reads it. Schema `sec-latest-report/v1`; `rows` and `without` are lists with a `ticker` field. The folder is absent when the file could not be built or checked that day. Fields, rules and reasons: `docs/w17/letzte-meldung.md`.
