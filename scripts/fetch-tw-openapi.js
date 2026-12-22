@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Fetches the Taiwan open datasets (TWSE + TPEx) into external-data/tw-openapi/<group>.json.
+ * The services keep only the newest period, so this has to run regularly. Append-only per firm and
+ * period (lib/tw-openapi.js). Any failed, unreadable or shrunken dataset: nothing is written, exit 1.
+ *
+ *   node scripts/fetch-tw-openapi.js [--out DIR] [--raw DIR (read saved answers, no network)] [--save-raw DIR]
+ *
+ * All listed and OTC firms are kept, not only the screener's universe: the universe changes and a
+ * missed period cannot be fetched again. Only the needed columns are stored.
+ */
+const fs = require('fs');
+const path = require('path');
+const T = require('../lib/tw-openapi.js');
+const { fetchJson } = require('../lib/fetch-retry.js');
+const { writeFileAtomic } = require('../lib/atomic-write.js');
+
+const GROUPS = ['income', 'balance', 'monthly', 'company'];
+const PAUSE_MS = 1500;
+// First run only (afterwards the stored counts are the yardstick). Measured 22.12.2026:
+// listed 1071 income / 1081 register rows, OTC 903 / 903.
+const FIRST_MIN = { twse: 950, tpex: 800 };
+const SHRINK_FLOOR = 0.9;
+const fileName = (ds) => ds.id.replace(/:/g, '_') + '.json';
+
+/** Run one fetch.
+ * @param {{outDir: string, today: string, load: Function}} o load(ds) resolves to the API answer
+ * @returns {Promise<object>} per group {added, revised, unchanged, written, rejected}
+ * @throws {Error} nothing was written */
+async function run({ outDir, today, load }) {
+  const stores = {};
+  for (const g of GROUPS) {
+    const f = path.join(outDir, g + '.json');
+    stores[g] = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {
+      schemaVersion: 1, group: g,
+      unit: g === 'company' ? 'shares; paidInCapitalTwd in TWD' : 'thousand TWD',
+      attribution: T.ATTRIBUTION,
+      datasets: {}, companies: {},
+    };
+  }
+
+  const parsed = [];
+  const problems = [];
+  for (const ds of T.datasetList()) {
+    let p;
+    try { p = T.parseDataset(ds, await load(ds), today); } catch (e) {
+      // Stop at the first failure: do not keep asking a server that just refused.
+      throw new Error('nothing written: ' + ds.id + ': ' + e.message);
+    }
+    parsed.push({ ds, ...p });
+  }
+
+  for (const { ds, records, rejected } of parsed) {
+    if (rejected.length > Math.max(2, records.length * 0.01)) problems.push(ds.id + ': ' + rejected.length + ' rows rejected, e.g. ' + rejected[0]);
+    const known = stores[ds.group].datasets[ds.id];
+    const counts = {};
+    for (const r of records) counts[r.period] = (counts[r.period] || 0) + 1;
+    const big = ds.form === 'ci' || ds.form === null;
+    if (!known) {
+      if (big && records.length < FIRST_MIN[ds.exchange]) problems.push(ds.id + ': only ' + records.length + ' firms');
+    } else if (!records.length && Object.keys(known.periods).length) {
+      problems.push(ds.id + ': empty, held rows before');
+    } else {
+      // A new period starts with the early filers only, so compare like with like.
+      for (const [period, n] of Object.entries(counts)) {
+        const before = known.periods[period];
+        if (before && n < Math.floor(before * SHRINK_FLOOR)) problems.push(ds.id + ': ' + period + ' shrank from ' + before + ' to ' + n);
+      }
+    }
+  }
+
+  const of = (group, exchange, form) => parsed.filter((p) => p.ds.group === group && p.ds.exchange === exchange && (!form || p.ds.form === form)).flatMap((p) => p.records);
+  for (const ex of ['twse', 'tpex']) {
+    const share = T.checkShareCapitalUnit(of('balance', ex, 'ci'), of('company', ex));
+    if (share.compared && share.within5pct / share.compared < 0.9) problems.push(ex + ': share capital unit check ' + share.within5pct + '/' + share.compared);
+    const monthly = T.checkMonthlyUnit(of('income', ex, 'ci'), of('monthly', ex));
+    if (monthly.median !== null && !(monthly.median > 0.5 && monthly.median < 2)) problems.push(ex + ': monthly revenue unit check, median ratio ' + monthly.median);
+  }
+  if (problems.length) throw new Error('nothing written:\n  ' + problems.join('\n  '));
+
+  const result = {};
+  for (const g of GROUPS) {
+    const store = stores[g];
+    const total = { added: 0, revised: 0, unchanged: 0, written: false, rejected: [] };
+    for (const { ds, records, rejected, sourceDate } of parsed.filter((p) => p.ds.group === g)) {
+      const c = T.mergeRecords(store, records, today);
+      total.added += c.added; total.revised += c.revised; total.unchanged += c.unchanged;
+      total.rejected.push(...rejected.map((r) => ds.id + ' ' + r));
+      const known = store.datasets[ds.id] || { periods: {} };
+      const periods = { ...known.periods };
+      for (const r of records) periods[r.period] = Math.max(periods[r.period] || 0, records.filter((x) => x.period === r.period).length);
+      store.datasets[ds.id] = { periods, sourceDate: sourceDate || known.sourceDate || null };
+    }
+    if (total.added || total.revised || !fs.existsSync(path.join(outDir, g + '.json'))) {
+      fs.mkdirSync(outDir, { recursive: true });
+      writeFileAtomic(path.join(outDir, g + '.json'), T.serialiseStore(store));
+      total.written = true;
+    }
+    result[g] = total;
+  }
+  return result;
+}
+
+async function main(argv) {
+  const arg = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
+  const rawDir = arg('--raw'), saveDir = arg('--save-raw');
+  const outDir = arg('--out') || path.join(__dirname, '..', 'external-data', 'tw-openapi');
+  const today = arg('--today') || new Date().toISOString().slice(0, 10);
+  const load = async (ds) => {
+    if (rawDir) return JSON.parse(fs.readFileSync(path.join(rawDir, fileName(ds)), 'utf8'));
+    const rows = await fetchJson(ds.url, {
+      pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000,
+      headers: { 'User-Agent': 'open-data-archive/1.0', Accept: 'application/json' },
+    });
+    if (saveDir) { fs.mkdirSync(saveDir, { recursive: true }); fs.writeFileSync(path.join(saveDir, fileName(ds)), JSON.stringify(rows)); }
+    return rows;
+  };
+  const result = await run({ outDir, today, load });
+  for (const [g, r] of Object.entries(result)) {
+    console.log('[tw-openapi] ' + g + ': added ' + r.added + ', revised ' + r.revised + ', unchanged ' + r.unchanged + ', rejected ' + r.rejected.length + (r.written ? ', written' : ''));
+    for (const x of r.rejected.slice(0, 5)) console.log('    rejected ' + x);
+  }
+}
+
+if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error('[tw-openapi] ' + e.message); process.exit(1); });
+
+module.exports = { run };
