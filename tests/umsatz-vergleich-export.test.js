@@ -416,6 +416,7 @@ test('W21 split boards, red-once: partly split, foreign run, wrong list, twice, 
   for (const [mutate, pattern] of [
     [b => { b.coverage.generated_at = '2026-12-18T09:00:00.000Z'; }, /another export run: b/],
     [b => { b.generated_at = '2026-12-19T09:32:26.498Z'; }, /another export run: b/],
+    [b => { b.branch = 'a'; }, /another export run: b/],
     [b => { delete b.unprofitableSmallcap; }, /only partly split/],
     [b => { b.profitable.push(b.profitableSmallcap.shift()); }, /size class small but delivered on the list haupt/],
     [b => { b.profitable.push(b.profitableSmallcap[0]); }, /on both lists or twice/],
