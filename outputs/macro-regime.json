@@ -1,19 +1,13 @@
 {
-  "asOf": "2026-12-19T09:01:42.633Z",
+  "asOf": "2026-12-22T12:50:40.219Z",
   "ticker": "SPY",
   "maPeriod": 200,
   "regimeCounts": {
-    "BULL": 157,
+    "BULL": 156,
     "BEAR": 9,
-    "SIDEWAYS": 34
+    "SIDEWAYS": 35
   },
   "regimes": {
-    "2026-03-06": {
-      "regime": "BULL",
-      "price": 673.83,
-      "sma200": 648.39,
-      "_convention": "sma=t-200..t-1, price=t-1"
-    },
     "2026-03-09": {
       "regime": "BULL",
       "price": 665,
@@ -1206,6 +1200,12 @@
       "regime": "SIDEWAYS",
       "price": 716.8,
       "sma200": 731.28,
+      "_convention": "sma=t-200..t-1, price=t-1"
+    },
+    "2026-12-21": {
+      "regime": "SIDEWAYS",
+      "price": 727.39,
+      "sma200": 731.55,
       "_convention": "sma=t-200..t-1, price=t-1"
     }
   }
