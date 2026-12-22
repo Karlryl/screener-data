@@ -15,7 +15,8 @@
  * vorgefiltert ist, gegen die sie die Gegenprobe sein soll, waere keine — und reife Namen
  * mit hoher Marge und massvollem Wachstum fehlten darin. Wer zusaetzlich auf einem Vollboard
  * steht, erbt von dort score/lamps/axisBreakdown/Kohorte und das geprueft umgerechnete
- * marketCap; alle anderen tragen onBoard:false, score:null und marketCap:null.
+ * marketCap; alle anderen tragen onBoard:false, score:null und marketCap:null, ausser ihr Wert ist als USD belegt
+ * (mcapBelegt: in USD gehandelt).
  *
  * R40 = Umsatzwachstum (%) + FCF-Marge TTM (%). Das ist ruleOfX mit alpha = 1
  * (src/scoring/axes.js:257). Der Unterschied zur Achse: hier steht die ZAHL im Brett,
@@ -65,7 +66,8 @@ const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-kno
 const { beurteileWaehrungsbeleg, checkRevGrowthBasis, checkOverviewPeriods, checkValueFlags, rankGrundShadowFor, ergaenzeMarketCapClassesShadow, ladeMcapClassesRegistry } = require('./write-findash-export.js'); // P89: guarded shadow lookup; P88: class-wise market value shadow
 const { norm, metricVal, jahresVergleichIdx } = require('../src/scoring/snapshot.js');
 const { fcfMarginValid } = require('../src/scoring/engine.js');
-const { winsorTailBounds, issuerDedupGroups, issuerDedupComparator, isDataSuspect, routeEntry, dedupCoverage } = require('../src/scoring/score.js');
+const { winsorTailBounds, issuerDedupGroups, issuerDedupComparator, isDataSuspect, routeEntry, dedupCoverage, mcapKlasseOf, mcapBandOf } = require('../src/scoring/score.js');
+const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf } = require('../lib/smallcap-split.js'); // W21 draft, off by default
 const scoringFormulas = require('../src/scoring/formulas/index.js');
 const { newestQtrSuspect, annualCurrencyLeak } = require('../src/scoring/lamps.js');
 const { route } = require('../src/scoring/router.js');
@@ -458,6 +460,32 @@ function datenSuspekt(snapshot) {
  * Zaehlt mit, wie oft der Nicht-Brett-Weg getragen hat — die Oberflaeche muss sagen koennen,
  * was der Groessen-Filter sehen kann und was nicht.
  */
+const MCAP_BOUNDS_SAME_RUN_MS = 60 * 60 * 1000;
+
+/**
+ * 19.12.2026: the universe quintile bounds of this run, for the mcapBand of off-board rows. Every full board carries
+ * the same readMcapBounds() result. A board counts only if written within MCAP_BOUNDS_SAME_RUN_MS of the v1 index
+ * (gh-pages 19.12.: index 09:32:26, boards up to 09:32:29; an older run lends no band, Codex review of #215). If they
+ * disagree, one is unusable or none is read, no band is guessed. Used by build and by check().
+ * @param {{generated_at: string}} index The v1 index.json.
+ * @param {Array<{generated_at: string, mcapBounds: unknown}>} koepfe Head fields of the full boards read.
+ * @returns {Array<number>|null} Bounds or null.
+ */
+function laufMcapBounds(index, koepfe) {
+  const sets = new Set(koepfe.map((b) => {
+    const sameRun = Math.abs(Date.parse(b.generated_at) - Date.parse(index.generated_at)) <= MCAP_BOUNDS_SAME_RUN_MS;
+    return JSON.stringify(sameRun ? gueltigeMcapBounds(b.mcapBounds) : null);
+  }));
+  return sets.size === 1 ? JSON.parse([...sets][0]) : null;
+}
+
+/** [p20, p40, p60, p80] in USD, positive and strictly rising (the check of write-findash-export.js readMcapBounds), else null. */
+function gueltigeMcapBounds(b) {
+  if (!Array.isArray(b) || b.length !== 4 || !b.every((x) => Number.isFinite(x) && x > 0)) return null;
+  for (let i = 1; i < b.length; i++) if (!(b[i] > b[i - 1])) return null;
+  return b;
+}
+
 function mcapBelegt(auchAufBrett, snapshot, meta, zaehler) {
   if (meta.marketCapReason || require('../lib/market-cap-guard.js').table[meta.ticker]) return istZahl(snapshot.marketCap?.value) ? snapshot.marketCap.value : null;
   if (auchAufBrett) return istZahl(auchAufBrett.row.marketCap) ? auchAufBrett.row.marketCap : null;
@@ -554,9 +582,11 @@ function sammleKandidaten(opts = {}) {
   // fuer die Namen, die es auf ein Brett geschafft haben.
   const boardZeilen = new Map();
   let keinVollboard = 0;
+  const brettKoepfe = [];
   for (const branch of branches) {
     const board = readJsonOrNull(path.join(v1Dir, 'full', branch + '.json'));
     if (!board) { keinVollboard++; continue; }
+    brettKoepfe.push({ generated_at: board.generated_at, mcapBounds: board.mcapBounds });
     for (const track of ['profitable', 'unprofitable']) {
       for (const row of (Array.isArray(board[track]) ? board[track] : [])) {
         if (row && typeof row.ticker === 'string' && !boardZeilen.has(row.ticker)) {
@@ -749,7 +779,8 @@ function sammleKandidaten(opts = {}) {
   abgewiesen.dupEmittent = verloren.size;
   const entdoppelt = kandidaten.filter((k) => !verloren.has(k.ticker));
 
-  return { index, kandidaten: entdoppelt, abgewiesen, gelesen, aufBrett: boardZeilen.size };
+  const mcapBounds = laufMcapBounds(index, brettKoepfe);
+  return { index, kandidaten: entdoppelt, abgewiesen, gelesen, aufBrett: boardZeilen.size, mcapBounds };
 }
 
 // ---------------------------------------------------------------------------
@@ -761,9 +792,10 @@ function sammleKandidaten(opts = {}) {
  * @param {Array<object>} kandidaten Prepared candidates.
  * @param {Map} valueFlags Existing display flags.
  * @param {object} measurement Frozen growthBounds used only inside an explicit G31 measurement arm.
+ * @param {Array<number>|null} mcapBounds Universe quintile bounds of the full boards, for off-board mcapBand.
  * @returns {object} Ranked rows, bounds and selection counts.
  */
-function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
+function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBounds = null) {
   const bounds = g31Variant() && Object.hasOwn(measurement, 'growthBounds') ? measurement.growthBounds : kandidaten.length >= MIN_WINSOR_SAMPLE
     ? winsorTailBounds(kandidaten.map((k) => k.wachstumRoh))
     : null;
@@ -784,9 +816,36 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
   // Rest-Gruppe heraus: 200 Software-Zeilen und 100 zulaessige Industrie-Zeilen ergaben 150
   // Zeilen, davon 0 'other' (Befund JS-Review 17.09., nachgestellt).
   const grossGenug = (k) => istZahl(k.marketCap) && k.marketCap >= DISPLAY_LARGE_MCAP_USD;
+  // W21 (draft, switch off by default): split BEFORE the pots, so the main list keeps its full count
+  // per group and the small-cap list runs the same pot rule on the small caps alone.
+  if (smallcapSplitOn()) {
+    const { main, small } = teileNachGroesse(mitR40, klasseKandidat);
+    const a = waehleToepfe(main), b = waehleToepfe(small);
+    return {
+      bounds, ueber40: mitR40.length,
+      grossExportiert: a.gross + b.gross, kleinExportiert: a.klein + b.klein,
+      grossVorKappung: a.grossVorKappung + b.grossVorKappung, kleinVorKappung: a.kleinVorKappung + b.kleinVorKappung,
+      rows: a.ausgewaehlt.map(zeileVon), rowsSmallcap: b.ausgewaehlt.map(zeileVon),
+      smallcapTotals: { rowsTotal: main.length, rowsSmallcapTotal: small.length,
+        ohneKlasse: main.filter((k) => klasseKandidat(k) === null).length },
+    };
+  }
+  const t = waehleToepfe(mitR40);
+  return {
+    bounds,
+    ueber40: mitR40.length,
+    grossExportiert: t.gross,
+    kleinExportiert: t.klein,
+    grossVorKappung: t.grossVorKappung,
+    kleinVorKappung: t.kleinVorKappung,
+    rows: t.ausgewaehlt.map(zeileVon),
+  };
+
+  // Pots per group over an r40-sorted list (unchanged rule, now callable per list).
+  function waehleToepfe(liste) {
   const jeGruppe = new Map();
   let gross = 0, klein = 0, grossVorKappung = 0, kleinVorKappung = 0;
-  for (const k of mitR40) {
+  for (const k of liste) {
     if (!jeGruppe.has(k.gruppe)) jeGruppe.set(k.gruppe, { gross: [], klein: [] });
     const toepfe = jeGruppe.get(k.gruppe);
     if (grossGenug(k)) {
@@ -807,15 +866,10 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
     }
   }
   const ausgewaehlt = Array.from(gewaehlt.values()).sort(nachR40);
+  return { ausgewaehlt, gross, klein, grossVorKappung, kleinVorKappung };
+  }
 
-  return {
-    bounds,
-    ueber40: mitR40.length,
-    grossExportiert: gross,
-    kleinExportiert: klein,
-    grossVorKappung,
-    kleinVorKappung,
-    rows: ausgewaehlt.map((k, i) => {
+  function zeileVon(k, i) {
       const row = k.row || {};
       const ov = row.overview || {};
       const zeile = {
@@ -839,10 +893,10 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
       Object.assign(zeile, athUndKurs(k.ticker));
       if (row.financialDataReasons?.length) zeile.financialDataReasons = row.financialDataReasons.slice();
       if (!k.onBoard) {
-        // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap bleibt
-        // BEWUSST null: der v1-Vertrag sagt marketCap ist IMMER USD, und der Beleg fuer die
-        // Handelskurs-Umrechnung liegt im Haupt-Schreiber (write-findash-export.js:298-311),
-        // nicht hier. Eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
+        // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap ist nur dann gesetzt,
+        // wenn mcapBelegt() den Wert als USD belegt (in USD gehandelt), sonst BEWUSST null: der
+        // v1-Vertrag sagt marketCap ist IMMER USD, und der Beleg fuer die Handelskurs-Umrechnung liegt
+        // im Haupt-Schreiber, nicht hier. Eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
         zeile.name = typeof k.meta.longName === 'string' ? k.meta.longName
           : (typeof k.meta.shortName === 'string' ? k.meta.shortName : null);
         zeile.country = typeof k.meta.country === 'string' ? k.meta.country : null;
@@ -854,6 +908,10 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
         zeile.marketCap = istZahl(k.marketCap) ? k.marketCap : null;
         zeile.marketCapCurrency = 'USD';
         zeile.tradingFxRateApplied = null;
+        // 19.12.2026: the two size fields the same way score.js sets them for board rows (score.js:1397-1400),
+        // from the proven USD value only; null marketCap gives null for both.
+        zeile.mcapKlasse = mcapKlasseOf(zeile.marketCap);
+        zeile.mcapBand = mcapBandOf(zeile.marketCap, mcapBounds);
       }
       // Additiv, nur dieses Brett:
       zeile.r40 = round1(k.r40);
@@ -911,8 +969,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}) {
       // off-board name, which carries no overview kind, falls back to the own derivation.
       zeile.g31OverviewShadow = k.onBoard && 'g31OverviewShadow' in row ? row.g31OverviewShadow : k.g31Overview?.[ov.kind] ?? null;
       return zeile;
-    }),
-  };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -926,6 +983,21 @@ function buildOverview(index, rows) {
     rows,
   };
 }
+
+/**
+ * W21 (draft): size class of a Rule of 40 name. A board name carries the main export's checked class
+ * (null when the market cap guard corrected it, as on the HG lists, so both boards agree); an off-board
+ * name carries a proven USD market cap or null, classified with the same bounds (score.js). null stays
+ * on the main list (T2).
+ * @param {{onBoard: boolean, mcapKlasse?: string|null, marketCap?: number|null}} r Candidate or export row.
+ * @returns {string|null} Size class or null.
+ */
+function klasseR40(r) {
+  if (r.onBoard) return r.mcapKlasse ?? null;
+  return istZahl(r.marketCap) ? mcapKlasseOf(r.marketCap) : null;
+}
+/** Candidate form: a board name's class sits on its board row. @param {object} k Candidate. @returns {string|null} Class. */
+const klasseKandidat = (k) => klasseR40(k.onBoard ? { onBoard: true, mcapKlasse: k.row?.mcapKlasse } : k);
 
 function buildIndex(index, rows, meta) {
   const boardStatus = { [BOARD_ID]: BOARD_STATUS };
@@ -1060,7 +1132,7 @@ function build(opts = {}) {
   const dupIssuerShadow = secondaryIndex(loadDupIssuerShadowTable());
   const v1Dir = opts.v1Dir || DEFAULT_V1_DIR;
   const outDir = opts.outDir || path.join(v1Dir, BOARD_ID);
-  const { index, kandidaten, abgewiesen, gelesen, aufBrett } = sammleKandidaten(opts);
+  const { index, kandidaten, abgewiesen, gelesen, aufBrett, mcapBounds } = sammleKandidaten(opts);
   ladeMcapClassesRegistry(undefined, opts.snapshotsDir || DEFAULT_SNAPSHOTS_DIR); // P88 shadow for off-board rows
   if (!kandidaten.length) {
     throw new Error('[rule40] kein einziger rechenbarer Kandidat aus ' + gelesen + ' Zeilen ('
@@ -1068,21 +1140,23 @@ function build(opts = {}) {
   }
   const valueFlags = opts.valueOpenItemsFile
     ? readValueFlags(opts.valueOpenItemsFile, console.warn, index.generated_at.slice(0, 10)) : new Map();
-  const { rows, bounds, ueber40, grossExportiert, kleinExportiert, grossVorKappung, kleinVorKappung } = baueZeilen(kandidaten, valueFlags);
+  const { rows, rowsSmallcap, smallcapTotals, bounds, ueber40, grossExportiert, kleinExportiert, grossVorKappung, kleinVorKappung } = baueZeilen(kandidaten, valueFlags, {}, mcapBounds);
+  const alleZeilen = rowsSmallcap ? rows.concat(rowsSmallcap) : rows; // W21 draft: index counts keep both lists
   // Die Leer-Pruefung sitzt HINTER der Auswahl, nicht davor: Kandidaten zu haben und trotzdem
   // keine Zeile ueber der Schwelle ist derselbe unbelegte Zustand wie gar keine Kandidaten —
   // er wuerde sonst als leeres, gueltiges Brett mit Exit 0 veroeffentlicht (Befund F6).
-  if (!rows.length) {
+  if (!alleZeilen.length) {
     throw new Error('[rule40] kein einziger Kandidat ueber r40 >= ' + R40_MIN + ' (' + kandidaten.length
       + ' rechenbar aus ' + gelesen + ' gelesen, ' + JSON.stringify(abgewiesen)
       + ') — ein leeres Brett waere eine Aussage, die niemand belegt hat.');
   }
-  applyDupIssuerShadowRows(rows, dupIssuerShadow);
-  const overview = buildOverview(index, rows);
-  const indexDatei = buildIndex(index, rows, {
+  applyDupIssuerShadowRows(alleZeilen, dupIssuerShadow);
+  const indexDatei = buildIndex(index, alleZeilen, {
     bounds, kandidaten: kandidaten.length, gelesen, abgewiesen, aufBrett, ueber40,
     grossExportiert, kleinExportiert, grossVorKappung, kleinVorKappung, universeBasis: 'routed',
   });
+  const overview = buildOverview(index, rows);
+  if (rowsSmallcap) Object.assign(overview, { rowsSmallcap, smallcapSplit: splitKopf(smallcapTotals) }); // W21 draft
   schreibeBrett(outDir, overview, indexDatei);
   let annotated;
   try {
@@ -1102,6 +1176,7 @@ function build(opts = {}) {
   }
   if (annotated) {
     annotated.rows.forEach(g31Last);
+    if (annotated.rowsSmallcap) annotated.rowsSmallcap.forEach(g31Last); // W21 draft
     writeJsonAtomic(path.join(outDir, 'overview.json'), annotated);
   }
   return { outDir, rows: rows.length, kandidaten: kandidaten.length, gelesen, abgewiesen, bounds, ueber40, aufBrett };
@@ -1164,54 +1239,74 @@ function check(opts = {}) {
 
   const rows = Array.isArray(overview.rows) ? overview.rows : null;
   if (!rows) { melde('[rule40] overview.rows ist kein Array.'); return { ok: false, errors: fehler }; }
-  if (!rows.length) melde('[rule40] overview.rows ist leer.');
-
-  const gesehen = new Set();
+  const gesehen = new Set(); // shared by both W21 lists: a ticker on both is reported as twice on the board
+  // W21 draft: the same content checks run over the small-cap list (own ranks, own r40 order).
+  // Any of the two new fields turns these checks on; a file with only one is refused (Codex review 14.12.2026,
+  // new cycle, round 1, P2: gated on the head alone, small-cap rows without a head went unchecked).
+  const splitFelder = ['smallcapSplit', 'rowsSmallcap'].filter(k => k in overview);
+  const mitSplit = splitFelder.length > 0;
+  if (mitSplit && splitFelder.length < 2) melde('[rule40] W21-Felder unvollstaendig: nur ' + splitFelder.join(', ') + ' vorhanden, smallcapSplit und rowsSmallcap gehoeren zusammen.');
+  const klein = mitSplit && Array.isArray(overview.rowsSmallcap) ? overview.rowsSmallcap : [];
+  // Empty only when both lists are empty: with W21 on, a result of small caps only leaves the main list rightly
+  // empty (Codex review 13.12.2026, round 3). Without the split klein is [], so this is the old check.
+  if (!rows.length && !klein.length) melde('[rule40] overview.rows ist leer.');
+  // Codex review r2 of #215 (P2): off-board size fields must equal what the writer derives from marketCap and the
+  // same-run bounds, so a missing or wrong label cannot pass the gate.
+  const offBoardBounds = hauptIndex && Array.isArray(hauptIndex.branches)
+    ? laufMcapBounds(hauptIndex, hauptIndex.branches.map((b) => readJsonOrNull(path.join(v1Dir, 'full', b + '.json'))).filter(Boolean)
+      .map((b) => ({ generated_at: b.generated_at, mcapBounds: b.mcapBounds })))
+    : null;
+  const pruefeListe = (liste, Z) => {
   let letzterR40 = Infinity;
-  rows.forEach((r, i) => {
+  liste.forEach((r, i) => {
+    if (r.onBoard === false) {
+      const mc = istZahl(r.marketCap) ? r.marketCap : null;
+      if (r.mcapKlasse !== mcapKlasseOf(mc)) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): mcapKlasse ' + JSON.stringify(r.mcapKlasse) + ' passt nicht zu marketCap ' + mc + '.');
+      if (r.mcapBand !== mcapBandOf(mc, offBoardBounds)) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): mcapBand ' + JSON.stringify(r.mcapBand) + ' passt nicht zu marketCap und den mcapBounds des Laufs.');
+    }
     const expected = applyDupIssuerShadow({ ticker: r.ticker }, dupIssuerShadow).dupIssuer;
     if (!isDeepStrictEqual(r.dupIssuer, expected)) {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): dupIssuer stimmt nicht mit der Handtabelle ueberein.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): dupIssuer stimmt nicht mit der Handtabelle ueberein.');
     }
     for (const f of REQUIRED_OVERVIEW_ROW) {
-      if (!(f in r)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): Pflichtfeld "' + f + '" fehlt.');
+      if (!(f in r)) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): Pflichtfeld "' + f + '" fehlt.');
     }
     // 18.11.2026 guard: every shown margin went through the TTM switch (scripts/fcf-ttm-overlay.js apply).
     // A row with another source means the switch did not run and the replaced definition would be ranked.
     if (r.fcfMarginSource !== 'sec-ttm' && r.fcfMarginSource !== 'yahoo-fts-ttm') {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginSource "' + r.fcfMarginSource + '" ist keine TTM-Quelle (SEC oder Yahoo-TTM).');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): fcfMarginSource "' + r.fcfMarginSource + '" ist keine TTM-Quelle (SEC oder Yahoo-TTM).');
     } else if (!isCalendarDay(r.fcfMarginPeriodEnd)) {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginPeriodEnd fehlt — die Marge haette keinen Zeitraum.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): fcfMarginPeriodEnd fehlt — die Marge haette keinen Zeitraum.');
     } else if (typeof overview.generated_at === 'string' && r.fcfMarginPeriodEnd > overview.generated_at.slice(0, 10)) {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): fcfMarginPeriodEnd ' + r.fcfMarginPeriodEnd + ' liegt nach dem Datenstand.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): fcfMarginPeriodEnd ' + r.fcfMarginPeriodEnd + ' liegt nach dem Datenstand.');
     }
     if (r.track !== 'profitable' && r.track !== 'unprofitable') {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): track "' + r.track + '" ist kein erlaubter Wert.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): track "' + r.track + '" ist kein erlaubter Wert.');
     }
-    if ('newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): newerPeriod ausserhalb seines Vertrags (lib/stale-period.js).');
+    if ('newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): newerPeriod ausserhalb seines Vertrags (lib/stale-period.js).');
     if (gesehen.has(r.ticker)) melde('[rule40] Ticker ' + r.ticker + ' steht zweimal im Brett.');
     gesehen.add(r.ticker);
-    if (r.rank !== i + 1) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): rank ' + r.rank + ' statt ' + (i + 1) + '.');
-    if (!istZahl(r.r40)) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40 ist keine endliche Zahl.');
+    if (r.rank !== i + 1) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): rank ' + r.rank + ' statt ' + (i + 1) + '.');
+    if (!istZahl(r.r40)) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40 ist keine endliche Zahl.');
     else {
-      if (r.r40 > letzterR40 + 1e-9) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' > vorige Zeile ' + letzterR40 + ' — nicht nach r40 sortiert.');
+      if (r.r40 > letzterR40 + 1e-9) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' > vorige Zeile ' + letzterR40 + ' — nicht nach r40 sortiert.');
       letzterR40 = r.r40;
-      if (r.r40 < R40_MIN - 1e-9) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' unter der Aufnahmeschwelle ' + R40_MIN + '.');
+      if (r.r40 < R40_MIN - 1e-9) melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' unter der Aufnahmeschwelle ' + R40_MIN + '.');
       // Die Arithmetik muss aufgehen, sonst ist "durchsichtig" ein leeres Wort.
       if (istZahl(r.revGrowthPctUsed) && istZahl(r.fcfMarginPct)) {
         const summe = round1(r.revGrowthPctUsed + r.fcfMarginPct);
         if (Math.abs(summe - r.r40) > 0.11) {
-          melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' != revGrowthPctUsed '
+          melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40 ' + r.r40 + ' != revGrowthPctUsed '
             + r.revGrowthPctUsed + ' + fcfMarginPct ' + r.fcfMarginPct + ' (= ' + summe + ').');
         }
-      } else melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): revGrowthPctUsed/fcfMarginPct fehlen — r40 waere nicht nachrechenbar.');
+      } else melde('[rule40] ' + Z + i + ' (' + r.ticker + '): revGrowthPctUsed/fcfMarginPct fehlen — r40 waere nicht nachrechenbar.');
     }
     // Die EBITDA-Spalte ist eine Nebenspalte, aber sie behauptet dieselbe Arithmetik.
     // Ohne diese Zeile koennte ein Rechenfehler in ihr unbemerkt ausgeliefert werden.
     if (istZahl(r.r40Ebitda) && istZahl(r.revGrowthPctUsed) && istZahl(r.ebitdaMarginPct)) {
       const summeE = round1(r.revGrowthPctUsed + r.ebitdaMarginPct);
       if (Math.abs(summeE - r.r40Ebitda) > 0.11) {
-        melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40Ebitda ' + r.r40Ebitda
+        melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40Ebitda ' + r.r40Ebitda
           + ' != revGrowthPctUsed ' + r.revGrowthPctUsed + ' + ebitdaMarginPct '
           + r.ebitdaMarginPct + ' (= ' + summeE + ').');
       }
@@ -1219,28 +1314,43 @@ function check(opts = {}) {
     // S11 Stufe 4: a withheld EBITDA margin carries its German reason and no number beside it.
     if ('ebitdaMarginReason' in r && (typeof r.ebitdaMarginReason !== 'string' || !r.ebitdaMarginReason.trim()
         || r.ebitdaMarginPct !== null || r.r40Ebitda !== null)) {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): ebitdaMarginReason ohne Text oder neben einer EBITDA-Zahl.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): ebitdaMarginReason ohne Text oder neben einer EBITDA-Zahl.');
     }
     if (r.r40Group !== 'software' && r.r40Group !== 'other') {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): r40Group "' + r.r40Group + '" ist kein erlaubter Wert.');
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): r40Group "' + r.r40Group + '" ist kein erlaubter Wert.');
     }
     // 01.10.2026: dieselbe Basis-Regel wie der Haupt-Export, dazu das Etikett: traegt das
     // Jahresbein die Zahl, nennt quartalsEnde dessen Geschaeftsjahresende (oder null), nie ein Quartal.
-    checkRevGrowthBasis(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler);
-    checkKartenFelder(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler); // card data contract 23.11.2026
-    checkOverviewPeriods(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler); // P267 additive OPTIONAL
-    checkValueFlags(r, '[rule40] Zeile ' + i + ' (' + r.ticker + ')', fehler);   // Tag 1401 additive OPTIONAL
+    checkRevGrowthBasis(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler);
+    checkKartenFelder(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler); // card data contract 23.11.2026
+    checkOverviewPeriods(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler); // P267 additive OPTIONAL
+    checkValueFlags(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler);   // Tag 1401 additive OPTIONAL
     if ((r.revGrowthBasis === 'year' || r.revGrowthBasis === 'yearNewerRecord')
         && r.quartalsEnde !== (r.revGrowthPeriodEnd === null ? null : r.revGrowthPeriodEnd + 'T00:00:00.000Z')) {
-      melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): quartalsEnde ' + r.quartalsEnde + ' nennt nicht den Zeitraum des Jahresbeins ('
+      melde('[rule40] ' + Z + i + ' (' + r.ticker + '): quartalsEnde ' + r.quartalsEnde + ' nennt nicht den Zeitraum des Jahresbeins ('
         + r.revGrowthPeriodEnd + ').');
     }
   });
+  };
+  pruefeListe(rows, 'Zeile ');
+  pruefeListe(klein, 'Small-Cap-Zeile ');
   // S11 Stufe 4: cap on rows whose EBITDA margin is withheld (EBITDA_GRUND_MAX_ANTEIL, measured 2.1 % on 21.11.2026).
-  const ohneEbitda = rows.filter(r => r && 'ebitdaMarginReason' in r).length;
-  if (ohneEbitda > Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length)) {
-    melde('[rule40] ' + ohneEbitda + ' von ' + rows.length + ' Zeilen tragen ebitdaMarginReason, erlaubt sind hoechstens '
-      + Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length) + ' (' + (100 * EBITDA_GRUND_MAX_ANTEIL) + ' %): eher sind Yahoos Quartalszahlen gestoert als so viele Margen falsch.');
+  const beide = rows.concat(klein);
+  const ohneEbitda = beide.filter(r => r && 'ebitdaMarginReason' in r).length;
+  if (ohneEbitda > Math.ceil(EBITDA_GRUND_MAX_ANTEIL * beide.length)) {
+    melde('[rule40] ' + ohneEbitda + ' von ' + beide.length + ' Zeilen tragen ebitdaMarginReason, erlaubt sind hoechstens '
+      + Math.ceil(EBITDA_GRUND_MAX_ANTEIL * beide.length) + ' (' + (100 * EBITDA_GRUND_MAX_ANTEIL) + ' %): eher sind Yahoos Quartalszahlen gestoert als so viele Margen falsch.');
+  }
+
+  if (mitSplit) { // W21 draft: no small cap on the main list, only small caps beside it
+    const kopf = overview.smallcapSplit && typeof overview.smallcapSplit === 'object' ? overview.smallcapSplit : {};
+    if (!Array.isArray(overview.rowsSmallcap)) melde('[rule40] rowsSmallcap ist kein Array.');
+    rows.forEach((r, i) => { if (istSmallcap(klasseR40(r))) melde('[rule40] Zeile ' + i + ' (' + r.ticker + '): Small Cap auf der Hauptliste.'); });
+    klein.forEach((r, i) => { if (!istSmallcap(klasseR40(r))) melde('[rule40] Small-Cap-Zeile ' + i + ' (' + r.ticker + '): keine Small Cap.'); });
+    // Totals count the candidates before the pots: a list longer than its total was not cut from it.
+    for (const [liste, feld] of [[rows, 'rowsTotal'], [klein, 'rowsSmallcapTotal']]) {
+      if (!Number.isInteger(kopf[feld]) || kopf[feld] < liste.length) melde('[rule40] smallcapSplit.' + feld + ' ' + kopf[feld] + ' passt nicht zu ' + liste.length + ' gelieferten Zeilen.');
+    }
   }
 
   fehler.push(...provenanceErrors(path.dirname(outDir), ['rule40/overview.json'], opts.requireProvenance));
@@ -1308,6 +1418,7 @@ module.exports = {
   R40_MIN, TOP_N, TOP_N_LARGE, DISPLAY_LARGE_MCAP_USD, MIN_BASE_QUARTER_SHARE, MIN_BASE_YEAR_SHARE, MAX_FISCAL_AGE_DAYS, MAX_FCF_MARGIN_PCT,
   MIN_WINSOR_SAMPLE, SEKTOR_AUSSCHLUSS,
   REQUIRED_OVERVIEW_ROW, PASSTHROUGH_FIELDS,
+  klasseR40, // W21 draft seam (tests/w21-smallcap-split.test.js)
   basisQuartal, basisJahr, einheitenVerdacht, ebitdaMargePct, ebitdaUnterBetriebsergebnis, ebitdaGrund, EBITDA_GRUND, EBITDA_GRUND_MAX_ANTEIL, r40GruppeVon, datenSuspekt, mcapBelegt,
   neuestesQuartalsEnde, fcfMargeVertrauenswuerdig, r40SchattenTor, r40SchattenZeile,
   sammleKandidaten, baueZeilen, buildOverview, buildIndex,

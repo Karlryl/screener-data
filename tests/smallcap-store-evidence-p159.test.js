@@ -14,7 +14,7 @@ const hash = () => crypto.createHash('sha256').update(fs.readFileSync(live)).dig
 
 function mapperModule(source, samples) {
   const names = ['snapAbleitungenFuer', 'waehrungsbelegFuer', 'isUsableFxRate',
-    'verwerfeMarketCap', 'beurteileWaehrungsbeleg', 'belegPunkte', 'ergaenzeBelegpunkte', 'ergaenzeWaehrungsbeleg',
+    'marketCapVerwerfGrund', 'verwerfeMarketCap', 'beurteileWaehrungsbeleg', 'belegPunkte', 'ergaenzeBelegpunkte', 'ergaenzeWaehrungsbeleg',
     'normalizeName', 'gedeckelt', 'mapBoardRow', 'mapOverviewRow', 'mapSurvivalRow'];
   // Extract complete, unmodified declarations; unrelated growth/shadow I/O stays inert.
   const lines = source.split(/\r?\n/);

@@ -381,6 +381,9 @@ function testChildEnvironment() {
   const nodeTestContextKeys = Object.keys(childEnv).filter(key =>
     process.platform === 'win32' ? key.toUpperCase() === 'NODE_TEST_CONTEXT' : key === 'NODE_TEST_CONTEXT');
   for (const key of nodeTestContextKeys) delete childEnv[key];
+  // W21 draft (lib/smallcap-split.js): the suite tests the default lists. A switch set for the pipeline steps must
+  // not reach the test files (measured 14.12.2026: tests/rule40-source-ends.test.js red with it); the W21 test sets it itself.
+  for (const key of Object.keys(childEnv).filter(k => k.toUpperCase() === 'W21_SMALLCAP_SPLIT')) delete childEnv[key];
   const nodeOptionsKeys = Object.keys(childEnv).filter(key =>
     process.platform === 'win32' ? key.toUpperCase() === 'NODE_OPTIONS' : key === 'NODE_OPTIONS');
   if (nodeOptionsKeys.length > 1) {
@@ -1067,4 +1070,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { runGate, expandGlobs, listRepoTestFiles, BLOCKING_GLOBS, REPORT_FILES, EXEMPT_PREFIXES, BLOCKING_ALWAYS };
+module.exports = { runGate, testChildEnvironment, expandGlobs, listRepoTestFiles, BLOCKING_GLOBS, REPORT_FILES, EXEMPT_PREFIXES, BLOCKING_ALWAYS };

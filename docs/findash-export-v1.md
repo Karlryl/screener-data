@@ -68,6 +68,8 @@ Treibt das Degradiert-Banner im Dashboard. **Faellt `coverage` still weg oder wi
 
 ## 3. Board-Datei `<branche>.json`
 
+> Mit dem Entwurfs-Schalter `W21_SMALLCAP_SPLIT=1` ändern sich `cohortDelivery.<track>.total` und die Präfix-Zusage gegenüber `full/`: siehe Abschnitt „W21 Small-Cap-Trennung“ am Ende.
+
 Zusaetzlich zur Huelle (§2):
 
 | Feld | Typ | Pflicht | Geprueft | Bedeutung |
@@ -284,6 +286,8 @@ Neben „Daten fehlen" und „Achse nicht rechenbar" gibt es eine dritte, **meth
 ---
 
 ## 4. `overview.json` (FLACH)
+
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit` (Abschnitt „W21 Small-Cap-Trennung“).
 
 Huelle (§2) + `rows: Array<OverviewRow>`. Cross-Branch, score-desc, ~200 Zeilen.
 
@@ -737,6 +741,8 @@ Sitzung. Beides ist ein bekannter Zustand des Tageslaufs, den die Reihe selbst k
 Waechters verbrauchen.
 ## 14. `rule40/` (Rule-of-40-Brett, DIAGNOSTIC) — additiver Feed (17.09.2026)
 
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit`; die Töpfe laufen je Liste (Abschnitt „W21 Small-Cap-Trennung“).
+
 **Dateien:** `outputs/findash-export/v1/rule40/index.json` + `rule40/overview.json`, exakt die
 Huelle und Zeilenform von §10 (`quality/`). findash braucht dafuer nur zwei Registrierungen
 (`data-layer/screener-sync.js` SUB_BOARDS, `data-layer/screener.js` UNTER_BOARDS) plus die
@@ -756,8 +762,14 @@ Rule-of-40-Liste, die durch genau die Formel vorgefiltert ist, gegen die sie die
 sein soll, waere keine; und reife Namen mit hoher Marge und massvollem Wachstum fehlten darin.
 Namen, die zusaetzlich auf einem Vollboard stehen, erben von dort `score`, `lamps`,
 `axisBreakdown`, Kohorte und das gepruefte `marketCap`; die uebrigen tragen `onBoard: false`,
-`score: null`, `lamps: []` und `marketCap: null` — der Beleg der Handelskurs-Umrechnung liegt
-im Haupt-Schreiber, und eine ungeprueft durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD.
+`score: null`, `lamps: []` und `marketCap: null`, ausser der Wert ist als USD belegt (in USD gehandelt,
+`mcapBelegt()`) — der Beleg der Handelskurs-Umrechnung liegt im Haupt-Schreiber, und eine ungeprueft
+durchgereichte Lokalwaehrungs-Zahl saehe aus wie USD. Seit 19.12.2026
+tragen Zeilen ohne Brett auch `mcapKlasse` (`mcapKlasseOf(marketCap)`, dieselben USD-Grenzen wie
+das Scoring) und `mcapBand` (`mcapBandOf` mit den `mcapBounds` der Vollboards desselben Laufs);
+ohne belegtes `marketCap` sind beide null, ebenso `mcapBand`, wenn die Vollboards keine oder
+voneinander abweichende `mcapBounds` tragen oder mehr als eine Stunde vor oder nach der `index.json`
+geschrieben wurden, also aus einem anderen Lauf stammen (`tests/rule40-offboard-size-class.test.js`).
 
 **Die Groesse.** `r40 = revGrowthPctUsed + fcfMarginPct`, beides Prozentpunkte. Das ist
 `ruleOfX` mit alpha = 1 (`src/scoring/axes.js:257`) — der Unterschied zur Achse ist, dass hier
@@ -1611,6 +1623,7 @@ A withheld yield sets `dySt` to `unbekannt` and its payout zero stays missing.
 **Forward P/E floor (30.10.2026):** a positive `fpe` that rounds to below 1.5 is withheld, never clipped, and `aus` gets `fpe-implausible`: one year of expected profit would be at least two thirds of
 the market cap. On 30.10.2026 all 14 of the 21 such rows with a second-source value were wrong by a factor 2.4 to 561 (ENIC 0.02 against 11.01), and the lowest second-source value of all checked rows was 1.58, so
 true small values above the floor stay. Wrong values above it remain possible (1911.T 1.87 against 9.33); the feed cannot tell them apart because the pull keeps no forward EPS. A true value can also fall below the floor and is then withheld too: BHC read 1.37 from 14.10. to 29.10.2026 on a forward EPS of about 4.30 USD at a close of 5.89 USD. Board history and scores do not read this field; this rule is display-only.
+**Held trailing P/E (21.12.2026):** a `pe` withheld by a metric hold in `configs/financial-known-cases.json` (metric `pe`) is absent and `aus` gets `pe-implausible`; `peSt` then reads `unbekannt` (or `verlust`/`waehrung` by the usual rule). The vendor's trailingPE passes through unchanged, so a wrong vendor EPS shows as is: on 19.12.2026 seven listings were more than ten times off both the vendor's own forward P/E and an internal check (market cap divided by the net income of the four newest stored quarters, else the latest stored year, whatever their dates), and the companies' filings confirm the order of magnitude (PSSA3.SA 0.00094 against about 9, 8957.T 15,875 against about 17, YKBNK.IS 607 against about 6; for Yapı Kredi the order of magnitude fits a per-1-kurus EPS read as per share, how the vendor gets 607 exactly is open). An eighth, 2442.HK, shows a positive P/E of 1,164 although the filed results for the year to 30.06.2026 and the year before are losses. Two more were reproduced from the filings the same day: 6523.T (314.7 against about 11; the vendor probably still uses the annual EPS of 3.90 yen without the half-year published on 11.11.2026) and KLNMA.IS (580 against about 5). **Band (21.12.2026):** the trailing P/E moves with the price at every fundamentals pull, so each P/E hold withholds every vendor value within ±50 % of the checked wrong value, both edges included (`band: 0.5`); on 35 published universes from 04.11. to 19.12.2026, every wrong value the vendor published for the ten held rows stayed within 24 % of the checked value (KLNMA.IS 580 to 715), 98.2 % of all changes of a published P/E between two row dates (`asOf`, not an exact count of vendor pulls) stayed within ±50 %, and every filing P/E lies outside its band by at least a factor of 3. A value outside the band is shown and logged as stale (`metric-value-changed`). Each band hold carries `recheckBy` (at most 31 days after `verifiedAt`); once the run day (`RUN_DATE_UTC`, else the UTC clock day) passes it, the value stays withheld and each run raises a stale event `metric-recheck-due` until the hold is re-checked. There is no general floor or ceiling: about 20 of the 28 visible P/Es above 1,000 on 19.12.2026 agree with market cap / net income (tiny profits), and two listings that met the internal check (EYDAP.AT, 7293.KL) are not backed by their filings; for EYDAP.AT the four newest stored quarters date from 2009 to 2014, so the internal check is no trailing value there. Scores do not read this field.
 `evs` is withheld with `evs-waehrung` when Yahoo built it from an enterprise value in the reporting currency while the pull multiplied it by the
 trading/reporting factor (USD-listed ADR/OTC lines, factor outside 1/e to e, compared against market cap + debt - cash). Otherwise, when the
 latest annual balance gives debt and cash and the vendor EV differs by more than a factor e^1.5 in either direction from every applicable
@@ -1675,9 +1688,12 @@ rows accepted by the separate Rule40 board have null `fcf` and `r40` here.
 **Validation:** `node scripts/write-filter-universe.js --check` is read-only and
 exits 1 for a malformed envelope/row, a missing required status/key, duplicate ticker,
 inconsistent value/status, missing exclusion reason, invalid number/date or more
-than **6,000,000 UTF-8 bytes, uncompressed**. The target remains 4,000,000 bytes.
+than **8,000,000 UTF-8 bytes, uncompressed**. The target remains 4,000,000 bytes.
 The master explicitly authorized a 6 MB hard cap for the full 10 October 2026
-universe. No field was removed. `asOf` is date-only to preserve size headroom.
+universe, raised to 6.5 MB on 18.11.2026 (FCF labels) and to 8,000,000 bytes on
+19.12.2026 (file 6,350,090 bytes on 18.12.; findash downloads this file with a 32 MiB cap in
+`data-layer/screener-nachladen.js` since its #177 and with a 12 MiB cap in its raw copy
+`data-layer/antizyklisch/rohkopie.js`; the cap stays below both and below findash's old 8 MiB default). No field was removed. `asOf` is date-only to preserve size headroom.
 The validator also rejects `d52` outside [-100, 0], FCF above 100%, the two
 placeholder-zero cases and invalid calendar dates. The build checks before atomic write. Boards and exclusions must
 share their UTC date and the current watchlist-filtered population. All saved
@@ -1949,3 +1965,142 @@ Folgeänderung; es gibt keinen von der Rechneruhr abhängigen Wechsel in der Sco
 Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefernde
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
+
+## W21 Small-Cap-Trennung (Entwurf PR #188, Schalter `W21_SMALLCAP_SPLIT=1`, im Tageslauf AUS)
+
+Ohne den Schalter (jeder andere Wert oder keiner) gilt alles Obige unverändert; die Dateien sind dann
+byteweise dieselben wie ohne diesen Code (Nachweis am Datentag 05.12.2026, 29 von 29 Dateien). Mit
+Schalter gilt dieser Abschnitt **vor** den Bedeutungen in §3, §4, §6, §11 und §14.
+
+**Was „Small Cap“ hier heißt:** Größenklasse `micro` oder `small` (`mcapKlasse`, unter 2 Mrd. USD,
+halboffen: genau 2,0 Mrd. ist `mid`), also die Klasse, die die Exportzeile trägt. Das ist **nicht** das
+`smallcap/`-Board (eigener Store, Grenzen 300 und 800 Mio. USD aus `configs/market-cap-floors.json`).
+Ohne belegte USD-Größe hat eine Zeile keine Klasse und bleibt auf der Hauptliste (T2: nie 0, nie small).
+
+**Getrennt wird vor jeder Kappe**, aus der vollen Kohorte. Scores, Vergleichsgruppen und Normierung bleiben
+gleich; jede Liste zählt ihre Ränge ab 1, das Belegbarkeits-Gate (`rank: null`) gilt je Liste.
+
+| Datei | Neue Schlüssel (nur mit Schalter) | Bedeutungsänderung bestehender Schlüssel |
+| --- | --- | --- |
+| `<branche>.json` | `profitableSmallcap`, `unprofitableSmallcap` (BoardRow, eigene Ränge, je höchstens 100), `smallcapSplit = {classes, belowUsd, cohortDelivery, ohneKlasse}` | `profitable`/`unprofitable` enthalten keine Small Caps mehr. `cohortDelivery.<track>.total` zählt die Kohorte **ohne** Small Caps; es gilt `cohortDelivery.<track>.total + smallcapSplit.cohortDelivery.<track>.total = index.json counts`. Die Board-Datei ist **kein Präfix von `full/<branche>.json`** mehr (dort andere Ränge). `fullBoard` zeigt weiter auf die ungeteilte Vollkohorte. |
+| `overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps, Länge wie bisher (Engine-`topN` × 2). `rowsTotal`/`rowsSmallcapTotal` = Zeilen vor der Kappe nach dem Börsenwert-Verwerfen. |
+| `rule40/overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps; die Töpfe je Gruppe (ab 1 Mrd. höchstens 300, darunter die besten 100) laufen getrennt über beide Listen. Board-Namen nehmen die Klasse der HG-Zeile (vom Wächter genullt: Hauptliste), Namen ohne Board-Zeile die Klasse ihres belegten USD-Börsenwerts. `rule40/index.json counts` zählen beide Listen. |
+| `index.json`, `full/`, `survival.json`, `quality/`, `smallcap/` | keine | unverändert; `full/` bleibt ungeteilt (Trennung dort über `mcapKlasse`). |
+
+Engine: `outputs/hypergrowth/w21/overview-full.json` (ungekappte, sortierte Übersicht). Der Unterordner
+wird nicht veröffentlicht (`daily-pull.yml` kopiert nur `outputs/hypergrowth/*.json` flach) und gehört nicht
+zur Vintage-Familie (`full/`). Form: `{overviewSha256, rows}`; `overviewSha256` ist die Prüfsumme der Bytes von
+`overview.json` desselben Laufs. Der Export bricht ab, wenn die Prüfsumme nicht passt oder ihr Anfang nicht Zeile für
+Zeile `overview.json` ist (so wird auch eine alte Datei mit gleichen Tickern, aber alten Werten abgelehnt).
+Die Engine löscht bei jedem Lauf zuerst eine ältere Vollübersicht (auch mit ausgeschaltetem Schalter), bevor sie
+`overview.json` schreibt; eine vorhandene Datei stammt deshalb immer aus dem Lauf, der `overview.json` geschrieben hat,
+auch für die Zeilen hinter der Kappe. Fehlt sie, bricht der Export ab.
+
+Prüfung: `--check` prüft die Small-Cap-Listen mit denselben Zeilen-, Homogenitäts-, Perioden- und
+Skalenprüfungen wie die Hauptlisten, dazu: keine Small Cap auf einer Hauptliste, nur Small Caps auf einer
+Small-Cap-Liste, kein Ticker auf beiden, Summen gegen `index.json`, Totals nicht unter der Listenlänge.
+Guard `tests/w21-smallcap-split.test.js`.
+
+**Vor dem Einschalten (Abnehmer):** findash liest `v1/<branche>.json` nicht (Branchen kommen auf Abruf aus
+`full/`), die Branchen-Trennung erreicht findash also nur über eine eigene Teilung von `full/` nach
+`mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
+`dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
+Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
+Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
+Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
+`tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
+
+## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
+
+Karls Wunsch vom 22.11.2026 ist eine schlichte Sortierung neben HyperGrowth. Die Auswahl folgt der
+SORT-Regel der vorregistrierten Maschinenzählung S8, mit den unten ausdrücklich genannten Abweichungen.
+Kein Score und keine Wirkung auf vorhandene Ränge oder Exportdateien. Der Schreiber
+`scripts/write-umsatz-vergleich-export.js` schreibt nur `vergleich/umsatzwachstum.json`.
+
+**Eingang und Quartalswahl.** Die volle bewertete Kohorte beider Spuren kommt aus `index.json` und
+`full/<branch>.json`. Im Tageslauf liest der Schreiber zusätzlich dieselben aufbereiteten Snapshots wie
+der Export (`prepareSnapshot`, einschließlich bestehender Zahlenkorrekturen). Der Börsenwert steht
+kanonisch in `snapshot.marketCap.value` und muss ebenso wie das Kürzel zur Exportzeile passen. Umsatzwerte sind bereits
+in USD umgerechnet: `timeseries.revenueQ[0]` und `timeseries.revenueQEnds[0]`, dazu der datumsnächste
+Vorjahrespartner im Abstand von 365 ± 15 Tagen. Bei gleichem Abstand bleibt der erste gespeicherte Partner.
+Beide Werte müssen positiv und endlich sein. Niemals auf ein älteres positives Quartal zurückfallen.
+Die Jahresanzeige einer Board-Zeile ist kein Ausschlussgrund für ein gültiges jüngstes Quartalspaar.
+
+Für einen historischen Vergleich muss `historyDir` ausdrücklich auf `board-history/<Datentag>` zeigen.
+Dann werden ausschließlich `cohort.<Spur>[].pit.revenueQ` und `pit.revenueQEnds` dieses Tages gelesen,
+ohne Rückfall auf heutige Snapshots und ohne erneute Währungsumrechnung. Datum, Board, Spuren,
+Zeilenanzahlen, Kürzel und gespeicherter Börsenwert werden gegen den Export geprüft.
+Diese eingefrorenen Reihen enthalten nicht alle ursprünglichen Dauer- und Währungsmetadaten;
+der historische Nachbau belegt deshalb die numerische Quartalswahl, nicht jede ursprüngliche Berichtsdauer.
+
+**Pool.** Quartalsende höchstens 183 Tage vor `RUN_DATE_UTC`, kein zukünftiges Quartal; Vorjahresabstand
+365 ± 15 Tage sowohl für Quellenden als auch für vorhandene Anzeigeenden. Bekannte Halbjahreswerte,
+unpassende Dauern und bekannte Währungsmischungen werden ausgeschlossen. Ohne gespeicherte Dauer gilt
+die bisherige Behandlung der Quartalsreihe; es wird keine dreimonatige Dauer erfunden.
+Börsenwert mindestens 800 Mio. USD. Beide Spuren gemeinsam, Top 20 nach ungerundetem Wachstum,
+Gleichstand nach Kürzel. Keine Spurenquote, kein Mindestwachstum und keine Obergrenze (M1).
+Unter 40 zulässigen Zeilen bleibt das Board leer mit erklärendem Satz. Weitere Börsennotierungen
+derselben Firma zählen nicht mehrfach (`rankGrund: dupIssuer`).
+
+**Eingangswächter.** `index.counts`, `index.branches`, `index.boardStatus` und vorhandene Vollboards
+müssen dieselbe Board-Menge nennen. Der bestehende Prüfer `validateCohortDelivery` prüft die tatsächlichen
+Zeilen und Spuren gegen die Indexzahlen. Der erwartete Datentag kommt unabhängig von der Zieldatei aus
+`RUN_DATE_UTC` oder der ausdrücklich übergebenen Option `day`, auch bei `--check`.
+Index und Vollboards müssen zu diesem Tag gehören. Der gemeinsame `coverage.generated_at` und die
+Reihenfolge Index, Vollboard, Wächter begrenzen die Zugehörigkeit zum Exportlauf; unterschiedliche
+Erzeugungssekunden der Vollboards sind erlaubt. Diese Prüfung ist kein kryptografischer Herkunftsnachweis.
+
+Der Plausibilitätsbericht ist Pflicht: Status `ok`, `vollstaendig: true`, kein Fehler, passender
+`exportGeneratedAt`, alle Boards und Snapshots gelesen. Für `wachstum-extrem`, `boersenwert-sprung`,
+`quartalspaar-abstand` und `doppelte-firma` müssen Fallzahl und vollständige Fallliste übereinstimmen,
+ohne Kürzung. Die Kategorie `umsatz-null-mit-boersenwert` enthält sowohl Jahres- als auch Quartalsumsätze.
+Ein fehlender Jahresumsatz sperrt ein gültiges Quartalspaar nicht, denn er geht hier nicht in die Rechnung ein.
+Ein fehlender oder nicht positiver jüngster Quartalsumsatz scheitert an der eigenen Quartalspaarprüfung,
+auch wenn dieser Fall in der gekürzten Liste nicht aufgeführt ist. Die Kürzung allein sperrt die Liste nicht.
+Fehlende, kaputte, alte,
+fehlgeschlagene oder für die angezeigten Werte unvollständige Prüfungen brechen den Schreiber vor dem
+Schreiben ab. Der bestehende fail-soft-Tagesschritt protokolliert den Grund, entfernt `vergleich/`
+und lässt die übrigen Boards weiterlaufen.
+
+**Hinweise.** Alle Hinweise der Board-Zeile bleiben mit vollständigem Originalinhalt erhalten, auch
+verschachtelte Hinweisfelder, sämtliche `valueFlags` einschließlich Feld, Zeitraum, Faktor und Datum.
+Jeder Eintrag hat `quelle` und `details`; `details` erhält den Originalinhalt unverändert.
+Nur tatsächliche Hinweise bekommen ein `text`-Feld mit lesbarem deutschem Text, niemals serialisierten
+Objekten oder Listen. Vorhandene Hinweissätze und deutsche Lampenbezeichnungen stehen einzeln darin;
+Wertwarnungen nennen die Kennzahl und den gespeicherten Zeitraum, oder ausdrücklich dessen Fehlen.
+Reine Hilfsdaten wie `annualPairsShadow`, `overviewPeriod`, `g31OverviewShadow` und
+`marketCapClassesShadow` bleiben ausschließlich unter `details`. `reason: null` erzeugt keinen Text.
+Einträge ohne `text` sind nur Zusatzdaten und werden nicht als Hinweis angezeigt.
+Gruppierte Wächterfälle erreichen alle in `werte.zeilen` genannten Board-Zeilen. Die neue Quartalszahl
+erhält außerdem einen eigenen Hinweis `vergleich:wachstum-extrem` bei mehr als +1.000 % oder weniger
+als −95 %, unabhängig von der abweichenden Board-Anzeige. Die Höhe allein schließt nichts aus.
+Die bisherigen Board-Hinweise behalten ihren ursprünglichen Feld- und Periodenbezug.
+
+**Abweichungen von der vorregistrierten S8-Fassung**, auch als `hinweise` in der Datei genannt:
+
+- Heutiger weltweiter Bestand statt historischer Firmen mit US-Meldeformularen 10-K/10-Q.
+- Heutige Branchen, Formeln und Zulassung der Boards statt rekonstruierter SEC-Kohorten und SIC-Zuordnung.
+- Heutige aufbereitete Anbieter- und Börsendaten mit gespeicherter USD-Umrechnung statt historischer SEC-Daten;
+  heutiger Börsenwert statt historischer Preis- und Bestandsdaten.
+- Heutiger Datentag statt der historischen Quartalsendanker. Keine Rekonstruktion des damaligen Informationsstands;
+  die Nutzung erst am Tag nach Einreichung einer Meldung (T+1) wird hier nicht zugesichert.
+- Gleichstand nach Kürzel statt CIK. Firmenbereinigung nach dem heutigen Board statt CIK-Schlüssel;
+  keine zusätzliche unabhängige weltweite Firmenidentitätsprüfung.
+- Zusätzliche bestehende Periodensicherungen gegen Zukunftsquartale, bekannte Halbjahre, unpassende Dauern
+  und Währungen; fehlende Dauerangaben werden nicht gegen Originalmeldungen nachgeprüft.
+
+Eine historische Trefferquote wird ausdrücklich nicht auf diese weltweite Liste übertragen.
+
+**Dateivertrag.** Kopf: `schema`, `kind = vergleich-umsatzwachstum`, `generated_at`, `exportGeneratedAt`,
+`datenstand`, `titel`, `beschreibung`, `hinweise`, `regeln`, `plausibilitaetGelesen`, `boards[]`.
+Je Board: `branch`, `kohorteZeilen`, `poolZeilen`, `ausgeschlossen` (Summe plus Pool gleich Kohorte),
+`hinweis` bei leerer Liste, `rows[]`. Je Zeile: `platz`, `ticker`, `name`, `country`, `track`,
+`marketCap`, `marketCapCurrency`, `revGrowthYoYPct`, `revGrowthPeriodEnd`, `revGrowthPriorPeriodEnd`,
+`zeitraum`, `hyperGrowthRang`, `hinweise[]`. Beide Quartalsenden stehen im Zeitraumtext; der gemeinsame
+Datentag gilt für die Liste. Er ersetzt keinen separat belegten Handelszeitpunkt des Börsenwerts.
+Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränderten Limits von 1.000.000 Bytes.
+
+**Regressionen aus Review 1.** `tests/umsatz-vergleich-export.test.js` sichert insbesondere den VIR-Fall
+(neuestes Quartal negativ trotz positivem älteren Paar), leere neueste Werte, gültige Quartale neben
+Jahresanzeigen, unvollständige oder falsch datierte Eingaben, Wächterausfälle und vollständige Hinweise.
+Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt; eine Startsperre zählt als rot.
