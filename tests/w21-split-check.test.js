@@ -11,6 +11,8 @@ const path = require('node:path');
 const { run, main } = require('../scripts/w21-split-check.js');
 
 const AT = '2026-12-19T09:32:26.499Z';
+const BEFORE = '2026-12-19T09:31:14.000Z'; // boards are stamped shortly before index.json
+const YESTERDAY = '2026-12-18T09:32:26.499Z';
 const HEAD = { classes: ['micro', 'small'], belowUsd: 2e9 };
 const small = r => r.mcapKlasse === 'micro' || r.mcapKlasse === 'small';
 /** Own ranks from 1; a row marked noRank stays in the list without one. */
@@ -36,8 +38,8 @@ function fixture(t, split) {
     const full = cohort(id);
     counts[id] = { profitable: 230, unprofitable: 6 };
     all.push(...full.profitable, ...full.unprofitable);
-    write(`v1/full/${id}.json`, { profitable: ranked(full.profitable), unprofitable: ranked(full.unprofitable) });
-    const board = {}, total = { main: {}, small: {} };
+    write(`v1/full/${id}.json`, { generated_at: BEFORE, profitable: ranked(full.profitable), unprofitable: ranked(full.unprofitable) });
+    const board = { generated_at: BEFORE }, total = { main: {}, small: {} };
     for (const track of ['profitable', 'unprofitable']) {
       const main = split ? full[track].filter(r => !small(r)) : full[track], own = full[track].filter(small);
       board[track] = ranked(main).slice(0, 100);
@@ -45,9 +47,9 @@ function fixture(t, split) {
       if (split) { board[track + 'Smallcap'] = ranked(own).slice(0, 100); total.small[track] = { total: own.length }; }
     }
     board.cohortDelivery = total.main;
-    if (split) board.smallcapSplit = { ...HEAD, cohortDelivery: total.small, rowsExpected: lengths(board, ['profitable', 'profitableSmallcap', 'unprofitable', 'unprofitableSmallcap']) };
+    if (split) board.smallcapSplit = { ...HEAD, cohortDelivery: total.small, ohneKlasse: { profitable: 1, unprofitable: 1 }, rowsExpected: lengths(board, ['profitable', 'profitableSmallcap', 'unprofitable', 'unprofitableSmallcap']) };
     write(`v1/${id}.json`, board);
-    write(`history/${id}.json`, { profitable: [], ...(split ? { listen: { haupt: { profitable: listed(board.profitable), unprofitable: listed(board.unprofitable) },
+    write(`history/${id}.json`, { calibrationGeneratedAt: BEFORE, profitable: [], ...(split ? { listen: { ...HEAD, haupt: { profitable: listed(board.profitable), unprofitable: listed(board.unprofitable) },
       smallcap: { profitable: listed(board.profitableSmallcap), unprofitable: listed(board.unprofitableSmallcap) } } } : {}) });
     const rows = (split ? board.profitableSmallcap : board.profitable).slice(2, 22);
     comparison.push({ branch: id, poolZeilen: 200, hinweis: null, rows: rows.map(r => ({ ticker: r.ticker, track: 'profitable', hyperGrowthRang: r.rank,
@@ -57,13 +59,18 @@ function fixture(t, split) {
   write('history/survival.json', { rows: [] });
   const sorted = [...all].sort((x, y) => y.score - x.score);
   const overview = split ? { rows: ranked(sorted.filter(r => !small(r)).slice(0, 200)), rowsSmallcap: ranked(sorted.filter(small).slice(0, 200)) } : { rows: ranked(sorted.slice(0, 40)) };
-  if (split) overview.smallcapSplit = { ...HEAD, rowsTotal: sorted.filter(r => !small(r)).length, rowsSmallcapTotal: sorted.filter(small).length, rowsExpected: lengths(overview, ['rows', 'rowsSmallcap']) };
+  if (split) overview.smallcapSplit = { ...HEAD, rowsTotal: sorted.filter(r => !small(r)).length, rowsSmallcapTotal: sorted.filter(small).length, ohneKlasse: 4, rowsExpected: lengths(overview, ['rows', 'rowsSmallcap']) };
+  overview.generated_at = BEFORE;
   write('v1/overview.json', overview);
   const r40 = { ...JSON.parse(JSON.stringify(overview)), generated_at: AT };
+  if (split) { // the Rule of 40 delivers up to 300 large companies per group, so nothing is cut here
+    r40.rows = sorted.filter(r => !small(r)); r40.rowsSmallcap = sorted.filter(small);
+    r40.smallcapSplit.rowsExpected = lengths(r40, ['rows', 'rowsSmallcap']);
+  }
   for (const key of ['rows', 'rowsSmallcap']) for (const r of r40[key] || []) r.r40 = r.score;
-  for (const key of ['rows', 'rowsSmallcap']) if (r40[key]) r40[key] = ranked(r40[key]); // the Rule of 40 ranks every row
+  for (const key of ['rows', 'rowsSmallcap']) if (r40[key]) r40[key] = ranked(r40[key].map(({ noRank, ...r }) => r)); // the Rule of 40 ranks every row
   write('v1/rule40/overview.json', r40);
-  write('v1/rule40/index.json', { generated_at: AT, rule40: { counts: { exported: r40.rows.length + (r40.rowsSmallcap || []).length } } });
+  write('v1/rule40/index.json', { generated_at: AT, rule40: { counts: { exported: r40.rows.length + (r40.rowsSmallcap || []).length, above40: all.length } } });
   write('v1/vergleich/umsatzwachstum.json', { exportGeneratedAt: AT, ...(split ? { smallcapSplit: HEAD } : {}), boards: comparison });
   const edit = (rel, fn) => { const f = path.join(root, rel), data = JSON.parse(fs.readFileSync(f, 'utf8')); fn(data); fs.writeFileSync(f, JSON.stringify(data)); };
   return { root, v1, history, edit, check: expect => run({ expect, v1, history }).errs };
@@ -106,9 +113,19 @@ const BREAKS = [
   ['Rule of 40 without any rank', 'v1/rule40/overview.json', d => { for (const r of d.rows) r.rank = null; }, /^rule40\/overview\.rows: .* has rank null and rankGrund null/],
   ['board row without rank and without reason', 'v1/a.json', d => { d.profitableSmallcap[3].rankGrund = null; }, /^a\.profitableSmallcap: a-p7 has rank null and rankGrund null/],
   ['board row with rank and with a reason', 'v1/a.json', d => { d.profitable[0].rankGrund = 'dupIssuer'; }, /^a\.profitable: a-p0 has rank 1 and rankGrund "dupIssuer"/],
-  ['Rule of 40 main list cut, length agrees with itself', 'v1/rule40/overview.json', d => { d.rows.length = 5; d.smallcapSplit.rowsExpected.rows = 5; }, /^rule40\/overview\.rows: 5 rows of a total of 236, at least 100 expected/],
-  ['Rule of 40 main list cut above the minimum', 'v1/rule40/overview.json', d => { d.rows.length = 150; d.smallcapSplit.rowsExpected.rows = 150; }, /^rule40: 350 rows on both lists, rule40\/index\.json counts 400 exported/],
+  ['Rule of 40 main list cut, length agrees with itself', 'v1/rule40/overview.json', d => { d.rows.length = 5; d.smallcapSplit.rowsExpected.rows = 5; }, /^rule40\/overview\.rows: 5 rows of a total of 236, at least 232 expected/],
+  ['Rule of 40 main list cut above the minimum', 'v1/rule40/overview.json', d => { d.rows.length = 233; d.smallcapSplit.rowsExpected.rows = 233; }, /^rule40: 469 rows on both lists, rule40\/index\.json counts 472 exported/],
   ['Rule of 40 index from another run', 'v1/rule40/index.json', d => { d.generated_at = '2026-12-18T09:00:00.000Z'; }, /^rule40\/index: stamped .* not the same run/],
+  ['Rule of 40 with another total', 'v1/rule40/overview.json', d => { d.smallcapSplit.rowsTotal = 9999; }, /^rule40: totals of both lists 10235, rule40\/index\.json counts 472 above the limit/],
+  ['overview of the day before', 'v1/overview.json', d => { d.generated_at = YESTERDAY; }, /^overview: stamped 2026-12-18.* not the same run/],
+  ['board of the day before', 'v1/a.json', d => { d.generated_at = YESTERDAY; }, /^a: stamped 2026-12-18.* not the same run/],
+  ['full board of the day before', 'v1/full/a.json', d => { d.generated_at = YESTERDAY; }, /^full\/a: stamped 2026-12-18.* not the same run/],
+  ['board without a stamp', 'v1/a.json', d => { delete d.generated_at; }, /^a: stamped undefined/],
+  ['vintage of the day before', 'history/a.json', d => { d.calibrationGeneratedAt = YESTERDAY; }, /^board-history\/a: stamped 2026-12-18.* not the same run/],
+  ['vintage with another size border', 'history/a.json', d => { d.listen.classes = ['micro']; }, /^board-history\/a: listen names another border/],
+  ['comparison list with another size border', 'v1/vergleich/umsatzwachstum.json', d => { d.smallcapSplit = {}; }, /umsatzwachstum: smallcapSplit names another border/],
+  ['size class lost for many companies of one board', 'v1/a.json', d => { d.smallcapSplit.ohneKlasse.profitable = 40; }, /^a: 41 of 236 companies have no size class/],
+  ['board does not state its companies without a size class', 'v1/a.json', d => { delete d.smallcapSplit.ohneKlasse; }, /^a: number of companies without a size class missing/],
   ['overview six rows short', 'v1/overview.json', d => { d.rows.length = 194; d.smallcapSplit.rowsExpected.rows = 194; }, /^overview\.rows: 194 rows, 200 expected/],
   ['comparison list: a board without rows', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows = []; }, /umsatzwachstum: b has 0 rows, 20 expected from a pool of 200/],
   ['comparison list: a board with a cut list', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows.pop(); }, /umsatzwachstum: b has 19 rows, 20 expected/],
@@ -149,6 +166,7 @@ test('on, a company the size guard drops after the cap leaves the overview one r
   const { errs, stand } = run({ expect: 'on', v1: f.v1, history: f.history });
   assert.deepEqual(errs, []);
   assert.equal(stand.overviewShort, 1);
+  assert.equal(stand.ohneKlasse, 4);
 });
 
 test('on, a board whose pool is too small for a comparison list has none', t => {
@@ -157,13 +175,28 @@ test('on, a board whose pool is too small for a comparison list has none', t => 
   assert.deepEqual(f.check('on'), []);
 });
 
-test('on, fail-soft step without output: a missing file and the failure mark are named', t => {
+test('on, a fail-soft step without output is a note, not a split problem; its own step reports it', t => {
   const f = fixture(t, true);
-  fs.writeFileSync(path.join(f.v1, 'rule40', '_failed'), '');
   fs.rmSync(path.join(f.v1, 'vergleich'), { recursive: true });
-  const errs = f.check('on');
-  assert.ok(errs.includes('rule40: marked as failed (_failed)'));
-  assert.ok(errs.some(e => /^vergleich\/umsatzwachstum: not readable \(ENOENT\)/.test(e)));
+  fs.rmSync(path.join(f.v1, 'rule40'), { recursive: true });
+  const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
+  assert.deepEqual(errs, []);
+  assert.deepEqual(notes, ['rule40/overview: no output, split not checked', 'vergleich/umsatzwachstum: no output, split not checked']);
+});
+
+test('on, Rule of 40 marked as failed: its files are not judged', t => {
+  const f = fixture(t, true);
+  f.edit('v1/rule40/overview.json', d => { delete d.smallcapSplit; });
+  fs.writeFileSync(path.join(f.v1, 'rule40', '_failed'), '');
+  const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
+  assert.deepEqual(errs, []);
+  assert.deepEqual(notes, ['rule40/overview: marked as failed (_failed), split not checked']);
+});
+
+test('on, a fail-soft output that exists but is broken stays a problem', t => {
+  const f = fixture(t, true);
+  fs.writeFileSync(path.join(f.v1, 'vergleich', 'umsatzwachstum.json'), '{');
+  assert.deepEqual(f.check('on'), ['vergleich/umsatzwachstum: not readable (no valid JSON)']);
 });
 
 test('off, one step still split is named', t => {
