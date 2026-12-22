@@ -18,7 +18,7 @@ const copy = o => JSON.parse(JSON.stringify(o));
 const change = (o, fn) => { const c = copy(o); fn(c); return c; };
 const LISTING = { ticker: 'AIR', cik: '0000001750', source: 'SEC company_tickers_exchange.json', asOf: '2026-12-19' };
 const FX = { rates: PARTS.usdPerUnit };
-// A real record of lib/official-size.js (size branch, 862db1e4) plus its announced field `cik`, set by hand to the firm of the other parts.
+// A real record of lib/official-size.js (size branch, 862db1e4) plus the field `cik` it carries since 2cbc6c34, set by hand to the firm of the other parts.
 const SIZE = { ...PARTS.size.full, cik: LISTING.cik };
 // The sector record is a real one of another firm; its code is set to the one of the statement record.
 const SECTOR = { ...PARTS.sector.mapped, sic: STATEMENTS.air.sic };
@@ -223,6 +223,64 @@ check('twelve months taken from a printed year have the currency of the statemen
   assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.derived.margins.gross.unit = 'USD'; }) }, 'metrics.grossMargin.value'), [null, 'refused:unit-is-not-the-one-of-the-statement']);
 });
 
+// The newest report is made the annual one: twelve months and margins then come from the printed year.
+const ANNUAL = change(STATEMENTS.air, s => {
+  const y = s.years[0], ratio = l => ({ value: y[l].value / y.revenue.value * 100, start: y.revenue.start, end: y.revenue.end, unit: '%', derivation: 'ratio' });
+  s.quarters.splice(0, s.quarters.findIndex(q => q.end === y.end));
+  Object.assign(s.newest, { end: y.end, form: '10-K' });
+  for (const l of ['revenue', 'grossProfit', 'operatingIncome', 'depreciationAmortization']) s.derived.ttm[l] = { ...copy(y[l]), derivation: 'printed-year' };
+  s.derived.ttm.ebitda = { ...s.derived.ttm.ebitda, reason: undefined, value: y.operatingIncome.value + y.depreciationAmortization.value, start: y.revenue.start, end: y.end, unit: 'USD', derivation: 'operating-income-plus-depreciation' };
+  s.derived.margins.gross = ratio('grossProfit'); s.derived.margins.operating = ratio('operatingIncome');
+});
+const FROM_YEAR = ['revenueTTM', 'grossMargin', 'operatingMargin', 'ebitda'];
+check('refused years feed no figure: twelve months, margins and EBITDA from a printed year fall for the same reason', () => {
+  const whole = officialSnapshot(RAW.AIR, { statements: ANNUAL });
+  for (const m of FROM_YEAR) assert.ok(whole.snapshot.metrics[m].value > 0, m);
+  assert.equal(whole.snapshot.annual.annualRevEnds[0], ANNUAL.newest.end);
+  for (const [fn, why] of [
+    [s => { s.years.reverse(); }, 'refused:rows-not-from-new-to-old'],
+    [s => { s.years.splice(1, 0, copy(s.years[0])); }, 'refused:rows-not-from-new-to-old'],
+    [s => { delete s.years[1].end; }, 'refused:label-incomplete:row-end'],
+    [s => { s.years[1].netIncome.unit = 'CAD'; }, 'group-mixed:years'],
+  ]) {
+    const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: change(ANNUAL, fn) });
+    assert.ok(snapshot.annual.annualRev.every(v => v === null) && (empty['annual.annualRev[]'] || empty['annual.annualRev[0]']) === why, why);
+    for (const m of FROM_YEAR) assert.deepEqual([snapshot.metrics[m].value, empty[`metrics.${m}.value`]], [null, why], m);
+    assert.ok(snapshot.timeseries.revenueQ[0].value > 0, 'the quarters stay');
+  }
+});
+check('a year that ended without a row of its own is refused; the year before never takes its place', () => {
+  const why = 'refused:newest-year-has-no-row', of = (base, fn) => { const r = officialSnapshot(RAW.AIR, { statements: change(base, fn) }); return [r.snapshot.annual.annualRev.length, r.snapshot.annual.annualBalance.length, r.empty['annual.annualRev[]'], r.empty['annual.annualBalance[]']]; };
+  const gone = [0, 0, why, why], stay = n => [n, n, undefined, undefined];
+  assert.deepEqual(of(ANNUAL, s => { s.years.shift(); }), gone, 'form and balance sheet name the year end');
+  assert.deepEqual(of(ANNUAL, s => { s.years.shift(); s.balance.forEach(b => { b.yearEnd = false; }); }), gone, 'the form alone');
+  assert.deepEqual(of(ANNUAL, s => { s.years.shift(); s.newest.form = '10-Q'; }), gone, 'the balance sheet alone');
+  assert.deepEqual(of(ANNUAL, s => { s.years = []; }), gone, 'no year at all');
+  assert.deepEqual(of(STATEMENTS.air, s => { s.years.shift(); }), gone, 'the year ended before the newest quarter');
+  assert.equal(at({ statements: change(ANNUAL, s => { s.years.shift(); }) }, 'metrics.revenueTTM.value')[1], why);
+  const noSheet = officialSnapshot(RAW.AIR, { statements: change(ANNUAL, s => { s.balance = s.balance.filter(b => b.end !== s.newest.end); }) });
+  assert.deepEqual([noSheet.empty['annual.annualBalance[0].totalAssets'], noSheet.snapshot.annual.annualBalance[1].totalAssets > 0], ['statements:no-balance-for-this-year-end', true], 'a missing balance sheet is a gap of its own year only');
+  assert.deepEqual(of(STATEMENTS.air, () => {}), stay(STATEMENTS.air.years.length), 'a quarterly report after the year end');
+  assert.deepEqual(of(STATEMENTS.air, s => { s.years = []; s.balance = s.balance.filter(b => !b.yearEnd); }).slice(0, 3), [0, 0, 'no-official-row'], 'a firm that has filed no year yet');
+});
+check('two ends mean the same period up to seven days apart, not from eight on', () => {
+  const start = by => at({ statements: change(STATEMENTS.air, s => { s.newest.end = moved(s.newest.end, by); }) }, 'timeseries.revenueQ[]')[1];
+  const cell = by => at({ statements: change(STATEMENTS.air, s => { const c = s.quarters[1].grossProfit; c.start = moved(c.start, by); c.end = moved(c.end, by); }) }, 'timeseries.grossProfitQ[1]');
+  const year = by => at({ statements: change(ANNUAL, s => { s.years[0].end = moved(s.years[0].end, -by); }) }, 'annual.annualRev[]')[1];
+  for (const by of [7, -7]) assert.deepEqual([start(by), cell(by)[1]], [undefined, undefined], String(by));
+  assert.equal(year(7), undefined);
+  for (const by of [8, 13, 19]) {
+    assert.deepEqual([start(by), start(-by)], ['refused:newest-period-has-no-quarter', 'refused:rows-newer-than-the-newest-report'], String(by));
+    for (const b of [by, -by]) assert.deepEqual(cell(b), [null, 'refused:period-differs-from-its-row'], String(b));
+    assert.equal(year(by), 'refused:newest-year-has-no-row', String(by));
+  }
+});
+check('growth is refused when the quarter of the year before stands in a row of another period', () => {
+  const p = 'metrics.revenueGrowthYoY.value', then = STATEMENTS.air.quarters.findIndex(q => q.revenue.end === STATEMENTS.air.derived.growthYoY.priorEnd);
+  assert.ok(then > 3 && at({ statements: STATEMENTS.air }, p)[0] > 0);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.quarters[then].end = moved(s.quarters[then].end, -20); }) }, p), [null, 'refused:a-part-of-it-is-empty']);
+});
+
 check('amounts are converted once with a dated rate; growth, margins and share counts are not', () => {
   const s = STATEMENTS.cp, rate = PARTS.usdPerUnit.CAD, { snapshot, sources } = officialSnapshot(RAW.AIR, { statements: s, fx: FX });
   assert.equal(snapshot.timeseries.revenueQ[0].value, s.quarters[0].revenue.value * rate.usdPerUnit);
@@ -334,6 +392,27 @@ check('parts with two SEC numbers are all refused, and a sector of another code 
   assert.deepEqual(at({ ...FULL, listing: { ...LISTING, cik: '0000000002' } }, p), [null, 'refused:parts-of-different-firms']);
   const coded = sic => at({ statements: change(STATEMENTS.air, s => { s.sic = sic; }), sector: PARTS.sector.mapped }, 'meta.sector');
   assert.deepEqual([coded(PARTS.sector.mapped.sic), coded('3720')], [['Technology', undefined], [null, 'refused:sector-code-of-another-firm']]);
+});
+check('the number of a sector record counts like the others', () => {
+  const sector = { ...SECTOR, cik: '0000000002' };
+  for (const [parts, p] of [[{ statements: STATEMENTS.air, sector }, 'metrics.revenueTTM.value'], [{ sector, listing: LISTING }, 'meta.sector']]) assert.deepEqual(at(parts, p), [null, 'refused:parts-of-different-firms']);
+});
+check('once a listing is handed in, statements, sector and dates need its number', () => {
+  const PATHS = { statements: 'metrics.revenueTTM.value', sector: 'meta.sector', dates: 'meta.filingDate' };
+  const whys = (listing, parts = {}) => Object.values(PATHS).map(p => at({ ...FULL, listing, ...parts }, p)[1]), all = why => [why, why, why];
+  assert.deepEqual(whys(LISTING), all(undefined));
+  for (const cik of [undefined, null, '']) assert.deepEqual(whys({ ...LISTING, cik }), all('refused:listing-names-no-firm'), String(cik));
+  for (const cik of ['CIK0000001750', 'CIK0000009999', '0', 'x', {}]) assert.deepEqual(whys({ ...LISTING, cik }), all('refused:listing-number-unreadable'), String(cik));
+  assert.deepEqual(whys({ ...LISTING, cik: '0000000002' }), all('refused:parts-of-different-firms'));
+  for (const listing of [{ ...LISTING, source: 'Yahoo' }, {}, 7]) assert.deepEqual(whys(listing), all('refused:listing-cannot-be-used'));
+  for (const part of Object.keys(PATHS)) {
+    const of = cik => at({ ...FULL, [part]: { ...FULL[part], cik } }, PATHS[part])[1];
+    assert.equal(of('CIK0000009999'), 'refused:part-number-unreadable', part);
+    // The sector record has no number; its code has to be the one of the statement record.
+    assert.equal(of(undefined), part === 'sector' ? undefined : 'refused:part-names-no-firm', part);
+  }
+  // Without a listing there is nothing to compare with: the parts are taken as they come.
+  for (const listing of [undefined, null]) assert.deepEqual(whys(listing), all(undefined));
 });
 check('a listing key comes from a directory: a source that names the vendor or the snapshot is refused', () => {
   for (const source of ['Yahoo', 'yahoo_quote', 'yfinance', 'vendor list', 'snapshot meta.ticker', 'snapshots/AIR.json']) for (const p of ['meta.ticker', 'identifier.value'])
