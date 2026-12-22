@@ -106,6 +106,26 @@ under their new CIK yet. The 40 are the largest, so the shares do not carry over
 | 39 | TER | 38 | 3825 | semiconductors | tech-hardware | automated test equipment, first of all for semiconductors ([10-K](https://www.sec.gov/Archives/edgar/data/97210/000119312526059002/ter-20251231.htm)) | today |
 | 40 | TDY | 31 | 3812 | tech-hardware | industrials | imaging sensors and instruments are 76 % of sales ([10-K](https://www.sec.gov/Archives/edgar/data/1094285/000109428526000017/tdy-20251228.htm)) | today |
 
+### Second reading by someone who did not build the map (22.12.)
+
+One reader got the 40 firms with the two boards in hidden random order and read each firm's own report. **Today's board 30, official board 7, neither 3.**
+The author above and this reader differ on 8 firms:
+
+| Ticker | Author | Second reader (certainty) |
+|---|---|---|
+| IBM | today | neither: software-comm-services (65 %) |
+| VYLR | official | neither: materials (50 %) |
+| PAYX | undecidable | neither: it-services (60 %) |
+| AME | undecidable | official: tech-hardware (62 %) |
+| LYV | undecidable | official: consumer-discretionary (55 %) |
+| HLN | undecidable | official: consumer-staples (52 %) |
+| NTAP | undecidable | official: tech-hardware (82 %) |
+| TKO | undecidable | today: software-comm-services (75 %) |
+
+By the proposed rule (two readers, a difference leaves the firm unclear) these 8 would stay unclear until a third reading. BN was read from its
+predecessor's 40-F; there private equity is the largest part of consolidated revenue, so financials (75 %) is not certain. The reader read the
+business overview and the revenue split, not whole reports.
+
 ## Where the code is wrong for whole groups
 
 - Software and cloud security: 7371, 7373 and 7374 name services, 3576 and 3577 name devices, but many firms there sell software. 28 firms move
