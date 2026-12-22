@@ -132,8 +132,8 @@ async function filedCiks(days, deadline) {
   let daysRead = 0, lastRead = null;
   const failedDays = [], askedDays = [];
   // No index exists on weekends and EDGAR holidays (configs/edgar-holidays.json). A weekend is never kept for a retry, a listed
-  // holiday only until SEC answered that it has no index: the list can be wrong, and out of time or a broken answer proves
-  // nothing (Codex round 5 of #208, P2-A).
+  // holiday only while the last run got no answer for it: the list can be wrong, and out of time or a broken answer proves
+  // nothing (Codex round 5 of #208, P2-A). As long as it is in the window it is asked again like any day.
   const keep = (day, answered = false) => { if (isIndexDay(day) || (!answered && !weekend(day))) failedDays.push(day); };
   for (const day of days) {
     if (Date.now() >= deadline) { keep(day); continue; } // out of time: read next run
@@ -167,7 +167,7 @@ async function filedCiks(days, deadline) {
  * wrongly on that list is still read; a holiday kept unread from an earlier run queues like any failed day. Weekends are not asked.
  * @param {string[]} windowDays days from the cursor (with the reread overlap) through the run day, oldest first.
  * @param {string[]} retryDays index days that failed in earlier runs.
- * @param {object} attempts failed day -> run day of its last request.
+ * @param {object} attempts failed day -> run day of its last request, or since when it waits for its first one.
  * @param {string} cursor last index day read.
  * @param {string} today run day.
  * @returns {string[]}
@@ -282,8 +282,10 @@ async function refreshSec(dirs, max, budgetMin) {
   const keepFrom = isoDay(Date.parse(now) - RETRY_INDEX_KEEP_DAYS * 86400000);
   store.retryIndexDays = [...new Set(idx.failedDays)].sort();
   const askedNow = new Set(idx.askedDays);
-  store.retryIndexAttempts = Object.fromEntries(store.retryIndexDays.filter((d) => askedNow.has(d) || retryAttempts[d])
-    .map((d) => [d, askedNow.has(d) ? now : retryAttempts[d]]));
+  // One queue for all of them: a day not reached waits from the day before this run, so it comes before the days asked today
+  // but not before a day that has waited longer. Without a date it would jump the queue every run (pre-review of Tag 1661, P2).
+  const waitsFrom = isoDay(Date.parse(now) - dayMs);
+  store.retryIndexAttempts = Object.fromEntries(store.retryIndexDays.map((d) => [d, askedNow.has(d) ? now : retryAttempts[d] || waitsFrom]));
   for (const d of store.retryIndexDays.filter((day) => day < keepFrom)) {
     const example = [...wanted.keys()].find((c) => {
       const e = store.byCik[c];

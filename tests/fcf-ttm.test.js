@@ -713,26 +713,27 @@ async function g16() {
       assert.deepEqual(Object.keys(st.retryIndexAttempts).filter((d) => !st.retryIndexDays.includes(d)), [], day + ': no attempt kept for a day that is done');
       if (day === '2026-11-11') assert.equal(st.byCik['0000723125'].fetchedAt, day, 'MU is read the day after its filing');
     }
-    // Days that ran out of time are not recorded as asked.
+    // Days that ran out of time wait from the day before the run, so they come before the days asked in it.
     write({ byCik: {}, lastIndexDate: '2026-11-11', retryIndexDays: ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-13', '2026-10-14'] });
     process.env.RUN_DATE_UTC = '2026-11-12'; asked = [];
     await O.refreshSec([snaps], 0, 1); // 40 % of one minute: two requests of 22 seconds
     assert.deepEqual(asked, ['2026-10-05', '2026-10-06']);
-    assert.deepEqual([read().retryIndexAttempts, read().retryIndexDays.includes('2026-10-07')], [{}, true], 'the days that ran out of time stay and are not recorded as asked');
+        assert.deepEqual([[...new Set(Object.values(read().retryIndexAttempts))], Object.keys(read().retryIndexAttempts), read().retryIndexDays.includes('2026-10-07')],
+      [['2026-11-11'], read().retryIndexDays, true], 'the days that ran out of time stay and are not recorded as asked');
     // The share is taken from the time left after loading the snapshots: 30 of 60 seconds are gone, 12 remain for the index.
     write({ byCik: {}, lastIndexDate: '2026-11-11', retryIndexDays: ['2026-10-05', '2026-10-06', '2026-10-07'] });
     const readdir = fs.readdirSync; asked = [];
     fs.readdirSync = (...a) => { if (a[0] === snaps) clock.shift += 30000; return readdir(...a); };
     try { await O.refreshSec([snaps], 0, 1); } finally { fs.readdirSync = readdir; }
     assert.deepEqual(asked, ['2026-10-05'], 'loading time counts');
-    // A listed holiday is asked last and never kept; if it does have an index, its filer is found.
+    // A listed holiday is asked last, and once answered it is not kept; if it does have an index, its filer is found.
     write({ byCik: { '0000723125': secE({ fetchedAt: '2026-11-01' }) }, lastIndexDate: '2026-11-10', retryIndexDays: [] });
     asked = []; holidayFiler = true;
     await O.refreshSec([snaps], 0, 5);
     assert.deepEqual(asked.slice(-2), ['2026-11-11', '2026-11-12']);
     assert.deepEqual([read().pendingCiks, read().retryIndexDays], [['0000723125'], ['2026-11-12']], 'Veterans Day with an index: the filer is queued');
   });
-  // Order alone: new days, failed old days (longest waiting first), overlap, then Thanksgiving (26.11.) and the run day; no weekend.
+  // Order alone: new days in turn with failed old days (longest waiting first), overlap, then Thanksgiving (26.11.) and the run day; no weekend.
   assert.deepEqual(O.indexDayOrder(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-30'],
     ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24'], { '2026-11-27': '2026-11-27', '2026-11-04': '2026-11-27', '2026-11-05': '2026-11-20', '2026-11-24': '2026-11-27' }, '2026-11-25', '2026-11-30'),
   ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24', '2026-11-23', '2026-11-25', '2026-11-26', '2026-11-30']);
@@ -750,21 +751,25 @@ async function g17() {
       { lastIndexDate: '2026-11-10', retryIndexDays: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'] }, ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-17', '2026-11-18']],
     ['hanging new days', ['2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17'], '2026-11-09', 0,
       { lastIndexDate: '2026-11-10', retryIndexDays: ['2026-11-09'] }, ['2026-11-18']],
+    // The old day hangs in the first run only: the four reread days of a Thursday cursor may not jump the queue every run.
+    ['queue', ['2026-11-06', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'], '2026-10-27', 22000,
+      { lastIndexDate: '2026-11-05', retryIndexDays: ['2026-10-27'] }, ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-17', '2026-11-18', '2026-11-19']],
   ]) await withSec((clock) => async (url) => {
     const u = String(url);
     if (factsUrl(u)) return { status: 200, ok: true, json: async () => alab };
     const d = /company\.(\d{4})(\d{2})(\d{2})\.idx/.exec(u).slice(1).join('-');
-    if (hanging.includes(d)) { clock.shift += 30000; throw new Error('timeout'); }
+    if (hanging.includes(d) || (name === 'queue' && d === filedOn && process.env.RUN_DATE_UTC === runs[0])) { clock.shift += 30000; throw new Error('timeout'); }
     clock.shift += okMs;
     if (d >= process.env.RUN_DATE_UTC) return { status: 403, ok: false };
     return { status: 200, ok: true, text: async () => INDEX_HEAD + (d === filedOn ? indexRow(d.replace(/-/g, ''), '723125', '10-Q/A') : '') };
   }, async ({ read, write }) => {
-    write({ byCik: { '0000723125': secE({ fetchedAt: filedOn < '2026-11-10' ? '2026-11-08' : '2026-11-10', end: '2026-07-31' }) }, ...start });
+    write({ byCik: { '0000723125': secE({ fetchedAt: filedOn < '2026-11-01' ? '2026-10-27' : filedOn < '2026-11-10' ? '2026-11-08' : '2026-11-10', end: '2026-07-31' }) }, ...start });
     for (const day of runs) { process.env.RUN_DATE_UTC = day; await O.refreshSec([snaps], 1500, 5); }
     const st = read();
     assert.equal(st.byCik['0000723125'].end, '2026-09-30', name + ': the newer quarter is read');
     assert.ok(!st.retryIndexDays.includes(filedOn), name + ': the day is done');
-    assert.deepEqual(st.retryIndexDays.filter((d) => hanging.includes(d)), hanging, name + ': hanging days stay');
+    const seen = hanging.filter((d) => d < runs.at(-1));
+    assert.deepEqual(st.retryIndexDays.filter((d) => seen.includes(d)), seen, name + ': hanging days stay');
   });
   ok++; console.log('  ok   G17 a wrongly listed holiday and an old failed day are read while other days hang');
 }
