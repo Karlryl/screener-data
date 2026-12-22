@@ -2396,8 +2396,8 @@ jobs:
       # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
       # Time limits (Codex round 4 of #205, F1): this step runs before the board deploy, so a hang would eat the job
       # budget. Build and check took 45 s and 39 s on the 19.12.2026 export (measured on a Windows PC). Each call is
-      # stopped after 110 s INSIDE the shell, so the cleanup below still runs and an unchecked list is never deployed;
-      # the step cap of 4 minutes is only the backstop behind both (2 x (110 + 5) s = 230 s).
+      # stopped after 110 s INSIDE the shell, so the cleanup below still runs and no unchecked list is left behind;
+      # the step cap of 4 minutes is only the backstop behind both (2 x (110 + 5) s = 230 s) and does not clean up itself.
       - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
         continue-on-error: true
         timeout-minutes: 4

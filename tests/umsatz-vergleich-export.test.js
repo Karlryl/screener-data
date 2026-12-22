@@ -403,6 +403,7 @@ test('workflow wiring: fail-soft step after the plausibility watcher and rule40,
   const body = yml.slice(step, yml.indexOf('- name:', step + 10));
   assert.match(body, /timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js &&\n\s+timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js --check/);
   assert.match(body, /^ {8}continue-on-error: true$/m);
+  assert.doesNotMatch(body, /^ {8}if:/m, 'a condition could switch the list off unnoticed');
   const stepCap = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(body)?.[1]);
   assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits, otherwise it kills the cleanup: ' + stepCap);
   assert.match(body, /\|\| \{ rm -rf outputs\/findash-export\/v1\/vergleich; echo "::warning::[^"]+"; false; \} \|\| true/);
