@@ -72,6 +72,10 @@ The reading was compared by hand with the document for 10 firms (smallest sha256
 
 ### Run of 2026-12-22 (inputs of data day 2026-12-19, filings up to 2026-12-18)
 
+`scripts/sec-new-shares-report.js` builds that file from the filing lists. It reads a board firm with an amount at stake if a priced prospectus, an 8-K item 3.02 or an 8-K item 2.01 was filed from the count day to the data day, both included. Item 2.01 matters because a merger paid in registered shares needs no item 3.02. A filing that was not read stands under `failed`, never as "no new shares", and the program ends red.
+
+Run of 2026-12-22 with this program: 197 firms, 170 `no-new-shares`, 21 `new-shares`, 6 `unclear`, 0 unread. It adds 18 firms with item 2.01 only and the filings of the count day itself, all without new shares; the emptied listings are the same as in the first run described next, which also covered firms without an amount. Not seen: foreign firms that file only 6-K and give no sign, and issues reported in the next quarterly report only.
+
 240 board firms with a sign in their filing list: 192 `no-new-shares` (one of them, SECZ, has no document in the input), 39 `new-shares`, 9 `unclear`, 0 `fetch-failed` (both failed MRX documents were read again). The full value becomes empty for 21 listings: AHR, AIR, DLR, GLUE, TRNO, USAR (`unclear`), AMD, ATEN, CBIO, CHRN, CLDX, DNTH, GRAL, IBP, INN, KDP, KYMR, LTH, ORA, PRME, VIR (`new-shares`; the bound of INN and PRME is under USD 800 million). The other `new-shares` and `unclear` firms had no full value before.
 
 Own reading of 40 of the 48 `new-shares`/`unclear` firms (and 10 `no-new-shares` with an equity prospectus), chosen by the smallest sha256 of `20261222-issue:CIK`, found wrong statements that were then fixed (own shares issued to a subsidiary, a rights-offering maximum read as the number sold, a balance date read as the event day). The 10 negatives held. This tests the parser; it is no search for other wrong values.
