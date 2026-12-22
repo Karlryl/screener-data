@@ -593,6 +593,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(q4(yr(q1, ob5(100, null), q3, fy)), 'q1-h1-chain-unchecked');
     assert.equal(q4(yr(q1, ob5(null, 200), q3, fy)), 'q1-h1-chain-unchecked');
     assert.equal(q4(yr(q1, [{ basis: 'CFS', gap: 'no-revenue-line', confirmedBy: [] }], q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, h1, ob5(100, 300, 'OFS'), ob5(400, null, 'OFS'))), 'h1-q3-chain-unchecked');
     assert.equal(q4(yr(q1, h1, ob5(100, null), fy)), 'missing-leg');
     assert.equal(q4(yr(q1, h1, ob5(null, 300), fy)), 'q3-empty-quarter-amount');
     assert.equal(q4(yr(ob5(100, null), h1, q3, fy)), 100, 'a first quarter without year to date is its own year to date');
@@ -621,6 +622,8 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     const o = R.compare(store, rows).summary;
     assert.deepEqual([o.comparedFirms, o.coverageBaseFirms, o.boardCoverage], [1, 3, 0.3333]);
     assert.deepEqual(o.namedOutside, { 'financials-board': ['n2', ids[3]], 'non-december-fy': ['n1'] });
+    // mapped means mapped to a corp_code, whatever the category: the unmapped financials-board firm is not matched
+    assert.deepEqual([o.matchedFirms, o.unmatchedFirms], [3, 3]);
   });
 
   const krYaml = () => {
