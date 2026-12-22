@@ -15,7 +15,7 @@ if (process.argv.includes('--break-once')) {
   const sourcePath = path.join(ROOT, 'pull-yahoo.js');
   const hash = () => crypto.createHash('sha256').update(fs.readFileSync(sourcePath)).digest('hex');
   const before = hash();
-  for (const mutation of ['stale-cap', 'watchlist-age', 'survival-leak', 'fast-null-final', 'placeholder', 'streak', 'legacy-prune', 'empty-summary-stale-cap', 'metadata-skip', 'no-floor-carrier', 'floor-merge-keeps-stale', 'zero-cap-carrier', 'carrier-only-with-file', 'carrier-from-clock', 'fast-path-no-stamp', 'full-path-no-stamp', 'fast-path-no-currency', 'fast-path-stamp-first', 'full-path-stamp-first']) {
+  for (const mutation of ['stale-cap', 'watchlist-age', 'survival-leak', 'fast-null-final', 'placeholder', 'streak', 'legacy-prune', 'empty-summary-stale-cap', 'metadata-skip', 'no-floor-carrier', 'floor-merge-keeps-stale', 'zero-cap-carrier', 'carrier-only-with-file', 'carrier-from-clock', 'fast-path-no-stamp', 'full-path-no-stamp', 'fast-path-no-currency', 'fast-path-stamp-first', 'full-path-stamp-first', 'no-second-ask', 'second-ask-old-row', 'second-ask-at-once', 'second-ask-floor-status']) {
     const r = cp.spawnSync(process.execPath, [__filename], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env, B5_MUTATION: mutation },
     });
@@ -40,6 +40,10 @@ if (process.argv.includes('--break-once')) {
       'fast-path-no-currency': /floor exit must leave a carrier for the merge/,
       'fast-path-stamp-first': /a live quote must leave a carrier/,
       'full-path-stamp-first': /a live quote must leave a carrier/,
+      'no-second-ask': /second ask must fill the market cap/,
+      'second-ask-old-row': /an old row must not be asked again/,
+      'second-ask-at-once': /every other ticker must have had its turn first/,
+      'second-ask-floor-status': /a second answer under the floor is a floor exit/,
     };
     assert.match(r.stderr, expected[mutation]);
     assert.equal(hash(), before, 'live pull-yahoo.js hash changed during break-once');
@@ -60,7 +64,7 @@ let cap = null, quoteCalls = 0, fullCalls = 0, ftsCalls = 0;
 let quoteMode = 'normal', fullMode = 'normal', fullCap, quoteCurrency = 'USD';
 // Friday's close: the clock of this test stands on Sunday 27.09., a normal prior-day quote.
 const PRIOR_CLOSE = '2026-09-25T20:00:01.000Z';
-let quoteTime = PRIOR_CLOSE, liveQuote = false;
+let quoteTime = PRIOR_CLOSE, liveQuote = false, capLater, onQuote = () => {};
 const ticker = process.env.B5_HISTORICAL === '1' ? '300475.SZ' : 'B5FIX';
 const filename = ticker + '.json';
 const snapPath = path.join(out, filename);
@@ -92,6 +96,10 @@ Module.prototype._compile = function (source, name) {
     'carrier-from-clock': ['pull-yahoo.js', 'regularMarketTime: quoteStamp(quote.time),', 'regularMarketTime: observedAt,'],
     'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
     'full-path-no-stamp': ['pull-yahoo.js', "{ time: _y(yahoo.price, 'regularMarketTime'), currency:", '{ currency:'],
+    'no-second-ask': ['pull-yahoo.js', '  await askMissingCapsAgain();', '  // mutant: no second ask'],
+    'second-ask-old-row': ['pull-yahoo.js', 'if (missing.preserved && youngEnough && !staleSchema && !staleCurrency) capSecondAsk', 'if (missing.preserved) capSecondAsk'],
+    'second-ask-at-once': ['pull-yahoo.js', 'capSecondAsk.push({ stock, missing });', '{ capSecondAsk.push({ stock, missing }); await askMissingCapsAgain(); capSecondAsk.length = 0; }'],
+    'second-ask-floor-status': ['pull-yahoo.js', "missing.status = 'skipped-mcap';", ';'],
     'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ time: q.regularMarketTime, rawValue: q.marketCap }'],
   };
   // The pull clock taken before the answer instead of after it; in memory, two places each.
@@ -151,11 +159,11 @@ console.log = console.warn = console.error = silent;
 const answerArrives = () => { if (liveQuote) { now += 90000; quoteTime = new RealDate(now).toISOString(); } };
 class FakeYahoo {
   async quote() {
-    quoteCalls++; answerArrives();
+    quoteCalls++; answerArrives(); onQuote();
     if (quoteMode === 'undefined') return undefined;
     if (quoteMode === 'empty') return {};
     if (quoteMode === 'not-found') throw new Error('Quote not found for symbol');
-    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(cap === undefined ? {} : { marketCap: cap }) };
+    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(capLater !== undefined && quoteCalls > capLater.after ? { marketCap: capLater.value } : cap === undefined ? {} : { marketCap: cap }) };
   }
   async quoteSummary() {
     fullCalls++; answerArrives();
@@ -207,7 +215,7 @@ const cache = JSON.stringify({ _cacheVersion: 2, cachedAt: iso(40), payload: { r
 const read = p => JSON.parse(files.get(p));
 function reset(age = 1) {
   files.clear(); writes.length = unlinks.length = 0; quoteCalls = fullCalls = ftsCalls = 0;
-  writeEvents.length = 0; quoteMode = fullMode = 'normal'; fullCap = undefined; quoteCurrency = 'USD'; quoteTime = PRIOR_CLOSE; liveQuote = false;
+  writeEvents.length = 0; quoteMode = fullMode = 'normal'; fullCap = undefined; quoteCurrency = 'USD'; quoteTime = PRIOR_CLOSE; liveQuote = false; capLater = undefined; onQuote = () => {};
   delete process.env.MISSING_CAP_CARRIER;
   const s = structuredClone(seed); s.meta.asOf = iso(age);
   files.set(snapPath, JSON.stringify(s)); files.set(cachePath, cache);
@@ -337,6 +345,38 @@ const reviewCases = {
     mergeSmallcapSnapshots(incoming, merged);
     const s = read(path.join(merged, '_CON.json'));
     assert.deepEqual(s.annual, old.annual, 'reserved filename must retain financials'); assert.equal(s.marketCap.value, null);
+  },
+  async secondAsk() {
+    // Yahoo leaves the cap out of the quote and of the full answer, and has it a few minutes later (22.12.2026, MQG.AX).
+    reset(); const before = read(snapPath); capLater = { after: 1, value: 5.5e9 };
+    let atSecondAsk = null; onQuote = () => { if (quoteCalls === 2) atSecondAsk = read(snapPath).marketCap; };
+    let r = await pullAll({ stocks: [stock] }, out, 0), s = read(snapPath);
+    assert.equal(s.marketCap.value, 5.5e9, 'second ask must fill the market cap');
+    assert.equal(quoteCalls, 2); assert.equal(fullCalls, 1);
+    assert.equal(atSecondAsk.value, null, 'the row must already be empty when the second ask starts');
+    assert(!Object.hasOwn(s.marketCap, 'missing')); assert.equal(s.marketCap.source, 'yahoo_quote', 'the source names the short quote');
+    assert.equal(s.marketCap.regularMarketTime, PRIOR_CLOSE); assert.equal(s.marketCap.asOf, iso(0));
+    assert.deepEqual(s.annual, before.annual); assert.deepEqual(s.timeseries, before.timeseries);
+    assert.equal(s.meta.fundamentalsAsOf, before.meta.fundamentalsAsOf); assert.equal(s.meta.fetchedAt, before.meta.fetchedAt);
+    assert.equal(r.results.length, 1); assert.equal(r.results[0].status, 'price-only'); assert.equal(r.n_missing_mcap, 0); assert.equal(r.n_ok, 1);
+    // Nothing the second time either: empty as before, one extra request, no failure.
+    reset(); cap = null; r = await pullAll({ stocks: [stock] }, out, 0);
+    assert.equal(quoteCalls, 2); assert.equal(read(snapPath).marketCap.value, null); assert.equal(r.n_missing_mcap, 1); assert.equal(r.n_failed, 0);
+    // An old row is never made young by a quote; neither is a ticker without a stored row.
+    reset(40); cap = undefined; capLater = { after: 0, value: 5.5e9 }; await pullAll({ stocks: [stock] }, out, 0);
+    assert.equal(quoteCalls, 0, 'an old row must not be asked again'); assert.equal(read(snapPath).marketCap.value, null); assert.equal(read(snapPath).meta.asOf, iso(40));
+    reset(); cap = undefined; capLater = { after: 0, value: 5.5e9 }; files.delete(snapPath); await pullAll({ stocks: [stock] }, out, 0);
+    assert.equal(quoteCalls, 0); assert(!files.has(snapPath));
+    // Every other ticker of the part comes first: 60 rows, more than the workers can hold at once.
+    reset(); cap = undefined; const order = [], many = Array.from({ length: 60 }, (_, i) => ({ ...stock, ticker: 'B5N' + i, yahoo_symbol: 'B5N' + i }));
+    for (const x of many) files.set(path.join(out, x.ticker + '.json'), JSON.stringify({ ...structuredClone(seed), meta: { ...seed.meta, ticker: x.ticker, asOf: iso(1) } }));
+    capLater = { after: 60, value: 5.5e9 }; onQuote = () => order.push([quoteCalls, fullCalls]);
+    r = await pullAll({ stocks: many }, out, 0);
+    assert(order.length === 120 && order.slice(60).every(([, full]) => full === 60), 'every other ticker must have had its turn first');
+    assert(many.every(x => read(path.join(out, x.ticker + '.json')).marketCap.value === 5.5e9)); assert.equal(r.n_missing_mcap, 0);
+    // Measured under the floor the second time: the ordinary floor exit, not a missing size.
+    reset(); cap = undefined; capLater = { after: 1, value: 1e6 }; r = await pullAll({ stocks: [stock] }, out, 0);
+    assert(!files.has(snapPath)); assert.equal(r.results[0].status, 'skipped-mcap', 'a second answer under the floor is a floor exit');
   },
   async floorExit() {
     const inPath = path.join(incoming, filename), storePath = path.join(merged, filename);

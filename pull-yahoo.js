@@ -3955,6 +3955,16 @@ function recordSizeExit(ticker, marketCapUsd, floorUsd, asOf, source) {
   return record;
 }
 
+/**
+ * One line for the job log: what Yahoo answered when the market cap was missing, to tell a vendor gap from a loss on our side.
+ * @param {*} answer Quote, or the price and summaryDetail modules of a quoteSummary.
+ * @returns {string} JSON, cut to 4,000 characters.
+ */
+function _answerForLog(answer) {
+  try { return String(JSON.stringify(answer)).slice(0, 4000); }
+  catch (e) { return 'not printable (' + e.message + ')'; }
+}
+
 // B5: missing size is an observation, not evidence that a company is too small.
 // Read the prior file regardless of age; never refresh its financial/price clocks.
 function preserveMissingMarketCap(outputDir, stock, observedAt, source, { keepStreak = false } = {}) {
@@ -4329,6 +4339,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     newerMeaning: 'newer reported quarter (annual-only rows: fiscal year, incl. undated -> dated and young) persisted', legacyClock: 'fundamentalsAsOf/fetchedAt proxy until first measured FTS success' };
   _log('INFO', `${reload.REASON}: selected=${reloadStats.selected}, eligible=${reloadStats.eligible}, skipped-cap=${reloadStats.skipped_cap}, shard-cap=${reloadPlan.cap}, run-cap=${reloadConfig.maxPerRun}, legacy-clock=${reloadStats.legacy_clock}, unknown-clock=${reloadStats.unknown_clock}, read-errors=${reloadPlan.readErrors}`);
   const results = [];
+  const capSecondAsk = []; // see askMissingCapsAgain
   // Persist each removal: timed-out shards still upload their surviving snapshots.
   // The frozen manifest contract pins the missing-cap counter on every _manifest report.
   // complete stays false until finishPull marks an exit-0 pull (P155 b: merge's sizeExitsKnown).
@@ -4638,6 +4649,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     const previousQuote = { marketCap: { ...existing.marketCap }, meta: { stalePriceHold: existing.meta?.stalePriceHold } };
     const q = suppliedQuote ?? await _gatedQuote(stock.yahoo_symbol, stock.ticker + '/quote-only'); // BH-043 gate + F-PY-102 abortable
     if (!Number.isFinite(q && q.marketCap)) {
+      _log('INFO', `  ${stock.ticker} quote without marketCap, answer: ${_answerForLog(q)}`);
       throw new Error('price-only refused: quote without finite marketCap - full pull decides');
     }
     if (suppliedQuote) {
@@ -5050,6 +5062,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         }
         const missing = preserveMissingMarketCap(outputDir, stock, asOf, 'yahoo_quoteSummary');
         results.push(missing);
+        _log('INFO', `  ${stock.ticker} quoteSummary without marketCap, answer: ${_answerForLog({ modules: Object.keys(yahoo), price: yahoo.price, summaryDetail: yahoo.summaryDetail })}`);
+        // Only rows the price-only path may refresh: an old row would get a young asOf over old fundamentals.
+        if (missing.preserved && youngEnough && !staleSchema && !staleCurrency) capSecondAsk.push({ stock, missing });
         _log('WARN', `  ${stock.ticker} marketCap missing: ${missing.preserved ? 'snapshot/cache retained' : 'no existing snapshot'}, size eligibility excluded`);
         return;
       }
@@ -6402,6 +6417,31 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   // reservation logic unchanged (Math.max(now, nextSlotAt) + no-await-between-read-
   // and-write == atomic under Node's single thread); it just now lives where every
   // real request routes through it, instead of once per ticker here.
+  /**
+   * Asks once more, after every ticker of this part had its turn, for the market caps both Yahoo answers left out.
+   * Measured on the three runs of 22.12.2026: 58, 34 and 51 listings had neither a quote nor a quoteSummary cap, nearly all of
+   * them within about 30 seconds near the start of a part (57, 31 and 50), and lost their rank for that run (Macquarie rank 13,
+   * Woolworths 367). Asking again at once would fall into the same seconds. The row is already emptied when this runs, so a
+   * part that is cut off leaves the same state as before; the ask is the ordinary price-only refresh of the same symbol
+   * (currency, floor, share-count tables, source 'yahoo_quote' and quote time included), and without a cap the row stays empty.
+   * @returns {Promise<void>}
+   */
+  async function askMissingCapsAgain() {
+    let filled = 0;
+    for (const { stock, missing } of capSecondAsk) {
+      try {
+        Object.assign(missing, await _priceOnlyUpdate(stock, outputDir));
+        filled++;
+        _log('INFO', `  ✓ ${stock.ticker} [price-only, second ask]: mcap=${missing.mcap}, price=${missing.price}`);
+      } catch (e) {
+        if (e.code === yahooQ4.FAILURE_CODE) throw e;
+        if (/^price-only floor: mcap=/.test(e.message)) missing.status = 'skipped-mcap'; // measured under the floor, row removed
+        _log('WARN', `  ${stock.ticker} second ask gave no market cap for the board: ${e.message}`);
+      }
+    }
+    if (capSecondAsk.length) _log('INFO', `Market caps asked again at the end of the part: ${filled} of ${capSecondAsk.length} filled`);
+  }
+
   async function runWorkerPool(stocks, processOneFn, concurrency, sleepMs, writeManifestFn) {
     let idx = 0;
     async function worker() {
@@ -6421,6 +6461,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   }
 
   await runWorkerPool(watchlist.stocks, processOne, CONCURRENCY, rateLimitMs, writeManifestIncremental);
+  await askMissingCapsAgain();
   writeManifestIncremental(); // final incremental flush before full manifest
 
   // audit/fix F3-budget (2026-06-25): report time-based fundamentals-refresh usage so a
