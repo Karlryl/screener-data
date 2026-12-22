@@ -474,7 +474,8 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "dependencies": "lib/home-listing.js and configs/home-listing.json are registered in dependencyFiles and required. The sourced homeListingProposal rows of configs/dup-issuer-shadow-table.json are a hand table outside the fingerprint, like the other hand tables.",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches. A golden fixture is a single listing, so the comparator never decides there.",
-    "homeListingProposalSha256": "1522d3699d92e1ee4fcde6c7cacb6d07bf6782cf3bc2dd92d56c4308134ac8aa",
+    "homeListingProposalSha256": "1cab08680fd5390d7662a77df1bed83fa52aaf93cdec591197ddb96838915652",
+    "homeListingProposalNote20261222": "One row added (Anthropic, home ANT, from the prospectus of 2026-11-19): the vendor renamed the Nasdaq line and the firm held two ranks. No other row changed; previous value 1522d3699d92e1ee4fcde6c7cacb6d07bf6782cf3bc2dd92d56c4308134ac8aa.",
     "rebuildR23": {
       "date": "2026-11-07",
       "authority": "Codex verdict R23 on PR #89 (NOT APPROVED 98 %), Daylauf 15 lane sd-formel. Method decision Claude, pending the Codex review.",

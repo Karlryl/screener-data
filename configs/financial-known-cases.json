@@ -14097,7 +14097,8 @@
       "caseId": "ios.de-2025-06-30-revenueQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "revenueQ",
       "period": "2025-06-30",
@@ -14141,7 +14142,8 @@
       "caseId": "ios.de-2025-09-30-revenueQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "revenueQ",
       "period": "2025-09-30",
@@ -14881,7 +14883,8 @@
       "caseId": "ios.de-2025-06-30-grossProfitQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "grossProfitQ",
       "period": "2025-06-30",
@@ -14916,7 +14919,8 @@
       "caseId": "ios.de-2025-09-30-grossProfitQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "grossProfitQ",
       "period": "2025-09-30",
@@ -14951,7 +14955,8 @@
       "caseId": "ios.de-2025-06-30-opIncQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "opIncQ",
       "period": "2025-06-30",
@@ -14986,7 +14991,8 @@
       "caseId": "ios.de-2025-09-30-opIncQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "opIncQ",
       "period": "2025-09-30",
@@ -15021,7 +15027,8 @@
       "caseId": "ios.de-2023-12-31-annualRev-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "annualRev",
       "period": "2023-12-31",
@@ -33235,6 +33242,35 @@
           "value": 19174000000,
           "start": "2022-01-01",
           "end": "2022-12-31"
+        }
+      ]
+    },
+    {
+      "caseId": "688331.ss-2026-09-30-revenueQ-20261222",
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "CNY",
+      "unit": "currency",
+      "expectedBadValue": 0,
+      "replacementValue": null,
+      "revision": "2026-12-22-notierungen",
+      "verifiedAt": "2026-12-22",
+      "reason": "Quartalsumsatz fehlt: Für das dritte Quartal 2026 (Ende 30.09.2026) liefert der Anbieter einen Umsatz von 0, RemeGen meldet 910,5 Mio. CNY. Daraus wäre ein falsches Umsatzwachstum von -100 % entstanden. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102901269.pdf",
+          "form": "RemeGen Co., Ltd., 2026 third quarterly report (HKEX announcement of 29.10.2026)",
+          "published": "2026-10-29",
+          "verifiedAt": "2026-12-22",
+          "page": "PDF page 3 (printed page 2/15), key accounting data: reporting period (three months), change, first three quarters, change",
+          "unit": "CNY",
+          "quote": "Operating revenue 910,487,645.29 46.41 6,763,781,382.06 293.28"
         }
       ]
     },
