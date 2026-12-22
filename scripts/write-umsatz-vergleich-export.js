@@ -17,6 +17,7 @@ const { validateCohortDelivery } = require('./write-findash-export.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { quarterDurations, currenciesMatch } = require('../lib/g31-recency.js');
+const { smallcapSplitOn, istSmallcap, splitKopf } = require('../lib/smallcap-split.js'); // W21, off by default
 
 const ROOT = path.resolve(__dirname, '..');
 const V1_DIR = path.join(ROOT, 'outputs', 'findash-export', 'v1');
@@ -47,6 +48,12 @@ const HINWEISE = [
 const WATCHER_CODES = new Set(['wachstum-extrem', 'doppelte-firma', 'boersenwert-sprung', 'quartalspaar-abstand']);
 const ROW_KEYS = ['platz', 'ticker', 'name', 'country', 'track', 'marketCap', 'marketCapCurrency', 'revGrowthYoYPct',
   'revGrowthPeriodEnd', 'revGrowthPriorPeriodEnd', 'zeitraum', 'hyperGrowthRang', 'hinweise'];
+// W21: on a split export the reference rank is the rank on the DELIVERED main or small-cap list. The row then also
+// names that list and, when there is no rank, why. Without the split neither key exists.
+const SPLIT_ROW_KEYS = ROW_KEYS.flatMap(k => k === 'hyperGrowthRang' ? [k, 'hyperGrowthListe', 'hyperGrowthRangGrund'] : [k]);
+const SPLIT_FIELDS = ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallcap'];
+const RANG_GRUENDE = ['nicht-ausgeliefert', 'ohne-rang'];
+const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die Firma auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -225,17 +232,53 @@ function assertInputs(index, fullBoards, watcher, day) {
 }
 
 /**
+ * W21: rank of every delivered row per list, read from the split board as delivered and never recomputed. Every list
+ * must be the head of its size group in full/ of this run, so an older or wrongly split board stops the comparison list.
+ * @param {object} board Parsed split v1/<branch>.json.
+ * @param {object} full Parsed v1/full/<branch>.json of the same export.
+ * @param {string} branch Board id for messages.
+ * @returns {Map<string, number|null>} Rank by track|ticker.
+ */
+function listRanks(board, full, branch) {
+  const ranks = new Map();
+  for (const track of ['profitable', 'unprofitable']) {
+    for (const [field, small] of [[track, false], [track + 'Smallcap', true]]) {
+      const rows = board[field], group = full[track].filter(r => istSmallcap(r.mcapKlasse) === small);
+      if (!Array.isArray(rows) || (group.length && !rows.length) || rows.some((r, i) => r.ticker !== group[i]?.ticker)) throw new Error(`[umsatz-vergleich] split board ${branch}: ${field} is not the head of its size group in full/`);
+      for (const row of rows) {
+        if (row.rank !== null && !Number.isInteger(row.rank)) throw new Error(`[umsatz-vergleich] split board ${branch}: ${row.ticker} has no valid rank field`);
+        ranks.set(track + '|' + row.ticker, row.rank);
+      }
+    }
+  }
+  return ranks;
+}
+
+/**
+ * W21 reference of one selected row: list, rank on that list, reason when there is none.
+ * @param {object} row Full-board row.
+ * @param {Map<string, number|null>} ranks Delivered ranks of its board.
+ * @returns {{hyperGrowthRang: number|null, hyperGrowthListe: string, hyperGrowthRangGrund: string|null}} Reference fields.
+ */
+function listReference(row, ranks) {
+  const key = row.track + '|' + row.ticker, rank = ranks.get(key) ?? null;
+  return { hyperGrowthRang: rank, hyperGrowthListe: istSmallcap(row.mcapKlasse) ? 'smallcap' : 'haupt',
+    hyperGrowthRangGrund: !ranks.has(key) ? 'nicht-ausgeliefert' : rank === null ? 'ohne-rang' : null };
+}
+
+/**
  * Builds the comparison list from the finished v1 export. Pure: reads nothing but its arguments.
  * @param {object} input Parsed inputs.
  * @param {object} input.index Parsed v1/index.json.
  * @param {Object<string, object>} input.fullBoards Parsed v1/full/<branch>.json by branch id.
  * @param {Object<string, object>} input.quarterBoards Stored quarter sources by board and ticker.
  * @param {object} input.watcher Complete relevant v1/waechter/plausibilitaet.json checks.
+ * @param {Object<string, object>|null} [input.splitBoards] W21: parsed split v1/<branch>.json, null without the split.
  * @param {string} input.day Data day (RUN_DATE_UTC).
  * @param {string} input.generatedAt Timestamp of this build.
  * @returns {object} The feed written to v1/vergleich/umsatzwachstum.json.
  */
-function buildFeed({ index, fullBoards, quarterBoards, watcher, day, generatedAt }) {
+function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = null, day, generatedAt }) {
   assertInputs(index, fullBoards, watcher, day);
   const cases = new Map();
   for (const c of watcher.faelle) {
@@ -251,6 +294,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, day, generatedAt
     const cohort = [...full.profitable, ...full.unprofitable];
     const ausgeschlossen = Object.fromEntries(EXCLUSION_KEYS.map(k => [k, 0]));
     const pool = [];
+    const ranks = splitBoards ? listRanks(splitBoards[branch], full, branch) : null;
     for (const row of cohort) {
       const source = quarterBoards?.[branch]?.[row.ticker];
       if (!source) throw new Error(`[umsatz-vergleich] missing quarterly source: ${branch}/${row.ticker}`);
@@ -283,7 +327,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, day, generatedAt
       revGrowthPeriodEnd: row.revGrowthPeriodEnd,
       revGrowthPriorPeriodEnd: row.revGrowthPriorPeriodEnd,
       zeitraum: `Quartal bis ${tag(row.revGrowthPeriodEnd)} gegen Quartal bis ${tag(row.revGrowthPriorPeriodEnd)}`,
-      hyperGrowthRang: Number.isInteger(row.rank) ? row.rank : null,
+      ...(ranks ? listReference(row, ranks) : { hyperGrowthRang: Number.isInteger(row.rank) ? row.rank : null }),
       hinweise: hinweiseOf(row.sourceRow, cases.get(branch + '|' + row.ticker) || []).concat(
         (row.revGrowthYoYPct > 1000 || row.revGrowthYoYPct < -95) ? [{ quelle: 'vergleich:wachstum-extrem',
           text: 'Das Umsatzwachstum dieses Quartalspaars ist auffällig hoch oder niedrig; eine kleine Vorjahresbasis kann den Ausschlag geben.',
@@ -307,7 +351,8 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, day, generatedAt
     datenstand: day,
     titel: TITEL,
     beschreibung: BESCHREIBUNG,
-    hinweise: HINWEISE,
+    hinweise: splitBoards ? [...HINWEISE, SPLIT_HINWEIS] : HINWEISE,
+    ...(splitBoards ? { smallcapSplit: splitKopf() } : {}),
     regeln: { listenGroesse: LIST_SIZE, mindestPool: MIN_POOL, maxQuartalsAlterTage: MAX_AGE_DAYS,
       vorjahrAbstandTage: [YEAR_DAYS - PAIR_TOL_DAYS, YEAR_DAYS + PAIR_TOL_DAYS], boersenwertGrenzeUsd: FLOOR_USD,
       basis: 'quarter', gleichstand: 'ticker' },
@@ -331,6 +376,7 @@ function validate(feed, bytes) {
   if (!isDay(feed.datenstand)) err('datenstand is not a day');
   if (feed.titel !== TITEL || feed.beschreibung !== BESCHREIBUNG) err('title or description changed');
   if (!Array.isArray(feed.boards) || !feed.boards.length) return [...errs, 'no boards'];
+  const mitSplit = 'smallcapSplit' in feed, rowKeys = (mitSplit ? SPLIT_ROW_KEYS : ROW_KEYS).join();
   for (const b of feed.boards) {
     const at = 'board ' + b.branch;
     if (!Array.isArray(b.rows)) { err(at + ': rows missing'); continue; }
@@ -347,7 +393,7 @@ function validate(feed, bytes) {
     b.rows.forEach((r, i) => {
       const w = `${at} row ${i + 1} ${r?.ticker}`;
       const keys = Object.keys(r || {});
-      if (keys.join() !== ROW_KEYS.join()) err(w + ': keys ' + keys.join());
+      if (keys.join() !== rowKeys) err(w + ': keys ' + keys.join());
       if (r.platz !== i + 1) err(w + ': platz');
       if (tickers.has(r.ticker)) err(w + ': duplicate ticker');
       tickers.add(r.ticker);
@@ -361,6 +407,8 @@ function validate(feed, bytes) {
       if (isDay(r.revGrowthPeriodEnd) && isDay(r.revGrowthPriorPeriodEnd)
         && r.zeitraum !== `Quartal bis ${tag(r.revGrowthPeriodEnd)} gegen Quartal bis ${tag(r.revGrowthPriorPeriodEnd)}`) err(w + ': period label');
       if (r.hyperGrowthRang !== null && !Number.isInteger(r.hyperGrowthRang)) err(w + ': hyperGrowthRang');
+      if (mitSplit && (!['haupt', 'smallcap'].includes(r.hyperGrowthListe)
+        || (r.hyperGrowthRang === null ? !RANG_GRUENDE.includes(r.hyperGrowthRangGrund) : r.hyperGrowthRangGrund !== null))) err(w + ': hyperGrowthListe or hyperGrowthRangGrund');
       if (!Array.isArray(r.hinweise) || r.hinweise.some(h => typeof h?.quelle !== 'string'
         || !Object.hasOwn(h, 'details') || (Object.hasOwn(h, 'text')
           && (typeof h.text !== 'string' || !h.text.trim() || jsonContainer(h.text))))) err(w + ': hinweise');
@@ -369,6 +417,32 @@ function validate(feed, bytes) {
     });
   }
   return errs;
+}
+
+/**
+ * W21: the split boards of this export, or null when no board is split. Read from the files, not only from the
+ * switch, so a step without the switch can never put undivided ranks beside split boards. A partly split export,
+ * or an unsplit one with the switch on, stops the list (the workflow then removes vergleich/).
+ * @param {string} v1Dir Export directory.
+ * @param {object} index Parsed v1/index.json.
+ * @returns {Object<string, object>|null} Split boards by branch id.
+ */
+function loadSplitBoards(v1Dir, index) {
+  const boards = {}, split = [];
+  for (const id of index.branches) {
+    const file = path.join(v1Dir, id + '.json');
+    try { boards[id] = readJson(file); } catch { boards[id] = null; } // without any split board the list never needed this file
+    if (boards[id] && SPLIT_FIELDS.some(k => k in boards[id])) split.push(id);
+  }
+  if (!split.length && !smallcapSplitOn()) return null;
+  for (const id of index.branches) {
+    const b = boards[id];
+    if (!b || SPLIT_FIELDS.some(k => !(k in b))) throw new Error(`[umsatz-vergleich] W21: export only partly split (${split.length} of ${index.branches.length} boards), ${id} is not`);
+    // The writer stamps the boards BEFORE index.json (up to half a minute on real runs), so a board is never newer.
+    if (b.branch !== id || !b.coverage || b.coverage.generated_at !== index.coverage.generated_at
+      || typeof b.generated_at !== 'string' || !(Date.parse(b.generated_at) <= Date.parse(index.generated_at))) throw new Error('[umsatz-vergleich] split board belongs to another export run: ' + id);
+  }
+  return boards;
 }
 
 function loadInputs(v1Dir, day, { historyDir, snapshotsDir = process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots') } = {}) {
@@ -407,7 +481,7 @@ function loadInputs(v1Dir, day, { historyDir, snapshotsDir = process.env.FINDASH
       }
     }
   }
-  return { index, fullBoards, quarterBoards, watcher };
+  return { index, fullBoards, quarterBoards, watcher, splitBoards: loadSplitBoards(v1Dir, index) };
 }
 
 /**
@@ -472,4 +546,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (e) { console.error('[umsatz-vergleich] no comparison file: ' + e.message); process.exitCode = 1; }
 }
-module.exports = { newestQuarter, buildFeed, validate, build, check, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };
+module.exports = { newestQuarter, buildFeed, validate, build, check, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, SPLIT_ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };

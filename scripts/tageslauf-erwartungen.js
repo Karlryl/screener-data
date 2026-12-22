@@ -164,7 +164,8 @@ function validate(list) {
 
 /** @param {object} file Parsed export file. @param {string} rel Its name. @returns {object[]} Board tracks or flat rows. */
 function rowsOf(file, rel) {
-  const lists = ['profitable', 'unprofitable', 'rows'].filter(k => Array.isArray(file && file[k]));
+  // W21: a split export keeps small caps in lists of their own; without them `absent` would pass falsely.
+  const lists = ['profitable', 'unprofitable', 'rows', 'profitableSmallcap', 'unprofitableSmallcap', 'rowsSmallcap'].filter(k => Array.isArray(file && file[k]));
   if (!lists.length) throw new Error(`${rel}: keine Zeilenliste`);
   return lists.flatMap(k => file[k]);
 }

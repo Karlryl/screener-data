@@ -102,12 +102,15 @@ Der dritte Lauf (wieder aus) ist mit dem ersten verglichen: 175 Dateien, kein Un
 
 Die Grenze von 2 Mrd. hat keinen Puffer. Am 19.12. lagen auf beiden Listen zusammen 31 Firmen der Übersicht und 52 der Rule of 40 zwischen 1,8 und 2,2 Mrd.; sie können mit einer Kursbewegung die Liste wechseln. Ein Puffer bräuchte die Liste des Vortags als Eingabe und wäre eine eigene Methodenänderung.
 
-## Was vor dem Einschalten noch fehlt
+## Was vor dem Einschalten noch fehlt (Stand 22.12.2026, abends)
 
-1. #217, #218, #221, #222 und #223 geprüft und zusammengeführt.
-2. findash zeigt beide Listen und liest die Rangpfeile aus `listen`.
-3. Das Sonntags-Skript für die Dossiers kennt die Small-Cap-Listen (Änderung liegt an einer Kopie geprüft bereit, noch nicht eingebaut). Das Dossier-PDF nennt weiter den Rang in der ganzen Branche und muss das dazusagen (Änderung liegt ebenfalls bereit).
-4. Die Anleitungen `screener-briefing` und `screener-analyst` kennen bisher nur die Hauptlisten und würden kleine Firmen still auslassen.
-5. Eine Erwartungsdatei (`data-health/erwartungen/pr<Nummer>.json`) für den Pull Request, der den Schalter umlegt.
-6. Erwartungen mit einer festen Rangzahl vom ungeteilten Board (`data-health/erwartungen`) auslaufen lassen. Am 22.12. gibt es keine; die neun gültigen prüfen nur, ob ein Rang da ist, und bleiben.
-7. Karls Ja. Codex hat die fünf Pull Requests (Schalter aus) und den eingeschalteten Stand vom 19.12. am 22.12. freigegeben, das Einschalten selbst erst nach den Punkten 2 bis 6.
+Erledigt: #217, #218, #221, #222 und #223 sind geprüft und zusammengeführt. Das Ja des Eigentümers liegt vor. Die Erwartungsdatei für das Einschalten liegt in `data-health/erwartungen`.
+
+Feste Ränge in den Erwartungen: `pr240-IOSDE-rang` (27 bis 41, bis 30.12.) liest `full/it-services`. In `full/` bleibt der Rang der ganzen Branche; am 19.12. war er mit und ohne Schalter bei allen 8.972 Zeilen gleich. Die übrigen prüfen nur, ob ein Rang da ist, und bleiben.
+
+Offen, jeder Punkt sperrt das Einschalten:
+
+1. findash #259 (beide Listen, Rangpfeile aus `listen`): Freigabe der zweiten KI, dann live.
+2. Dossier-Skripte: zweite Prüfrunde, dann Einbau.
+
+Am Tag des Einschaltens: Die Anleitung `screener-analyst` um die Small-Cap-Listen ergänzen, sonst lässt sie kleine Firmen still aus.
