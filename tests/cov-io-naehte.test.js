@@ -309,7 +309,7 @@ function main() {
       assert.equal(r.requests.reduce((sum, q) => sum + q.destroyed, 0), 1);
       assert.match(r.responseError, /nach 1 Versuchen aufgegeben: response stream broke$/);
       assert.deepEqual(r.pauseBodies, ['{"ok":true}', '{"ok":true}']);
-      assert.ok(r.pauseElapsedMs >= 30, 'same-host requests respect a real 30 ms pause');
+      assert.ok(r.pauseElapsedMs >= 29, 'same-host requests respect a real 30 ms pause'); // >= 29 as below; red once on CI on 22.12.2026, run 51002700094
       const paused = r.requests.filter(q => q.url.startsWith('https://pause.invalid/'));
       assert.equal(paused.length, 2);
       // >= 29: Date.now() ms rounding around a 30 ms timer (seen red once on CI on 23.10.2026, run 39956235758)
