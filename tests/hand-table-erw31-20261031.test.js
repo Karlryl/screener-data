@@ -95,7 +95,7 @@ test('Toppan: the pre-split count of 30.10.2026 is still corrected, now to the c
   assert.equal(out.meta.marketCapReason, guard.table['7911.T'].reason);
 });
 
-test('Toppan: the vendor on the issued count is confirmed too; only this row has a second count; a third count is withheld', () => {
+test('Toppan: the vendor on the issued count is confirmed too; only the named rows have a second count; a third count is withheld', () => {
   const issued = toppan31();
   issued.marketCap.value = VENDOR_31.px * 589412480;
   const out = guard.prepareMarketCap(issued);
@@ -106,7 +106,7 @@ test('Toppan: the vendor on the issued count is confirmed too; only this row has
   const issuedWithoutSecond = toppan31();
   issuedWithoutSecond.marketCap.value = VENDOR_31.px * 589412480;
   assert.equal(applyShareCountTable(issuedWithoutSecond, '7911.T', VENDOR_31.px, { '7911.T': rowWithoutSecond }).status, 'stale', 'the second count is what confirms the issued state');
-  assert.deepEqual(Object.entries(loadShareCountTable()).filter(([, r]) => r.alsoRightShares).map(([k]) => k), ['7911.T']);
+  assert.deepEqual(Object.entries(loadShareCountTable()).filter(([, r]) => r.alsoRightShares).map(([k]) => k), ['7911.T', 'CSR']); // CSR: with and without partnership units, 22.12.2026
   const third = toppan31();
   third.marketCap.value = VENDOR_31.px * 3e9;
   const held = guard.prepareMarketCap(third);
