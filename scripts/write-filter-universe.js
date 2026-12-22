@@ -262,7 +262,7 @@ const WITHDRAWN_FIGURES = new Set(knownCases.quarantines.filter(q => q.withdrawn
 const WITHDRAWN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', po: 'Ausschüttungsquote', roe: 'Eigenkapitalrendite', gm: 'Bruttomarge', fcf: 'Free-Cash-Flow-Marge' };
 /**
  * Withhold every ratio built on withdrawn statements, in place, with one German reason. Price, market cap, distance to a high,
- * dividend yield and forward P/E (analysts' estimates) do not rest on them and stay.
+ * dividend yield do not rest on them; forward P/E rests on analysts' estimates. These stay.
  * @param {object} row Row before its null fields are dropped.
  * @returns {void}
  */

@@ -164,6 +164,11 @@ check('filter rows of DRVN, GSHD and HUBG show no ratio on withdrawn statements,
   }
   assert.ok(feed.rows.find((r) => r.t === 'HUBG').dy > 0, 'the dividend yield stays');
   assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another row keeps its ratios');
+  // A misspelt or non-true flag must not pass the table check: it would leave the ratios visible.
+  for (const change of [q => { delete q.withdrawnFigures; q.withdrawnFigure = true; }, q => { q.withdrawnFigures = 'yes'; }]) {
+    const broken = structuredClone(table); change(broken.quarantines.find(q => q.ticker === 'DRVN'));
+    assert.throws(() => validateTable(broken), /withdrawnFigures/);
+  }
 });
 
 check('a newer vendor quarter (31.12.2026) stays empty until it is read off the filing', () => {
