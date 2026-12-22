@@ -108,7 +108,16 @@
     {"ticker": "CG", "listingAliases": ["1CG.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
     {"ticker": "TPG", "listingAliases": ["1TPG.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
     {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
-    {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "grossProfitQ", "coversThrough": "2026-09-30"}
+    {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "grossProfitQ", "coversThrough": "2026-09-30"},
+    {
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "coversThrough": "2026-09-30"
+    }
   ],
   "cases": [
     {
@@ -14097,7 +14106,8 @@
       "caseId": "ios.de-2025-06-30-revenueQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "revenueQ",
       "period": "2025-06-30",
@@ -14141,7 +14151,8 @@
       "caseId": "ios.de-2025-09-30-revenueQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "revenueQ",
       "period": "2025-09-30",
@@ -14881,7 +14892,8 @@
       "caseId": "ios.de-2025-06-30-grossProfitQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "grossProfitQ",
       "period": "2025-06-30",
@@ -14916,7 +14928,8 @@
       "caseId": "ios.de-2025-09-30-grossProfitQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "grossProfitQ",
       "period": "2025-09-30",
@@ -14951,7 +14964,8 @@
       "caseId": "ios.de-2025-06-30-opIncQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "opIncQ",
       "period": "2025-06-30",
@@ -14986,7 +15000,8 @@
       "caseId": "ios.de-2025-09-30-opIncQ-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "opIncQ",
       "period": "2025-09-30",
@@ -15021,7 +15036,8 @@
       "caseId": "ios.de-2023-12-31-annualRev-20261030",
       "ticker": "IOS.DE",
       "listingAliases": [
-        "IOS.VI"
+        "IOS.VI",
+        "IOS.SW"
       ],
       "field": "annualRev",
       "period": "2023-12-31",
@@ -33237,6 +33253,1314 @@
           "end": "2022-12-31"
         }
       ]
+    },
+    {
+      "caseId": "688331.ss-2026-09-30-revenueQ-20261222",
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "CNY",
+      "unit": "currency",
+      "expectedBadValue": 0,
+      "replacementValue": 910487645.29,
+      "revision": "2026-12-22-notierungen",
+      "verifiedAt": "2026-12-22",
+      "reason": "Quartalsumsatz korrigiert: Für das dritte Quartal 2026 (Ende 30.09.2026) liefert der Anbieter einen Umsatz von 0, RemeGen meldet 910,5 Mio. CNY und nennt selbst 46,41 % Wachstum gegenüber dem Vorjahresquartal. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102901269.pdf",
+          "form": "RemeGen Co., Ltd., 2026 third quarterly report (HKEX announcement of 29.10.2026, unaudited)",
+          "published": "2026-10-29",
+          "page": "PDF page 3 (printed page 2/15), key accounting data: reporting period (three months), change, first three quarters, change",
+          "quote": "Operating revenue 910,487,645.29 46.41 6,763,781,382.06 293.28",
+          "value": 910487645.29,
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "CNY",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "caseId": "688331.ss-2025-09-30-revenueQ-20261222",
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "CNY",
+      "unit": "currency",
+      "expectedBadValue": 621879590,
+      "replacementValue": 621879591.47,
+      "revision": "2026-12-22-notierungen",
+      "verifiedAt": "2026-12-22",
+      "reason": "Quartalsumsatz auf den gedruckten Betrag gesetzt: Für das dritte Quartal 2025 (Ende 30.09.2025) meldet RemeGen 621,9 Mio. CNY; der Anbieter liefert denselben Umsatz, auf zehn CNY gerundet. Es ist das Vorjahresquartal zu dem berichtigten dritten Quartal 2026. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2025/1030/2025103001144_c.pdf",
+          "form": "RemeGen Co., Ltd., 2025 third quarterly report (HKEX announcement of 30.10.2025, Chinese original, unaudited)",
+          "published": "2025-10-30",
+          "page": "PDF page 2, key accounting data: reporting period (three months), change, first three quarters, change",
+          "quote": "营业收入 621,879,591.47 33.13 1,719,833,029.78 42.27",
+          "value": 621879591.47,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "CNY",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "caseId": "alh-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "ALH",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -105648000,
+      "replacementValue": 105648000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2026 liefert der Anbieter −105,6 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 105,6 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1317685/000162828026056784/R4.htm",
+          "form": "Alliance Laundry Holdings Inc., Form 10-Q",
+          "accession": "0001628280-26-056784",
+          "filed": "2026-08-13",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME - USD ($) $ in Thousands",
+          "quote": "Operating income 105,648 93,850 189,454 168,333",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "value": 105648000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "avav-2026-04-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "AVAV",
+      "listingAliases": [
+        "1AVAV.MI",
+        "AVAV.SW"
+      ],
+      "field": "opIncQ",
+      "period": "2026-04-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -32461000,
+      "replacementValue": 56941000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.04.2026 liefert der Anbieter −32,5 Mio. USD. Die Abschlüsse ergeben 56,9 Mio. USD (Geschäftsjahr −311,0 minus erste neun Monate −367,9 laut berichtigtem Quartalsbericht vom 22.06.2026). Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1368622/000110465926078906/R4.htm",
+          "form": "AeroVironment, Inc., Form 10-K",
+          "accession": "0001104659-26-078906",
+          "filed": "2026-06-29",
+          "page": "R4.htm, CONSOLIDATED STATEMENTS OF INCOME (LOSS), fiscal year ended April 30, 2026",
+          "quote": "(Loss) income from operations (310,995) 40,795 71,824",
+          "start": "2025-05-01",
+          "end": "2026-04-30",
+          "value": -310995000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1368622/000110465926076141/R4.htm",
+          "form": "AeroVironment, Inc., Form 10-Q/A",
+          "accession": "0001104659-26-076141",
+          "filed": "2026-06-22",
+          "page": "R4.htm, consolidated statements of operations, nine months ended January 31, 2026",
+          "quote": "(Loss) income from operations (268,440,000) (3,087,000) (367,936,000) 26,978,000",
+          "start": "2025-05-01",
+          "end": "2026-01-31",
+          "value": -367936000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "gdyn-2022-12-31-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "GDYN",
+      "field": "annualOpInc",
+      "period": "2022-12-31",
+      "periodType": "12M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 21008000,
+      "replacementValue": -21008000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 31.12.2022 liefert der Anbieter 21,0 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen −21,0 Mio. USD. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1743725/000162828025008723/R5.htm",
+          "form": "GRID DYNAMICS HOLDINGS, INC., Form 10-K",
+          "accession": "0001628280-25-008723",
+          "filed": "2025-02-27",
+          "page": "R5.htm, Consolidated Statements of Income/(Loss) and Comprehensive Income/(Loss) - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Loss from operations (2,105) (5,580) (21,008)",
+          "verifiedAt": "2026-12-22",
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "value": -21008000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "index": 3
+    },
+    {
+      "caseId": "ie-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "IE",
+      "listingAliases": [
+        "IE.TO"
+      ],
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -96756000,
+      "replacementValue": null,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis fehlt: Für das Quartal bis 31.03.2026 liefert der Anbieter −96,8 Mio. USD, also mit vertauschtem Vorzeichen. Im Abschluss steht ein Gewinn von 96,8 Mio. USD, darin 124,7 Mio. USD aus dem einmaligen Verkauf eines Projekts bei 0,9 Mio. USD Umsatz; eine Marge daraus wäre irreführend. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1879016/000187901626000012/R4.htm",
+          "form": "Ivanhoe Electric Inc., Form 10-Q",
+          "accession": "0001879016-26-000012",
+          "filed": "2026-05-07",
+          "page": "R4.htm, Condensed Interim Consolidated Statements of (Income) Loss and Comprehensive (Income) Loss",
+          "quote": "Revenue 858; Gain on divestment (124,723); (Income) loss from operations (96,756)",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 96756000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "caseId": "inva-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "INVA",
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -38154000,
+      "replacementValue": 38154000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.03.2026 liefert der Anbieter −38,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 38,2 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1080014/000119312526209110/R4.htm",
+          "form": "Innoviva, Inc., Form 10-Q",
+          "accession": "0001193125-26-209110",
+          "filed": "2026-05-06",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS OF INCOME AND COMPREHENSIVE INCOME (Unaudited) - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Income from operations 38,154 41,428",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 38154000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "lb-2025-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "LB",
+      "field": "opIncQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -30885000,
+      "replacementValue": 30885000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2025 liefert der Anbieter −30,9 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 30,9 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312525277992/R4.htm",
+          "form": "LandBridge Corp, Form 10-Q",
+          "accession": "0001193125-25-277992",
+          "filed": "2025-11-12",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Operating income (loss) 30,885 3,187 84,425 (34,529)",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "value": 30885000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "lb-2025-12-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "LB",
+      "field": "opIncQ",
+      "period": "2025-12-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 202925000,
+      "replacementValue": 34075000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.12.2025 liefert der Anbieter 202,9 Mio. USD, weil er das Vorzeichen der ersten neun Monate vertauscht. Die Abschlüsse ergeben 34,1 Mio. USD (Geschäftsjahr 118,5 minus erste neun Monate 84,4). Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312526072404/R4.htm",
+          "form": "LandBridge Company LLC, Form 10-K",
+          "accession": "0001193125-26-072404",
+          "filed": "2026-02-26",
+          "page": "R4.htm, Consolidated Statements of Operations, year ended December 31, 2025",
+          "quote": "Operating income (loss) 118,500 (16,510) 70,009",
+          "start": "2025-01-01",
+          "end": "2025-12-31",
+          "value": 118500000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312525277992/R4.htm",
+          "form": "LandBridge Company LLC, Form 10-Q",
+          "accession": "0001193125-25-277992",
+          "filed": "2025-11-12",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations, nine months ended September 30, 2025",
+          "quote": "Operating income (loss) 30,885 3,187 84,425 (34,529)",
+          "start": "2025-01-01",
+          "end": "2025-09-30",
+          "value": 84425000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "lb-2026-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "LB",
+      "field": "opIncQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -48247000,
+      "replacementValue": 48247000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2026 liefert der Anbieter −48,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 48,2 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312526447758/R4.htm",
+          "form": "LandBridge Corp, Form 10-Q",
+          "accession": "0001193125-26-447758",
+          "filed": "2026-11-05",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Operating income 48,247 30,885 121,583 84,425",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "value": 48247000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "maze-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "MAZE",
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 26553000,
+      "replacementValue": -26553000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.03.2026 liefert der Anbieter 26,6 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen −26,6 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1842295/000119312526219430/R4.htm",
+          "form": "Maze Therapeutics, Inc., Form 10-Q",
+          "accession": "0001193125-26-219430",
+          "filed": "2026-05-12",
+          "page": "R4.htm, Condensed Statements of Operations and Comprehensive Loss (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Loss from operations (26,553) (35,401)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": -26553000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "mwh-2025-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "MWH",
+      "field": "opIncQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -82800000,
+      "replacementValue": 82800000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2025 liefert der Anbieter −82,8 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 82,8 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2065636/000206563626000005/R4.htm",
+          "form": "SOLV Energy, Inc., Form 10-Q",
+          "accession": "0002065636-26-000005",
+          "filed": "2026-11-12",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Operating income 142,161 82,800 204,663 150,197",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "value": 82800000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "mwh-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "MWH",
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 7181000,
+      "replacementValue": -7181000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.03.2026 liefert der Anbieter 7,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen −7,2 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2065636/000119312526220257/R4.htm",
+          "form": "SOLV Energy, Inc., Form 10-Q",
+          "accession": "0001193125-26-220257",
+          "filed": "2026-05-13",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations - USD ($) $ in Thousands",
+          "quote": "Operating income (loss) (7,181) 9,261",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": -7181000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "mwh-2026-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "MWH",
+      "field": "opIncQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -142161000,
+      "replacementValue": 142161000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2026 liefert der Anbieter −142,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 142,2 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2065636/000206563626000005/R4.htm",
+          "form": "SOLV Energy, Inc., Form 10-Q",
+          "accession": "0002065636-26-000005",
+          "filed": "2026-11-12",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Operating income 142,161 82,800 204,663 150,197",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "value": 142161000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "mwh-2022-12-31-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "MWH",
+      "field": "annualOpInc",
+      "period": "2022-12-31",
+      "periodType": "12M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 82294000,
+      "replacementValue": -82294000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 31.12.2022 liefert der Anbieter 82,3 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen −82,3 Mio. USD. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2065636/000119312526046879/d12408d424b4.htm",
+          "form": "SOLV Energy, Inc., prospectus 424B4",
+          "accession": "0001193125-26-046879",
+          "filed": "2026-02-11",
+          "page": "Consolidated Statements of Operations, years ended December 31, 2024, 2023 and 2022",
+          "quote": "Operating income (loss) 64,932 (52,889) (82,294)",
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "value": -82294000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ],
+      "index": 3
+    },
+    {
+      "caseId": "natl-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "NATL",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -156000000,
+      "replacementValue": 156000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2026 liefert der Anbieter −156,0 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 156,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1974138/000197413826000016/R2.htm",
+          "form": "NCR Atleos Corp, Form 10-Q",
+          "accession": "0001974138-26-000016",
+          "filed": "2026-08-05",
+          "page": "R2.htm, Condensed Consolidated Statements of Operations (Unaudited) - USD ($) shares in Millions, $ in Millions",
+          "quote": "Income from operations 156 119 240 212",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "value": 156000000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "pd-2026-04-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "PD",
+      "field": "opIncQ",
+      "period": "2026-04-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -9183000,
+      "replacementValue": 9183000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.04.2026 liefert der Anbieter −9,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 9,2 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1568100/000156810026000031/R4.htm",
+          "form": "PagerDuty, Inc., Form 10-Q",
+          "accession": "0001568100-26-000031",
+          "filed": "2026-05-28",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Income (loss) from operations 9,183 (10,327)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-02-01",
+          "end": "2026-04-30",
+          "value": 9183000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "ppli-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "PPLI",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 14287000,
+      "replacementValue": -14287000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2026 liefert der Anbieter 14,3 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen −14,3 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1800227/000162828026051881/R4.htm",
+          "form": "People Inc., Form 10-Q",
+          "accession": "0001628280-26-051881",
+          "filed": "2026-08-03",
+          "page": "R4.htm, CONSOLIDATED STATEMENT OF OPERATIONS, three months ended June 30, 2026",
+          "quote": "Operating (loss) income (14,287) (7,492) (46,103) 13,611",
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "value": -14287000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "ref-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "REF",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -19024000,
+      "replacementValue": 19024000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 27.06.2026 liefert der Anbieter −19,0 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 19,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1787117/000162828026061594/R3.htm",
+          "form": "Reformation Inc., Form 10-Q",
+          "accession": "0001628280-26-061594",
+          "filed": "2026-09-11",
+          "page": "R3.htm, Condensed Consolidated Statements of Operations and Comprehensive Income (Loss) (Unaudited) - USD ($) $ in Thousands",
+          "quote": "Income from operations 19,024 12,588 6,185 8,681",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-03-29",
+          "end": "2026-06-27",
+          "value": 19024000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "saro-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SARO",
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -143098000,
+      "replacementValue": 143098000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.03.2026 liefert der Anbieter −143,1 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 143,1 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2025410/000119312526212553/R4.htm",
+          "form": "StandardAero, Inc., Form 10-Q",
+          "accession": "0001193125-26-212553",
+          "filed": "2026-05-08",
+          "page": "R4.htm, Condensed Consolidated Statements of Operations - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Operating income 143,098 128,923",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 143098000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "scsc-2025-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SCSC",
+      "field": "opIncQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -25903000,
+      "replacementValue": 25903000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2025 liefert der Anbieter −25,9 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 25,9 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/918965/000091896525000045/R4.htm",
+          "form": "SCANSOURCE, INC., Form 10-Q",
+          "accession": "0000918965-25-000045",
+          "filed": "2025-11-06",
+          "page": "R4.htm, CONDENSED CONSOLIDATED INCOME STATEMENTS (UNAUDITED) - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Operating income 25,903 17,630",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "value": 25903000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "scsc-2026-09-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SCSC",
+      "field": "opIncQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -12393000,
+      "replacementValue": 12393000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.09.2026 liefert der Anbieter −12,4 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 12,4 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/918965/000091896526000053/R4.htm",
+          "form": "SCANSOURCE, INC., Form 10-Q",
+          "accession": "0000918965-26-000053",
+          "filed": "2026-11-05",
+          "page": "R4.htm, CONDENSED CONSOLIDATED INCOME STATEMENTS (UNAUDITED) - USD ($) shares in Thousands, $ in Thousands",
+          "quote": "Operating income 12,393 25,903",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "value": 12393000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sn-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SN",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -179380000,
+      "replacementValue": 179380000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2026 liefert der Anbieter −179,4 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 179,4 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1957132/000195713226000048/R4.htm",
+          "form": "SharkNinja, Inc., Form 10-Q",
+          "accession": "0001957132-26-000048",
+          "filed": "2026-08-05",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS OF INCOME - USD ($) $ in Thousands",
+          "quote": "Operating income 179,380 168,647 343,905 313,593",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "value": 179380000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2025-07-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "opIncQ",
+      "period": "2025-07-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -596000000,
+      "replacementValue": 596000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.07.2025 liefert der Anbieter −596,0 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 596,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026061146/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-061146",
+          "filed": "2026-09-09",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS 'OF INCOME (UNAUDITED) - USD ($) $ in Millions",
+          "quote": "Operating income 691 596",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-05-01",
+          "end": "2025-07-31",
+          "value": 596000000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2026-07-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "opIncQ",
+      "period": "2026-07-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -691000000,
+      "replacementValue": 691000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.07.2026 liefert der Anbieter −691,0 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 691,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026061146/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-061146",
+          "filed": "2026-09-09",
+          "page": "R4.htm, CONDENSED CONSOLIDATED STATEMENTS 'OF INCOME (UNAUDITED) - USD ($) $ in Millions",
+          "quote": "Operating income 691 596",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-05-01",
+          "end": "2026-07-31",
+          "value": 691000000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "ws-2026-02-28-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "WS",
+      "field": "opIncQ",
+      "period": "2026-02-28",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -3100000,
+      "replacementValue": 3100000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 28.02.2026 liefert der Anbieter −3,1 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 3,1 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1968487/000196848726000008/R4.htm",
+          "form": "Worthington Steel, Inc., Form 10-Q",
+          "accession": "0001968487-26-000008",
+          "filed": "2026-04-09",
+          "page": "R4.htm, Consolidated Statements of Earnings - USD ($) $ in Millions",
+          "quote": "Operating income 3.1 18.3 73.1 80.6",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-12-01",
+          "end": "2026-02-28",
+          "value": 3100000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "atvk-2023-12-31-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "ATVK",
+      "field": "annualOpInc",
+      "period": "2023-12-31",
+      "periodType": "12M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -126542,
+      "replacementValue": 126542,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 31.12.2023 liefert der Anbieter −0,13 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 0,13 Mio. USD. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1530185/000137647425000312/R4.htm",
+          "form": "Ameritek Ventures, Inc. (now GlobalTek Ventures, Inc.), Form 10-K",
+          "accession": "0001376474-25-000312",
+          "filed": "2025-04-08",
+          "page": "R4.htm, CONSOLIDATED STATEMENTS OF OPERATIONS, years ended December 31, 2024 and 2023",
+          "quote": "Operating income/(loss) 219,332 126,542",
+          "start": "2023-01-01",
+          "end": "2023-12-31",
+          "value": 126542,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ],
+      "index": 2
+    },
+    {
+      "caseId": "cmfc.at-2025-12-31-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "CMFC.AT",
+      "field": "annualOpInc",
+      "period": "2025-12-31",
+      "periodType": "12M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -70801000,
+      "replacementValue": 70801000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 31.12.2025 liefert der Anbieter −70,8 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 70,8 Mio. USD. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "index": 0,
+      "sources": [
+        {
+          "url": "https://www.capitalmaritimefinance.com/financial-results?fdl=26",
+          "form": "Consolidated financial statements for the years ended December 31, 2025 and 2024, independent auditor's report",
+          "accession": "fdl=26",
+          "filed": "2026-09-09",
+          "page": "Consolidated statements of comprehensive income, printed page 5",
+          "quote": "Operating income 70,801 47,176",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-01-01",
+          "end": "2025-12-31",
+          "value": 70801000,
+          "currency": "USD",
+          "unit": "currency",
+          "sourceUnit": "USD thousands"
+        }
+      ]
+    },
+    {
+      "caseId": "cmfc.at-2024-12-31-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "CMFC.AT",
+      "field": "annualOpInc",
+      "period": "2024-12-31",
+      "periodType": "12M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": -47176000,
+      "replacementValue": 47176000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 31.12.2024 liefert der Anbieter −47,2 Mio. USD, also mit vertauschtem Vorzeichen; im Abschluss stehen 47,2 Mio. USD. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "index": 1,
+      "sources": [
+        {
+          "url": "https://www.capitalmaritimefinance.com/financial-results?fdl=26",
+          "form": "Consolidated financial statements for the years ended December 31, 2025 and 2024, independent auditor's report",
+          "accession": "fdl=26",
+          "filed": "2026-09-09",
+          "page": "Consolidated statements of comprehensive income, printed page 5",
+          "quote": "Operating income 70,801 47,176",
+          "verifiedAt": "2026-12-22",
+          "start": "2024-01-01",
+          "end": "2024-12-31",
+          "value": 47176000,
+          "currency": "USD",
+          "unit": "currency",
+          "sourceUnit": "USD thousands"
+        }
+      ]
+    },
+    {
+      "caseId": "aia.at-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "AIA.AT",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": -95458509,
+      "replacementValue": 95458509,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2026 liefert der Anbieter −95,5 Mio. EUR, also mit vertauschtem Vorzeichen; im Abschluss stehen 95,5 Mio. EUR. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "sources": [
+        {
+          "url": "https://media.aia.gr/assets/aiaportal/media/root/investors/financial%20information/quarterly%20results/2026/2026interimfinancialreport_en.pdf",
+          "form": "Interim Financial Report, 1 January to 30 June 2026",
+          "accession": "2026interimfinancialreport_en",
+          "filed": "2026-09-09",
+          "page": "Interim condensed income statement, printed page 41",
+          "quote": "Operating profit 133,351,361 149,529,558 95,458,509 100,903,446",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "value": 95458509,
+          "currency": "EUR",
+          "unit": "currency"
+        }
+      ]
+    },
+    {
+      "caseId": "aia.at-2025-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "AIA.AT",
+      "field": "opIncQ",
+      "period": "2025-06-30",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": -100903446,
+      "replacementValue": 100903446,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 30.06.2025 liefert der Anbieter −100,9 Mio. EUR, also mit vertauschtem Vorzeichen; im Abschluss stehen 100,9 Mio. EUR. Geprüft am 22.12.2026.",
+      "cellOnly": true,
+      "sources": [
+        {
+          "url": "https://media.aia.gr/assets/aiaportal/media/root/investors/financial%20information/quarterly%20results/2026/2026interimfinancialreport_en.pdf",
+          "form": "Interim Financial Report, 1 January to 30 June 2026",
+          "accession": "2026interimfinancialreport_en",
+          "filed": "2026-09-09",
+          "page": "Interim condensed income statement, printed page 41",
+          "quote": "Operating profit 133,351,361 149,529,558 95,458,509 100,903,446",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-04-01",
+          "end": "2025-06-30",
+          "value": 100903446,
+          "currency": "EUR",
+          "unit": "currency"
+        }
+      ]
+    },
+    {
+      "caseId": "4565.t-2026-03-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "4565.T",
+      "field": "opIncQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "JPY",
+      "unit": "currency",
+      "expectedBadValue": 2193000000,
+      "replacementValue": null,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis fehlt: Für das Quartal bis 31.03.2026 liefert der Anbieter 2.193 Mio. JPY. Das ist der Betriebsverlust des Vorjahresquartals mit vertauschtem Vorzeichen; im Abschluss steht für 2026 ein Gewinn von 3.244 Mio. JPY. Auch der Umsatz des Anbieters für dieses Quartal ist der des Vorjahres, deshalb bleibt das Feld leer. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://ssl4.eir-parts.net/doc/4565/tdnet/2799039/00.pdf",
+          "form": "Consolidated Financial Results for the Three Months Ended March 31, 2026 (IFRS)",
+          "accession": "2799039",
+          "filed": "2026-05-01",
+          "page": "Statement of profit or loss, printed page 12",
+          "quote": "Revenue 11,256 6,644; Operating profit (loss) 3,244 (2,193)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 3244000000,
+          "currency": "JPY",
+          "unit": "currency",
+          "sourceUnit": "JPY millions"
+        }
+      ]
+    },
+    {
+      "caseId": "ws-2026-05-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "WS",
+      "field": "opIncQ",
+      "period": "2026-05-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 71700000,
+      "replacementValue": -74500000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.05.2026 liefert der Anbieter 71,7 Mio. USD, weil er das Vorzeichen der ersten neun Monate vertauscht. Die Abschlüsse ergeben −74,5 Mio. USD (Geschäftsjahr −1,4 minus erste neun Monate 73,1). Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1968487/000196848726000026/ws-20260531.htm",
+          "form": "Worthington Steel, Inc., Form 10-K",
+          "accession": "0001968487-26-000026",
+          "filed": "2026-07-30",
+          "page": "Consolidated Statements of Earnings, fiscal year ended May 31, 2026",
+          "quote": "Operating income (loss) (1.4) 147.0 194.5",
+          "start": "2025-06-01",
+          "end": "2026-05-31",
+          "value": -1400000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1968487/000196848726000008/R4.htm",
+          "form": "Worthington Steel, Inc., Form 10-Q",
+          "accession": "0001968487-26-000008",
+          "filed": "2026-04-09",
+          "page": "R4.htm, Consolidated Statements of Earnings, nine months ended February 28, 2026",
+          "quote": "Operating income 3.1 18.3 73.1 80.6",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-06-01",
+          "end": "2026-02-28",
+          "value": 73100000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "4565.t-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "4565.T",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "JPY",
+      "unit": "currency",
+      "expectedBadValue": -312000000,
+      "replacementValue": null,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis fehlt: Für das Quartal bis 30.06.2026 liefert der Anbieter −312 Mio. JPY; er zieht vom Halbjahr das falsche erste Quartal ab. Die Abschlüsse ergeben −1.363 Mio. JPY (Halbjahr 1.881 minus erstes Quartal 3.244). Auch der Umsatz des Anbieters für dieses Quartal ist falsch, deshalb bleibt das Feld leer. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://ssl4.eir-parts.net/doc/4565/tdnet/2868017/00.pdf",
+          "form": "Consolidated Financial Results for the Six Months Ended June 30, 2026 (IFRS)",
+          "accession": "2868017",
+          "filed": "2026-08-07",
+          "page": "Statement of profit or loss, PDF page 15",
+          "quote": "Revenue 18,910 15,094; Operating profit (loss) 1,881 (2,756)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-06-30",
+          "value": 1881000000,
+          "currency": "JPY",
+          "unit": "currency",
+          "sourceUnit": "JPY millions"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/4565/tdnet/2799039/00.pdf",
+          "form": "Consolidated Financial Results for the Three Months Ended March 31, 2026 (IFRS)",
+          "accession": "2799039",
+          "filed": "2026-05-01",
+          "page": "Statement of profit or loss, printed page 12",
+          "quote": "Revenue 11,256 6,644; Operating profit (loss) 3,244 (2,193)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 3244000000,
+          "currency": "JPY",
+          "unit": "currency",
+          "sourceUnit": "JPY millions"
+        }
+      ]
+    },
+    {
+      "caseId": "sunb-2025-10-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "opIncQ",
+      "period": "2025-10-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 704400000,
+      "replacementValue": 683000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.10.2025 liefert der Anbieter 704,4 Mio. USD; im Abschluss stehen 683,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026077924/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-077924",
+          "filed": "2026-12-08",
+          "page": "R4.htm, Condensed Consolidated Statements of Income (Unaudited), three months ended Oct. 31, 2025",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Operating income 788 683 1,479 1,279",
+          "value": 683000000
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2025-10-31-grossProfitQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "grossProfitQ",
+      "period": "2025-10-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 2494100000,
+      "replacementValue": 1205000000,
+      "metricDefinition": "Gross profit",
+      "verifiedAt": "2026-12-22",
+      "reason": "Bruttogewinn korrigiert: Für das Quartal bis 31.10.2025 liefert der Anbieter 2.494,1 Mio. USD; im Abschluss stehen 1.205,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026077924/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-077924",
+          "filed": "2026-12-08",
+          "page": "R4.htm, Condensed Consolidated Statements of Income (Unaudited), three months ended Oct. 31, 2025",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Gross profit 1,422 1,205 2,671 2,328",
+          "value": 1205000000
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2023-04-30-annualGP-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "annualGP",
+      "period": "2023-04-30",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 8115900000,
+      "replacementValue": 4128000000,
+      "metricDefinition": "Gross profit",
+      "verifiedAt": "2026-12-22",
+      "reason": "Bruttogewinn korrigiert: Für das Geschäftsjahr bis 30.04.2023 liefert der Anbieter 8.115,9 Mio. USD; im Abschluss stehen 4.128,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000119312526050612/d948736d1012ba.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-12B/A",
+          "accession": "0001193125-26-050612",
+          "filed": "2026-02-13",
+          "page": "F-24, Ashtead Group plc, Consolidated Statements of Income (in millions), Year Ended April 30, 2025, 2024 and 2023",
+          "verifiedAt": "2026-12-22",
+          "start": "2022-05-01",
+          "end": "2023-04-30",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Gross profit 4,320 4,477 4,128",
+          "value": 4128000000
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2023-04-30-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "annualOpInc",
+      "period": "2023-04-30",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 2522000000,
+      "replacementValue": 2446000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 30.04.2023 liefert der Anbieter 2.522,0 Mio. USD; im Abschluss stehen 2.446,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000119312526050612/d948736d1012ba.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-12B/A",
+          "accession": "0001193125-26-050612",
+          "filed": "2026-02-13",
+          "page": "F-24, Ashtead Group plc, Consolidated Statements of Income (in millions), Year Ended April 30, 2025, 2024 and 2023",
+          "verifiedAt": "2026-12-22",
+          "start": "2022-05-01",
+          "end": "2023-04-30",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Operating income 2,499 2,511 2,446",
+          "value": 2446000000
+        }
+      ],
+      "cellOnly": true
     }
   ],
   "quarantines": [
