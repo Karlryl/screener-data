@@ -190,7 +190,7 @@ test('Matson, real: a figure of two printed rows has the rounding of both, and n
   const both = P.lookUp(ONE, { ...f, rows }).precision;
   assert.deepEqual([both.halfUnit, both.decimals], [100000, -5]);
   assert.equal(P.lookUp(ONE, { ...f, value: 2 * f.value, filedValue: f.value, splitRatio: 2, rows }).precision.halfUnit, 200000);
-  assert.equal(P.lookUp(ONE, { ...f, value: -f.value, rows: rows.map((r) => ({ ...r, value: -r.value })) }).precision.turned, true);
+  assert.equal(P.lookUp(ONE, { ...f, value: -f.value, rows: rows.map((r) => ({ ...r, value: -r.value })) }).cause, 'parts-with-different-signs', 'a minus no filing has');
   assert.equal(P.lookUp(ONE, { ...f, rows: [] }).cause, 'rows-not-carried');
   assert.equal(P.lookUp(ONE, { ...f, value: 154800000, rows: [rows[0], { ...rows[1], value: -97500000 }] }).cause, 'parts-with-different-signs');
   assert.equal(P.lookUp(ONE, { ...f, rows: rows.slice(0, 1) }).cause, 'rows-do-not-give-the-value');
@@ -229,9 +229,10 @@ test('signs, real: an outlay filed with a minus is found, a mixture is empty, an
   const ppc = [['0000802481-25-000143', '2024-12-30', '2025-09-28', -441146000, -3], ['0000802481-25-000110', '2024-12-30', '2025-06-29', -259283000, -3]]; // Pilgrim's Pride
   const mos = [['0001285785-26-000147', '2026-01-01', '2026-09-30', 958600000, -5], ['0001285785-26-000112', '2026-01-01', '2026-06-30', 677100000, -5]]; // Mosaic
   const table = [ // filed, amounts used, state, value, reason
-    [ppc, [441146000, 259283000], 'usable', 181863000, undefined], [ppc, [-441146000, -259283000], 'usable', -181863000, undefined],
+    [ppc, [441146000, 259283000], 'usable', 181863000, undefined], [ppc, [-441146000, -259283000], 'usable', -181863000, undefined], // as filed: refusing a negative outlay is the statement reader's part
     [ppc, [441146000, -259283000], 'refused', null, 'parts-with-different-signs'], [mos, [958600000, 677100000], 'usable', 281500000, undefined],
-    [mos, [-958600000, -677100000], 'refused', null, 'negative-but-filed-positive'],
+    [mos, [-958600000, -677100000], 'refused', null, 'parts-with-different-signs'],
+    [[ppc[0], [...ppc[1].slice(0, 3), 259283000, -3]], [441146000, 259283000], 'usable', 181863000, undefined], // the annual and the quarterly report file it with different signs, both are used as an outlay
     [[ppc[0], [...ppc[1].slice(0, 3), 0, -3]], [441146000, 0], 'usable', 441146000, undefined]]; // a zero has no sign
   for (const [rows, used, state, value, reason] of table) { const f = filed(rows), r = P.deriveFigure(f.as(0, { value: used[0] }), [f.as(1, { value: used[1] })]); assert.deepEqual([r.state, r.value, r.reason], [state, value, reason], used.join(' ')); }
   assert.equal(filed([...ppc, [...ppc[0].slice(0, 3), 441146000, -3]]).as(0).cause, 'two-values-filed', 'filed with both signs');
@@ -401,4 +402,17 @@ test('shadow: nothing that scores, exports or runs daily reads the module or its
   })('');
   assert.ok(read > 200, 'the scan saw the repository (' + read + ')');
   assert.deepEqual(hits, []);
+});
+
+test('a huge rate is judged by its own size: the points limit holds up to 100 %, beyond that the same share', () => {
+  const at = (value, uncertainty) => ({ value, uncertainty }), one = at(100, 0);
+  for (const [n, u, ok] of [[-1400, 13.9, true], [-1400, 14.1, false], [99, 1, true], [99, 1.01, false], [-300, 3, true], [-300, 3.1, false]]) // a margin of -1,400 % may be off by 14 points, one of 99 % by one
+    assert.equal(P.safeRatio(at(n, u), one, { kind: 'margin' }).value !== null, ok, 'margin ' + n + ' ' + u);
+  for (const [n, u, ok] of [[1100, 49.9, true], [1100, 50.1, false], [200, 5, true], [150, 5.1, false], [60, 5.1, false]]) // growth of 1,000 % may be off by 50 points, one of 50 % or less by five
+    assert.equal(P.safeGrowth(at(n, u), one).value !== null, ok, 'growth ' + n + ' ' + u);
+});
+test('a turned outlay beside a negative cash flow is no mixture: the two are different lines', () => {
+  const f = (concept, value, turned) => ({ accn: 'a', concept, start: '2026-01-01', end: '2026-03-31', unit: 'USD', value, precision: { halfUnit: 1, ...(turned && { turned }) } });
+  const flow = P.freeCashFlowFigure(P.printedFigure(f('NetCashProvidedByUsedInOperatingActivities', -5000)), P.printedFigure(f('PaymentsToAcquirePropertyPlantAndEquipment', 3000, true)));
+  assert.deepEqual([flow.state, flow.value], ['usable', -8000]);
 });
