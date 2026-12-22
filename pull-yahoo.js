@@ -272,14 +272,15 @@ let _sharesCarryBlockedTickers = new Set();
 // anchor's reject rate per run is visible; kept/filled are board outcomes (_revenueBoardCheck), counted after the
 // write; guardRetained/guardPeriods: tickers retained because stored revenue would have moved (review r1 S1, M3).
 const _newRevenueOutage = () => ({ tickers: new Set(), kept: 0, filled: 0, guardRetained: 0, guardPeriods: 0, noAnchor: 0,
-  anchorMismatch: 0, quoteSummaryMismatch: 0, blocked: 0, uncovered: 0, carryNull: 0, rejectedExamples: [], guardExamples: [] });
+  anchorMismatch: 0, quoteSummaryMismatch: 0, blocked: 0, uncovered: 0, carryNull: 0, disprovedZero: 0, rejectedExamples: [], guardExamples: [] });
 let _revenueOutage = _newRevenueOutage();
 // Manifest _silentErrors fields (summed per shard by scripts/merge-shard-manifests.js REVENUE_OUTAGE_COUNTERS).
 const _revenueOutageCounters = () => ({ revenueOutageTickers: _revenueOutage.tickers.size, revenueOutageKept: _revenueOutage.kept,
   revenueOutageFilled: _revenueOutage.filled, revenueOutageGuardRetained: _revenueOutage.guardRetained,
   revenueOutageGuardPeriods: _revenueOutage.guardPeriods, revenueOutageNoAnchor: _revenueOutage.noAnchor,
   revenueOutageAnchorMismatch: _revenueOutage.anchorMismatch, revenueOutageQuoteSummaryMismatch: _revenueOutage.quoteSummaryMismatch,
-  revenueOutageBlocked: _revenueOutage.blocked, revenueOutageUncovered: _revenueOutage.uncovered, revenueOutageCarryNull: _revenueOutage.carryNull });
+  revenueOutageBlocked: _revenueOutage.blocked, revenueOutageUncovered: _revenueOutage.uncovered, revenueOutageCarryNull: _revenueOutage.carryNull,
+  revenueOutageDisprovedZero: _revenueOutage.disprovedZero });
 let _snapshotDeleteErrors = 0;  // stale snapshot/cache could not be removed
 // Tag 645 (Review-Fund silent-failure-hunter): eine geglueckte yahoo_symbol-Reparatur
 // (Schraegstrich vor .MX entfernt) loggt zwar WARN, ging aber sonst in ~21k
@@ -3318,6 +3319,36 @@ function _resolveFTSRevenue(rows, ctx, duration) {
   return { cells, fill };
 }
 
+// Outage, review of #232: quoteSummary answers a literal 0 for periods in which operatingRevenue is not 0 (6672.TW, quarter
+// to 2026-06-30: 0 against TWD 1,613.9m). Before the outage the FTS bundle won there; a firm without a stored snapshot has no
+// anchor and no guard, so the 0 reached the board as growth of -100 %. Such a 0 is no revenue: it is emptied in quoteSummary,
+// never carried from the snapshot, and a stored one may leave the board. A 0 that operatingRevenue does not contradict stays.
+const _nonZeroOperatingRevenueEnds = rows => new Set((rows || []).filter(r => {
+  const v = _ftsValue(r, 'operatingRevenue', 'OperatingRevenue');
+  return Number.isFinite(v) && v !== 0;
+}).map(r => _isoDay(r.date)).filter(Boolean));
+function _withoutDisprovedZeros(stored, ends) {
+  return new Map([...stored].filter(([end, x]) => !(x.board === 0 && x.carry === 0 && ends.has(end))));
+}
+function _emptyDisprovedZeros(cells, cellEnds, ends) {
+  let n = 0;
+  (cells || []).forEach((c, i) => {
+    if (c && typeof c === 'object' && c.value === 0 && ends.has((cellEnds || [])[i])) { cells[i] = null; n++; }
+  });
+  return n;
+}
+// The history refill (lib/reload-history.js) would put a stored 0 back into the emptied period. Copy, never the stored object.
+function _historyWithoutDisprovedZeros(snapshot, ends) {
+  const copy = { ...snapshot };
+  for (const [block, field, series] of [['annual', 'annualRev', 'annual'], ['timeseries', 'revenueQ', 'quarterly']]) {
+    const b = snapshot[block];
+    if (!b || !Array.isArray(b[field])) continue;
+    const cells = b[field].slice();
+    if (_emptyDisprovedZeros(cells, b[field + 'Ends'], ends[series])) copy[block] = { ...b, [field]: cells };
+  }
+  return copy;
+}
+
 /** A kept revenue cell keeps the fetch time of the snapshot it came from (shares precedent: carriedForward).
  * Matches by cell identity, so only cells that survived the merge are stamped.
  * @param {Array} values Merged revenue series (annualRev or revenueQ).
@@ -3339,10 +3370,12 @@ function _stampCarriedRevenue(values, periods, field, fill) {
  * that gained a newer period (window shift).
  * @param {object} prior Last persisted snapshot.
  * @param {object} next Candidate snapshot after merge, hand tables and FX.
+ * @param {{annual: Set<string>, quarterly: Set<string>}} [nonZeroEnds] Period ends whose operatingRevenue is not 0: a
+ *   stored 0 there is disproved and may leave.
  * @returns {{kept: number, filled: number, moved: Array<{series: string, end: string, before: ?number, after: ?number}>}}
  *   kept: stored periods unchanged; filled: new periods on the board that carry REVENUE_FILL_SOURCE; moved: the rest.
  */
-function _revenueBoardCheck(prior, next) {
+function _revenueBoardCheck(prior, next, nonZeroEnds) {
   const out = { kept: 0, filled: 0, moved: [] };
   for (const series of ['annual', 'quarterly']) {
     const before = _storedRevenue(prior, series), after = _storedRevenue(next, series);
@@ -3355,6 +3388,7 @@ function _revenueBoardCheck(prior, next) {
     for (const [end, x] of before) {
       const y = after.get(end), a = y ? y.board : null;
       if (!y && shifted(end)) continue;
+      if (x.board === 0 && a !== 0 && nonZeroEnds && nonZeroEnds[series].has(end)) continue;
       if (y && (a === x.board || (x.board != null && a != null && Math.abs(a / x.board - 1) <= 1e-6))) out.kept++;
       else out.moved.push({ series, end, before: x.board, after: a });
     }
@@ -5123,6 +5157,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let pendingFTSCache = null;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
+      let revenueNonZeroEnds = null;   // outage: period ends with operatingRevenue other than 0, per series
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
       let ftsPeriods = {};
       if (useCache && cached.payload) {
@@ -5216,7 +5251,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const qsRevenue = (cells, ends) => new Map((ends || []).map((end, i) => [end, cells && cells[i] != null && typeof cells[i] === 'object' ? cells[i].value : cells && cells[i]])
           .filter(([end, v]) => typeof end === 'string' && Number.isFinite(v)));
         const outageRun = (_revenueOutageShape(fts.annualFin || []) || _revenueOutageShape(fts.quarterlyFin || [])) && await _revenueOutageRunState();
-        const revenueCtx = series => ({ outage: outageRun, stored: _storedRevenue(_parsedSnapshot, series), currency: canonical.meta.reportingCurrency,
+        revenueNonZeroEnds = { annual: _nonZeroOperatingRevenueEnds(fts.annualFin), quarterly: _nonZeroOperatingRevenueEnds(fts.quarterlyFin) };
+        const revenueCtx = series => ({ outage: outageRun, stored: _withoutDisprovedZeros(_storedRevenue(_parsedSnapshot, series), revenueNonZeroEnds[series]), currency: canonical.meta.reportingCurrency,
           quoteSummary: series === 'annual' ? qsRevenue(canonical.annual.annualRev, canonical.annual.annualRevEnds)
             : qsRevenue(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds) });
         ftsAnnual = mapFTSToAnnual(fts.annualFin, fts.annualCash, revenueCtx('annual'));
@@ -5228,6 +5264,14 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         }
         ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin, revenueCtx('quarterly'));
         pendingRevenueTally = [ftsAnnual._revenueFill, ftsQuarterly._revenueFill].filter(Boolean);
+        if (pendingRevenueTally.length) {
+          const emptied = _emptyDisprovedZeros(canonical.annual.annualRev, canonical.annual.annualRevEnds, revenueNonZeroEnds.annual) +
+            _emptyDisprovedZeros(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds, revenueNonZeroEnds.quarterly);
+          if (emptied) {
+            _revenueOutage.disprovedZero += emptied;
+            _log('WARN', `${stock.ticker}: quoteSummary revenue 0 against non-zero operatingRevenue in ${emptied} period(s); emptied`);
+          }
+        }
         ftsBalance = mapFTSToBalance(fts.annualBs);
         ftsAnnualSBC = _ftsExtractByYear(fts.annualCash, ['stockBasedCompensation']);
         ftsAnnualCapex = _ftsExtractByYear(fts.annualCash, ['capitalExpenditure', 'capitalExpenditures']);
@@ -5884,7 +5928,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         return;  // skip this stock
       }
       // Tag 133c: data-quality grade — A/B/C/D nach Anteil fehlender kritischer Felder.
-      const previousHistory = _parsedSnapshot && yahooQ4.applyKnownCases(_parsedSnapshot).snapshot;
+      let previousHistory = _parsedSnapshot && yahooQ4.applyKnownCases(_parsedSnapshot).snapshot;
+      if (previousHistory && pendingRevenueTally.length) previousHistory = _historyWithoutDisprovedZeros(previousHistory, revenueNonZeroEnds);
       if (previousHistory) {
         require('./lib/reload-history.js').preserveReloadHistory(canonical, previousHistory);
         const unsafeGaps = (canonical.meta.reloadHistoryGaps || []).filter(g => ['statement-basis-unverified', 'period-revised'].includes(g.reason));
@@ -6098,7 +6143,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // A schema repair is retained: missing newer fields cost less than a switched revenue basis, and 18 snapshots
       // without any balance row stay schema-stale for good (T182), so exempting them would disarm the guard there.
       if (pendingRevenueTally.length && !reportingHold && _parsedSnapshot) {   // a corrupt snapshot self-heals (review r2 M1)
-        const check = _revenueBoardCheck(JSON.parse(_priorSnapshotText), canonical);
+        const check = _revenueBoardCheck(JSON.parse(_priorSnapshotText), canonical, revenueNonZeroEnds);
         const moved = check.moved.slice(0, 3).map(m => `${m.series} ${m.end} ${m.before} -> ${m.after}`).join(', ');
         if (check.moved.length && staleCurrency) {
           console.warn(`::warning::${stock.ticker} revenue outage guard skipped for a forced currency repair: ${check.moved.length} stored revenue period(s) move (${moved})`);

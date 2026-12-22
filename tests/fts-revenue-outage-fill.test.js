@@ -553,6 +553,68 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert(broken.q.some(([e, x]) => e === '2026-09-30' && x === 110), 'break-once: without the quarterly map the fill lands');
   });
 
+  // Review of #232, 6672.TW: quoteSummary answers 0 for a quarter in which operatingRevenue is 100. Without a stored
+  // snapshot nothing anchors the quarter and no guard runs; with the 0 already stored, the guard would keep it.
+  const zeroQs = (newest, y2025) => ({ ...qs(years.slice(0, 4)), incomeStatementHistory: { incomeStatementHistory: [
+    { endDate: '2025-12-31', totalRevenue: y2025, operatingIncome: 0 }, { endDate: '2024-12-31', totalRevenue: 990, operatingIncome: 90 }] },
+    incomeStatementHistoryQuarterly: { incomeStatementHistory: [{ endDate: '2026-06-30', totalRevenue: newest, operatingIncome: 0 },
+      { endDate: '2025-12-31', totalRevenue: 90, operatingIncome: 0 }, { endDate: '2025-09-30', totalRevenue: 80, operatingIncome: 0 }] } });
+  const quarters = out => Object.fromEntries(out.timeseries.revenueQEnds.map((e, i) => [e, v(out.timeseries.revenueQ[i])]));
+  async function zeroPull({ pullSource = source, stored = null, rows = opQuarters, annual = fin(['2024', '2025'].reverse(), false), summary = zeroQs(0, 0) } = {}) {
+    const next = fixture({ snapshots: [stored || { meta: { ticker: 'OLD' }, annual: {}, timeseries: {} }], summaryResponse: summary, quarterlyRows: rows, pullSource,
+      annualResponses: { financials: annual, 'cash-flow': [], 'balance-sheet': [] }, manual: ['OLD'], now: NOW + 86400000 });
+    if (!stored) for (const k of [...next.files.keys()]) if (k.includes('b6-virtual') && k.endsWith('OLD.json')) next.files.delete(k);
+    next.files.delete(path.resolve(cachePath)); next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: (m.results[0] || {}).status, out: next.stored('OLD'), logs: next.logs };
+  }
+  const emptyLine = 'if (pendingRevenueTally.length) {\n          const emptied';
+  await check('pullAll (review #232): without a snapshot a quoteSummary 0 against non-zero operatingRevenue is emptied, not shown', async () => {
+    const { m, out, logs } = await zeroPull();
+    assert.equal(quarters(out)['2026-06-30'], null, 'no revenue of 0 on the board');
+    assert.equal(quarters(out)['2025-12-31'], 90);
+    assert.equal(v(out.annual.annualRev[out.annual.annualRevEnds.indexOf('2025-12-31')]), null, 'the year too');
+    assert.equal(m._silentErrors.revenueOutageDisprovedZero, 2);
+    assert(logs.some(l => l.includes('quoteSummary revenue 0 against non-zero operatingRevenue in 2 period(s)')));
+    assert.equal(source.split(emptyLine).length, 2, 'anchor must hit the one call site');
+    const broken = await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          const emptied') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: the 0 lands (6672.TW, growth -100 %)');
+  });
+  await check('pullAll (review #232): a 0 that operatingRevenue does not contradict stays', async () => {
+    for (const op of [0, null]) {
+      const rows = [opQuarters[0], { ...opQuarters[1], operatingRevenue: op }];
+      const { m, out } = await zeroPull({ rows, summary: zeroQs(0, 1080) });
+      assert.equal(quarters(out)['2026-06-30'], 0, 'operatingRevenue ' + op);
+      assert.equal(m._silentErrors.revenueOutageDisprovedZero, 0);
+    }
+  });
+  await check('pullAll (review #232): a stored disproved 0 leaves the board and the quarter is filled behind its anchor', async () => {
+    const s = (await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          const emptied') })).out;
+    assert.equal(quarters(s)['2026-06-30'], 0, 'precondition: the 0 is stored');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const rows = [{ date: '2025-09-30', operatingRevenue: 80, netIncome: 7 }, ...opQuarters];
+    const { m, status, out } = await zeroPull({ stored: s, rows });
+    assert.equal(status, 'ok');
+    assert.deepEqual([quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], [100, 90]);
+    assert.equal(out.timeseries.revenueQ[out.timeseries.revenueQEnds.indexOf('2026-06-30')].source, SRC);
+    assert.equal(m._silentErrors.revenueOutageGuardRetained, 0);
+    const pass = 'canonical, revenueNonZeroEnds);';
+    assert.equal(source.split(pass).length, 2, 'anchor must hit the board check call');
+    const held = await zeroPull({ stored: s, rows, pullSource: source.replace(pass, 'canonical);') });
+    assert.deepEqual([held.status, quarters(held.out)['2026-06-30']], ['price-only', 0], 'break-once: the guard keeps the wrong 0');
+  });
+  await check('pullAll (review #232): the history refill does not put a disproved 0 back when no anchor fills the quarter (RAYMOND.NS)', async () => {
+    const s = (await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          const emptied') })).out;
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const rows = [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]];   // anchor 70 against stored 90: no fill
+    const { status, out } = await zeroPull({ stored: s, rows });
+    assert.deepEqual([status, quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], ['ok', null, 90]);
+    const refill = 'if (previousHistory && pendingRevenueTally.length)';
+    assert.equal(source.split(refill).length, 2, 'anchor must hit the one refill site');
+    const broken = await zeroPull({ stored: s, rows, pullSource: source.replace(refill, 'if (false)') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: the refill puts the 0 back');
+  });
+
   await check('manifest: every revenue outage counter is in _silentErrors and merged across shards', () => {
     const { REVENUE_OUTAGE_COUNTERS } = require('../scripts/merge-shard-manifests.js');
     const keys = Object.keys(require('../pull-yahoo.js')._silentErrorCounts()).filter(k => k.startsWith('revenueOutage'));

@@ -162,7 +162,7 @@ function checkType(value, kind) {
 // sharesBalanceFallback). Intended warn state with owner and an expiry of at most 14 days
 // (core rule); renewing it needs a new dated decision, never a silent extension.
 // Decision 22.12.2026: renewed by 14 days, measured in docs/yahoo-ausfall-verlaengerung-2026-12-22.md (outage still total,
-// carried averages unchanged, no wrong value). Ends earlier by itself: a returning average is taken at once.
+// carried averages unchanged; for revenue one gap found and closed there, a quoteSummary 0). Ends earlier by itself: a returning average is taken at once.
 const SHARES_OUTAGE_WARN_UNTIL = '2027-01-05';
 const SHARES_OUTAGE_OWNER = 'screener-master';
 function berlinDay(now = new Date()) {
