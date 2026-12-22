@@ -3,7 +3,7 @@
 > **Mit eingeschaltetem Schalter stehen Firmen unter 2 Mrd. US-Dollar Börsenwert in eigenen Listen. Kein Score ändert sich, keine Firma verschwindet, und nach dem Zurückschalten ist jede Datei Byte für Byte wie vorher.**
 > - HyperGrowth-Übersicht: vorher 200 Firmen, davon 74 kleine; nachher 200 auf der Hauptliste (74 davon neu nachgerückt) und 200 auf der Small-Cap-Liste.
 > - Rule of 40: vorher 467 Firmen, davon 142 kleine; nachher 393 auf der Hauptliste (68 neu) und 241 auf der Small-Cap-Liste (99 neu).
-> - Der Schalter ist aus. Eingeschaltet wird erst nach der Prüfung durch Codex und Karls Ja.
+> - Der Schalter ist aus. Codex hat die Trennung geprüft; eingeschaltet wird erst, wenn die offenen Punkte am Ende erledigt sind und Karl Ja sagt.
 
 # W21: Vorher und Nachher am Datentag 19.12.2026
 
@@ -109,5 +109,5 @@ Die Grenze von 2 Mrd. hat keinen Puffer. Am 19.12. lagen auf beiden Listen zusam
 3. Das Sonntags-Skript für die Dossiers kennt die Small-Cap-Listen (Änderung liegt an einer Kopie geprüft bereit, noch nicht eingebaut). Das Dossier-PDF nennt weiter den Rang in der ganzen Branche und muss das dazusagen (Änderung liegt ebenfalls bereit).
 4. Die Anleitungen `screener-briefing` und `screener-analyst` kennen bisher nur die Hauptlisten und würden kleine Firmen still auslassen.
 5. Eine Erwartungsdatei (`data-health/erwartungen/pr<Nummer>.json`) für den Pull Request, der den Schalter umlegt.
-6. Erwartungen an einen Rang auf dem ungeteilten Board (`data-health/erwartungen`) auslaufen lassen.
-7. Codex prüft diesen Stand, danach Karls Ja.
+6. Erwartungen mit einer festen Rangzahl vom ungeteilten Board (`data-health/erwartungen`) auslaufen lassen. Am 22.12. gibt es keine; die neun gültigen prüfen nur, ob ein Rang da ist, und bleiben.
+7. Karls Ja. Codex hat die fünf Pull Requests (Schalter aus) und den eingeschalteten Stand vom 19.12. am 22.12. freigegeben, das Einschalten selbst erst nach den Punkten 2 bis 6.
