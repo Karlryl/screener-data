@@ -7,6 +7,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const packets = require('./fixtures/hand-table-notierungen-20261222.json').snapshots;
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { g31Shadow } = require('../lib/g31-recency.js');
+const { newerPeriodFacts } = require('../lib/stale-period.js');
 const { issuerDedupDecision } = require('../src/scoring/score.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow } = require('../lib/dup-issuer-shadow-table.js');
 const table = require('../configs/financial-known-cases.json');
@@ -45,6 +46,11 @@ test('RemeGen: one row for all three lines, a changed vendor figure stays empty 
   s.timeseries.revenueQ[0] = first && typeof first === 'object' ? { ...first, value: next } : next;
   const r = prepareSnapshot(s), cell = (r.snapshot || r).timeseries.revenueQ[0];
   assert.deepEqual([cell.value, cell.financialMissing?.reasonCode], [null, 'vendor-value-changed']);
+});
+test('the reader is told that our check holds the figure back, not that the vendor has none', () => {
+  const code = t => newerPeriodFacts(prepared(t), '2026-12-22').codes.revGrowth;
+  assert.deepEqual(['REGMF', '688331.SS'].map(code), ['wert-zurueckgehalten', 'wert-zurueckgehalten']);
+  assert.deepEqual(['IOS.DE', 'IOS.SW'].map(code), ['vorjahr-zurueckgehalten', 'vorjahr-zurueckgehalten']);
 });
 test('Anthropic: the other three lines point to the Nasdaq listing', () => {
   const index = secondaryIndex(loadDupIssuerShadowTable());
