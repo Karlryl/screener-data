@@ -308,6 +308,8 @@ test('an unread amendment of an older needed quarter is a note with its accessio
   assert.deepEqual(note((x) => { x.dates.periods[1].amendments = [a]; x.statement.quarters[1].revenue.accn = a.accn; }), [], 'read');
   assert.deepEqual(note((x) => { x.dates.periods[1].amendments = [{ ...a, filed: '2026-12-20' }]; }), [], 'after the data day');
   assert.deepEqual(note((x) => { x.dates.periods[6].amendments = [a]; }), [], 'of a quarter nobody needs');
+  assert.deepEqual(note((x) => { x.dates.periods[1].laterFilings = [{ ...a, form: '10-Q' }]; }), [], 'no amendment');
+  assert.ok(!codes(decide('IESC')).includes('older-report-amended-not-read'), 'the judged report itself is a refusal of the period point');
 });
 
 test('report script: every listing once, every refusal named, no vendor field decides, inconsistent input ends with exit 1', () => {
@@ -372,6 +374,7 @@ test('report script: every listing once, every refusal named, no vendor field de
       ['dates lack a board listing of the sector', { sector: [col.map((c) => ({ ticker: 'EXTRA', boardToday: 'x' })[c] || '')] }, /dates: EXTRA of sector missing/],
       ['dates lack a firm of the statements', { firms: (v) => [...v, { ...v[0], cik: '0000000009' }] }, /dates: firm 0000000009 of statements missing/],
       ['listings without a CIK not named', json('dates/report.json', (v) => { delete v.notLinked; }), /without a CIK/],
+      ['listings without a CIK named nowhere', Object.fromEntries(['dates', 'statements', 'sector'].map((k) => [k + '/report.json', (v) => { delete v.notLinked; }])), /without a CIK/],
       ['listings without a CIK differ', json('statements/report.json', (v) => { v.notLinked.withoutCik = []; }), /without a CIK/],
       ['listings without a CIK differ in the sector', json('sector/report.json', (v) => { v.notLinked.withoutCik.onBoard = []; }), /without a CIK/],
       ['listing without a CIK has no size row', json('size/listings.json', (v) => v.filter((x) => x.ticker !== 'ATVK')), /size: ATVK missing/],
@@ -399,7 +402,7 @@ test('report script: every listing once, every refusal named, no vendor field de
     assert.deepEqual([bad.code, bad.files.includes('NOT-CURRENT.txt'), bad.out('report.json') === a.out('report.json')], [1, true, true]);
     assert.deepEqual(run(all(), {}, [], a.dir).files, ['dropped.csv', 'listings.json', 'report.json']);
     // Wrong arguments.
-    for (const more of [['--shares', 'x'], ['--fetched-at', '2031-01-01'], ['--as-of', '2026-02-30'], ['--out', '']]) assert.equal(run(all(), {}, more).code, 2, more.join(' '));
+    for (const more of [['--shares', 'x'], ['--fetched-at', '2031-01-01'], ['--as-of', '2031-01-01'], ['--as-of', '2026-02-30'], ['--out', '']]) assert.equal(run(all(), {}, more).code, 2, more.join(' '));
   } finally { console.log = log; console.error = error; fs.rmSync(root, { recursive: true, force: true }); }
 });
 
