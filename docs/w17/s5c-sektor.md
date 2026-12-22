@@ -248,3 +248,31 @@ Limits: the judgement is one AI's and was not reviewed. The osha.gov pages were 
 short summary of the page. A released code can still be wrong for a single firm (a registrant's code may be far from its
 business); only reading or a second official marker would find that. Counterexamples were taken from the reading of filings
 above; the list of moves against today's boards was not used.
+
+## Evidence packs for the firms that are read (22.12.)
+
+`scripts/sic-reading-packs.js` (SEC only, 3 requests per second) with `lib/sec-business-pack.js` wrote one pack per firm on the read side:
+name, code and title, form, period, document, opening of the description, segment part, revenue by segment and by product from the filing's
+XBRL instance. No vendor word and no board of today. The packs are kept outside the repository.
+
+1,309 packs for 1,309 firms, none failed, none above 5,000 characters. The 859 firms whose code decides have no pack.
+
+| Part | There | Not there |
+| --- | --- | --- |
+| Description | 1242 | 67: no annual report before 19.12. 44, item too short 13, heading not found 9, no 40-F information form 1 |
+| Segment part | 444, and 210 named in the opening only | 655: none found 588, no filing or no description 67 |
+| Revenue by segment | 716 add up, 126 are flagged as not adding up | 467: no one-dimension fact 381, no filing 44, no annual revenue fact 33, other 9 |
+| Revenue by product | 527 add up, 243 are flagged | 539: no one-dimension fact 455, no filing 44, no annual revenue fact 33, other 7 |
+
+At least one split that adds up: 925 firms; neither segment nor product rows: 224. Two departures from a plain reading of the task:
+a fact tagged with segment plus "operating segments" counts as a one-dimension fact (marked `operatingSegmentsQualifier`), and a row that
+equals the sum of other rows is taken out only if the split then adds up exactly (`subtotalLeftOut`, 90 firms).
+
+Pilot: 20 firms (seed `20261222-packs`), 8 filings opened (Aptiv, Accelerant, Acuity, Ascendis, Chesapeake Utilities, Equinix, Sea, Viatris).
+Compared segment and product values matched the printed ones, apart from rows the pack already flags or leaves out. Fixed afterwards: a 20-F
+whose business overview is headed "B. Overview" had started at the company history, and a list of competitors had been taken as the segment
+part. The 40-F firms were not compared with their documents.
+
+Seen and not followed: openings that begin with corporate history or definitions say little about the business; some 40-F and a few other
+openings start in a list or in strategy text; some filers put product revenue on other axes, which the pack reports as missing; segment rows
+can hold reconciliation lines with negative values (20 firms have a negative row).
