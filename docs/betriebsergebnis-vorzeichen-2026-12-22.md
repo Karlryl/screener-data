@@ -16,7 +16,7 @@ Verglichen wurden beide Werte bei 8.945 Notierungen (22.12.2026, 27 Abrufe schlu
 
 ## Zwei Schritte
 
-1. **Handtabelle, 30 Zeiträume bei 21 Firmen** (`configs/financial-known-cases.json`, Kennung `2026-12-22-betriebsergebnis`), jede Zelle mit Fundstelle und Zitat. Achtundzwanzig tragen den gemeldeten Betrag, zwei bleiben leer: Ivanhoe Electric (IE) und Nxera (4565.T), dort liefert der Anbieter für das erste Quartal 2026 das Vorjahresquartal. Neu ist die Kennzeichnung `cellOnly`: Sie berichtigt genau einen Zeitraum, die übrigen Werte der Reihe bleiben beim Anbieter, weil sie stimmen.
+1. **Handtabelle, 30 Zeiträume bei 21 Firmen** (`configs/financial-known-cases.json`, Kennung `2026-12-22-betriebsergebnis`), jede Zelle mit Fundstelle und Zitat. Achtundzwanzig tragen den gemeldeten Betrag, zwei bleiben leer. Bei Ivanhoe Electric (IE) stammt der Gewinn des ersten Quartals 2026 (96,8 Mio. USD) aus dem einmaligen Verkauf eines Projekts, eine Marge daraus wäre irreführend. Bei Nxera (4565.T) liefert der Anbieter für das erste Quartal 2026 das Vorjahresquartal. Neu ist die Kennzeichnung `cellOnly`: Sie berichtigt genau einen Zeitraum, die übrigen Werte der Reihe bleiben beim Anbieter, weil sie stimmen.
 2. **Regel beim Abruf:** Nennt der Anbieter denselben Betrag einmal mit Plus und einmal mit Minus, und widerspricht Bruttogewinn minus Betriebskosten (ersatzweise das EBIT) dem gemeldeten Vorzeichen, bleibt das Feld leer, bis der Abschluss gelesen ist. Stützt das EBIT den Verlust, bleibt er stehen (Arkema, viertes Quartal 2025: −25 Mio. EUR). Die Regel trifft heute vier Firmen ohne gelesenen Abschluss: 002131.SZ (Jahr 2022), 5102.KL (Jahr 2024), 688090.SS (drittes Quartal 2026) und TKCC.DE (Jahr bis 30.09.2023).
 
 Nicht erkannt werden falsche Beträge ohne Spiegelbild. Zwei davon stehen in der Tabelle (LandBridge, viertes Quartal 2025: 34,1 statt 202,9 Mio. USD; AeroVironment, Quartal bis 30.04.2026: 56,9 statt −32,5 Mio. USD).
@@ -40,6 +40,10 @@ Datentag 19.12.2026, gleiche Rechnung mit und ohne Berichtigung, jeweils auf dem
 Ohne Änderung im Score: ALH, ATVK, AVAV, GDYN (Rang 24), IE, INVA, MAZE, NATL, PD, PPLI, REF, SARO, SN, WS, 4565.T und 002131.SZ. Bei ihnen ändert sich nur das gezeigte Betriebsergebnis.
 
 **Warum SOLV Energy so weit springt:** Der falsche Verlust sah wie ein Einbruch nach einem Margen-Hoch aus, und dafür kürzt die Bewertung den Score um ein Drittel. Mit den gemeldeten Zahlen (Betriebsergebnis 142,2 nach 82,8 Mio. USD im Vorjahresquartal, in neun Monaten 204,7 nach 150,2) entfällt diese Kürzung. Der Score vor der Kürzung ändert sich kaum (85,9 auf 86,7).
+
+## Erwartungen für den Tageslauf
+
+Fünf Einträge ab dem 24.12.2026 (`data-health/erwartungen/pr233.json`): die Scores von MWH, CMFC.AT, AIA.AT und TKCC.DE und der Rang von LB. TKCC.DE belegt die Regel beim Abruf und ist erst nach einem vollen Abruf der Firma erfüllt.
 
 ## Was offen bleibt
 
