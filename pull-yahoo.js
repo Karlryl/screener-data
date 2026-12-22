@@ -142,6 +142,7 @@ const yf = new YahooFinance({
 // Composes with Tag 164 staleness-sort: oldest first → full pull, recent → price-only.
 const FUNDAMENTALS_MAX_AGE_DAYS = parseInt(process.env.FUNDAMENTALS_MAX_AGE_DAYS || '7', 10);
 const FUNDAMENTALS_MAX_AGE_MS = FUNDAMENTALS_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+const CAP_SECOND_ASK_BUDGET_MS = 5 * 60 * 1000; // see askMissingCapsAgain; 58 missing caps in the worst run of 22.12.2026, spread over 17 parts
 
 // audit/fix F3 (2026-06-25): SEPARATE full-pull clock. The price-only fast path
 // resets meta.asOf on every daily run, and the price-only eligibility gate reads
@@ -4639,7 +4640,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   // probes already parsed it. Falls back to read+parse when called without one
   // (preserves the original contract for any other caller). Failure mode
   // prevented: triple JSON.parse per fast-path ticker.
-  async function _priceOnlyUpdate(stock, outputDir, preParsed, suppliedQuote) {
+  // secondAsk (askMissingCapsAgain): price and currency are required, and a cap under the floor never removes the row.
+  async function _priceOnlyUpdate(stock, outputDir, preParsed, suppliedQuote, secondAsk = false) {
     const fp = path.join(outputDir, safeSnapshotFilename(stock.ticker));
     let existing = preParsed;
     if (existing == null) {
@@ -4652,7 +4654,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       _log('INFO', `  ${stock.ticker} quote without marketCap, answer: ${_answerForLog(q)}`);
       throw new Error('price-only refused: quote without finite marketCap - full pull decides');
     }
-    if (suppliedQuote) {
+    if (suppliedQuote || secondAsk) {
       if (!Number.isFinite(q.regularMarketPrice) || q.regularMarketPrice <= 0 || typeof q.currency !== 'string' || !q.currency.trim()) {
         throw new Error('price-only refused: supplied summary without a usable price or trading currency');
       }
@@ -4803,6 +4805,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     const mcapNow = existing.marketCap && existing.marketCap.value;
     if (mcapNow != null && mcapNow < MIN_MCAP) {
       if (suppliedQuote) throw new Error('price-only floor: supplied summary cap below minimum; stored snapshot retained');
+      if (secondAsk) throw new Error('price-only floor: second ask below minimum, not confirmed by a full answer; stored snapshot retained');
       const deleteFailures = _removeStaleFiles([fp], stock.ticker);
       if (deleteFailures.length) {
         throw new Error('price-only floor: stale snapshot removal failed: ' + deleteFailures[0].error);
@@ -5011,6 +5014,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           _fundamentalsRefreshDeferred++;
         }
       }
+      let priceOnlyRefused = false; // the ordinary price-only refresh was allowed for this row and gave nothing
       if (youngEnough && !staleSchema && !staleCurrency && !forceFundamentalsFull) {
         try {
           const r = await _priceOnlyUpdate(stock, outputDir, _parsedSnapshot);
@@ -5018,6 +5022,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           _log('INFO', `  ✓ ${stock.ticker} [price-only]: mcap=${r.mcap}, price=${r.price}`);
           return;
         } catch (e) {
+          priceOnlyRefused = true;
           _log('WARN', `  price-only failed for ${stock.ticker}, falling through to full pull: ${e.message}`);
           // fall through to full pull below
         }
@@ -5063,8 +5068,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const missing = preserveMissingMarketCap(outputDir, stock, asOf, 'yahoo_quoteSummary');
         results.push(missing);
         _log('INFO', `  ${stock.ticker} quoteSummary without marketCap, answer: ${_answerForLog({ modules: Object.keys(yahoo), price: yahoo.price, summaryDetail: yahoo.summaryDetail })}`);
-        // Only rows the price-only path may refresh: an old row would get a young asOf over old fundamentals.
-        if (missing.preserved && youngEnough && !staleSchema && !staleCurrency) capSecondAsk.push({ stock, missing });
+        // Only rows whose turn was the price-only refresh: one that needed a full pull must not come back as a price-only success.
+        if (missing.preserved && priceOnlyRefused) capSecondAsk.push({ stock, missing });
         _log('WARN', `  ${stock.ticker} marketCap missing: ${missing.preserved ? 'snapshot/cache retained' : 'no existing snapshot'}, size eligibility excluded`);
         return;
       }
@@ -6420,26 +6425,32 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
   /**
    * Asks once more, after every ticker of this part had its turn, for the market caps both Yahoo answers left out.
    * Measured on the three runs of 22.12.2026: 58, 34 and 51 listings had neither a quote nor a quoteSummary cap, nearly all of
-   * them within about 30 seconds near the start of a part (57, 31 and 50), and lost their rank for that run (Macquarie rank 13,
-   * Woolworths 367). Asking again at once would fall into the same seconds. The row is already emptied when this runs, so a
-   * part that is cut off leaves the same state as before; the ask is the ordinary price-only refresh of the same symbol
-   * (currency, floor, share-count tables, source 'yahoo_quote' and quote time included), and without a cap the row stays empty.
+   * them within about 30 seconds near the start of a part (57, 31 and 50), and lost their rank for that run. Asking again at
+   * once would fall into the same seconds. The row is already emptied when this runs, so a part that is cut off leaves the
+   * same rows as before. The ask is the ordinary price-only refresh of the same symbol (currency, share-count tables, source
+   * 'yahoo_quote' and quote time included). It never removes a row: a cap under the floor is not confirmed by a full answer
+   * here, so the row stays empty and the next run decides. No ask starts after CAP_SECOND_ASK_BUDGET_MS.
    * @returns {Promise<void>}
    */
   async function askMissingCapsAgain() {
-    let filled = 0;
+    if (!capSecondAsk.length) return;
+    writeManifestIncremental();
+    const stopAt = Date.now() + CAP_SECOND_ASK_BUDGET_MS;
+    let filled = 0, asked = 0;
     for (const { stock, missing } of capSecondAsk) {
+      if (Date.now() >= stopAt) break;
+      asked++;
       try {
-        Object.assign(missing, await _priceOnlyUpdate(stock, outputDir));
+        Object.assign(missing, await _priceOnlyUpdate(stock, outputDir, undefined, undefined, true));
         filled++;
         _log('INFO', `  ✓ ${stock.ticker} [price-only, second ask]: mcap=${missing.mcap}, price=${missing.price}`);
       } catch (e) {
         if (e.code === yahooQ4.FAILURE_CODE) throw e;
-        if (/^price-only floor: mcap=/.test(e.message)) missing.status = 'skipped-mcap'; // measured under the floor, row removed
-        _log('WARN', `  ${stock.ticker} second ask gave no market cap for the board: ${e.message}`);
+        _log('WARN', `  ${stock.ticker} second ask failed, market cap stays empty: ${e.message}`);
       }
     }
-    if (capSecondAsk.length) _log('INFO', `Market caps asked again at the end of the part: ${filled} of ${capSecondAsk.length} filled`);
+    _log(asked < capSecondAsk.length ? 'WARN' : 'INFO',
+      `Market caps asked again at the end of the part: ${filled} filled, ${asked} asked, ${capSecondAsk.length} missing`);
   }
 
   async function runWorkerPool(stocks, processOneFn, concurrency, sleepMs, writeManifestFn) {

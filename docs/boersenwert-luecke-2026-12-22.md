@@ -16,8 +16,10 @@ Der kurze Abruf wird schon heute zuerst gefragt, ein weiterer Aufruf direkt vor 
 
 - Gleiche Firma, gleiche Notierung, gleiche Prüfungen wie beim gewöhnlichen kurzen Abruf (Währung, Untergrenze, Aktienzahltabellen). Die Quelle heißt weiter `yahoo_quote`, die Kurszeit steht daneben.
 - Kommt wieder nichts, bleibt das Feld leer wie bisher.
-- Gefragt wird nur für Zeilen, die der kurze Abruf auch sonst auffrischen darf. Eine Zeile älter als das 7-Tage-Tor bekäme sonst ein junges Datum über alten Geschäftszahlen.
-- Nicht erfasst: Firmen ohne gespeicherte Zeile, die alten Dauerlücken und der Small-Cap-Abruf, dessen Teile ohne Bestand starten.
+- Gefragt wird nur für Zeilen, bei denen in diesem Lauf der kurze Abruf an der Reihe war und nichts brachte. Eine Zeile, die einen vollen Abruf brauchte (alte Geschäftszahlen, neues Quartal, veraltete Währungsangabe, von Hand angefordert), käme sonst mit alten Zahlen als gewöhnlicher Erfolg zurück.
+- Die zweite Frage löscht nie eine Zeile. Liegt der Wert unter der Untergrenze, ist er 0 oder fehlt Kurs oder Währung, bleibt das Feld leer, denn hier bestätigt kein voller Abruf den Wert.
+- Nach fünf Minuten beginnt keine weitere Frage. Vorher wird das Manifest des Teils geschrieben.
+- Nicht erfasst: Firmen ohne gespeicherte Zeile, die alten Dauerlücken, Notierungen mit ganz leerer großer Antwort (in den drei Läufen kein Fall) und der Small-Cap-Abruf. Dieser läuft mit `FUNDAMENTALS_MAX_AGE_DAYS: '0'` und holt jede Zeile voll.
 
 ## Vorher und nachher auf gespeicherten Daten
 
@@ -34,7 +36,7 @@ Grundlage sind die gespeicherten Zeilen des dritten Laufs. Für 47 der 51 Lücke
 | davon Punktzahl um mehr als 0,05 verändert | 1 949 |
 | größte Rangbewegung einer übrigen Firma | 15 Plätze (SXT 650 auf 665), in den ersten 50 höchstens 2 |
 
-Wieder da sind zum Beispiel Macquarie (MQG.AX, 15), Kenon (KEN, 19), NGL (70), UAN (133) und Woolworths (WOW.AX, 385). Shandong Gold springt von 1787.HK (743) zurück auf 600547.SS (97).
+Wieder da sind in der Nachrechnung (Näherungen, siehe unten) zum Beispiel Macquarie (MQG.AX, 15), Kenon (KEN, 19), NGL (70), UAN (133) und Woolworths (WOW.AX, 385). Shandong Gold springt von 1787.HK (743) zurück auf 600547.SS (97).
 
 Die Punktzahlen der übrigen Firmen bewegen sich, weil jede Punktzahl ein Vergleich mit der Gruppe ist und die zurückgekehrten Firmen wieder zur Gruppe gehören.
 

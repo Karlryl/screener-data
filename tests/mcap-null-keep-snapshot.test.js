@@ -15,7 +15,7 @@ if (process.argv.includes('--break-once')) {
   const sourcePath = path.join(ROOT, 'pull-yahoo.js');
   const hash = () => crypto.createHash('sha256').update(fs.readFileSync(sourcePath)).digest('hex');
   const before = hash();
-  for (const mutation of ['stale-cap', 'watchlist-age', 'survival-leak', 'fast-null-final', 'placeholder', 'streak', 'legacy-prune', 'empty-summary-stale-cap', 'metadata-skip', 'no-floor-carrier', 'floor-merge-keeps-stale', 'zero-cap-carrier', 'carrier-only-with-file', 'carrier-from-clock', 'fast-path-no-stamp', 'full-path-no-stamp', 'fast-path-no-currency', 'fast-path-stamp-first', 'full-path-stamp-first', 'no-second-ask', 'second-ask-old-row', 'second-ask-at-once', 'second-ask-floor-status']) {
+  for (const mutation of ['stale-cap', 'watchlist-age', 'survival-leak', 'fast-null-final', 'placeholder', 'streak', 'legacy-prune', 'empty-summary-stale-cap', 'metadata-skip', 'no-floor-carrier', 'floor-merge-keeps-stale', 'zero-cap-carrier', 'carrier-only-with-file', 'carrier-from-clock', 'fast-path-no-stamp', 'full-path-no-stamp', 'fast-path-no-currency', 'fast-path-stamp-first', 'full-path-stamp-first', 'no-second-ask', 'second-ask-old-row', 'second-ask-at-once', 'second-ask-removes', 'second-ask-forced-row', 'second-ask-no-budget', 'second-ask-no-manifest', 'second-ask-lax-quote', 'no-quote-log', 'no-summary-log']) {
     const r = cp.spawnSync(process.execPath, [__filename], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env, B5_MUTATION: mutation },
     });
@@ -43,7 +43,13 @@ if (process.argv.includes('--break-once')) {
       'no-second-ask': /second ask must fill the market cap/,
       'second-ask-old-row': /an old row must not be asked again/,
       'second-ask-at-once': /every other ticker must have had its turn first/,
-      'second-ask-floor-status': /a second answer under the floor is a floor exit/,
+      'second-ask-removes': /an unconfirmed second answer must not remove the row/,
+      'second-ask-forced-row': /a row that needed the full pull must not be asked again/,
+      'second-ask-no-budget': /the second ask must stop after its time budget/,
+      'second-ask-no-manifest': /the manifest must be on disk before the second ask/,
+      'second-ask-lax-quote': /an unusable second answer must leave the cap empty/,
+      'no-quote-log': /log line missing: .*quote without marketCap/,
+      'no-summary-log': /log line missing: .*quoteSummary without marketCap/,
     };
     assert.match(r.stderr, expected[mutation]);
     assert.equal(hash(), before, 'live pull-yahoo.js hash changed during break-once');
@@ -97,9 +103,15 @@ Module.prototype._compile = function (source, name) {
     'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
     'full-path-no-stamp': ['pull-yahoo.js', "{ time: _y(yahoo.price, 'regularMarketTime'), currency:", '{ currency:'],
     'no-second-ask': ['pull-yahoo.js', '  await askMissingCapsAgain();', '  // mutant: no second ask'],
-    'second-ask-old-row': ['pull-yahoo.js', 'if (missing.preserved && youngEnough && !staleSchema && !staleCurrency) capSecondAsk', 'if (missing.preserved) capSecondAsk'],
+    'second-ask-old-row': ['pull-yahoo.js', 'if (missing.preserved && priceOnlyRefused) capSecondAsk', 'if (missing.preserved) capSecondAsk'],
+    'second-ask-forced-row': ['pull-yahoo.js', 'if (missing.preserved && priceOnlyRefused) capSecondAsk', 'if (missing.preserved && youngEnough) capSecondAsk'],
+    'second-ask-removes': ['pull-yahoo.js', "if (secondAsk) throw new Error('price-only floor: second ask", "if (false) throw new Error('price-only floor: second ask"],
+    'second-ask-no-budget': ['pull-yahoo.js', 'if (Date.now() >= stopAt) break;', ''],
+    'second-ask-no-manifest': ['pull-yahoo.js', '    if (!capSecondAsk.length) return;\n    writeManifestIncremental();', '    if (!capSecondAsk.length) return;'],
+    'second-ask-lax-quote': ['pull-yahoo.js', 'if (suppliedQuote || secondAsk) {', 'if (suppliedQuote) {'],
+    'no-quote-log': ['pull-yahoo.js', "_log('INFO', `  ${stock.ticker} quote without marketCap", "if (false) _log('INFO', `  ${stock.ticker} quote without marketCap"],
+    'no-summary-log': ['pull-yahoo.js', "_log('INFO', `  ${stock.ticker} quoteSummary without marketCap", "if (false) _log('INFO', `  ${stock.ticker} quoteSummary without marketCap"],
     'second-ask-at-once': ['pull-yahoo.js', 'capSecondAsk.push({ stock, missing });', '{ capSecondAsk.push({ stock, missing }); await askMissingCapsAgain(); capSecondAsk.length = 0; }'],
-    'second-ask-floor-status': ['pull-yahoo.js', "missing.status = 'skipped-mcap';", ';'],
     'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ time: q.regularMarketTime, rawValue: q.marketCap }'],
   };
   // The pull clock taken before the answer instead of after it; in memory, two places each.
@@ -163,7 +175,7 @@ class FakeYahoo {
     if (quoteMode === 'undefined') return undefined;
     if (quoteMode === 'empty') return {};
     if (quoteMode === 'not-found') throw new Error('Quote not found for symbol');
-    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(capLater !== undefined && quoteCalls > capLater.after ? { marketCap: capLater.value } : cap === undefined ? {} : { marketCap: cap }) };
+    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(capLater !== undefined && quoteCalls > capLater.after ? { marketCap: capLater.value, ...('price' in capLater ? { regularMarketPrice: capLater.price } : {}), ...('currency' in capLater ? { currency: capLater.currency } : {}) } : cap === undefined ? {} : { marketCap: cap }) };
   }
   async quoteSummary() {
     fullCalls++; answerArrives();
@@ -374,9 +386,36 @@ const reviewCases = {
     r = await pullAll({ stocks: many }, out, 0);
     assert(order.length === 120 && order.slice(60).every(([, full]) => full === 60), 'every other ticker must have had its turn first');
     assert(many.every(x => read(path.join(out, x.ticker + '.json')).marketCap.value === 5.5e9)); assert.equal(r.n_missing_mcap, 0);
-    // Measured under the floor the second time: the ordinary floor exit, not a missing size.
-    reset(); cap = undefined; capLater = { after: 1, value: 1e6 }; r = await pullAll({ stocks: [stock] }, out, 0);
-    assert(!files.has(snapPath)); assert.equal(r.results[0].status, 'skipped-mcap', 'a second answer under the floor is a floor exit');
+    // Under the floor, a cap of 0, no price or no currency the second time: never a removal, the row stays with its empty cap.
+    for (const bad of [{ value: 1e6 }, { value: 0 }, { value: 5.5e9, price: null }, { value: 5.5e9, currency: undefined }]) {
+      const kept = reset(); cap = undefined; capLater = { after: 1, ...bad }; r = await pullAll({ stocks: [stock] }, out, 0);
+      assert.equal(quoteCalls, 2); assert(files.has(snapPath), 'an unconfirmed second answer must not remove the row');
+      assert.equal(read(snapPath).marketCap.value, null, 'an unusable second answer must leave the cap empty'); assert.deepEqual(read(snapPath).annual, kept.annual);
+      assert.equal(r.results[0].status, 'missing-market-cap'); assert.equal(r.n_missing_mcap, 1); assert.equal(r.n_ok, 0); assert.equal(r.n_skipped_mcap, 0);
+      assert(![...files].some(([p, raw]) => path.basename(p) === '_manifest-size-exits.json' && JSON.parse(raw).sizeExits.length), 'no size exit from the second ask');
+    }
+    // The second ask fails outright: empty as before, and the log says so.
+    const lines = []; console.log = console.warn = (...a) => lines.push(a.join(' '));
+    reset(); cap = undefined; onQuote = () => { if (quoteCalls === 2) throw new Error('ETIMEDOUT after 8000ms'); };
+    r = await pullAll({ stocks: [stock] }, out, 0); console.log = console.warn = silent;
+    assert.equal(read(snapPath).marketCap.value, null); assert.equal(r.n_missing_mcap, 1); assert.equal(r.results.length, 1);
+    const said = re => assert(lines.some(l => re.test(l)), 'log line missing: ' + re);
+    said(/second ask failed, market cap stays empty: ETIMEDOUT/); said(/0 filled, 1 asked, 1 missing/);
+    said(/quote without marketCap, answer: \{"symbol"/); said(/quoteSummary without marketCap, answer: \{"modules":\["price"/);
+    // A row that needed the full pull (old fundamentals, or its currency state is outdated) is not brought back by a quote.
+    for (const spoil of [s => { s.meta.fundamentalsAsOf = iso(60); }, s => { s.meta.reportingCurrency = 'EUR'; delete s.meta.fxConverted; delete s.meta.reportingCurrencyOriginal; delete s.meta.fxRateApplied; }]) {
+      const row = reset(); spoil(row); files.set(snapPath, JSON.stringify(row)); cap = undefined; capLater = { after: 0, value: 5.5e9 };
+      r = await pullAll({ stocks: [stock] }, out, 0);
+      assert.equal(quoteCalls, 0, 'a row that needed the full pull must not be asked again'); assert.equal(read(snapPath).marketCap.value, null); assert.equal(r.n_ok, 0);
+    }
+    // Every answer takes 90 s: after five minutes no further ask starts, and the manifest was already on disk.
+    reset(); const slow = Array.from({ length: 8 }, (_, i) => ({ ...stock, ticker: 'B5S' + i, yahoo_symbol: 'B5S' + i }));
+    for (const x of slow) files.set(path.join(out, x.ticker + '.json'), JSON.stringify({ ...structuredClone(seed), meta: { ...seed.meta, ticker: x.ticker, asOf: iso(1) } }));
+    cap = undefined; let manifestThere = null; const clock = now;
+    onQuote = () => { if (quoteCalls === 9) manifestThere = [...files.keys()].some(p => path.basename(p) === '_manifest.json'); if (quoteCalls > 8) now += 90000; };
+    r = await pullAll({ stocks: slow }, out, 0); now = clock;
+    assert.equal(quoteCalls, 12, 'the second ask must stop after its time budget'); assert.equal(r.n_missing_mcap, 8);
+    assert.equal(manifestThere, true, 'the manifest must be on disk before the second ask');
   },
   async floorExit() {
     const inPath = path.join(incoming, filename), storePath = path.join(merged, filename);
