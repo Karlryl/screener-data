@@ -14,6 +14,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { reportDates } = require('../lib/report-dates.js');
+const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { evaluateBoard } = require('../lib/e2-earnings-blowout.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
@@ -39,7 +40,7 @@ const vintageRows = (v) => ['profitable', 'unprofitable'].flatMap((t) => v?.coho
 function boardHistory(dir, asOf) {
   const today = new Map(), lastPast = new Map(), vintages = [];
   for (const day of fs.readdirSync(dir).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= asOf).sort()) {
-    for (const name of fs.readdirSync(path.join(dir, day)).filter((n) => n.endsWith('.json') && !n.startsWith('_'))) {
+    for (const name of fs.readdirSync(path.join(dir, day)).filter((n) => n.endsWith('.json') && !isMetadataSnapshot(n))) {
       const v = readJson(path.join(dir, day, name));
       if (!v.cohort) continue;
       if (day === asOf) vintages.push(v);
