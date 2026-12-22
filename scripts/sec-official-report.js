@@ -6,7 +6,7 @@
  * snapshot values are read only to describe the difference; they never reach lib/sec-official-statements.js.
  *
  *   node scripts/sec-official-report.js --sec <dir with facts/, subs/, ciks.json> --universe <filter/universum.json>
- *     --snapshots <dir> --as-of YYYY-MM-DD [--out outputs/sec-official] [--workers 8]
+ *     --snapshots <dir> --as-of YYYY-MM-DD [--instances <cache of scripts/sec-instance-fetch.js>] [--out outputs/sec-official] [--workers 3]
  *
  * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing).
  * Exit 0 when every firm could be read, 1 when one could not, 2 on wrong arguments.
@@ -15,6 +15,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
+const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const TOL = 0.01, DAY = 86400000, SET_QUARTERS = 8;
@@ -70,17 +71,28 @@ function explain(companyfacts, cell, today, asOf, meta) {
 
 function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); }
 
+/** The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. */
+function cachedInstances(dir, cik) {
+  const folder = dir && path.join(dir, cik);
+  if (!folder || !fs.existsSync(folder)) return [];
+  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
+    const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
+    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+  });
+}
+
 /** One firm: its official store entry and one row per listing. */
 function processFirm({ cik, listings }, opt) {
   const factsFile = path.join(opt.sec, 'facts', cik + '.json.gz'), subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
-  const facts = fs.existsSync(factsFile) ? readGz(factsFile) : null, subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
+  const plain = fs.existsSync(factsFile) ? readGz(factsFile) : null, subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
+  const instances = cachedInstances(opt.instances, cik), facts = instances.length ? withInstances(plain, instances) : plain;
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
   const official = officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings });
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, ticker + '.json'), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
-    const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, snapshot: !!snap, fields: {} };
+    const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };
     const meta = { fx: !!snap && (snap.meta.reportingCurrency !== official.currency || (snap.meta.reportingCurrencyOriginal || snap.meta.reportingCurrency) !== official.currency) };
     const today = vendorNewest(snap?.timeseries, 'revenueQ', 'revenueQEnds');
     row.todayEnd = today?.end || null; row.revenueToday = today && row.todayEnd && row.newest && dist(row.todayEnd, row.newest) <= END_TOL ? today.value : null;
@@ -114,7 +126,16 @@ function cutOver(official) {
   const one = (c) => (official.status !== 'ok' ? official.status : has(c) ? null : c?.reason || 'missing');
   out.revenueNewest = one(q[0]?.revenue); out.revenueGrowth = one(d.growthYoY); out.revenueTTM = one(d.ttm?.revenue);
   out.netIncomeTTM = one(d.ttm?.netIncome); out.freeCashFlowTTM = one(d.ttm?.freeCashFlow);
-  out.dilutedSharesNewest = one(q[0]?.dilutedShares);
+  // A 10-K reports the year's average, not the fourth quarter's: at a fiscal year end the year's count stands for the newest one.
+  const y = official.years || [], y0 = y[0], atYearEnd = q[0] && y0 && dist(q[0].end, y0.end) <= 3, shares = has(q[0]?.dilutedShares) || !atYearEnd ? q[0]?.dilutedShares : y0.dilutedShares;
+  out.dilutedSharesNewest = one(shares);
+  const noYear = official.status !== 'ok' ? official.status : y0 ? null : 'no-annual-report-yet';
+  const years = (name, n) => { if (noYear) return noYear; for (let i = 0; i < n; i++) { if (!y[i]) return 'fewer-than-' + n + '-years-filed'; if (!has(y[i][name])) return 'year-' + (i + 1) + ':' + y[i][name].reason; } return null; };
+  for (const [name, key] of [['revenue', 'revenue'], ['operatingIncome', 'operatingIncome'], ['netIncome', 'netIncome'], ['grossProfit', 'grossProfit']]) { out[key + '2Y'] = years(name, 2); out[key + '5Y'] = years(name, 5); }
+  out.freeCashFlowYear = years('freeCashFlow', 1); out.shareBasedCompensationYear = years('shareBasedCompensation', 1);
+  const b0 = official.balance?.[0], balance = (names) => (official.status !== 'ok' ? official.status : names.map((n) => (has(b0?.[n]) ? null : n + ':' + (b0?.[n]?.reason || 'missing'))).find(Boolean) || null);
+  out.balance = balance(['cash', 'assets', 'equity']); out.balanceCurrent = balance(['currentAssets', 'currentLiabilities']); out.balanceLiabilities = balance(['liabilities']);
+  out.revenueNewestAndYearAgo = out.revenueNewest || out.revenueGrowth;
   return out;
 }
 
@@ -125,6 +146,12 @@ if (!isMainThread) {
   }
 }
 
+/** Complete sets: the brief's, the quarters of the first cut, and everything a firm page shows. Every listing is complete or not in each. */
+const SETS = {
+  brief: ['revenueNewestAndYearAgo', 'netIncomeTTM', 'freeCashFlowYear'],
+  quarters: ['revenue8Q', 'operatingIncome8Q', 'netIncome8Q'],
+  full: ['revenue8Q', 'operatingIncome8Q', 'netIncome8Q', 'revenue5Y', 'operatingIncome5Y', 'netIncome5Y', 'freeCashFlowYear', 'balance', 'dilutedSharesNewest'],
+};
 const inc = (o, k) => { o[k] = (o[k] || 0) + 1; };
 const sorted = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)));
 const short = (r) => String(r).split(':').slice(0, 3).join(':');
@@ -152,13 +179,18 @@ function summarise(rows) {
     const b = best[c.why] = best[c.why] || { listings: 0, equalsToday: 0, differsFromToday: 0 };
     b.listings++; if (c.value !== null && r.revenueToday !== null) b[close(c.value, r.revenueToday) ? 'equalsToday' : 'differsFromToday']++;
   }
-  const NEED = ['revenue8Q', 'operatingIncome8Q', 'netIncome8Q'];
-  const missing = (r, need) => need.filter((k) => r.set[k] !== null);
-  const bundle = report.quarterSet = { needs: NEED, complete: 0, incomplete: 0, missesOnly: {}, missesAny: {} };
-  for (const r of rows) {
-    const m = missing(r, NEED);
-    if (!m.length) { bundle.complete++; continue; }
-    bundle.incomplete++; for (const k of m) inc(bundle.missesAny, k); if (m.length === 1) inc(bundle.missesOnly, m[0]);
+  report.completeSets = {};
+  for (const [name, needs] of Object.entries(SETS)) {
+    const set = report.completeSets[name] = { needs, complete: 0, incomplete: 0, missesOnly: {}, missesAny: {}, boards: {} };
+    for (const r of rows) {
+      const m = needs.filter((k) => r.set[k] !== null), b = set.boards[r.board] = set.boards[r.board] || { complete: 0, incomplete: 0, missesOnly: {} };
+      if (!m.length) { set.complete++; b.complete++; continue; }
+      set.incomplete++; b.incomplete++;
+      if (r.status !== 'ok') { inc(set.missesOnly, 'no-10-Q-or-10-K'); inc(b.missesOnly, 'no-10-Q-or-10-K'); continue; }
+      for (const k of m) inc(set.missesAny, k);
+      if (m.length === 1) { inc(set.missesOnly, m[0]); inc(b.missesOnly, m[0]); }
+    }
+    set.missesOnly = sorted(set.missesOnly); set.missesAny = sorted(set.missesAny);
   }
   report.newerQuarterThanToday = { officialNewer: 0, same: 0, todayNewer: 0, unknown: 0 };
   for (const r of rows) {
@@ -169,8 +201,8 @@ function summarise(rows) {
 }
 
 async function main(argv) {
-  const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(8, os.availableParallelism() - 1))) };
-  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--out': 'out', '--workers': 'workers' };
+  const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(3, os.availableParallelism() - 1))) };
+  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--instances': 'instances', '--out': 'out', '--workers': 'workers' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['sec', 'universe', 'snapshots', 'asOf'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }

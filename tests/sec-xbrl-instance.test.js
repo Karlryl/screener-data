@@ -1,0 +1,54 @@
+'use strict';
+// tests/sec-xbrl-instance.test.js: one filing's XBRL instance read into the shape of companyfacts (W17, shadow). Held against
+// companyfacts on seven real filings by hand; the comparison stands in docs/w17/s4-sec.md.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
+const { missingFilings } = require('../scripts/sec-instance-fetch.js');
+const { officialStatements } = require('../lib/sec-official-statements.js');
+const FILING = { cik: '0000000001', accn: 'q3', form: '10-Q', filed: '2026-11-03' };
+const context = (id, cik, period, segment = '') => `<context id="${id}"><entity><identifier scheme="http://www.sec.gov/CIK">${cik}</identifier>${segment}</entity><period>${period}</period></context>`;
+const span = (a, b) => `<startDate>${a}</startDate><endDate>${b}</endDate>`;
+const doc = (facts) => `<?xml version="1.0"?><xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:abc="http://abc.com/20260930">
+${context('q', '0000000001', span('2026-07-01', '2026-09-30'))}${context('i', '0000000001', '<instant>2026-09-30</instant>')}
+${context('sub', '0000000001', span('2026-07-01', '2026-09-30'), '<segment><xbrldi:explicitMember dimension="dei:LegalEntityAxis">abc:SubsidiaryMember</xbrldi:explicitMember></segment>')}
+${context('other', '0000000002', span('2026-07-01', '2026-09-30'))}
+<unit id="usd"><measure>iso4217:USD</measure></unit><unit id="sh"><measure>shares</measure></unit><unit id="mw"><measure>abc:MW</measure></unit>
+<unit id="eps"><divide><unitNumerator><measure>iso4217:USD</measure></unitNumerator><unitDenominator><measure>shares</measure></unitDenominator></divide></unit>
+${facts}</xbrl>`;
+const fact = (name, ctx, unit, value, decimals = '-6') => `<us-gaap:${name} contextRef="${ctx}" decimals="${decimals}" id="f" unitRef="${unit}">${value}</us-gaap:${name}>`;
+
+test('only the consolidated filer counts: no subsidiary, no segment, no other CIK, no own concept, no unknown unit', () => {
+  const r = readInstance(doc(fact('Revenues', 'q', 'usd', '500000000') + fact('Revenues', 'sub', 'usd', '200000000') + fact('Revenues', 'other', 'usd', '300000000')
+    + fact('Assets', 'i', 'usd', '9000000000') + fact('EarningsPerShareDiluted', 'q', 'eps', '-1.25', '2') + fact('WeightedAverageNumberOfDilutedSharesOutstanding', 'q', 'sh', '1000000') + fact('Assets', 'i', 'mw', '7')
+    + '<abc:Special contextRef="q" decimals="0" unitRef="usd">5</abc:Special><us-gaap:NetIncomeLoss contextRef="q" unitRef="usd" xsi:nil="true"/>'), FILING);
+  assert.deepEqual(r.concepts.Revenues, { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 500000000, accn: 'q3', form: '10-Q', filed: '2026-11-03', route: 'filing-instance' }] });
+  assert.deepEqual([Object.keys(r.concepts).sort().join(' '), Object.keys(r.concepts.Assets).join(' '), r.concepts.Assets.USD[0].start], ['Assets EarningsPerShareDiluted Revenues WeightedAverageNumberOfDilutedSharesOutstanding', 'USD', undefined]);
+  assert.deepEqual([r.concepts.EarningsPerShareDiluted['USD/shares'][0].val, r.concepts.WeightedAverageNumberOfDilutedSharesOutstanding.shares[0].val, r.facts], [-1.25, 1000000, 4]);
+});
+test('a figure repeated in the text keeps its most precise form; a real contradiction keeps both', () => {
+  const both = readInstance(doc(fact('Revenues', 'q', 'usd', '500000000', '-8') + fact('Revenues', 'q', 'usd', '512300000', '-5')), FILING);
+  assert.deepEqual([both.concepts.Revenues.USD.map((f) => f.val), both.contradictions], [[512300000], 0]);
+  const clash = readInstance(doc(fact('Revenues', 'q', 'usd', '500000000') + fact('Revenues', 'q', 'usd', '512000000')), FILING);
+  assert.deepEqual([clash.concepts.Revenues.USD.length, clash.contradictions], [2, 1]);
+});
+test('a page that is no instance, or one without a fact of the filer, is an error and never an empty report', () => {
+  assert.throws(() => readInstance('<html>Access denied</html>', FILING), /no XBRL instance/);
+  assert.throws(() => readInstance(doc(fact('Revenues', 'other', 'usd', '1')), FILING), /no fact of CIK 1/);
+  assert.throws(() => readInstance('<xbrl xmlns="http://www.xbrl.org/2003/instance"></xbrl>', FILING), /neither us-gaap nor dei/);
+  assert.equal(readInstance('<xbrl xmlns:dei="http://xbrl.sec.gov/dei/2026"></xbrl>', FILING).facts, 0, 'an amendment of the cover page alone has no statement');
+});
+test('the missing report fills its quarter, every figure that rests on it says so, and a carried filing is not added twice', () => {
+  const row = (end, val, accn, filed, start) => ({ start, end, val, accn, filed, form: '10-Q' });
+  const cf = { cik: 1, facts: { 'us-gaap': { Revenues: { units: { USD: [row('2026-06-30', 450e6 + 1, 'q2', '2026-08-04', '2026-04-01')] } } } } };
+  const read = { accn: 'q3', ...readInstance(doc(fact('Revenues', 'q', 'usd', '500000000')), FILING) }, all = withInstances(cf, [read]);
+  const o = officialStatements(all, { asOf: '2026-12-19' });
+  assert.deepEqual(o.quarters.map((q) => [q.end, q.revenue.value, q.revenue.route]), [['2026-09-30', 500e6, 'filing-instance'], ['2026-06-30', 450e6 + 1, undefined]]);
+  assert.equal(cf.facts['us-gaap'].Revenues.units.USD.length, 1, 'the input is not changed');
+  assert.equal(withInstances(all, [read]).facts['us-gaap'].Revenues.units.USD.length, 2);
+});
+test('only 10-Q and 10-K filings companyfacts lacks are fetched', () => {
+  const recent = { form: ['10-Q', '8-K', '10-Q', '10-K', '10-Q'], reportDate: ['2026-09-30', '2026-09-30', '2026-06-30', '2021-12-31', '2026-10-31'], filingDate: ['2026-11-03', '2026-11-03', '2026-08-04', '2022-02-01', '2026-12-20'],
+    accessionNumber: ['a', 'b', 'c', 'd', 'e'], primaryDocument: ['a.htm', 'b.htm', 'c.htm', 'd.htm', 'e.htm'], isInlineXBRL: [1, 1, 1, 1, 1] };
+  const facts = { facts: { 'us-gaap': { Assets: { units: { USD: [{ accn: 'c' }] } } } } };
+  assert.deepEqual(missingFilings(facts, { filings: { recent } }, '2022-06-01', '2026-12-17').map((f) => f.accn), ['a']);
+});
