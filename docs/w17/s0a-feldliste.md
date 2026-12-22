@@ -4,11 +4,11 @@ What it is: `configs/snapshot-field-classes.json` gives every single field of a 
 
 | Class | Paths | In no snapshot of 2026-12-19 | Dropped at the cut |
 |---|---|---|---|
-| company | 513 | 72 | 222 |
+| company | 515 | 74 | 224 |
 | market | 21 | 4 | 0 |
 | estimate | 38 | 0 | 0 |
 | technical | 19 | 2 | 0 |
-| all | 591 | 78 | 222 |
+| all | 593 | 80 | 224 |
 
 The day: 16155 snapshots of 2026-12-19, 513 collapsed paths. A snapshot is one listing, not one firm. A path says that a field occurs, not how many listings hold it; that count stands in `tests/fixtures/snapshot-field-paths.json`.
 
@@ -20,8 +20,8 @@ The day: 16155 snapshots of 2026-12-19, 513 collapsed paths. A snapshot is one l
    - `meta.statementPeriods.{series}` (series): One list of period records per statement series, always the same record. The series are named one by one, so a new series is an unknown path.
    - `{cell}.…` (cell): The evidence block of a hand table hangs on any statement cell, on the archived copy of a cell and on a held metric, always with the same keys. The keys of the block are listed one by one.
    - `{cell}.…` (nested): originalVendorRow is a copy of the cell as it stood before; a second correction nests the first one, to any depth.
-3. Paths no snapshot of the day holds (78), by the way they were found:
-   - writer in the source: 50, for example `annual`, `annual.annualOpIncYahoo[]`, `marketCap.classSum.legs[].labelDe`
+3. Paths no snapshot of the day holds (80), by the way they were found:
+   - writer in the source: 52, for example `annual`, `annual.annualOpIncYahoo[]`, `marketCap.classSum.legs[].labelDe`
    - shape a hand-table hold gives this cell: 9, for example `annual.annualCapex[].value`, `annual.annualDepreciation[].value`, `annual.annualDividendsPaid[].value`
    - seen when the pull tests ran with a recorder: 6, for example `marketCap.belowFloor`, `marketCap.floorUsd`, `marketCap.usdOrigin.currency`
    - key of the hand-table config that no row of the day carries: 7, for example `meta.financialDataIssue.sources[].closingBalance`, `meta.financialDataIssue.sources[].companyfactsUrl`, `meta.financialDataIssue.sources[].literalAmounts`
@@ -31,7 +31,7 @@ Ways used: search for assignments in `pull-yahoo.js` and the other writers, a ru
 
 ## Reading an entry
 
-- `writer`, `readers`: file:line at commit `962914d`. For a field inside a block the readers of the block are named. The first true read per file is given, not every read.
+- `writer`, `readers`: file:line at commit `5bab2b00`. For a field inside a block the readers of the block are named. The first true read per file is given, not every read.
 - `dynamic`: this field is also read by a program that walks over keys without naming them; the programs stand in `dynamicReaders`.
 - `readers` empty: no program names the field (130 entries without a dynamic reader either). It is written, or kept as evidence in the file.
 - `official`: source by plan 4.2 to 4.6, or `none yet`. `removedAtCut`: the plan drops the field.
@@ -53,6 +53,7 @@ Ways used: search for assignments in `pull-yahoo.js` and the other writers, a ru
 | `metrics.*.source`, `metrics.*.confidence` | class of the figure | They stand and fall with the figure; a label beside an emptied figure would be wrong. |
 | `metrics.*.asOf` of the 24 company figures | company | `_metric` writes the block or null, so the time gives away whether the vendor has the figure (P/E: whether there is a profit). The time of the six estimate figures stays technical. |
 | `meta.statementPeriods.{series}[].fetchedAt`, `meta.reloadHistoryArchive[].fetchedAt`, `meta.reloadHistoryRetained[].fetchedAt`, `marketCap.classSum.fetchedAt` | company | Same reason: they stand in exactly the snapshots that hold the figure. |
+| `meta.revenueZeroDisproved.annual[]`, `.quarterly[]` | company | Looks like a note of our run, but is a verdict on vendor revenue: the periods whose 0 the vendor's own operating revenue contradicts. It also keeps the outage guard armed, so it goes with the vendor figures. |
 | `_ftsPartial` | company | Not a failed request: set when one of the vendor's four statement lists is empty. |
 | `meta.tradingCurrency`, `meta.tradingCurrencyAssumed`, `price.regularMarketPrice` | market, with a condition | Without a quote currency in the answer the pull takes the reporting currency and converts the price with it. The entries carry the note `condition`; the loader empties these fields then. |
 | `meta.fetchedAt`, `meta.asOf`, `marketCap.asOf` | technical | The task names the fetch time as technical. But the probe shows an effect, see below. |
@@ -186,7 +187,7 @@ Only in memory, never in a snapshot file, so not in the list: `secAnnual` (put b
 
 ## Programs that read snapshots today
 
-"Call" is what has to change at the cut so that no vendor company figure gets through. Line numbers: commit `962914d`.
+"Call" is what has to change at the cut so that no vendor company figure gets through. Line numbers: commit `5bab2b00`.
 
 ### Scoring and export: must read through the loader
 
@@ -198,7 +199,7 @@ Only in memory, never in a snapshot file, so not in the list: `secAnnual` (put b
 | `scripts/write-findash-export.js`:1796, 1830 | small caps through `loadSmallcapUniverse` | none of its own |
 | `scripts/write-rule40-export.js`:615 | all snapshots | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
 | `scripts/write-umsatz-vergleich-export.js`:404 | one snapshot per board row | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
-| `scripts/write-filter-universe.js`:468 | all snapshots | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
+| `scripts/write-filter-universe.js`:509 | all snapshots | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
 | `scripts/write-bewertung-export.js`:196 | all snapshots | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
 | `scripts/write-board-history.js`:440 | one snapshot per board row | `officialSnapshot(raw, official)` between `JSON.parse` and `prepareSnapshot` |
 | `scripts/write-excluded-list.js`:437 | all snapshots through `loadUniverse` | none of its own |
@@ -213,10 +214,10 @@ Only in memory, never in a snapshot file, so not in the list: `secAnnual` (put b
 
 | Program | What it reads | Call that changes at the cut |
 |---|---|---|
-| `pull-yahoo.js`:3919, 3974, 4009, 4024, 4588, 4853, 6032, 6133, 6146, 6160, 6284 | the stored snapshot of the firm before it is written again | stays on the raw store: the pull writes it. Company figures kept from the old file (`reloadHistory*`, `carriedForward`) fall away. |
+| `pull-yahoo.js`:3988, 4043, 4078, 4093, 4657, 4922, 6133, 6234, 6247, 6262, 6386 | the stored snapshot of the firm before it is written again | stays on the raw store: the pull writes it. Company figures kept from the old file (`reloadHistory*`, `carriedForward`) fall away. |
 | `lib/stale-quarter-reload.js`:182 through `scripts/plan-stale-quarter-reload.js`:35 | period ends and dates, to choose what to fetch again | the choice rests on period ends of the vendor; take them from the official store |
 | `scripts/filter-snapshot-merge.js`:264, 280, 1113, 1231, 1353, 1414, 1704, 1984 | all snapshots: ticker, name, share count, statement figures to recognise one firm under two tickers | the comparison rests on company figures; it has to read them through the loader. Copying the files stays raw. |
-| `scripts/fcf-ttm-overlay.js`:65, 84 | all snapshots; writes the cash-flow margin into them | falls away: official values are never written into the raw snapshot (plan 4.8) |
+| `scripts/fcf-ttm-overlay.js`:66, 85 | all snapshots; writes the cash-flow margin into them | falls away: official values are never written into the raw snapshot (plan 4.8) |
 | `scripts/opinc-source-migrate.js`:312 | all snapshots; writes SEC operating income into them | falls away for the same reason |
 | `lib/mcap-class-sum.js`:306 through `scripts/apply-mcap-class-sum.js`:20 | the listings of the class-sum table; writes the market value into them | the class sum moves into the size store of the loader (plan 4.3) |
 | `scripts/refill-smallcap.js`:190, `scripts/reconcile-smallcap.js`:228 | size and state of the small caps, to choose listings | size through the loader |
