@@ -121,6 +121,27 @@ check('FCF margin: UWMC and CG take the SEC figure, TPG and the Italian listings
   for (const t of ['UWMC', 'CG', 'THC']) assert.ok(Math.abs(fcf.sec[t].revenue / 1e6 - FILED[t].slice(0, 4).reduce((a, b) => a + b, 0)) < 1e-6, t);
 });
 
+check('FCF overlay: the rule also holds for stored packets that still carry the vendor quarters', () => {
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'board1222-')), dir = path.join(tmp, 'snapshots');
+  try {
+    fs.mkdirSync(dir);
+    for (const t of ['UWMC', 'CG', 'TPG', '1TPG.MI', 'THC']) fs.writeFileSync(path.join(dir, t + '.json'), JSON.stringify(fx[t]));
+    const cik = { UWMC: '0001783398', CG: '0001527166', THC: '0000070318' };
+    fs.writeFileSync(path.join(tmp, 'sec.json'), JSON.stringify({ byCik: Object.fromEntries(Object.entries(cik).map(([t, c]) => [c, fcf.sec[t]])) }));
+    fs.writeFileSync(path.join(tmp, 'vendor.json'), JSON.stringify({ byTicker: fcf.vendor }));
+    const file = 'scripts/fcf-ttm-overlay.js';
+    let code = fs.readFileSync(path.join(root, file), 'utf8');
+    if (PROVE_RED) code = code.replace('applyFinancialCases(snap).snapshot', 'snap');
+    process.env.FCF_TTM_SEC_STORE = path.join(tmp, 'sec.json'); process.env.FCF_TTM_VENDOR_STORE = path.join(tmp, 'vendor.json');
+    const m = new (require('node:module'))(path.join(root, file), module); m.filename = path.join(root, file); m.paths = module.paths; m._compile(code, m.filename);
+    m.exports.apply([dir], null, '2026-12-19');
+    const out = (t) => { const s = JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')), x = v(s.metrics.fcfMarginTTM); return [x === null ? null : Math.round(x * 10) / 10, s.meta.fcfMarginTTMReason || null]; };
+    assert.deepEqual(['UWMC', 'CG', 'THC'].map((t) => out(t)[0]), [-51.3, -61.1, 15.0]);
+    for (const t of ['TPG', '1TPG.MI']) { assert.equal(out(t)[0], null, t); assert.match(out(t)[1], /vendor-invalid-revenue/, t); }
+    assert.equal(v(JSON.parse(fs.readFileSync(path.join(dir, 'TPG.json'), 'utf8')).timeseries.revenueQ[0]), 987656000, 'the overlay itself leaves the stored quarters alone');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
 check('vendorUnlessCorrected judges only the same period, four consecutive filled quarters and a real correction', () => {
   const s = run(fx.TPG).snapshot, y = fcf.vendor.TPG, code = (x, snap = s) => F.vendorUnlessCorrected(x, snap)?.reason ?? null;
   assert.equal(code(y), 'vendor-invalid-revenue');
