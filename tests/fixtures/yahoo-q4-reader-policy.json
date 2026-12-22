@@ -1,4 +1,6 @@
 {
+  "merge-sec-xbrl.js": { "mode": "exempt", "reason": "extractSecQuarters reads SEC companyfacts only and returns period-keyed SEC rows; it opens no Yahoo snapshot and writes no snapshot cell." },
+  "scripts/board-quarter-lag.js": { "mode": "hook", "hook": "prepareSnapshot(JSON.parse(fs.readFileSync(", "reason": "Read-only daily watcher compares the same prepared quarter cells that scoring and export read; frozen history mode reads immutable PIT only; writes no value." },
   "lib/sec-quarter-store.js": { "mode": "exempt", "reason": "Compacts SEC companyfacts for the separate SEC quarter store; reads no Yahoo snapshot and no snapshot quarterly field (the field names appear only in a comment)." },
   "scripts/nse-shadow-report.js": { "mode": "exempt", "reason": "Read-only shadow comparison of NSE quarterly revenue against original snapshot revenueQ; writes no value into any snapshot, score or export." },
   "lib/g31-recency.js": { "mode": "upstream", "reason": "P184 production export and scoring callers supply prepared snapshots; additive shadows never change a live value, and scoring variants require an explicit synchronous measurement scope." },
