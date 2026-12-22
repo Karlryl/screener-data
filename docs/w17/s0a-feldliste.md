@@ -263,13 +263,17 @@ Open point: no workflow calls the report yet. Until one does, a new vendor field
 |---|---|---|
 | `statements` | one record of `lib/sec-official-statements.js` | annual and quarterly series, balance, `metrics.revenueTTM`, `revenueGrowthYoY`, `grossMargin`, `operatingMargin`, `ebitda`, `fcfMarginTTM`, period ends, `meta.mostRecentQuarter`, currency fields |
 | `fx` | `{ rates: { CAD: … } }`, each the result of `usdPerUnit()` of `lib/official-fx.js` for the data day | nothing of its own; without it a foreign amount stays empty |
-| `size` | result of `sizeEvidence()` of `lib/official-size.js`; `marketCap` carries `source`, `accn`, `countDay`, `priceDay` | `marketCap.value`, `source`, `asOf`; refused when one of the four is missing |
+| `size` | result of `sizeEvidence()` of `lib/official-size.js`; `marketCap` carries `source`, `accn`, `countDay`, `priceDay`, and beside it `cik`, the firm whose shares were counted | `marketCap.value`, `source`, `asOf`; refused when one of the four is missing or `cik` is not the one of `listing` |
 | `sector` | result of `sicSector()` | `meta.sector`, `meta.industry` |
 | `dates` | result of `reportDates()` | `meta.filingDate`; a newer filed report than the one in `statements` empties all statement figures |
 | `admission` | `{ admitted, failedPoints, notes, evidence }` | nothing; the verdict stays with the caller |
-| `listing` | `{ ticker, source, asOf }`, `source` names a directory of the exchange or the SEC | `meta.ticker`, `identifier.value`; without this part both stay empty |
+| `listing` | `{ ticker, cik, source, asOf }`, `source` names a directory of the exchange or the SEC | `meta.ticker`, `identifier.value`; without this part both stay empty, and so does the market value |
 
-The ticker is a company field, so the loader does not take it from the stored snapshot. The caller knows it from the listing directory, which is also how it finds the snapshot file and the store records, and hands it in as `listing`. A listing part without a source, or whose source names the vendor or the snapshot, is refused. The loader reads only the text of `source`; that the key really comes from that directory is the caller's duty. If a part names another ticker or two parts name different SEC numbers, those parts are refused. A lower bound of the market value (`size.marketCapLowerBound`) is evidence for the admission; it is written nowhere into the snapshot.
+The ticker is a company field, so the loader does not take it from the stored snapshot. The caller knows it from the listing directory, which is also how it finds the snapshot file and the store records, and hands it in as `listing`. A listing part without a source, or whose source names the vendor or the snapshot, is refused. The loader reads only the text of `source`; that the key really comes from that directory is the caller's duty. If a part names another ticker, it is refused. If `statements`, `sector`, `dates`, `listing` or the evidence of `admission` name different SEC numbers, all of statements, size, sector and dates are refused: nobody can say which one is right. A sector whose code is not the one of the statement record is refused too.
+
+The size record is compared by itself: `size.cik` has to be the `cik` of `listing`. Reasons: `size-of-another-firm`, `size-names-no-firm` (null; the older shape of the record without the field counts as null), `listing-names-no-firm-for-the-size`. Only the size fields stay empty then. The size branch announced `cik` for its next state; it is tested here with a record completed by hand. The number of the listing stands beside the ticker in the SEC directory `company_tickers_exchange.json`; the caller hands it in, the loader does not take it from `statements` or `dates`, because then it would compare a record with its neighbour instead of the directory.
+
+What stays with the caller: that `fx` belongs to the data day; that a part without a number of its own (`sector` when the statement record has no code) belongs to the listing; that the number in `listing` is right. The first ten digits of a filing number do not help: they name whoever sent the filing in, and 557 of the 1,470 real size records carry the number of an agent. A lower bound of the market value (`size.marketCapLowerBound`) is evidence for the admission; it is written nowhere into the snapshot.
 
 ### Rules
 
@@ -278,13 +282,16 @@ The ticker is a company field, so the loader does not take it from the stored sn
 - Groups (plan 4.1): quarters, annual income figures, cash flows, balance, shares. Two units inside one group empty the whole group. A single missing item stays its own gap with its reason. A figure that needs two groups needs both.
 - A quarter the store left empty stays empty, even when the store names a difference beside it. Only the sum of four quarters may use that difference, because the rounding cancels out there.
 - A series ends at the first gap, because readers find the year before by position.
+- Rows are checked before any figure is read: every row has an end, they run from new to old without a repeat, no block starts after the newest report (seven days of tolerance), and the quarters start at it. If not, the whole block is refused, never sorted or shifted. Not one of the 1,805 usable records of the day breaks a rule.
+- A figure whose own end is more than seven days from the end of its row is refused. Twelve months and EBITDA have the currency of the statement as unit, margins and growth have percent. Twelve months taken from a printed year have to stand in the row of that year with the same amount and unit (all 746 of the day do). An amount that is wrong by the same factor in both places cannot be noticed here.
+- A firm that files in dollars gets `meta.fxConverted` true and `meta.fxRateApplied` 1, as `_convertSnapshotToUSD` in `pull-yahoo.js` writes them (4,876 of 4,876 on the day). `scripts/watch-annual-spikes.js` and `scripts/filter-snapshot-merge.js` need the rate.
 - Amounts are converted once, with a rate at most ten days old. Growth, margins and share counts are not converted.
 - An unknown path does not pass; its reason is `unknown-path`.
 - `totalCash` is filled only when the concept of the printed line is `CashAndCashEquivalentsAtCarryingValue`, `Cash` or `CashAndDueFromBanks`; any other concept gives `cash-line-is-another-quantity`. Newest balance sheet of the store: 1,631 of 1,713 filled firms keep the figure, 82 lose it. The loader fills only year-ends: at the newest year-end 1,588 of 1,670 keep it, 82 lose it; over all years 344 of 7,103 figures drop out, and 51 firms have years of both kinds, so their series has gaps.
 - Not filled yet: ratios the store does not carry (`not-calculated-yet`), total debt (`definition-not-decided`), fields without a store (`no-store-yet`).
 - `metrics.*.asOf` of a filled figure is its filing day. The three gate times pass unchanged; only `marketCap.asOf` changes, and only when the market value is filled: it is then the price day of the official record. `marketCap.regularMarketTime` still describes the vendor's quote.
 - Market fields inside a removed block (closes and rates of the class sum) go with the block: `belongs-to-removed-block`.
-- When the quote currency was only assumed, the price, its currency and rate and the two price targets are emptied: `quote-currency-assumed`. On the frozen day no snapshot carried that mark.
+- When the quote currency was only assumed, the price, its currency and rate and the two price targets are emptied: `quote-currency-assumed`. On the frozen day no snapshot carried that mark. A later price-only run removes the mark when its quote names a currency, but leaves `meta.tradingCurrency` and the price targets as they were guessed; so a `meta.tradingCurrencyOriginal` that differs from `meta.tradingCurrency` counts as assumed too. No field says where a name came from. On the day the two never differ (equal in 15,608 of 16,155 snapshots; the others have no `meta.tradingCurrencyOriginal`).
 
 ### Limit: the fetch times say nothing about official figures
 
@@ -309,6 +316,19 @@ Open point before the switch: these rules do so today (lines at commit `5bab2b00
 
 Not in the table: `pull-yahoo.js`:387, 6881, `lib/stale-quarter-reload.js`:119, `lib/reload-history.js`:98 and `scripts/fcf-ttm-overlay.js`:267 decide with it what to fetch from the vendor again. That is what the time says, as long as they stay on the raw store.
 
+### Open points before the switch
+
+None of these is changed here; the first one is a change of method with its own before and after. Lines at commit `5bab2b00`.
+
+1. **An empty newest year is skipped in silence.** `src/scoring/engine.js`:112, 133, `src/scoring/lamps.js`:57, 74, 81, 84 and `src/scoring/overview.js`:145, 146 take the newest year that has a figure, however old. Same pattern, effect not measured: `src/scoring/engine.js`:144, `src/scoring/lamps.js`:96, 162, 163, 183, `src/scoring/axes.js`:565, `src/scoring/router.js`:126. At the switch "newest year empty" has to count as unknown.
+   - Own count on the day, 1,754 listings with official years: 132 have an empty newest `annualFCF` and an older one; for 145 the cash and the cash flow of `cashRunwayQuarters` come from two different years, for 39 of them with a negative cash flow. The second blind review counts 139 of 1,844 and 41; its basis was not reproduced.
+   - ORCL: free cash flow is empty for fiscal 2026, 2025 and 2024, so fiscal 2023 decides and the firm reads as profitable; the vendor figure for 2026 is negative.
+   - ANDE: cash of 2024 over the cash flow of 2025 gives 40.0 quarters, the vendor's pair of 2025 gives 7.0.
+   - According to the review, 9 firms on software and health care change their track; not counted here.
+2. **Wrong reason for the one-off forecast.** `src/scoring/lamps.js`:770 answers `nichtAnwendbar` ("the source names no change") when `growth` is missing. The loader removes `external.revenueEstimates.{period}.growth` as a company field, so the sentence would be false for every such row.
+3. **Two market fields give something away by being there.** The full pull writes `meta.tradingCurrencyOriginal` and `meta.tradingFxRateApplied` only when the quote currency differs from the reporting currency; the price-only run writes them always. On the day all 273 fully pulled snapshots with the fields have two currencies and all 542 without them have one.
+4. **Wrong origin in the export.** `lib/export-provenance.js`:152 names `vendor` and "Yahoo Finance" for every revenue cell without a mark of its own, also when the loader filled it.
+
 ### Frozen day
 
 All 16155 snapshots went through, without a store and with the statement records of the linked SEC filers; no unknown path. Those statement figures are not released, so nothing here says that they are right.
@@ -321,7 +341,7 @@ What it cannot prove: that the official values are right; that a market or estim
 
 Nothing is mapped silently. Two points are settled, the others need a decision by the owner of the interface.
 
-- `size`: settled. The size branch (PR #234, commit 862db1e4) writes `source`, `accn`, `countDay` and `priceDay`. All 1,470 full values of its run over 4,317 listings pass, the 2,847 without a value stay empty, and none of the 273 lower bounds appears in a snapshot or a label. The record names no ticker and no SEC number, so a record of another firm cannot be noticed here; the caller has to pair them.
+- `size`: settled. The size branch (PR #234, commit 862db1e4) writes `source`, `accn`, `countDay` and `priceDay`. All 1,470 full values of its run over 4,317 listings pass, the 2,847 without a value stay empty, and none of the 273 lower bounds appears in a snapshot or a label. That run has no `cik` yet, so the loader refuses its records as they are; the counts above are with the number of the listing added.
 - `statements`: no cell carries `state`; it stands only in the listing file. Margins and EBITDA name no filing, sums and growth name filings (`accns`) but no concept or form.
 - `sector`: no source and no day in the record; `state` is `mapped` or `ungeklaert`. The listing file uses other names (`sectorOfficial`, `industryOfficial`).
 - `admission`: settled, `{ admitted, failedPoints, notes, evidence }` as `lib/official-admission.js` of the admission branch (commit 1b0fd580) returns it, for the caller only, like `size.marketCapLowerBound`.

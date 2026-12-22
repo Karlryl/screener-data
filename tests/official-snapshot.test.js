@@ -16,10 +16,13 @@ const load = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures',
 const RAW = load('raw'), STATEMENTS = load('statements'), PARTS = load('parts');
 const copy = o => JSON.parse(JSON.stringify(o));
 const change = (o, fn) => { const c = copy(o); fn(c); return c; };
-const LISTING = { ticker: 'AIR', source: 'SEC company_tickers_exchange.json', asOf: '2026-12-19' };
+const LISTING = { ticker: 'AIR', cik: '0000001750', source: 'SEC company_tickers_exchange.json', asOf: '2026-12-19' };
 const FX = { rates: PARTS.usdPerUnit };
-const SIZE = PARTS.size.full; // the record of one listing as lib/official-size.js of the size branch writes it
-const FULL = { statements: STATEMENTS.air, fx: FX, size: SIZE, sector: PARTS.sector.mapped, dates: PARTS.dates.air, admission: PARTS.admission, listing: LISTING };
+// A real record of lib/official-size.js (size branch, 862db1e4) plus its announced field `cik`, set by hand to the firm of the other parts.
+const SIZE = { ...PARTS.size.full, cik: LISTING.cik };
+// The sector record is a real one of another firm; its code is set to the one of the statement record.
+const SECTOR = { ...PARTS.sector.mapped, sic: STATEMENTS.air.sic };
+const FULL = { statements: STATEMENTS.air, fx: FX, size: SIZE, sector: SECTOR, dates: PARTS.dates.air, admission: PARTS.admission, listing: LISTING };
 
 let failed = 0;
 const check = (name, fn) => {
@@ -113,7 +116,10 @@ check('statement figures come from the store, each with source, filing number, c
   assert.equal(snapshot.annual.annualBalance[0].totalAssets, s.balance[0].assets.value);
   assert.equal(snapshot.metrics.revenueTTM.value, s.derived.ttm.revenue.value);
   assert.equal(snapshot.meta.mostRecentQuarter, s.newest.end + 'T00:00:00.000Z');
-  assert.equal(snapshot.meta.fxConverted, false);
+  // As pull-yahoo.js _convertSnapshotToUSD writes it for a firm that files in dollars; readers divide by the rate.
+  assert.deepEqual([snapshot.meta.fxConverted, snapshot.meta.fxRateApplied, snapshot.meta.reportingCurrency, snapshot.meta.reportingCurrencyOriginal], [true, 1, 'USD', 'USD']);
+  const { nativeIdentitaet } = require('../scripts/watch-annual-spikes.js');
+  assert.deepEqual(nativeIdentitaet(snapshot, 'annualRev', 1), { periode: s.years[1].revenue.end, waehrung: 'USD', werte: s.years.slice(0, 3).map(y => y.revenue.value) });
   const { accn, concept, start, end, unit } = s.quarters[0].revenue;
   assert.deepEqual((({ accns, concepts, start, end, unit }) => ({ accns, concepts, start, end, unit }))(sources['timeseries.revenueQ[0].value']), { accns: [accn], concepts: [concept], start, end, unit });
   assert.deepEqual([...sources['metrics.revenueTTM.value'].accns].sort(), [...new Set(s.quarters.slice(0, 4).map(q => q.revenue.accn))].sort());
@@ -164,6 +170,59 @@ check('a gap ends a series, so an older period never moves forward', () => {
   assert.equal(snapshot.metrics.revenueTTM.value, null);
 });
 
+check('each fiscal year gets the balance sheet of its own year-end, and none when that one is missing', () => {
+  const s = STATEMENTS.air, { snapshot } = officialSnapshot(RAW.AIR, { statements: s }), own = y => s.balance.find(b => b.yearEnd && b.end === y.end);
+  assert.ok(s.years.length > 2 && new Set(s.years.map(y => own(y).assets.value)).size === s.years.length);
+  assert.deepEqual(snapshot.annual.annualBalance.map(b => b.totalAssets), s.years.map(y => own(y).assets.value));
+  assert.deepEqual(snapshot.annual.annualBalanceEnds, s.years.map(y => y.end));
+  const gone = officialSnapshot(RAW.AIR, { statements: change(s, c => { c.balance = c.balance.filter(b => b.end !== s.years[1].end); }) });
+  assert.deepEqual([gone.snapshot.annual.annualBalance[1].totalAssets, gone.empty['annual.annualBalance[1].totalAssets']], [null, 'statements:no-balance-for-this-year-end']);
+  assert.equal(gone.snapshot.annual.annualBalance[2].totalAssets, own(s.years[2]).assets.value);
+});
+const moved = (day, by) => new Date(Date.parse(day) + by * 86400000).toISOString().slice(0, 10);
+check('quarters that do not start at the newest report are refused as a whole; the years stay', () => {
+  for (const [by, why] of [[91, 'refused:newest-period-has-no-quarter'], [-91, 'refused:rows-newer-than-the-newest-report']]) {
+    const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, s => { s.newest.end = moved(s.newest.end, by); }) });
+    assert.deepEqual([snapshot.timeseries.revenueQ, snapshot.timeseries.revenueQEnds, snapshot.metrics.revenueTTM.value, snapshot.metrics.grossMargin.value], [[], [], null, null]);
+    for (const p of ['timeseries.revenueQ[]', 'timeseries.revenueQEnds[]', 'meta.statementPeriods.revenueQ[]', 'metrics.revenueTTM.value', 'metrics.grossMargin.value']) assert.equal(empty[p], why, p);
+    if (by > 0) assert.ok(snapshot.annual.annualRev[0].value > 0);
+  }
+});
+check('the sum of four quarters needs quarters that adjoin', () => {
+  const p = 'metrics.revenueTTM.value', shift = by => change(STATEMENTS.air, s => { const q = s.quarters[1]; q.end = moved(q.end, by); for (const c of Object.values(q)) if (c && c.end) c.end = moved(c.end, by); });
+  assert.deepEqual(at({ statements: shift(-10) }, p), [null, 'refused:quarters-do-not-adjoin'], 'a hole of ten days');
+  assert.deepEqual(at({ statements: shift(5) }, p), [null, 'refused:quarters-do-not-adjoin'], 'an overlap');
+});
+check('rows out of order or named twice are refused, not sorted', () => {
+  const why = 'refused:rows-not-from-new-to-old', of = fn => officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, fn) });
+  let r = of(s => { [s.quarters[1], s.quarters[2]] = [s.quarters[2], s.quarters[1]]; });
+  assert.deepEqual([r.snapshot.timeseries.revenueQ, r.empty['timeseries.revenueQ[]'], r.empty['metrics.revenueTTM.value']], [[], why, why]);
+  r = of(s => { s.years.reverse(); });
+  assert.deepEqual([r.snapshot.annual.annualRev, r.empty['annual.annualRev[]'], r.snapshot.annual.annualBalance, r.empty['annual.annualBalance[]']], [[], why, [], why]);
+  assert.ok(r.snapshot.timeseries.revenueQ.length > 0);
+  r = of(s => { s.balance.splice(1, 0, copy(s.balance[1])); });
+  assert.deepEqual([r.snapshot.annual.annualBalance[0].totalAssets, r.empty['annual.annualBalance[0].totalAssets'], r.empty['annual.annualBalanceEnds[0]']], [null, why, why]);
+  assert.equal(of(s => { delete s.quarters[2].end; }).empty['timeseries.revenueQ[]'], 'refused:label-incomplete:row-end');
+});
+check('a figure of another period than its row is refused', () => {
+  const why = 'refused:period-differs-from-its-row', far = c => { if (c.start) c.start = moved(c.start, -20); c.end = moved(c.end, -20); };
+  const b = STATEMENTS.air.balance.findIndex(r => r.yearEnd);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => far(s.quarters[1].grossProfit)) }, 'timeseries.grossProfitQ[1]'), [null, why]);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => far(s.quarters[1].revenue)) }, 'metrics.revenueTTM.value'), [null, why]);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => far(s.years[1].revenue)) }, 'annual.annualRev[1]'), [null, why]);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => far(s.balance[b].assets)) }, 'annual.annualBalance[0].totalAssets'), [null, why]);
+});
+check('twelve months taken from a printed year have the currency of the statement and stand in its year row', () => {
+  // The newest report is made the annual one: then the twelve months are the printed year.
+  const year = change(STATEMENTS.air, s => { const y = s.years[0]; s.quarters.splice(0, s.quarters.findIndex(q => q.end === y.end)); Object.assign(s.newest, { end: y.end, form: '10-K' }); s.derived.ttm.revenue = { ...copy(y.revenue), derivation: 'printed-year' }; });
+  const of = fn => at({ statements: change(year, fn) }, 'metrics.revenueTTM.value');
+  assert.deepEqual(of(() => {}), [STATEMENTS.air.years[0].revenue.value, undefined]);
+  for (const unit of ['CAD', 'shares', '%']) assert.deepEqual(of(s => { s.derived.ttm.revenue.unit = unit; }), [null, 'refused:unit-is-not-the-one-of-the-statement'], unit);
+  assert.deepEqual(of(s => { s.derived.ttm.revenue.value *= 1000; }), [null, 'refused:differs-from-its-year-row']);
+  assert.deepEqual(of(s => { s.years[0].revenue.unit = 'CAD'; }), [null, 'refused:differs-from-its-year-row']);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.derived.margins.gross.unit = 'USD'; }) }, 'metrics.grossMargin.value'), [null, 'refused:unit-is-not-the-one-of-the-statement']);
+});
+
 check('amounts are converted once with a dated rate; growth, margins and share counts are not', () => {
   const s = STATEMENTS.cp, rate = PARTS.usdPerUnit.CAD, { snapshot, sources } = officialSnapshot(RAW.AIR, { statements: s, fx: FX });
   assert.equal(snapshot.timeseries.revenueQ[0].value, s.quarters[0].revenue.value * rate.usdPerUnit);
@@ -190,33 +249,33 @@ check('a store status other than ok, a newer filed report or parts of another fi
   const newer = change(PARTS.dates.air, d => { d.periods.unshift({ ...copy(d.periods[0]), periodEnd: '2026-11-30' }); });
   assert.deepEqual(at({ statements: STATEMENTS.air, dates: newer }, 'metrics.revenueTTM.value'), [null, 'statements:newer-report-not-read']);
   assert.deepEqual(at({ statements: STATEMENTS.air, dates: PARTS.dates.mu }, 'metrics.revenueTTM.value'), [null, 'refused:parts-of-different-firms']);
-  assert.deepEqual(at({ dates: PARTS.dates.mu, listing: LISTING }, 'meta.filingDate'), [null, 'refused:part-of-another-listing']);
+  assert.deepEqual(at({ dates: PARTS.dates.mu, listing: { ...LISTING, cik: undefined } }, 'meta.filingDate'), [null, 'refused:part-of-another-listing']);
 });
 
 check('a lower bound never becomes a market value and is named nowhere in the snapshot', () => {
-  const { snapshot, empty } = officialSnapshot(RAW.AIR, { size: PARTS.size.bound });
+  const { snapshot, empty } = officialSnapshot(RAW.AIR, { size: { ...PARTS.size.bound, cik: LISTING.cik }, listing: LISTING });
   assert.equal(snapshot.marketCap.value, null);
   assert.equal(empty['marketCap.value'], 'size:' + PARTS.size.bound.marketCap.reason);
   assert.ok(!/lowerBound/i.test(JSON.stringify(snapshot)) && !JSON.stringify(snapshot).includes(String(PARTS.size.bound.marketCapLowerBound.value)));
 });
 check('the market value of the real size record passes; without one of its four label parts it is refused', () => {
   for (const part of ['source', 'accn', 'countDay', 'priceDay']) for (const gone of [null, undefined]) {
-    const { snapshot, sources, empty } = officialSnapshot(RAW.AIR, { size: change(SIZE, s => { s.marketCap[part] = gone; }) });
+    const { snapshot, sources, empty } = officialSnapshot(RAW.AIR, { size: change(SIZE, s => { s.marketCap[part] = gone; }), listing: LISTING });
     assert.deepEqual([snapshot.marketCap.value, empty['marketCap.value'], sources['marketCap.value']], [null, 'refused:label-incomplete:' + part, undefined]);
     assert.equal(snapshot.marketCap.asOf, RAW.AIR.marketCap.asOf);
   }
-  const { snapshot, sources } = officialSnapshot(RAW.AIR, { size: SIZE });
+  const { snapshot, sources } = officialSnapshot(RAW.AIR, { size: SIZE, listing: LISTING });
   assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
   assert.equal(snapshot.marketCap.asOf, PARTS.share.priceDay, 'the time beside an official value is its own price day, not that of the vendor value');
   assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].end], [[PARTS.share.accn], PARTS.share.asOf]);
-  assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }) }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
+  assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }), listing: LISTING }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
 });
 check('a price whose quote currency was only assumed stays empty: the mapper with no quote currency and statements in CNY', () => {
   const { log, warn } = console;
   console.log = console.warn = () => {}; // pull-yahoo.js prints its FX table on load
-  let build;
+  let build, pull;
   try {
-    const pull = require('../pull-yahoo.js');
+    pull = require('../pull-yahoo.js');
     build = quote => {
       const snap = pull._convertSnapshotToUSD(pull.mapYahooToCanonical({ price: { regularMarketPrice: 80, ...quote }, summaryDetail: { marketCap: 1e9, fiftyTwoWeekHigh: 90 }, financialData: { financialCurrency: 'CNY', targetMeanPrice: 100, targetMedianPrice: 100, numberOfAnalystOpinions: 4 } }, { ticker: 'SYNTH' }, '2026-11-21T00:00:00Z'));
       return { ...snap, price: { regularMarketPrice: 80 * pull._resolveTradingFx(null, snap).factor, currencyUnit: 'USD' } }; // as _stampFullPullPrice, which is not exported
@@ -236,6 +295,12 @@ check('a price whose quote currency was only assumed stays empty: the mapper wit
     const ok = officialSnapshot(named, {});
     assert.deepEqual([ok.snapshot.price, ok.snapshot.meta.tradingCurrency, ok.snapshot.metrics.targetMeanPrice.value], [named.price, 'HKD', named.metrics.targetMeanPrice.value]);
     assert.ok(!Object.values(ok.empty).includes('quote-currency-assumed'));
+    // A later price-only run whose quote names HKD clears the mark, but the targets keep the guessed rate of the full pull.
+    const later = copy(guessed), before = later.metrics.targetMeanPrice.value;
+    pull._stampeHandelskurs(later.meta, pull._resolveTradingFx({ currency: 'HKD' }, later));
+    assert.deepEqual([later.meta.tradingCurrencyAssumed, later.meta.tradingCurrency, later.meta.tradingCurrencyOriginal, later.metrics.targetMeanPrice.value], [false, 'CNY', 'HKD', before]);
+    const lost = officialSnapshot(later, {});
+    for (const p of ['meta.tradingCurrency', 'price.regularMarketPrice', 'metrics.targetMeanPrice.value']) assert.equal(lost.empty[p], 'quote-currency-assumed', p);
   } finally { console.warn = warn; }
 });
 check('board words, filing day and listing key: open or unlabelled records stay empty', () => {
@@ -245,6 +310,30 @@ check('board words, filing day and listing key: open or unlabelled records stay 
   assert.deepEqual(at({ dates: change(PARTS.dates.air, d => { delete d.periods[0].regulatoryFilingDate.source.accn; }) }, 'meta.filingDate'), [null, 'refused:label-incomplete:form,accn']);
   assert.deepEqual(at({ listing: { ticker: 'AIR' } }, 'meta.ticker'), [null, 'refused:label-incomplete:listing']);
   assert.deepEqual(at({ ...FULL, listing: undefined }, 'identifier.value'), [null, 'store-not-given']);
+});
+check('the size record has to name the firm of the listing', () => {
+  const of = (size, listing) => at({ size, listing }, 'marketCap.value'), other = '0001090872';
+  assert.deepEqual(of(SIZE, LISTING), [SIZE.marketCap.value, undefined]);
+  assert.deepEqual(of({ ...SIZE, cik: other }, LISTING), [null, 'refused:size-of-another-firm']);
+  assert.deepEqual(of({ ...SIZE, cik: null }, LISTING), [null, 'refused:size-names-no-firm']);
+  assert.ok(!('cik' in PARTS.size.full), 'the fixture is the older shape');
+  assert.deepEqual(of(PARTS.size.full, LISTING), [null, 'refused:size-names-no-firm'], 'the older shape without the field counts as null');
+  for (const listing of [{ ...LISTING, cik: undefined }, { ...LISTING, source: 'Yahoo' }, undefined]) assert.deepEqual(of(SIZE, listing), [null, 'refused:listing-names-no-firm-for-the-size']);
+  assert.deepEqual(at({ size: SIZE, listing: { ...LISTING, cik: undefined } }, 'meta.ticker'), ['AIR', undefined], 'the listing key itself does not need the number');
+  const wrong = officialSnapshot(RAW.AIR, { ...FULL, size: { ...SIZE, cik: other } });
+  assert.ok(wrong.snapshot.metrics.revenueTTM.value > 0 && wrong.empty['marketCap.source'] === 'refused:size-of-another-firm', 'only the size falls');
+  for (const source of ['Yahoo', 'yahoo_quoteSummary', 'vendor', 'snapshots/A.json']) assert.deepEqual(of(change(SIZE, s => { s.marketCap.source = source; }), LISTING), [null, 'refused:size-source-is-no-filing'], source);
+});
+check('parts with two SEC numbers are all refused, and a sector of another code too', () => {
+  const two = officialSnapshot(RAW.AIR, { ...FULL, dates: change(PARTS.dates.air, d => { d.cik = '0000000002'; }) });
+  // A part without a number of its own falls too: nobody can say whose it is.
+  for (const p of ['metrics.revenueTTM.value', 'marketCap.value', 'meta.sector', 'meta.filingDate']) assert.equal(two.empty[p], 'refused:parts-of-different-firms', p);
+  const admission = cik => ({ ...FULL, admission: change(PARTS.admission, a => { a.evidence.identifier.cik = cik; }) }), p = 'metrics.revenueTTM.value';
+  assert.deepEqual(at(admission('0000000002'), p), [null, 'refused:parts-of-different-firms']);
+  assert.ok(at(admission('1750'), p)[0] > 0, 'the same number without its zeros is the same firm');
+  assert.deepEqual(at({ ...FULL, listing: { ...LISTING, cik: '0000000002' } }, p), [null, 'refused:parts-of-different-firms']);
+  const coded = sic => at({ statements: change(STATEMENTS.air, s => { s.sic = sic; }), sector: PARTS.sector.mapped }, 'meta.sector');
+  assert.deepEqual([coded(PARTS.sector.mapped.sic), coded('3720')], [['Technology', undefined], [null, 'refused:sector-code-of-another-firm']]);
 });
 check('a listing key comes from a directory: a source that names the vendor or the snapshot is refused', () => {
   for (const source of ['Yahoo', 'yahoo_quote', 'yfinance', 'vendor list', 'snapshot meta.ticker', 'snapshots/AIR.json']) for (const p of ['meta.ticker', 'identifier.value'])
