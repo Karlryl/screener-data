@@ -474,6 +474,137 @@
     },
     "withholdUnverified": true
   },
+  "CSR": {
+    "shares": 16823940,
+    "sharesAsOf": "2026-10-26",
+    "validFrom": "2026-10-26",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      34501025
+    ],
+    "alsoRightShares": [
+      17701940
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 2,011,409,664 USD, price 58.30 USD, 34,501,025 shares implied (meta.sharesOutstanding of the same packet: 16,823,940)",
+    "reason": "Börsenwert aus 16.823.940 Aktien berechnet: laut Deckblatt des Quartalsberichts von Centerspace (Quartal bis 30.09.2026) der Stand vom 26.10.2026. Yahoo rechnete am 19.12.2026 mit 34,5 Mio. Aktien, gut dem Doppelten. Die rund 0,9 Mio. in Aktien tauschbaren Anteile an der Betriebsgesellschaft sind nicht mitgezählt; mit ihnen wäre der Börsenwert rund 5 % höher.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von Centerspace (Formular 10-Q, eingereicht am 02.11.2026) nennt die Aktienzahl.",
+      "url": "https://www.sec.gov/Archives/edgar/data/798359/000079835926000094/csr-20260930.htm",
+      "quote": "The number of common shares of beneficial interest outstanding as of October 26, 2026, was 16,823,940.358",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares of beneficial interest (one class)",
+      "crossCheck": "same filing, Note 4: common shares outstanding as of September 30, 2026 totaled 16.8 million; noncontrolling interests: 878,000 Units of the operating partnership outstanding, exchangeable for common shares. alsoRightShares = both together.",
+      "checkerNote": "Merger agreement with Independence Realty Trust of 2026-09-08; after closing the line ends."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "OPFI": {
+    "shares": 84729541,
+    "sharesAsOf": "2026-11-03",
+    "validFrom": "2026-11-03",
+    "reviewBy": "2027-03-16",
+    "wrongShares": [
+      143367782
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 820,063,680 USD, price 5.72 USD, 143,367,776 shares implied (meta.sharesOutstanding of the same packet: 84,729,541)",
+    "reason": "Börsenwert aus 84.729.541 Aktien berechnet: laut Deckblatt des Quartalsberichts von OppFi (Quartal bis 30.09.2026) der Stand vom 03.11.2026, alle Klasse A. Yahoo rechnete am 19.12.2026 mit 143,4 Mio. Aktien. Seit dem Umbau der Firma 2026 gibt es keine Klasse V mehr, ihre Halter haben Aktien der Klasse A bekommen; vermutlich zählt Yahoo sie weiter doppelt.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von OppFi (Formular 10-Q, eingereicht am 05.11.2026) nennt die Aktienzahl jeder Klasse.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1818502/000181850226000100/opfi-20260930.htm",
+      "quote": "As of November 3, 2026, there were 84,729,541 shares of common stock, including 84,729,541 shares of Class A common stock, par value $0.0001 per share, 0 shares of Class B common stock, par value $0.0001 per share and 0 shares of Class V common stock, par value $0.0001 per share, outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "shares of common stock outstanding (all classes)",
+      "crossCheck": "same filing, notes: as a result of the Corporate Simplification all stockholders hold Class A and OppFi-LLC has no further noncontrolling interest; weighted average Class A shares of the quarter 85,066,885.",
+      "checkerNote": "The bank applications for the BNCCORP acquisition were withdrawn on 2026-11-03 (8-K of that day), so no new shares from it are expected soon; the 8-K of 2026-12-07 only announces a cash dividend. A changed vendor count empties the field until the row is re-verified."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "CNH": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,499,352,576 USD, price 11.52 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "1CNHI.MI": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 20,010,977,303 USD, price 12.4613 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "37C.DE": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,434,768,899 USD, price 11.4798 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "CNHI.VI": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,469,034,062 USD, price 11.5011 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
   "_holds": {
     "ISBTR.IS": {
       "validFrom": "2026-10-10",
