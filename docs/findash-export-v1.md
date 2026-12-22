@@ -2006,9 +2006,15 @@ Guard `tests/w21-smallcap-split.test.js`.
 `mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
 `dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
 Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
-Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
+Den Schalter nur im `env` der Schritte Engine, Export, Rule of 40 und board-history
+(`scripts/write-board-history.js`) setzen; ohne ihn im board-history-Schritt wird kein `listen` geschrieben.
+`scripts/test-gate.js` hält ihn aus jeder
 Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
 `tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
+
+### board-history listen
+
+Mit dem Schalter trägt jedes neue Branchen-Vintage zuletzt `listen: { belowUsd, classes, haupt: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] }, smallcap: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] } }`. Reihenfolge und `rank` jeder Zeile sowie `belowUsd`/`classes` stammen aus der findash-Board-Datei. Der Writer verlangt den UTC-Tag von `generated_at` als Vintage-Tag und eine Exportdatei, die nicht älter als ihre volle Kohortendatei ist; für beide Dateien gibt es keine gemeinsame Laufkennung. `rank: null` bezeichnet eine ungerankte Zeile ohne Rangpfeil. Jede Liste enthält höchstens die 100 gelieferten Zeilen ihrer Spur; eine Firma dahinter hat in `listen` keinen Eintrag, steht aber weiter in `cohort`. Bei fehlender, älterer oder widersprüchlicher Datei fehlt der ganze Block mit einer Warnung, auch wenn der Lauf zwischen Export und board-history über Mitternacht UTC geht; `scripts/w21-split-check.js` meldet das rot. Vor dem Einschalten muss findash seine Rangpfeile aus `listen` lesen und darf nur bei ausgeschaltetem Schalter die Ränge der ungeteilten Kohorte nehmen. Die Kopie der Tagesstände auf gh-pages (Kanal B) trägt `listen` nicht, `scripts/stage-public-data.js` behält dort nur Tag, Board und Kohorte.
 
 ## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
 
