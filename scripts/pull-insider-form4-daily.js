@@ -429,7 +429,7 @@ function parseDailyForm4Rows(text) {
   // following group index is bumped by one (m[2]=cik, m[3]=date, m[4]=
   // fileName, m[5]=accession).
   const re = /^(4(?:\/A)?)\s+.+?\s+(\d+)\s+(\d{8})\s+(edgar\/data\/\d+\/([0-9-]+)\.txt)\s*$/;
-  assertDataRowsComplete(lines, 'form.idx');
+  const dataRows = assertDataRowsComplete(lines, 'form.idx');
   let listed = 0; // Form 4 / 4/A lines: Form Type is the first token, at any column; parsed or not
   for (const line of lines) {
     if (/^\s*4(?:\/A)?\s/.test(line)) listed++;
@@ -448,33 +448,42 @@ function parseDailyForm4Rows(text) {
       isAmendment: m[1] === '4/A'
     });
   }
-  assertForm4RowsParsed(listed, rows.length, 0, 'form.idx');
+  assertForm4RowsParsed(listed, rows.length, 0, 'form.idx', dataRows);
   return rows;
 }
 
 // Layout-free witness of a Form 4 / 4/A line in company.idx (review round 1 of PR #210): Form Type is the token right
 // before CIK, Date Filed and File Name. It ignores columns and the date format, so a shifted column still counts.
 const COMPANY_IDX_FORM4_WITNESS = /(?:^|\s)4(?:\/A)?\s+\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
-const INDEX_ROW_TAIL = /\s\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
+const INDEX_ROW_TAIL = /\s(\d+)\s+\d{8}\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
+const INDEX_ROWS_NEED_FORM4 = 500; // the smallest of the 14 days below has 3,413 rows, 1,018 of them Form 4
 
 /**
- * Every row below the dashed line must end in CIK, Date Filed and File Name, whatever its form type. A damaged row
- * cannot tell its form type reliably, so looking for a 4 in it kept missing cases (review rounds 2 to 4 of PR #210);
- * now one damaged row, or an index without any row, makes the day invalid and it is read again. Measured on
- * 22.12.2026 on the 14 index days 01.12. to 18.12.2026: all 119,500 rows of both formats end this way.
+ * Every row below the dashed line must end in CIK, Date Filed (eight digits) and File Name, with the CIK in the
+ * column most rows use, whatever its form type. A damaged row cannot tell its form type reliably, so looking for a
+ * 4 in it kept missing cases (review rounds 2 to 4 of PR #210); now one damaged row, an index without any row, or a full
+ * index without a single Form 4 makes the day invalid and it is read again. Measured on 22.12.2026 on the 14 index days
+ * 01.12. to 18.12.2026: all 119,500 rows of both formats pass.
  * @param {string[]} lines Lines of the index file; without a dashed line there is nothing to check here.
  * @param {string} source Index name for the message.
- * @returns {void}
+ * @returns {number} Number of data rows (0 without a dashed line).
  */
 function assertDataRowsComplete(lines, source) {
-  const dash = lines.findIndex(line => /^-{20,}\s*$/.test(line));
-  if (dash < 0) return; // the header check in parseIndexRows refuses such a file
+  const dash = lines.findIndex(line => /^-+\s*$/.test(line)); // same pattern as the header check in parseIndexRows
+  if (dash < 0) return 0;
   const data = lines.slice(dash + 1).filter(line => line.trim());
-  const damaged = data.filter(line => !INDEX_ROW_TAIL.test(line)).length;
-  if (damaged > 0 || data.length === 0) {
-    throw new Error('invalid ' + source + ' rows: ' + damaged + ' of ' + data.length + ' rows do not end in CIK, date and path'
-      + (data.length ? ' (row format changed or file damaged?)' : ' (no data rows at all)'));
+  if (data.length === 0) throw new Error('invalid ' + source + ' rows: no data rows at all');
+  const cikColumn = line => { const m = INDEX_ROW_TAIL.exec(line); return m ? m.index + 1 : -1; };
+  const columns = data.map(cikColumn);
+  const count = new Map();
+  for (const at of columns) if (at >= 0) count.set(at, (count.get(at) || 0) + 1);
+  const expected = [...count].sort((a, b) => b[1] - a[1])[0]?.[0]; // the column most rows use
+  const damaged = columns.filter(at => at < 0 || at !== expected).length;
+  if (damaged > 0) {
+    throw new Error('invalid ' + source + ' rows: ' + damaged + ' of ' + data.length +
+      ' rows do not end in CIK, date and path at the usual column (row format changed or file damaged?)');
   }
+  return data.length;
 }
 
 /**
@@ -482,14 +491,18 @@ function assertDataRowsComplete(lines, source) {
  * error, so the day counted as indexed and the cursor moved past its filings. Every listed Form 4 line must
  * parse (or be a deliberate skip): one unparsed line makes the index invalid, and so does a day whose listed
  * lines were all skipped (review round 2: every CIK/path pair disagreeing is a format change, not a quiet day).
- * The caller then keeps the cursor and fails the run (recent day) or opens a retryable gap that alarms when it turns final (older day).
+ * The caller then keeps the cursor and names the day in a warning (recent day; the run fails when nothing else could be fetched) or opens a retryable gap that alarms when it turns final (older day).
  * @param {number} listed Form 4 / 4/A lines found by the witness or the column, parsed or not.
  * @param {number} parsed Rows the parser accepted.
  * @param {number} skipped Lines left out on purpose (company.idx: CIK column and file path disagree).
  * @param {string} source Index name for the message.
+ * @param {number} dataRows Data rows of the index (0 = unknown).
  * @returns {void}
  */
-function assertForm4RowsParsed(listed, parsed, skipped, source) {
+function assertForm4RowsParsed(listed, parsed, skipped, source, dataRows) {
+  if (listed === 0 && dataRows > INDEX_ROWS_NEED_FORM4) {
+    throw new Error('invalid ' + source + ' rows: ' + dataRows + ' rows, but no Form 4 line (file cut off or form type written differently?)');
+  }
   const unparsed = listed - parsed - skipped;
   if (unparsed > 0) {
     throw new Error('invalid ' + source + ' rows: ' + listed + ' Form 4 lines listed, ' + parsed + ' parsed, '
@@ -516,7 +529,7 @@ function parseDailyCompanyForm4Rows(text) {
   }
   const formAt = header.indexOf('Form Type');
   const cikAt = header.indexOf('CIK', formAt + 1);
-  assertDataRowsComplete(lines, 'company.idx');
+  const dataRows = assertDataRowsComplete(lines, 'company.idx');
   const rows = [];
   let listed = 0; // Form 4 / 4/A lines, found by a layout-free witness or by the header's column; parsed or not
   let skipped = 0; // CIK column and file path disagree: left out on purpose, as before
@@ -537,7 +550,7 @@ function parseDailyCompanyForm4Rows(text) {
     rows.push({ cik: Number(match[1]), dateFiled: match[2], fileName: match[3], accession: match[5],
       isAmendment: form === '4/A' });
   }
-  assertForm4RowsParsed(listed, rows.length, skipped, 'company.idx');
+  assertForm4RowsParsed(listed, rows.length, skipped, 'company.idx', dataRows);
   return rows;
 }
 
@@ -798,8 +811,9 @@ async function main() {
     }
     const index = await fetchDailyIndex(date);
     if (index.error) {
-      console.warn('::warning::[' + date + '] index fetch ERROR: ' + index.error.message + ' — skipping date');
-      if (!retry && indexNachreichbar(date)) {
+      const retriedNextRun = !retry && indexNachreichbar(date); // an older day gets its own gap warning below
+      console.warn((retriedNextRun ? '::warning::' : '') + '[' + date + '] index fetch ERROR: ' + index.error.message + ' — skipping date');
+      if (retriedNextRun) {
         grandErrors++;
         cursorContiguous = false;
         continue;

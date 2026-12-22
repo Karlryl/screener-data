@@ -20,7 +20,7 @@ test('both parsers refuse an index whose Form 4 lines no longer parse', () => {
     const body = fixture(`${source}.20261204.sample.idx`);
     assert.equal(parse(body).length, 42, source + ' fixture parses as before');
     assert.notEqual(dashed(body), body, source + ' fixture really changed');
-    assert.throws(() => parse(dashed(body)), new RegExp(`invalid ${source}\\.idx rows: 42 Form 4 lines listed, 0 parsed`), source);
+    assert.throws(() => parse(dashed(body)), new RegExp(`invalid ${source}\\.idx rows: \\d+ of \\d+ rows do not end in CIK, date and path`), source);
   }
 });
 
@@ -93,10 +93,14 @@ test('a shifted Form Type column or one unparsed Form 4 row makes the index inva
   const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
   assert.notEqual(shiftForm(form), form);
   assert.notEqual(shiftCompany(company, formAt), company);
-  assert.throws(() => api.parseDailyForm4Rows(shiftForm(form)), /invalid form\.idx rows: 42 Form 4 lines listed, 0 parsed, 42 not parsed/);
-  assert.throws(() => api.parseDailyCompanyForm4Rows(shiftCompany(company, formAt)), /invalid company\.idx rows: 42 Form 4 lines listed, 0 parsed, 42 not parsed/);
-  assert.throws(() => api.parseDailyForm4Rows(dashOneRow(form)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
-  assert.throws(() => api.parseDailyCompanyForm4Rows(dashOneRow(company)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
+  assert.throws(() => api.parseDailyForm4Rows(shiftForm(form)), /invalid form\.idx rows: \d+ of \d+ rows do not end/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(shiftCompany(company, formAt)), /invalid company\.idx rows: \d+ of \d+ rows do not end/);
+  // Every row shifted alike: the CIK column is uniform again, the Form 4 lines are still found and do not parse.
+  const all = body => { const l = body.split(/\r?\n/), at = l.findIndex(x => /^-+\s*$/.test(x)); return l.map((x, i) => (i > at && x.trim() ? ' '.repeat(20) + x : x)).join('\n'); };
+  assert.throws(() => api.parseDailyForm4Rows(all(form)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(all(company)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyForm4Rows(dashOneRow(form)), /1 of \d+ rows do not end in CIK, date and path/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(dashOneRow(company)), /1 of \d+ rows do not end in CIK, date and path/);
   const lines = company.split(/\r?\n/);
   const first4 = lines.findIndex(l => ['4', '4/A'].includes(l.slice(formAt, formAt + 12).trim()));
   const cutOff = lines.map((l, i) => (i === first4 ? l.slice(0, formAt) + '4' : l)).join('\n'); // row ends before CIK
@@ -134,7 +138,7 @@ test('main keeps the cursor and fails loud when the recent day index rows no lon
       watchlistCik: '0001555279' }).run();
     assert.equal(r.exit, 1, source);
     assert.equal(r.cursor, '20261203', source);
-    assert.match(r.logs.join('\n'), /::warning::\[20261204\] index fetch ERROR: .*(0 parsed|42 of \d+ rows do not end)/, source);
+    assert.match(r.logs.join('\n'), /::warning::\[20261204\] index fetch ERROR: .*(0 parsed|\d+ of \d+ rows do not end)/, source);
     assert.ok(!r.logs.some(l => /\[20261204\] form-4 rows=0/.test(l)), source + ': no silent empty day');
   }
 });
@@ -143,7 +147,8 @@ test('main keeps the cursor and fails loud when the recent day index rows no lon
 test('any damaged row, of any form type and shifted either way, or an index without rows is invalid', async () => {
   const { api } = loadDaily();
   const cuts = { left: l => l.trimEnd().slice(3, -30), right: l => ' '.repeat(5) + l.trimEnd().slice(0, -30), pipes: l => l.trim().replace(/\s{2,}/g, '|'),
-    typeOnly: l => l.slice(0, 12) };
+    typeOnly: l => l.slice(0, 12), endOfPath: l => l.trimEnd().slice(0, -5), moved: l => ' '.repeat(20) + l,
+    spacedDate: l => l.replace(/2026(\d\d)(\d\d)(?=\s+edgar)/, '2026 $1 $2') };
   for (const [source, parse] of [['form', api.parseDailyForm4Rows], ['company', api.parseDailyCompanyForm4Rows]]) {
     const lines = fixture(`${source}.20261204.sample.idx`).split(/\r?\n/);
     const rowAt = lines.map((l, i) => (/edgar\/data\//.test(l) ? i : -1)).filter(i => i >= 0);
@@ -154,6 +159,14 @@ test('any damaged row, of any form type and shifted either way, or an index with
       }
     }
     assert.throws(() => parse(lines.slice(0, rowAt[0]).join('\n')), /no data rows at all/, source + ': header only');
+    const dash = lines.findIndex(l => /^-+\s*$/.test(l));
+    const short = lines.map((l, i) => (i === dash ? '-----' : i === rowAt[0] ? cuts.left(l) : l)).join('\n');
+    assert.throws(() => parse(short), /1 of \d+ rows do not end/, source + ': a shorter dashed line switches nothing off');
+    // A full index (more than 500 rows) without one Form 4 is a cut file, never a quiet day; a short one still is.
+    const other = lines[rowAt.find(i => !/(^|\s)4(?:\/A)?\s/.test(lines[i]))];
+    const many = n => [...lines.slice(0, dash + 1), ...Array(n).fill(other)].join('\n');
+    assert.throws(() => parse(many(501)), /501 rows, but no Form 4 line/, source);
+    assert.deepEqual(Array.from(parse(many(500))), [], source);
   }
   const company = fixture('company.20261204.sample.idx').split(/\r?\n/).map(l => (/\s4(?:\/A)?\s+\d+\s+\d{8}\s+edgar/.test(l) ? cuts.left(l) : l)).join('\n');
   const r = await loadDaily({ now: '2026-12-05T17:00:00Z', cursor: '20261203', listed: [...posted],
