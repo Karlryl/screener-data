@@ -1982,10 +1982,12 @@ gleich; jede Liste zählt ihre Ränge ab 1, das Belegbarkeits-Gate (`rank: null`
 
 | Datei | Neue Schlüssel (nur mit Schalter) | Bedeutungsänderung bestehender Schlüssel |
 | --- | --- | --- |
-| `<branche>.json` | `profitableSmallcap`, `unprofitableSmallcap` (BoardRow, eigene Ränge, je höchstens 100), `smallcapSplit = {classes, belowUsd, cohortDelivery, ohneKlasse}` | `profitable`/`unprofitable` enthalten keine Small Caps mehr. `cohortDelivery.<track>.total` zählt die Kohorte **ohne** Small Caps; es gilt `cohortDelivery.<track>.total + smallcapSplit.cohortDelivery.<track>.total = index.json counts`. Die Board-Datei ist **kein Präfix von `full/<branche>.json`** mehr (dort andere Ränge). `fullBoard` zeigt weiter auf die ungeteilte Vollkohorte. |
-| `overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps, Länge wie bisher (Engine-`topN` × 2). `rowsTotal`/`rowsSmallcapTotal` = Zeilen vor der Kappe nach dem Börsenwert-Verwerfen. |
-| `rule40/overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps; die Töpfe je Gruppe (ab 1 Mrd. höchstens 300, darunter die besten 100) laufen getrennt über beide Listen. Board-Namen nehmen die Klasse der HG-Zeile (vom Wächter genullt: Hauptliste), Namen ohne Board-Zeile die Klasse ihres belegten USD-Börsenwerts. `rule40/index.json counts` zählen beide Listen. |
+| `<branche>.json` | `profitableSmallcap`, `unprofitableSmallcap` (BoardRow, eigene Ränge, je höchstens 100), `smallcapSplit = {classes, belowUsd, cohortDelivery, ohneKlasse, rowsExpected}` | `profitable`/`unprofitable` enthalten keine Small Caps mehr. `cohortDelivery.<track>.total` zählt die Kohorte **ohne** Small Caps; es gilt `cohortDelivery.<track>.total + smallcapSplit.cohortDelivery.<track>.total = index.json counts`. Die Board-Datei ist **kein Präfix von `full/<branche>.json`** mehr (dort andere Ränge). `fullBoard` zeigt weiter auf die ungeteilte Vollkohorte. |
+| `overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse, rowsExpected}` | `rows` ohne Small Caps, Länge wie bisher (Engine-`topN` × 2). `rowsTotal`/`rowsSmallcapTotal` = Zeilen vor der Kappe nach dem Börsenwert-Verwerfen. |
+| `rule40/overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse, rowsExpected}` | `rows` ohne Small Caps; die Töpfe je Gruppe (ab 1 Mrd. höchstens 300, darunter die besten 100) laufen getrennt über beide Listen. Board-Namen nehmen die Klasse der HG-Zeile (vom Wächter genullt: Hauptliste), Namen ohne Board-Zeile die Klasse ihres belegten USD-Börsenwerts. `rule40/index.json counts` zählen beide Listen. |
 | `index.json`, `full/`, `survival.json`, `quality/`, `smallcap/` | keine | unverändert; `full/` bleibt ungeteilt (Trennung dort über `mcapKlasse`). |
+
+`smallcapSplit.rowsExpected` (Aktivierungspunkt 10, 19.12.2026) nennt je Liste der Datei (Board: `profitable`, `unprofitable`, `profitableSmallcap`, `unprofitableSmallcap`; Übersichten: `rows`, `rowsSmallcap`) die Zeilenzahl nach jeder Kappe und jedem Verwerfen, so wie der Schreiber sie ausliefert. `--check` lehnt eine Liste ab, deren Länge davon abweicht, und eine geteilte Datei ohne `rowsExpected`. Ein Leser erkennt so, ob eine kurze Liste absichtlich kurz ist oder unterwegs Zeilen verloren hat. Mit Schalter aus fehlt das Feld wie der ganze Kopf.
 
 Engine: `outputs/hypergrowth/w21/overview-full.json` (ungekappte, sortierte Übersicht). Der Unterordner
 wird nicht veröffentlicht (`daily-pull.yml` kopiert nur `outputs/hypergrowth/*.json` flach) und gehört nicht
@@ -2006,9 +2008,15 @@ Guard `tests/w21-smallcap-split.test.js`.
 `mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
 `dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
 Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
-Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
+Den Schalter nur im `env` der Schritte Engine, Export, Rule of 40 und board-history
+(`scripts/write-board-history.js`) setzen; ohne ihn im board-history-Schritt wird kein `listen` geschrieben.
+`scripts/test-gate.js` hält ihn aus jeder
 Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
 `tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
+
+### board-history listen
+
+Mit dem Schalter trägt jedes neue Branchen-Vintage zuletzt `listen: { belowUsd, classes, haupt: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] }, smallcap: { profitable: [{ticker, rank}], unprofitable: [{ticker, rank}] } }`. Reihenfolge und `rank` jeder Zeile sowie `belowUsd`/`classes` stammen aus der findash-Board-Datei. Der Writer verlangt den UTC-Tag von `generated_at` als Vintage-Tag und eine Exportdatei, die nicht älter als ihre volle Kohortendatei ist; für beide Dateien gibt es keine gemeinsame Laufkennung. `rank: null` bezeichnet eine ungerankte Zeile ohne Rangpfeil. Jede Liste enthält höchstens die 100 gelieferten Zeilen ihrer Spur; eine Firma dahinter hat in `listen` keinen Eintrag, steht aber weiter in `cohort`. Bei fehlender, älterer oder widersprüchlicher Datei fehlt der ganze Block mit einer Warnung, auch wenn der Lauf zwischen Export und board-history über Mitternacht UTC geht; `scripts/w21-split-check.js` meldet das rot. Vor dem Einschalten muss findash seine Rangpfeile aus `listen` lesen und darf nur bei ausgeschaltetem Schalter die Ränge der ungeteilten Kohorte nehmen. Die Kopie der Tagesstände auf gh-pages (Kanal B) trägt `listen` nicht, `scripts/stage-public-data.js` behält dort nur Tag, Board und Kohorte.
 
 ## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
 
@@ -2059,8 +2067,9 @@ Ein fehlender oder nicht positiver jüngster Quartalsumsatz scheitert an der eig
 auch wenn dieser Fall in der gekürzten Liste nicht aufgeführt ist. Die Kürzung allein sperrt die Liste nicht.
 Fehlende, kaputte, alte,
 fehlgeschlagene oder für die angezeigten Werte unvollständige Prüfungen brechen den Schreiber vor dem
-Schreiben ab. Der bestehende fail-soft-Tagesschritt protokolliert den Grund, entfernt `vergleich/`
-und lässt die übrigen Boards weiterlaufen.
+Schreiben ab. Der Tagesschritt baut und prüft die Liste in einem Ordner außerhalb des Exports und
+verschiebt sie erst nach bestandener Prüfung nach `vergleich/`. Scheitert oder hängt etwas, fehlt die
+Liste an diesem Tag, das Protokoll meldet den Ausfall, und die übrigen Boards laufen weiter.
 
 **Hinweise.** Alle Hinweise der Board-Zeile bleiben mit vollständigem Originalinhalt erhalten, auch
 verschachtelte Hinweisfelder, sämtliche `valueFlags` einschließlich Feld, Zeitraum, Faktor und Datum.
@@ -2098,6 +2107,15 @@ Je Board: `branch`, `kohorteZeilen`, `poolZeilen`, `ausgeschlossen` (Summe plus 
 `marketCap`, `marketCapCurrency`, `revGrowthYoYPct`, `revGrowthPeriodEnd`, `revGrowthPriorPeriodEnd`,
 `zeitraum`, `hyperGrowthRang`, `hinweise[]`. Beide Quartalsenden stehen im Zeitraumtext; der gemeinsame
 Datentag gilt für die Liste. Er ersetzt keinen separat belegten Handelszeitpunkt des Börsenwerts.
+`hyperGrowthRang` ist der Rang der Firma in ihrer Gewinnspur des ungeteilten Vollboards.
+
+**Mit getrennten Small Caps (W21, Schalter aus).** Tragen die Board-Dateien `v1/<branche>.json` die Trennung,
+bezieht sich `hyperGrowthRang` auf die ausgelieferte Haupt- oder Small-Cap-Liste und wird von dort übernommen, nie
+neu gerechnet. Neu je Zeile, direkt danach: `hyperGrowthListe` (`haupt` oder `smallcap`) und
+`hyperGrowthRangGrund` (`null`, `nicht-ausgeliefert` hinter der Kappe der Liste, `ohne-rang`). Der Kopf trägt
+`smallcapSplit = {classes, belowUsd}` und einen Hinweissatz. Auswahl, Reihenfolge und Wachstum bleiben gleich; die Liste
+selbst wird nicht geteilt (Regel: ab 800 Mio. USD). Erkannt wird die Trennung an den Dateien, nicht nur am Schalter. Eine
+nur teilweise geteilte Ausgabe, ein Board aus einem anderen Lauf oder eine Zeile auf der falschen Liste verhindert die Datei.
 Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränderten Limits von 1.000.000 Bytes.
 
 **Regressionen aus Review 1.** `tests/umsatz-vergleich-export.test.js` sichert insbesondere den VIR-Fall

@@ -8,7 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildFeed, validate, build, check, hinweiseOf, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
+const { buildFeed, validate, build, check, main, hinweiseOf, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, SPLIT_ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 
 const DAY = '2026-12-19';
@@ -366,6 +366,86 @@ test('build writes exactly one new file; every other file of the tree keeps its 
 });
 
 // Watcher made red on purpose, on test data only: every tamper must turn --check red.
+// ---- W21: split boards (switch W21_SMALLCAP_SPLIT=1, off by default) ----
+// Splits the board files of a tree the way write-findash-export.js does: own ranks per list, at most cap rows each.
+// The boards are stamped 2 s before index.json, as on the published export of 19.12.2026.
+function splitTree(v1Dir, id, cap = 100) {
+  const full = JSON.parse(fs.readFileSync(path.join(v1Dir, 'full', id + '.json'), 'utf8'));
+  const board = { branch: id, generated_at: new Date(Date.parse(GEN) - 2000).toISOString(), coverage: { generated_at: GEN }, smallcapSplit: { classes: ['micro', 'small'], belowUsd: 2e9 } };
+  for (const track of ['profitable', 'unprofitable']) {
+    const small = r => ['micro', 'small'].includes(r.mcapKlasse);
+    const liste = rows => { let n = 0; return rows.slice(0, cap).map(r => ({ ticker: r.ticker, mcapKlasse: r.mcapKlasse, rank: r.rank === null ? null : ++n })); };
+    board[track] = liste(full[track].filter(r => !small(r)));
+    board[track + 'Smallcap'] = liste(full[track].filter(small));
+  }
+  fs.writeFileSync(path.join(v1Dir, id + '.json'), JSON.stringify(board));
+  return board;
+}
+const mixed = prefix => cohort(prefix, 60).map((r, i) => ({ ...r, mcapKlasse: i % 4 < 2 ? 'small' : i % 4 === 2 ? 'mid' : null }));
+
+test('W21 split boards: reference rank, list and reason come from the delivered lists; selection stays the same', () => {
+  const rows = mixed('S');
+  rows[4].rank = null; // S004: profitable, small, unranked
+  const v1Dir = tree({ a: rows });
+  const plain = build(options(v1Dir)).feed;
+  assert.ok(!('smallcapSplit' in plain) && plain.boards[0].rows.every(r => Object.keys(r).join() === ROW_KEYS.join()));
+  const board = splitTree(v1Dir, 'a', 4);
+  const feed = build(options(v1Dir)).feed;
+  assert.deepEqual(check(options(v1Dir)), []);
+  assert.deepEqual(feed.boards[0].rows.map(r => r.ticker), plain.boards[0].rows.map(r => r.ticker));
+  assert.deepEqual(feed.smallcapSplit, { classes: ['micro', 'small'], belowUsd: 2e9 });
+  const by = Object.fromEntries(feed.boards[0].rows.map(r => [r.ticker, [r.hyperGrowthRang, r.hyperGrowthListe, r.hyperGrowthRangGrund]]));
+  assert.deepEqual(by.S000, [1, 'smallcap', null]);
+  assert.deepEqual(by.S002, [1, 'haupt', null], 'undivided rank was 2');
+  assert.deepEqual(by.S003, [1, 'haupt', null], 'a row without a size class is on the main list');
+  assert.deepEqual(by.S004, [null, 'smallcap', 'ohne-rang']);
+  assert.deepEqual(by.S018, [null, 'haupt', 'nicht-ausgeliefert'], 'fifth main row behind the cap of 4');
+  for (const r of feed.boards[0].rows) {
+    assert.deepEqual(Object.keys(r), SPLIT_ROW_KEYS);
+    const hit = board[r.track + (r.hyperGrowthListe === 'smallcap' ? 'Smallcap' : '')].find(x => x.ticker === r.ticker);
+    assert.equal(r.hyperGrowthRang, hit ? hit.rank : null, r.ticker);
+  }
+});
+
+test('W21 split boards, red-once: partly split, foreign run, wrong list, twice, switch on without a split', () => {
+  const v1Dir = tree({ a: mixed('T'), b: mixed('U') });
+  splitTree(v1Dir, 'a');
+  assert.throws(() => build(options(v1Dir)), /only partly split \(1 of 2 boards\), b is not/);
+  splitTree(v1Dir, 'b');
+  assert.equal(build(options(v1Dir)).feed.boards.length, 2);
+  const file = path.join(v1Dir, 'b.json'), good = fs.readFileSync(file, 'utf8');
+  for (const [mutate, pattern] of [
+    [b => { b.coverage.generated_at = '2026-12-18T09:00:00.000Z'; }, /another export run: b/],
+    [b => { b.generated_at = new Date(Date.parse(GEN) + 1).toISOString(); }, /another export run: b/],
+    [b => { delete b.generated_at; }, /another export run: b/],
+    [b => { b.branch = 'a'; }, /another export run: b/],
+    [b => { delete b.unprofitableSmallcap; }, /only partly split/],
+    [b => { b.profitable.push(b.profitableSmallcap.shift()); }, /profitable is not the head of its size group/],
+    [b => { b.profitable.push(b.profitableSmallcap[0]); }, /b: profitable is not the head of its size group/],
+    [b => { b.profitable.shift(); }, /b: profitable is not the head of its size group/],
+    [b => { b.profitableSmallcap = []; }, /b: profitableSmallcap is not the head of its size group/],
+    [b => { delete b.profitable[0].rank; }, /has no valid rank field/],
+  ]) {
+    const b = JSON.parse(good); mutate(b);
+    fs.writeFileSync(file, JSON.stringify(b));
+    assert.throws(() => build(options(v1Dir)), pattern);
+  }
+  fs.writeFileSync(file, good);
+  assert.deepEqual(check(options(v1Dir)), []);
+  const feed = JSON.parse(fs.readFileSync(path.join(v1Dir, REL_FILE), 'utf8'));
+  for (const mutate of [r => { r.hyperGrowthListe = 'x'; }, r => { r.hyperGrowthRang = null; }, r => { r.hyperGrowthRangGrund = 'ohne-rang'; }]) {
+    const f = structuredClone(feed); mutate(f.boards[0].rows[0]);
+    assert.match(validate(f, bytes(f)).join(), /hyperGrowthListe or hyperGrowthRangGrund/);
+  }
+  const off = tree({ a: mixed('V') });
+  fs.writeFileSync(path.join(off, 'a.json'), '{broken');
+  assert.equal(build(options(off)).feed.boards.length, 1, 'without a split the board file is not needed');
+  fs.rmSync(path.join(off, 'a.json'));
+  process.env.W21_SMALLCAP_SPLIT = '1';
+  try { assert.throws(() => build(options(off)), /only partly split \(0 of 1 boards\)/); } finally { delete process.env.W21_SMALLCAP_SPLIT; }
+  assert.ok(!('smallcapSplit' in build(options(off)).feed));
+});
+
 test('--check is red for every tampered file (sorted order, age, pair, size, note, labels, stale rebuild)', () => {
   const v1Dir = tree({ semis: cohort('T', 50), small: cohort('U', 10) });
   build(options(v1Dir));
@@ -393,7 +473,7 @@ test('--check is red for every tampered file (sorted order, age, pair, size, not
   assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE]);
 });
 
-test('workflow wiring: fail-soft step after the plausibility watcher and rule40, removes only vergleich/, before the deploy', () => {
+test('workflow wiring: fail-soft step after the plausibility watcher and rule40, moves only the checked vergleich/ in, before the deploy', () => {
   const yml = fs.readFileSync(workflowFile, 'utf8');
   const at = name => { const i = yml.indexOf('- name: ' + name); assert.ok(i > 0, name); return i; };
   const step = at('Build and check Umsatzwachstum comparison list (additive, fail-soft)');
@@ -401,7 +481,80 @@ test('workflow wiring: fail-soft step after the plausibility watcher and rule40,
   assert.ok(at('Verify rule40 board (additive, fail-soft)') < step);
   assert.ok(step < at('Oeffentlicher-Baum-Waechter'));
   const body = yml.slice(step, yml.indexOf('- name:', step + 10));
-  assert.match(body, /node scripts\/write-umsatz-vergleich-export\.js &&\n\s+node scripts\/write-umsatz-vergleich-export\.js --check/);
-  assert.match(body, /\|\| \{ rm -rf outputs\/findash-export\/v1\/vergleich; echo "::warning::[^"]+"; false; \} \|\| true/);
+  const out = ' --out="$RUNNER_TEMP/vergleich-pruefung" &&\n';
+  assert.ok(body.replace(/\r/g, '').replace(/^ +/gm, '').includes(
+    'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js' + out
+    + 'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check' + out
+    + 'mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich\n}'), 'build and check outside v1/, then the rename as the last action');
+  assert.equal((body.match(/^ +[^#\n]*findash-export/gm) || []).length, 1, 'v1/ is touched by the rename only');
+  assert.doesNotMatch(body, /^ {8}(?:working-directory|shell|env):/m, 'paths are relative to the checkout');
+  assert.match(yml, /cp -r \.\.\/outputs\/findash-export\/v1\/\. /, 'the deploy copies v1/ only');
+  assert.doesNotMatch(yml.replace(/^\s*#.*$/gm, '').replace(body.replace(/^\s*#.*$/gm, ''), ''), /vergleich-pruefung/, 'no other step touches the check folder');
+  assert.match(body, /^ {8}continue-on-error: true$/m);
+  assert.doesNotMatch(body, /^ {8}if:/m, 'a condition could switch the list off unnoticed');
+  const stepCap = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(body)?.[1]);
+  assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits: ' + stepCap);
+  assert.match(body, /\} \|\| echo "::warning::[^"]+"\r?\n/);
   assert.equal((yml.match(/write-umsatz-vergleich-export\.js/g) || []).length, 2, 'only this step runs the writer');
+});
+
+test('workflow step: only a checked list reaches v1/, whether build, check or the whole step hangs or fails', () => {
+  const yml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n');
+  const step = yml.indexOf('- name: Build and check Umsatzwachstum comparison list (additive, fail-soft)');
+  const from = yml.indexOf('run: |\n', step) + 'run: |\n'.length;
+  const lines = [];
+  for (const line of yml.slice(from).split('\n')) { if (line.trim() && !line.startsWith('          ')) break; lines.push(line.slice(10)); }
+  const block = lines.join('\n');
+  assert.equal(block.split('timeout -k 5 110 ').length, 3);
+  const short = block.replaceAll('timeout -k 5 110 ', 'timeout -k 1 5 ');
+  // A stand-in for node writes the list below --out like the real writer, then hangs or fails in the named call; timeout and
+  // mv are the real ones. "step": the whole step is killed during the check, as by its own cap, with no chance to clean up.
+  for (const [mode, call] of [['hang', 'build'], ['hang', 'check'], ['fail', 'build'], ['fail', 'check'], ['step', 'check'], ['none', '']]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-vergleich-'));
+    const v1 = path.join(dir, 'outputs/findash-export/v1');
+    fs.mkdirSync(path.join(dir, 'bin')); fs.mkdirSync(v1, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'bin', 'node'), [
+      '#!/bin/bash',
+      'call=build; out=missing',
+      'for a in "$@"; do case "$a" in --check) call=check;; --out=*) out="${a#--out=}";; esac; done',
+      'if [ "$call" = build ]; then mkdir -p "$out/vergleich"; echo "{}" > "$out/vergleich/umsatzwachstum.json"; fi',
+      'if [ "$call" = "$BAD_CALL" ]; then if [ "$MODE" = fail ]; then exit 1; else exec sleep 20; fi; fi',
+      'exit 0', '',
+    ].join('\n'), { mode: 0o755 });
+    const started = Date.now();
+    const r = spawnSync(mode === 'step' ? 'timeout' : 'bash', [...(mode === 'step' ? ['-s', 'KILL', '4', 'bash'] : []), '-e', '-c', 'export PATH="$PWD/bin:$PATH"\n' + short],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, MODE: mode, BAD_CALL: call, RUNNER_TEMP: 'runner-temp' }, stdio: mode === 'step' ? 'ignore' : 'pipe' });
+    const label = mode + ' ' + call;
+    if (mode === 'step') assert.ok(fs.existsSync(path.join(dir, 'runner-temp/vergleich-pruefung/vergleich/umsatzwachstum.json')), 'the kill came after the build, not before it');
+    assert.equal(r.error, undefined, label);
+    assert.equal(fs.existsSync(path.join(v1, 'vergleich')), mode === 'none', label + ': only a checked list reaches v1/');
+    assert.deepEqual(fs.readdirSync(v1), mode === 'none' ? ['vergleich'] : [], label + ': nothing else either');
+    if (mode === 'none') assert.deepEqual(fs.readdirSync(path.join(v1, 'vergleich')), ['umsatzwachstum.json']);
+    if (mode !== 'step') {
+      assert.equal(r.status, 0, label + ': the step never fails the job: ' + r.stderr);
+      assert.ok(Date.now() - started < 18000, label + ': stopped by the inner limit');
+      assert.equal(/::warning::/.test(r.stdout), mode !== 'none', label + ': warning');
+    }
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* a killed step may still hold its folder on Windows */ }
+  }
+});
+
+test('--out: list is written and checked outside the export, unknown arguments are refused', () => {
+  const v1Dir = tree({ semis: cohort('S', 50) }), outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-out-'));
+  const before = fs.readdirSync(v1Dir, { recursive: true }).length;
+  build({ ...options(v1Dir), outDir });
+  assert.equal(fs.readdirSync(v1Dir, { recursive: true }).length, before, 'nothing is written into the export');
+  assert.deepEqual(check({ ...options(v1Dir), outDir }), []);
+  assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE], 'the check reads the same place');
+  fs.writeFileSync(path.join(outDir, REL_FILE), '{');
+  assert.match(check({ ...options(v1Dir), outDir }).join(), /does not parse/);
+  // The command line hands the same folder to both actions; without --out both use the default.
+  const calls = [], feed = { boards: [] };
+  const api = { build: o => { calls.push(['build', o]); return { file: script, feed }; }, check: o => { calls.push(['check', o]); return []; } };
+  assert.deepEqual([main(['--out=' + outDir], api), main(['--check', '--out=' + outDir], api), main([], api), main(['--check'], api)], [0, 0, 0, 0]);
+  assert.deepEqual(calls, [['build', { outDir }], ['check', { outDir }], ['build', {}], ['check', {}]]);
+  const bad = spawnSync(process.execPath, [script, '--check', '--out=' + outDir], { encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: DAY } });
+  assert.equal(bad.status, 1); assert.match(bad.stderr, /does not parse/, 'the real command reads the file below --out');
+  const r = spawnSync(process.execPath, [script, '--ot=x'], { encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: DAY } });
+  assert.equal(r.status, 1); assert.match(r.stderr, /unknown argument --ot=x/);
 });
