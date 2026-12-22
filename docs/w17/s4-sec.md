@@ -314,3 +314,22 @@ per share series, so the diluted shares and their two growth rates are all that 
 
 A new split needs a new reading; until then the older cells stay empty. A split that neither a ratio tag nor a restated period
 shows is not seen.
+
+## Rows that only stand near a line (step 4b, 2026-12-22)
+
+A check of findash's company report against the filings found rows whose amount is filed as shown but belongs to another item.
+The reader now refuses them by name, tag or place; a line without its own row stays empty.
+
+- Capital expenditures: costs of removal (H2O America, CMS), loans granted, contributions to partnerships and customer relationships (the
+  pattern for ships hit both) are none; "Other, including capital expenditures" cannot be split. Alliant's utility business, Mattel's
+  tools, Host Hotels' renewals count. A printed total stands for its parts (Alaska Air). `printed-row-without-amount`: SEC's data set
+  names the row but holds no amount (CMS, years 2021 to 2025).
+- Dividends: payments to other owners of a subsidiary, to a parent, to holders of a firm taken over or as withholding tax are none.
+- Short-term investments: `printed-among-noncurrent-assets` when tag or place says so (Fair Isaac, Royal Gold, Eversource).
+- Debt: loan costs beside a loan printed net of them, and liabilities "other than long-term debt" (ONE Gas), are none.
+
+Against the state before, 431 cells of 40 firms change, 199 of them become empty (derived cells such as free cash flow included).
+
+Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
+improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
+divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
