@@ -272,5 +272,18 @@
     "sourceCheckedOn": "2026-10-24",
     "enteredOn": "2026-10-24",
     "note": "Form 8-K of 2026-10-06 (accession 0001104659-26-113913, CIK 2041610, f/k/a Paramount Skydance Corporation): on 2026-10-06 the Class B listing moved from Nasdaq to the NYSE and the ticker changed from PSKY to SKYD, at the closing of the Warner Bros. Discovery merger. Form 25 of 2026-10-05 (accession 0001104659-26-113696) withdraws the Class B common stock from Nasdaq. In the snapshot of run 39918190374 (2026-10-23) the vendor still serves PSKY with the pre-closing count (sharesOutstanding 1,093,020,754 = the Class B count as of 2026-10-02 in the 424B5 of 2026-10-05) and a price of 9.775 USD against 7.79 USD on SKYD; SKYD (NYSE) is the home listing. Numbers-trust audit 23.10.: PSKY rank 313 and SKYD rank 314 on software-comm-services profitable, both 45.4."
+  },
+  "anthropic": {
+    "issuer": "Anthropic, PBC",
+    "tickers": ["ANT", "ANT.VI", "ANT.SW", "1ANT.DE"],
+    "codeKeeps": "ANT",
+    "homeListingProposal": "ANT",
+    "source": {
+      "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+      "quote": "We have been approved to list our Class A common stock on the Nasdaq Global Select Market under the symbol “ANT.”"
+    },
+    "sourceCheckedOn": "2026-12-22",
+    "enteredOn": "2026-12-22",
+    "note": "Prospectus of 2026-11-19 (accession 0001628280-26-074944, CIK 2130357). From the data day 2026-12-22 the vendor names the Nasdaq line 'Anthropic, PBC Class A Common Stock' and the other legs 'Anthropic, PBC', so the name-only duplicate check no longer joins them: ANT rank 16 and ANT.VI rank 17 on software-comm-services unprofitable, both 65.9."
   }
 }
