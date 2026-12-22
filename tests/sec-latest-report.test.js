@@ -117,7 +117,7 @@ test('the check refuses a file with a wrong row, wrong counts, too few rows or a
   for (const [name, f] of Object.entries({
     'schema or fields': (c) => { c.extra = 1; }, 'not for': (c) => { c.asOf = '2026-08-04'; }, 'filing days behind': (c) => { c.indexedThrough = '2026-07-24'; }, 'counts do not match': (c) => { c.counts.rows = 2; },
     'have a row': (c) => { c.rows = []; c.without = [{ ticker: 'AAPL', reason: 'x' }]; c.counts = { listings: 1, rows: 0, without: { x: 1 } }; }, 'a ticker twice': (c) => { c.without[0].ticker = 'AAPL'; }, 'out of order': (c) => { c.without.unshift({ ticker: 'Z', reason: 'x' }); },
-    'NOCIK: reason': (c) => { c.without[0].reason = '<b>'; }, 'too old': (c) => { c.asOf = '2027-06-01'; }, 'kind against form': (c) => { c.rows[0].kind = 'year'; }, 'amount or label': (c) => { c.rows[0].revenue.label = '<b>'; }, fields: (c) => { delete c.rows[0].filed; },
+    'NOCIK: reason': (c) => { c.without[0].reason = '<b>'; }, 'too old': (c) => { c.asOf = '2027-06-01'; }, 'kind against form': (c) => { c.rows[0].kind = 'year'; }, 'net income under the name': (c) => { c.rows[0].netIncome.label = 'Net income from continuing operations'; }, 'amount or label': (c) => { c.rows[0].revenue.label = '<b>'; }, fields: (c) => { delete c.rows[0].filed; },
     'AAPL: url': (c) => { c.rows[0].url += '" onclick="x'; }, 'cik or currency': (c) => { c.rows[0].currency = '$'; }, '<i>: ticker': (c) => { c.rows[0].ticker = '<i>'; }, days: (c) => { c.rows[0].filed = '2026-06-01'; }, 'above zero': (c) => { c.rows[0].revenue.value = 0; } })) assert.match(bad(f), new RegExp(name), name);
   const thin = structuredClone(good); thin.without.push({ ticker: 'Z', reason: 'x' }); thin.counts = { listings: 3, rows: 1, without: { 'not-in-sec-ticker-list': 1, x: 1 } }; assert.match(fileErrors(thin, '2026-08-05').join(), /^only 1 of 3 listings have a row$/);
   const formless = structuredClone(good); formless.rows[0].form = '10-Q<img>'; assert.match(fileErrors(formless, '2026-08-05').join(), /kind against form/);
@@ -148,10 +148,12 @@ test('a transition report is named as the reason', () => {
 });
 
 test('a name that belongs to another line gives no row', async () => {
-  for (const label of ['Total other income', 'Less: Net income attributable to noncontrolling interests', 'Comprehensive income']) {
+  for (const label of ['Total other income', 'Less: Net income attributable to noncontrolling interests', 'Comprehensive income', 'Net income from continuing operations', 'Net income (loss) before equity method income']) {
     const change = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + label + '<') : body), got = file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19');
     assert.equal(got.why, 'net-income-not-clean', label);
   }
+  const whole = 'Net income from continuing and discontinued operations', change = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + whole + '<') : body);
+  assert.equal(file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19').row.netIncome.label, whole);
 });
 
 test('a firm the index names has no row until its own list shows that filing', async () => {
