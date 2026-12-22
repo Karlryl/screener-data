@@ -117,19 +117,20 @@ under their new CIK yet. The 40 are the largest, so the shares do not carry over
   assets for those 6, and at least 50 % for 94 of the 108 others; 14 of the 108 stay open. A second official marker is therefore possible.
 - Single firms carry a code far from their business: SPCX 7370, MMM 3841, GLW 3357. Why was not looked into.
 
-## Entscheidung für Karl
+## Open rule question (goes to the cross review, a method question)
 
-Der amtliche Branchenschlüssel allein ordnet zu viele große Firmen falsch oder gar nicht ein. Alphabet, Meta und Visa stünden auf keinem Board,
-und bei den 40 größten Wechslern passt die heutige Einordnung 30-mal besser, die amtliche 4-mal.
-- **A: nur der Schlüssel.** Ohne Handarbeit, aber mit vielen falsch einsortierten und 241 fehlenden Firmen.
-- **B: Schlüssel plus Liste aus den Geschäftsberichten (Vorschlag, 80 %).** Wo der Schlüssel unklar ist oder nicht zur Firma passt, entscheidet die
-  Beschreibung im eigenen Geschäftsbericht, je Firma mit Fundstelle. Das sind anfangs bis zu 525 Firmen, danach nur neue und geänderte.
-- **C: Schlüssel, und Unklares bleibt draußen, bis es gelesen ist.** Wie B, aber sofort nutzbar; die Boards wachsen mit jeder gelesenen Firma. Falsch
-  einsortierte Firmen blieben bis dahin auf dem falschen Board.
+The code alone puts too many large firms on the wrong board or on none: Alphabet, Meta and Visa would leave the boards, and among the 40
+largest movers today's board fits the filing 30 times, the official one 4 times.
 
-Stärkstes Argument gegen B: Das Lesen ist ein Urteil und kann irren; deshalb müsste eine zweite KI jede Zeile unabhängig prüfen. Außerdem zeigt nur der
-Vergleich mit der heutigen Yahoo-Einordnung, welche Firmen zuerst gelesen werden müssen. Yahoo wäre dabei Hinweis, nie Beleg. Ob unter den 1.657
-gleich eingeordneten Firmen beide Seiten falsch liegen, ist nicht geprüft.
+- A: code only. No reading, but many misplaced firms and 241 missing ones.
+- B: code where its title is specific; where the title is generic ("NEC", "etc.", group headings) or no code exists, the business
+  description in the firm's own annual report decides, with place and link. Proposal. Which firms are read follows from the code title,
+  never from the difference to today's vendor board: a vendor value that picks the firms to be corrected would be a vendor source again.
+  Each description is read twice, by readers who do not see today's board; if they differ, the firm stays unclear and off the boards.
+- C: like B, but unclear firms stay off the boards until they are read.
+
+Counterargument to B: reading is a judgement and can err, and wrong but specific codes stay unnoticed. It was not checked whether the 1,657
+unchanged listings are right on both sides.
 
 ## Sample against EDGAR
 
