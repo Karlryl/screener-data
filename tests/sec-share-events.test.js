@@ -1,0 +1,51 @@
+'use strict';
+// Corporate actions after a share count (W17 step 5b). The sentences are cut from 8-K and 6-K documents of 2026.
+const assert = require('node:assert/strict');
+const { plainText, splitSentences, datesIn, splitAfter, actionsAfter } = require('../lib/sec-share-events.js');
+let passed = 0, failed = 0;
+const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
+const hit = (text, day) => splitAfter(splitSentences(text).sentences, day);
+
+test('an announced split after the count is found', () => {
+  assert.equal(hit('On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock, par value $0.01 per share.', '2026-10-26').basis, 'date');
+  assert.equal(hit('SiTime also announced a three-for-one forward stock split of SiTime\'s issued common stock to make stock ownership more accessible to employees and investors.', '2026-11-01').basis, 'no-date');
+  assert.equal(hit('Proposal 1 : To approve a five-for-one forward stock split, with a proportional increase in the number of authorized shares of our Capital Stock.', '2026-10-23').basis, 'no-date');
+});
+test('a split before the count is not a sign', () => {
+  assert.equal(hit('In October 2025, the Company effected a 1-for-15 reverse stock split (the "Reverse Stock Split") of its issued common stock.', '2026-11-05'), null);
+  assert.equal(hit('(1) Share amounts have been adjusted to reflect the effect of the 3:1 share consolidation that took place on May 20, 2025, unless otherwise noted.', '2025-12-31'), null);
+  assert.equal(hit('Effected a one-for-ten reverse stock split, effective October 29, 2026.', '2026-11-12'), null);
+});
+test('a cash dividend on the common stock and contract boilerplate are not splits', () => {
+  for (const text of ['The Board unanimously approved a common stock dividend in the amount of $0.24 per share to be paid on November 20, 2026, to Class A common stockholders of record on November 10, 2026.',
+    "On October 28, 2026, FSK's board of directors declared a cash dividend on FSK's convertible preferred stock dividend for the period to December 31, 2026.",
+    'The Warrants have an exercise price of $11.50 per share, subject to antidilutive adjustments (e.g., split-ups, reverse split, dividends), and will expire on April 10, 2030.',
+    'The number of shares will be adjusted in the event of any stock split after December 1, 2026.']) assert.equal(hit(text, '2026-10-20'), null, text);
+  assert.ok(hit('On October 19, 2026 the Board declared a one-time stock dividend of one share of the Company\'s non-voting Class C common stock for each share outstanding.', '2026-10-16'));
+});
+test('dates are read in the usual spellings', () => {
+  assert.deepEqual(datesIn('On October 29, 2026, effective 3 November 2026, record date 12/1/2026, done in October 2025'), ['2026-10-29', '2026-11-03', '2026-12-01', '2025-10-28']);
+});
+test('text of a document: markup, entities and typographic marks', () => {
+  assert.equal(plainText('<p>one&#8209;for&#x2D;two&nbsp;<b>stock&#160;split</b> &ldquo;now&rdquo;</p><script>x</script>'), 'one-for-two stock split "now"');
+});
+const input = (more) => ({ countDay: '2026-10-29', asOf: '2026-12-19', covers: [], documents: [], filings: [], ...more });
+test('a merger paid in shares counts, one paid in cash does not', () => {
+  const doc = (text, items = '2.01,9.01') => [{ filed: '2026-11-16', form: '8-K', accn: 'x', items, sentences: splitSentences(text).sentences }];
+  const shares = 'At the Effective Time each share of common stock of NorthWestern was converted into the right to receive 0.98 validly issued, fully paid and non-assessable shares of common stock of Black Hills.';
+  assert.deepEqual(actionsAfter(input({ documents: doc(shares) })).map((e) => e.kind), ['merger-completed-with-shares']);
+  assert.deepEqual(actionsAfter(input({ documents: doc(shares, '7.01') })), [], 'without item 2.01 nothing is completed');
+  assert.deepEqual(actionsAfter(input({ documents: doc('Each share was converted into the right to receive $167.00 in cash per share, without interest (the "Merger Consideration").') })), []);
+});
+test('ratio in a report, successor and change in control; nothing before the count or after the data day', () => {
+  const split = (day, value = 8, where = '') => [{ filed: '2026-11-05', accn: 'r', splits: [{ day, value, where }] }];
+  assert.deepEqual(actionsAfter(input({ covers: split('2026-10-30') })).map((e) => e.kind), ['split-ratio-in-report']);
+  for (const covers of [split('2026-10-29'), split('2026-10-30', 1), split('2026-10-30', 8, 'LegalEntity=Target;')]) assert.deepEqual(actionsAfter(input({ covers })), []);
+  const filing = (filed, form, items) => [{ filed, form, items, accn: 'f' }];
+  assert.deepEqual(actionsAfter(input({ filings: filing('2026-11-10', '8-K12B', '8.01') })).map((e) => e.kind), ['successor-registrant']);
+  assert.deepEqual(actionsAfter(input({ filings: filing('2026-12-01', '8-K', '5.01,5.02') })).map((e) => e.kind), ['change-in-control']);
+  for (const filings of [filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
+});
+
+console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);
