@@ -161,7 +161,9 @@ function checkType(value, kind) {
 // average of the same period end and counts the tickers (_silentErrors.sharesAverageCarried,
 // sharesBalanceFallback). Intended warn state with owner and an expiry of at most 14 days
 // (core rule); renewing it needs a new dated decision, never a silent extension.
-const SHARES_OUTAGE_WARN_UNTIL = '2026-12-19';
+// Decision 22.12.2026: renewed by 14 days, measured in docs/yahoo-ausfall-verlaengerung-2026-12-22.md (outage still total,
+// carried averages unchanged, no wrong value). Ends earlier by itself: a returning average is taken at once.
+const SHARES_OUTAGE_WARN_UNTIL = '2027-01-05';
 const SHARES_OUTAGE_OWNER = 'screener-master';
 function berlinDay(now = new Date()) {
   return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -189,7 +191,8 @@ function sharesCheck(anchor, value, day) {
 // a hard failure at once. pull-yahoo meanwhile keeps the stored revenue of each period and fills a new
 // period only from anchored operatingRevenue (_resolveFTSRevenue, WARN line "Yahoo FTS without totalRevenue").
 // Same rule as the shares warn state: expiry of at most 14 days, a renewal needs a new dated decision.
-const REVENUE_OUTAGE_WARN_UNTIL = '2026-12-22';
+// Decision 22.12.2026: renewed by 14 days, same measurement as for the shares above.
+const REVENUE_OUTAGE_WARN_UNTIL = '2027-01-05';
 const REVENUE_OUTAGE_OWNER = 'screener-master';
 /** Classify the latest revenue values of one anchor.
  * @param {string} anchor Anchor ticker.

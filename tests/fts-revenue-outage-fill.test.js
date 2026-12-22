@@ -196,7 +196,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(revenueRow([{ date: '2021-12-31' }, row('2024-12-31', null, null), row('2025-12-31', 110, 110)], [{ date: '2025-06-30' }]).date,
       '2025-12-31', 'a row with neither revenue field is never picked (review #190 L1: TSM 2021-12-31 and 2025-06-30 live)');
     const r = revenueRow(annual, []);
-    assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2026-12-23').level, 'fail', 'the deadline fires on a partial return');
+    assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2027-01-06').level, 'fail', 'the deadline fires on a partial return');
   });
 
   await check('canary (review r3 L2): checkAnchor classifies a quarterly row without totalRevenue (stubbed Yahoo, no network)', async () => {
@@ -215,8 +215,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   await check('canary: totalRevenue missing with operatingRevenue warns until ' + REVENUE_OUTAGE_WARN_UNTIL + ', then fails', () => {
     assert.equal(revenueCheck('NVDA', 1, null, '2026-12-08').level, 'ok');
     assert.equal(revenueCheck('NVDA', null, 96221e6, '2026-12-08').level, 'warn');
+    assert.equal(REVENUE_OUTAGE_WARN_UNTIL, '2027-01-05');
     assert.equal(revenueCheck('NVDA', null, 96221e6, REVENUE_OUTAGE_WARN_UNTIL).level, 'warn');
-    const late = revenueCheck('NVDA', null, 96221e6, '2026-12-23');
+    const late = revenueCheck('NVDA', null, 96221e6, '2027-01-06');
     assert.equal(late.level, 'fail');
     assert.match(late.message, /^ALARM an Karl/);
     assert.equal(revenueCheck('NVDA', null, null, '2026-12-08').level, 'fail', 'both missing fails at once');
