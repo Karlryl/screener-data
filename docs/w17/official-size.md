@@ -63,3 +63,24 @@ The reading was compared by hand with the document for 10 firms (smallest sha256
 - "shares issued" without any word on own shares counts as `none`.
 - Listings outside the boards are not read.
 - Nothing calls this: no scoring, export or daily run.
+
+## New shares after the cover count (plan rule 7a f, shadow)
+
+`lib/sec-new-shares.js` reads prospectuses, 8-K and 6-K filed after the count day. Only a completed issue (closed, or a priced and underwritten offering whose delivery date has passed by the data day) or a statement of issued shares makes the count old. Offers, agreements, registrations, at-the-market programmes, sales by existing holders, notes and preferred stock change nothing. A statement that cannot be dated or settled is `unclear`. No new shares are added: the full value becomes empty (`new-shares-after-count`, `new-shares-unclear`, `new-shares-fetch-failed`). Only the first of these keeps the old count as a lower bound, because an issue only raises the count. A value that is already empty keeps its reason, so a merger paid in shares is reported once.
+
+`node scripts/official-size-report.js ... --new-shares <new-shares.json>` applies this; the file holds the `combineFirm` result per CIK. Without the option the report and listings are byte for byte as before.
+
+### Run of 2026-12-22 (inputs of data day 2026-12-19, filings up to 2026-12-18)
+
+240 board firms with a sign in their filing list: 192 `no-new-shares` (one of them, SECZ, has no document in the input), 39 `new-shares`, 9 `unclear`, 0 `fetch-failed` (both failed MRX documents were read again). The full value becomes empty for 21 listings: AHR, AIR, DLR, GLUE, TRNO, USAR (`unclear`), AMD, ATEN, CBIO, CHRN, CLDX, DNTH, GRAL, IBP, INN, KDP, KYMR, LTH, ORA, PRME, VIR (`new-shares`; the bound of INN and PRME is under USD 800 million). The other `new-shares` and `unclear` firms had no full value before.
+
+Own reading of 40 of the 48 `new-shares`/`unclear` firms (and 10 `no-new-shares` with an equity prospectus), chosen by the smallest sha256 of `20261222-issue:CIK`, found wrong statements that were then fixed (own shares issued to a subsidiary, a rights-offering maximum read as the number sold, a balance date read as the event day). The 10 negatives held. This tests the parser; it is no search for other wrong values.
+
+### Not covered
+
+- Shares sold under a running at-the-market programme show up only in the next report.
+- Conversions and option or warrant exercises are not covered. Where a filing words one as an issue it may still count.
+- The input holds only firms whose filing list showed a sign, and 8-K only with items 1.01, 3.02, 7.01, 8.01.
+- A 6-K or other report longer than 40,000 characters was read in its beginning only, unless it was an equity prospectus without a settled state or already `unclear`.
+- Treasury shares sold or transferred (GSK) are not read as an issue.
+- The wording rules are fitted to these filings; a wording they do not know is missed and leaves the value full.

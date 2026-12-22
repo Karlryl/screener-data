@@ -31,7 +31,7 @@ test('an at-the-market programme is only announced', () => is('sfl-atm', 'announ
 test('shares sold under a programme whose period is not said are unclear', () => is('glue-atm-sold', 'unclear', 2955082, '2026-11-25'));
 test('a sale by existing holders brings no new shares', () => { is('alh-resale', 'announced', null, null); is('trmd-secondary', 'none', null, null); });
 test('a convertible note and a notes offering are no issue of shares', () => { is('rgen-convertible', 'none', null, null); is('dal-notes', 'none', null, null); });
-test('best efforts by placement agents is unclear even after the expected delivery', () => is('usar-placement', 'unclear', 55350552, '2026-12-14'));
+test('best efforts by placement agents is unclear even after the expected delivery', () => is('usar-placement', 'unclear', 55350552, '2026-12-15'));
 test('a purchase price paid in shares at closing is completed', () => is('ibp-merger', 'completed', 1381731, '2026-11-12'));
 
 // Constructed wordings below (no filing quoted): one per guard.
@@ -51,6 +51,19 @@ test('plans, warrants, conversions and balances are no issue', () => {
     'The Company will have issued 2,000,000 shares of common stock on December 1, 2026.',
   ]) assert.ok(['none', 'announced'].includes(made(text).state), text);
 });
+test('a maximum is no number, own shares of a subsidiary are no issue, a balance date is no event day', () => {
+  assert.equal(made('On November 12, 2026, the Company completed its rights offering of rights to purchase up to 2,000,000 shares of common stock.').shares, null);
+  assert.equal(made('On November 12, 2026, the Company issued 2,000,000 shares to a wholly owned subsidiary, classified as treasury shares.').state, 'none');
+  assert.equal(made('Subsequent to September 30, 2026, we issued 2,000,000 shares of common stock, leaving 9,000,000 as of November 18, 2026.').state, 'unclear');
+});
+test('an offering counts only as final prospectus, delivered by the data day and taken on by underwriters', () => {
+  const offer = (day, head = '', firm = 'The underwriters') => made(head + 'Acme is offering 2,000,000 shares of common stock at a public offering price of $5.00 per share. ' + firm + ' expect to deliver the shares on or about ' + day + '.', { form: '424B5' }).state;
+  assert.equal(offer('November 12, 2026'), 'completed');
+  assert.equal(offer('November 12, 2026', 'PRELIMINARY PROSPECTUS SUPPLEMENT, subject to completion. '), 'announced');
+  assert.equal(offer('December 30, 2026'), 'announced');
+  assert.equal(offer('November 12, 2026', '', 'The placement agents'), 'unclear');
+});
+test('wording about the future is no event', () => assert.equal(made('The 2,000,000 shares that would be issued and sold were described on November 12, 2026.').state, 'none'));
 test('a document filed after the data day is not read', () => assert.equal(made('The Company issued 2,000,000 shares of common stock.', { filed: '2026-12-21' }).state, 'none'));
 test('the whole document is asked for only when its beginning leaves the state open', () => {
   assert.equal(made('Acme is offering 2,000,000 shares of common stock at a public offering price of $5.00 per share.', { form: '424B5', chars: 90000 }).needsFull, true);
