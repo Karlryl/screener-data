@@ -24,6 +24,42 @@ The 2,168 CIK-linked board listings split into 1,468 full values at or above USD
 
 Accenture (ACN) is one listed Class A with **670,964,297** shares on its 2026-12-03 cover, and an unlisted Class X with **300,673** shares. The Class A quote is USD **222.15** on 2026-12-18. The December cover is later than the available monthly FSN files; its decimals attribute is absent from the frozen share result, so the assumed low count is 670,964,296.5. One multiplication, with no second count of Class A or use of the Class X price, yields a bound of USD **149,054,718,467.475**. The `today` column is USD **131,021,692,928**, which is lower. The cover of that filing (https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/acn-20261130.htm) says why: the count "includes 81,174,983 issued shares held by the registrant". Without them 589,789,314 shares remain, at USD 222.15 about USD 131.02 billion, the `today` value.
 
-## Known gap: own shares inside the cover count
+## Own shares inside the cover count
 
-Some covers count issued shares including those the company holds itself. The bulk data carry the number but not that sentence, so for such a firm **neither the bound nor a full value is safe: both can be too high** (ACN by about USD 18 billion). The balance-sheet comparison of step 5b does not catch it, because filers may tag issued shares there too. Before any value or proof from this module is used, the sentence on the cover has to be read and the own shares deducted, or the amount stays empty. How many firms are affected has not been counted. Until then `proven-at-least-floor` means proven under the assumption that the cover count holds no own shares.
+Some covers print a count that includes shares the company holds itself (Accenture, 81,174,983 of 670,964,297). The bulk data carry only the number, so the sentence on the cover is read. `scripts/sec-cover-text-fetch.js` reads the start of each main document and keeps the passage around each count (at most 600 characters: 250 before, 350 after) and the URL, never the document. `lib/sec-cover-own-shares.js` judges each class:
+
+| State | Meaning | Effect |
+| --- | --- | --- |
+| `none` | passage found, nothing about own, treasury, repurchased or subsidiary-held shares | none |
+| `included` | the sentence ties an exact number of own shares to exactly this count | deducted; a full value is recomputed; printed count and deduction stay side by side |
+| `excluded` | the sentence says the count is without them | none |
+| `unclear` | such shares are mentioned, but inclusion, number or class is not settled | amount empty, `own-shares-unclear`, no bound |
+| `not-found` | the count is not printed as filed | amount empty, `cover-passage-not-found`, no bound |
+
+A subsidiary, trust or employee plan alone settles nothing when the sentence says the count includes their shares (`unclear`); when it says the count is without them, nothing is deducted.
+
+`node scripts/official-size-report.js ... --cover <dir>/cover.ndjson` applies this and lists the states and deductions. Without `--cover` the output is byte for byte as before. A listing outside the boards has no passage and stays empty as `cover-not-read` when `--cover` is given.
+
+### Run of 2026-12-22 (inputs of data day 2026-12-19)
+
+All 1,758 board firms with a full value or with `class-not-listed` or `class-missing-on-cover` have a state (per firm the worst of its classes): 1,715 `none`, 32 `excluded`, 6 `unclear`, 4 `included`, 1 `not-found`.
+
+| Firm | Printed count | Own shares | Result |
+| --- | --- | --- | --- |
+| Accenture (ACN), Class A | 670,964,297 | 81,174,983 | 589,789,314 |
+| Lazard (LAZ) | 109,783,028 | 12,120,709 | 97,662,319 |
+| Astrana Health (ASTH) | 55,800,063 | 6,132,802 | 49,667,261 |
+| MakeMyTrip (MMYT), ordinary shares | 90,448,984 | 1,686,012 | 88,762,972 |
+
+`unclear`: BEKE, GCT, NBR, PAGS, RNW, SRAD. `not-found`: JBS, whose filed counts are a thousand times the printed ones. On the boards, at the USD 800 million floor, this changes 1,468 / 5 / 230 / 19 / 446 (full above, full under, bound above, bound under, neither) to 1,467 / 5 / 228 / 19 / 449. 301 listings outside the boards become `cover-not-read`.
+
+The reading was compared by hand with the document for 10 firms (smallest sha256 of `20261222-cover:CIK`, all `none`) and for the 4 deductions: no difference.
+
+### What is not solved
+
+- Only the passage is judged. A footnote or a second sentence farther than about 350 characters behind the count is not seen, and such a firm reads `none`.
+- The wording rules were tuned on the passages of this run. Ten random documents do not measure how often an unseen wording is missed.
+- The 1,715 `none` passages were not all read by a person; they were searched for treasury, repurchase, holder, "including" and "excluding" wording.
+- "shares issued" without any word on own shares counts as `none`.
+- Listings outside the boards are not read.
+- Nothing calls this: no scoring, export or daily run.

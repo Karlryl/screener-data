@@ -31,12 +31,24 @@ test('a par value is not a share count (Agilent)', () => {
   assert.equal(findCount('par value $5,000 per share as of October 29, 2026, page 2', 5000).length, 0);
 });
 test('no passage is not-found', () => { assert.equal(one(null, 5000000), 'not-found'); assert.equal(one('There were 4,000,000 shares outstanding.', 5000000), 'not-found'); });
+// Constructed wordings modelled on filings seen in this run (ResMed, S&P Global, U.S. Physical Therapy, Delek).
+test('"This number excludes" belongs to the sentence before it', () => assert.equal(one("At May 1 there were 5,000,000 shares outstanding. This number excludes 4,000 shares held by the registrant as treasury shares.", 5000000), 'excluded'));
+test('a decimal point does not end the exclusion', () => assert.equal(one("5.0 million shares were outstanding excluding 7.2 million shares held by the Employee Benefit Trust.", 5000000), 'excluded'));
+test('issued less treasury stock, and held for the account of the company', () => {
+  assert.equal(one("The number of shares outstanding (issued less treasury stock) was 5,000,000.", 5000000), 'excluded');
+  assert.equal(one("5,000,000 shares outstanding (excluding securities held by, or for the account of, the Company).", 5000000), 'excluded');
+});
+test('a passage cut off after "including" is not none, a closed parenthesis is', () => {
+  assert.equal(one("There were 5,000,000 shares outstanding (including 4,000 shares held in tre", 5000000), 'unclear');
+  assert.equal(one("There were 5,000,000 shares outstanding (including restricted stock), and 2 oth", 5000000), 'none');
+});
 // Constructed wordings below (no filing quoted): one per guard.
 test('a count without thousands separators', () => assert.equal(one('As of May 1 there were 5000000 shares outstanding, including 1000 treasury shares.', 5000000), 'included:1000'));
 test('mentioned but not tied', () => {
   assert.equal(one('There were 5,000,000 shares outstanding. The company holds treasury shares.', 5000000), 'unclear');
   assert.equal(one('There were 5,000,000 shares outstanding, including treasury shares.', 5000000), 'unclear');
   assert.equal(one('There were 5,000,000 shares outstanding, including 1.5 million treasury shares.', 5000000), 'unclear');
+  assert.equal(one('There were 5,000,000 shares outstanding, including 2 million treasury shares.', 5000000), 'unclear');
 });
 test('a subsidiary, trust or plan alone settles nothing', () => {
   assert.equal(one('5,000,000 shares were outstanding, including 4,000 shares held by a subsidiary.', 5000000), 'unclear');
