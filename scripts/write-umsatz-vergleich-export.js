@@ -459,18 +459,24 @@ function check({ v1Dir = V1_DIR, outDir = v1Dir, day = dataDay(), historyDir, sn
   return errs;
 }
 
-function main(argv) {
+/**
+ * Command line: [--check] [--out=<dir>].
+ * @param {string[]} argv Arguments.
+ * @param {{build:Function, check:Function}} [api] The two actions; tests pass recorders.
+ * @returns {number} Exit code.
+ */
+function main(argv, api = { build, check }) {
   const unknown = argv.find(a => a !== '--check' && !/^--out=./.test(a));
   if (unknown !== undefined) throw new Error('unknown argument ' + unknown);
   const out = argv.find(a => a.startsWith('--out='));
   const dirs = out ? { outDir: path.resolve(out.slice(6)) } : {};
   if (argv.includes('--check')) {
-    const errs = check(dirs);
+    const errs = api.check(dirs);
     if (errs.length) { console.error('[umsatz-vergleich] --check FAILED:\n  ' + errs.slice(0, 20).join('\n  ')); return 1; }
     console.log('[umsatz-vergleich] --check OK');
     return 0;
   }
-  const { file, feed } = build(dirs);
+  const { file, feed } = api.build(dirs);
   console.log(`[umsatz-vergleich] ${path.relative(ROOT, file)}: ` + feed.boards.map(b => `${b.branch} ${b.rows.length}/${b.poolZeilen}`).join(', '));
   return 0;
 }
@@ -479,4 +485,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (e) { console.error('[umsatz-vergleich] no comparison file: ' + e.message); process.exitCode = 1; }
 }
-module.exports = { newestQuarter, buildFeed, validate, build, check, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };
+module.exports = { newestQuarter, buildFeed, validate, build, check, main, exclusionOf, hinweiseOf, REL_FILE, ROW_KEYS, EXCLUSION_KEYS, LIST_SIZE, MIN_POOL, MAX_AGE_DAYS };

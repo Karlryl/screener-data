@@ -2061,7 +2061,7 @@ Fehlende, kaputte, alte,
 fehlgeschlagene oder für die angezeigten Werte unvollständige Prüfungen brechen den Schreiber vor dem
 Schreiben ab. Der Tagesschritt baut und prüft die Liste in einem Ordner außerhalb des Exports und
 verschiebt sie erst nach bestandener Prüfung nach `vergleich/`. Scheitert oder hängt etwas, fehlt die
-Liste an diesem Tag, der Grund steht im Protokoll, und die übrigen Boards laufen weiter.
+Liste an diesem Tag, das Protokoll meldet den Ausfall, und die übrigen Boards laufen weiter.
 
 **Hinweise.** Alle Hinweise der Board-Zeile bleiben mit vollständigem Originalinhalt erhalten, auch
 verschachtelte Hinweisfelder, sämtliche `valueFlags` einschließlich Feld, Zeitraum, Faktor und Datum.
