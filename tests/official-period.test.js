@@ -3,7 +3,7 @@
 // Reads the cut official inputs in tests/fixtures/official-admission/listings.json; writes nothing. Every edit of a real case is
 // made in the test that needs it and says what it invents.
 const assert = require('node:assert/strict');
-const { periodState, yearAgoState } = require('../lib/official-period.js');
+const { periodState, yearAgoState, newestAnnualReport } = require('../lib/official-period.js');
 const { cases } = require('./fixtures/official-admission/listings.json');
 
 const AS_OF = '2026-12-19', FETCHED = '2026-12-22';
@@ -94,6 +94,11 @@ test('a foreign annual report is read only when the half-year reports on 6-K are
   // Invented: the statement reader has read the annual report.
   Object.assign(x.statement, { status: 'ok', newest: { end: x.dates.periods[0].periodEnd, form: first.source.form, filed: first.date, accn: first.source.accn } });
   assert.deepEqual([judge(x).state, judge(x).reason], ['unclear', 'half-year-reports-on-6-K-not-listed']);
+  // Invented: the amendment of that annual report was filed and read; a foreign firm stays one.
+  const amended = structuredClone(x), a = { form: first.source.form + '/A', filed: '2026-12-01', accn: '0000000000-26-000002' };
+  amended.dates.periods[0].amendments = [a];
+  amended.statement.newest = { end: x.dates.periods[0].periodEnd, ...a };
+  assert.deepEqual([judge(amended).state, judge(amended).reason], ['unclear', 'half-year-reports-on-6-K-not-listed']);
   x.dates.interims = { complete: true, reports: [] };
   assert.equal(judge(x).state, 'read');
   x.dates.interims.reports.push({ periodEnd: '2026-06-30', filed: '2026-08-10', form: '6-K', accn: '0000000000-26-000001' });
@@ -115,6 +120,42 @@ test('year-ago period: there, never reported, missing only in our data, refused 
   assert.deepEqual([ago('XNCR').status, ago('XNCR').reason], ['empty', 'not-on-statement']);
   // Without the mark of a complete list a short list proves nothing.
   assert.equal(ago('PBLS', (x) => { x.dates.periods.at(-1).filingDeadline.reason = null; }).status, 'unclear');
+});
+
+test('each state of the filing list and each contradiction has its own reason', () => {
+  const rows = [
+    ['ADBE', 'registrant-history-unclear', (x) => { x.dates.status = 'changed-registrant'; }],
+    ['ADBE', 'filing-list-status:x', (x) => { x.dates.status = 'x'; }],
+    ['ADBE', 'filing-list-status:ok', (x) => { delete x.dates.periods; }],
+    ['ADBE', 'read-report-contradicts-filing-list', (x) => { x.statement.newest.filed = '2026-09-23'; }],
+    ['ADBE', 'no-report-filed-by-the-data-day', (x) => { for (const p of x.dates.periods) p.regulatoryFilingDate.date = '2026-12-20'; }],
+    ['ADBE', 'newest-report-not-read:no-statement-data', (x) => { x.statement = null; }],
+    // An amendment filed on the day of the report itself is the version that counts.
+    ['ADBE', 'amendment-not-read:10-Q/A', (x) => { const p = x.dates.periods[0]; p.amendments = [{ form: '10-Q/A', filed: p.regulatoryFilingDate.date, accn: '0000796343-26-000999' }]; }],
+  ];
+  for (const [t, reason, edit] of rows) { const x = real(t); edit(x); assert.equal(judge(x).reason, reason, reason); }
+  const x = real('ADBE');
+  delete x.dates.deregistration;
+  assert.deepEqual([judge(x).due.overdue, judge(x).due.reason], [null, 'deregistration-not-checked']);
+});
+
+test('a half-year whose year-ago half-year may stand on an unlisted 6-K is not called missing or never reported', () => {
+  const x = real('ADBE'), q = x.statement.quarters[0];                // invented: the firm reports half-years
+  Object.assign(x.statement, { quarters: [], halfYears: [q] });
+  x.dates.periods = x.dates.periods.slice(0, 1);
+  const period = { periodEnd: q.end };
+  assert.deepEqual([yearAgoState(x.dates, x.statement, period).status, yearAgoState(x.dates, x.statement, period).reason], ['unclear', 'half-year-reports-on-6-K-not-listed']);
+  x.dates.interims = { complete: true, reports: [{ periodEnd: '2025-08-29', filed: '2025-09-20', form: '6-K', accn: '0000000000-25-000001' }] };
+  assert.deepEqual([yearAgoState(x.dates, x.statement, period).status, yearAgoState(x.dates, x.statement, period).accn], ['not-loaded', '0000000000-25-000001']);
+});
+
+test('the newest annual report, with its amendments, as of the data day', () => {
+  const x = real('IESC').dates, first = x.periods[0];
+  assert.deepEqual(newestAnnualReport(x, AS_OF), [first.regulatoryFilingDate.source.accn, first.amendments[0].accn]);
+  assert.deepEqual(newestAnnualReport(x, first.regulatoryFilingDate.date), [first.regulatoryFilingDate.source.accn], 'the amendment came later');
+  assert.deepEqual(newestAnnualReport(real('ADBE').dates, AS_OF), ['0000796343-26-000003'], 'behind three 10-Q');
+  assert.deepEqual(newestAnnualReport(real('BBUC').dates, AS_OF).length, 1, 'a 20-F or 40-F');
+  assert.deepEqual([newestAnnualReport({}, AS_OF), newestAnnualReport({ periods: [{}] }, AS_OF)], [[], []]);
 });
 
 process.exitCode = failed ? 1 : 0;

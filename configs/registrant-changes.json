@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Changes of a listing's SEC registrant (CIK) that were read in the filings. The admission gate (lib/official-registrant.js) refuses a listing whose CIK differs from the earlier SEC ticker map unless exactly this pair stands here and the old registrant is the accounting predecessor.",
+  "fields": {
+    "passage": "Short quotation, at most 15 words, from the filing that reports the change (accn, url).",
+    "accountingPredecessor": "CIK of the firm whose earlier figures the new registrant continues.",
+    "accountingSource": "Report of the new registrant that shows the predecessor; finding is said in our own words."
+  },
+  "changes": [
+    {
+      "name": "Exxon Mobil",
+      "oldCik": "0000034088",
+      "newCik": "0002115436",
+      "date": "2026-07-01",
+      "kind": "redomiciliation",
+      "form": "8-K12B",
+      "accn": "0001193125-26-291990",
+      "url": "https://www.sec.gov/Archives/edgar/data/2115436/000119312526291990/d71068d8k12b.htm",
+      "passage": "establishing ExxonMobil Holdings Corporation as the successor registrant",
+      "accountingPredecessor": "0000034088",
+      "accountingSource": {
+        "form": "10-Q",
+        "accn": "0002115436-26-000020",
+        "url": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/xom-20260930.htm",
+        "finding": "Note 1: one share for one share; the merger changed neither the consolidated business nor the basis of reporting; the group was headed by the old company until 30 June 2026."
+      }
+    },
+    {
+      "name": "Expro",
+      "oldCik": "0001575828",
+      "newCik": "0002126198",
+      "date": "2026-07-13",
+      "kind": "redomiciliation",
+      "form": "8-K12B",
+      "accn": "0001104659-26-083106",
+      "url": "https://www.sec.gov/Archives/edgar/data/2126198/000110465926083106/tm2620278d1_8k12b.htm",
+      "passage": "establishing Expro Ltd as the successor issuer to Expro N.V.",
+      "accountingPredecessor": "0001575828",
+      "accountingSource": {
+        "form": "10-Q",
+        "accn": "0001437749-26-034661",
+        "url": "https://www.sec.gov/Archives/edgar/data/2126198/000143774926034661/xprol20260930_10q.htm",
+        "finding": "The newly formed company became the parent of the same subsidiaries, one share for one share; the report uses the name Expro for the old company before that day and refers to its annual report for 2025. The words accounting predecessor are not used."
+      }
+    },
+    {
+      "name": "Uranium Royalty",
+      "oldCik": "0001711570",
+      "newCik": "0002143673",
+      "date": "2026-07-27",
+      "kind": "reorganization-with-acquisition",
+      "form": "8-K12B",
+      "accn": "0001493152-26-034947",
+      "url": "https://www.sec.gov/Archives/edgar/data/2143673/000149315226034947/form8-k12b.htm",
+      "passage": "New URC became the successor issuer to URC",
+      "accountingPredecessor": "0001711570",
+      "accountingSource": {
+        "form": "10-Q",
+        "accn": "0001193125-26-490027",
+        "url": "https://www.sec.gov/Archives/edgar/data/2143673/000119312526490027/uroy-20261031.htm",
+        "finding": "Notes 1 and 2: the old company is the accounting acquirer; the statements continue its own, with the acquired Sweetwater entities from 27 July 2026."
+      }
+    }
+  ]
+}

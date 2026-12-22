@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "releaseVersion": "2026-12-22.1",
+ "releaseVersion": "2026-12-22.2",
  "purpose": "Excerpt of configs/sic-code-release.json of step 5c, for the tests only.",
  "codes": {
   "1040": {
@@ -10,12 +10,26 @@
    "reason": "Gold and silver ores are metal mining only.",
    "url": "https://www.osha.gov/data/sic-manual/major-group-10"
   },
+  "1389": {
+   "state": "alone",
+   "board": "energy",
+   "definitionRead": "industry",
+   "reason": "Field services for oil and gas wells on contract.",
+   "url": "https://www.osha.gov/sic-manual/1389"
+  },
   "1700": {
    "state": "alone",
    "board": "industrials",
    "definitionRead": "major-group",
    "reason": "Special trade construction contractors only.",
    "url": "https://www.osha.gov/data/sic-manual/major-group-17"
+  },
+  "1731": {
+   "state": "alone",
+   "board": "industrials",
+   "definitionRead": "industry",
+   "reason": "Electrical work on construction sites.",
+   "url": "https://www.osha.gov/sic-manual/1731"
   },
   "2834": {
    "state": "read",
@@ -30,6 +44,13 @@
    "definitionRead": "industry",
    "reason": "Diagnostic substances for human and animal health.",
    "url": "https://www.osha.gov/sic-manual/2835"
+  },
+  "2911": {
+   "state": "alone",
+   "board": "energy",
+   "definitionRead": "industry",
+   "reason": "Petroleum refining.",
+   "url": "https://www.osha.gov/sic-manual/2911"
   },
   "3442": {
    "state": "alone",
@@ -107,6 +128,13 @@
    "definitionRead": "industry",
    "reason": "Insurance services include claims processing for clients (it-services) beside brokers.",
    "url": "https://www.osha.gov/sic-manual/6411"
+  },
+  "6792": {
+   "state": "read",
+   "board": null,
+   "definitionRead": "no",
+   "reason": "Oil royalty firms are energy owners or investment vehicles (excluded).",
+   "url": "https://www.osha.gov/data/sic-manual/major-group-67"
   },
   "6798": {
    "state": "read",
