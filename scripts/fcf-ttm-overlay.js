@@ -155,18 +155,24 @@ async function filedCiks(days, deadline) {
 }
 
 /**
- * Order of the index days of one run: days not failed before first (oldest first), then the failed days, the one
- * waiting longest since its last attempt first. A run that only reaches a few slow failed days asks others next time.
+ * Order of the index days of one run: first the days after the cursor (new work; yesterday's index is one of them, because
+ * the run day itself is not published yet and was kept as a failed day), then the failed days up to the cursor, last the
+ * already read overlap days. Inside the first two groups the day waiting longest since its last attempt comes first, so
+ * slow days take turns. Weekends and EDGAR holidays have no index and are not asked (pre-review of 22.12.2026, B1: rereads
+ * in front of yesterday's index froze the cursor as soon as one index request took about 20 s).
  * @param {string[]} windowDays days from the cursor (with the reread overlap) through the run day.
  * @param {string[]} retryDays index days that failed in earlier runs.
  * @param {object} attempts failed day -> run day of its last request.
+ * @param {string} cursor last index day read.
  * @returns {string[]}
  */
-function indexDayOrder(windowDays, retryDays, attempts) {
-  const retry = new Set(retryDays);
+function indexDayOrder(windowDays, retryDays, attempts, cursor) {
   const byDay = (a, b) => a.localeCompare(b);
-  return [...new Set(windowDays)].filter((d) => !retry.has(d)).sort(byDay)
-    .concat([...retry].sort((a, b) => byDay(attempts[a] || '', attempts[b] || '') || byDay(a, b)));
+  const byWait = (a, b) => byDay(attempts[a] || '', attempts[b] || '') || byDay(a, b);
+  const days = (list) => [...new Set(list)].filter(isIndexDay);
+  const retry = new Set(retryDays);
+  return days([...windowDays, ...retryDays]).filter((d) => d > cursor).sort(byWait)
+    .concat(days(retryDays).filter((d) => d <= cursor).sort(byWait), days(windowDays).filter((d) => d <= cursor && !retry.has(d)).sort(byDay));
 }
 
 // Reasons of a read that got no answer with facts. A store entry whose only reads ended this way has never been answered.
@@ -197,7 +203,7 @@ async function refreshSec(dirs, max, budgetMin) {
   const windowDays = [];
   for (let t = Date.parse(cursor) - INDEX_REREAD_DAYS * 86400000; t <= Date.parse(now); t += 86400000) windowDays.push(isoDay(t));
   const started = Date.now(); // after loading the snapshots, so the share below is taken from the time really left
-  const idx = await filedCiks(indexDayOrder(windowDays, [...retryDays], retryAttempts), started + (deadline - started) * INDEX_BUDGET_SHARE);
+  const idx = await filedCiks(indexDayOrder(windowDays, [...retryDays], retryAttempts, cursor), started + (deadline - started) * INDEX_BUDGET_SHARE);
   if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/404/error page/timeout/budget); never dropped automatically, flagged overdue after ${RETRY_INDEX_KEEP_DAYS} days and still retried.`);
   // A filer is pending unless SEC answered with its facts on a later day than the filing (a read on the filing
   // day itself may have come before the filing; the overlap re-reads days). Codex round 3. A failed first read is no
@@ -218,8 +224,10 @@ async function refreshSec(dirs, max, budgetMin) {
   const due = [];
   for (const cik of wanted.keys()) {
     const e = store.byCik[cik];
-    // A never answered company waits a week from its last attempt; by its first attempt it would be asked every day.
-    const lastTry = e && (answeredOn(e) || e.lastAttemptAt || e.fetchedAt);
+    // A company SEC has no facts for waits a week from its last attempt; by its first attempt it would be asked every day.
+    // A first read that broke (network, HTTP 5xx) says nothing about the company: it waits by its first attempt, as before.
+    const noFacts = e && !answeredOn(e) && (e.lastAttemptReason || e.reason) === 'sec-no-companyfacts';
+    const lastTry = e && ((noFacts && e.lastAttemptAt) || e.fetchedAt);
     const age = lastTry ? (Date.parse(now) - Date.parse(lastTry)) / dayMs : Infinity;
     // A company whose last read gave no figures is re-read weekly, not after 23-36 days.
     const recheck = e && !e.ok ? Math.min(7, recheckDays(cik)) : recheckDays(cik);

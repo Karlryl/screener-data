@@ -613,7 +613,9 @@ async function g14() {
       await O.refreshSec([snaps], 1500, 5);
       const st = read();
       assert.equal(facts, 1, day + ': the due company is read');
-      assert.deepEqual(st.retryIndexDays, slowDays, day + ': no unread old day is lost');
+      assert.deepEqual(st.retryIndexDays.filter((d) => slowDays.includes(d)), slowDays, day + ': no unread old day is lost');
+      // Overlap days the share did not reach are kept like failed days and come before the slow ones next time.
+      assert.deepEqual(st.retryIndexDays.filter((d) => !slowDays.includes(d) && d < '2026-12-14'), [], day + ': no other day is kept');
       const old = asked.filter((d) => slowDays.includes(d));
       assert.ok(old.length >= 1 && old.length <= 5, day + ': the old days get their share only, asked ' + old.length);
       assert.ok(asked.indexOf(old[0]) > asked.lastIndexOf(day === '2026-12-19' ? '2026-12-18' : day), day + ': current days come first');
@@ -664,6 +666,11 @@ async function g15() {
       write({ byCik: { '0000723125': { ok: false, reason: 'sec-no-companyfacts', fetchedAt: '2026-11-18', lastAttemptAt: last } }, lastIndexDate: '2026-12-17' });
       await O.refreshSec([snaps], 1500, 5);
       assert.equal(facts, reads, 'last attempt ' + last);
+      // A broken first read is asked again as soon as the week since the first attempt is over.
+      facts = 0;
+      write({ byCik: { '0000723125': { ok: false, reason: 'sec-read-failed', fetchedAt: '2026-12-10', lastAttemptAt: last, lastAttemptReason: 'sec-read-failed' } }, lastIndexDate: '2026-12-17' });
+      await O.refreshSec([snaps], 1500, 5);
+      assert.equal(facts, 1, 'broken read, last attempt ' + last);
     }
   });
   // A holiday or weekend is never kept for a retry, whatever failed; a weekday always is.
@@ -675,7 +682,51 @@ async function g15() {
   ok++; console.log('  ok   G15 a failed first read never counts as an answer to a filing');
 }
 
-g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(() => {
+// G16 (pre-review of #208, B1): every index request takes 22 seconds and the run day's index is not published yet, as in
+// production. Yesterday's index must still be read on the next run, before rereads and old days; rereads use what is left.
+async function g16() {
+  const snaps = path.join(tmp, 'g16'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  let asked = [], loading = 0;
+  await withSec((clock) => async (url) => {
+    const u = String(url);
+    if (factsUrl(u)) return { status: 200, ok: true, json: async () => alab };
+    const d = /company\.(\d{4})(\d{2})(\d{2})\.idx/.exec(u).slice(1).join('-');
+    asked.push(d); clock.shift += 22000;
+    if (d >= process.env.RUN_DATE_UTC) return { status: 403, ok: false }; // not published yet
+    return { status: 200, ok: true, text: async () => INDEX_HEAD + (d === '2026-11-10' ? indexRow('20261110', '723125') : '') };
+  }, async ({ read, write }) => {
+    write({ byCik: { '0000723125': secE({ fetchedAt: '2026-11-01' }) }, lastIndexDate: '2026-10-29', retryIndexDays: ['2026-10-30'] });
+    const runs = ['2026-10-31', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-10', '2026-11-11', '2026-11-12'];
+    for (const day of runs) {
+      process.env.RUN_DATE_UTC = day; asked = [];
+      await O.refreshSec([snaps], 1500, 5);
+      const st = read();
+      const before = new Date(Date.parse(day + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+      const wd = new Date(before + 'T00:00:00Z').getUTCDay();
+      if (wd !== 0 && wd !== 6 && before !== '2026-11-11') assert.equal(st.lastIndexDate, before, day + ': yesterday is read');
+      assert.ok(!asked.some((d) => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())), day + ': no weekend is asked');
+      assert.deepEqual(Object.keys(st.retryIndexAttempts).filter((d) => !st.retryIndexDays.includes(d)), [], day + ': no attempt kept for a day that is done');
+      if (day === '2026-11-11') assert.equal(st.byCik['0000723125'].fetchedAt, day, 'MU is read the day after its filing');
+    }
+    // Days that ran out of time are not recorded as asked; loading time counts against the share.
+    write({ byCik: {}, lastIndexDate: '2026-11-11', retryIndexDays: ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-13', '2026-10-14'] });
+    process.env.RUN_DATE_UTC = '2026-11-12'; asked = [];
+    await O.refreshSec([snaps], 0, 1); // 40 % of one minute: two requests of 22 seconds
+    assert.deepEqual(asked, ['2026-11-12', '2026-10-05']);
+    const st = read();
+    assert.deepEqual(st.retryIndexAttempts, { '2026-11-12': '2026-11-12' }, 'the days that ran out of time are not recorded as asked');
+    loading++;
+  });
+  // Order alone: new days, failed old days (longest waiting first), overlap; weekends and Thanksgiving (26.11.) dropped.
+  assert.deepEqual(O.indexDayOrder(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-30'],
+    ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24'], { '2026-11-27': '2026-11-27', '2026-11-04': '2026-11-27', '2026-11-05': '2026-11-20', '2026-11-24': '2026-11-27' }, '2026-11-25'),
+  ['2026-11-30', '2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24', '2026-11-23', '2026-11-25']);
+  assert.equal(loading, 1);
+  ok++; console.log('  ok   G16 slow index answers: yesterday is always read first, weekends are not asked');
+}
+
+g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(g16).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`fcf-ttm: ${ok} checks passed`);
 }).catch((e) => { console.error(e); process.exitCode = 1; });

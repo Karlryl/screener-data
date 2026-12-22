@@ -45,7 +45,7 @@ Ränge vom Export des 19.12.2026; die Ränge selbst wurden nicht neu berechnet.
 
 ## Wiederholung am 22.12.2026 mit dem Stand nach Codex-Runde 4 (Tag 1648)
 
-Gleicher Datentag 19.12.2026, gleicher Ausgangsspeicher, gleicher Aufruf, aber mit den Korrekturen aus Tag 1648 (Zeitanteil für Indextage, eine Woche Pause nach einer ersten Abfrage ohne Antwort).
+Gleicher Datentag 19.12.2026, gleicher Ausgangsspeicher, gleicher Aufruf, aber mit den Korrekturen aus Tag 1648 (Nachholtage kommen der Reihe nach dran; eine Firma, für die die SEC keine Firmendaten führt, wird erst eine Woche nach dem letzten Versuch wieder gefragt). Der Zeitanteil für Indextage ist hier nicht gemessen: Der Lauf hatte 120 Minuten Zeit, die Grenze griff also nie.
 
 | Vergleich | geänderte Zeilen | Wert neu | geleert |
 |---|---|---|---|
@@ -56,11 +56,13 @@ Der Speicher selbst unterscheidet sich. Von den 1.500 Abfragen gingen vorher 301
 
 Einschränkung: 276 dieser Antworten waren nicht aufgezeichnet und wurden am 22.12.2026 frisch abgerufen. Sie könnten Meldungen enthalten, die am 19.12. noch nicht da waren.
 
+Nachtrag vom selben Tag (Vorprüfung, Befund B1): Seit Tag 1648 standen bereits gelesene Tage in der Reihe vor dem Verzeichnis vom Vortag. Hätte jede Abfrage etwa 20 Sekunden oder länger gedauert, wäre das neue Verzeichnis nie gelesen worden und alte Margen wären stehen geblieben. Beobachtet wurde das nicht, es ist nachgestellt. Jetzt kommen neue Tage zuerst, dann die Nachholtage, zuletzt die Wiederholungen. Am gemessenen Datentag ändert die Reihenfolge nichts, weil dort alle Tage gelesen wurden.
+
 ## Verlauf im Tageslauf
 
 Speicherstände auf main: vom 08.12. bis 12.12.2026 blieb lastIndexDate auf 2026-12-04, die Tage 07. bis 11.12. standen als Nachholtage im Speicher. Am 15.12. las der alte Code wieder (lastIndexDate 2026-12-14), seit dem 19.12. steht er auf 2026-12-18. Der Formularindex war also vom 07. bis mindestens 12.12. nicht lesbar und antwortet seit dem 15.12. wieder; am 19.12. lieferte er auch beim unabhängigen Abruf der Codex-Prüfung 200. Belegt ist ein beobachteter Abruffehler, keine dauerhafte Abschaltung.
 
-Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Ein Feiertag oder Wochenendtag kommt seit dem 22.12.2026 nie auf die Liste, gleich woran das Lesen scheiterte. Ein fehlgeschlagener Werktag wird nie automatisch gestrichen. Er bleibt bis zum erfolgreichen Lesen im Speicher und wird nach 40 Tagen bei jedem Lauf als überfällig gemeldet. Die Meldung nennt den Tag und beispielhaft die CIK einer gewünschten Firma.
+Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Ein Feiertag oder Wochenendtag kommt mit diesem PR nie auf die Liste, gleich woran das Lesen scheiterte (Feiertage aus `configs/edgar-holidays.json`, derzeit für 2026 und 2027). Ein fehlgeschlagener Werktag wird nie automatisch gestrichen. Er bleibt bis zum erfolgreichen Lesen im Speicher und wird nach 40 Tagen bei jedem Lauf als überfällig gemeldet. Die Meldung nennt den Tag und beispielhaft die CIK einer gewünschten Firma.
 
 ## Erwartungen
 
@@ -68,4 +70,4 @@ Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. 
 
 ## Wiederholen
 
-Skripte außerhalb des Repos: `C:/Users/Anwender/.codex/t/d208-vn/run-refresh.js` (ein Lauf, aufgezeichnete Antworten) und `compare.js` (Vergleich je Snapshot); Ergebnisse `cmp-OLD-NEW.json`, `cmp-OLD-FORM403.json`, `cmp-575d0ee-NEW.json` im selben Ordner.
+Skripte außerhalb des Repos: `C:/Users/Anwender/.codex/t/d208-vn/run-refresh.js` (ein Lauf, aufgezeichnete Antworten) und `compare.js` (Vergleich je Snapshot); Ergebnisse `cmp-OLD-NEW.json`, `cmp-OLD-FORM403.json`, `cmp-575d0ee-NEW.json` im selben Ordner. Für die Wiederholung vom 22.12.: `C:/Users/Anwender/.codex/t/sd-lauf/run-refresh.js`, `compare.js` und `diff208.js`.
