@@ -20,6 +20,7 @@ test('revenue: a sum with other income is not revenue, hedging results are (plan
   assert.deepEqual([read('CRC income', 'revenue'), read('BKV income', 'revenue')], [421, 478.37]);
   const { key, list } = real('CRC income');
   assert.deepEqual(printedLines(list)('revenue', key).hedging.map((h) => h.label), ['Net (loss) gain from commodity sales derivatives']);
+  assert.equal(own('income', [['x:G', 'Gross sales', 100], [':Revenues', 'Total net sales', 90], [':CostOfRevenue', 'Cost of sales', 50]], 'revenue'), 'larger-revenue-row-on-the-statement');
   assert.equal(own('income', [[':Revenues', 'Sales', 0], [':CostOfRevenue', 'Cost of sales', 5], [':OperatingIncomeLoss', 'Operating loss', -5]], 'revenue'), 'zero-revenue');
   assert.equal(own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Product sales', 90], [':OtherIncome', 'Service revenue', 30], [':CostOfRevenue', 'Cost of sales', 50]], 'revenue'), 'several-revenue-rows-without-a-total');
 });
@@ -78,6 +79,15 @@ test('line facts: the filed amount behind the printed row, payments positive, an
   assert.deepEqual([o.facts.capex, o.why('capex', Y).reason], [undefined, 'printed-and-filed-figure-differ']);
   assert.deepEqual([lineFacts(doc, [cash(-20e6)], filed(20e6)).facts.investment[0].rows, o.why('revenue', Y).reason, o.why('capex', '202412|12').reason], [2, 'statement-not-read', 'period-not-on-statement']);
 });
+test('revenue: two totals of one statement and a part of it are never the revenue', () => {
+  const rev = (...rows) => own('income', [...rows, [':CostsAndExpenses', 'Total expenses', 1]], 'revenue');
+  assert.equal(rev([':NoninterestIncome', 'Non-interest revenues', 15122], ['x:I', 'Total interest income', 6858], [':InterestExpenseOperating', 'Total interest expense', 1918], [':RevenuesNetOfInterestExpense', 'Total revenues net of interest expense', 20062]), 20062, 'AXP');
+  assert.equal(rev([':NoninterestIncome', 'Total non-interest revenues', 54865], [':NetIncomeLoss', 'Net income', 9]), 'only-part-of-revenue-on-statement');
+  assert.equal(rev([':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15791]), 'two-revenue-totals-on-the-statement', 'RJF');
+  assert.equal(rev([':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', 3404.9], [':ExciseAndSalesTaxes', 'Excise taxes', -478.4], [':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net sales', 2926.5]), 'sales-before-and-after-excise-tax', 'TAP-A');
+  assert.equal(rev([':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net revenue, before excise taxes', 83.9], [':ExciseAndSalesTaxes', 'Excise taxes', -20.5], [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net revenue', 63.4]), 'sales-before-and-after-excise-tax', 'CRON');
+  assert.equal(rev([':Revenues', 'Net revenues', 6000], [':CostOfRevenue', 'Cost of sales', 1500], [':ExciseAndSalesTaxes', 'Excise taxes on products', 900]), 6000, 'MO prints excise tax as a cost');
+});
 // The rows below carry the printed names of the firm in brackets; the amounts are rounded.
 const flow = (section, ...rows) => {
   const of = (kind) => [':NetCashProvidedByUsedIn' + kind + 'Activities', 'Net cash ' + kind.toLowerCase() + ' activities', 1];
@@ -130,4 +140,13 @@ test('receivables: a part beside the affiliates\' row, suppliers and contract as
   assert.equal(rec(['x:T', 'Accounts receivable-trade', 8], ['x:A', 'Accounts receivable-affiliate', 148]), 'receivables-printed-in-parts', 'HESM');
   assert.equal(rec([':AccountsAndOtherReceivablesNetCurrent', 'Receivables from vendors, net', 915]), 'label-names-another-line', 'SNX');
   assert.equal(rec([':ReceivablesNetCurrent', 'Receivables and contract assets', 3906]), 'label-names-another-line', 'J');
+});
+test('a quarter that is printed but refused does not come back as a difference of longer periods (Vir Biotechnology, Q3 2026)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const fact = (start, end, val, accn, filed) => ({ start, end, val, accn, filed, form: '10-Q', fy: 2026, fp: 'Q3' }), S = '2026-01-01', JUN = '0001628280-26-053549', SEP = '0001628280-26-070273';
+  const facts = (q3) => ({ facts: { 'us-gaap': { Revenues: { units: { USD: [fact('2026-04-01', '2026-06-30', 238946e3, JUN, '2026-08-05'), fact(S, '2026-06-30', 238917e3, JUN, '2026-08-05'), fact('2026-07-01', '2026-09-30', q3, SEP, '2026-11-04'), fact(S, '2026-09-30', 238917e3 + q3, SEP, '2026-11-04')] } } } } });
+  const page = (q, m, a, b) => [{ kind: 'income', tol: 500, rows: [['Revenues', 'Total revenues', a, b], ['ResearchAndDevelopmentExpense', 'Research and development', 80040e3, 324245e3], ['NetIncomeLoss', 'Net loss', -9e6, -8e6]].map(([c, label, x, y]) => ({ concept: 'us-gaap:' + c, label, values: { [q]: x, [m]: y } })) }];
+  const read = (q3) => officialStatements(facts(q3), { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 238946e3, 238917e3), [SEP]: page('202609|3', '202609|9', q3, 238917e3 + q3) } }).quarters[0].revenue;
+  assert.equal(read(40e6).value, 40e6);
+  assert.deepEqual([read(-188e3).value, read(-188e3).reason], [null, 'negative-revenue']);
 });

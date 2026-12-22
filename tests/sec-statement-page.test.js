@@ -159,7 +159,7 @@ test('rental equipment beside plant is not decided: free cash flow is empty with
 });
 test('a 10-K/A with pay tables only is no annual report, and none of its figures replaces one (Newmark, BGC, Devon)', () => {
   const amended = JSON.parse(JSON.stringify(facts)), y = filedStatements(facts, DAY).years[0];
-  amended.facts['us-gaap'].NetIncomeLoss.units.USD.push({ start: y.start, end: y.end, val: 1e6, accn: '0000320193-26-999999', form: '10-K/A', filed: '2026-12-01', fy: 2026, fp: 'FY' });
+  amended.facts['us-gaap'].NetIncomeLoss.units.USD.push({ start: y.netIncome.start, end: y.end, val: 1e6, accn: '0000320193-26-999999', form: '10-K/A', filed: '2026-12-01', fy: 2026, fp: 'FY' });
   assert.equal(newestReports(amended, DAY).year.accn, YEAR);
   const read = filedStatements(amended, DAY);
   assert.deepEqual([read.years[0].revenue.value, read.years[0].netIncome.value, read.quarters[0].netIncome.value], [478834e6, 132175e6, 30711e6]);
