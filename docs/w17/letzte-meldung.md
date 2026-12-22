@@ -12,7 +12,7 @@ One box on findash's company page: revenue and net income of the newest 10-Q or 
 
 ## Rules
 - Figures come from the statement reader (`docs/w17/s4-sec.md`): one printed row of the income statement whose amount equals the filed one. Nothing is calculated.
-- An annual report prints no fourth quarter, so the row then carries the whole year (`kind: "year"`). About 110 listings today, most of them from February to April.
+- An annual report prints no fourth quarter, so the row then carries the whole year (`kind: "year"`). About 110 listings today; from February to April it is most of them.
 - Both figures from the same filing, period and currency, or no row and a counted reason. Revenue must be above zero.
 - Only the pages of the newest period are read. Against the full reader, which also compares older filings, this gives a row where only an older figure was in dispute; the printed figure of the newest filing is what the box promises.
 - A report counts on the day it is filed. (The reader for boards counts it from the next trading day, as a backtest must.)
