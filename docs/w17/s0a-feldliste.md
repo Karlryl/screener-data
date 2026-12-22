@@ -263,13 +263,13 @@ Open point: no workflow calls the report yet. Until one does, a new vendor field
 |---|---|---|
 | `statements` | one record of `lib/sec-official-statements.js` | annual and quarterly series, balance, `metrics.revenueTTM`, `revenueGrowthYoY`, `grossMargin`, `operatingMargin`, `ebitda`, `fcfMarginTTM`, period ends, `meta.mostRecentQuarter`, currency fields |
 | `fx` | `{ rates: { CAD: … } }`, each the result of `usdPerUnit()` of `lib/official-fx.js` for the data day | nothing of its own; without it a foreign amount stays empty |
-| `size` | result of `sizeEvidence()` plus `source`, `accn`, `countDay`, `priceDay` in `marketCap` | `marketCap.value`, `source`, `asOf` |
+| `size` | result of `sizeEvidence()` of `lib/official-size.js`; `marketCap` carries `source`, `accn`, `countDay`, `priceDay` | `marketCap.value`, `source`, `asOf`; refused when one of the four is missing |
 | `sector` | result of `sicSector()` | `meta.sector`, `meta.industry` |
 | `dates` | result of `reportDates()` | `meta.filingDate`; a newer filed report than the one in `statements` empties all statement figures |
-| `admission` | `{ admitted, failedPoints, notes }` | nothing; the verdict stays with the caller |
-| `listing` | `{ ticker, source, asOf }` | `meta.ticker`, `identifier.value` |
+| `admission` | `{ admitted, failedPoints, notes, evidence }` | nothing; the verdict stays with the caller |
+| `listing` | `{ ticker, source, asOf }`, `source` names a directory of the exchange or the SEC | `meta.ticker`, `identifier.value`; without this part both stay empty |
 
-The ticker is a company field, so the loader does not take it from the stored snapshot. The caller knows it from the listing directory, which is also how it finds the snapshot file and the store records, and hands it in as `listing`. If a part names another ticker or two parts name different SEC numbers, those parts are refused. A lower bound of the market value (`size.marketCapLowerBound`) is evidence for the admission; it is written nowhere into the snapshot.
+The ticker is a company field, so the loader does not take it from the stored snapshot. The caller knows it from the listing directory, which is also how it finds the snapshot file and the store records, and hands it in as `listing`. A listing part without a source, or whose source names the vendor or the snapshot, is refused. The loader reads only the text of `source`; that the key really comes from that directory is the caller's duty. If a part names another ticker or two parts name different SEC numbers, those parts are refused. A lower bound of the market value (`size.marketCapLowerBound`) is evidence for the admission; it is written nowhere into the snapshot.
 
 ### Rules
 
@@ -280,10 +280,34 @@ The ticker is a company field, so the loader does not take it from the stored sn
 - A series ends at the first gap, because readers find the year before by position.
 - Amounts are converted once, with a rate at most ten days old. Growth, margins and share counts are not converted.
 - An unknown path does not pass; its reason is `unknown-path`.
+- `totalCash` is filled only when the concept of the printed line is `CashAndCashEquivalentsAtCarryingValue`, `Cash` or `CashAndDueFromBanks`; any other concept gives `cash-line-is-another-quantity`. Newest balance sheet of the store: 1,631 of 1,713 filled firms keep the figure, 82 lose it. The loader fills only year-ends: at the newest year-end 1,588 of 1,670 keep it, 82 lose it; over all years 344 of 7,103 figures drop out, and 51 firms have years of both kinds, so their series has gaps.
 - Not filled yet: ratios the store does not carry (`not-calculated-yet`), total debt (`definition-not-decided`), fields without a store (`no-store-yet`).
 - `metrics.*.asOf` of a filled figure is its filing day. The three gate times pass unchanged; only `marketCap.asOf` changes, and only when the market value is filled: it is then the price day of the official record. `marketCap.regularMarketTime` still describes the vendor's quote.
 - Market fields inside a removed block (closes and rates of the class sum) go with the block: `belongs-to-removed-block`.
 - When the quote currency was only assumed, the price, its currency and rate and the two price targets are emptied: `quote-currency-assumed`. On the frozen day no snapshot carried that mark.
+
+### Limit: the fetch times say nothing about official figures
+
+`meta.fetchedAt` and `meta.asOf` only say when the old snapshot was fetched. No rule may measure the age of an official figure by them; the period day (`end`) and the filing day (`filed`) in `sources` count for that. `meta.fundamentalsAsOf` is such a fetch time too.
+
+Open point before the switch: these rules do so today (lines at commit `5bab2b00`; found by a search for the three names, then read).
+
+| Rule | What it does with the fetch time |
+|---|---|
+| `lib/exchange-quarter-check.js`:332 | Compares it with the age of the exchange store; decides whether an exchange figure is used. |
+| `lib/exchange-quarter-check.js`:673, 703 | A printed Chinese report or a Taiwanese reading counts only when it is not newer than the snapshot. |
+| `lib/financial-known-cases.js`:522 | A filed figure fills a gap only when the snapshot was fetched after the filing. |
+| `lib/sourced-annual-years.js`:68 | Takes it as the data day when the run names none: has the added year been published, is its review overdue. |
+| `lib/market-cap-guard.js`:64, `lib/ads-hand-table.js`:65, `lib/handtabellen-fristen.js`:160 | Validity of a hand-table row on the market value. They use `marketCap.asOf` first, `meta.asOf` only when that is missing. |
+| `lib/mcap-classes-shadow.js`:57 | Gives it out as the day of the share count. |
+| `lib/mcap-class-sum.js`:255 | Names `meta.fundamentalsAsOf` as the day of the vendor's share total in a text. |
+| `scripts/write-filter-universe.js`:343, `scripts/write-bewertung-export.js`:123 | The date shown beside a row is the oldest of `meta.fundamentalsAsOf` (else `meta.asOf`) and the metric times, so it would date official figures by the vendor's fetch. |
+| `scripts/write-board-history.js`:535 | Stored with the board row as its fetch time. |
+| `scripts/reconcile-smallcap.js`:124, `scripts/prune-watchlist.js`:160 | Only a fresh, or only an old, snapshot lets a listing go. |
+| `scripts/verify-freshness.js`:34, 35 | Freshness gate of the data run: it would stay green while the official figures are old. |
+| `scripts/plausibilitaets-waechter.js`:270 | Age of the price behind the market value, `meta.asOf` only when `marketCap.asOf` is missing. |
+
+Not in the table: `pull-yahoo.js`:387, 6881, `lib/stale-quarter-reload.js`:119, `lib/reload-history.js`:98 and `scripts/fcf-ttm-overlay.js`:267 decide with it what to fetch from the vendor again. That is what the time says, as long as they stay on the raw store.
 
 ### Frozen day
 
@@ -295,10 +319,10 @@ What it cannot prove: that the official values are right; that a market or estim
 
 ### Names that differ between the stores and this interface
 
-Nothing is mapped silently; these need a decision by the owner of the interface.
+Nothing is mapped silently. Two points are settled, the others need a decision by the owner of the interface.
 
-- `size`: a full market value has no source, filing number, count day or price day. The loader therefore refuses today's record. The share record beside it has them as `accn`, `form`, `asOf`, `priceDay`.
+- `size`: settled. The size branch (PR #234, commit 862db1e4) writes `source`, `accn`, `countDay` and `priceDay`. All 1,470 full values of its run over 4,317 listings pass, the 2,847 without a value stay empty, and none of the 273 lower bounds appears in a snapshot or a label. The record names no ticker and no SEC number, so a record of another firm cannot be noticed here; the caller has to pair them.
 - `statements`: no cell carries `state`; it stands only in the listing file. Margins and EBITDA name no filing, sums and growth name filings (`accns`) but no concept or form.
 - `sector`: no source and no day in the record; `state` is `mapped` or `ungeklaert`. The listing file uses other names (`sectorOfficial`, `industryOfficial`).
-- `admission`: the failed points are called `failedPoints`; the program is on no branch yet.
+- `admission`: settled, `{ admitted, failedPoints, notes, evidence }` as `lib/official-admission.js` of the admission branch (commit 1b0fd580) returns it, for the caller only, like `size.marketCapLowerBound`.
 - `scripts/sec-official-boards.js` on the statement branch has a function of its own called `officialSnapshot` with other rules (it keeps the vendor's identity and sector). One of the two names should go.

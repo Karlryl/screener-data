@@ -16,10 +16,9 @@ const load = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures',
 const RAW = load('raw'), STATEMENTS = load('statements'), PARTS = load('parts');
 const copy = o => JSON.parse(JSON.stringify(o));
 const change = (o, fn) => { const c = copy(o); fn(c); return c; };
-const LISTING = { ticker: 'AIR', source: 'listing directory', asOf: '2026-12-19' };
+const LISTING = { ticker: 'AIR', source: 'SEC company_tickers_exchange.json', asOf: '2026-12-19' };
 const FX = { rates: PARTS.usdPerUnit };
-// The real size record carries no filing number; this is the shape the loader asks for (open question to the store).
-const SIZE = { ...PARTS.size.full, marketCap: { ...PARTS.size.full.marketCap, source: 'SEC ' + PARTS.share.form, accn: PARTS.share.accn, countDay: PARTS.share.asOf, priceDay: PARTS.share.priceDay } };
+const SIZE = PARTS.size.full; // the record of one listing as lib/official-size.js of the size branch writes it
 const FULL = { statements: STATEMENTS.air, fx: FX, size: SIZE, sector: PARTS.sector.mapped, dates: PARTS.dates.air, admission: PARTS.admission, listing: LISTING };
 
 let failed = 0;
@@ -200,8 +199,12 @@ check('a lower bound never becomes a market value and is named nowhere in the sn
   assert.equal(empty['marketCap.value'], 'size:' + PARTS.size.bound.marketCap.reason);
   assert.ok(!/lowerBound/i.test(JSON.stringify(snapshot)) && !JSON.stringify(snapshot).includes(String(PARTS.size.bound.marketCapLowerBound.value)));
 });
-check('the market value needs its label parts: the size record of today lacks them, a completed one passes', () => {
-  assert.deepEqual(at({ size: PARTS.size.full }, 'marketCap.value'), [null, 'refused:label-incomplete:source,accn,countDay,priceDay']);
+check('the market value of the real size record passes; without one of its four label parts it is refused', () => {
+  for (const part of ['source', 'accn', 'countDay', 'priceDay']) for (const gone of [null, undefined]) {
+    const { snapshot, sources, empty } = officialSnapshot(RAW.AIR, { size: change(SIZE, s => { s.marketCap[part] = gone; }) });
+    assert.deepEqual([snapshot.marketCap.value, empty['marketCap.value'], sources['marketCap.value']], [null, 'refused:label-incomplete:' + part, undefined]);
+    assert.equal(snapshot.marketCap.asOf, RAW.AIR.marketCap.asOf);
+  }
   const { snapshot, sources } = officialSnapshot(RAW.AIR, { size: SIZE });
   assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
   assert.equal(snapshot.marketCap.asOf, PARTS.share.priceDay, 'the time beside an official value is its own price day, not that of the vendor value');
@@ -243,8 +246,23 @@ check('board words, filing day and listing key: open or unlabelled records stay 
   assert.deepEqual(at({ listing: { ticker: 'AIR' } }, 'meta.ticker'), [null, 'refused:label-incomplete:listing']);
   assert.deepEqual(at({ ...FULL, listing: undefined }, 'identifier.value'), [null, 'store-not-given']);
 });
-check('admission is shaped as { admitted, failedPoints, notes } and writes nothing into the snapshot', () => {
-  assert.ok(typeof PARTS.admission.admitted === 'boolean' && Array.isArray(PARTS.admission.failedPoints) && Array.isArray(PARTS.admission.notes));
+check('a listing key comes from a directory: a source that names the vendor or the snapshot is refused', () => {
+  for (const source of ['Yahoo', 'yahoo_quote', 'yfinance', 'vendor list', 'snapshot meta.ticker', 'snapshots/AIR.json']) for (const p of ['meta.ticker', 'identifier.value'])
+    assert.deepEqual(at({ listing: { ...LISTING, source } }, p), [null, 'refused:listing-source-is-no-directory'], source);
+  for (const source of ['', null, undefined]) assert.deepEqual(at({ listing: { ...LISTING, source } }, 'meta.ticker'), [null, 'refused:label-incomplete:listing']);
+  assert.deepEqual(at({ listing: { ...LISTING, source: 'Nasdaq symbol directory' } }, 'meta.ticker'), ['AIR', undefined]);
+});
+check('totalCash takes only a line whose concept is cash and cash equivalents', () => {
+  const b = STATEMENTS.air.balance.findIndex(r => r.yearEnd), of = concept => at({ statements: change(STATEMENTS.air, s => { s.balance[b].cash.concept = concept; }) }, 'annual.annualBalance[0].totalCash');
+  for (const ok of ['CashAndCashEquivalentsAtCarryingValue', 'Cash', 'CashAndDueFromBanks']) assert.deepEqual(of(ok), [STATEMENTS.air.balance[b].cash.value, undefined], ok);
+  for (const other of ['CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', 'CashCashEquivalentsAndShortTermInvestments', 'CashEquivalentsAtCarryingValue', 'cvx:CashAndCashEquivalentsExcludingTimeDeposits'])
+    assert.deepEqual(of(other), [null, 'cash-line-is-another-quantity'], other);
+  const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, s => { s.balance[b].cash.concept = 'CashEquivalentsAtCarryingValue'; delete s.balance[b].cash.accn; }) });
+  assert.match(empty['annual.annualBalance[0].totalCash'], /^refused:label-incomplete/, 'a missing label is still named as such');
+  assert.ok(snapshot.annual.annualBalance[0].totalAssets > 0 && snapshot.annual.annualBalanceEnds[0], 'the rest of the balance sheet stays');
+});
+check('admission is shaped as { admitted, failedPoints, notes, evidence } and writes nothing into the snapshot', () => {
+  assert.ok(typeof PARTS.admission.admitted === 'boolean' && Array.isArray(PARTS.admission.failedPoints) && Array.isArray(PARTS.admission.notes) && PARTS.admission.evidence);
   assert.deepEqual(officialSnapshot(RAW.AIR, { admission: PARTS.admission }).snapshot, officialSnapshot(RAW.AIR, {}).snapshot);
   assert.deepEqual(at({ admission: PARTS.admission }, 'meta.fundamentalsIncomplete'), [null, 'replaced-by-admission']);
 });
