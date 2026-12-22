@@ -53,7 +53,7 @@ const ROW_KEYS = ['platz', 'ticker', 'name', 'country', 'track', 'marketCap', 'm
 const SPLIT_ROW_KEYS = ROW_KEYS.flatMap(k => k === 'hyperGrowthRang' ? [k, 'hyperGrowthListe', 'hyperGrowthRangGrund'] : [k]);
 const SPLIT_FIELDS = ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallcap'];
 const RANG_GRUENDE = ['nicht-ausgeliefert', 'ohne-rang'];
-const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert) und die Gewinnspur der Firma. Er bleibt leer, wenn die Firma dort nicht unter den ausgelieferten Plätzen steht oder keinen Rang hat.';
+const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die Firma auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -232,20 +232,22 @@ function assertInputs(index, fullBoards, watcher, day) {
 }
 
 /**
- * W21: rank of every delivered row per list, read from the split board as delivered and never recomputed.
+ * W21: rank of every delivered row per list, read from the split board as delivered and never recomputed. Every list
+ * must be the head of its size group in full/ of this run, so an older or wrongly split board stops the comparison list.
  * @param {object} board Parsed split v1/<branch>.json.
+ * @param {object} full Parsed v1/full/<branch>.json of the same export.
  * @param {string} branch Board id for messages.
- * @returns {Map<string, {liste: string, rank: number|null}>} By track|ticker.
+ * @returns {Map<string, number|null>} Rank by track|ticker.
  */
-function listRanks(board, branch) {
+function listRanks(board, full, branch) {
   const ranks = new Map();
   for (const track of ['profitable', 'unprofitable']) {
-    for (const [liste, field] of [['haupt', track], ['smallcap', track + 'Smallcap']]) {
-      if (!Array.isArray(board[field])) throw new Error(`[umsatz-vergleich] split board ${branch}: ${field} missing`);
-      for (const row of board[field]) {
-        const key = track + '|' + row.ticker;
-        if (ranks.has(key)) throw new Error(`[umsatz-vergleich] split board ${branch}: ${row.ticker} on both lists or twice`);
-        ranks.set(key, { liste, rank: Number.isInteger(row.rank) ? row.rank : null });
+    for (const [field, small] of [[track, false], [track + 'Smallcap', true]]) {
+      const rows = board[field], group = full[track].filter(r => istSmallcap(r.mcapKlasse) === small);
+      if (!Array.isArray(rows) || (group.length && !rows.length) || rows.some((r, i) => r.ticker !== group[i]?.ticker)) throw new Error(`[umsatz-vergleich] split board ${branch}: ${field} is not the head of its size group in full/`);
+      for (const row of rows) {
+        if (row.rank !== null && !Number.isInteger(row.rank)) throw new Error(`[umsatz-vergleich] split board ${branch}: ${row.ticker} has no valid rank field`);
+        ranks.set(track + '|' + row.ticker, row.rank);
       }
     }
   }
@@ -255,15 +257,13 @@ function listRanks(board, branch) {
 /**
  * W21 reference of one selected row: list, rank on that list, reason when there is none.
  * @param {object} row Full-board row.
- * @param {Map<string, {liste: string, rank: number|null}>} ranks Delivered ranks of its board.
+ * @param {Map<string, number|null>} ranks Delivered ranks of its board.
  * @returns {{hyperGrowthRang: number|null, hyperGrowthListe: string, hyperGrowthRangGrund: string|null}} Reference fields.
  */
 function listReference(row, ranks) {
-  const liste = istSmallcap(row.mcapKlasse) ? 'smallcap' : 'haupt';
-  const hit = ranks.get(row.track + '|' + row.ticker);
-  if (hit && hit.liste !== liste) throw new Error(`[umsatz-vergleich] ${row.ticker}: size class ${row.mcapKlasse ?? 'none'} but delivered on the list ${hit.liste}`);
-  return { hyperGrowthRang: hit ? hit.rank : null, hyperGrowthListe: liste,
-    hyperGrowthRangGrund: !hit ? 'nicht-ausgeliefert' : hit.rank === null ? 'ohne-rang' : null };
+  const key = row.track + '|' + row.ticker, rank = ranks.get(key) ?? null;
+  return { hyperGrowthRang: rank, hyperGrowthListe: istSmallcap(row.mcapKlasse) ? 'smallcap' : 'haupt',
+    hyperGrowthRangGrund: !ranks.has(key) ? 'nicht-ausgeliefert' : rank === null ? 'ohne-rang' : null };
 }
 
 /**
@@ -294,7 +294,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
     const cohort = [...full.profitable, ...full.unprofitable];
     const ausgeschlossen = Object.fromEntries(EXCLUSION_KEYS.map(k => [k, 0]));
     const pool = [];
-    const ranks = splitBoards ? listRanks(splitBoards[branch], branch) : null;
+    const ranks = splitBoards ? listRanks(splitBoards[branch], full, branch) : null;
     for (const row of cohort) {
       const source = quarterBoards?.[branch]?.[row.ticker];
       if (!source) throw new Error(`[umsatz-vergleich] missing quarterly source: ${branch}/${row.ticker}`);
@@ -431,15 +431,16 @@ function loadSplitBoards(v1Dir, index) {
   const boards = {}, split = [];
   for (const id of index.branches) {
     const file = path.join(v1Dir, id + '.json');
-    boards[id] = fs.existsSync(file) ? readJson(file) : null;
+    try { boards[id] = readJson(file); } catch { boards[id] = null; } // without any split board the list never needed this file
     if (boards[id] && SPLIT_FIELDS.some(k => k in boards[id])) split.push(id);
   }
   if (!split.length && !smallcapSplitOn()) return null;
   for (const id of index.branches) {
     const b = boards[id];
     if (!b || SPLIT_FIELDS.some(k => !(k in b))) throw new Error(`[umsatz-vergleich] W21: export only partly split (${split.length} of ${index.branches.length} boards), ${id} is not`);
+    // The writer stamps the boards BEFORE index.json (up to half a minute on real runs), so a board is never newer.
     if (b.branch !== id || !b.coverage || b.coverage.generated_at !== index.coverage.generated_at
-      || typeof b.generated_at !== 'string' || !(Date.parse(b.generated_at) >= Date.parse(index.generated_at))) throw new Error('[umsatz-vergleich] split board belongs to another export run: ' + id);
+      || typeof b.generated_at !== 'string' || !(Date.parse(b.generated_at) <= Date.parse(index.generated_at))) throw new Error('[umsatz-vergleich] split board belongs to another export run: ' + id);
   }
   return boards;
 }

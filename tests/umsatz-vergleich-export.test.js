@@ -368,9 +368,10 @@ test('build writes exactly one new file; every other file of the tree keeps its 
 // Watcher made red on purpose, on test data only: every tamper must turn --check red.
 // ---- W21: split boards (switch W21_SMALLCAP_SPLIT=1, off by default) ----
 // Splits the board files of a tree the way write-findash-export.js does: own ranks per list, at most cap rows each.
+// The boards are stamped 2 s before index.json, as on the published export of 19.12.2026.
 function splitTree(v1Dir, id, cap = 100) {
   const full = JSON.parse(fs.readFileSync(path.join(v1Dir, 'full', id + '.json'), 'utf8'));
-  const board = { branch: id, generated_at: GEN, coverage: { generated_at: GEN }, smallcapSplit: { classes: ['micro', 'small'], belowUsd: 2e9 } };
+  const board = { branch: id, generated_at: new Date(Date.parse(GEN) - 2000).toISOString(), coverage: { generated_at: GEN }, smallcapSplit: { classes: ['micro', 'small'], belowUsd: 2e9 } };
   for (const track of ['profitable', 'unprofitable']) {
     const small = r => ['micro', 'small'].includes(r.mcapKlasse);
     const liste = rows => { let n = 0; return rows.slice(0, cap).map(r => ({ ticker: r.ticker, mcapKlasse: r.mcapKlasse, rank: r.rank === null ? null : ++n })); };
@@ -415,11 +416,15 @@ test('W21 split boards, red-once: partly split, foreign run, wrong list, twice, 
   const file = path.join(v1Dir, 'b.json'), good = fs.readFileSync(file, 'utf8');
   for (const [mutate, pattern] of [
     [b => { b.coverage.generated_at = '2026-12-18T09:00:00.000Z'; }, /another export run: b/],
-    [b => { b.generated_at = '2026-12-19T09:32:26.498Z'; }, /another export run: b/],
+    [b => { b.generated_at = new Date(Date.parse(GEN) + 1).toISOString(); }, /another export run: b/],
+    [b => { delete b.generated_at; }, /another export run: b/],
     [b => { b.branch = 'a'; }, /another export run: b/],
     [b => { delete b.unprofitableSmallcap; }, /only partly split/],
-    [b => { b.profitable.push(b.profitableSmallcap.shift()); }, /size class small but delivered on the list haupt/],
-    [b => { b.profitable.push(b.profitableSmallcap[0]); }, /on both lists or twice/],
+    [b => { b.profitable.push(b.profitableSmallcap.shift()); }, /profitable is not the head of its size group/],
+    [b => { b.profitable.push(b.profitableSmallcap[0]); }, /b: profitable is not the head of its size group/],
+    [b => { b.profitable.shift(); }, /b: profitable is not the head of its size group/],
+    [b => { b.profitableSmallcap = []; }, /b: profitableSmallcap is not the head of its size group/],
+    [b => { delete b.profitable[0].rank; }, /has no valid rank field/],
   ]) {
     const b = JSON.parse(good); mutate(b);
     fs.writeFileSync(file, JSON.stringify(b));
@@ -433,6 +438,9 @@ test('W21 split boards, red-once: partly split, foreign run, wrong list, twice, 
     assert.match(validate(f, bytes(f)).join(), /hyperGrowthListe or hyperGrowthRangGrund/);
   }
   const off = tree({ a: mixed('V') });
+  fs.writeFileSync(path.join(off, 'a.json'), '{broken');
+  assert.equal(build(options(off)).feed.boards.length, 1, 'without a split the board file is not needed');
+  fs.rmSync(path.join(off, 'a.json'));
   process.env.W21_SMALLCAP_SPLIT = '1';
   try { assert.throws(() => build(options(off)), /only partly split \(0 of 1 boards\)/); } finally { delete process.env.W21_SMALLCAP_SPLIT; }
   assert.ok(!('smallcapSplit' in build(options(off)).feed));
