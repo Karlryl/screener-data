@@ -585,7 +585,7 @@ async function withSec(fetchOf, body) {
   }
 }
 const INDEX_HEAD = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60)].join('\n') + '\n';
-const indexRow = (day, cik) => 'MICRON'.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12) + day + '    edgar/data/' + cik + '/x.txt\n';
+const indexRow = (day, cik, form = '10-Q') => 'MICRON'.padEnd(62) + form.padEnd(17) + cik.padEnd(12) + day + '    edgar/data/' + cik + '/x.txt\n';
 const factsUrl = (u) => u.includes('companyfacts');
 
 // G14 (Codex round 4 of #208, P2-A): eleven old index days that each hang for 30 seconds may not stop the company reads or
@@ -674,11 +674,13 @@ async function g15() {
       assert.equal(facts, 1, 'broken read, last attempt ' + last);
     }
   });
-  // A holiday or weekend is never kept for a retry, whatever failed; a weekday always is.
+  // A weekend is never kept for a retry, a weekday always is, a listed holiday until SEC answered 403 or 404 (round 5, P2-A).
   await withSec(() => async () => { throw new Error('network'); }, async () => {
     const r = await O.filedCiks(['2026-11-26', '2026-11-28', '2026-11-27'], Infinity);
-    assert.deepEqual(r.failedDays, ['2026-11-27']);
-    assert.deepEqual((await O.filedCiks(['2026-11-26', '2026-11-27'], 0)).failedDays, ['2026-11-27']);
+    assert.deepEqual(r.failedDays, ['2026-11-26', '2026-11-27']);
+    assert.deepEqual((await O.filedCiks(['2026-11-26', '2026-11-28', '2026-11-27'], 0)).failedDays, ['2026-11-26', '2026-11-27']);
+    global.fetch = async () => ({ status: 403, ok: false });
+    assert.deepEqual((await O.filedCiks(['2026-11-26', '2026-11-28', '2026-11-27'], Infinity)).failedDays, ['2026-11-27']);
   });
   ok++; console.log('  ok   G15 a failed first read never counts as an answer to a filing');
 }
@@ -737,7 +739,37 @@ async function g16() {
   ok++; console.log('  ok   G16 slow index answers: yesterday is read before old days and rereads, weekends are not asked');
 }
 
-g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(g16).then(() => {
+// G17 (Codex round 5 of #208, P2-A, P2-B): with the production budget of five minutes, (a) a filing on a day wrongly listed as an
+// EDGAR holiday is read although hanging old days use up the first runs, and (b) four hanging days after the cursor do not
+// lock out a readable failed day before it. The filing is a 10-Q/A: amendments count like the reports themselves.
+async function g17() {
+  const snaps = path.join(tmp, 'g17'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  for (const [name, hanging, filedOn, okMs, start, runs] of [
+    ['holiday', ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'], '2026-11-11', 22000,
+      { lastIndexDate: '2026-11-10', retryIndexDays: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'] }, ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-17', '2026-11-18']],
+    ['hanging new days', ['2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17'], '2026-11-09', 0,
+      { lastIndexDate: '2026-11-10', retryIndexDays: ['2026-11-09'] }, ['2026-11-18']],
+  ]) await withSec((clock) => async (url) => {
+    const u = String(url);
+    if (factsUrl(u)) return { status: 200, ok: true, json: async () => alab };
+    const d = /company\.(\d{4})(\d{2})(\d{2})\.idx/.exec(u).slice(1).join('-');
+    if (hanging.includes(d)) { clock.shift += 30000; throw new Error('timeout'); }
+    clock.shift += okMs;
+    if (d >= process.env.RUN_DATE_UTC) return { status: 403, ok: false };
+    return { status: 200, ok: true, text: async () => INDEX_HEAD + (d === filedOn ? indexRow(d.replace(/-/g, ''), '723125', '10-Q/A') : '') };
+  }, async ({ read, write }) => {
+    write({ byCik: { '0000723125': secE({ fetchedAt: filedOn < '2026-11-10' ? '2026-11-08' : '2026-11-10', end: '2026-07-31' }) }, ...start });
+    for (const day of runs) { process.env.RUN_DATE_UTC = day; await O.refreshSec([snaps], 1500, 5); }
+    const st = read();
+    assert.equal(st.byCik['0000723125'].end, '2026-09-30', name + ': the newer quarter is read');
+    assert.ok(!st.retryIndexDays.includes(filedOn), name + ': the day is done');
+    assert.deepEqual(st.retryIndexDays.filter((d) => hanging.includes(d)), hanging, name + ': hanging days stay');
+  });
+  ok++; console.log('  ok   G17 a wrongly listed holiday and an old failed day are read while other days hang');
+}
+
+g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(g16).then(g17).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`fcf-ttm: ${ok} checks passed`);
 }).catch((e) => { console.error(e); process.exitCode = 1; });

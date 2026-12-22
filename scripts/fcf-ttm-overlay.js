@@ -40,8 +40,8 @@ const NEW_SOURCES = new Set(['sec-ttm', 'yahoo-fts-ttm']);
 const RECHECK_BASE_DAYS = 23, RECHECK_SPREAD_DAYS = 14;
 // Failed index days are never dropped automatically. After 40 days they are flagged overdue and still retried.
 const RETRY_INDEX_KEEP_DAYS = 40;
-// The index phase may use this share of the time left; the rest is kept for companies, so slow or hanging index days can
-// never use up the whole budget (Codex round 4 of #208, P2-A).
+// The index phase may use this share of the time left; the rest is kept for companies, so slow or hanging index days
+// do not use up the budget (Codex round 4 of #208, P2-A). A request already running may exceed the share by its 30 s timeout.
 const INDEX_BUDGET_SHARE = 0.4;
 const INDEX_REREAD_DAYS = 3;       // the daily index of a day is published late: always read the last 3 days again
 const SEC_FLOOR = { usListings: 1000, minSecMargins: 200 }; // apply guard: the SEC path went missing
@@ -117,6 +117,8 @@ async function secGet(url, missingStatuses = [404]) {
   return { status: 200, body: r };
 }
 
+const weekend = (day) => [0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay());
+
 /**
  * CIKs with a 10-K/10-Q (or amendment) in the EDGAR daily company index from `from` through `to`
  * (company.*.idx: the daily run got 403 for form.*.idx from 07.12.2026 on; on 19.12.2026 the same files answered 200 again,
@@ -129,9 +131,10 @@ async function filedCiks(days, deadline) {
   const ciks = new Map(); // cik -> latest index day it filed on
   let daysRead = 0, lastRead = null;
   const failedDays = [], askedDays = [];
-  // No index exists on weekends and EDGAR holidays (configs/edgar-holidays.json): such a day is never kept for a retry,
-  // whatever the failure was.
-  const keep = (day) => { if (isIndexDay(day)) failedDays.push(day); };
+  // No index exists on weekends and EDGAR holidays (configs/edgar-holidays.json). A weekend is never kept for a retry, a listed
+  // holiday only until SEC answered that it has no index: the list can be wrong, and out of time or a broken answer proves
+  // nothing (Codex round 5 of #208, P2-A).
+  const keep = (day, answered = false) => { if (isIndexDay(day) || (!answered && !weekend(day))) failedDays.push(day); };
   for (const day of days) {
     if (Date.now() >= deadline) { keep(day); continue; } // out of time: read next run
     askedDays.push(day);
@@ -140,7 +143,7 @@ async function filedCiks(days, deadline) {
     catch { keep(day); continue; }
     await sleep(RATE_DELAY_MS);
     // A weekday 403 or 404 can be throttling or a late upload: kept as a failed day and read again (Codex P1-A on #208).
-    if (res.missing) { keep(day); continue; }
+    if (res.missing) { keep(day, true); continue; }
     let text;
     try { text = await res.body.text(); } catch { keep(day); continue; } // body timeout: day kept (Codex round 3)
     if (!isDailyIndexText(text)) { keep(day); continue; } // an error page is not an empty index day
@@ -155,12 +158,13 @@ async function filedCiks(days, deadline) {
 }
 
 /**
- * Order of the index days of one run: first the days after the cursor (new work; yesterday's index is one of them, because
- * the run day itself is not published yet and was kept as a failed day), then the failed days up to the cursor, last the
- * already read overlap days. Inside the first two groups the day waiting longest since its last attempt comes first, so
- * slow days take turns (pre-review of 22.12.2026, B1: rereads in front of yesterday's index froze the cursor as soon as one
- * index request took about 20 s). At the very end, with what time is left: the run day, normally not published yet, and the
- * listed EDGAR holidays, so a day wrongly on that list is still read. Weekends are not asked.
+ * Order of the index days of one run: in turn a day after the cursor (new work; yesterday's index is one of them, because
+ * the run day itself is not published yet and was kept as a failed day) and a failed day up to the cursor, so neither group
+ * can lock the other out while its days hang (Codex round 5 of #208, P2-B); then the already read overlap days. Inside the
+ * first two groups the day waiting longest since its last attempt comes first, so slow days take turns (pre-review of
+ * 22.12.2026, B1: rereads in front of yesterday's index froze the cursor as soon as one index request took about 20 s).
+ * At the very end, with what time is left: the run day, normally not published yet, and the listed EDGAR holidays, so a day
+ * wrongly on that list is still read; a holiday kept unread from an earlier run queues like any failed day. Weekends are not asked.
  * @param {string[]} windowDays days from the cursor (with the reread overlap) through the run day, oldest first.
  * @param {string[]} retryDays index days that failed in earlier runs.
  * @param {object} attempts failed day -> run day of its last request.
@@ -171,12 +175,14 @@ async function filedCiks(days, deadline) {
 function indexDayOrder(windowDays, retryDays, attempts, cursor, today) {
   const byDay = (a, b) => a.localeCompare(b);
   const byWait = (a, b) => byDay(attempts[a] || '', attempts[b] || '') || byDay(a, b);
-  const weekend = (d) => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
-  const days = (list) => [...new Set(list)].filter((d) => isIndexDay(d) && d !== today);
   const retry = new Set(retryDays);
-  return days([...windowDays, ...retryDays]).filter((d) => d > cursor).sort(byWait)
-    .concat(days(retryDays).filter((d) => d <= cursor).sort(byWait), days(windowDays).filter((d) => d <= cursor && !retry.has(d)).sort(byDay),
-      [...new Set([...windowDays, ...retryDays])].filter((d) => !weekend(d) && (d === today || !isIndexDay(d))).sort(byDay));
+  const all = [...new Set([...windowDays, ...retryDays])].filter((d) => !weekend(d));
+  const last = (d) => d === today || (!isIndexDay(d) && !retry.has(d));
+  const fresh = all.filter((d) => !last(d) && d > cursor).sort(byWait);
+  const old = all.filter((d) => !last(d) && d <= cursor && retry.has(d)).sort(byWait);
+  const turns = [];
+  for (let i = 0; i < Math.max(fresh.length, old.length); i++) turns.push(...fresh.slice(i, i + 1), ...old.slice(i, i + 1));
+  return turns.concat(all.filter((d) => !last(d) && d <= cursor && !retry.has(d)).sort(byDay), all.filter(last).sort(byDay));
 }
 
 // Reasons of a read that got no answer with facts. A store entry whose only reads ended this way has never been answered.
