@@ -139,14 +139,39 @@ test('growth: percent, only between certainly positive figures of known precisio
   assert.equal(P.safeRatio(P.deriveFigure(UEC()[0], [UEC()[1]]), now).reason, 'rounding-uncertainty-too-large');
 });
 
-test('Avnet, real: two precisions for one value give the coarser one; a second value gives none', () => {
+test('Avnet, real: two precisions for one value give the coarser one; a second value counts only if it agrees', () => {
   const year = { accn: '0000008858-23-000029', start: '2022-07-03', end: '2023-07-01', unit: 'USD' };
   const oi = P.precisionOf(ONE, { ...year, concept: 'OperatingIncomeLoss', value: 1186800000 });
   assert.deepEqual([oi.decimals, oi.halfUnit, oi.ambiguous], [-5, 50000, true]);
   const sales = { ...year, concept: 'RevenueFromContractWithCustomerExcludingAssessedTax', value: 26536881000 };
-  assert.deepEqual(P.lookUp(ONE, sales), { precision: null, cause: 'second-value-within-rounding' });
+  const twice = P.lookUp(ONE, sales); // 26,536,881 thousand on the statement, 26,536.9 million in a note
+  assert.deepEqual([twice.cause, twice.precision.halfUnit, twice.precision.ambiguous], [null, 50000, true]);
   const far = P.precisionStore([...factsOf(SINGLE), { ...sales, value: 27000000000, decimals: -3 }]);
   assert.equal(P.lookUp(far, sales).cause, 'two-values-filed');
+  const silent = P.precisionStore([{ ...sales, decimals: -3 }, { ...sales, value: 26536900000, decimals: null }]);
+  assert.equal(P.lookUp(silent, sales).cause, 'two-values-filed', 'a second amount of unknown precision settles nothing');
+});
+
+test('the instance of a filing gives the same facts as the data set, before the month is out', () => {
+  const context = (id, cik, dates, more = '') => `<context id="${id}"><entity><identifier scheme="x">${cik}</identifier>${more}</entity><period>${dates}</period></context>`;
+  const year = '<startDate>2025-11-01</startDate><endDate>2026-10-31</endDate>';
+  const xml = '<?xml version="1.0"?><xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:g="http://fasb.org/us-gaap/2026" xmlns:abc="http://abc.com/2026">' +
+    context('y', '0000000007', year) + context('b', '0000000007', '<instant>2026-10-31</instant>') + context('s', '0000000007', year, '<segment>part</segment>') + context('o', '0000000008', year) +
+    '<unit id="u"><measure>iso4217:USD</measure></unit>' +
+    '<g:Revenues contextRef="y" decimals="-6" unitRef="u">5000000</g:Revenues><g:Revenues contextRef="s" decimals="-3" unitRef="u">1</g:Revenues><g:Revenues contextRef="o" decimals="-3" unitRef="u">2</g:Revenues>' +
+    '<abc:Special contextRef="y" decimals="INF" unitRef="u">12.5</abc:Special><g:Assets contextRef="b" unitRef="u">9</g:Assets><g:Nothing contextRef="y" unitRef="u" xsi:nil="true"/></xbrl>';
+  const filing = { cik: '0000000007', accn: 'a-1' }, base = { accn: 'a-1', unit: 'USD' };
+  assert.deepEqual(P.instanceFacts(xml, filing), [
+    { ...base, concept: 'Revenues', start: '2025-11-01', end: '2026-10-31', value: 5000000, decimals: -6 },
+    { ...base, concept: 'own:Special', start: '2025-11-01', end: '2026-10-31', value: 12.5, decimals: Infinity },
+    { ...base, concept: 'Assets', start: null, end: '2026-10-31', value: 9, decimals: null }]);
+  assert.throws(() => P.instanceFacts(xml, { ...filing, cik: '0000000009' }), /no fact of CIK 9/);
+  const alone = xml.replace(context('o', '0000000008', year), '');
+  assert.equal(P.instanceFacts(alone, { ...filing, cik: '0000000009' }).length, 3, 'one entity only: a report under a successor number, Exxon Mobil 2026');
+  assert.throws(() => P.instanceFacts('<html></html>', filing), /no XBRL instance/);
+  assert.throws(() => P.instanceFacts(xml.replace('"-6"', '"x"'), filing), /unreadable decimals/);
+  const { found, notListed } = namedFilings([{ cik: '7', accn: 'a-1' }, { cik: '7', accn: 'a-2' }, { cik: '7', accn: 'a-3' }], () => ({ filings: { recent: { accessionNumber: ['a-1', 'a-2'], isInlineXBRL: [1, 0], form: ['10-K', '10-Q'], filingDate: ['2026-12-10', 'x'], reportDate: ['2026-10-31', 'x'], primaryDocument: ['a.htm', 'x'] } } }));
+  assert.deepEqual([[...found], notListed], [[['7', [{ accn: 'a-1', form: '10-K', filed: '2026-12-10', reportDate: '2026-10-31', document: 'a.htm' }]]], ['a-2', 'a-3']]);
 });
 
 test('a fact is found only under its own concept, period and amount', () => {
@@ -175,6 +200,7 @@ test('amounts of two units are never added', () => {
   assert.equal(P.deriveFigure(year, [{ ...nine, unit: 'CAD' }]).reason, 'units-differ');
 });
 
+const { namedFilings } = require('../scripts/sec-instance-fetch.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'filed-precision-'));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 /** Runs the script on the fixture firms; change may alter the input first. */
@@ -225,7 +251,7 @@ test('report: input that cannot be read or does not hold together ends with 1, w
 });
 
 test('shadow: nothing that scores, exports or runs daily reads the module or its report', () => {
-  const own = new Set(['lib/filed-precision.js', 'scripts/filed-precision-report.js']), hits = [];
+  const own = new Set(['lib/filed-precision.js', 'scripts/filed-precision-report.js', 'scripts/sec-instance-fetch.js']), hits = [];
   let read = 0;
   (function walk(dir) {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {

@@ -4,7 +4,8 @@
  *
  * Reads  --statements <dir>  listings.json and statements.ndjson.gz (one line per firm with quarters and years)
  *        --precision <dir>   YYYY-MM.json.gz and YYYYqN.json.gz, cut from SEC's notes data sets (sub: filings, num: facts with dcml)
- * Writes --out <dir>         report.json and changes.csv; default outputs/filed-precision
+ *        --instances <dir>   optional: <CIK>/<accession number>.xml.gz as scripts/sec-instance-fetch.js writes them, for filings the sets do not hold yet
+ * Writes --out <dir>         report.json, changes.csv and missing-filings.json (filings behind the quarters; input of sec-instance-fetch.js --filings); default outputs/filed-precision
  *
  * Both rules are computed from the same statements: the old one from the step stored at each cell, the new one from the filed decimals.
  * The files are read one after another and only rows of the concepts behind the six lines are kept. No vendor figure is read.
@@ -20,7 +21,6 @@ const OLD_SHARE = 0.01, OLD_SHARE_SUM = 0.005, OLD_YEAR_SHARE = 0.01;
 const MIN_PERIOD_MATCH = 0.99; // below this the reading of the rounded dates is wrong and nothing may be concluded
 const PERIOD_FILE = /^\d{4}(-\d{2}|q[1-4])\.json\.gz$/;
 const ROUGH = 'rounding-uncertainty-too-large', NO_YEAR_SUM = 'quarters-do-not-add-up-to-the-year', WAYS_OPEN = 'two-ways-agreed-only-under-a-larger-unit';
-const TWO_VALUES = new Set(['second-value-within-rounding', 'two-values-filed']);
 
 const dayNo = (d) => Date.parse(d + 'T00:00:00Z') / 86400000;
 const near = (a, b) => Math.abs(dayNo(a) - dayNo(b)) <= END_TOL;
@@ -66,8 +66,7 @@ function settle(store, fact, concepts) {
   const answers = [...concepts].sort().map(as), found = answers.filter((a) => a.precision);
   const none = (cause) => ({ ...fact, concept: '@' + fact.line, precision: null, cause });
   if (!store.filings.has(fact.accn)) return none('filing-not-in-input');
-  const twice = answers.find((a) => TWO_VALUES.has(a.cause));
-  if (twice) return none(twice.cause);
+  if (answers.some((a) => a.cause === 'two-values-filed')) return none('two-values-filed');
   if (found.length) return { ...fact, ...found.reduce((a, b) => (b.precision.halfUnit > a.precision.halfUnit ? b : a)) };
   if (answers.some((a) => a.cause === 'decimals-not-stated')) return none('decimals-not-stated');
   return none(answers.some((a) => a.cause === 'rows-not-carried') ? 'rows-not-carried' : 'concept-of-the-part-not-carried');
@@ -200,8 +199,8 @@ function readStatements(dir) {
   return { listings: listings.map(({ ticker, cik }) => ({ ticker, cik })), firms };
 }
 
-/** Reads the precision files one after another and keeps the rows of wanted concepts. */
-function readPrecision(dir, wanted) {
+/** Reads the precision files one after another and keeps the rows of wanted concepts; filings they lack come from the instances. */
+function readPrecision(dir, wanted, instances) {
   let names;
   try { names = fs.readdirSync(dir).filter((n) => PERIOD_FILE.test(n)).sort(); } catch (e) { throw new InputError('cannot read ' + dir + ': ' + e.message); }
   if (!names.length) throw new InputError('no precision files in ' + dir);
@@ -215,7 +214,14 @@ function readPrecision(dir, wanted) {
     const fact = P.factReader(t.columns.num);
     for (const r of t.num) if (wanted.get(r[of])?.has(r[tag])) { const f = fact(r); if (f) rows.push(f); }
   }
-  return { store: P.precisionStore(rows, { filings }), files: names, filings: filings.size, rows: rows.length };
+  let fromInstances = 0;
+  for (const [accn, tags] of wanted) {
+    const file = instances && path.join(instances, tags.cik, accn + '.xml.gz');
+    if (!file || filings.has(accn) || !fs.existsSync(file)) continue;
+    for (const f of P.instanceFacts(read(file), { cik: tags.cik, accn })) if (tags.has(f.concept.replace(/^[^:]*:/, ''))) rows.push(f);
+    filings.add(accn); fromInstances++;
+  }
+  return { store: P.precisionStore(rows, { filings }), files: names, filings: filings.size, rows: rows.length, fromInstances, missing: [...wanted].filter(([accn, tags]) => tags.behindQuarters && !filings.has(accn)).map(([accn, tags]) => ({ cik: tags.cik, accn })) };
 }
 
 /** Old against new for a list of verdicts, with the reasons of every change. */
@@ -271,26 +277,27 @@ function summarise(listings, judged) {
 
 /** Runs the report; returns the exit code. */
 function main(argv) {
-  const opt = { out: 'outputs/filed-precision' }, usage = 'usage: node scripts/filed-precision-report.js --statements <dir> --precision <dir> [--out <dir>]';
+  const opt = { out: 'outputs/filed-precision' }, usage = 'usage: node scripts/filed-precision-report.js --statements <dir> --precision <dir> [--instances <dir>] [--out <dir>]';
   for (let i = 0; i < argv.length; i += 2) {
-    const name = /^--(statements|precision|out)$/.exec(argv[i])?.[1];
+    const name = /^--(statements|precision|instances|out)$/.exec(argv[i])?.[1];
     if (!name || !argv[i + 1] || argv[i + 1].startsWith('--')) { console.error(usage); return 2; }
     opt[name] = argv[i + 1];
   }
   if (!opt.statements || !opt.precision) { console.error(usage); return 2; }
   try {
     const { listings, firms } = readStatements(opt.statements), wanted = new Map();
-    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, new Set()).get(f.accn); for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
-    const { store, files, filings, rows } = readPrecision(opt.precision, wanted), judged = new Map(firms.map((f) => [f.cik, judgeFirm(f, store)]));
+    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, Object.assign(new Set(), { cik: firm.cik })).get(f.accn); if (f.tables.has('quarters')) tags.behindQuarters = true; for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
+    const { store, files, filings, rows, fromInstances, missing } = readPrecision(opt.precision, wanted, opt.instances), judged = new Map(firms.map((f) => [f.cik, judgeFirm(f, store)]));
     const all = [...judged.values()], inconsistent = all.flatMap((f) => f.inconsistent), named = all.flatMap((f) => f.facts);
     if (inconsistent.length) throw new InputError('the old rule does not give what the statements hold, ' + inconsistent.length + ' cells, first: ' + inconsistent.slice(0, 3).join('; '));
     // The rounded dates of the data sets are read right only if nearly every filed amount is found under its printed period.
     const right = named.filter((f) => f.precision).length, off = named.filter((f) => f.cause === 'period-not-in-filing').length;
     if (!(right / (right + off) >= MIN_PERIOD_MATCH)) throw new InputError('periods do not match: ' + off + ' of ' + (right + off));
     const { report, changes } = summarise(listings, judged);
-    const full = { input: { statements: path.basename(opt.statements), asOf: firms[0].asOf, firms: firms.length, precisionFiles: files, filings, rows, periodsFound: right, periodsNotFound: off }, ...report };
+    const full = { input: { statements: path.basename(opt.statements), asOf: firms[0].asOf, firms: firms.length, precisionFiles: files, filings, fromInstances, rows, periodsFound: right, periodsNotFound: off }, ...report };
     fs.mkdirSync(opt.out, { recursive: true });
     fs.writeFileSync(path.join(opt.out, 'report.json'), JSON.stringify(full, null, 2) + '\n');
+    fs.writeFileSync(path.join(opt.out, 'missing-filings.json'), JSON.stringify(missing) + '\n');
     const cell = (v) => (/[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? ''));
     const columns = ['ticker', 'line', 'kind', 'end', 'change', 'amount', 'why', 'uncertaintyOld', 'uncertaintyNew'];
     fs.writeFileSync(path.join(opt.out, 'changes.csv'), [columns.join(','), ...changes.map((c) => columns.map((k) => cell(c[k])).join(','))].join('\n') + '\n');
