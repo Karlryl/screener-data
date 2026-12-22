@@ -238,6 +238,25 @@ Counted when this step was built, before the statement rule:
 | Complete sets: brief / quarters / full | 656 / 929 / 384 | 657 / 931 / 384 |
 | Keeps a board | 1,727 | 1,725 |
 
+## Sign of payments (2026-12-22)
+
+Capex, investment, repurchases and dividends took the sign most rows of a page print. SEC's data sets lose it on single rows, so 14 quarters
+mixed plus and minus (MOS Q4 2025: 2,369 million in a year of 1,359) and others were empty as negative. Now the filed sign decides. Only a firm
+that files its payments as negative amounts, just as it prints them, is turned (SAH's annual reports). As for years, a quarter is empty when a
+filed period behind it is negative in a line that cannot be. Rows for restricted, unvested or participating shares are no net income (AAT).
+
+| Changed cells against the state before | filled | corrected | emptied |
+| --- | --- | --- | --- |
+| Capex, quarters / years | 90 / 33 | 28 / 0 | 6 / 0 |
+| Free cash flow, quarters / years | 103 / 33 | 2 / 0 | 3 / 0 |
+| Repurchases / dividends, years | 33 / 24 | 0 | 0 |
+| Depreciation, quarters (CSWC HTGC AMP EVR) | 0 | 0 | 21 |
+| Net income, quarters / years (AAT) | 0 | 0 | 12 / 7 |
+
+Newest quarter filled: free cash flow 1,268 to 1,274, net income 1,679 to 1,678, revenue 1,719 as before. 204 of the 208 changed capex, repurchase
+and dividend cells were computed again from companyfacts and all agree; ETR and KMT (4) were checked by hand. 29 capex quarters stay negative
+because the filed cumulative amount really shrinks; they give no free cash flow.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
@@ -264,6 +283,7 @@ Counted when this step was built, before the statement rule:
 - NVDA and AMCR print intangibles inside their capex row. CAR's debt includes its vehicle programs.
 - Treasury purchases of ULTA and ROST may be shares withheld for staff tax; TRIP's repurchase came with a merger; INGM bought shares of a subsidiary.
 - Capex or repurchases empty because rows carry opposite signs: APAM CRK DGII DOCN GTY HPK OMF RRR.
+- ETR adds its own row "Payment for purchase of plant and assets" to capex from Q3 2026: is that an acquisition?
 - KMX prints a wrong name for its capex row in SEC's data set.
 - From the review, not in this step: figures per share before a split (P3-5) and years of 13 or 14 weeks more or less (P3-6).
 

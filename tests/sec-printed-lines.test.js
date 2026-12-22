@@ -79,6 +79,23 @@ test('line facts: the filed amount behind the printed row, payments positive, an
   assert.deepEqual([o.facts.capex, o.why('capex', Y).reason], [undefined, 'printed-and-filed-figure-differ']);
   assert.deepEqual([lineFacts(doc, [cash(-20e6)], filed(20e6)).facts.investment[0].rows, o.why('revenue', Y).reason, o.why('capex', '202412|12').reason], [2, 'statement-not-read', 'period-not-on-statement']);
 });
+test('the filed sign decides which way a payment goes, whatever the data set prints beside it', () => {
+  const doc = { accn: 'a', form: '10-K', filed: '2026-02-01' }, PPE = 'PaymentsToAcquirePropertyPlantAndEquipment';
+  const capex = (concept, filed, printed, others) => {
+    const cash = statement('cash', Y, [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 90e6], [':' + concept, 'Capital expenditures', printed],
+      [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -30e6], ...others.map((v, i) => [':Repayments' + i, 'Repayments ' + i, v])]);
+    return lineFacts(doc, [cash], new Map([[concept, [{ start: '2025-01-01', end: '2025-12-31', val: filed }]]])).facts.capex?.[0].val;
+  };
+  assert.equal(capex(PPE, 1009.8e6, 1009.8e6, [-5e6, -6e6, -7e6]), 1009.8e6, 'Mosaic, nine months 2025: one row without the minus of the others');
+  assert.equal(capex(PPE, 163.081e6, -163.081e6, [5e6, 6e6, 7e6]), 163.081e6, 'IES Holdings, year to September 2026: the minus on this row alone');
+  assert.equal(capex(PPE, -149.9e6, -149.9e6, [-107.6e6, -126.8e6]), 149.9e6, 'Sonic Automotive, 2025: all payments filed as negative amounts');
+  assert.equal(capex(PPE, -2e6, 2e6, [-5e6, -6e6]), -2e6, 'more received than paid stays a minus');
+  assert.equal(capex(PPE, -2e6, -2e6, [5e6, 6e6, 7e6]), -2e6, 'a statement without a minus gives no reason to turn a filed one');
+});
+test('a part of the profit for restricted or participating shares is never the profit', () => {
+  const row = (label) => own('income', [[':Revenues', 'Total revenues', 100], [':ProfitLoss', 'Net income', 20], ['x:Part', label, -0.2], [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsRedeemable', 'Net income attributable to unitholders in the Operating Partnership', -4]], 'netIncome');
+  for (const label of ['Net income attributable to restricted shares', 'Net income attributable to unvested awards', 'Net income attributable to participating securities']) assert.notEqual(row(label), -0.2, label + ' (American Assets Trust)');
+});
 test('revenue: two totals of one statement and a part of it are never the revenue', () => {
   const rev = (...rows) => own('income', [...rows, [':CostsAndExpenses', 'Total expenses', 1]], 'revenue');
   assert.equal(rev([':NoninterestIncome', 'Non-interest revenues', 15122], ['x:I', 'Total interest income', 6858], [':InterestExpenseOperating', 'Total interest expense', 1918], [':RevenuesNetOfInterestExpense', 'Total revenues net of interest expense', 20062]), 20062, 'AXP');
@@ -157,4 +174,18 @@ test('a heading that carries the tag of the total does not end a section; loans 
   assert.deepEqual(['depreciationAmortization', 'capex', 'investment'].map((l) => own('cash', rows, l)), [90, -640, -640], 'CMG, SHOP');
   rows[1][2] = 1922;
   assert.equal(own('cash', rows, 'investment'), -640, 'the words above the adjustments with an amount');
+});
+test('no quarter is derived from a year whose payment is filed the other way round (BitMine 2026)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const CAPEX = 'PaymentsToAcquirePropertyPlantAndEquipment', OCF = 'NetCashProvidedByUsedInOperatingActivities', NINE = '0000000001-26-000003', YEAR = '0000000001-26-000004';
+  const read = (yearly) => {
+    const f = (end, val, accn, form, filed) => ({ start: '2025-09-01', end, val, accn, form, filed });
+    const two = (a, b) => ({ units: { USD: [f('2026-05-31', a, NINE, '10-Q', '2026-07-10'), f('2026-08-31', b, YEAR, '10-K', '2026-11-20')] } });
+    const page = (key, ocf, capex) => [{ kind: 'cash', tol: 0.5, rows: [{ concept: 'us-gaap:' + OCF, label: 'Net cash provided by operating activities', values: { [key]: ocf } }, { concept: 'us-gaap:' + CAPEX, label: 'Purchase of property and equipment', values: { [key]: -capex } },
+      { concept: 'us-gaap:NetCashProvidedByUsedInInvestingActivities', label: 'Net cash used in investing activities', values: { [key]: -5 } }, { concept: 'us-gaap:PaymentsOfDividends', label: 'Dividends paid', values: { [key]: -7e6 } }] }];
+    const o = officialStatements({ cik: 1, facts: { 'us-gaap': { [OCF]: two(9000001, 14000003), [CAPEX]: two(406001, yearly) } } }, { asOf: '2026-12-19', prints: { [NINE]: page('202605|9', 9000001, 406001), [YEAR]: page('202608|12', 14000003, yearly) } });
+    return o.quarters.find((q) => q.end === '2026-08-31').capex;
+  };
+  assert.deepEqual([read(906002).value, read(906002).derivation], [500001, 'year-minus-9M']);
+  assert.deepEqual([read(-243001).value, read(-243001).reason], [null, 'negative']);
 });
