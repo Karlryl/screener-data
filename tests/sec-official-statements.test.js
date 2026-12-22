@@ -2,7 +2,7 @@
 // tests/sec-official-statements.test.js: official statement series from SEC companyfacts (W17 step 4/4a, shadow). The fixtures
 // are cut from real companyfacts; the printed figures they are held against stand in docs/w17/s4-sec.md.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
-const { officialStatements, judgeRevenue } = require('../lib/sec-official-statements.js');
+const { filedStatements, judgeRevenue } = require('../lib/sec-official-statements.js');
 const DAY = '2026-12-19';
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', name + '.json'), 'utf8'));
 const EX = 'RevenueFromContractWithCustomerExcludingAssessedTax', IN = 'RevenueFromContractWithCustomerIncludingAssessedTax';
@@ -25,7 +25,7 @@ const YEAR = (scale = 1, priorRestated = 1) => [ // 2024 and 2025: nine months i
   f('2025-01-01', '2025-12-31', 420e6 * scale, '2026-02-20', 'k25', '10-K'), f('2024-01-01', '2024-12-31', 380e6 * scale * priorRestated, '2026-02-20', 'k25', '10-K')];
 
 test('Apple, real: the fourth quarter is the year minus nine months, with its sources, and free cash flow from the same filings', () => {
-  const o = officialStatements(real('aapl'), { asOf: DAY, sic: 3571 }), q = o.quarters[0];
+  const o = filedStatements(real('aapl'), { asOf: DAY, sic: 3571 }), q = o.quarters[0];
   assert.deepEqual([o.status, o.currency, o.newest.end, o.newest.form], ['ok', 'USD', '2026-09-26', '10-K']);
   assert.deepEqual([mio(q.revenue), mio(q.grossProfit), mio(q.operatingIncome), mio(q.netIncome)], [114477, 54820, 35631, 30711]);
   assert.deepEqual([q.revenue.derivation, q.revenue.start, q.revenue.end, q.revenue.proof, q.revenue.concept, q.revenue.unit], ['year-minus-9M', '2026-06-28', '2026-09-26', 'gross-profit', EX, 'USD']);
@@ -38,7 +38,7 @@ test('Apple, real: the fourth quarter is the year minus nine months, with its so
 });
 
 test('Apple, real: twelve months, growth and margins from the quarters', () => {
-  const d = officialStatements(real('aapl'), { asOf: DAY }).derived;
+  const d = filedStatements(real('aapl'), { asOf: DAY }).derived;
   assert.deepEqual([mio(d.ttm.revenue), mio(d.ttm.netIncome), mio(d.ttm.freeCashFlow), mio(d.ttm.ebitda)], [478834, 132175, 136056, 171486]);
   assert.equal(d.growthYoY.value.toFixed(2), '11.72');
   assert.equal(d.growthYoY.priorEnd, '2025-09-27');
@@ -46,39 +46,39 @@ test('Apple, real: twelve months, growth and margins from the quarters', () => {
 });
 
 test('data day: a filing counts from the first trading day after its filing day, not before', () => {
-  const at = (asOf) => officialStatements(real('aapl'), { asOf }).newest.end;
+  const at = (asOf) => filedStatements(real('aapl'), { asOf }).newest.end;
   assert.deepEqual([at('2026-11-03'), at('2026-11-04')], ['2026-06-27', '2026-09-26']); // 10-K filed Tuesday 03.11.2026
-  assert.throws(() => officialStatements(real('aapl'), {}), /data day/);
-  assert.throws(() => officialStatements(real('aapl'), { asOf: 'yesterday' }), /data day/);
+  assert.throws(() => filedStatements(real('aapl'), {}), /data day/);
+  assert.throws(() => filedStatements(real('aapl'), { asOf: 'yesterday' }), /data day/);
 });
 
 test('Benchmark Electronics, real: contract revenue (834.1) above the sales line (810.9): the sum of the filing decides, not size or order', () => {
-  const r = officialStatements(real('bhe'), { asOf: DAY, sic: 3672 }).quarters[0].revenue;
+  const r = filedStatements(real('bhe'), { asOf: DAY, sic: 3672 }).quarters[0].revenue;
   assert.deepEqual([mio(r), r.concept, r.proof], [810.9, 'Revenues', 'gross-profit']);
 });
 
 test('Devon, real: contract revenue and total revenue differ and no sum settles it: empty, both named', () => {
-  const r = officialStatements(real('dvn'), { asOf: DAY, sic: 1311 }).quarters[0].revenue;
+  const r = filedStatements(real('dvn'), { asOf: DAY, sic: 1311 }).quarters[0].revenue;
   assert.equal(r.value, null);
   assert.match(r.reason, /^no-proven-total:unproven:/);
   assert.deepEqual(r.rejected.map((x) => x.concept), [EX, 'Revenues']);
 });
 
 test('Tenet, real: the only total of the filing counts and says that no sum proves it; ProfitLoss never stands in for net income', () => {
-  const q = officialStatements(real('thc'), { asOf: DAY, sic: 8062 }).quarters[0];
+  const q = filedStatements(real('thc'), { asOf: DAY, sic: 8062 }).quarters[0];
   assert.deepEqual([mio(q.revenue), q.revenue.proof], [5631, 'sole-total']);
   assert.deepEqual([q.netIncome.value, q.netIncome.reason], [null, 'only-other-concept:ProfitLoss']);
 });
 
 test('General Electric, real: a rounding gap of one million between the printed quarter and the difference gives the printed quarter', () => {
-  const q = officialStatements(real('ge'), { asOf: DAY, sic: 3600 }).quarters[0];
+  const q = filedStatements(real('ge'), { asOf: DAY, sic: 3600 }).quarters[0];
   assert.deepEqual([mio(q.netIncome), q.netIncome.derivation, q.netIncome.settledRounding], [2288, 'reported-3M', true]);
   assert.equal(q.capex.reason, 'only-other-concept:PaymentsToAcquireProductiveAssets');
   assert.equal(q.freeCashFlow.value, null);
 });
 
 test('basis change: a 10-K that recasts the prior year empties the fourth quarter derived with the older nine months', () => {
-  const q4 = (prior) => row(officialStatements(firm({ Revenues: YEAR(1, prior) }), { asOf: DAY }), '2025-12-31').revenue;
+  const q4 = (prior) => row(filedStatements(firm({ Revenues: YEAR(1, prior) }), { asOf: DAY }), '2025-12-31').revenue;
   assert.deepEqual([mio(q4(1)), q4(1).derivation], [110, 'year-minus-9M']);
   assert.equal(q4(0.9).reason, 'basis-changed-between-filings', '2024 moved from 380 to 342, the nine months to September had not');
   assert.equal(mio(q4(1.0005)), 110, 'a shift of 0.2 % of the quarter is no other basis');
@@ -86,7 +86,7 @@ test('basis change: a 10-K that recasts the prior year empties the fourth quarte
 
 test('free cash flow: both cumulative states need cash flow and capex from one filing', () => {
   const cap = YEAR(0.1);
-  const fcf = (rows) => row(officialStatements(firm({ Revenues: YEAR(), [OCF]: YEAR(), [CAPEX]: rows }), { asOf: DAY }), '2025-12-31').freeCashFlow;
+  const fcf = (rows) => row(filedStatements(firm({ Revenues: YEAR(), [OCF]: YEAR(), [CAPEX]: rows }), { asOf: DAY }), '2025-12-31').freeCashFlow;
   assert.equal(mio(fcf(cap)), 99);
   const moved = cap.map((x) => (x.accn === 'q325' && x.end === '2025-09-30' ? { ...x, accn: 'other' } : x));
   assert.equal(fcf(moved).reason, 'cash-flow-and-capex-from-different-filings');
@@ -95,25 +95,25 @@ test('free cash flow: both cumulative states need cash flow and capex from one f
 
 test('a report SEC lists but companyfacts lacks is the newest one: empty, the older quarter does not move up', () => {
   const filings = [{ form: '10-Q', filed: '2026-05-04', reportDate: '2026-03-31', accn: 'q126' }];
-  const o = officialStatements(firm({ Revenues: YEAR() }), { asOf: DAY, filings });
+  const o = filedStatements(firm({ Revenues: YEAR() }), { asOf: DAY, filings });
   assert.deepEqual([o.newest.end, o.newest.missing], ['2026-03-31', 'filing-not-in-companyfacts']);
   assert.deepEqual([o.quarters[0].end, o.quarters[0].revenue.reason, o.derived.growthYoY.reason], ['2026-03-31', 'filing-not-in-companyfacts', 'current:filing-not-in-companyfacts']);
-  const early = officialStatements(firm({ Revenues: YEAR() }), { asOf: '2026-05-04', filings });
+  const early = filedStatements(firm({ Revenues: YEAR() }), { asOf: '2026-05-04', filings });
   assert.equal(early.newest.end, '2025-12-31', 'not known on its filing day');
 });
 
 test('net income: a consolidated profit in the parent line is refused when the filing shows minorities', () => {
   const nci = (ni) => firm({ NetIncomeLoss: YEAR(ni), ProfitLoss: YEAR(), NetIncomeLossAttributableToNoncontrollingInterest: YEAR(0.1) });
-  assert.equal(row(officialStatements(nci(1), { asOf: DAY }), '2025-12-31').netIncome.reason, 'net-income-includes-minorities');
-  assert.equal(mio(row(officialStatements(nci(0.9), { asOf: DAY }), '2025-12-31').netIncome), 99);
+  assert.equal(row(filedStatements(nci(1), { asOf: DAY }), '2025-12-31').netIncome.reason, 'net-income-includes-minorities');
+  assert.equal(mio(row(filedStatements(nci(0.9), { asOf: DAY }), '2025-12-31').netIncome), 99);
 });
 
 test('two currencies in one filing and foreign annual reports: no figure, a named status', () => {
   const two = firm({ Revenues: YEAR() }); two.facts['us-gaap'].Assets = { units: { CAD: [{ end: '2025-12-31', val: 1, filed: '2026-02-20', accn: 'k25', form: '10-K' }] } };
-  assert.equal(officialStatements(two, { asOf: DAY }).status, 'several-currencies-in-one-filing');
-  assert.equal(officialStatements(firm({ Revenues: YEAR().map((x) => ({ ...x, form: '20-F' })) }), { asOf: DAY }).status, 'files-20-F');
-  assert.equal(officialStatements(null, { asOf: DAY }).status, 'no-companyfacts');
-  const cad = officialStatements(firm({ Revenues: YEAR() }, 'CAD'), { asOf: DAY });
+  assert.equal(filedStatements(two, { asOf: DAY }).status, 'several-currencies-in-one-filing');
+  assert.equal(filedStatements(firm({ Revenues: YEAR().map((x) => ({ ...x, form: '20-F' })) }), { asOf: DAY }).status, 'files-20-F');
+  assert.equal(filedStatements(null, { asOf: DAY }).status, 'no-companyfacts');
+  const cad = filedStatements(firm({ Revenues: YEAR() }, 'CAD'), { asOf: DAY });
   assert.deepEqual([cad.currency, cad.quarters[0].revenue.unit], ['CAD', 'CAD'], 'another currency is kept as reported');
 });
 
@@ -142,7 +142,7 @@ test('total or part: revenue outside contracts, financial firms, gains, zero and
 const M = 1e6;
 const second = (half, printed, extra = []) => {
   const rows = [f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', half, '2025-08-01', 'q2'), ...(printed === null ? [] : [f('2025-04-01', '2025-06-30', printed, '2025-08-01', 'q2')]), ...extra];
-  return row(officialStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
+  return row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
 };
 test('rounding: a printed quarter beside a difference of three printed figures may be off by one and a half units, not two', () => {
   const inside = second(251 * M, 150 * M), outside = second(252 * M, 150 * M);
@@ -162,30 +162,30 @@ test('rounding: a derived quarter stands up to 1 % uncertainty and is empty abov
 });
 
 test('years: the newest 10-K version wins and names what it replaced; two figures of one filing day contradict', () => {
-  const y = (extra) => officialStatements(firm({ Revenues: [...YEAR(1, 0.9), ...extra] }), { asOf: DAY }).years;
+  const y = (extra) => filedStatements(firm({ Revenues: [...YEAR(1, 0.9), ...extra] }), { asOf: DAY }).years;
   const [y25, y24] = y([]);
   assert.deepEqual([y25.end, mio(y25.revenue), y25.revenue.restated, mio(y24.revenue), y24.revenue.restated?.from, y24.revenue.accn], ['2025-12-31', 420, undefined, 342, 380e6, 'k25']);
   assert.equal(y([f('2025-01-01', '2025-12-31', 430e6, '2026-02-20', 'k25b', '10-K/A')])[0].revenue.reason, 'two-figures-on-one-filing-day');
   assert.equal(mio(y([f('2025-01-01', '2025-12-31', 430e6, '2026-03-20', 'k25b', '10-K/A')])[0].revenue), 430);
 });
 test('years: only 10-K filings and whole years count; a 10-K companyfacts lacks stays on top as an empty year', () => {
-  const o = officialStatements(firm({ Revenues: [...YEAR(), f('2025-04-01', '2026-03-31', 999e6, '2026-05-04', 'q126')] }), { asOf: DAY });
+  const o = filedStatements(firm({ Revenues: [...YEAR(), f('2025-04-01', '2026-03-31', 999e6, '2026-05-04', 'q126')] }), { asOf: DAY });
   assert.deepEqual(o.years.map((x) => x.end), ['2025-12-31', '2024-12-31'], 'twelve months in a 10-Q are no fiscal year');
-  const late = officialStatements(firm({ Revenues: YEAR() }), { asOf: '2027-03-01', filings: [{ form: '10-K', filed: '2027-02-19', reportDate: '2026-12-31', accn: 'k26' }] });
+  const late = filedStatements(firm({ Revenues: YEAR() }), { asOf: '2027-03-01', filings: [{ form: '10-K', filed: '2027-02-19', reportDate: '2026-12-31', accn: 'k26' }] });
   assert.deepEqual([late.years[0].end, late.years[0].revenue.reason, late.derived.year.revenueGrowth.reason], ['2026-12-31', 'filing-not-in-companyfacts', 'current:filing-not-in-companyfacts']);
 });
 test('years: revenue of the newest filing decides; an older total never answers for a year the newer filing shows otherwise', () => {
   const later = f('2024-01-01', '2024-12-31', 300e6, '2026-02-20', 'k25', '10-K'), base = YEAR().filter((x) => !(x.accn === 'k25' && x.end === '2024-12-31'));
-  const y24 = officialStatements(firm({ Revenues: base, [EX]: [later], RevenuesNetOfInterestExpense: [{ ...later, val: 380e6 }] }), { asOf: DAY }).years[1];
+  const y24 = filedStatements(firm({ Revenues: base, [EX]: [later], RevenuesNetOfInterestExpense: [{ ...later, val: 380e6 }] }), { asOf: DAY }).years[1];
   assert.equal(y24.revenue.reason, 'no-proven-total:part:larger-total:RevenuesNetOfInterestExpense');
 });
 test('Apple, real: fiscal years with free cash flow, EBITDA and growth, and twelve months equal to the printed year', () => {
-  const o = officialStatements(real('aapl'), { asOf: DAY }), y = o.years[0];
+  const o = filedStatements(real('aapl'), { asOf: DAY }), y = o.years[0];
   assert.deepEqual([y.end, mio(y.revenue), mio(y.netIncome), mio(y.operatingCashFlow), mio(y.capex), mio(y.freeCashFlow), mio(y.ebitda)], ['2026-09-26', 478834, 132175, 145097, 9041, 136056, 171486]);
   assert.deepEqual([o.derived.ttm.revenue.derivation, o.derived.year.margins.net.value.toFixed(2), y.revenue.quarters], ['printed-year', '27.60', 'add-up']);
 });
 test('years: selling and administrative cost is the printed line, or the sum of its two printed parts; negative payments are refused', () => {
-  const y = (gaap) => officialStatements(firm({ Revenues: YEAR(), ...gaap }), { asOf: DAY }).years[0], two = { SellingAndMarketingExpense: YEAR(0.2), GeneralAndAdministrativeExpense: YEAR(0.1) };
+  const y = (gaap) => filedStatements(firm({ Revenues: YEAR(), ...gaap }), { asOf: DAY }).years[0], two = { SellingAndMarketingExpense: YEAR(0.2), GeneralAndAdministrativeExpense: YEAR(0.1) };
   assert.deepEqual([mio(y(two).sellingGeneralAdministrative), y(two).sellingGeneralAdministrative.derivation], [126, 'sum-of-two-lines']);
   assert.equal(y({ GeneralAndAdministrativeExpense: YEAR(0.1) }).sellingGeneralAdministrative.reason, 'only-other-concept:GeneralAndAdministrativeExpense');
   assert.equal(y({ PaymentsForRepurchaseOfCommonStock: YEAR(-0.1) }).repurchases.reason, 'negative');
@@ -194,7 +194,7 @@ test('years: a share count that misses the printed earnings per share by a thous
   const o = (shares) => { const c = firm({ Revenues: YEAR(), NetIncomeLoss: YEAR(0.1) }), g = c.facts['us-gaap']; // 42 million a year, 0.42 per share
     g.WeightedAverageNumberOfDilutedSharesOutstanding = { units: { shares: [f('2025-01-01', '2025-12-31', shares, '2026-02-20', 'k25', '10-K')] } };
     g.EarningsPerShareDiluted = { units: { 'USD/shares': [f('2025-01-01', '2025-12-31', 0.42, '2026-02-20', 'k25', '10-K')] } };
-    return officialStatements(c, { asOf: DAY }).years[0].dilutedShares; };
+    return filedStatements(c, { asOf: DAY }).years[0].dilutedShares; };
   assert.equal(o(100e6).value, 100e6);
   assert.equal(o(100e3).reason, 'shares-do-not-fit-earnings-per-share');
 });
@@ -209,7 +209,7 @@ test('quarters against the year: 1 % apart is accepted, more empties the older b
 });
 test('balance: assets against liabilities and equity, with minorities and temporary equity; a rest empties both', () => {
   const at = (concept, val) => [concept, [{ end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' }]];
-  const b = (...lines) => officialStatements(firm({ Revenues: YEAR(), ...Object.fromEntries(lines) }), { asOf: DAY }).balance[0];
+  const b = (...lines) => filedStatements(firm({ Revenues: YEAR(), ...Object.fromEntries(lines) }), { asOf: DAY }).balance[0];
   const base = [at('Assets', 1000e6), at('Liabilities', 600e6), at('LiabilitiesAndStockholdersEquity', 1000e6)];
   assert.deepEqual([b(...base, at('StockholdersEquity', 400e6)).check, b(...base, at('StockholdersEquity', 400e6)).yearEnd], ['adds-up', true]);
   assert.equal(mio(b(...base, at('StockholdersEquity', 350e6), at('MinorityInterest', 30e6), at('RedeemableNoncontrollingInterestEquityCarryingAmount', 20e6)).equity), 350);
@@ -223,7 +223,7 @@ test('balance: assets against liabilities and equity, with minorities and tempor
 
 test('operating income: a segment total under the same concept is refused, a figure the filing\'s own sums give stays, a real estate firm needs such a sum', () => {
   const PRE = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest';
-  const year = (o, sic) => officialStatements(firm(Object.fromEntries(Object.entries({ NetIncomeLoss: 5e9 + 1e6, ...o }).map(([c, v]) => [c, [f('2025-01-01', '2025-12-31', v, '2026-02-20', 'k25', '10-K')]])), 'USD', 90001e6), { asOf: '2026-12-19', sic }).years[0].operatingIncome;
+  const year = (o, sic) => filedStatements(firm(Object.fromEntries(Object.entries({ NetIncomeLoss: 5e9 + 1e6, ...o }).map(([c, v]) => [c, [f('2025-01-01', '2025-12-31', v, '2026-02-20', 'k25', '10-K')]])), 'USD', 90001e6), { asOf: '2026-12-19', sic }).years[0].operatingIncome;
   // Walt Disney's fiscal 2026: 19,728 is the total of its segments; revenue less costs gives 16,497, before tax 14,212 are left.
   const disney = { Revenues: 102344e6, OperatingIncomeLoss: 19728e6, CostsAndExpenses: 85847e6, [PRE]: 14212e6, InterestExpense: 1906e6 };
   assert.deepEqual([year(disney).value, year(disney).reason], [null, 'own-sums-give-another-operating-income']);

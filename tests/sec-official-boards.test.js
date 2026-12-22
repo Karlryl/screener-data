@@ -1,9 +1,9 @@
 'use strict';
 // tests/sec-official-boards.test.js: what the scoring can still compute from official figures alone (W17, shadow).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { officialStatements } = require('../lib/sec-official-statements.js');
+const { filedStatements } = require('../lib/sec-official-statements.js');
 const { officialSnapshot, assess } = require('../scripts/sec-official-boards.js');
-const aapl = officialStatements(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json'), 'utf8')), { asOf: '2026-12-19', sic: 3571 });
+const aapl = filedStatements(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json'), 'utf8')), { asOf: '2026-12-19', sic: 3571 });
 const today = { meta: { ticker: 'AAPL', name: 'Apple Inc.', sector: 'Technology', industry: 'Consumer Electronics', country: 'United States', exchangeName: 'NMS', reportingCurrency: 'USD', tradingCurrency: 'USD', opIncSource: 'yahoo-adjusted', statementPeriods: { annualRev: [1] } },
   marketCap: { value: 3e12 }, price: { regularMarketPrice: 200 }, external: { x: 1 }, secAnnual: { annualOpInc: [1] },
   metrics: { revenueTTM: { value: 1 }, beta: { value: 1.1 }, returnOnEquity: { value: 9 } }, timeseries: { revenueQ: [{ value: 111 }], foreign: [1] }, annual: { annualRev: [{ value: 222 }], annualSBC: [333] } };

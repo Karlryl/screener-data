@@ -14,7 +14,8 @@
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
-const { officialStatements, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
+const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
+const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
@@ -130,16 +131,50 @@ function cachedInstances(dir, cik) {
   });
 }
 
+/**
+ * The printed statements of the newest 10-Q and 10-K, fetched by scripts/sec-statement-fetch.js. A filing without its pages is absent here,
+ * so its lines stay empty; a page that cannot be read is an error of the run.
+ */
+function cachedPages(opt, cik, facts) {
+  const pages = {}, reports = newestReports(facts, { asOf: opt.asOf });
+  for (const doc of [reports.quarter, reports.year].filter(Boolean)) {
+    const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
+    if (!fs.existsSync(file('FilingSummary.xml'))) continue;
+    const text = (name) => zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'), found = statementPages(text('FilingSummary.xml'));
+    const read = (names) => names.filter((n) => fs.existsSync(file(n))).map((n) => readPage(text(n)));
+    pages[doc.accn] = { income: read(found.income), cash: read(found.cash) };
+  }
+  return pages;
+}
+
+/** What the printed statements changed: newest quarter and newest year of the lines they decide, before and after. */
+function faceChanges(before, after) {
+  const out = [];
+  for (const [period, key] of [['quarter', 'quarters'], ['year', 'years']]) for (const name of ['operatingIncome', 'grossProfit', 'netIncome', 'freeCashFlow']) {
+    const a = before[key]?.[0]?.[name], b = after[key]?.[0]?.[name];
+    if (!a || !b || (has(a) === has(b) && a.value === b.value)) continue;
+    out.push({ line: name, period, end: after[key][0].end, before: a.value, reasonBefore: a.reason || null, after: b.value, reason: b.reason || null, label: b.label || after.face?.[period]?.[name]?.label || b.lines?.map((x) => x.label).join(' / ') || null, accn: after.face?.[period]?.accn || null });
+  }
+  return out;
+}
+
 /** One firm: its official store entry and one row per listing. */
+/** companyfacts of a firm with the filings read from their own instance; null when SEC has none. */
+function loadFacts(opt, cik) {
+  const file = path.join(opt.sec, 'facts', cik + '.json.gz'), plain = fs.existsSync(file) ? readGz(file) : null, instances = cachedInstances(opt.instances, cik);
+  return instances.length ? withInstances(plain, instances) : plain;
+}
+
 function processFirm({ cik, listings }, opt) {
-  const factsFile = path.join(opt.sec, 'facts', cik + '.json.gz'), subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
-  const plain = fs.existsSync(factsFile) ? readGz(factsFile) : null, subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
-  const instances = cachedInstances(opt.instances, cik), facts = instances.length ? withInstances(plain, instances) : plain;
+  const subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
+  const subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
+  const instances = cachedInstances(opt.instances, cik), facts = loadFacts(opt, cik);
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
-  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), official = officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings, registrant });
+  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), basis = { asOf: opt.asOf, sic: subs?.sic, filings, pages: cachedPages(opt, cik, facts) }, official = officialStatements(facts, { ...basis, registrant });
+  const changed = official.status === 'ok' ? faceChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
-  const held = registrant.unclear ? officialStatements(facts, { asOf: opt.asOf, sic: subs?.sic, filings }) : null;
+  const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, ticker + '.json'), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -156,6 +191,9 @@ function processFirm({ cik, listings }, opt) {
       row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
     if (registrant.unclear) row.registrant = { reason: registrant.reason, changes: registrant.changes, withoutThisRule: { status: held.status, set: cutOver(held) } };
+    row.changedByStatement = changed;
+    if (official.face) row.face = Object.fromEntries(['quarter', 'year'].map((k) => { const f = official.face[k]; return [k, f && { accn: f.accn, ...Object.fromEntries(['operatingIncome', 'grossProfit', 'netIncome', 'capex'].map((n) => [n, { ok: f[n].ok, reason: f[n].reason, label: f[n].label || null, minority: f[n].minority, lines: f[n].lines }])) }]; }));
+    row.ownSums = q0Sums(official);
     row.series = seriesDifference(held || official, snap?.timeseries, meta.fx);
     row.annual = compareYears(official, snap?.annual);
     row.set = cutOver(official);
@@ -225,6 +263,9 @@ function compareYears(official, annual) {
   for (const [name, key] of BALANCE_FIELDS) line('balance:' + name, sheets, name, (i) => num(annual?.annualBalance?.[i]?.[key]), annual?.annualBalanceEnds);
   return out;
 }
+
+/** How the filing's own sums stand to the newest operating income the statement confirmed. */
+const q0Sums = (official) => (has(official.quarters[0]?.operatingIncome) ? official.quarters[0].operatingIncome.ownSums || null : null);
 
 /** What a listing would show at the cut: every group either complete or with the first gap and its reason. */
 function cutOver(official) {
@@ -299,9 +340,11 @@ function drawSample(rows) {
   return drawn;
 }
 
+/** One CSV field. */
+const quote = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+
 /** The list for the independent check: unexplained differences of the profit lines, then the seeded sample. */
 function checkList(rows) {
-  const quote = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const head = ['part', 'group', 'ticker', 'board', 'figure', 'period', 'start', 'end', 'official', 'unit', 'reasonIfEmpty', 'today', 'todayEnd', 'concept', 'derivation', 'form', 'filing', 'earlierFilings'], lines = [head.join(',')];
   const add = (part, group, r, name) => {
     const f = r.figures[name], t = r.fields[name] || {};
@@ -354,6 +397,14 @@ function summarise(rows) {
       if (m.length === 1) { inc(set.missesOnly, m[0]); inc(b.missesOnly, m[0]); }
     }
     set.missesOnly = sorted(set.missesOnly); set.missesAny = sorted(set.missesAny);
+  }
+  report.statementCheck = { changedListings: 0, changes: {}, verdicts: {}, refusedLabels: {}, ownSums: {} };
+  for (const r of rows) {
+    const c = report.statementCheck;
+    if (r.changedByStatement?.length) c.changedListings++;
+    for (const x of r.changedByStatement || []) { const k = x.period + ' ' + x.line + ': ' + (x.after === null ? 'emptied, ' + x.reason : x.before === null ? 'opened, was ' + x.reasonBefore : 'other value'); (c.changes[k] = c.changes[k] || []).push(r.ticker); }
+    for (const k of ['quarter', 'year']) for (const n of ['operatingIncome', 'grossProfit', 'netIncome', 'capex']) { const f = r.face?.[k]?.[n]; if (!f) continue; const v = c.verdicts[k + ' ' + n] = c.verdicts[k + ' ' + n] || {}; inc(v, f.reason || 'ok'); if (f.reason === 'label-names-another-line' || f.reason === 'profit-before-minorities') { const l = n + ': ' + f.label; (c.refusedLabels[l] = c.refusedLabels[l] || []).push(r.ticker + ' ' + k); } }
+    if (r.ownSums) inc(c.ownSums, r.ownSums);
   }
   report.registrant = { heldBack: [], reasons: {}, completeWithoutThisRule: {} };
   report.strongDifference = { compared: 0, tooFewQuarters: 0, strong: [], heldBackAnyway: [] };
@@ -410,6 +461,7 @@ async function main(argv) {
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
   writeFileAtomic(path.join(opt.out, 'pruefliste.csv'), checkList(rows));
+  writeFileAtomic(path.join(opt.out, 'statement-check.csv'), ['ticker,cik,board,line,period,end,before,reasonBefore,after,reasonAfter,rowLabel,accn', ...rows.flatMap((r) => (r.changedByStatement || []).map((x) => [r.ticker, r.cik, r.board, x.line, x.period, x.end, x.before, x.reasonBefore, x.after, x.reason, x.label, x.accn].map(quote).join(',')))].join('\n') + '\n');
   writeFileAtomic(path.join(opt.out, 'reihenabweichung.csv'), ['ticker,cik,board,heldBack,line,quartersMet,quartersFar,end,official,today', ...rows.filter((r) => r.series?.strong).flatMap((r) => r.series.quarters.map((q) => [r.ticker, r.cik, r.board, r.registrant ? 'yes' : 'no', r.series.line, r.series.met, r.series.far, q.end, q.official, q.today].join(',')))].join('\n') + '\n');
   writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify(report, null, 1));
@@ -418,4 +470,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { loadFacts, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };

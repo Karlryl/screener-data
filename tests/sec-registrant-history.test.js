@@ -2,7 +2,7 @@
 // tests/sec-registrant-history.test.js: a CIK whose past figures may belong to another business (W17, shadow).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
-const { officialStatements } = require('../lib/sec-official-statements.js');
+const { officialStatements, filedStatements } = require('../lib/sec-official-statements.js');
 // Supernus, Inc. files under the CIK of the former Indivior; the filing for 30 September 2026 names Supernus Pharmaceuticals as accounting acquirer.
 const supn = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'supn.json'), 'utf8'));
 const DAY = { asOf: '2026-12-19' }, CIK = '0001625297';
@@ -13,7 +13,7 @@ const firm = (over = {}, eight = [['2026-06-10', '2.01,9.01']]) => ({ cik: '7', 
 test('Supernus: without the rule the store would show the quarter of the former Indivior; with it the whole firm is empty', () => {
   const h = registrantHistory(supn.submissions, DAY);
   assert.deepEqual([h.unclear, h.reason, h.changes.map((c) => c.until)], [true, 'name-change-with-acquisition-or-change-in-control', ['2026-11-02', '2026-01-08']]);
-  assert.equal(officialStatements(supn.companyfacts, DAY).quarters[0].revenue.value, 356e6, 'the figure this rule keeps out');
+  assert.equal(filedStatements(supn.companyfacts, DAY).quarters[0].revenue.value, 356e6, 'the figure this rule keeps out');
   const held = officialStatements(supn.companyfacts, { ...DAY, registrant: h });
   assert.deepEqual([held.status, held.quarters, held.years, held.balance, held.derived], ['registrant-history-unclear', [], [], [], {}]);
 });
@@ -31,6 +31,13 @@ test('a change of name counts with item 2.01 or 5.01 within 45 days, since Octob
   assert.equal(registrantHistory(firm({ formerNames: [] }), DAY).unclear, false);
   assert.equal(registrantHistory(firm(), { asOf: '2026-06-09' }).unclear, false, 'the event is not filed yet');
   assert.equal(registrantHistory(firm({ formerNames: [{ name: 'Old', to: '2024-09-30T00:00:00.000Z' }] }, [['2024-10-02', '2.01']]), DAY).unclear, false);
+});
+test('a successor registrant whose only report is from before it took over is held back; with a later report of its own it is not', () => {
+  // PBT Land & Minerals, Inc.: 10-Q for 30 September 2026 of the empty shell, 8-K12B of 1 December 2026 (event of 24 November) after the trust was taken over.
+  const pbt = (form, day, filed) => ({ cik: '2142855', formerNames: [], filings: { files: [], recent: { form: ['8-K12B', form], filingDate: ['2026-12-01', filed], reportDate: ['2026-11-24', day], items: ['1.01,2.01,5.01', ''], accessionNumber: ['a', 'b'] } } });
+  assert.deepEqual([registrantHistory(pbt('10-Q', '2026-09-30', '2026-11-20'), DAY).unclear, registrantHistory(pbt('10-Q', '2026-09-30', '2026-11-20'), DAY).reason], [true, 'successor-whose-reports-are-the-shells']);
+  assert.equal(registrantHistory(pbt('10-Q', '2026-11-30', '2026-12-10'), DAY).unclear, false);
+  assert.equal(registrantHistory(pbt('10-K', '2023-12-31', '2024-02-20'), DAY).unclear, false, 'a registrant that already reported');
 });
 test('what cannot be checked is not clear: no filing list, or one that starts after the change', () => {
   assert.deepEqual([registrantHistory(null, DAY).unclear, registrantHistory(null, DAY).reason], [true, 'no-filing-list']);

@@ -25,6 +25,11 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     fs.writeFileSync(p('sec/facts/0000320193.json.gz'), zlib.gzipSync(aapl));
     const filings = { files: [], recent: { form: ['8-K'], filingDate: ['2026-06-10'], reportDate: ['2026-06-10'], items: ['2.01'], accessionNumber: ['a'] } }, subs = (cik, formerNames) => fs.writeFileSync(p('sec/subs/' + cik + '.json.gz'), zlib.gzipSync(JSON.stringify({ cik, formerNames, filings })));
     subs('0000320193', []); subs('0000000002', []);
+    // Printed statements of the newest 10-Q and 10-K, as scripts/sec-statement-fetch.js stores them.
+    const face = (accn, income, cash) => { const d = p('sec/face/0000320193', accn), page = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', n + '.htm')); fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync(['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')));
+      fs.writeFileSync(path.join(d, 'R2.htm.gz'), zlib.gzipSync(page(income))); fs.writeFileSync(path.join(d, 'R3.htm.gz'), zlib.gzipSync(page(cash))); };
+    face('0000320193-26-000020', 'aapl-10q-income', 'aapl-10q-cash'); face('0000320193-26-000026', 'aapl-10k-income', 'aapl-10k-cash');
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
     fs.writeFileSync(p('snaps/AAPL.json'), JSON.stringify({ meta: { reportingCurrency: 'USD' }, timeseries: { revenueQ: [{ value: 114477e6 }, { value: 1e6 }, { value: 1e6 }], revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31'], netIncomeQ: [{ value: 30e9 }] } }));
@@ -38,6 +43,13 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     assert.deepEqual([r.fields.revenue.state.within, r.fields.netIncome.state.outside], [1, 1]);
     const store = zlib.gunzipSync(fs.readFileSync(p('out/statements.ndjson.gz'))).toString('utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.deepEqual(store.map((s) => [s.cik, s.status]), [['0000000002', 'no-companyfacts'], ['0000320193', 'ok']]);
+    assert.deepEqual([r.statementCheck.changedListings, r.statementCheck.verdicts['year operatingIncome']], [0, { ok: 1 }]);
+    // Without the printed 10-K its lines and the quarter taken from it are empty, and the report names the firm.
+    fs.renameSync(p('sec/face/0000320193/0000320193-26-000026'), p('sec/kept'));
+    assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
+    const u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([u.fields.revenue.official, u.fields.netIncome.official, u.statementCheck.changes['year netIncome: emptied, statement-page-not-read']], [1, 0, ['AAPL']]);
+    fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000026'));
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
     subs('0000320193', [{ name: 'Old', to: '2026-06-01T00:00:00.000Z' }]);
     assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);

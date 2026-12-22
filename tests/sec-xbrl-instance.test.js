@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { missingFilings } = require('../scripts/sec-instance-fetch.js');
-const { officialStatements } = require('../lib/sec-official-statements.js');
+const { filedStatements } = require('../lib/sec-official-statements.js');
 const FILING = { cik: '0000000001', accn: 'q3', form: '10-Q', filed: '2026-11-03' };
 const context = (id, cik, period, segment = '') => `<context id="${id}"><entity><identifier scheme="http://www.sec.gov/CIK">${cik}</identifier>${segment}</entity><period>${period}</period></context>`;
 const span = (a, b) => `<startDate>${a}</startDate><endDate>${b}</endDate>`;
@@ -41,7 +41,7 @@ test('the missing report fills its quarter, every figure that rests on it says s
   const row = (end, val, accn, filed, start) => ({ start, end, val, accn, filed, form: '10-Q' });
   const cf = { cik: 1, facts: { 'us-gaap': { Revenues: { units: { USD: [row('2026-06-30', 450e6 + 1, 'q2', '2026-08-04', '2026-04-01')] } } } } };
   const read = { accn: 'q3', ...readInstance(doc(fact('Revenues', 'q', 'usd', '500000000')), FILING) }, all = withInstances(cf, [read]);
-  const o = officialStatements(all, { asOf: '2026-12-19' });
+  const o = filedStatements(all, { asOf: '2026-12-19' });
   assert.deepEqual(o.quarters.map((q) => [q.end, q.revenue.value, q.revenue.route]), [['2026-09-30', 500e6, 'filing-instance'], ['2026-06-30', 450e6 + 1, undefined]]);
   assert.equal(cf.facts['us-gaap'].Revenues.units.USD.length, 1, 'the input is not changed');
   assert.equal(withInstances(all, [read]).facts['us-gaap'].Revenues.units.USD.length, 2);
