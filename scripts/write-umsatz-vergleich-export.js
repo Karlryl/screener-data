@@ -6,8 +6,9 @@
  * Production reads the same prepared, USD-normalized snapshots as the export writer.
  * Historical replay explicitly supplies historyDir (board-history/<day>, read only),
  * using pit.revenueQ and pit.revenueQEnds, never today's snapshots as a fallback.
- * Writes only vergleich/umsatzwachstum.json; the existing workflow catches errors,
- * logs them and removes vergleich/ while publishing the other boards unchanged.
+ * Writes only vergleich/umsatzwachstum.json, below --out=<dir> when given, else below v1/. The daily run builds and
+ * checks in a folder the Pages deploy does not copy and moves the checked file into v1/ as its last action, so an
+ * unchecked list can never be published, however the step ends (Codex round 5 of #205, F1).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -414,18 +415,19 @@ function loadInputs(v1Dir, day, { historyDir, snapshotsDir = process.env.FINDASH
  * Writes v1/vergleich/umsatzwachstum.json from the finished export in v1Dir.
  * @param {object} [opts] Options.
  * @param {string} [opts.v1Dir] Export directory (default outputs/findash-export/v1).
+ * @param {string} [opts.outDir] Directory the list is written below (default v1Dir).
  * @param {string|null} [opts.day] Data day (default RUN_DATE_UTC).
  * @param {string} [opts.historyDir] Explicit dated history directory for historical replay.
  * @param {string} [opts.snapshotsDir] Prepared production snapshot input directory.
  * @param {string} [opts.generatedAt] Timestamp (default now).
  * @returns {{file:string, feed:object}} Written path and feed.
  */
-function build({ v1Dir = V1_DIR, day = dataDay(), generatedAt = new Date().toISOString(), historyDir, snapshotsDir } = {}) {
+function build({ v1Dir = V1_DIR, outDir = v1Dir, day = dataDay(), generatedAt = new Date().toISOString(), historyDir, snapshotsDir } = {}) {
   if (!isDay(day)) throw new Error('[umsatz-vergleich] no valid data day (RUN_DATE_UTC); nothing is written');
   const feed = buildFeed({ ...loadInputs(v1Dir, day, { historyDir, snapshotsDir }), day, generatedAt });
   const problems = validate(feed, Buffer.byteLength(JSON.stringify(feed) + '\n'));
   if (problems.length) throw new Error('[umsatz-vergleich] built feed invalid: ' + problems.slice(0, 5).join('; '));
-  const file = path.join(v1Dir, REL_FILE);
+  const file = path.join(outDir, REL_FILE);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   writeJsonAtomic(file, feed, { assertFinite: true, indent: 0 });
   return { file, feed };
@@ -435,13 +437,14 @@ function build({ v1Dir = V1_DIR, day = dataDay(), generatedAt = new Date().toISO
  * Validates the written file and checks that a rebuild from the same export gives the same lists.
  * @param {object} [opts] Options.
  * @param {string} [opts.v1Dir] Export directory.
+ * @param {string} [opts.outDir] Directory the list lies below (default v1Dir).
  * @param {string} [opts.day] Independently expected day, default RUN_DATE_UTC.
  * @param {string} [opts.historyDir] Explicit dated history directory for replay.
  * @param {string} [opts.snapshotsDir] Production snapshot directory.
  * @returns {string[]} Problems, empty when valid.
  */
-function check({ v1Dir = V1_DIR, day = dataDay(), historyDir, snapshotsDir } = {}) {
-  const file = path.join(v1Dir, REL_FILE);
+function check({ v1Dir = V1_DIR, outDir = v1Dir, day = dataDay(), historyDir, snapshotsDir } = {}) {
+  const file = path.join(outDir, REL_FILE);
   if (!fs.existsSync(file)) return ['file missing: ' + REL_FILE];
   const bytes = fs.statSync(file).size;
   let feed;
@@ -457,13 +460,17 @@ function check({ v1Dir = V1_DIR, day = dataDay(), historyDir, snapshotsDir } = {
 }
 
 function main(argv) {
+  const unknown = argv.find(a => a !== '--check' && !/^--out=./.test(a));
+  if (unknown !== undefined) throw new Error('unknown argument ' + unknown);
+  const out = argv.find(a => a.startsWith('--out='));
+  const dirs = out ? { outDir: path.resolve(out.slice(6)) } : {};
   if (argv.includes('--check')) {
-    const errs = check();
+    const errs = check(dirs);
     if (errs.length) { console.error('[umsatz-vergleich] --check FAILED:\n  ' + errs.slice(0, 20).join('\n  ')); return 1; }
     console.log('[umsatz-vergleich] --check OK');
     return 0;
   }
-  const { file, feed } = build();
+  const { file, feed } = build(dirs);
   console.log(`[umsatz-vergleich] ${path.relative(ROOT, file)}: ` + feed.boards.map(b => `${b.branch} ${b.rows.length}/${b.poolZeilen}`).join(', '));
   return 0;
 }

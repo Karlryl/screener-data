@@ -2393,20 +2393,23 @@ jobs:
       # (full/, index.json, waechter/plausibilitaet.json, so it sits after the plausibility watcher) and writes only
       # v1/vergleich/umsatzwachstum.json; no score, rank or board file reads it. The count gates above count v1/*.json and
       # v1/full/*.json without recursion, and the Pages deploy copies `../outputs/findash-export/v1/.` completely, so
-      # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
-      # Time limits (Codex round 4 of #205, F1): this step runs before the board deploy, so a hang would eat the job
-      # budget. Build and check took 45 s and 39 s on the 19.12.2026 export (measured on a Windows PC). Each call is
-      # stopped after 110 s INSIDE the shell, so the cleanup below still runs and no unchecked list is left behind;
-      # the step cap of 4 minutes is only the backstop behind both (2 x (110 + 5) s = 230 s) and does not clean up itself.
+      # vergleich/ rides along. FAIL-SOFT: on any failure findash shows no list today, the boards are deployed anyway.
+      # Order (Codex round 5 of #205, F1): build and check run in RUNNER_TEMP/vergleich-pruefung, outside everything that is copied or committed;
+      # only the checked list is renamed into v1/ (same disk, one step). Nothing has to be cleaned up, so a failing or hanging
+      # cleanup, a stopped step or a killed shell cannot leave an unchecked list in the published tree.
+      # Time limits (Codex round 4, F1): this step runs before the board deploy, so a hang would eat the job budget. Build
+      # and check took 45 s and 39 s on the 19.12.2026 export (measured on a Windows PC); each is stopped after 110 s and
+      # the step cap of 4 minutes is the backstop behind both (2 x (110 + 5) s = 230 s).
       - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
         continue-on-error: true
         timeout-minutes: 4
         run: |
           set -o pipefail
           {
-            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js &&
-            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check
-          } || { rm -rf outputs/findash-export/v1/vergleich; echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --out="$RUNNER_TEMP/vergleich-pruefung" &&
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check --out="$RUNNER_TEMP/vergleich-pruefung" &&
+            mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich
+          } || echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."
 
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards

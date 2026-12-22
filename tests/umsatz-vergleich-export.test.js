@@ -401,16 +401,24 @@ test('workflow wiring: fail-soft step after the plausibility watcher and rule40,
   assert.ok(at('Verify rule40 board (additive, fail-soft)') < step);
   assert.ok(step < at('Oeffentlicher-Baum-Waechter'));
   const body = yml.slice(step, yml.indexOf('- name:', step + 10));
-  assert.match(body, /timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js &&\n\s+timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js --check/);
+  const out = ' --out="$RUNNER_TEMP/vergleich-pruefung" &&\n';
+  assert.ok(body.replace(/\r/g, '').replace(/^ +/gm, '').includes(
+    'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js' + out
+    + 'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check' + out
+    + 'mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich\n}'), 'build and check outside v1/, then the rename as the last action');
+  assert.equal((body.match(/^ +[^#\n]*findash-export/gm) || []).length, 1, 'v1/ is touched by the rename only');
+  assert.doesNotMatch(body, /^ {8}(?:working-directory|shell|env):/m, 'paths are relative to the checkout');
+  assert.match(yml, /cp -r \.\.\/outputs\/findash-export\/v1\/\. /, 'the deploy copies v1/ only');
+  assert.doesNotMatch(yml.replace(/^\s*#.*$/gm, '').replace(body.replace(/^\s*#.*$/gm, ''), ''), /vergleich-pruefung/, 'no other step touches the check folder');
   assert.match(body, /^ {8}continue-on-error: true$/m);
   assert.doesNotMatch(body, /^ {8}if:/m, 'a condition could switch the list off unnoticed');
   const stepCap = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(body)?.[1]);
-  assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits, otherwise it kills the cleanup: ' + stepCap);
-  assert.match(body, /\|\| \{ rm -rf outputs\/findash-export\/v1\/vergleich; echo "::warning::[^"]+"; false; \} \|\| true/);
+  assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits: ' + stepCap);
+  assert.match(body, /\} \|\| echo "::warning::[^"]+"\r?\n/);
   assert.equal((yml.match(/write-umsatz-vergleich-export\.js/g) || []).length, 2, 'only this step runs the writer');
 });
 
-test('workflow step: a hanging build or check removes vergleich/, warns and lets the deploy go on', () => {
+test('workflow step: only a checked list reaches v1/, whether build, check or the whole step hangs or fails', () => {
   const yml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n');
   const step = yml.indexOf('- name: Build and check Umsatzwachstum comparison list (additive, fail-soft)');
   const from = yml.indexOf('run: |\n', step) + 'run: |\n'.length;
@@ -419,23 +427,46 @@ test('workflow step: a hanging build or check removes vergleich/, warns and lets
   const block = lines.join('\n');
   assert.equal(block.split('timeout -k 5 110 ').length, 3);
   const short = block.replaceAll('timeout -k 5 110 ', 'timeout -k 1 5 ');
-  // A stand-in for node writes the list like the real writer and then hangs in the named call; timeout is the real one.
-  for (const hangs of ['build', 'check', 'none']) {
+  // A stand-in for node writes the list below --out like the real writer, then hangs or fails in the named call; timeout and
+  // mv are the real ones. "step": the whole step is killed during the check, as by its own cap, with no chance to clean up.
+  for (const [mode, call] of [['hang', 'build'], ['hang', 'check'], ['fail', 'build'], ['fail', 'check'], ['step', 'check'], ['none', '']]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-vergleich-'));
-    fs.mkdirSync(path.join(dir, 'bin'));
+    const v1 = path.join(dir, 'outputs/findash-export/v1');
+    fs.mkdirSync(path.join(dir, 'bin')); fs.mkdirSync(v1, { recursive: true });
     fs.writeFileSync(path.join(dir, 'bin', 'node'), [
       '#!/bin/bash',
-      'call=build; [ "$2" = "--check" ] && call=check',
-      'if [ "$call" = build ]; then mkdir -p outputs/findash-export/v1/vergleich; echo "{}" > outputs/findash-export/v1/vergleich/umsatzwachstum.json; fi',
-      'if [ "$call" = "$HANGS" ]; then exec sleep 20; fi',
+      'call=build; out=missing',
+      'for a in "$@"; do case "$a" in --check) call=check;; --out=*) out="${a#--out=}";; esac; done',
+      'if [ "$call" = build ]; then mkdir -p "$out/vergleich"; echo "{}" > "$out/vergleich/umsatzwachstum.json"; fi',
+      'if [ "$call" = "$BAD_CALL" ]; then if [ "$MODE" = fail ]; then exit 1; else exec sleep 20; fi; fi',
       'exit 0', '',
     ].join('\n'), { mode: 0o755 });
     const started = Date.now();
-    const r = spawnSync('bash', ['-e', '-c', 'export PATH="$PWD/bin:$PATH"\n' + short], { cwd: dir, encoding: 'utf8', env: { ...process.env, HANGS: hangs } });
-    assert.equal(r.status, 0, hangs + ': the step never fails the job: ' + r.stderr);
-    assert.ok(Date.now() - started < 18000, hangs + ': stopped by the inner limit');
-    assert.equal(fs.existsSync(path.join(dir, 'outputs/findash-export/v1/vergleich')), hangs === 'none', hangs + ': only a checked list stays');
-    assert.equal(/::warning::/.test(r.stdout), hangs !== 'none', hangs + ': warning');
-    fs.rmSync(dir, { recursive: true, force: true });
+    const r = spawnSync(mode === 'step' ? 'timeout' : 'bash', [...(mode === 'step' ? ['-s', 'KILL', '2', 'bash'] : []), '-e', '-c', 'export PATH="$PWD/bin:$PATH"\n' + short],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, MODE: mode, BAD_CALL: call, RUNNER_TEMP: 'runner-temp' }, stdio: mode === 'step' ? 'ignore' : 'pipe' });
+    const label = mode + ' ' + call;
+    assert.equal(r.error, undefined, label);
+    assert.equal(fs.existsSync(path.join(v1, 'vergleich')), mode === 'none', label + ': only a checked list reaches v1/');
+    assert.deepEqual(fs.readdirSync(v1), mode === 'none' ? ['vergleich'] : [], label + ': nothing else either');
+    if (mode === 'none') assert.deepEqual(fs.readdirSync(path.join(v1, 'vergleich')), ['umsatzwachstum.json']);
+    if (mode !== 'step') {
+      assert.equal(r.status, 0, label + ': the step never fails the job: ' + r.stderr);
+      assert.ok(Date.now() - started < 18000, label + ': stopped by the inner limit');
+      assert.equal(/::warning::/.test(r.stdout), mode !== 'none', label + ': warning');
+    }
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* a killed step may still hold its folder on Windows */ }
   }
+});
+
+test('--out: list is written and checked outside the export, unknown arguments are refused', () => {
+  const v1Dir = tree({ semis: cohort('S', 50) }), outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-out-'));
+  const before = fs.readdirSync(v1Dir, { recursive: true }).length;
+  build({ ...options(v1Dir), outDir });
+  assert.equal(fs.readdirSync(v1Dir, { recursive: true }).length, before, 'nothing is written into the export');
+  assert.deepEqual(check({ ...options(v1Dir), outDir }), []);
+  assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE], 'the check reads the same place');
+  fs.writeFileSync(path.join(outDir, REL_FILE), '{');
+  assert.match(check({ ...options(v1Dir), outDir }).join(), /does not parse/);
+  const r = spawnSync(process.execPath, [script, '--ot=x'], { encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: DAY } });
+  assert.equal(r.status, 1); assert.match(r.stderr, /unknown argument --ot=x/);
 });
