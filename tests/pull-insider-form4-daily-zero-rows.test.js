@@ -46,9 +46,9 @@ test('rows shifted and cut off, or skipped on every line, make the index invalid
   const { api } = loadDaily();
   const form = fixture('form.20261204.sample.idx'), company = fixture('company.20261204.sample.idx');
   const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
-  assert.throws(() => api.parseDailyForm4Rows(shortForm(form)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
-  assert.throws(() => api.parseDailyForm4Rows(shortForm(form, true)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
-  assert.throws(() => api.parseDailyCompanyForm4Rows(shortCompany(company, formAt)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyForm4Rows(shortForm(form)), /42 of \d+ rows do not end in CIK, date and path/);
+  assert.throws(() => api.parseDailyForm4Rows(shortForm(form, true)), /1 of \d+ rows do not end in CIK, date and path/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(shortCompany(company, formAt)), /42 of \d+ rows do not end in CIK, date and path/);
   assert.throws(() => api.parseDailyCompanyForm4Rows(mismatchCik(company)), /42 Form 4 lines listed, 0 parsed, 42 skipped/);
   // A single disagreeing CIK/path pair stays a deliberate skip, as before.
   let once = false;
@@ -79,8 +79,8 @@ test('a 4 in the company name does not hide a shifted, cut-off Form 4 row (revie
   const { api } = loadDaily();
   const company = fixture('company.20261204.sample.idx');
   const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
-  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
-  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt, true)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt)), /42 of \d+ rows do not end in CIK, date and path/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt, true)), /1 of \d+ rows do not end in CIK, date and path/);
   const r = await loadDaily({ now: '2026-12-05T17:00:00Z', cursor: '20261203', listed: [...posted],
     responses: { '20261204': 403 }, companyResponses: { '20261204': 200 }, formBodies: {},
     companyBodies: { '20261204': named4(company, formAt) }, watchlistCik: '0001555279' }).run();
@@ -100,7 +100,7 @@ test('a shifted Form Type column or one unparsed Form 4 row makes the index inva
   const lines = company.split(/\r?\n/);
   const first4 = lines.findIndex(l => ['4', '4/A'].includes(l.slice(formAt, formAt + 12).trim()));
   const cutOff = lines.map((l, i) => (i === first4 ? l.slice(0, formAt) + '4' : l)).join('\n'); // row ends before CIK
-  assert.throws(() => api.parseDailyCompanyForm4Rows(cutOff), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(cutOff), /1 of \d+ rows do not end in CIK, date and path/);
 });
 
 test('other form types and digits in company names never count as Form 4 lines', () => {
@@ -134,7 +134,30 @@ test('main keeps the cursor and fails loud when the recent day index rows no lon
       watchlistCik: '0001555279' }).run();
     assert.equal(r.exit, 1, source);
     assert.equal(r.cursor, '20261203', source);
-    assert.match(r.logs.join('\n'), /0 parsed/, source);
+    assert.match(r.logs.join('\n'), /::warning::\[20261204\] index fetch ERROR: .*(0 parsed|42 of \d+ rows do not end)/, source);
     assert.ok(!r.logs.some(l => /\[20261204\] form-4 rows=0/.test(l)), source + ': no silent empty day');
   }
+});
+
+// Pre-review of round 5: the searches for a damaged 4 missed rows shifted to the left. The rule is now one for all rows.
+test('any damaged row, of any form type and shifted either way, or an index without rows is invalid', async () => {
+  const { api } = loadDaily();
+  const cuts = { left: l => l.trimEnd().slice(3, -30), right: l => ' '.repeat(5) + l.trimEnd().slice(0, -30), pipes: l => l.trim().replace(/\s{2,}/g, '|'),
+    typeOnly: l => l.slice(0, 12) };
+  for (const [source, parse] of [['form', api.parseDailyForm4Rows], ['company', api.parseDailyCompanyForm4Rows]]) {
+    const lines = fixture(`${source}.20261204.sample.idx`).split(/\r?\n/);
+    const rowAt = lines.map((l, i) => (/edgar\/data\//.test(l) ? i : -1)).filter(i => i >= 0);
+    for (const [name, cut] of Object.entries(cuts)) {
+      for (const at of [rowAt[0], rowAt[rowAt.length - 1]]) {
+        const body = lines.map((l, i) => (i === at ? cut(l) : l)).join('\n');
+        assert.throws(() => parse(body), new RegExp(`invalid ${source}\\.idx rows: 1 of \\d+ rows do not end`), `${source} ${name}`);
+      }
+    }
+    assert.throws(() => parse(lines.slice(0, rowAt[0]).join('\n')), /no data rows at all/, source + ': header only');
+  }
+  const company = fixture('company.20261204.sample.idx').split(/\r?\n/).map(l => (/\s4(?:\/A)?\s+\d+\s+\d{8}\s+edgar/.test(l) ? cuts.left(l) : l)).join('\n');
+  const r = await loadDaily({ now: '2026-12-05T17:00:00Z', cursor: '20261203', listed: [...posted],
+    responses: { '20261204': 403 }, companyResponses: { '20261204': 200 }, formBodies: {},
+    companyBodies: { '20261204': company }, watchlistCik: '0001555279' }).run();
+  assert.deepEqual([r.exit, r.cursor], [1, '20261203'], 'the day is not stored as a valid empty day');
 });
