@@ -33,7 +33,7 @@ async function main(argv) {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     last = Date.now();
     let status = 0, body = null;
-    try { const res = await fetch(base + name, { headers: { 'User-Agent': agent } }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
+    try { const res = await fetch(base + name, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(60000) }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
     if (!body) { failed.push(base + name + ' ' + status); if (++refused >= 3) throw new Error('three refusals in a row'); return null; }
     refused = 0; fetched++;
     const gz = zlib.gzipSync(body); bytes += gz.length;

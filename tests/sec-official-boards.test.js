@@ -1,6 +1,6 @@
 'use strict';
 // tests/sec-official-boards.test.js: what the scoring can still compute from official figures alone (W17, shadow).
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib'), { spawnSync } = require('node:child_process');
 const { filedStatements } = require('../lib/sec-official-statements.js');
 const { officialSnapshot, assess } = require('../scripts/sec-official-boards.js');
 const aapl = filedStatements(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json'), 'utf8')), { asOf: '2026-12-19', sic: 3571 });
@@ -21,4 +21,16 @@ test('the scoring code itself says which axes are left; without revenue the list
   assert.deepEqual([a.on, a.board, a.missing], [true, 'tech-hardware', ['capitalEfficiency', 'dilution']]);
   const none = { ...aapl, quarters: aapl.quarters.map((q) => ({ ...q, revenue: { value: null, reason: 'x' } })), years: aapl.years.map((y) => ({ ...y, revenue: { value: null, reason: 'x' } })), derived: {} };
   assert.deepEqual(assess(officialSnapshot(today, none)).on, false);
+});
+test('CON is found under the name its snapshot has on disk (_CON.json, a reserved name on Windows)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-boards-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'snapshots'));
+    fs.writeFileSync(path.join(dir, 'snapshots', '_CON.json'), JSON.stringify(today));
+    fs.writeFileSync(path.join(dir, 'listings.json'), JSON.stringify([{ ticker: 'CON', cik: '1', board: 'tech-hardware' }]));
+    fs.writeFileSync(path.join(dir, 'statements.ndjson.gz'), zlib.gzipSync(JSON.stringify({ ...aapl, cik: '1', status: 'ok' }) + '\n'));
+    const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'sec-official-boards.js'), '--store', dir, '--snapshots', path.join(dir, 'snapshots')], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(run.stdout).total.listings, 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

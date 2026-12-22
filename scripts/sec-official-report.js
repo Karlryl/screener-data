@@ -20,6 +20,7 @@ const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
 const TOL = 0.01, DAY = 86400000, SET_QUARTERS = 8;
 // Yahoo moves a filed period end to a month end; a quarter lies 91 days from the next, so 20 days cannot mix two.
@@ -177,7 +178,7 @@ function processFirm({ cik, listings }, opt) {
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
-    const file = path.join(opt.snapshots, ticker + '.json'), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };
     const currency = (held || official).currency;
     const meta = { fx: !!snap && (snap.meta.reportingCurrency !== currency || (snap.meta.reportingCurrencyOriginal || snap.meta.reportingCurrency) !== currency) };

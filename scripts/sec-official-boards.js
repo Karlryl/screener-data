@@ -13,6 +13,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const formulas = require('../src/scoring/formulas/index.js');
 const { routeEntry, rawAxisValue } = require('../src/scoring/score.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
 const QUARTERS = { revenueQ: 'revenue', grossProfitQ: 'grossProfit', opIncQ: 'operatingIncome', netIncomeQ: 'netIncome' };
 const YEARS = { annualRev: ['revenue', 1], annualGP: ['grossProfit', 1], annualOpInc: ['operatingIncome', 1], annualNetIncome: ['netIncome', 1], annualFCF: ['freeCashFlow', 1], annualOCF: ['operatingCashFlow', 1],
@@ -70,7 +71,7 @@ function main(argv) {
   for (const line of zlib.gunzipSync(fs.readFileSync(path.join(opt.store, 'statements.ndjson.gz'))).toString('utf8').trim().split('\n')) {
     const official = JSON.parse(line);
     for (const r of byFirm.get(official.cik) || []) {
-      const file = path.join(opt.snapshots, r.ticker + '.json');
+      const file = path.join(opt.snapshots, safeSnapshotFilename(r.ticker));
       if (!fs.existsSync(file)) { rows.push({ ticker: r.ticker, board: r.board, on: false, reason: 'no-snapshot' }); continue; }
       const snap = JSON.parse(fs.readFileSync(file, 'utf8')), now = assess(snap), then = official.status === 'ok' ? assess(officialSnapshot(snap, official)) : { on: false, reason: official.status };
       rows.push({ ticker: r.ticker, board: r.board, ...then, today: now });
