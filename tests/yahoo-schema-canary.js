@@ -42,7 +42,7 @@
 'use strict';
 
 const YF = require('yahoo-finance2').default;
-const { AUSFAELLE, ausfallFristZeilen } = require('../lib/ausfall-fristen.js');
+const { AUSFAELLE, abbruchFristen } = require('../lib/ausfall-fristen.js');
 const yf = new YF({
   suppressNotices: ['yahooSurvey'],
   validation: { logErrors: false, logOptionsErrors: false }
@@ -508,7 +508,10 @@ async function runOnce() {
 // Core rule 33 (22.12.2026): a dated tolerance never stops the run by surprise; named in the run status from three days before on.
 // Printed before the probes, so an unreachable Yahoo or a drift does not hide it.
 function meldeFristen(day = berlinDay()) {
-  for (const z of ausfallFristZeilen(day)) console.warn('::warning title=Frist Yahoo-Ausfall::' + z);
+  let zeilen;
+  // A typo in a date must not end in the workflow's exit-2 branch ("Yahoo unreachable"), which would skip the schema check.
+  try { zeilen = abbruchFristen(day).nah; } catch (e) { zeilen = ['Abbruchfristen nicht prüfbar (' + e.message + '); das ist keine Entwarnung.']; }
+  for (const z of zeilen) console.warn('::warning title=Frist Yahoo-Ausfall::' + z);
 }
 
 async function run() {
