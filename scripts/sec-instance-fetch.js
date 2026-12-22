@@ -48,6 +48,7 @@ async function main(argv) {
   const opt = { from: '2022-06-01', maxMb: '150', asOf: new Date().toISOString().slice(0, 10) }, names = { '--sec': 'sec', '--listings': 'listings', '--out': 'out', '--from': 'from', '--as-of': 'asOf', '--only': 'only', '--max-mb': 'maxMb', '--filings': 'filings' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   if (!opt.sec || !opt.out || !opt.listings === !opt.filings) { console.error('missing arguments: --sec, --out and one of --listings and --filings are required'); return 2; }
+  if (opt.only && opt.filings) { console.error('--only names firms of --listings and cannot go with --filings'); return 2; }
   const agent = assertSecContact(), only = opt.only ? new Set(opt.only.split(',')) : null;
   const named = opt.filings ? namedFilings(JSON.parse(fs.readFileSync(opt.filings, 'utf8')), (cik) => readGz(path.join(opt.sec, 'subs', cik + '.json.gz'))) : null;
   const firms = named ? new Map([...named.found.keys()].map((cik) => [cik, 'CIK ' + Number(cik)])) : new Map(JSON.parse(fs.readFileSync(opt.listings, 'utf8')).filter((r) => (r.missingAtSource || r.fields.revenue.reason === 'filing-not-in-companyfacts') && (!only || only.has(r.ticker))).map((r) => [r.cik, r.ticker]));

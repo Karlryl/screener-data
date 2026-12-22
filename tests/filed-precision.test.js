@@ -11,7 +11,7 @@ const STORE = P.precisionStore(factsOf(FIRMS), { filings: FIRMS.sub.map((s) => s
 const firm = (ticker) => FIRMS.firms.find((f) => f.cik === FIRMS.listings.find((l) => l.ticker === ticker).cik);
 const cellOf = (ticker, line, end, table = 'quarters') => firm(ticker)[table].find((r) => r.end === end)[line];
 /** The facts of a cell with their filed precision, as the wiring would hand them over. */
-const facts = (c, store = STORE) => (c.parts || [{ ...c, val: c.value }]).map((p) => { const f = { accn: p.accn, concept: c.concept, start: p.start, end: p.end, unit: c.unit, value: p.val }; return { ...f, precision: P.precisionOf(store, f) }; });
+const facts = (c, store = STORE) => (c.parts || [{ ...c, val: c.value }]).map((p) => { const f = { accn: p.accn, concept: c.concept, start: p.start, end: p.end, unit: c.unit, value: p.val }; return { ...f, ...P.lookUp(store, f) }; });
 const figure = (c) => { const f = facts(c); return c.parts ? P.deriveFigure(f[0], f.slice(1)) : P.printedFigure(f[0]); };
 const UEC = () => facts(cellOf('UEC', 'operatingCashFlow', '2025-07-31'));
 
@@ -24,8 +24,8 @@ test('the rounded dates of the data set give the printed start and end of every 
 });
 
 test('decimals: exact, not stated and unreadable are three things', () => {
-  assert.deepEqual(['32767', 'INF', '-32768', '', null, '-6', '2'].map(P.readDecimals), [Infinity, Infinity, null, null, null, -6, 2]);
-  assert.throws(() => P.readDecimals('about'), /unreadable decimals/);
+  assert.deepEqual(['32767', 'INF', '-32768', '', ' ', '\t', null, '-6', '2', -3].map(P.readDecimals), [Infinity, Infinity, null, null, null, null, null, -6, 2, -3]);
+  for (const bad of ['about', '2.5', '31', true, []]) assert.throws(() => P.readDecimals(bad), /unreadable decimals/);
 });
 
 test('United Energy, real: a year in thousands less nine months in millions carries both roundings, not the smaller one twice', () => {
@@ -60,19 +60,21 @@ test('equal amounts from two filings are two roundings and never cancel', () => 
   // United Energy prints the year to July 2025 in its report of 2025 and again, unchanged, in that of 2026.
   const [year] = UEC(), again = factsOf(FIRMS).find((f) => f.concept === year.concept && f.start === year.start && f.end === year.end && f.accn !== year.accn);
   assert.equal(again.value, year.value);
-  const other = { ...again, precision: P.precisionOf(STORE, again) }, q = P.deriveFigure(year, [other]);
+  const other = { ...again, ...P.lookUp(STORE, again) }, q = P.deriveFigure(year, [other]);
   assert.deepEqual([q.state, q.derived, q.uncertainty], ['too-rough', 0, 1000]);
 });
 
 test('Oracle, real: a filing we have not downloaded empties a derived quarter and keeps a printed one', () => {
   const capex = cellOf('ORCL', 'capex', '2026-11-30'), q = figure(capex), income = figure(cellOf('ORCL', 'netIncome', '2026-11-30'));
-  assert.deepEqual([q.state, q.value, q.reason, q.derived], ['unknown-precision', null, 'precision-not-stated', 30825000000]);
+  assert.deepEqual([q.state, q.value, q.reason, q.derived], ['unknown-precision', null, 'precision-unknown:filing-not-in-input', 30825000000]);
   assert.deepEqual([income.value, income.uncertainty, income.state], [4958000000, null, 'printed']);
   assert.equal(P.lookUp(STORE, facts(capex)[0]).cause, 'filing-not-in-input');
   // A company that states none is another cause: the same filing with its decimals taken out.
   const [year, nine] = UEC(), bare = P.precisionStore(factsOf(FIRMS).map((f) => (f.accn === nine.accn ? { ...f, decimals: null } : f)));
   assert.equal(P.lookUp(bare, nine).cause, 'decimals-not-stated');
-  assert.equal(P.deriveFigure(year, [{ ...nine, precision: P.precisionOf(bare, nine) }]).reason, 'precision-not-stated');
+  assert.equal(P.deriveFigure(year, [{ ...nine, ...P.lookUp(bare, nine) }]).reason, 'precision-unknown:decimals-not-stated');
+  const lost = { ...year, precision: null, cause: 'filing-not-in-input' }, silent = { ...nine, precision: null, cause: 'decimals-not-stated' };
+  assert.equal(P.deriveFigure(silent, [lost]).reason, 'precision-unknown:filing-not-in-input', 'what we can mend ourselves is named first');
 });
 
 test('an unknown part does no harm where it cancels out', () => {
@@ -108,7 +110,7 @@ test('HubSpot, real: a year fits its quarters within the half units and one unit
 test('a year check needs four quarters and a precision for everything that is left', () => {
   const ends = ['2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'], cells = ends.map((e) => figure(cellOf('HUBS', 'netIncome', e))), [f] = facts(cellOf('HUBS', 'netIncome', '2025-12-31', 'years'));
   assert.equal(P.yearCheck(P.printedFigure(f), cells.slice(1)).state, 'not-checkable');
-  assert.deepEqual([P.yearCheck(P.printedFigure(f), [cells[0], P.printedFigure({ ...cells[1].parts[0], precision: null }), cells[2], cells[3]])].map((x) => [x.state, x.reason])[0], ['not-checkable', 'precision-not-stated']);
+  assert.deepEqual([P.yearCheck(P.printedFigure(f), [cells[0], P.printedFigure({ ...cells[1].parts[0], precision: null }), cells[2], cells[3]])].map((x) => [x.state, x.reason])[0], ['not-checkable', 'precision-unknown']);
   const three = facts(cellOf('HUBS', 'netIncome', '2025-12-31', 'years')).concat(cells.slice(1).map((c) => c.parts[0])), q4 = P.deriveFigure(three[0], three.slice(1));
   assert.deepEqual([P.yearCheck(P.printedFigure(f), [q4, ...cells.slice(1)])].map((x) => [x.state, x.identity])[0], ['fits', true], 'a year less its three quarters proves nothing');
 });
@@ -122,12 +124,13 @@ test('binary fractions of cents are no difference', () => {
 test('NCR Voyix, real: a profit that may be a loss gives no margin, and a figure that may be zero no divisor', () => {
   const zero = figure(cellOf('VYX', 'netIncome', '2025-06-30')), cash = figure(cellOf('VYX', 'operatingCashFlow', '2025-06-30'));
   assert.deepEqual([zero.value, zero.uncertainty], [0, 500000]);
-  assert.deepEqual(P.safeRatio(zero, cash), { value: null, reason: 'sign-not-certain' });
-  assert.equal(P.safeRatio(zero, cash, { signMatters: false }).value, 0);
-  assert.deepEqual(P.safeRatio(cash, zero), { value: null, reason: 'denominator-near-zero' });
+  const ratio = { kind: 'ratio' };
+  assert.deepEqual(P.safeRatio(zero, cash, ratio), { value: null, reason: 'sign-not-certain' });
+  assert.equal(P.safeRatio(zero, { ...cash, value: 242000000 }, { kind: 'margin', signMatters: false }).value, 0);
+  assert.deepEqual(P.safeRatio(cash, zero, ratio), { value: null, reason: 'denominator-near-zero' });
   assert.deepEqual(P.safeGrowth(cash, zero), { value: null, reason: 'denominator-near-zero' });
-  const at = (value) => P.safeRatio(cash, { ...zero, value }).reason || 'stands';
-  assert.deepEqual([at(500000), at(-500000), at(500001)], ['denominator-near-zero', 'denominator-near-zero', 'stands']);
+  const at = (value) => P.safeRatio(cash, { ...zero, value }, ratio).reason;
+  assert.deepEqual([at(500000), at(-500000), at(500001)], ['denominator-near-zero', 'denominator-near-zero', 'uncertainty-too-large']);
 });
 
 test('growth: percent, only between certainly positive figures of known precision', () => {
@@ -135,17 +138,18 @@ test('growth: percent, only between certainly positive figures of known precisio
   assert.equal(g.value.toFixed(6), ((now.value / ago.value - 1) * 100).toFixed(6));
   assert.ok(g.uncertainty > 0 && g.uncertainty < 0.001);
   assert.equal(P.safeGrowth(now, figure(cellOf('HUBS', 'netIncome', '2025-06-30'))).reason, 'not-positive');
-  assert.equal(P.safeGrowth({ ...now, uncertainty: null }, ago).reason, 'precision-not-stated');
-  assert.equal(P.safeRatio(P.deriveFigure(UEC()[0], [UEC()[1]]), now).reason, 'rounding-uncertainty-too-large');
+  assert.equal(P.safeGrowth({ ...now, uncertainty: null, parts: [{ ...now.parts[0], precision: null, cause: 'filing-not-in-input' }] }, ago).reason, 'precision-unknown:filing-not-in-input');
+  assert.equal(P.safeRatio(P.deriveFigure(UEC()[0], [UEC()[1]]), now, { kind: 'ratio' }).reason, 'rounding-uncertainty-too-large');
 });
 
-test('Avnet, real: two precisions for one value give the coarser one; a second value counts only if it agrees', () => {
+test('Avnet, real: the finest decimals filed with the amount count; a second amount settles nothing unless it agrees', () => {
   const year = { accn: '0000008858-23-000029', start: '2022-07-03', end: '2023-07-01', unit: 'USD' };
-  const oi = P.precisionOf(ONE, { ...year, concept: 'OperatingIncomeLoss', value: 1186800000 });
-  assert.deepEqual([oi.decimals, oi.halfUnit, oi.ambiguous], [-5, 50000, true]);
+  const oi = P.lookUp(ONE, { ...year, concept: 'OperatingIncomeLoss', value: 1186800000 }).precision;
+  assert.deepEqual([oi.decimals, oi.halfUnit, oi.ambiguous], [-3, 500, true]);
   const sales = { ...year, concept: 'RevenueFromContractWithCustomerExcludingAssessedTax', value: 26536881000 };
   const twice = P.lookUp(ONE, sales); // 26,536,881 thousand on the statement, 26,536.9 million in a note
-  assert.deepEqual([twice.cause, twice.precision.halfUnit, twice.precision.ambiguous], [null, 50000, true]);
+  assert.deepEqual([twice.cause, twice.precision.halfUnit, twice.precision.ambiguous], [null, 500, true]);
+  assert.equal(P.lookUp(ONE, { ...sales, value: 26536900000 }).precision.halfUnit, 50000, 'the amount of the note has the decimals of the note');
   const far = P.precisionStore([...factsOf(SINGLE), { ...sales, value: 27000000000, decimals: -3 }]);
   assert.equal(P.lookUp(far, sales).cause, 'two-values-filed');
   const silent = P.precisionStore([{ ...sales, decimals: -3 }, { ...sales, value: 26536900000, decimals: null }]);
@@ -177,20 +181,27 @@ test('the instance of a filing gives the same facts as the data set, before the 
 test('a fact is found only under its own concept, period and amount', () => {
   const [f] = UEC(), cause = (more) => P.lookUp(STORE, { ...f, ...more }).cause;
   assert.deepEqual([cause({}), cause({ concept: 'ProfitLoss' }), cause({ start: '2024-07-31' }), cause({ value: f.value + 1000 }), cause({ unit: 'CAD' })], [null, 'concept-not-in-filing', 'period-not-in-filing', 'value-differs', 'concept-not-in-filing']);
-  assert.deepEqual(['us-gaap:Revenues', 'Revenues', 'frt:Capex', 'own:Capex', 'ifrs-full:Revenue'].map(P.conceptName), ['Revenues', 'Revenues', 'own:Capex', 'own:Capex', 'ifrs-full:Revenue']);
+  assert.deepEqual(['us-gaap:Revenues', 'Revenues', 'frt:Capex', 'own:Capex', 'ifrs-full:Revenue', 'ifrs:Revenue'].map(P.conceptName), ['Revenues', 'Revenues', 'own:Capex', 'own:Capex', 'ifrs-full:Revenue', 'ifrs-full:Revenue']);
 });
 
 test('Matson, real: a figure of two printed rows has the rounding of both, and none without its rows', () => {
   const c = SINGLE.cells.twoRows, [f] = facts(c, ONE), rows = [['PaymentsForConstructionInProcess', 252300000], ['PaymentsToAcquireOtherProductiveAssets', 97500000]].map(([concept, value]) => ({ concept, value }));
   assert.deepEqual(P.lookUp(ONE, { ...f, rows: undefined }), { precision: null, cause: 'rows-not-carried' });
-  assert.deepEqual([P.precisionOf(ONE, { ...f, rows }).halfUnit, P.precisionOf(ONE, { ...f, rows }).decimals], [100000, -5]);
+  const both = P.lookUp(ONE, { ...f, rows }).precision;
+  assert.deepEqual([both.halfUnit, both.decimals], [100000, -5]);
+  assert.equal(P.lookUp(ONE, { ...f, value: 2 * f.value, filedValue: f.value, splitRatio: 2, rows }).precision.halfUnit, 200000);
+  assert.equal(P.lookUp(ONE, { ...f, value: -f.value, rows: rows.map((r) => ({ ...r, value: -r.value })) }).precision.turned, true);
+  assert.equal(P.lookUp(ONE, { ...f, rows: [] }).cause, 'rows-not-carried');
+  assert.equal(P.lookUp(ONE, { ...f, value: 154800000, rows: [rows[0], { ...rows[1], value: -97500000 }] }).cause, 'parts-with-different-signs');
   assert.equal(P.lookUp(ONE, { ...f, rows: rows.slice(0, 1) }).cause, 'rows-do-not-give-the-value');
 });
 
 test('Entergy, real: a share count restated for a split keeps the precision of the filed count, times the ratio', () => {
   const s = SINGLE.cells.shares, only = P.precisionStore(factsOf(SINGLE).filter((f) => f.value === s.filedValue)), f = { ...s, precision: undefined };
   assert.deepEqual([s.value, s.filedValue, s.splitRatio], [424476234, 212238117, 2]);
-  assert.deepEqual([P.precisionOf(only, f).decimals, P.precisionOf(only, f).halfUnit], [0, 1]);
+  const p = P.lookUp(only, f).precision;
+  assert.deepEqual([p.decimals, p.halfUnit], [0, 1]);
+  assert.equal(P.lookUp(only, { ...f, value: 999999 }).cause, 'split-does-not-give-the-value');
   assert.equal(P.lookUp(only, { ...f, splitRatio: undefined }).cause, 'split-ratio-missing');
   assert.equal(P.lookUp(only, { ...f, filedValue: undefined, splitRatio: undefined }).cause, 'value-differs', 'the restated count was never filed');
 });
@@ -200,10 +211,94 @@ test('amounts of two units are never added', () => {
   assert.equal(P.deriveFigure(year, [{ ...nine, unit: 'CAD' }]).reason, 'units-differ');
 });
 
-const { namedFilings } = require('../scripts/sec-instance-fetch.js');
+/** Facts of one concept from [accession number, start, end, amount, decimals]; the store holds exactly these. */
+const filed = (rows, concept = 'Revenues') => {
+  const list = rows.map(([accn, start, end, value, decimals]) => ({ accn, concept, start, end, unit: 'USD', value, decimals })), store = P.precisionStore(list);
+  return { as: (i, more) => { const f = { ...list[i], ...more }; return { ...f, ...P.lookUp(store, f) }; } };
+};
+const plain = (value, halfUnit, more) => P.printedFigure({ accn: 'a', concept: 'Revenues', start: '2025-01-01', end: '2025-03-31', unit: 'USD', value, precision: halfUnit === null ? null : { halfUnit }, ...more });
+
+test('Eaton 2024, real: a rounder repetition in a note does not widen the year check', () => {
+  const e = filed([['0001551182-25-000006', '2024-01-01', '2024-12-31', 24878000000, -6], ['0001551182-25-000006', '2024-01-01', '2024-12-31', 25000000000, -9], ['0001551182-24-000041', '2024-01-01', '2024-09-30', 18638000000, -6],
+    ['0001551182-24-000041', '2024-07-01', '2024-09-30', 6345000000, -6], ['0001551182-24-000035', '2024-04-01', '2024-06-30', 6350000000, -6], ['0001551182-24-000013', '2024-01-01', '2024-03-31', 5943000000, -6], ['0001551182-26-000007', '2024-01-01', '2024-12-31', 24878000000, -6]]); // the year as the next annual report prints it
+  const check = (off) => P.yearCheck(P.printedFigure(e.as(6)), [P.deriveFigure(e.as(0), [e.as(2)]), P.printedFigure({ ...e.as(3), value: 6345000000 + off }), P.printedFigure(e.as(4)), P.printedFigure(e.as(5))]);
+  assert.deepEqual([check(0).state, check(400000000).state], ['fits', 'does-not-fit']);
+});
+
+test('signs, real: an outlay filed with a minus is found, a mixture is empty, and a minus the filing does not have proves nothing', () => {
+  const ppc = [['0000802481-25-000143', '2024-12-30', '2025-09-28', -441146000, -3], ['0000802481-25-000110', '2024-12-30', '2025-06-29', -259283000, -3]]; // Pilgrim's Pride
+  const mos = [['0001285785-26-000147', '2026-01-01', '2026-09-30', 958600000, -5], ['0001285785-26-000112', '2026-01-01', '2026-06-30', 677100000, -5]]; // Mosaic
+  const table = [ // filed, amounts used, state, value, reason
+    [ppc, [441146000, 259283000], 'usable', 181863000, undefined], [ppc, [-441146000, -259283000], 'usable', -181863000, undefined],
+    [ppc, [441146000, -259283000], 'refused', null, 'parts-with-different-signs'], [mos, [958600000, 677100000], 'usable', 281500000, undefined],
+    [mos, [-958600000, -677100000], 'refused', null, 'negative-but-filed-positive'],
+    [[ppc[0], [...ppc[1].slice(0, 3), 0, -3]], [441146000, 0], 'usable', 441146000, undefined]]; // a zero has no sign
+  for (const [rows, used, state, value, reason] of table) { const f = filed(rows), r = P.deriveFigure(f.as(0, { value: used[0] }), [f.as(1, { value: used[1] })]); assert.deepEqual([r.state, r.value, r.reason], [state, value, reason], used.join(' ')); }
+  assert.equal(filed([...ppc, [...ppc[0].slice(0, 3), 441146000, -3]]).as(0).cause, 'two-values-filed', 'filed with both signs');
+  // Zurn Elkay, real: 16.1 million came out of a sum as 16,100,000.000000002.
+  assert.deepEqual([16100000.000000002, 16100001].map((value) => filed([['z', '2026-01-01', '2026-09-30', 16100000, -5]]).as(0, { value }).cause), [null, 'value-differs']);
+});
+
+test('a part cancels only if everything about it is the same', () => {
+  const f = { accn: 'a', concept: 'Revenues', start: '2025-01-01', end: '2025-12-31', unit: 'USD', value: 900, precision: { halfUnit: 1 } }, left = (more) => P.deriveFigure(f, [{ ...f, ...more }]).uncertainty;
+  assert.equal(left({}), 0);
+  for (const more of [{ accn: 'b' }, { concept: 'ProfitLoss' }, { start: '2025-02-01' }, { end: '2025-11-30' }, { value: 901 }]) assert.equal(left(more), 2, JSON.stringify(more));
+  const twice = P.sumFigures([P.printedFigure({ ...f, precision: null }), P.printedFigure(f), ...[1, 2].map((n) => plain(0, 0, { accn: 'c' + n }))]);
+  assert.deepEqual([twice.state, twice.value, twice.uncertainty], ['usable', 1800, 2], 'the same fact twice, once handed over without its precision');
+});
+
+test('year check: every way to fail to be a proof', () => {
+  const quarters = (last, halfUnit = 0, more) => [250, 250, 250].map((v, i) => plain(v, 0, { end: 'q' + i })).concat(plain(last, halfUnit, { end: 'q3', ...more })), year = plain(1000, 0), missing = { cause: 'filing-not-in-input' };
+  const table = [[quarters(250), 'fits', 0, undefined], [quarters(249), 'does-not-fit', 1, undefined], [quarters(249, 1), 'fits', 1, undefined],
+    [quarters(260, null, missing), 'not-checkable', -10, 'precision-unknown:filing-not-in-input'], [quarters(239, null, missing), 'does-not-fit', 11, 'precision-unknown:filing-not-in-input'],
+    [quarters(250, 0, { unit: 'CAD' }), 'not-checkable', null, 'units-differ'], [quarters(250).slice(1), 'not-checkable', null, 'not-four-quarters'], [[...quarters(250), plain(0, 0)], 'not-checkable', null, 'not-four-quarters']];
+  for (const [four, state, difference, reason] of table) { const r = P.yearCheck(year, four); assert.deepEqual([r.state, r.difference, r.reason], [state, difference, reason]); }
+});
+
+test('a refused quarter refuses the sum and the free cash flow, one that is only too rough may cancel out', () => {
+  const spans = [['y', '2025-01-01', '2025-12-31'], ['n', '2025-01-01', '2025-09-30'], ['h', '2025-01-01', '2025-06-30'], ['q', '2025-01-01', '2025-03-31']], decimals = [0, -4, 0, 0];
+  // The outlays are filed with a minus and used as a plus, as Pilgrim's Pride does.
+  const line = (amounts, sign, concept) => { const f = filed(spans.map((s, i) => [...s, sign * amounts[i], decimals[i]]), concept), as = (i) => f.as(i, { value: amounts[i] }); return [0, 1, 2].map((i) => P.deriveFigure(as(i), [as(i + 1)])).concat(P.printedFigure(as(3))); };
+  const cells = line([1000000, 990000, 500000, 250000], 1, 'Cash'), capex = line([100000, 90000, 50000, 20000], -1, 'Capex'), sum = P.sumFigures(cells);
+  assert.deepEqual([cells[0].state, sum.state, sum.value], ['too-rough', 'usable', 1000000]);
+  const refused = cells.map((c, i) => (i === 1 ? P.refuseFigure(c, 'open') : c)), bad = P.sumFigures(refused);
+  assert.deepEqual([bad.state, bad.value, bad.reason, bad.derived], ['refused', null, refused[1].reason, 1000000]);
+  assert.deepEqual([P.refuseFigure(cells[3], 'open').reason, P.refuseFigure(cells[3], 'open').derived, P.refuseFigure(cells[0], 'open').reason], ['open', 250000, 'rounding-uncertainty-too-large'], 'an empty figure keeps its reason');
+  assert.equal(P.sumFigures([...cells, cells[3]]).reason, 'not-four-quarters');
+  const free = cells.map((c, i) => P.freeCashFlowFigure(c, capex[i])), year = P.sumFigures(free);
+  assert.deepEqual([free.map((c) => c.value ?? c.derived), free[3].state, free[3].uncertainty, year.value, year.uncertainty], [[0, 450000, 220000, 230000], 'usable', 1, 900000, 1]);
+  const reasons = [[P.refuseFigure(cells[3], 'open'), capex[3]], [cells[3], P.refuseFigure(capex[3], 'open')], [cells[3], { value: null, reason: 'x' }]].map(([a, b]) => P.freeCashFlowFigure(a, b)).map((r) => [r.value, r.reason]);
+  assert.deepEqual(reasons, [[null, 'open'], [null, 'open'], [null, 'figure-missing']]);
+});
+
+test('ratio, margin and growth: every reason to have none, and the limits on what rounding may move', () => {
+  const f = (value, uncertainty = 0) => ({ value, uncertainty }), of = (kind, a, b) => (kind === 'growth' ? P.safeGrowth(a, b) : P.safeRatio(a, b, { kind })), wide = 'uncertainty-too-large', zero = 'denominator-near-zero';
+  const table = [ // Aurora, real: revenue of 3 against 1 million filed in millions; loss of 223 on revenue of 1 million
+    ['growth', f(3e6, 5e5), f(1e6, 5e5), wide], ['margin', f(-223e6, 5e5), f(1e6, 5e5), wide],
+    ['growth', f(100, 4.9), f(100)], ['growth', f(100, 5.1), f(100), wide], ['growth', f(100), f(100, 4.7)], ['growth', f(100), f(100, 4.9), wide],
+    ['margin', f(10, 0.99), f(100)], ['margin', f(10, 1.01), f(100), wide], ['margin', f(90), f(100, 1.05)], ['margin', f(90), f(100, 1.2), wide],
+    ['ratio', f(100, 4.9), f(100)], ['ratio', f(100, 5.1), f(100), wide], ['ratio', f(-100, 4.9), f(100)], ['ratio', f(100), f(100, 4.9), wide],
+    ['ratio', f(5), f(0), zero], ['growth', f(5), f(0), zero], ['margin', f(5), f(1, 2), zero], ['margin', f(5), f(0), 'revenue-not-positive'], ['margin', f(-10e6), f(-5e6), 'revenue-not-positive'],
+    ['growth', f(-5), f(5), 'not-positive'], ['growth', f(-5), f(-5), 'not-positive'], ['growth', f(0), f(5), 'not-positive'], ['ratio', f(5), null, 'amount-missing'], ['ratio', f(5, null), f(5), 'precision-unknown']];
+  for (const [kind, a, b, reason] of table) assert.equal(of(kind, a, b).reason, reason, [kind, JSON.stringify(a), JSON.stringify(b)].join(' '));
+  assert.throws(() => P.safeRatio(f(1), f(2)), /kind of ratio not named/);
+  const lost = P.safeGrowth(f(3e6, 5e5), f(1e6, 5e5));
+  assert.deepEqual([lost.value, Math.round(lost.derived), Math.round(lost.uncertainty)], [null, 200, 400], 'a true 3.5 against 0.5 million would be 600 percent');
+});
+
+test('rows of the data set: nil and foreign ones give no fact, unreadable ones stop', () => {
+  const columns = FIRMS.columns.num, base = FIRMS.num.find((r) => r[columns.indexOf('tag')] === 'NetIncomeLoss'), read = (more) => P.factReader(columns)(columns.map((c, i) => more[c] ?? base[i]));
+  assert.equal(read({}).value, Number(base[columns.indexOf('value')]));
+  for (const none of [{ value: '' }, { dimh: '0x12ab' }, { coreg: 'SubsidiaryCo' }]) assert.equal(read(none), null, JSON.stringify(none));
+  for (const bad of [{ value: ' ' }, { value: 'n/a' }, { datp: '' }, { durp: '' }, { qtrs: '' }, { ddate: '' }]) assert.throws(() => read(bad), /unreadable row/, JSON.stringify(bad));
+  assert.deepEqual([{ version: base[0] }, { version: 'ifrs/2025' }, { version: 'srt/2025' }].map((v) => read(v).concept), ['own:NetIncomeLoss', 'ifrs-full:NetIncomeLoss', 'srt:NetIncomeLoss']);
+  assert.throws(() => P.factReader(columns.filter((c) => c !== 'dimh')), /column missing: dimh/);
+});
+
+const { namedFilings } = require('../scripts/sec-instance-fetch.js'), S = require('../scripts/filed-precision-report.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'filed-precision-'));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
-/** Runs the script on the fixture firms; change may alter the input first. */
+/** Runs the script on the fixture firms; change may alter the input first and add `instances`: path in their folder -> XML. */
 function run(name, change = () => {}) {
   const dir = path.join(TMP, name), input = structuredClone(FIRMS);
   change(input);
@@ -211,8 +306,10 @@ function run(name, change = () => {}) {
   fs.writeFileSync(path.join(dir, 'statements', 'listings.json'), JSON.stringify(input.listings));
   fs.writeFileSync(path.join(dir, 'statements', 'statements.ndjson.gz'), zlib.gzipSync(input.firms.map((f) => JSON.stringify(f)).join('\n') + '\n'));
   if (input.num) fs.writeFileSync(path.join(dir, 'precision', '2026-11.json.gz'), input.broken || zlib.gzipSync(JSON.stringify({ columns: input.columns, sub: input.sub, num: input.num })));
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/filed-precision-report.js'), '--statements', path.join(dir, 'statements'), '--precision', path.join(dir, 'precision'), '--out', path.join(dir, 'out')], { encoding: 'utf8' });
-  return { code: r.status, err: r.stderr, report: fs.existsSync(path.join(dir, 'out', 'report.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'out', 'report.json'), 'utf8')) : null };
+  for (const [name, xml] of Object.entries(input.instances || {})) { fs.mkdirSync(path.join(dir, 'instances', path.dirname(name)), { recursive: true }); fs.writeFileSync(path.join(dir, 'instances', name), zlib.gzipSync(xml)); }
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/filed-precision-report.js'), '--statements', path.join(dir, 'statements'), '--precision', path.join(dir, 'precision'), '--out', path.join(dir, 'out'), ...(input.instances ? ['--instances', path.join(dir, 'instances')] : [])], { encoding: 'utf8' });
+  const result = (file) => (fs.existsSync(path.join(dir, 'out', file)) ? JSON.parse(fs.readFileSync(path.join(dir, 'out', file), 'utf8')) : null);
+  return { code: r.status, err: r.stderr, report: result('report.json'), missing: result('missing-filings.json') };
 }
 
 test('report on five real firms: both rules, the reasons, and our missing download apart from a missing statement', () => {
@@ -220,7 +317,7 @@ test('report on five real firms: both rules, the reasons, and our missing downlo
   assert.equal(code, 0, err);
   const cash = report.derivedQuarters.operatingCashFlow;
   assert.equal(cash.whyEmptied['rounding-uncertainty-too-large'], 2, 'United Energy, the third and the fourth quarter around its nine months in millions');
-  assert.ok(cash.whyEmptied['precision-not-stated:filing-not-in-input'] > 0, 'Oracle, December 2026');
+  assert.ok(cash.whyEmptied['precision-unknown:filing-not-in-input'] > 0, 'Oracle, December 2026');
   assert.equal(cash.old - cash.filledToEmpty + cash.emptyToFilled, cash.now);
   assert.deepEqual(report.yearChecks.operatingIncome.now['does-not-fit'], 1, 'HubSpot');
   assert.equal(report.derivedQuarters.operatingIncome.whyEmptied['quarters-do-not-add-up-to-the-year'], 1);
@@ -236,6 +333,46 @@ test('report: a quarter whose two ways agreed only under a unit larger than the 
   assert.equal(code, 0, err);
   assert.deepEqual(report.settledRounding, { 'unit-confirmed': 2, 'unit-was-too-large': 1 });
   assert.equal(report.derivedQuarters.netIncome.whyEmptied['two-ways-agreed-only-under-a-larger-unit'], 1);
+});
+
+test('report: the rules of one firm', () => {
+  const Q4 = '2025-12-31', LINE = 'netIncome', cell = (f, line, end, table = 'quarters') => f[table].find((r) => r.end === end)[line];
+  const judge = (change = () => {}, rows = []) => { const f = structuredClone(firm('HUBS')); change(f); return S.judgeFirm(f, P.precisionStore([...factsOf(FIRMS), ...rows], { filings: FIRMS.sub.map((s) => s[0]) })); };
+  const answer = (x) => (x.now ? x.amount : x.reason), quarter = (j, line = LINE) => answer(j.quarters.find((x) => x.line === line && x.end === Q4)), sum = (j) => answer(j.sums.find((x) => x.line === LINE));
+  assert.deepEqual([quarter(judge()), sum(judge()), quarter(judge(), 'operatingIncome')], [54426000, 213289000, 'quarters-do-not-add-up-to-the-year']);
+  // Two ways that agree only under a unit of 10,000: the quarter is open, and so are the twelve months with it.
+  const open = judge((f) => Object.assign(cell(f, LINE, Q4), { settledRounding: true, step: 10000, uncertainty: 10000 })), ways = 'two-ways-agreed-only-under-a-larger-unit';
+  assert.deepEqual([quarter(open), sum(open)], [ways, ways]);
+  // The year adds up, but one printed quarter is of unknown precision: the derived quarter goes, the printed ones stand. Off by more than 1 %, all go.
+  const lost = (off) => judge((f) => { const c = cell(f, LINE, '2025-06-30'); c.accn = 'not-downloaded'; c.value += off; }), near = lost(0), far = lost(1000000), year = (j) => { const y = j.years.find((x) => x.line === LINE && x.end === Q4); return [y.state, y.reason]; };
+  assert.deepEqual([quarter(near), sum(near), near.eight[LINE].now, ...year(near)], ['year-not-checkable', 'year-not-checkable', 'year-not-checkable', 'not-checkable', 'precision-unknown:filing-not-in-input']);
+  assert.deepEqual([quarter(far), ...year(far)], ['quarters-do-not-add-up-to-the-year', 'does-not-fit', 'precision-unknown:filing-not-in-input']);
+  const printed = judge((f) => { cell(f, LINE, '2025-06-30').accn = 'not-downloaded'; delete cell(f, LINE, Q4).parts; });
+  assert.deepEqual([year(printed)[0], printed.eight[LINE].now], ['not-checkable', 'basis-changed-between-filings'], 'only the gap that was there before');
+  // The newest year stands for its four quarters unless they contradict it; the start of this one keeps it out of the year checks above.
+  const newest = (more) => sum(judge((f) => { f.quarters = f.quarters.filter((q) => q.end <= Q4); const y = cell(f, LINE, Q4, 'years'); y.start = '2025-01-11'; y.value += more; }));
+  assert.deepEqual([newest(0), newest(5000000)], [45911000, 'quarters-do-not-add-up-to-the-year']);
+  // A part whose concept no cell names: the coarsest answer of the firm's concepts counts, and an amount as filed goes before a turned one.
+  const nine = cell(firm('HUBS'), LINE, Q4).parts[1], row = factsOf(FIRMS).find((x) => x.accn === nine.accn && x.concept === 'NetIncomeLoss' && x.start === nine.start && x.end === nine.end && x.value === nine.val);
+  const second = (more) => { const p = judge((f) => { cell(f, LINE, '2024-09-30').concept = 'ProfitLoss'; }, [{ ...row, concept: 'ProfitLoss', ...more }]).facts.find((x) => x.line === LINE && x.accn === nine.accn && x.start === nine.start && x.end === nine.end).precision; return [p.halfUnit, !!p.turned]; };
+  assert.deepEqual([second({ decimals: -5 }), second({ decimals: 0 }), second({ value: -row.value, decimals: -5 })], [[50000, false], [500, false], [500, false]]);
+});
+
+test('report: filings the data sets lack come from their instance, the rest is listed to be fetched', () => {
+  const cik = firm('ORCL').cik, cells = ['revenue', 'operatingIncome', 'netIncome', 'operatingCashFlow', 'capex'].map((l) => cellOf('ORCL', l, '2026-11-30')), accn = cells[0].accn, known = FIRMS.sub.find((s) => Number(s[1]) === Number(cik))[0];
+  const xml = '<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2026"><unit id="u"><measure>iso4217:USD</measure></unit>' + cells.map((c, i) => { const p = c.parts ? c.parts[0] : { ...c, val: c.value };
+    return `<context id="c${i}"><entity><identifier scheme="x">${cik}</identifier></entity><period><startDate>${p.start}</startDate><endDate>${p.end}</endDate></period></context><us-gaap:${c.concept} contextRef="c${i}" decimals="-6" unitRef="u">${p.val}</us-gaap:${c.concept}>`; }).join('') + '</xbrl>';
+  const file = (name) => cik + '/' + name + '.xml.gz', without = run('sets-only'), withIt = run('with-instance', (x) => { x.instances = { [file(accn)]: xml, [file(known)]: xml }; }), list = (r) => r.missing.filter((m) => m.cik === cik).map((m) => m.accn);
+  assert.equal(withIt.code, 0, withIt.err);
+  assert.deepEqual([without.report.input.fromInstances, withIt.report.input.fromInstances], [0, 1], 'a filing of the sets is not read a second time');
+  assert.deepEqual([without, withIt].map((r) => r.report.factsWithoutPrecision.ofTheQuarters.cause['filing-not-in-input']), [9, 4], 'five facts of Oracle; four of United Energy are still missing');
+  assert.deepEqual([list(without).includes(accn), list(withIt).includes(accn), without.report.input.missingFilings], [true, false, without.missing.length]);
+  // Behind a year only: listed if filed since the first day of the sets, not if filed before.
+  const alone = (day) => list(run('year-only-' + day, (x) => { const y = x.firms.find((f) => f.cik === cik).years[2]; for (const c of Object.values(y)) if (c?.accn) { c.accn = 'year-only'; c.filed = day; } })).includes('year-only');
+  assert.deepEqual([alone('2026-12-04'), alone('2001-01-01')], [true, false]);
+  for (const [name, instances, message] of [['no-wanted-instance', { [file('another')]: xml }, /none of the wanted filings/], ['no-instance-folder', {}, /no such folder/]]) { const r = run(name, (x) => { x.instances = instances; }); assert.equal(r.code, 1); assert.match(r.err, message); }
+  const fetch = spawnSync(process.execPath, [path.join(ROOT, 'scripts/sec-instance-fetch.js'), '--sec', TMP, '--out', TMP, '--filings', 'x.json', '--only', 'ORCL'], { encoding: 'utf8' });
+  assert.equal(fetch.status, 2); assert.match(fetch.stderr, /--only/);
 });
 
 test('report: input that cannot be read or does not hold together ends with 1, wrong arguments with 2', () => {
