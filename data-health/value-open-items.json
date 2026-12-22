@@ -2554,13 +2554,17 @@
           "firstSeen": "2026-10-02",
           "lastSeen": "2026-12-22",
           "acceptedShares": null,
-          "newShares": 667323000
+          "newShares": 667323000,
+          "closedValue": null
         }
       ],
-      "labels": [],
-      "status": "open",
-      "closedBy": null,
-      "closedAt": null
+      "labels": [
+        "korrigiert-von-uns",
+        "nicht-auf-board"
+      ],
+      "status": "closed",
+      "closedBy": "hand-table:quarantine:ctva-pre-separation-figures-board20261222",
+      "closedAt": "2026-12-22"
     },
     {
       "id": "NXST.BO|revenueQ|2026-10-03",
@@ -2704,8 +2708,8 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 1502314167.103488,
-      "newValue": 7362520977.558962,
-      "factor": 4.9008,
+      "newValue": 7366304221.582033,
+      "factor": 4.9033,
       "firstSeen": "2026-10-06",
       "lastSeen": "2026-12-22",
       "cells": [
@@ -2713,8 +2717,8 @@
           "periodEnd": null,
           "acceptedValue": 1502314167.103488,
           "acceptedFrom": "2026-10-03",
-          "newValue": 7362520977.558962,
-          "factor": 4.9008,
+          "newValue": 7366304221.582033,
+          "factor": 4.9033,
           "firstSeen": "2026-10-06",
           "lastSeen": "2026-12-22",
           "acceptedShares": 80825000,
@@ -2771,8 +2775,8 @@
       "field": "marketCap",
       "periodEnd": null,
       "acceptedValue": 10161072446.479074,
-      "newValue": 949741988.7023226,
-      "factor": 10.6988,
+      "newValue": 949844303.6316466,
+      "factor": 10.6976,
       "firstSeen": "2026-10-08",
       "lastSeen": "2026-12-22",
       "cells": [
@@ -2780,8 +2784,8 @@
           "periodEnd": null,
           "acceptedValue": 10161072446.479074,
           "acceptedFrom": "2026-10-01",
-          "newValue": 949741988.7023226,
-          "factor": 10.6988,
+          "newValue": 949844303.6316466,
+          "factor": 10.6976,
           "firstSeen": "2026-10-08",
           "lastSeen": "2026-12-22",
           "acceptedShares": null,
@@ -7996,7 +8000,7 @@
       "newValue": 0,
       "factor": null,
       "firstSeen": "2026-12-15",
-      "lastSeen": "2026-12-17",
+      "lastSeen": "2026-12-22",
       "cells": [
         {
           "periodEnd": "2026-09-30",
@@ -8005,7 +8009,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-15",
-          "lastSeen": "2026-12-17"
+          "lastSeen": "2026-12-22"
         },
         {
           "periodEnd": "2026-06-30",
@@ -8014,7 +8018,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-15",
-          "lastSeen": "2026-12-17"
+          "lastSeen": "2026-12-22"
         },
         {
           "periodEnd": "2026-03-31",
@@ -8023,7 +8027,7 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-15",
-          "lastSeen": "2026-12-17"
+          "lastSeen": "2026-12-22"
         },
         {
           "periodEnd": "2025-12-31",
@@ -8032,12 +8036,10 @@
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-15",
-          "lastSeen": "2026-12-17"
+          "lastSeen": "2026-12-22"
         }
       ],
-      "labels": [
-        "nicht-auf-board"
-      ],
+      "labels": [],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -9944,7 +9946,9 @@
           "lastSeen": "2026-12-22"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -11663,7 +11667,9 @@
           "lastSeen": "2026-12-22"
         }
       ],
-      "labels": [],
+      "labels": [
+        "nicht-auf-board"
+      ],
       "status": "open",
       "closedBy": null,
       "closedAt": null
@@ -12107,6 +12113,78 @@
           "periodEnd": "2025-12-31",
           "acceptedValue": 28932000,
           "acceptedFrom": "2026-10-30",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-22",
+          "lastSeen": "2026-12-22"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "DOU2.VI|grossProfitQ|2026-12-22",
+      "company": "DOU2.VI",
+      "board": "consumer-discretionary",
+      "field": "grossProfitQ",
+      "periodEnd": "2026-06-30",
+      "acceptedValue": 489834890.09000003,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-22",
+      "lastSeen": "2026-12-22",
+      "cells": [
+        {
+          "periodEnd": "2026-06-30",
+          "acceptedValue": 489834890.09000003,
+          "acceptedFrom": "2026-11-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-22",
+          "lastSeen": "2026-12-22"
+        },
+        {
+          "periodEnd": "2026-03-31",
+          "acceptedValue": 474896105.32000005,
+          "acceptedFrom": "2026-11-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-22",
+          "lastSeen": "2026-12-22"
+        },
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 797483999,
+          "acceptedFrom": "2026-11-12",
+          "newValue": 0,
+          "factor": null,
+          "firstSeen": "2026-12-22",
+          "lastSeen": "2026-12-22"
+        }
+      ],
+      "labels": [],
+      "status": "open",
+      "closedBy": null,
+      "closedAt": null
+    },
+    {
+      "id": "5388.TW|grossProfitQ|2026-12-22",
+      "company": "5388.TW",
+      "board": "tech-hardware",
+      "field": "grossProfitQ",
+      "periodEnd": "2025-12-31",
+      "acceptedValue": 67653196.141506,
+      "newValue": 0,
+      "factor": null,
+      "firstSeen": "2026-12-22",
+      "lastSeen": "2026-12-22",
+      "cells": [
+        {
+          "periodEnd": "2025-12-31",
+          "acceptedValue": 67653196.141506,
+          "acceptedFrom": "2026-08-09",
           "newValue": 0,
           "factor": null,
           "firstSeen": "2026-12-22",
