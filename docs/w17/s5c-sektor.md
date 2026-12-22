@@ -228,3 +228,23 @@ three registrants, all 4911).
 | consumer-discretionary -> real-estate | 1 | 4 | VAC |
 | consumer-discretionary -> energy | 1 | 5 | VVV |
 | financials -> consumer-staples | 1 | 45 | VYLR |
+
+## Which codes decide alone (`configs/sic-code-release.json`, 22.12.)
+
+337 codes of the board listings, each `alone` (with a board) or `read`, with a reason and the page of the 1987 SIC Manual
+(US Department of Labor, osha.gov). `lib/sic-release.js` checks the file; a code it does not name and a firm without a code are read.
+
+| Side | Listings | Firms | Codes |
+| --- | --- | --- | --- |
+| Code decides alone | 859 | 859 | 149 |
+| Firm is read | 1309 | 1309 | 188, and 19 firms without a code |
+
+Definition read before deciding: of the 149 released codes 102 on the industry page and 47 on the major group page (group codes,
+single-subject groups and health services). Of the 188 codes to be read 21 on the industry page, 68 on the major group page and
+**99 not at all**: they were set to `read` on their title or a known counterexample, which can cost reading work and cannot
+release a wrong board. Their reasons name the part elsewhere from general knowledge.
+
+Limits: the judgement is one AI's and was not reviewed. The osha.gov pages were read through fetch tools, many of them as a
+short summary of the page. A released code can still be wrong for a single firm (a registrant's code may be far from its
+business); only reading or a second official marker would find that. Counterexamples were taken from the reading of filings
+above; the list of moves against today's boards was not used.
