@@ -15,7 +15,7 @@ Diese drei Läufe benutzten noch frühere Fassungen von #217, #218 und #221 (Sta
 
 - **Schalter an, laufende Uhr:** Die angehaltene Uhr hatte einen echten Fehler verdeckt. Der Export stempelt die Branchendateien vor dem Verzeichnis `index.json`, die erste Fassung von #221 verlangte das Gegenteil und hätte die Vergleichsliste nie gebaut. In diesem Lauf lagen die Branchendateien 1 bis 72 Sekunden vor dem Verzeichnis, und die Vergleichsliste kam mit allen 13 Branchen und 260 Firmen heraus. Gegen den früheren Lauf mit Schalter weichen die geprüften Dateien (Übersicht, Rule of 40, Vergleichsliste, 13 Branchen kurz und vollständig) nur in Zeitstempeln, Nachweis-Kennungen und einem neu formulierten Hinweissatz ab, in keiner Zahl und keinem Rang.
 - **Schalter aus, angehaltene Uhr:** alle 16 Schritte ohne Fehler, 175 Dateien Byte für Byte gleich mit dem ersten Lauf ohne Schalter.
-- **Noch offen:** derselbe Lauf mit Schalter an und angehaltener Uhr zum byteweisen Vergleich.
+- **Schalter an, angehaltene Uhr** (Stand 3ff40d5, darin nur das Prüfwerkzeug und Tests neuer als 59a6ceb): alle 16 Schritte ohne Fehler. Gegen den früheren Lauf mit Schalter sind 175 von 176 Dateien Byte für Byte gleich. In der Vergleichsliste ist allein ein Hinweissatz neu formuliert, keine Zahl und kein Rang.
 
 Lücke: Der Datenspeicher des alten Small-Cap-Boards (300 bis 800 Mio.) stammt von einem älteren Tag. Dieses Board ändert sich mit dem Schalter nicht und ist hier kein Beleg.
 
