@@ -134,7 +134,7 @@ function compareExports(baseDir, headDir, log = console.log, options = {}) {
       if (!board && !r40 && !overview) return false;
       if (!keys.length) return HEADER_FIELDS.includes(key);
       return keys.length === 2 && Number.isInteger(keys[1]) && ROW_FIELDS.includes(key) &&
-        (board ? ['profitable', 'unprofitable'].includes(keys[0]) : keys[0] === 'rows');
+        (board ? ['profitable', 'unprofitable', 'profitableSmallcap', 'unprofitableSmallcap'] : ['rows', 'rowsSmallcap']).includes(keys[0]);
     }
     function compare(a, b, keys) {
       const where = relative + ':' + keys.join('.');
