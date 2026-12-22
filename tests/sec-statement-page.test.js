@@ -62,7 +62,7 @@ test('the parent\'s profit under another concept counts by its figure and its na
   assert.equal(ni(['us-gaap:ProfitLoss', 'Net income', 90], ['us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', 'Minorities', 0], ['us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to the company', 90]).label, 'Net income attributable to the company');
 });
 test('net income beside minorities: the parent\'s label or a different profit before minorities settles it', () => {
-  const ni = (label, more = []) => judgeStatement({ income: [{ unit: 1, rows: [{ concept: 'us-gaap:NetIncomeLoss', label, values: [90], member: false }, ...more.map(([concept, l, v]) => ({ concept, label: l, values: [v], member: false }))] }], cash: [] }, () => [90]).netIncome.ok;
+  const ni = (label, more = []) => judgeStatement({ income: [{ unit: 1, rows: [{ concept: 'us-gaap:NetIncomeLoss', label, values: [90], member: false }, ...more.map(([concept, l, v, member = false]) => ({ concept, label: l, values: [v], member }))] }], cash: [] }, () => [90]).netIncome.ok;
   const share = ['us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', 'Less: noncontrolling interests', 10];
   assert.equal(ni('Net income'), true);
   assert.equal(ni('Net income', [share]), false);
@@ -70,6 +70,9 @@ test('net income beside minorities: the parent\'s label or a different profit be
   assert.equal(ni('Net income attributable to the company', [share]), true);
   assert.equal(ni('Net income', [share, ['us-gaap:ProfitLoss', 'Profit before minorities', 100]]), true);
   assert.equal(ni('Net income', [share, ['us-gaap:ProfitLoss', 'Profit before minorities', 90]]), false, 'both tags carry the same figure');
+  assert.equal(ni('Net Earnings of Zimmer Biomet Holdings, Inc.', [share]), true);
+  assert.equal(ni('Net income', [['orcl:NonoperatingIncomeExpenseIncludingEliminationOfNetIncomeLossAttributableToNoncontrollingInterests', 'Non-operating income, net', 10]]), true, 'taken off further up, inside another line');
+  assert.equal(ni('Net income', [[share[0], share[1], 10, true]]), true, 'the minorities of a subsidiary shown beside the group');
   assert.equal(ni('Net income including noncontrolling interests', [share]), false);
 });
 test('purchases of software or intangible assets beside property: named, but not amortization, sales, acquisitions or financing', () => {
