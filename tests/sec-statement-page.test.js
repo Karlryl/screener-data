@@ -14,6 +14,7 @@ test('the pages of a filing: one income statement and one cash flow statement, n
   const list = (...names) => statementPages(names.map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')).income;
   assert.deepEqual(list('Balance Sheets', 'Statements of Earnings', 'Statements of Comprehensive Income', 'Statements of Changes in Equity'), ['R3.htm']);
   assert.deepEqual(list('Consolidated Statements of Comprehensive Income (Loss)', 'Consolidated Balance Sheets'), ['R2.htm'], 'the only profit statement');
+  assert.deepEqual(list('Statement of Comprehensive Income - Williams', 'Statement of Cash Flows - Williams', 'Statement of Net Income - Transco', 'Statement of Cash Flows - Transco'), ['R2.htm', 'R4.htm'], 'a joint filing');
   assert.deepEqual(list('Statements of Income (Parenthetical)', 'Statements of Net Income'), ['R3.htm']);
 });
 test('a page gives concept, printed label, amounts in its unit and whether a row belongs to a part of the firm', () => {
@@ -49,6 +50,17 @@ test('names that pass and names that do not', () => {
   for (const l of ['Gross profit', 'Gross margin', 'Gross (loss) profit', 'Revenues less cost of revenues']) assert.equal(named(GP, l), true, l);
   for (const l of ['Net revenue', 'Revenues less transaction-based expenses', 'Income from operations', 'Gross revenue']) assert.equal(named(GP, l), false, l);
 });
+test('the unit stands behind the currency sign: whole dollars with shares in thousands are not thousands', () => {
+  const unit = (t) => readPage('<tr><th class="tl">' + t + '</th></tr><tr><td onclick="\'defref_us-gaap_X\'">a</td><td>1</td></tr>').unit;
+  assert.deepEqual(['Statements of Income - USD ($) shares in Thousands', 'S - USD ($) shares in Thousands, $ in Millions', 'S - USD ($) $ / shares in Units, $ in Thousands', 'S - USD ($)', 'S - EUR (€) € in Millions'].map(unit), [1, 1e6, 1e3, 1, 1e6]);
+});
+test('the parent\'s profit under another concept counts by its figure and its name', () => {
+  const ni = (...rows) => judgeStatement({ income: [{ unit: 1, rows: rows.map(([concept, label, v]) => ({ concept, label, values: [v], member: false })) }], cash: [] }, (c) => (c === 'NetIncomeLoss' ? [90] : [])).netIncome;
+  assert.equal(ni(['x:NetIncome', 'Net Income, Total', 90]).ok, true);
+  assert.equal(ni(['x:NetIncome', 'Net Income, Total', 91]).ok, false);
+  assert.equal(ni(['x:Tax', 'Income taxes', 90]).ok, false);
+  assert.equal(ni(['us-gaap:ProfitLoss', 'Net income', 90], ['us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', 'Minorities', 0], ['us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to the company', 90]).label, 'Net income attributable to the company');
+});
 test('net income beside minorities: the parent\'s label or a different profit before minorities settles it', () => {
   const ni = (label, more = []) => judgeStatement({ income: [{ unit: 1, rows: [{ concept: 'us-gaap:NetIncomeLoss', label, values: [90], member: false }, ...more.map(([concept, l, v]) => ({ concept, label: l, values: [v], member: false }))] }], cash: [] }, () => [90]).netIncome.ok;
   const share = ['us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', 'Less: noncontrolling interests', 10];
@@ -57,6 +69,7 @@ test('net income beside minorities: the parent\'s label or a different profit be
   assert.equal(ni('Net income', [[share[0], share[1], 0]]), true, 'no minorities in this period');
   assert.equal(ni('Net income attributable to the company', [share]), true);
   assert.equal(ni('Net income', [share, ['us-gaap:ProfitLoss', 'Profit before minorities', 100]]), true);
+  assert.equal(ni('Net income', [share, ['us-gaap:ProfitLoss', 'Profit before minorities', 90]]), false, 'both tags carry the same figure');
   assert.equal(ni('Net income including noncontrolling interests', [share]), false);
 });
 test('purchases of software or intangible assets beside property: named, but not amortization, sales, acquisitions or financing', () => {
