@@ -59,6 +59,7 @@ const path = require('path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { germanBoards } = require('./tagesdifferenz.js');
 const { fristen } = require('../lib/handtabellen-fristen.js');
+const { ausfallFristZeilen } = require('../lib/ausfall-fristen.js');
 const { dividendenZwillinge } = require('../lib/dividenden-zwillinge.js');
 const { SHARES_TABLE_PATH: SHARES_TABLE } = require('../lib/ads-hand-table.js');
 
@@ -356,6 +357,9 @@ async function run({ exportBase, erwartungen, datum: override, tabelle }) {
   // listings of one firm. A missing filter feed or table says so; it is no all-clear.
   const reports = { fristen: null, dividenden: null };
   const notice = (what, err) => lines.push(`Hinweis: ${what} nicht prüfbar (${err.message}); das ist keine Entwarnung.`);
+  // The canary's deadlines count from today, not from the export day: when a run stands still, the export day stands still too.
+  const heute = berlinDay(new Date());
+  lines.push(...ausfallFristZeilen(override ?? (heute > exportDay ? heute : exportDay)));
   let universum = null;
   try { const rows = (await load('filter/universum.json')).rows; if (!Array.isArray(rows)) throw new Error('filter/universum.json ohne rows'); universum = rows; }
   catch (err) { notice('Die Fristen der Handtabelle der Aktienzahlen und die Dividendenrenditen der Zwillingsnotierungen sind', err); }
