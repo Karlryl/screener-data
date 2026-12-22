@@ -242,8 +242,9 @@ function withholdFrozen(row, run) {
 const FOREIGN_FIGURES = new Set(knownCases.quarantines.filter(q => q.foreignFigures === true).map(q => q.ticker));
 const FOREIGN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d52: 'Abstand zum 52-Wochen-Hoch', ath: 'Abstand zum Allzeithoch' };
 /**
- * Withhold every shown ratio built on another company's figures, in place, with one German reason. The highs go too: on the
- * European lines they predate the separation (2X0.DE -90.7 % against -47.1 % at home, 19.12.2026). Price and market cap stay.
+ * Withhold every shown ratio built on another company's figures, in place, with one German reason. Which field the
+ * vendor already moved to the new firm is not known: trailing figures are the former group's, forward earnings look new, the high
+ * is new at home and old on the European lines (2X0.DE -90.7 % against -47.1 %, 19.12.2026). Price and market cap stay.
  * @param {object} row Row before its null fields are dropped.
  * @returns {void}
  */
@@ -253,7 +254,7 @@ function withholdForeign(row) {
   for (const key of [...Object.keys(FOREIGN_LABELS), 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
   Object.assign(row, { peSt: row.peSt === 'waehrung' ? 'waehrung' : 'unbekannt', dySt: 'unbekannt' });
   if (shown.length) row.aus.push((shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') +
-    ' nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören.');
+    ' nicht gezeigt, weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.');
 }
 
 /**

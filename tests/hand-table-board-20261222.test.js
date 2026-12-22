@@ -62,6 +62,18 @@ check('40 cells: every expected bad value is the stored vendor cell; sources are
   }
 });
 
+check('reasons name the vendor figure and the filed figure of their own cell', () => {
+  const de = (x) => (Math.abs(x) / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Mio. USD';
+  const fixed = own.filter((c) => c.replacementValue !== c.expectedBadValue);
+  assert.equal(fixed.length, 32);
+  for (const c of fixed) {
+    if (c.field !== 'grossProfitQ') assert.ok(c.reason.includes(de(c.expectedBadValue)), c.caseId + ' vendor');
+    if (c.replacementValue !== null) assert.ok(c.reason.includes(de(c.replacementValue)), c.caseId + ' filed');
+    assert.ok(c.reason.includes(c.period.slice(0, 4)), c.caseId + ' year');
+  }
+  for (const q of live.quarantines.filter((x) => SPLIT.includes(x.ticker))) assert.ok(q.reason.includes(de(2458e6)) && (q.ticker !== 'VYLR' || q.reason.includes(de(905e6))), q.ticker);
+});
+
 for (const t of FIRMS) check(t + ': five quarters are the filed total revenue, growth changes as measured, same on every listing', () => {
   assert.ok(Math.abs(revGrowthLeg(fx[t]).pct - GROWTH[t][0]) < 0.01, 'vendor growth before: ' + revGrowthLeg(fx[t]).pct);
   for (const l of [t, ALIAS[t]].filter(Boolean)) {
@@ -115,9 +127,9 @@ check('filter rows of Vylor and Corteva show market cap but no ratio on the figu
   for (const r of feed.rows.filter((x) => x.t !== 'THC')) {
     assert.deepEqual(NONE.filter((k) => k in r), [], r.t);
     assert.ok(r.mc > 0, r.t);
-    assert.equal(r.aus.filter((a) => / (wird|werden) nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören\.$/.test(a)).length, 1, r.t);
+    assert.equal(r.aus.filter((a) => / (wird|werden) nicht gezeigt, weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören\.$/.test(a)).length, 1, r.t);
   }
-  assert.ok(feed.rows.find((r) => r.t === 'CTVA').aus.includes('P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören.'));
+  assert.ok(feed.rows.find((r) => r.t === 'CTVA').aus.includes('P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.'));
   assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another held row keeps its ratios');
 });
 
@@ -200,6 +212,12 @@ check('vendorUnlessCorrected judges only listings the hand table corrected, on t
   const failedRow = { ok: false, reason: 'vendor-no-ttm' }; assert.equal(F.vendorUnlessCorrected(failedRow, s), failedRow);
   const hole = structuredClone(s); hole.timeseries.revenueQ[2] = { value: null }; assert.equal(code(y, hole), 'vendor-invalid-revenue', 'a gap');
   const far = structuredClone(s); far.timeseries.revenueQEnds[3] = '2025-06-30'; assert.equal(code(y, far), 'vendor-invalid-revenue', 'not consecutive');
+  const only = (keep, gaps) => { // CDR.WA: the one correction lies outside the row's own, partly read year
+    const x = structuredClone(s); x.timeseries.revenueQ = x.timeseries.revenueQ.map((r, i) => (gaps.includes(i) ? { value: null } : i === keep ? r : { value: r.value })); return x;
+  };
+  assert.equal(code(y, only(4, [1])), null, 'a correction outside the partly read year');
+  assert.equal(code(y, only(3, [1])), 'vendor-invalid-revenue', 'inside it');
+  assert.equal(code(y, only(4, [0, 1, 2, 3])), 'vendor-invalid-revenue', 'none of the four read: the series counts');
   const small = structuredClone(hole); for (const r of small.timeseries.revenueQ) if (r?.financialCorrection) r.financialCorrection.originalNativeValue = r.financialCorrection.replacementNativeValue * 1.05;
   assert.equal(code(y, small), null, 'a gap beside corrections below ten percent proves nothing');
   const zero = structuredClone(hole); for (const r of zero.timeseries.revenueQ) if (r?.financialCorrection) r.financialCorrection.originalNativeValue = 0;
