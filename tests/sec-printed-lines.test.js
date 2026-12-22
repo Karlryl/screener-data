@@ -189,3 +189,28 @@ test('no quarter is derived from a year whose payment is filed the other way rou
   assert.deepEqual([read(906002).value, read(906002).derivation], [500001, 'year-minus-9M']);
   assert.deepEqual([read(-243001).value, read(-243001).reason], [null, 'negative']);
 });
+test('rare rows that only stand near a line are not that line (findash report check, 2026-12-22)', () => {
+  const PPE = ':PaymentsToAcquirePropertyPlantAndEquipment', OTHER = ':PaymentsForProceedsFromOtherInvestingActivities', capex = (...rows) => own('cash', flow('investing', ...rows), 'capex');
+  assert.equal(capex(['x:Own', 'Company-funded', -489607], [':PaymentsForProceedsFromRemovalCosts', 'Cost to retire utility plant, net of salvage', -3149]), 'not-on-statement', 'HTO');
+  assert.equal(capex([':PaymentsForProceedsFromRemovalCosts', 'Utility plant, net of salvage', -3149]), 'not-on-statement', 'the tag alone says it');
+  assert.equal(capex([PPE, 'Capital expenditures (excludes assets placed under finance lease)', -3824], [OTHER, 'Cost to retire property and other investing activities', -214]), -3824, 'CMS');
+  assert.equal(capex([OTHER, 'Other, including capital expenditures', -24]), 'investment-row-cannot-be-split', 'BFH');
+  assert.equal(capex([':PaymentsToAcquireOtherProductiveAssets', 'Renewals and replacements', -100], [':PaymentsForCapitalImprovements', 'Return on investment', -46]), -146, 'HST');
+  assert.equal(capex(['x:Own', 'Reduction of cash from derecognition of property in receivership', -5], [':PaymentsForCapitalImprovements', 'Additions to building and improvements', -42]), -42, 'ESRT');
+  const paid = (...rows) => own('cash', flow('financing', ...rows), 'dividendsPaid'), MINOR = ':PaymentsOfDividendsMinorityInterest';
+  assert.equal(paid(['x:PaymentsOfOrdinaryDividendsCommonStockAndPreferredStock', 'Preferred dividends and distributions to stockholders', -2793], [MINOR, 'Distributions to limited partners', -439]), 'common-and-preferred-dividends-together', 'SPG');
+  assert.equal(paid([MINOR, 'ACM Shanghai dividends', -7]), 'not-on-statement', 'ACMR');
+  assert.equal(paid([MINOR, 'Payment of dividends', -287]), -287, 'HUBB files its own dividend under this tag');
+  assert.equal(paid([':ProceedsFromPaymentsToMinorityShareholders', 'Distributions to limited partners in consolidated partnerships, net', -3], ['x:A', 'Dividends paid to common stockholders', -400]), -400, 'REG');
+  assert.equal(paid([':PaymentsOfDividendsPreferredStockAndPreferenceStock', 'Dividends paid on CPS', -39]), 'not-on-statement', 'FLR');
+  assert.equal(paid(['x:W', 'Tax withholding payments made on shares and dividends', -52]), 'not-on-statement', 'TEVA');
+  const short = (...rows) => own('balance', [...rows, [':Assets', 'Total assets', 900], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D), now = [':AssetsCurrent', 'Total current assets', 500];
+  assert.equal(short(now, [':MarketableSecuritiesNoncurrent', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'FICO');
+  assert.equal(short([':MarketableSecuritiesNoncurrent', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'the tag alone says it');
+  assert.equal(short(now, ['x:M', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'the place alone says it');
+  assert.equal(short([':ShortTermInvestments', 'Short-term investments', 52], now), 52);
+  const debt = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], [':LiabilitiesCurrent', 'Total current liabilities', 9], ...rows, [':StockholdersEquity', 'Total equity', 40]], 'longTermDebtNoncurrent', D), COSTS = [':DeferredFinanceCostsNet', 'Less: unamortized term loan deferred financing costs', -4];
+  assert.deepEqual([debt(COSTS), debt(COSTS, [':SecuredDebt', 'Long-term debt, net', 179])], ['not-on-statement', 179], 'TH');
+  assert.equal(debt(['x:D', 'Debt', 4305], ['x:C', 'Less unamortized debt issuance costs', 25], [':LongTermDebt', 'Debt less unamortized debt issuance costs', 4280]), 4280, 'GBDC: the total takes the costs up');
+  assert.equal(short(now, [':MarketableSecuritiesCurrent', 'Marketable Securities, Current', 10]), 10, 'ANF: the data set prints the row at the end');
+});
