@@ -276,3 +276,16 @@ carries `route: filing-instance`. Check on 7 filings present in both: 2,143 fact
 
 None was read for this state. The large comparison with the filings follows once over the finished US part, before the switch.
 The tests hold rows of about 40 named filings; every guard was broken once on a copy and the tests went red.
+
+## Share counts across a stock split (b6, 2026-12-22)
+
+The diluted share series mixed counts from before and after a split (CRWD 257.9 next to 1,044.5 million). Rule now, in
+`lib/sec-splits.js`: a series stands on the basis of the newest report known on the data day. A cell filed before the split takes
+the value a later filing restates. Without one it is multiplied only with a reading in `configs/sec-splits.json` (ratio,
+effective date, filing, quote); the effective day itself settles nothing. A ratio tag or a period restated together with its
+earnings per share, with no reading behind it, empties what was filed before as `split-basis-unknown`. A split that takes
+effect after the newest report is only marked (`splitAfterNewestReport`). The statements carry no basic shares and no earnings
+per share series, so the diluted shares and their two growth rates are all that moves.
+
+A new split needs a new reading; until then the older cells stay empty. A split that neither a ratio tag nor a restated period
+shows is not seen.
