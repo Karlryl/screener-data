@@ -112,7 +112,8 @@ function buildNameMap({ overviewBytes, snapshots, watchlist }) {
   assert.equal(overview.schema, 'findash-export/v1', 'overview schema must be findash-export/v1');
   assert.ok(Array.isArray(overview.rows), 'overview.rows must be an array');
 
-  const published = overview.rows.map((row) => ({
+  // W21: a split overview keeps the small caps in a second list; they need names too.
+  const published = [...overview.rows, ...(overview.rowsSmallcap || [])].map((row) => ({
     ticker: String(row && row.ticker || '').trim(),
     normalizedTicker: normalizeTicker(row && row.ticker),
   }));
