@@ -115,7 +115,7 @@ under their new CIK yet. The 40 are the largest, so the shares do not carry over
 - Liquefied gas and pipelines: 6 of 12 firms in 4924 (gas distribution) are energy firms today.
 - 6798 does not separate mortgage trusts: with 6500, 6 would enter the real estate board. Probe on filed balance sheets: buildings are at most 16 % of
   assets for those 6, and at least 50 % for 94 of the 108 others; 14 of the 108 stay open. A second official marker is therefore possible.
-- Codes are old for some firms: SPCX 7370, MMM 3841, GLW 3357.
+- Single firms carry a code far from their business: SPCX 7370, MMM 3841, GLW 3357. Why was not looked into.
 
 ## Entscheidung für Karl
 
@@ -127,7 +127,9 @@ und bei den 40 größten Wechslern passt die heutige Einordnung 30-mal besser, d
 - **C: Schlüssel, und Unklares bleibt draußen, bis es gelesen ist.** Wie B, aber sofort nutzbar; die Boards wachsen mit jeder gelesenen Firma. Falsch
   einsortierte Firmen blieben bis dahin auf dem falschen Board.
 
-Stärkstes Argument gegen B: Das Lesen ist ein Urteil und kann irren; deshalb müsste eine zweite KI jede Zeile unabhängig prüfen.
+Stärkstes Argument gegen B: Das Lesen ist ein Urteil und kann irren; deshalb müsste eine zweite KI jede Zeile unabhängig prüfen. Außerdem zeigt nur der
+Vergleich mit der heutigen Yahoo-Einordnung, welche Firmen zuerst gelesen werden müssen. Yahoo wäre dabei Hinweis, nie Beleg. Ob unter den 1.657
+gleich eingeordneten Firmen beide Seiten falsch liegen, ist nicht geprüft.
 
 ## Sample against EDGAR
 
