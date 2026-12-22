@@ -33274,6 +33274,10 @@
       "caseId": "avav-2026-04-30-opIncQ-20261222",
       "revision": "2026-12-22-betriebsergebnis",
       "ticker": "AVAV",
+      "listingAliases": [
+        "1AVAV.MI",
+        "AVAV.SW"
+      ],
       "field": "opIncQ",
       "period": "2026-04-30",
       "periodType": "3M",
@@ -33353,6 +33357,9 @@
       "caseId": "ie-2026-03-31-opIncQ-20261222",
       "revision": "2026-12-22-betriebsergebnis",
       "ticker": "IE",
+      "listingAliases": [
+        "IE.TO"
+      ],
       "field": "opIncQ",
       "period": "2026-03-31",
       "periodType": "3M",
@@ -33943,6 +33950,9 @@
       "caseId": "sunb-2025-07-31-opIncQ-20261222",
       "revision": "2026-12-22-betriebsergebnis",
       "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
       "field": "opIncQ",
       "period": "2025-07-31",
       "periodType": "3M",
@@ -33975,6 +33985,9 @@
       "caseId": "sunb-2026-07-31-opIncQ-20261222",
       "revision": "2026-12-22-betriebsergebnis",
       "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
       "field": "opIncQ",
       "period": "2026-07-31",
       "periodType": "3M",
@@ -34231,6 +34244,169 @@
           "sourceUnit": "JPY millions"
         }
       ]
+    },
+    {
+      "caseId": "ws-2026-05-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "WS",
+      "field": "opIncQ",
+      "period": "2026-05-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 71700000,
+      "replacementValue": -74500000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.05.2026 liefert der Anbieter 71,7 Mio. USD, weil er das Vorzeichen der ersten neun Monate vertauscht. Die Abschlüsse ergeben −74,5 Mio. USD (Geschäftsjahr −1,4 minus erste neun Monate 73,1). Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1968487/000196848726000026/ws-20260531.htm",
+          "form": "Worthington Steel, Inc., Form 10-K",
+          "accession": "0001968487-26-000026",
+          "filed": "2026-07-30",
+          "page": "Consolidated Statements of Earnings, fiscal year ended May 31, 2026",
+          "quote": "Operating income (loss) (1.4) 147.0 194.5",
+          "start": "2025-06-01",
+          "end": "2026-05-31",
+          "value": -1400000,
+          "currency": "USD",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1968487/000196848726000008/R4.htm",
+          "form": "Worthington Steel, Inc., Form 10-Q",
+          "accession": "0001968487-26-000008",
+          "filed": "2026-04-09",
+          "page": "R4.htm, Consolidated Statements of Earnings, nine months ended February 28, 2026",
+          "quote": "Operating income 3.1 18.3 73.1 80.6",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-06-01",
+          "end": "2026-02-28",
+          "value": 73100000,
+          "currency": "USD",
+          "unit": "currency"
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "4565.t-2026-06-30-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "4565.T",
+      "field": "opIncQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "JPY",
+      "unit": "currency",
+      "expectedBadValue": -312000000,
+      "replacementValue": null,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis fehlt: Für das Quartal bis 30.06.2026 liefert der Anbieter −312 Mio. JPY; er zieht vom Halbjahr das falsche erste Quartal ab. Die Abschlüsse ergeben −1.363 Mio. JPY (Halbjahr 1.881 minus erstes Quartal 3.244). Auch der Umsatz des Anbieters für dieses Quartal ist falsch, deshalb bleibt das Feld leer. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://ssl4.eir-parts.net/doc/4565/tdnet/2868017/00.pdf",
+          "form": "Consolidated Financial Results for the Six Months Ended June 30, 2026 (IFRS)",
+          "accession": "2868017",
+          "filed": "2026-08-07",
+          "page": "Statement of profit or loss, PDF page 15",
+          "quote": "Revenue 18,910 15,094; Operating profit (loss) 1,881 (2,756)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-06-30",
+          "value": 1881000000,
+          "currency": "JPY",
+          "unit": "currency",
+          "sourceUnit": "JPY millions"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/4565/tdnet/2799039/00.pdf",
+          "form": "Consolidated Financial Results for the Three Months Ended March 31, 2026 (IFRS)",
+          "accession": "2799039",
+          "filed": "2026-05-01",
+          "page": "Statement of profit or loss, printed page 12",
+          "quote": "Revenue 11,256 6,644; Operating profit (loss) 3,244 (2,193)",
+          "verifiedAt": "2026-12-22",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "value": 3244000000,
+          "currency": "JPY",
+          "unit": "currency",
+          "sourceUnit": "JPY millions"
+        }
+      ]
+    },
+    {
+      "caseId": "sunb-2025-10-31-opIncQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "opIncQ",
+      "period": "2025-10-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 704400000,
+      "replacementValue": 683000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Quartal bis 31.10.2025 liefert der Anbieter 704,4 Mio. USD; im Abschluss stehen 683,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026077924/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-077924",
+          "filed": "2026-12-08",
+          "page": "R4.htm, Condensed Consolidated Statements of Income (Unaudited), three months ended Oct. 31, 2025",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Operating income 788 683 1,479 1,279",
+          "value": 683000000
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2025-10-31-grossProfitQ-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "grossProfitQ",
+      "period": "2025-10-31",
+      "periodType": "3M",
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 2494100000,
+      "replacementValue": 1205000000,
+      "metricDefinition": "Gross profit",
+      "verifiedAt": "2026-12-22",
+      "reason": "Bruttogewinn korrigiert: Für das Quartal bis 31.10.2025 liefert der Anbieter 2.494,1 Mio. USD; im Abschluss stehen 1.205,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000162828026077924/R4.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-Q",
+          "accession": "0001628280-26-077924",
+          "filed": "2026-12-08",
+          "page": "R4.htm, Condensed Consolidated Statements of Income (Unaudited), three months ended Oct. 31, 2025",
+          "verifiedAt": "2026-12-22",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Gross profit 1,422 1,205 2,671 2,328",
+          "value": 1205000000
+        }
+      ],
+      "cellOnly": true
     }
   ],
   "quarantines": [

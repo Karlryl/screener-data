@@ -3392,18 +3392,18 @@ function _realignFtsAnchoredSeries(arr, diverges) {
 }
 
 // 22.12.2026: for some periods Yahoo names the reported operating income with the sign reversed (ALH, LB, SN; 18 US firms
-// checked against their filings). The mark is the exact mirror image of operatingIncome in the same answer, while gross profit
-// less operating expenses (without them EBIT) does not carry the reported sign. A mirror that EBIT confirms is a real loss
-// next to a normalised profit (Arkema, Q4 2025) and stays.
+// checked against their filings). The mark is the mirror image of operatingIncome in the same answer (to the rounding of the
+// amount), while neither EBIT nor net income carries the reported sign. Gross profit less operating expenses is no witness:
+// the vendor builds operatingIncome from exactly these two, so they always contradict a mirror (002131.SZ 2022: the filed
+// loss of -608.6m CNY was reported rightly). One witness on the reported side keeps the cell (Arkema, Q4 2025).
 const OPINC_MIRROR_TOLERANCE = 0.001;
 function _opIncSignConflict(row) {
   const reported = _ftsValue(row, 'totalOperatingIncomeAsReported', 'TotalOperatingIncomeAsReported');
   const own = _ftsValue(row, 'operatingIncome', 'OperatingIncome');
   if (!Number.isFinite(reported) || !Number.isFinite(own) || reported === 0 || Math.sign(reported) === Math.sign(own) ||
       Math.abs(reported + own) > OPINC_MIRROR_TOLERANCE * Math.abs(reported)) return false;
-  const gp = _ftsValue(row, 'grossProfit', 'GrossProfit'), expenses = _ftsValue(row, 'operatingExpense', 'OperatingExpense');
-  const evidence = Number.isFinite(gp) && Number.isFinite(expenses) ? gp - expenses : _ftsValue(row, 'EBIT', 'ebit');
-  return !Number.isFinite(evidence) || Math.sign(evidence) !== Math.sign(reported);
+  const witnesses = [_ftsValue(row, 'EBIT', 'ebit'), _ftsValue(row, 'netIncome', 'NetIncome')];
+  return !witnesses.some(v => Number.isFinite(v) && Math.sign(v) === Math.sign(reported));
 }
 
 /** Withhold every flagged operating income that the hand table does not decide; a table case still needs the vendor value.
@@ -3412,7 +3412,7 @@ function _opIncSignConflict(row) {
  * @returns {Array<string>} Withheld cells as "field period".
  */
 function _withholdOpIncSignConflicts(canonical, ticker) {
-  const { hasCase } = require('./lib/financial-known-cases.js');
+  const { hasCase, MISSING_REASONS } = require('./lib/financial-known-cases.js');
   const withheld = [];
   for (const [container, field] of [['annual', 'annualOpInc'], ['timeseries', 'opIncQ']]) {
     const block = canonical[container];
@@ -3423,7 +3423,7 @@ function _withholdOpIncSignConflicts(canonical, ticker) {
       if (hasCase(ticker, field, period)) return row;
       withheld.push(`${field} ${period}`);
       return { value: null, financialMissing: { reasonCode: 'vendor-sign-conflict', caseId: `${ticker}-${field}-sign`, period,
-        reason: 'Betriebsergebnis fehlt: Der Anbieter liefert denselben Betrag einmal mit Plus und einmal mit Minus. Bis zur Prüfung am Abschluss bleibt das Feld leer.',
+        reason: MISSING_REASONS['vendor-sign-conflict'],
         originalVendorRow: row } };
     });
   }
