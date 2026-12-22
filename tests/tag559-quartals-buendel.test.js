@@ -231,7 +231,9 @@ test('(c) MSFT: gesunde Konstellation -> Ausgabe byte-gleich zum gepinnten Stand
     netIncomeQ: V([31778000000, 38458000000, 27747000000, 27233000000, 25824000000]),
     revenueQEnds: [], grossProfitQEnds: [], opIncQEnds: [],
   };
-  const out = _mergeQuarterBundle(qs, fts);
+  // W17: netIncomeQEnds came on top; the pin keeps covering every series that existed before, byte for byte.
+  const { netIncomeQEnds, ...out } = _mergeQuarterBundle(qs, fts);
+  assert.equal(JSON.stringify(netIncomeQEnds), '[null,null,null,null,null]', 'inputs without own net income ends stay undated');
   const sha = crypto.createHash('sha256').update(JSON.stringify(out)).digest('hex');
   assert.equal(sha, '6ee2d8dce7d1f7f7bb024c24608bdd538f88f5bbf3eab99954e7502cd58284ca',
     'die Ausgabe der gesunden Konstellation hat sich geaendert — jede Aenderung hier verschiebt Boards');

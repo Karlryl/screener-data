@@ -27,7 +27,7 @@ async function baseline() {
   s.meta.fundamentalsAsOf = s.meta.fetchedAt = s.meta.fundamentalsTimeseriesFetchedAt = '2026-09-20T02:17:00Z';
   for (const series of Object.values(s.meta.statementPeriods)) for (const p of series) if (p) p.fetchedAt = s.meta.fetchedAt;
   // Keep the old quarter eligible for the next selected reload.
-  s.timeseries.revenueQEnds[0] = s.timeseries.grossProfitQEnds[0] = s.timeseries.opIncQEnds[0] = '2026-03-31';
+  s.timeseries.revenueQEnds[0] = s.timeseries.grossProfitQEnds[0] = s.timeseries.opIncQEnds[0] = s.timeseries.netIncomeQEnds[0] = '2026-03-31';
   for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) s.meta.statementPeriods[field][0].end = '2026-03-31';
   return s;
 }
@@ -79,11 +79,45 @@ let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log('PASS ' + name); }
 async function main() {
   await check('accepted reload retains four annual dates', accepted);
-  await check('history metadata must not create a new net-income scoring date lane', async () => {
+  // W17 (22.12.2026) replaces the former rule "no netIncomeQEnds at all": the pull now writes them from the same source row.
+  // What the rule protected stays: no scoring file reads quarterly net income, so the new dates open no scoring lane.
+  await check('net income carries its own row dates; no scoring file reads the series', async () => {
     const f = await accepted(), s = f.stored('OLD');
-    assert.equal(s.timeseries.netIncomeQEnds, undefined);
-    assert.deepEqual(require('../src/scoring/snapshot.js').periodEnds(s, 'netIncomeQ'), s.timeseries.netIncomeQ.map(() => null));
-    assert(s.meta.statementPeriods.netIncomeQ.some(p => p?.end));
+    assert.equal(s.timeseries.netIncomeQEnds.length, s.timeseries.netIncomeQ.length);
+    assert(s.timeseries.netIncomeQEnds.every(end => /^\d{4}-\d{2}-\d{2}$/.test(end)));
+    assert.deepEqual(s.meta.statementPeriods.netIncomeQ.map(p => p.end), s.timeseries.netIncomeQEnds);
+    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+    const uses = walk(path.join(root, 'src/scoring')).filter(p => p.endsWith('.js')).flatMap(p => fs.readFileSync(p, 'utf8').split('\n')
+      .filter(l => /netIncomeQ/.test(l) && !/^\s*(\/\/|\*)/.test(l)).map(l => path.basename(p) + ': ' + l.trim()));
+    assert.deepEqual(uses, ["snapshot.js: netIncomeQ:         ['timeseries', 'value'],"]);
+  });
+  await check('pull end to end: net income of a quarter without revenue keeps its own date (reload, full pull, cache)', async () => {
+    const quarterlyRows = [
+      { date: '2025-12-31', netIncome: 8 }, // no revenue, gross profit or operating income: the revenue bundle drops this row
+      { date: '2026-03-31', totalRevenue: 100, grossProfit: 40, operatingIncome: 20, netIncome: 10 },
+      { date: '2026-06-30', totalRevenue: 110, grossProfit: 45, operatingIncome: 25, netIncome: 12 },
+    ];
+    const own = ['2026-06-30', '2026-03-31', '2025-12-31'], cp = path.join(root, 'fundamentals-cache/OLD.json');
+    const look = (f, name) => {
+      const s = f.stored('OLD'), ts = s.timeseries;
+      assert.deepEqual(ts.revenueQEnds, own.slice(0, 2), name);
+      assert.deepEqual(values(ts.netIncomeQ), [12, 10, 8], name); assert.deepEqual(ts.netIncomeQEnds, own, name);
+      assert.deepEqual(s.meta.statementPeriods.netIncomeQ.map(p => p?.end), own, name + ': statement periods');
+    };
+    let cache;
+    for (const manual of [[], ['OLD']]) {
+      const f = fixture({ snapshots: [await baseline()], annualResponses: rows(), quarterlyRows, manual }); f.files.delete(cp);
+      assert.equal((await f.run()).results[0].status, 'ok'); look(f, manual.length ? 'full pull' : 'reload');
+      cache = f.files.get(cp); assert.deepEqual(JSON.parse(cache).payload.ftsQuarterlyNIEnds, own, 'the cache keeps the ends');
+    }
+    // The newest quarter rests on net income alone, and the oldest one too: only the own ends date it.
+    const thin = clone(quarterlyRows); thin[2] = { date: '2026-06-30', netIncome: 12 };
+    const only = fixture({ snapshots: [await baseline()], annualResponses: rows(), quarterlyRows: thin }); only.files.delete(cp);
+    assert.equal((await only.run()).n_stale_quarter_still_old_yahoo, 0, 'the June quarter is reported');
+    const s = await baseline(); s.meta.asOf = '2026-09-01T03:00:00Z';
+    const f = fixture({ snapshots: [s], annualResponses: rows(), env: { STALE_QUARTER_RELOAD: '0' } }); f.files.set(cp, cache);
+    assert.equal((await f.run()).results[0].status, 'ok');
+    assert(!f.calls.some(c => c[1].startsWith('quarterly/')), 'served from the cache'); look(f, 'cache');
   });
   await check('late rejected reload preserves fundamentals and cache, refreshes price and cap', rejected);
   await check('OVH-like answer retains operating income', () => bundle());
