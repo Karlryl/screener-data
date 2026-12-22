@@ -211,7 +211,8 @@ test('report script: every listing once, no vendor field decides, exit codes 0, 
       put('release.json', release);
       return ['--dates', at('dates'), '--statements', at('statements'), '--size', at('size'), '--sector', at('sector'), '--code-release', at('release.json'), '--as-of', opt.asOf, '--fetched-at', opt.fetchedAt, '--out', at('out')];
     };
-    console.log = () => {}; console.error = () => {};
+    let said = '';
+    console.log = () => {}; console.error = (m) => { said = String(m); };
     const args = write(all, 'a'), read = (n, f) => fs.readFileSync(path.join(root, n, 'out', f), 'utf8');
     assert.equal(main(args), 0);
     const rows = JSON.parse(read('a', 'listings.json')), report = JSON.parse(read('a', 'report.json')), dropped = read('a', 'dropped.csv').trim().split('\n');
@@ -231,6 +232,11 @@ test('report script: every listing once, no vendor field decides, exit codes 0, 
     assert.equal(broken('e', 'statements/report.json', JSON.stringify({ asOf: '2026-12-18' })), 1);
     assert.equal(broken('f', 'sector/listings.csv', 'ticker,cik\n'), 1);
     assert.equal(broken('g', 'size/listings.json', JSON.stringify(all.slice(1).map((x) => x.size))), 1);
+    assert.match(said, /size: ADBE missing/, 'a listing one input lacks is named');
+    const empty = write(all, 'h');
+    fs.writeFileSync(path.join(root, 'h', 'dates/listings.json'), '[]');
+    fs.writeFileSync(path.join(root, 'h', 'dates/report.json'), JSON.stringify({ asOf: opt.asOf, errors: [], linkedListings: 0 }));
+    assert.equal(main(empty), 1, 'no listing at all is no result');
     assert.equal(main(args.slice(0, -2)), 2);
     assert.equal(main([...args, '--shares', 'x']), 2);
   } finally { console.log = log; console.error = error; fs.rmSync(root, { recursive: true, force: true }); }
