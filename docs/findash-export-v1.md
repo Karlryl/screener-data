@@ -68,6 +68,8 @@ Treibt das Degradiert-Banner im Dashboard. **Faellt `coverage` still weg oder wi
 
 ## 3. Board-Datei `<branche>.json`
 
+> Mit dem Entwurfs-Schalter `W21_SMALLCAP_SPLIT=1` ändern sich `cohortDelivery.<track>.total` und die Präfix-Zusage gegenüber `full/`: siehe Abschnitt „W21 Small-Cap-Trennung“ am Ende.
+
 Zusaetzlich zur Huelle (§2):
 
 | Feld | Typ | Pflicht | Geprueft | Bedeutung |
@@ -284,6 +286,8 @@ Neben „Daten fehlen" und „Achse nicht rechenbar" gibt es eine dritte, **meth
 ---
 
 ## 4. `overview.json` (FLACH)
+
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit` (Abschnitt „W21 Small-Cap-Trennung“).
 
 Huelle (§2) + `rows: Array<OverviewRow>`. Cross-Branch, score-desc, ~200 Zeilen.
 
@@ -736,6 +740,8 @@ Sitzung. Beides ist ein bekannter Zustand des Tageslaufs, den die Reihe selbst k
 (Flag gesetzt, kein Quantil) — den ganzen Lauf dafuer anzuhalten wuerde die Glaubwuerdigkeit des
 Waechters verbrauchen.
 ## 14. `rule40/` (Rule-of-40-Brett, DIAGNOSTIC) — additiver Feed (17.09.2026)
+
+> Mit `W21_SMALLCAP_SPLIT=1`: `rows` ohne Small Caps, dazu `rowsSmallcap` und `smallcapSplit`; die Töpfe laufen je Liste (Abschnitt „W21 Small-Cap-Trennung“).
 
 **Dateien:** `outputs/findash-export/v1/rule40/index.json` + `rule40/overview.json`, exakt die
 Huelle und Zeilenform von §10 (`quality/`). findash braucht dafuer nur zwei Registrierungen
@@ -1617,6 +1623,7 @@ A withheld yield sets `dySt` to `unbekannt` and its payout zero stays missing.
 **Forward P/E floor (30.10.2026):** a positive `fpe` that rounds to below 1.5 is withheld, never clipped, and `aus` gets `fpe-implausible`: one year of expected profit would be at least two thirds of
 the market cap. On 30.10.2026 all 14 of the 21 such rows with a second-source value were wrong by a factor 2.4 to 561 (ENIC 0.02 against 11.01), and the lowest second-source value of all checked rows was 1.58, so
 true small values above the floor stay. Wrong values above it remain possible (1911.T 1.87 against 9.33); the feed cannot tell them apart because the pull keeps no forward EPS. A true value can also fall below the floor and is then withheld too: BHC read 1.37 from 14.10. to 29.10.2026 on a forward EPS of about 4.30 USD at a close of 5.89 USD. Board history and scores do not read this field; this rule is display-only.
+**Held trailing P/E (21.12.2026):** a `pe` withheld by a metric hold in `configs/financial-known-cases.json` (metric `pe`) is absent and `aus` gets `pe-implausible`; `peSt` then reads `unbekannt` (or `verlust`/`waehrung` by the usual rule). The vendor's trailingPE passes through unchanged, so a wrong vendor EPS shows as is: on 19.12.2026 seven listings were more than ten times off both the vendor's own forward P/E and an internal check (market cap divided by the net income of the four newest stored quarters, else the latest stored year, whatever their dates), and the companies' filings confirm the order of magnitude (PSSA3.SA 0.00094 against about 9, 8957.T 15,875 against about 17, YKBNK.IS 607 against about 6; for Yapı Kredi the order of magnitude fits a per-1-kurus EPS read as per share, how the vendor gets 607 exactly is open). An eighth, 2442.HK, shows a positive P/E of 1,164 although the filed results for the year to 30.06.2026 and the year before are losses. Two more were reproduced from the filings the same day: 6523.T (314.7 against about 11; the vendor probably still uses the annual EPS of 3.90 yen without the half-year published on 11.11.2026) and KLNMA.IS (580 against about 5). **Band (21.12.2026):** the trailing P/E moves with the price at every fundamentals pull, so each P/E hold withholds every vendor value within ±50 % of the checked wrong value, both edges included (`band: 0.5`); on 35 published universes from 04.11. to 19.12.2026, every wrong value the vendor published for the ten held rows stayed within 24 % of the checked value (KLNMA.IS 580 to 715), 98.2 % of all changes of a published P/E between two row dates (`asOf`, not an exact count of vendor pulls) stayed within ±50 %, and every filing P/E lies outside its band by at least a factor of 3. A value outside the band is shown and logged as stale (`metric-value-changed`). Each band hold carries `recheckBy` (at most 31 days after `verifiedAt`); once the run day (`RUN_DATE_UTC`, else the UTC clock day) passes it, the value stays withheld and each run raises a stale event `metric-recheck-due` until the hold is re-checked. There is no general floor or ceiling: about 20 of the 28 visible P/Es above 1,000 on 19.12.2026 agree with market cap / net income (tiny profits), and two listings that met the internal check (EYDAP.AT, 7293.KL) are not backed by their filings; for EYDAP.AT the four newest stored quarters date from 2009 to 2014, so the internal check is no trailing value there. Scores do not read this field.
 `evs` is withheld with `evs-waehrung` when Yahoo built it from an enterprise value in the reporting currency while the pull multiplied it by the
 trading/reporting factor (USD-listed ADR/OTC lines, factor outside 1/e to e, compared against market cap + debt - cash). Otherwise, when the
 latest annual balance gives debt and cash and the vendor EV differs by more than a factor e^1.5 in either direction from every applicable
@@ -1958,6 +1965,50 @@ Folgeänderung; es gibt keinen von der Rechneruhr abhängigen Wechsel in der Sco
 Die Anzeige der zusätzlichen Vergleichsfelder in findash ist durch die ausliefernde
 Lane zu prüfen. Messung und Grenzen stehen in
 [`zyklus-rampe-vorher-nachher-2026-11-04.md`](zyklus-rampe-vorher-nachher-2026-11-04.md).
+
+## W21 Small-Cap-Trennung (Entwurf PR #188, Schalter `W21_SMALLCAP_SPLIT=1`, im Tageslauf AUS)
+
+Ohne den Schalter (jeder andere Wert oder keiner) gilt alles Obige unverändert; die Dateien sind dann
+byteweise dieselben wie ohne diesen Code (Nachweis am Datentag 05.12.2026, 29 von 29 Dateien). Mit
+Schalter gilt dieser Abschnitt **vor** den Bedeutungen in §3, §4, §6, §11 und §14.
+
+**Was „Small Cap“ hier heißt:** Größenklasse `micro` oder `small` (`mcapKlasse`, unter 2 Mrd. USD,
+halboffen: genau 2,0 Mrd. ist `mid`), also die Klasse, die die Exportzeile trägt. Das ist **nicht** das
+`smallcap/`-Board (eigener Store, Grenzen 300 und 800 Mio. USD aus `configs/market-cap-floors.json`).
+Ohne belegte USD-Größe hat eine Zeile keine Klasse und bleibt auf der Hauptliste (T2: nie 0, nie small).
+
+**Getrennt wird vor jeder Kappe**, aus der vollen Kohorte. Scores, Vergleichsgruppen und Normierung bleiben
+gleich; jede Liste zählt ihre Ränge ab 1, das Belegbarkeits-Gate (`rank: null`) gilt je Liste.
+
+| Datei | Neue Schlüssel (nur mit Schalter) | Bedeutungsänderung bestehender Schlüssel |
+| --- | --- | --- |
+| `<branche>.json` | `profitableSmallcap`, `unprofitableSmallcap` (BoardRow, eigene Ränge, je höchstens 100), `smallcapSplit = {classes, belowUsd, cohortDelivery, ohneKlasse}` | `profitable`/`unprofitable` enthalten keine Small Caps mehr. `cohortDelivery.<track>.total` zählt die Kohorte **ohne** Small Caps; es gilt `cohortDelivery.<track>.total + smallcapSplit.cohortDelivery.<track>.total = index.json counts`. Die Board-Datei ist **kein Präfix von `full/<branche>.json`** mehr (dort andere Ränge). `fullBoard` zeigt weiter auf die ungeteilte Vollkohorte. |
+| `overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps, Länge wie bisher (Engine-`topN` × 2). `rowsTotal`/`rowsSmallcapTotal` = Zeilen vor der Kappe nach dem Börsenwert-Verwerfen. |
+| `rule40/overview.json` | `rowsSmallcap` (eigene Ränge), `smallcapSplit = {classes, belowUsd, rowsTotal, rowsSmallcapTotal, ohneKlasse}` | `rows` ohne Small Caps; die Töpfe je Gruppe (ab 1 Mrd. höchstens 300, darunter die besten 100) laufen getrennt über beide Listen. Board-Namen nehmen die Klasse der HG-Zeile (vom Wächter genullt: Hauptliste), Namen ohne Board-Zeile die Klasse ihres belegten USD-Börsenwerts. `rule40/index.json counts` zählen beide Listen. |
+| `index.json`, `full/`, `survival.json`, `quality/`, `smallcap/` | keine | unverändert; `full/` bleibt ungeteilt (Trennung dort über `mcapKlasse`). |
+
+Engine: `outputs/hypergrowth/w21/overview-full.json` (ungekappte, sortierte Übersicht). Der Unterordner
+wird nicht veröffentlicht (`daily-pull.yml` kopiert nur `outputs/hypergrowth/*.json` flach) und gehört nicht
+zur Vintage-Familie (`full/`). Form: `{overviewSha256, rows}`; `overviewSha256` ist die Prüfsumme der Bytes von
+`overview.json` desselben Laufs. Der Export bricht ab, wenn die Prüfsumme nicht passt oder ihr Anfang nicht Zeile für
+Zeile `overview.json` ist (so wird auch eine alte Datei mit gleichen Tickern, aber alten Werten abgelehnt).
+Die Engine löscht bei jedem Lauf zuerst eine ältere Vollübersicht (auch mit ausgeschaltetem Schalter), bevor sie
+`overview.json` schreibt; eine vorhandene Datei stammt deshalb immer aus dem Lauf, der `overview.json` geschrieben hat,
+auch für die Zeilen hinter der Kappe. Fehlt sie, bricht der Export ab.
+
+Prüfung: `--check` prüft die Small-Cap-Listen mit denselben Zeilen-, Homogenitäts-, Perioden- und
+Skalenprüfungen wie die Hauptlisten, dazu: keine Small Cap auf einer Hauptliste, nur Small Caps auf einer
+Small-Cap-Liste, kein Ticker auf beiden, Summen gegen `index.json`, Totals nicht unter der Listenlänge.
+Guard `tests/w21-smallcap-split.test.js`.
+
+**Vor dem Einschalten (Abnehmer):** findash liest `v1/<branche>.json` nicht (Branchen kommen auf Abruf aus
+`full/`), die Branchen-Trennung erreicht findash also nur über eine eigene Teilung von `full/` nach
+`mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
+`dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
+Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
+Den Schalter nur im `env` der Schritte Engine, Export und Rule of 40 setzen. `scripts/test-gate.js` hält ihn aus jeder
+Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
+`tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
 
 ## `vergleich/umsatzwachstum.json`: Vergleichsliste nach Umsatzwachstum (W7, 19.12.2026, additiv)
 

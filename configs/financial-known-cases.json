@@ -102,7 +102,8 @@
     { "ticker": "285A.T", "field": "grossProfitQ", "coversThrough": "2026-09-30" },
     { "ticker": "285A.T", "field": "opIncQ", "coversThrough": "2026-09-30" },
     { "ticker": "TLN", "field": "revenueQ", "coversThrough": "2026-06-30" },
-    { "ticker": "GUJENERGY.NS", "field": "revenueQ", "coversThrough": "2026-06-30" }
+    { "ticker": "GUJENERGY.NS", "field": "revenueQ", "coversThrough": "2026-06-30" },
+    { "ticker": "ADANIGREEN.NS", "field": "revenueQ", "coversThrough": "2026-09-30" }
   ],
   "cases": [
     {
@@ -31508,6 +31509,327 @@
           "verifiedAt": "2026-11-07"
         }
       ]
+    },
+    {
+      "caseId": "adanigreen-2026-09-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 41230000000,
+      "replacementValue": 42580000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (4.123 Crore INR) und lässt die Zeile „Others“ (135 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.09.2026: 4.258 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 42580000000,
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2026-06-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 43230000000,
+      "replacementValue": 44310000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (4.323 Crore INR) und lässt die Zeile „Others“ (108 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.06.2026: 4.431 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 44310000000,
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2026-03-31-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 33280000000,
+      "replacementValue": 35020000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (3.328 Crore INR) und lässt die Zeile „Others“ (174 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 31.03.2026: 3.502 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q4-fy26.pdf",
+          "page": "PDF 36 (scanned page, text layer), Consolidated Financial Results, columns 3 months ended 31.03.2026, 31.12.2025, 31.03.2025 (INR crore)",
+          "quote": "i. Power Supply 3,094 2,420; ii. Sale of Goods / Equipments and Related Services 234 13; iii. Others (Refer note 15) 174 185",
+          "value": 35020000000,
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2025-12-31-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2025-12-31",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 24330000000,
+      "replacementValue": 26180000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (2.433 Crore INR) und lässt die Zeile „Others“ (185 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 31.12.2025: 2.618 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q4-fy26.pdf",
+          "page": "PDF 36 (scanned page, text layer), Consolidated Financial Results, columns 3 months ended 31.03.2026, 31.12.2025, 31.03.2025 (INR crore)",
+          "quote": "i. Power Supply 3,094 2,420; ii. Sale of Goods / Equipments and Related Services 234 13; iii. Others (Refer note 15) 174 185",
+          "value": 26180000000,
+          "start": "2025-10-01",
+          "end": "2025-12-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q3-fy26.pdf",
+          "page": "PDF 12 (scanned page, text layer), Unaudited Consolidated Financial Results for the quarter and nine months ended 31st December, 2025, columns 3 months ended 31.12.2025, 30.09.2025 (INR crore)",
+          "quote": "ii. Sale of Goods / Equipments and Related Services 13 48; iii. Others (Refer note 16) 185 184",
+          "value": 26180000000,
+          "start": "2025-10-01",
+          "end": "2025-12-31",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "adanigreen-2025-09-30-revenueQ-w13",
+      "ticker": "ADANIGREEN.NS",
+      "field": "revenueQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "INR",
+      "unit": "currency",
+      "expectedBadValue": 28240000000,
+      "replacementValue": 30080000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter zählt nur Stromverkauf und Warenverkauf (2.824 Crore INR) und lässt die Zeile „Others“ (184 Crore INR) weg, die im Konzernabschluss zu Revenue from Operations gehört. Revenue from Operations für das Quartal bis 30.09.2025: 3.008 Crore INR. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/agel_q2fy27_financial-statement_vf.pdf",
+          "page": "PDF 18, Unaudited Consolidated Financial Results for the quarter and half year ended 30th September, 2026, columns 3 months ended 30.09.2026, 30.06.2026, 30.09.2025 (INR crore)",
+          "quote": "i. Power Supply 4,019 4,280 2,776; ii. Sale of Goods/ Equipments and Related Services 104 43 48; iii. Others (Refer note 14) 135 108 184",
+          "value": 30080000000,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.adanigreenenergy.com/-/media/project/greenenergy/investor-downloads/financial-statements-dynamic/q3-fy26.pdf",
+          "page": "PDF 12 (scanned page, text layer), Unaudited Consolidated Financial Results for the quarter and nine months ended 31st December, 2025, columns 3 months ended 31.12.2025, 30.09.2025 (INR crore)",
+          "quote": "ii. Sale of Goods / Equipments and Related Services 13 48; iii. Others (Refer note 16) 185 184",
+          "value": 30080000000,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "INR",
+          "unit": "currency",
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "gbm-2025-12-31-annualRev-w13",
+      "ticker": "GBM/O.MX",
+      "field": "annualRev",
+      "period": "2025-12-31",
+      "periodType": "12M",
+      "index": 0,
+      "currency": "MXN",
+      "expectedBadValue": 3774000000,
+      "replacementValue": null,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Jahresumsatz fehlt: Der Anbieter rechnet 2025 Ingresos por servicios plus Margen financiero (1.805 + 1.969 = 3.774 Mio. MXN), 2024 aber zusätzlich mit der Zeile Otros (1.256 + 460 + 114 = 1.830 Mio. MXN). Das Wachstum von 106,2 % mischt zwei Definitionen; einheitlich gerechnet wären es 119,9 % ohne und 76,9 % mit Otros. Der Bericht druckt mehrere Umsatzgrößen: in der Übersicht (PDF-Seite 38) eine Zeile Ingresos mit 7.617,1 Mio. MXN für 2025 und 6.694,3 Mio. MXN für 2024, in der Segmentübersicht (PDF-Seite 138) die Zwischensumme Margen financiero por intermediación y comisiones y tarifas netas. Welche davon der Screener für einen Broker als Umsatz nimmt, ist noch nicht entschieden; bis dahin bleibt das Feld leer statt eines gemischten Werts. Geprüft am 19.12.2026, Begründung berichtigt am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.bmv.com.mx/docs-pub/infoanua/infoanua_1554783_2025_1.pdf",
+          "page": "PDF 39 of 77, Estado de Resultados Consolidado (Cifras en millones de pesos), columns 2025, 2024, 2023",
+          "quote": "INGRESOS POR SERVICIOS 1,805 1,256 1,494; MARGEN FINANCIERO POR INTERMEDIACION 1,969 460 1,103; Otros (gastos) productos, neto -537 114 124",
+          "verifiedAt": "2026-12-19"
+        },
+        {
+          "url": "https://www.bmv.com.mx/docs-pub/infoanua/infoanua_1554783_2025_1.pdf",
+          "page": "PDF 38 of 77, [424000-N] Informacion financiera, columns 2025, 2024, 2023 (MXN)",
+          "quote": "Ingresos 7,617,074,408.0 6,694,293,009.0 6,421,492,254.0",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2026-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2026-03-31",
+      "periodType": "12M",
+      "index": 0,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 305443000000,
+      "replacementValue": 305443000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "bestätigt: Konzern-Ordinary-Income (経常収益) für das Geschäftsjahr bis 31.03.2026 laut Kurzbericht (決算短信), 305.443 Mio. JPY; der Anbieterwert stimmt. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20260515.pdf",
+          "page": 1,
+          "title": "決算短信 2026年３月期 (15.05.2026), (１) 連結経営成績, 経常収益",
+          "quote": "2026年３月期 305,443 20.1",
+          "start": "2025-04-01",
+          "end": "2026-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 305443000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2025-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2025-03-31",
+      "periodType": "12M",
+      "index": 1,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 199313000000,
+      "replacementValue": 254193000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter führt für das Geschäftsjahr bis 31.03.2025 den Einzelabschluss der Bank (199.313 Mio. JPY), die übrigen Jahre im Konzern. Konzern-Ordinary-Income (経常収益) laut Kurzbericht: 254.193 Mio. JPY. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20250509.pdf",
+          "page": 1,
+          "title": "決算短信 2025年３月期 (09.05.2025), (１) 連結経営成績, 経常収益",
+          "quote": "2025年３月期 254,193 19.7",
+          "start": "2024-04-01",
+          "end": "2025-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 254193000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2024-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2024-03-31",
+      "periodType": "12M",
+      "index": 2,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 212201000000,
+      "replacementValue": 212201000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "bestätigt: Konzern-Ordinary-Income (経常収益) für das Geschäftsjahr bis 31.03.2024 laut Kurzbericht (決算短信), 212.201 Mio. JPY; der Anbieterwert stimmt. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20240510.pdf",
+          "page": 1,
+          "title": "決算短信 2024年３月期 (10.05.2024), (１) 連結経営成績, 経常収益",
+          "quote": "2024年３月期 212,201 7.1",
+          "start": "2023-04-01",
+          "end": "2024-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 212201000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "caseId": "hacby-2023-03-31-annualRev-w13",
+      "ticker": "HACBY",
+      "listingAliases": [
+        "HACBF",
+        "8359.T"
+      ],
+      "field": "annualRev",
+      "period": "2023-03-31",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "JPY",
+      "unit": "currency",
+      "metricDefinition": "Consolidated ordinary income (経常収益, 連結経営成績)",
+      "expectedBadValue": 163932000000,
+      "replacementValue": 198009000000,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Umsatz korrigiert: Der Anbieter führt für das Geschäftsjahr bis 31.03.2023 den Einzelabschluss der Bank (163.932 Mio. JPY), die übrigen Jahre im Konzern. Konzern-Ordinary-Income (経常収益) im Ausweis ab 2024: 198.009 Mio. JPY (Erstmeldung vom 28.04.2023: 202.228 Mio. JPY, vor einer Ausweisänderung). Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://bank.82group.jp/ir/ir-news/pdf/news20240510.pdf",
+          "page": 1,
+          "title": "決算短信 2024年３月期 (10.05.2024), (１) 連結経営成績, 経常収益, Vorjahresspalte im Ausweis ab 2024",
+          "quote": "2023年３月期 198,009",
+          "start": "2022-04-01",
+          "end": "2023-03-31",
+          "currency": "JPY",
+          "unit": "currency",
+          "value": 198009000000,
+          "verifiedAt": "2026-12-19"
+        }
+      ]
     }
   ],
   "quarantines": [
@@ -32873,6 +33195,349 @@
       ],
       "listingAliases": [
         "1IONQ.MI"
+      ]
+    },
+    {
+      "caseId": "sitm-ebitdaMargins-w13",
+      "ticker": "SITM",
+      "listingAliases": [
+        "3HS.DE"
+      ],
+      "metric": "ebitdaMargins",
+      "expectedBadValue": 22.584,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "EBITDA-Marge fehlt: Der Anbieter nennt 22,6 %. Betriebsergebnis plus Abschreibungen der zwölf Monate bis 30.09.2026 laut SEC (Geschäftsjahr 2025 plus neun Monate 2026 minus neun Monate 2025) ergeben 112,6 Mio. USD bei 683,0 Mio. USD Umsatz, also 16,5 %. Die Spalte R40 (EBITDA) bleibt deshalb leer. Geprüft am 19.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1451809/000145180926000077/sitm-20260930.htm",
+          "form": "10-Q Q3 2026",
+          "accession": "0001451809-26-000077",
+          "verifiedAt": "2026-12-19",
+          "page": "XBRL facts, nine months 2026 and 2025 (RevenueFromContractWithCustomerExcludingAssessedTax, OperatingIncomeLoss, DepreciationDepletionAndAmortization)",
+          "unit": "USD",
+          "quote": "Revenue 569,670,000 and 213,375,000; operating income (loss) 4,210,000 and -68,742,000; depreciation and amortization 95,188,000 and 28,758,000"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001451809.json",
+          "form": "10-K 2025",
+          "accession": "0001451809-26-000012",
+          "verifiedAt": "2026-12-19",
+          "page": "XBRL facts, fiscal year 2025 (same concepts)",
+          "unit": "USD",
+          "quote": "Revenue 326,660,000; operating income (loss) -66,978,000; depreciation and amortization 40,189,000"
+        }
+      ]
+    },
+    {
+      "caseId": "hog-grossMargin-w13",
+      "ticker": "HOG",
+      "listingAliases": [
+        "1HOG.MI",
+        "HOG.VI"
+      ],
+      "metric": "grossMargin",
+      "expectedBadValue": 19.677,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "Bruttomarge fehlt: Die Konzern-Gewinnrechnung von Harley-Davidson (10-Q, Seite 3) hat keine Zeile Bruttogewinn, und in der SEC-Datenreihe für den gesamten Konzern endet der neueste Wert des Standardpostens us-gaap:GrossProfit am 27.09.2009; für einzelne Geschäftsbereiche (HDMC, LiveWire) meldet die Firma diesen Posten weiterhin. Der Anbieter nennt 19,7 %. Aus den SEC-Zahlen der zwölf Monate bis 30.09.2026 ergeben sich 22,9 %, wenn man nur das Motorradgeschäft rechnet, und 31,5 %, wenn man den Gesamtumsatz mit Finanzsparte gegen die Herstellkosten der Motorräder stellt. Welche Konzern-Bruttomarge richtig ist, ist nicht geklärt; die zwei Rechnungen zeigen nur, dass der Anbieterwert keiner davon entspricht. Geprüft am 19.12.2026, Begründung berichtigt am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/793952/000079395226000070/hog-20260930.htm",
+          "form": "10-Q Q3 2026",
+          "accession": "0000793952-26-000070",
+          "verifiedAt": "2026-12-21",
+          "unit": "USD thousands",
+          "page": "Page 3, Consolidated statements of operations, nine months 2026 and 2025",
+          "quote": "Motorcycles and related products 3,145,861 and 3,213,431; Motorcycles and related products cost of goods sold 2,304,903 and 2,320,261; Total revenue 3,485,606 and 3,977,018"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000793952.json",
+          "form": "10-K 2025",
+          "accession": "0000793952-26-000011",
+          "verifiedAt": "2026-12-19",
+          "unit": "USD",
+          "page": "XBRL facts, fiscal year 2025 (RevenueFromContractWithCustomerExcludingAssessedTax, Revenues, CostOfGoodsAndServicesSold)",
+          "quote": "Revenue from contracts 3,603,979,000; Revenues 4,473,175,000; cost of goods sold 2,741,821,000"
+        }
+      ]
+    },
+    {
+      "caseId": "mfe-ebitdaMargins-w13",
+      "ticker": "MFEB.MI",
+      "listingAliases": [
+        "MFEA.MI",
+        "MFEA.MC",
+        "MFE2.VI",
+        "T0J2.DE"
+      ],
+      "metric": "ebitdaMargins",
+      "expectedBadValue": 7.9619995999999995,
+      "revision": "2026-12-19-w13",
+      "verifiedAt": "2026-12-19",
+      "reason": "EBITDA-Marge fehlt: Der Anbieter nennt 8,0 %. Nach der Definition der Firma ergeben die zwölf Monate bis 30.09.2026 1.209,6 Mio. EUR EBITDA bei 6.228,4 Mio. EUR Umsatz, also 19,4 %. Wie der Anbieter auf 8,0 % kommt, ist ungeklärt: Zieht man die Abschreibung auf Fernsehrechte ab (436,8 + 491,7 - 250,6 = 677,9 Mio. EUR), ergeben sich 8,5 %, nicht 8,0 %. Die EBITDA-Marge ist eine Kennzahl des ganzen Konzerns und gilt deshalb für beide Aktienklassen derselben Firma: MFEA.MI, MFEA.MC und T0J2.DE (Xetra, ISIN NL0015001OI1) sind Aktien der Klasse A, MFEB.MI und MFE2.VI Aktien der Klasse B (ISIN NL0015001OJ9). Geprüft am 19.12.2026, Begründung berichtigt und T0J2.DE ergänzt am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.mfemediaforeurope.com/binary/documentRepository/52/MFE%20Group%20-%20Interim%20Financial%20Report%20at%2030%20September%202026_2539.pdf",
+          "form": "Interim Financial Report 30.09.2026",
+          "verifiedAt": "2026-12-19",
+          "unit": "EUR million",
+          "page": "PDF 22, consolidated income statement 9M 2026 and 9M 2025",
+          "quote": "Gross Operating Result (EBITDA) 716.8 374.1; TV Rights amortisation (491.7) (250.6); Total Consolidated Net Revenues 4,136.4 1,939.1"
+        },
+        {
+          "url": "https://www.mfemediaforeurope.com/binary/documentRepository/79/Press%20Release_2489.pdf",
+          "form": "Press release FY2025",
+          "verifiedAt": "2026-12-19",
+          "unit": "EUR million",
+          "page": "Income statement table, FY2025",
+          "quote": "Consolidated net revenues 4,031.1; Gross Operating Result (EBITDA) 866.9; TV Rights amortisation (436.8)"
+        },
+        {
+          "url": "https://www.cashmarket.deutsche-boerse.com/cash-en/Stay-Informed/newsroom/Xetra-Frankfurt-Newsboard/XETR-NEW-INSTRUMENT-AVAILABLE-19.10.2026-NL0015001OI1-5646162",
+          "form": "Xetra newsboard, new instrument",
+          "verifiedAt": "2026-12-21",
+          "page": "Trading starts 19.10.2026; notice published 18.10.2026 (listing alias T0J2.DE)",
+          "quote": "T0J2 NL0015001OI1 MFE-MEDIAFOREU. A EO -,06 EQUITY"
+        }
+      ]
+    },
+    {
+      "caseId": "pssa3sa-pe-kgv20261221",
+      "ticker": "PSSA3.SA",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.0009365406,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Porto Seguro ein KGV von 0,00094. Laut Ergebnismeldung für 2025 hat Porto Seguro 3.380,9 Mio. R$ verdient bei einem Börsenwert von 31,3 Mrd. R$ (Dezember 2025); das ergibt ein KGV von etwa 9. Das erwartete KGV des Anbieters liegt bei 6,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://filemanager-cdn.mziq.com/published/b77a3922-d280-4451-b3ee-0afec4577834/19bc6865-5ec0-4d81-a826-c2543932ada9_release_4t25_04.02.pdf",
+          "form": "Release 4T25",
+          "published": "2026-02-05",
+          "unit": "BRL millions",
+          "page": "PDF page 5 (net income) and page 31 (market value)",
+          "quote": "Lucro Líquido do Período 838,7 670,8 25,0 831,9 0,8 3.380,9 2.644,8 27,8; Valor de Mercado: R$ 31,3 bi",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "2488kl-pe-kgv20261221",
+      "ticker": "2488.KL",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.35602507,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Alliance Bank Malaysia ein KGV von 0,36. Die Bank meldet für das Geschäftsjahr bis 31.03.2026 einen Gewinn je Aktie von 49,3 sen; bei einem Kurs um 4,40 RM ergibt das ein KGV von etwa 9. Das erwartete KGV des Anbieters liegt bei 8,6. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.alliancebank.com.my/Alliance/media/ABMB/IR-QuarterlyResults/FinancialYear2025-2026/qr_q4_2025.pdf",
+          "form": "Condensed interim financial statements Q4 FY2026",
+          "unit": "sen per share",
+          "page": "PDF page 2, consolidated income statement",
+          "quote": "Basic (sen) (a) 11.9 12.8 49.3 48.5",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "me8usi-pe-kgv20261221",
+      "ticker": "ME8U.SI",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 0.27843803,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Mapletree Industrial Trust ein KGV von 0,28. Der Trust meldet für das Geschäftsjahr bis 31.03.2026 einen Gewinn je Anteil von 7,40 Cent; bei einem Kurs um 1,63 S$ ergibt das ein KGV von etwa 22. Das erwartete KGV des Anbieters liegt bei 13,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://links.sgx.com/1.0.0/corporate-announcements/B5K5LXJU7I2F5UP8/886484_20260428_4QFY25%20Results_Financial%20Statement.pdf",
+          "form": "4QFY25 results, financial statement (SGX)",
+          "published": "2026-04-28",
+          "unit": "SGD cents per unit",
+          "page": "PDF page 4, statement of profit or loss",
+          "quote": "Earnings per unit – basic and diluted (cents) 7.40 11.81",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "8957t-pe-kgv20261221",
+      "ticker": "8957.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 15875.451,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Tokyu REIT ein KGV von 15.875. Der REIT meldet für die zwei Halbjahre bis 31.01.2026 einen Gewinn je Anteil von 5.027 und 5.385 Yen, zusammen 10.412 Yen; bei einem Kurs um 181.300 Yen ergibt das ein KGV von etwa 17. Das erwartete KGV des Anbieters liegt bei 23,7. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.tokyu-reit.co.jp/file/index?type=46&id=45&file=.pdf",
+          "form": "Securities report, 45th fiscal period",
+          "published": "2026-04-24",
+          "unit": "JPY per unit",
+          "page": "PDF page 210 (printed 209)",
+          "quote": "１口当たり当期純利益 5,027円 5,385円",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "8966t-pe-kgv20261221",
+      "ticker": "8966.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 14144.037,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Heiwa Real Estate REIT ein KGV von 14.144. Der REIT meldet für die zwei Halbjahre bis 31.05.2026 einen Gewinn je Anteil von 4.162 und 4.536 Yen, zusammen 8.698 Yen; bei einem Kurs um 119.600 Yen ergibt das ein KGV von etwa 14. Das erwartete KGV des Anbieters liegt bei 22,4. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/89660/140120260716595009.pdf",
+          "form": "Kessan tanshin, fiscal period ended May 2026",
+          "published": "2026-07-16",
+          "unit": "JPY per unit",
+          "page": "Page 1, summary",
+          "quote": "2026年５月期 １口当たり 当期純利益 4,536 4,162",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "ykbnkis-pe-kgv20261221",
+      "ticker": "YKBNK.IS",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 606.6667,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Yapı Kredi ein KGV von 607. Die Bank meldet für 2025 einen Konzerngewinn von 47.090.151 Tsd. TL und einen Gewinn je Aktie von 0,0557 je Aktie mit 1 Kuruş Nennwert, also etwa 5,57 TL je Aktie zu 1 TL; bei einem Kurs um 31 TL ergibt das ein KGV von etwa 6. Die Größenordnung des Anbieterwerts passt zu einer Verwechslung dieser Aktien-Einheit. Das erwartete KGV des Anbieters liegt bei 3,8. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://kap.org.tr/en/api/BildirimPdf/1552722",
+          "form": "Bank financial report, consolidated, 2025 Q4 (KAP)",
+          "published": "2026-02-05",
+          "unit": "TRY thousands; TRY per share of 1 kurus",
+          "page": "PDF page 14 (net profit) and page 15 (profit per share)",
+          "quote": "Profit (Loss) per Share 0,05570000 0,03440000",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "3543t-pe-kgv20261221",
+      "ticker": "3543.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 388.25757,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für KOMEDA Holdings ein KGV von 388. Die Firma meldet für das Geschäftsjahr bis 28.02.2026 einen Gewinn je Aktie von 141,98 Yen; bei einem Kurs um 3.045 Yen ergibt das ein KGV von etwa 21. Das erwartete KGV des Anbieters liegt bei 19,9. Woher der Anbieterwert kommt, ist nicht geklärt; vermutlich ein falscher Gewinn je Aktie beim Anbieter. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/35430/081220260408599823_tse-acedifsm-35430-20260408335430-ixbrl.htm",
+          "form": "Kessan tanshin (IFRS, consolidated), fiscal year ended February 2026",
+          "published": "2026-04-08",
+          "unit": "JPY per share",
+          "page": "Page 1, summary",
+          "quote": "基本的１株当たり 当期利益 141.98 127.66",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "2442hk-pe-kgv20261221",
+      "ticker": "2442.HK",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 1164.2858,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für Easy Smart ein positives KGV von 1.164. Laut Jahresabschluss hat die Firma im Geschäftsjahr bis 30.06.2026 einen Verlust von 30,6 Mio. HK$ gemacht (7,49 HK-Cent je Aktie), im Jahr davor ebenfalls einen kleinen Verlust; ein positives KGV ergibt sich daraus nicht. Woher der Anbieterwert kommt, ist nicht geklärt. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0928/2026092801829.pdf",
+          "form": "Annual results announcement, year ended 30 June 2026 (HKEX)",
+          "published": "2026-09-28",
+          "unit": "HKD thousands; HK cents per share",
+          "page": "PDF page 2, consolidated statement of profit or loss",
+          "quote": "Loss and total comprehensive expense for the year (30,558) (476); Loss per share: Basic and diluted (HK cents) (7.49) (0.12)",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "6523t-pe-kgv20261221",
+      "ticker": "6523.T",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 314.7287,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv2",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für PHC Holdings ein KGV von 315. Die Firma meldet für das Geschäftsjahr bis 31.03.2026 einen Gewinn je Aktie von 3,90 Yen und für das Halbjahr bis 30.09.2026 von 104,94 Yen (Vorjahreshalbjahr −4,42 Yen); für die letzten zwölf Monate sind das 113,26 Yen, bei einem Kurs um 1.246 Yen ein KGV von etwa 11. Vermutlich rechnet der Anbieter noch mit dem Jahreswert ohne das am 11.11.2026 gemeldete Halbjahr. Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/65230/140120260512525855.pdf",
+          "form": "Kessan tanshin FY to 31.03.2026 (TDnet filing 140120260512525855)",
+          "published": "2026-05-13",
+          "unit": "JPY per share",
+          "page": 1,
+          "quote": "2026年３月期 3.90 3.87",
+          "verifiedAt": "2026-12-21"
+        },
+        {
+          "url": "https://www2.jpx.co.jp/disc/65230/140120261109569827.pdf",
+          "form": "Kessan tanshin H1 to 30.09.2026 (TDnet filing 140120261109569827)",
+          "published": "2026-11-11",
+          "unit": "JPY per share",
+          "page": 1,
+          "quote": "2027年３月期中間期 104.94 104.35; 2026年３月期中間期 △4.42 △4.42",
+          "verifiedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "caseId": "klnmais-pe-kgv20261221",
+      "ticker": "KLNMA.IS",
+      "listingAliases": [],
+      "metric": "pe",
+      "expectedBadValue": 580.00006,
+      "band": 0.5,
+      "recheckBy": "2027-01-20",
+      "revision": "2026-12-21-kgv2",
+      "verifiedAt": "2026-12-21",
+      "reason": "KGV fehlt: Der Datenanbieter nennt für die Türkiye Kalkınma ve Yatırım Bankası ein KGV von 580. Die Bank meldet für 2025 einen Konzerngewinn von 9.007 Mio. TL und für die ersten neun Monate 2026 von 8.153 Mio. TL (Vorjahreszeitraum 6.420 Mio. TL), für die letzten zwölf Monate also 10.740 Mio. TL; beim Börsenwert von etwa 56,6 Mrd. TL laut Datenanbieter ergibt das ein KGV von etwa 5. Die Größenordnung des Anbieterwerts passt vermutlich zu einer Verwechslung der Aktien-Einheit (Gewinn je Aktie zu 1 Kuruş Nennwert). Geprüft am 21.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.kap.org.tr/tr/api/BildirimPdf/1686922",
+          "form": "KAP consolidated bank financial report 9M 2026 (balance sheet and income statement)",
+          "published": "2026-10-23",
+          "unit": "TRY millions",
+          "page": "PDF page 7 (balance sheet, equity: current 30.09.2026, prior 31.12.2025) and PDF page 11 (income statement: 01.01.-30.09.2026, 01.01.-30.09.2025)",
+          "quote": "Dönem Net Kâr veya Zararı 8.153 0 8.153 9.007 0 9.007; SÜRDÜRÜLEN FAALİYETLER DÖNEM NET KARI (ZARARI) (10) 8.153 6.420 2.875 2.406",
+          "verifiedAt": "2026-12-21"
+        }
       ]
     }
   ]
