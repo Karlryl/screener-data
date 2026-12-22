@@ -234,3 +234,30 @@ test('operating income: a segment total under the same concept is refused, a fig
   assert.deepEqual([year(bare, 3571).value, year(bare, 3571).proof], [600e6, 'none']);
   assert.deepEqual([year(bare, 6798).value, year(bare, 6798).reason], [null, 'unproven-operating-income-of-a-financial-firm']);
 });
+// Five guards that the review of 2026-12-22 could remove without a red test.
+test('capex filed as a negative amount gives no free cash flow', () => {
+  const o = filedStatements(firm({ Revenues: YEAR(), [OCF]: YEAR(), [CAPEX]: YEAR(-0.1) }), { asOf: DAY });
+  assert.deepEqual([o.quarters[0].freeCashFlow.reason, mio(filedStatements(firm({ Revenues: YEAR(), [OCF]: YEAR(), [CAPEX]: YEAR(0.1) }), { asOf: DAY }).quarters[0].freeCashFlow)], ['capex-negative', 99]);
+});
+test('quarters: a share count that misses the printed earnings per share by a thousand is empty', () => {
+  const o = (shares) => { const c = firm({ Revenues: YEAR(), NetIncomeLoss: YEAR(0.1) }), g = c.facts['us-gaap'], at = (val) => [f('2025-01-01', '2025-03-31', val, '2025-05-02', 'q125')]; // 10 million, 0.10 per share
+    g.WeightedAverageNumberOfDilutedSharesOutstanding = { units: { shares: at(shares) } }; g.EarningsPerShareDiluted = { units: { 'USD/shares': at(0.1) } };
+    return row(filedStatements(c, { asOf: DAY }), '2025-03-31').dilutedShares; };
+  assert.deepEqual([o(100e6).value, o(100e3).reason], [100e6, 'shares-do-not-fit-earnings-per-share']);
+});
+test('growth: a period of another length is not compared', () => {
+  const rows = (start) => [f(start, '2024-12-31', 340e6, '2025-02-20', 'k24', '10-K'), f('2025-01-01', '2025-12-31', 420e6, '2026-02-20', 'k25', '10-K')];
+  const growth = (start) => filedStatements(firm({ Revenues: rows(start) }), { asOf: DAY }).derived.year.revenueGrowth;
+  assert.deepEqual([Math.round(growth('2024-01-01').value * 10) / 10, growth('2024-01-16').reason], [23.5, 'durations-differ']);
+});
+test('revenue: the split of the pre-tax profit by country is no pre-tax profit (Sonoco, Hilton Grand Vacations)', () => {
+  const PRE = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxes';
+  const proof = (end) => judge('Revenues', { Revenues: 100, CostsAndExpenses: 60, [PRE + end]: 40 });
+  assert.deepEqual([proof('ExtraordinaryItemsNoncontrollingInterest'), /pre-tax/.test(proof('Domestic')), /pre-tax/.test(proof('Foreign'))], ['total:pre-tax-income', false, false]);
+});
+test('a wrong report date in SEC\'s list makes no empty quarter where the filing was read (Sonic Automotive)', () => {
+  const filings = (reportDate, accn, filed = '2025-11-04') => [{ form: '10-Q', filed, reportDate, accn }], o = (x) => filedStatements(firm({ Revenues: YEAR().filter((r) => r.form === '10-Q') }), { asOf: '2026-02-18', filings: x });
+  const read = o(filings('2025-11-01', 'q325')), other = o(filings('2025-12-31', 'zz', '2026-02-10'));
+  assert.deepEqual([read.newest.end, read.quarters[0].end, read.quarters.filter((q) => q.end > '2025-09-30').length], ['2025-09-30', '2025-09-30', 0]);
+  assert.equal(other.newest.missing, 'filing-not-in-companyfacts', 'a filing that was not read stays the newest');
+});

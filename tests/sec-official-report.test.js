@@ -20,7 +20,7 @@ test('the period is compared before the size', () => {
 test('a whole run: every board listing is counted once, linked, unlinked or empty with a reason; the store holds the firm', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-official-')), p = (...x) => path.join(dir, ...x);
   try {
-    for (const d of ['sec/facts', 'sec/subs', 'snaps']) fs.mkdirSync(p(d), { recursive: true });
+    for (const d of ['sec/facts', 'sec/subs', 'sec/print', 'snaps']) fs.mkdirSync(p(d), { recursive: true });
     const aapl = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json'));
     fs.writeFileSync(p('sec/facts/0000320193.json.gz'), zlib.gzipSync(aapl));
     const filings = { files: [], recent: { form: ['8-K'], filingDate: ['2026-06-10'], reportDate: ['2026-06-10'], items: ['2.01'], accessionNumber: ['a'] } }, subs = (cik, formerNames) => fs.writeFileSync(p('sec/subs/' + cik + '.json.gz'), zlib.gzipSync(JSON.stringify({ cik, formerNames, filings })));
@@ -32,8 +32,8 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     face('0000320193-26-000020', 'aapl-10q-income', 'aapl-10q-cash'); face('0000320193-26-000026', 'aapl-10k-income', 'aapl-10k-cash');
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
-    fs.writeFileSync(p('snaps/AAPL.json'), JSON.stringify({ meta: { reportingCurrency: 'USD' }, timeseries: { revenueQ: [{ value: 114477e6 }, { value: 1e6 }, { value: 1e6 }], revenueQEnds: ['2026-09-30', '2026-06-30', '2026-03-31'], netIncomeQ: [{ value: 30e9 }] } }));
-    const args = [SCRIPT, '--sec', p('sec'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--as-of', '2026-12-19', '--out', p('out'), '--workers', '2'];
+    fs.writeFileSync(p('snaps/AAPL.json'), JSON.stringify({ meta: { reportingCurrency: 'USD' }, timeseries: { revenueQ: [{ value: 114477e6 }, { value: 1e6 }, { value: 1e6 }], revenueQEnds: ['2026-09-30', '2026-06-30', '2025-09-30'], netIncomeQ: [{ value: 30e9 }] } }));
+    const args = [SCRIPT, '--sec', p('sec'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--as-of', '2026-12-19', '--print', p('sec/print'), '--out', p('out'), '--workers', '2'];
     const run = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const r = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
@@ -43,12 +43,17 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     assert.deepEqual([r.fields.revenue.state.within, r.fields.netIncome.state.outside], [1, 1]);
     const store = zlib.gunzipSync(fs.readFileSync(p('out/statements.ndjson.gz'))).toString('utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.deepEqual(store.map((s) => [s.cik, s.status]), [['0000000002', 'no-companyfacts'], ['0000320193', 'ok']]);
-    assert.deepEqual([r.statementCheck.changedListings, r.statementCheck.verdicts['year operatingIncome']], [0, { ok: 1 }]);
+    assert.deepEqual([Object.keys(r.statementCheck.changes).filter((k) => /^(quarter|year) .*(emptied|other value)/.test(k)), r.statementCheck.verdicts['year operatingIncome']], [[], { ok: 1 }], 'the two reports print every line of quarter and year');
+    // A page that the filing lists and nobody fetched turns the run red; it must not look like a missing line.
+    fs.renameSync(p('sec/face/0000320193/0000320193-26-000020/R3.htm.gz'), p('sec/kept'));
+    const torn = spawnSync(process.execPath, args, { encoding: 'utf8' });
+    assert.deepEqual([torn.status, /page missing: 0000320193-26-000020 R3\.htm/.test(JSON.stringify(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors))], [1, true]);
+    fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000020/R3.htm.gz'));
     // Without the printed 10-K its lines and the quarter taken from it are empty, and the report names the firm.
     fs.renameSync(p('sec/face/0000320193/0000320193-26-000026'), p('sec/kept'));
     assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
     const u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
-    assert.deepEqual([u.fields.revenue.official, u.fields.netIncome.official, u.statementCheck.changes['year netIncome: emptied, statement-page-not-read']], [1, 0, ['AAPL']]);
+    assert.deepEqual([u.fields.revenue.official, u.fields.netIncome.official, u.statementCheck.changes['year netIncome: emptied, statement-not-read']], [0, 0, ['AAPL']]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000026'));
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
     subs('0000320193', [{ name: 'Old', to: '2026-06-01T00:00:00.000Z' }]);
