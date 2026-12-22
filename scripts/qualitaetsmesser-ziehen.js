@@ -3,6 +3,8 @@
 // Same draw as the baseline measurement of 22.11.2026 (C:\Users\Anwender\.codex\reports\s11-qualitaetsmesser-2026-11-22\,
 // script ziehen.js there): 17 HyperGrowth firms from the visible top 20 of every list, 17 Rule of 40 firms from the top 100,
 // 16 filter firms from all rows, two filled fields each, a firm at most once (counting level: ticker), mulberry32 seed.
+// With the W21 split on, the HyperGrowth part still draws from the engine's undivided top 20 (outputs/hypergrowth), so it
+// covers only a part of the top 20 of the two delivered lists. Decide this with the pre-registration after the switch.
 // The pre-registration of each month (seed, tolerances, rounds) is written and hashed before this runs.
 //
 // Usage: node scripts/qualitaetsmesser-ziehen.js --pages <gh-pages root> --seed <YYYYMMDD> --out <folder> [--datentag YYYY-MM-DD]
