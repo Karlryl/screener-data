@@ -708,6 +708,11 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(source.split(init).length, 2, 'anchor must hit the start of the full pull');
     const broken = await zeroPull({ stored: noted, rows: [], annual: [], pullSource: source.replace(init, 'new Set()') });
     assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: without the note it does');
+    // A run in which quoteSummary leaves the period out does not end the note (re-check of Tag 1650).
+    const shorter = zeroQs(0, 0); shorter.incomeStatementHistoryQuarterly.incomeStatementHistory.shift();
+    const gap = await zeroPull({ stored: noted, summary: shorter, rows: [], annual: [] });
+    assert.equal(quarters(gap.out)['2026-06-30'], undefined, 'precondition: the period is not in the series');
+    assert.deepEqual(gap.out.meta.revenueZeroDisproved, noted.meta.revenueZeroDisproved);
     const total = { ...opQuarters[1], totalRevenue: 100 };
     const back = await zeroPull({ stored: noted, summary: zeroQs(100, 1080), rows: [{ date: '2025-09-30', totalRevenue: 80, operatingRevenue: 80 }, { ...opQuarters[0], totalRevenue: 90 }, total],
       annual: [['2024-12-31', 990], ['2025-12-31', 1080]].map(([date, x]) => ({ date, totalRevenue: x, operatingRevenue: x })) });
@@ -741,6 +746,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     if (alias) assert.equal(left(alias, alias.listingAliases[0]), true, 'an alias listing as well');
     const other = all.find(c => c.field === 'revenueQ' && c.expectedBadValue > 0);
     assert.equal(left(other), false, 'a case about another vendor value does not keep a 0');
+    for (const call of ["fts.annualFin : [], stock.ticker, 'annualRev')", "fts.quarterlyFin : [], stock.ticker, 'revenueQ')"]) assert.equal(source.split(call).length, 2, call);
   });
 
   await check('manifest: every revenue outage counter is in _silentErrors and merged across shards', () => {

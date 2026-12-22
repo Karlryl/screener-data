@@ -3368,7 +3368,7 @@ function _snapshotWithoutDisprovedZeros(snapshot, ends) {
   }
   return copy;
 }
-/** Note the emptied periods on the packet to be written, as long as their cell is still there and still empty.
+/** Note the emptied periods on the packet to be written while they hold no revenue: until a value arrives or the series starts later.
  * @param {object} next Candidate snapshot (mutated: meta.revenueZeroDisproved).
  * @param {?object} prior Baseline of the last snapshot.
  * @param {{annual: string[], quarterly: string[]}} emptied Periods emptied in this run.
@@ -3379,8 +3379,8 @@ function _noteDisprovedZeros(next, prior, emptied) {
   for (const [block, field, series] of REVENUE_SERIES) {
     const b = next[block] || {}, ends = b[field + 'Ends'] || [], cells = b[field] || [];
     const open = [...new Set([..._disprovedZeroEnds(prior, series), ...emptied[series]])].filter(end => {
-      const i = ends.indexOf(end), c = i < 0 ? 0 : cells[i];
-      return (c && typeof c === 'object' ? c.value : c) == null;
+      const i = ends.indexOf(end), c = cells[i];
+      return i < 0 ? !ends.some(Boolean) || ends.some(e => e && e < end) : (c && typeof c === 'object' ? c.value : c) == null;
     }).sort();
     if (open.length) note[series] = open;
   }
@@ -5197,6 +5197,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const tabled = _tabledZeroEnds(stock.ticker, field);
         emptiedZeros[series] = _emptyDisprovedZeros(canonical[block][field], canonical[block][field + 'Ends'],
           new Set(_disprovedZeroEnds(_parsedSnapshot, series).filter(end => !tabled.has(end))));
+        if (emptiedZeros[series].length) _log('WARN', `${stock.ticker}: quoteSummary revenue 0 again in ${field} ${emptiedZeros[series].join(', ')}, disproved in an earlier run; emptied`);
       }
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
