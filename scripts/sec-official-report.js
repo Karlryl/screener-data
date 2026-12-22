@@ -89,7 +89,7 @@ function processFirm({ cik, listings }, opt) {
       const cell = q0?.[name] || { value: null, reason: official.status };
       const c = compare(cell, q0?.end, vendorNewest(snap?.timeseries, key, ends));
       if (c.state === 'outside') c.cause = explain(facts, cell, c.today, opt.asOf, meta);
-      row.fields[name] = { value: cell.value, reason: cell.reason, onlyRounding: cell.onlyRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
+      row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
     row.set = cutOver(official);
     return row;
@@ -100,16 +100,16 @@ function processFirm({ cik, listings }, opt) {
 /** What a listing would show at the cut: every group either complete or with the first gap and its reason. */
 function cutOver(official) {
   const q = official.quarters, out = {};
-  const run = (name, roundingOk) => {
+  const run = (name, newestPrinted) => {
     if (official.status !== 'ok') return official.status;
     for (let i = 0; i < SET_QUARTERS; i++) {
       if (!q[i]) return 'fewer-than-eight-quarters-filed';
-      if (!has(q[i][name]) && !(roundingOk && q[i][name].onlyRounding)) return (i === 0 ? 'newest-quarter:' : i === 4 ? 'year-ago-quarter:' : 'other-quarter:') + q[i][name].reason;
-      if (i && dist(q[i - 1].end, q[i].end) > 110) return 'quarters-do-not-adjoin';
+      if (!has(q[i][name]) && !(newestPrinted && q[i][name].newestPrinted)) return (i === 0 ? 'newest-quarter:' : i === 4 ? 'year-ago-quarter:' : 'other-quarter:') + q[i][name].reason;
+      if (i && dist(q[i - 1].end, q[i].end) > 125) return 'quarters-do-not-adjoin';
     }
     return null;
   };
-  for (const n of ['revenue', 'operatingIncome', 'netIncome', 'grossProfit']) { out[n + '8Q'] = run(n); out[n + '8QIfRoundingAccepted'] = run(n, true); }
+  for (const n of ['revenue', 'operatingIncome', 'netIncome', 'grossProfit']) { out[n + '8Q'] = run(n); out[n + '8QIfNewestPrintedWins'] = run(n, true); }
   const d = official.derived || {};
   const one = (c) => (official.status !== 'ok' ? official.status : has(c) ? null : c?.reason || 'missing');
   out.revenueNewest = one(q[0]?.revenue); out.revenueGrowth = one(d.growthYoY); out.revenueTTM = one(d.ttm?.revenue);
@@ -134,10 +134,10 @@ function summarise(rows) {
   const firms = new Set(rows.map((r) => r.cik)), report = { listings: rows.length, firms: firms.size, status: {}, fields: {}, cut: {} };
   for (const r of rows) inc(report.status, r.status);
   for (const [name] of QUARTER_FIELDS) {
-    const f = report.fields[name] = { official: 0, officialFirms: 0, empty: 0, emptyReasons: {}, emptyOnlyByRounding: 0, state: {}, causes: {}, proof: {} }, with1 = new Set();
+    const f = report.fields[name] = { official: 0, officialFirms: 0, empty: 0, emptyReasons: {}, openedByRounding: 0, state: {}, causes: {}, proof: {} }, with1 = new Set();
     for (const r of rows) {
       const c = r.fields[name];
-      if (c.value === null) { f.empty++; inc(f.emptyReasons, short(c.reason)); if (c.onlyRounding) f.emptyOnlyByRounding++; } else { f.official++; with1.add(r.cik); if (c.proof) inc(f.proof, c.proof); }
+      if (c.value === null) { f.empty++; inc(f.emptyReasons, short(c.reason)); } else { f.official++; if (c.settledRounding) f.openedByRounding++; with1.add(r.cik); if (c.proof) inc(f.proof, c.proof); }
       inc(f.state, c.state); if (c.cause) inc(f.causes, c.cause);
     }
     f.officialFirms = with1.size; f.emptyReasons = sorted(f.emptyReasons); f.state = sorted(f.state); f.causes = sorted(f.causes); f.proof = sorted(f.proof);
