@@ -59,6 +59,11 @@ check('(a)(b) findash board: rowsExpected per list, a shortened list or a missin
   const e1 = [];
   wx.validateFile(kurz, 'energy', e1, opt);
   assert.ok(e1.some((e) => /energy\.profitableSmallcap: 59 rows delivered, smallcapSplit\.rowsExpected\.profitableSmallcap=60/.test(e)), e1.join(' | '));
+  const lang2 = structuredClone(board);
+  lang2.unprofitableSmallcap.push(structuredClone(board.profitableSmallcap[0]));
+  const e3 = [];
+  wx.validateFile(lang2, 'energy', e3, opt);
+  assert.ok(e3.some((e) => /energy\.unprofitableSmallcap: 1 rows delivered, smallcapSplit\.rowsExpected\.unprofitableSmallcap=0/.test(e)), 'one row too many: ' + e3.join(' | '));
   const ohne = structuredClone(board);
   delete ohne.smallcapSplit.rowsExpected;
   const e2 = [];
