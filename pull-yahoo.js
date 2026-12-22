@@ -3391,6 +3391,45 @@ function _realignFtsAnchoredSeries(arr, diverges) {
   return [...Array(offset).fill(null), ...arr];
 }
 
+// 22.12.2026: for some periods Yahoo names the reported operating income with the sign reversed (ALH, LB, SN; 18 US firms
+// checked against their filings). The mark is the exact mirror image of operatingIncome in the same answer, while gross profit
+// less operating expenses (without them EBIT) does not carry the reported sign. A mirror that EBIT confirms is a real loss
+// next to a normalised profit (Arkema, Q4 2025) and stays.
+const OPINC_MIRROR_TOLERANCE = 0.001;
+function _opIncSignConflict(row) {
+  const reported = _ftsValue(row, 'totalOperatingIncomeAsReported', 'TotalOperatingIncomeAsReported');
+  const own = _ftsValue(row, 'operatingIncome', 'OperatingIncome');
+  if (!Number.isFinite(reported) || !Number.isFinite(own) || reported === 0 || Math.sign(reported) === Math.sign(own) ||
+      Math.abs(reported + own) > OPINC_MIRROR_TOLERANCE * Math.abs(reported)) return false;
+  const gp = _ftsValue(row, 'grossProfit', 'GrossProfit'), expenses = _ftsValue(row, 'operatingExpense', 'OperatingExpense');
+  const evidence = Number.isFinite(gp) && Number.isFinite(expenses) ? gp - expenses : _ftsValue(row, 'EBIT', 'ebit');
+  return !Number.isFinite(evidence) || Math.sign(evidence) !== Math.sign(reported);
+}
+
+/** Withhold every flagged operating income that the hand table does not decide; a table case still needs the vendor value.
+ * @param {object} canonical Candidate snapshot after the source bundles were chosen (mutated).
+ * @param {string} ticker Listing.
+ * @returns {Array<string>} Withheld cells as "field period".
+ */
+function _withholdOpIncSignConflicts(canonical, ticker) {
+  const { hasCase } = require('./lib/financial-known-cases.js');
+  const withheld = [];
+  for (const [container, field] of [['annual', 'annualOpInc'], ['timeseries', 'opIncQ']]) {
+    const block = canonical[container];
+    if (!Array.isArray(block?.[field]) || !block[field].some(x => x?.signConflict)) continue;
+    block[field] = block[field].map((cell, i) => {
+      if (!cell?.signConflict) return cell;
+      const { signConflict, ...row } = cell, period = block[field + 'Ends']?.[i] ?? null;
+      if (hasCase(ticker, field, period)) return row;
+      withheld.push(`${field} ${period}`);
+      return { value: null, financialMissing: { reasonCode: 'vendor-sign-conflict', caseId: `${ticker}-${field}-sign`, period,
+        reason: 'Betriebsergebnis fehlt: Der Anbieter liefert denselben Betrag einmal mit Plus und einmal mit Minus. Bis zur Prüfung am Abschluss bleibt das Feld leer.',
+        originalVendorRow: row } };
+    });
+  }
+  return withheld;
+}
+
 function mapFTSToAnnual(annualRows, cashRows, revenueCtx) {
   // Rows kommen oldest first → wir wollen latest first.
   // F-DP-030/031 (Tag 180): previously this skipped rows where rev==null
@@ -3439,7 +3478,7 @@ function mapFTSToAnnual(annualRows, cashRows, revenueCtx) {
     // same no-skip convention as mapFTSToBalance/mapFTSToQuarterly/_ftsExtractByYear),
     // then trim trailing all-null rows below. Consumers already null-check in place.
     annualRev.push(rev);
-    annualOpInc.push(oi != null ? { value: oi } : null);
+    annualOpInc.push(oi != null ? { value: oi, ...(_opIncSignConflict(r) ? { signConflict: true } : {}) } : null);
     annualGP.push(gp != null ? { value: gp } : null);
     const cogs = _ftsValue(r, 'costOfRevenue', 'CostOfRevenue');
     annualCostOfRevenue.push(cogs != null ? { value: cogs } : null);
@@ -3593,7 +3632,7 @@ function mapFTSToQuarterly(quarterlyRows, revenueCtx) {
     // bisher KOMPLETT — die Quartalsreihe war also noch systematischer normalisiert als
     // die Jahresreihe. Sie speist u.a. die Breakeven-Trajektorie in profit-tier.js.
     const oi = _ftsValue(r, 'totalOperatingIncomeAsReported', 'TotalOperatingIncomeAsReported', 'operatingIncome', 'OperatingIncome');
-    opIncQ.push(oi != null ? { value: oi } : null);
+    opIncQ.push(oi != null ? { value: oi, ...(_opIncSignConflict(r) ? { signConflict: true } : {}) } : null);
     const gp = _ftsValue(r, 'grossProfit', 'GrossProfit');
     grossProfitQ.push(gp != null ? { value: gp } : null);
     // audit/fix A10: Quartals-Ende aus DERSELBEN FTS-Row. FTS-Rows tragen das Datum
@@ -5750,6 +5789,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         }
         _stampCarriedRevenue(canonical.timeseries.revenueQ, canonical.meta.statementPeriods, 'revenueQ', ftsQuarterly._revenueFill);
       }
+      const _signConflicts = _withholdOpIncSignConflicts(canonical, stock.ticker);
+      if (_signConflicts.length) {
+        console.warn('::warning::' + stock.ticker + ' operating income with contradicting signs withheld: ' + _signConflicts.join(', '));
+      }
 
       // Tag 203: post-FTS sector-aware OpInc fallback. After both quoteSummary
       // and FTS merges, if annualOpInc is still empty AND sector is Financial
@@ -6873,7 +6916,7 @@ module.exports = { classifyThrownError, normalizeYahooSymbol, mapYahooToCanonica
   // Task 0.13 (Tag 288): Schema-Salvage fuer TDD.
   salvageValidationReject,
   // A10 (2.3-Vorbedingung, §4b Delivery-IC): Perioden-Ende-Substrat fuer TDD.
-  mapFTSToQuarterly, _isoDay, _alignEnds, _applyAnnualIncomeWinner, _applyCurrencyConsistencyGuard,
+  mapFTSToQuarterly, _opIncSignConflict, _withholdOpIncSignConflicts, _isoDay, _alignEnds, _applyAnnualIncomeWinner, _applyCurrencyConsistencyGuard,
   // Tag 559: die Quartals-Buendel-Entscheidung als Seam — der Waechter
   // (tests/tag559-quartals-buendel.test.js) FUEHRT sie aus, statt Quelltext nach
   // Schreibmustern abzusuchen.

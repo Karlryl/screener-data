@@ -1,0 +1,3454 @@
+{
+ "_note": "Snapshots of the daily run 50462063286 (data day 19.12.2026), trimmed to the income series. Read by tests/opinc-vorzeichen.test.js and tests/financial-known-cases.test.js.",
+ "snapshots": {
+  "4565.T": {
+   "meta": {
+    "ticker": "4565.T",
+    "name": "Nxera Pharma Co., Ltd.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "JPY",
+    "fxRateApplied": 0.0062168175,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-01T20:02:41.123Z",
+    "asOf": "2026-12-19T08:33:36.915Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 54906932.160000004
+     },
+     {
+      "value": 76255483.455
+     },
+     {
+      "value": 41304535.47
+     },
+     {
+      "value": 48286021.5225
+     },
+     {
+      "value": 41988385.395
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 8044561.845
+     },
+     {
+      "value": -1939647.06
+     },
+     {
+      "value": 13633480.7775
+     },
+     {
+      "value": -15883968.7125
+     },
+     {
+      "value": -19589191.9425
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 48777150.105000004
+     },
+     {
+      "value": 65892048.6825
+     },
+     {
+      "value": 31264375.2075
+     },
+     {
+      "value": 35535328.83
+     },
+     {
+      "value": 25370832.2175
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 4581794.4975000005
+     },
+     {
+      "value": 14615737.9425
+     },
+     {
+      "value": -4724781.3
+     },
+     {
+      "value": -48000047.917500004
+     },
+     {
+      "value": -10394518.86
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 184111050.2625
+     },
+     {
+      "value": 179261932.6125
+     },
+     {
+      "value": 79363892.205
+     },
+     {
+      "value": 96789631.6575
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -52606709.685
+     },
+     {
+      "value": -33713801.3025
+     },
+     {
+      "value": -59221403.505
+     },
+     {
+      "value": 21360984.93
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -77896723.275
+     },
+     {
+      "value": -30076963.065
+     },
+     {
+      "value": -44717568.2775
+     },
+     {
+      "value": 2374824.285
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 133151797.215
+     },
+     {
+      "value": 131914650.5325
+     },
+     {
+      "value": 60079324.32
+     },
+     {
+      "value": 91032858.6525
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "AIA.AT": {
+   "meta": {
+    "ticker": "AIA.AT",
+    "name": "Athens International Airport S.A.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "EUR",
+    "fxRateApplied": 1.0668943,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-19T08:29:14.557Z",
+    "asOf": "2026-12-19T08:29:14.557Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 202383107.0049183
+     },
+     {
+      "value": 193453649.8095243
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -101844139.1385987
+     },
+     {
+      "value": -107653311.3877578
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 143768905.0367313
+     },
+     {
+      "value": 148588357.8519752
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 66723662.341804095
+     },
+     {
+      "value": 70344387.92907989
+     }
+    ],
+    "revenueQEnds": [
+     "2026-06-30",
+     "2025-06-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-06-30",
+     "2025-06-30"
+    ],
+    "opIncQEnds": [
+     "2026-06-30",
+     "2025-06-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 751206237.3684541
+     },
+     {
+      "value": 600768441.7191035
+     },
+     {
+      "value": 516447075.91866326
+     },
+     {
+      "value": 424525622.4247265
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 347847538.60041267
+     },
+     {
+      "value": 382737054.1191433
+     },
+     {
+      "value": 346156755.4537074
+     },
+     {
+      "value": 266784812.5990314
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 221118700.17785358
+     },
+     {
+      "value": 251692725.3404655
+     },
+     {
+      "value": 246996518.020969
+     },
+     {
+      "value": 179287350.47773468
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 596551025.6215123
+     },
+     {
+      "value": 452712562.2771039
+     },
+     {
+      "value": 379064143.5309716
+     },
+     {
+      "value": 295307687.5934384
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "ALH": {
+   "meta": {
+    "ticker": "ALH",
+    "name": "Alliance Laundry Holdings Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-19T08:30:35.020Z",
+    "asOf": "2026-12-19T08:30:35.020Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 460920000
+     },
+     {
+      "value": 476755000
+     },
+     {
+      "value": 426887000
+     },
+     {
+      "value": 434874000
+     },
+     {
+      "value": 437606000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 99775000
+     },
+     {
+      "value": -105648000
+     },
+     {
+      "value": 83806000
+     },
+     {
+      "value": 63541000
+     },
+     {
+      "value": 85492000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 181577000
+     },
+     {
+      "value": 189896000
+     },
+     {
+      "value": 157189000
+     },
+     {
+      "value": 160941000
+     },
+     {
+      "value": 161953000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 65134000
+     },
+     {
+      "value": 68669000
+     },
+     {
+      "value": 56916000
+     },
+     {
+      "value": 20596000
+     },
+     {
+      "value": 32896000
+     },
+     null,
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 1709237000
+     },
+     {
+      "value": 0
+     },
+     null,
+     null
+    ],
+    "annualOpInc": [
+     {
+      "value": 317366000
+     },
+     null,
+     {
+      "value": 235684000
+     },
+     {
+      "value": 193590000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 101755000
+     },
+     {
+      "value": 98319000
+     },
+     null,
+     null
+    ],
+    "annualGP": [
+     {
+      "value": 642104000
+     },
+     null,
+     null,
+     null
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "ATVK": {
+   "meta": {
+    "ticker": "ATVK",
+    "name": "GlobalTek Ventures, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-12T17:27:42.376Z",
+    "asOf": "2026-12-19T08:29:57.588Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 6287
+     },
+     {
+      "value": 5419
+     },
+     null,
+     null,
+     {
+      "value": 22492
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -709956
+     },
+     {
+      "value": -16431
+     },
+     {
+      "value": -2485843
+     },
+     {
+      "value": -26130
+     },
+     {
+      "value": 18425
+     }
+    ],
+    "grossProfitQ": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "netIncomeQ": [
+     {
+      "value": -715967
+     },
+     {
+      "value": -3009928
+     },
+     {
+      "value": -4133925
+     },
+     {
+      "value": 5276271
+     },
+     {
+      "value": 11189
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30",
+     "2025-06-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30",
+     "2025-06-30"
+    ],
+    "opIncQEnds": [
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30",
+     "2025-06-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     null,
+     {
+      "value": 678300
+     },
+     {
+      "value": 949438
+     },
+     {
+      "value": 1076286
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -2709326
+     },
+     {
+      "value": 219332
+     },
+     {
+      "value": -126542
+     },
+     {
+      "value": -342204
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -6384392
+     },
+     {
+      "value": 13518894
+     },
+     {
+      "value": -58910
+     },
+     {
+      "value": 166879
+     }
+    ],
+    "annualGP": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "AVAV": {
+   "meta": {
+    "ticker": "AVAV",
+    "name": "AeroVironment, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-16T14:05:12.188Z",
+    "asOf": "2026-12-19T08:29:49.949Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 480490000
+     },
+     {
+      "value": 641616000
+     },
+     {
+      "value": 408045000
+     },
+     {
+      "value": 472508000
+     },
+     {
+      "value": 454676000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -10871000
+     },
+     {
+      "value": -32461000
+     },
+     {
+      "value": -268440000
+     },
+     {
+      "value": -30224000
+     },
+     {
+      "value": -69272000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 124599000
+     },
+     {
+      "value": 202625000
+     },
+     {
+      "value": 98794000
+     },
+     {
+      "value": 104105000
+     },
+     {
+      "value": 95118000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -5066000
+     },
+     {
+      "value": -24098000
+     },
+     {
+      "value": -243823000
+     },
+     {
+      "value": -17103000
+     },
+     {
+      "value": -67370000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "grossProfitQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "opIncQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 1976845000
+     },
+     {
+      "value": 820627000
+     },
+     {
+      "value": 716720000
+     },
+     {
+      "value": 540536000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -310995000
+     },
+     {
+      "value": 40795000
+     },
+     {
+      "value": 71824000
+     },
+     {
+      "value": -178663000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -265122000
+     },
+     {
+      "value": 43619000
+     },
+     {
+      "value": 59666000
+     },
+     {
+      "value": -176212000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 500642000
+     },
+     {
+      "value": 318636000
+     },
+     {
+      "value": 283931000
+     },
+     {
+      "value": 173514000
+     }
+    ],
+    "annualRevEnds": [
+     "2026-04-30",
+     "2025-04-30",
+     "2024-04-30",
+     "2023-04-30"
+    ],
+    "annualOpIncEnds": [
+     "2026-04-30",
+     "2025-04-30",
+     "2024-04-30",
+     "2023-04-30"
+    ]
+   }
+  },
+  "CMFC.AT": {
+   "meta": {
+    "ticker": "CMFC.AT",
+    "name": "Capital Maritime Finance Corp.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-08T18:04:33.713Z",
+    "asOf": "2026-12-19T08:35:51.556Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [],
+    "opIncQ": [],
+    "grossProfitQ": [],
+    "netIncomeQ": [],
+    "revenueQEnds": [],
+    "grossProfitQEnds": [],
+    "opIncQEnds": []
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 122849000
+     },
+     {
+      "value": 88612000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -70801000
+     },
+     {
+      "value": -47176000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 64941000
+     },
+     {
+      "value": 41755000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 99828000
+     },
+     {
+      "value": 69690000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31"
+    ]
+   }
+  },
+  "GDYN": {
+   "meta": {
+    "ticker": "GDYN",
+    "name": "Grid Dynamics Holdings, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-10T17:27:45.847Z",
+    "asOf": "2026-12-19T08:31:56.821Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 114294000
+     },
+     {
+      "value": 108164000
+     },
+     {
+      "value": 104100000
+     },
+     {
+      "value": 106154000
+     },
+     {
+      "value": 104163000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 9137000
+     },
+     {
+      "value": 1276000
+     },
+     {
+      "value": -3681000
+     },
+     {
+      "value": 506000
+     },
+     {
+      "value": -241000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 46082000
+     },
+     {
+      "value": 39619000
+     },
+     {
+      "value": 36232000
+     },
+     {
+      "value": 36137000
+     },
+     {
+      "value": 34711000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 6164000
+     },
+     {
+      "value": 2852000
+     },
+     {
+      "value": -1473000
+     },
+     {
+      "value": 306000
+     },
+     {
+      "value": 1177000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 411827000
+     },
+     {
+      "value": 350571000
+     },
+     {
+      "value": 312910000
+     },
+     {
+      "value": 310482000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -1895000
+     },
+     {
+      "value": -2105000
+     },
+     {
+      "value": -5580000
+     },
+     {
+      "value": 21008000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 9668000
+     },
+     {
+      "value": 4041000
+     },
+     {
+      "value": -1765000
+     },
+     {
+      "value": -29214000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 142348000
+     },
+     {
+      "value": 127005000
+     },
+     {
+      "value": 113146000
+     },
+     {
+      "value": 120590000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "IE": {
+   "meta": {
+    "ticker": "IE",
+    "name": "Ivanhoe Electric Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-15T19:37:31.573Z",
+    "asOf": "2026-12-19T08:31:56.055Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 708000
+     },
+     {
+      "value": 724000
+     },
+     {
+      "value": 858000
+     },
+     {
+      "value": 896000
+     },
+     {
+      "value": 545000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -28823000
+     },
+     {
+      "value": -21480000
+     },
+     {
+      "value": -96756000
+     },
+     {
+      "value": -37343000
+     },
+     {
+      "value": -23589000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 383000
+     },
+     {
+      "value": 368000
+     },
+     {
+      "value": 505000
+     },
+     {
+      "value": 623000
+     },
+     {
+      "value": 279000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -30814000
+     },
+     {
+      "value": -24652000
+     },
+     {
+      "value": 41736000
+     },
+     {
+      "value": -33987000
+     },
+     {
+      "value": -17521000
+     },
+     null,
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 3244000
+     },
+     {
+      "value": 2901000
+     },
+     {
+      "value": 3903000
+     },
+     {
+      "value": 8440000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -113571000
+     },
+     {
+      "value": -176951000
+     },
+     {
+      "value": -180402000
+     },
+     {
+      "value": -132165000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -105874000
+     },
+     {
+      "value": -128622000
+     },
+     {
+      "value": -199377000
+     },
+     {
+      "value": -149813000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 2118000
+     },
+     {
+      "value": 1883000
+     },
+     {
+      "value": 917000
+     },
+     {
+      "value": 5305000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "INVA": {
+   "meta": {
+    "ticker": "INVA",
+    "name": "Innoviva, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-12T17:33:43.054Z",
+    "asOf": "2026-12-19T08:31:45.178Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 106120000
+     },
+     {
+      "value": 119591000
+     },
+     {
+      "value": 97994000
+     },
+     {
+      "value": 114613000
+     },
+     {
+      "value": 107800000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 42153000
+     },
+     {
+      "value": 50855000
+     },
+     {
+      "value": -38154000
+     },
+     {
+      "value": 38988000
+     },
+     {
+      "value": 34578000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 84382000
+     },
+     {
+      "value": 90616000
+     },
+     {
+      "value": 82387000
+     },
+     {
+      "value": 101944000
+     },
+     {
+      "value": 75539000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -73888000
+     },
+     {
+      "value": -83420000
+     },
+     {
+      "value": 186595000
+     },
+     {
+      "value": 164153000
+     },
+     {
+      "value": 89908000
+     },
+     null,
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 411328000
+     },
+     {
+      "value": 358711000
+     },
+     {
+      "value": 310463000
+     },
+     {
+      "value": 331339000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 163745000
+     },
+     {
+      "value": 166867000
+     },
+     {
+      "value": 113885000
+     },
+     {
+      "value": -36946000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 271165000
+     },
+     {
+      "value": 23392000
+     },
+     {
+      "value": 179722000
+     },
+     {
+      "value": 213921000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 333944000
+     },
+     {
+      "value": 322113000
+     },
+     {
+      "value": 267823000
+     },
+     {
+      "value": 317546000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "LB": {
+   "meta": {
+    "ticker": "LB",
+    "name": "LandBridge Corporation",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-18T08:51:02.576Z",
+    "asOf": "2026-12-19T08:30:54.593Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 70890000
+     },
+     {
+      "value": 66840000
+     },
+     {
+      "value": 51005000
+     },
+     {
+      "value": 56778000
+     },
+     {
+      "value": 50831000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -48247000
+     },
+     {
+      "value": 44158000
+     },
+     {
+      "value": 29178000
+     },
+     {
+      "value": 202925000
+     },
+     {
+      "value": -30885000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 65241000
+     },
+     {
+      "value": 61333000
+     },
+     {
+      "value": 46183000
+     },
+     {
+      "value": 52396000
+     },
+     {
+      "value": 47809000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 12958000
+     },
+     {
+      "value": 12287000
+     },
+     {
+      "value": 8715000
+     },
+     {
+      "value": 8056000
+     },
+     {
+      "value": 8107000
+     },
+     null,
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 199093000
+     },
+     {
+      "value": 109954000
+     },
+     {
+      "value": 72865000
+     },
+     {
+      "value": 51777000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 118500000
+     },
+     {
+      "value": -16510000
+     },
+     {
+      "value": 70009000
+     },
+     {
+      "value": -3232000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 30128000
+     },
+     {
+      "value": 5110000
+     },
+     {
+      "value": 63172000
+     },
+     {
+      "value": -6361000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 185597000
+     },
+     {
+      "value": 98966000
+     },
+     {
+      "value": 60658000
+     },
+     {
+      "value": 41217000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "MAZE": {
+   "meta": {
+    "ticker": "MAZE",
+    "name": "Maze Therapeutics, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-11T18:50:26.123Z",
+    "asOf": "2026-12-19T08:32:50.833Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     null,
+     null,
+     {
+      "value": 20000000
+     },
+     null,
+     null
+    ],
+    "opIncQ": [
+     {
+      "value": -51517000
+     },
+     {
+      "value": -48035000
+     },
+     {
+      "value": 26553000
+     },
+     {
+      "value": -38059000
+     },
+     {
+      "value": -32965000
+     }
+    ],
+    "grossProfitQ": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "netIncomeQ": [
+     {
+      "value": -47969000
+     },
+     {
+      "value": -44727000
+     },
+     {
+      "value": -24208000
+     },
+     {
+      "value": -34568000
+     },
+     {
+      "value": -30087000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     null,
+     {
+      "value": 167500000
+     },
+     null,
+     null
+    ],
+    "annualOpInc": [
+     {
+      "value": -142899000
+     },
+     {
+      "value": 57586000
+     },
+     {
+      "value": -98551000
+     },
+     {
+      "value": -111026000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -131120000
+     },
+     {
+      "value": 52231000
+     },
+     {
+      "value": -100415000
+     },
+     {
+      "value": -114940000
+     }
+    ],
+    "annualGP": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "MWH": {
+   "meta": {
+    "ticker": "MWH",
+    "name": "SOLV Energy, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-11-20T10:34:37.726Z",
+    "asOf": "2026-12-19T08:31:33.175Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 1241793000
+     },
+     {
+      "value": 951243000
+     },
+     {
+      "value": 676805000
+     },
+     {
+      "value": 793630000
+     },
+     {
+      "value": 753067000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -142161000
+     },
+     {
+      "value": 69683000
+     },
+     {
+      "value": 7181000
+     },
+     {
+      "value": 45247000
+     },
+     {
+      "value": -82800000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 220912000
+     },
+     {
+      "value": 139613000
+     },
+     {
+      "value": 119073000
+     },
+     {
+      "value": 143872000
+     },
+     {
+      "value": 148201000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 69891000
+     },
+     {
+      "value": 36970000
+     },
+     {
+      "value": -23358000
+     },
+     {
+      "value": 67417000
+     },
+     {
+      "value": 70107000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 2490496000
+     },
+     {
+      "value": 1847803000
+     },
+     {
+      "value": 2100643000
+     },
+     {
+      "value": 2318265000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 195444000
+     },
+     {
+      "value": 64932000
+     },
+     {
+      "value": -52889000
+     },
+     {
+      "value": 82294000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 149183000
+     },
+     {
+      "value": 9922000
+     },
+     {
+      "value": -109844000
+     },
+     {
+      "value": -121758000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 464233000
+     },
+     {
+      "value": 259164000
+     },
+     {
+      "value": 109995000
+     },
+     {
+      "value": 97915000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "NATL": {
+   "meta": {
+    "ticker": "NATL",
+    "name": "NCR Atleos Corporation",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-12T17:31:44.361Z",
+    "asOf": "2026-12-19T08:32:31.276Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 1099000000
+     },
+     {
+      "value": 1103000000
+     },
+     {
+      "value": 1043000000
+     },
+     {
+      "value": 1152000000
+     },
+     {
+      "value": 1121000000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 183000000
+     },
+     {
+      "value": -156000000
+     },
+     {
+      "value": 84000000
+     },
+     {
+      "value": 156000000
+     },
+     {
+      "value": 110000000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 283000000
+     },
+     {
+      "value": 309000000
+     },
+     {
+      "value": 234000000
+     },
+     {
+      "value": 306000000
+     },
+     {
+      "value": 271000000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 97000000
+     },
+     {
+      "value": 65000000
+     },
+     {
+      "value": 22000000
+     },
+     {
+      "value": 83000000
+     },
+     {
+      "value": 26000000
+     },
+     null,
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 4354000000
+     },
+     {
+      "value": 4305000000
+     },
+     {
+      "value": 4186000000
+     },
+     {
+      "value": 4122000000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 478000000
+     },
+     {
+      "value": 437000000
+     },
+     {
+      "value": 263000000
+     },
+     {
+      "value": 258000000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 162000000
+     },
+     {
+      "value": 80000000
+     },
+     {
+      "value": -150000000
+     },
+     {
+      "value": 99000000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 1061000000
+     },
+     {
+      "value": 1020000000
+     },
+     {
+      "value": 928000000
+     },
+     {
+      "value": 908000000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "PD": {
+   "meta": {
+    "ticker": "PD",
+    "name": "PagerDuty, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-18T08:48:39.768Z",
+    "asOf": "2026-12-19T08:30:36.221Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 124436000
+     },
+     {
+      "value": 120967000
+     },
+     {
+      "value": 124785000
+     },
+     {
+      "value": 124545000
+     },
+     {
+      "value": 123411000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 10239000
+     },
+     {
+      "value": -9183000
+     },
+     {
+      "value": 4522000
+     },
+     {
+      "value": 8079000
+     },
+     {
+      "value": 3566000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 104399000
+     },
+     {
+      "value": 101947000
+     },
+     {
+      "value": 107185000
+     },
+     {
+      "value": 106188000
+     },
+     {
+      "value": 104410000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 7785000
+     },
+     {
+      "value": 5283000
+     },
+     {
+      "value": 9374000
+     },
+     {
+      "value": 161586000
+     },
+     {
+      "value": 9575000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "grossProfitQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "opIncQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 492546000
+     },
+     {
+      "value": 467499000
+     },
+     {
+      "value": 430699000
+     },
+     {
+      "value": 370793000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 5840000
+     },
+     {
+      "value": -59772000
+     },
+     {
+      "value": -96246000
+     },
+     {
+      "value": -129377000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 173373000
+     },
+     {
+      "value": -42735000
+     },
+     {
+      "value": -75189000
+     },
+     {
+      "value": -128423000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 418404000
+     },
+     {
+      "value": 387834000
+     },
+     {
+      "value": 352867000
+     },
+     {
+      "value": 300359000
+     }
+    ],
+    "annualRevEnds": [
+     "2026-01-31",
+     "2025-01-31",
+     "2024-01-31",
+     "2023-01-31"
+    ],
+    "annualOpIncEnds": [
+     "2026-01-31",
+     "2025-01-31",
+     "2024-01-31",
+     "2023-01-31"
+    ]
+   }
+  },
+  "PPLI": {
+   "meta": {
+    "ticker": "PPLI",
+    "name": "People Incorporated",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-10T17:27:35.030Z",
+    "asOf": "2026-12-19T08:32:33.667Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 430820000
+     },
+     {
+      "value": 436736000
+     },
+     {
+      "value": 422893000
+     },
+     {
+      "value": 645979000
+     },
+     {
+      "value": 447115000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -3047000
+     },
+     {
+      "value": 14287000
+     },
+     {
+      "value": -40066000
+     },
+     {
+      "value": -113369000
+     },
+     {
+      "value": -27245000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 275134000
+     },
+     {
+      "value": 280201000
+     },
+     {
+      "value": 263120000
+     },
+     {
+      "value": 450925000
+     },
+     {
+      "value": 275263000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -687491000
+     },
+     {
+      "value": 506851000
+     },
+     {
+      "value": -71882000
+     },
+     {
+      "value": -76794000
+     },
+     {
+      "value": -21879000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 2393189000
+     },
+     {
+      "value": 2622121000
+     },
+     {
+      "value": 2919403000
+     },
+     {
+      "value": 5235280000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -97416000
+     },
+     {
+      "value": -28678000
+     },
+     {
+      "value": -237783000
+     },
+     {
+      "value": -474771000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": -104026000
+     },
+     {
+      "value": -539897000
+     },
+     {
+      "value": 265942000
+     },
+     {
+      "value": -1170170000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 1583424000
+     },
+     {
+      "value": 1619709000
+     },
+     {
+      "value": 1700172000
+     },
+     {
+      "value": 3301575000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "REF": {
+   "meta": {
+    "ticker": "REF",
+    "name": "Reformation Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-08T17:53:13.003Z",
+    "asOf": "2026-12-19T08:31:00.833Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 173565000,
+      "source": "yahoo-fts-operatingRevenue-anchored"
+     },
+     {
+      "value": 155233000
+     },
+     {
+      "value": 112300000
+     },
+     null,
+     null
+    ],
+    "opIncQ": [
+     {
+      "value": 7430000
+     },
+     {
+      "value": -19024000
+     },
+     {
+      "value": -12840000
+     },
+     {
+      "value": 9972000
+     },
+     {
+      "value": 10165000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 104885000
+     },
+     {
+      "value": 103472000
+     },
+     {
+      "value": 78997000
+     },
+     {
+      "value": 88655000
+     },
+     {
+      "value": 84388000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -1136000
+     },
+     {
+      "value": 12408000
+     },
+     {
+      "value": -12148000
+     },
+     {
+      "value": 6306000
+     },
+     {
+      "value": 4968000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 507104000
+     },
+     {
+      "value": 438157000
+     },
+     {
+      "value": 359523000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 28818000
+     },
+     {
+      "value": 52657000
+     },
+     {
+      "value": 37577000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 12638000
+     },
+     {
+      "value": 32930000
+     },
+     {
+      "value": 23886000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 305487000
+     },
+     {
+      "value": 282607000
+     },
+     {
+      "value": 230338000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31"
+    ]
+   }
+  },
+  "SARO": {
+   "meta": {
+    "ticker": "SARO",
+    "name": "StandardAero, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-15T19:37:32.782Z",
+    "asOf": "2026-12-19T08:32:12.273Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 1557449000
+     },
+     {
+      "value": 1599693000
+     },
+     {
+      "value": 1626857000
+     },
+     {
+      "value": 1600020000
+     },
+     {
+      "value": 1497962000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 161064000
+     },
+     {
+      "value": 168483000
+     },
+     {
+      "value": -143098000
+     },
+     {
+      "value": 149234000
+     },
+     {
+      "value": 137342000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 261906000
+     },
+     {
+      "value": 268778000
+     },
+     {
+      "value": 239372000
+     },
+     {
+      "value": 220389000
+     },
+     {
+      "value": 223159000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 92799000
+     },
+     {
+      "value": 97278000
+     },
+     {
+      "value": 79930000
+     },
+     {
+      "value": 78641000
+     },
+     {
+      "value": 68120000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 6062513000
+     },
+     {
+      "value": 5237161000
+     },
+     {
+      "value": 4563284000
+     },
+     {
+      "value": 4150478000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 551069000
+     },
+     {
+      "value": 403219000
+     },
+     {
+      "value": 337358000
+     },
+     {
+      "value": 262632000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 277417000
+     },
+     {
+      "value": 10974000
+     },
+     {
+      "value": -35061000
+     },
+     {
+      "value": -21000000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 897453000
+     },
+     {
+      "value": 754142000
+     },
+     {
+      "value": 635319000
+     },
+     {
+      "value": 545678000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "SCSC": {
+   "meta": {
+    "ticker": "SCSC",
+    "name": "ScanSource, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-15T19:37:08.183Z",
+    "asOf": "2026-12-19T08:31:08.915Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 962294000
+     },
+     {
+      "value": 953109000
+     },
+     {
+      "value": 766790000
+     },
+     {
+      "value": 766512000
+     },
+     {
+      "value": 739650000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -12393000
+     },
+     {
+      "value": 31736000
+     },
+     {
+      "value": 23120000
+     },
+     {
+      "value": 17868000
+     },
+     {
+      "value": -25903000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 116944000
+     },
+     {
+      "value": 119848000
+     },
+     {
+      "value": 107124000
+     },
+     {
+      "value": 102910000
+     },
+     {
+      "value": 107473000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 8691000
+     },
+     {
+      "value": 25618000
+     },
+     {
+      "value": 16885000
+     },
+     {
+      "value": 16493000
+     },
+     {
+      "value": 19878000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 3226062000
+     },
+     {
+      "value": 3040810000
+     },
+     {
+      "value": 3259809000
+     },
+     {
+      "value": 3787721000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 98627000
+     },
+     {
+      "value": 85200000
+     },
+     {
+      "value": 90324000
+     },
+     {
+      "value": 135886000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 78873000
+     },
+     {
+      "value": 71548000
+     },
+     {
+      "value": 77060000
+     },
+     {
+      "value": 89809000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 437355000
+     },
+     {
+      "value": 408646000
+     },
+     {
+      "value": 399052000
+     },
+     {
+      "value": 449239000
+     }
+    ],
+    "annualRevEnds": [
+     "2026-06-30",
+     "2025-06-30",
+     "2024-06-30",
+     "2023-06-30"
+    ],
+    "annualOpIncEnds": [
+     "2026-06-30",
+     "2025-06-30",
+     "2024-06-30",
+     "2023-06-30"
+    ]
+   }
+  },
+  "SN": {
+   "meta": {
+    "ticker": "SN",
+    "name": "SharkNinja, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-08T17:59:20.318Z",
+    "asOf": "2026-12-19T08:33:31.944Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 1976427000
+     },
+     {
+      "value": 1765476000
+     },
+     {
+      "value": 1412806000
+     },
+     {
+      "value": 2101434000
+     },
+     {
+      "value": 1630240000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 442859000
+     },
+     {
+      "value": -179380000
+     },
+     {
+      "value": 164525000
+     },
+     {
+      "value": 343797000
+     },
+     {
+      "value": 262891000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 1170011000
+     },
+     {
+      "value": 860337000
+     },
+     {
+      "value": 694968000
+     },
+     {
+      "value": 1007628000
+     },
+     {
+      "value": 817469000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 338361000
+     },
+     {
+      "value": 129816000
+     },
+     {
+      "value": 121462000
+     },
+     {
+      "value": 255212000
+     },
+     {
+      "value": 188729000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "grossProfitQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ],
+    "opIncQEnds": [
+     "2026-09-30",
+     "2026-06-30",
+     "2026-03-31",
+     "2025-12-31",
+     "2025-09-30"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 6399188000
+     },
+     {
+      "value": 5528639000
+     },
+     {
+      "value": 4253710000
+     },
+     {
+      "value": 3717366000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 920281000
+     },
+     {
+      "value": 644162000
+     },
+     {
+      "value": 373564000
+     },
+     {
+      "value": 321374000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 701374000
+     },
+     {
+      "value": 438705000
+     },
+     {
+      "value": 167078000
+     },
+     {
+      "value": 232354000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 3136490000
+     },
+     {
+      "value": 2661991000
+     },
+     {
+      "value": 1907852000
+     },
+     {
+      "value": 1410194000
+     }
+    ],
+    "annualRevEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ],
+    "annualOpIncEnds": [
+     "2025-12-31",
+     "2024-12-31",
+     "2023-12-31",
+     "2022-12-31"
+    ]
+   }
+  },
+  "SUNB": {
+   "meta": {
+    "ticker": "SUNB",
+    "name": "Sunbelt Rentals Holdings, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-16T14:02:45.210Z",
+    "asOf": "2026-12-19T08:29:27.683Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 3115000000
+     },
+     {
+      "value": 2754000000
+     },
+     {
+      "value": 2637000000
+     },
+     {
+      "value": 2962300000
+     },
+     {
+      "value": 2801000000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": -691000000
+     },
+     {
+      "value": 410000000
+     },
+     {
+      "value": 492000000
+     },
+     {
+      "value": 704400000
+     },
+     {
+      "value": -596000000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 1249000000
+     },
+     {
+      "value": 978000000
+     },
+     {
+      "value": 984000000
+     },
+     {
+      "value": 2494100000
+     },
+     {
+      "value": 1123000000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": 438000000
+     },
+     {
+      "value": 226000000
+     },
+     {
+      "value": 290000000
+     },
+     {
+      "value": 425100000
+     },
+     {
+      "value": 373000000
+     },
+     null
+    ],
+    "revenueQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "grossProfitQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ],
+    "opIncQEnds": [
+     "2026-07-31",
+     "2026-04-30",
+     "2026-01-31",
+     "2025-10-31",
+     "2025-07-31"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 11154000000
+     },
+     {
+      "value": 10791000000
+     },
+     {
+      "value": 10859000000
+     },
+     {
+      "value": 9667300000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": 2181000000
+     },
+     {
+      "value": 2499000000
+     },
+     {
+      "value": 2511000000
+     },
+     {
+      "value": 2522000000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 1325000000
+     },
+     {
+      "value": 1553000000
+     },
+     {
+      "value": 1572000000
+     },
+     {
+      "value": 1617700000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 4290000000
+     },
+     {
+      "value": 4320000000
+     },
+     {
+      "value": 4477000000
+     },
+     {
+      "value": 8115900000
+     }
+    ],
+    "annualRevEnds": [
+     "2026-04-30",
+     "2025-04-30",
+     "2024-04-30",
+     "2023-04-30"
+    ],
+    "annualOpIncEnds": [
+     "2026-04-30",
+     "2025-04-30",
+     "2024-04-30",
+     "2023-04-30"
+    ]
+   }
+  },
+  "WS": {
+   "meta": {
+    "ticker": "WS",
+    "name": "Worthington Steel, Inc.",
+    "reportingCurrency": "USD",
+    "reportingCurrencyOriginal": "USD",
+    "fxRateApplied": 1,
+    "fxConverted": true,
+    "fetchedAt": "2026-12-01T20:03:48.923Z",
+    "asOf": "2026-12-19T08:34:14.668Z",
+    "opIncSource": "yahoo-adjusted",
+    "ccyAmbiguous": false
+   },
+   "timeseries": {
+    "revenueQ": [
+     {
+      "value": 2726600000
+     },
+     {
+      "value": 929200000
+     },
+     {
+      "value": 769800000
+     },
+     {
+      "value": 871900000
+     },
+     {
+      "value": 872900000
+     }
+    ],
+    "opIncQ": [
+     {
+      "value": 56000000
+     },
+     {
+      "value": 71700000
+     },
+     {
+      "value": -3100000
+     },
+     {
+      "value": 21700000
+     },
+     {
+      "value": 48300000
+     }
+    ],
+    "grossProfitQ": [
+     {
+      "value": 261200000
+     },
+     {
+      "value": 118800000
+     },
+     {
+      "value": 76100000
+     },
+     {
+      "value": 93200000
+     },
+     {
+      "value": 115200000
+     }
+    ],
+    "netIncomeQ": [
+     {
+      "value": -10000000
+     },
+     {
+      "value": -57500000
+     },
+     {
+      "value": 10400000
+     },
+     {
+      "value": 18800000
+     },
+     {
+      "value": 36800000
+     }
+    ],
+    "revenueQEnds": [
+     "2026-08-31",
+     "2026-05-31",
+     "2026-02-28",
+     "2025-11-30",
+     "2025-08-31"
+    ],
+    "grossProfitQEnds": [
+     "2026-08-31",
+     "2026-05-31",
+     "2026-02-28",
+     "2025-11-30",
+     "2025-08-31"
+    ],
+    "opIncQEnds": [
+     "2026-08-31",
+     "2026-05-31",
+     "2026-02-28",
+     "2025-11-30",
+     "2025-08-31"
+    ]
+   },
+   "annual": {
+    "annualRev": [
+     {
+      "value": 3443800000
+     },
+     {
+      "value": 3093300000
+     },
+     {
+      "value": 3430600000
+     },
+     {
+      "value": 3607700000
+     }
+    ],
+    "annualOpInc": [
+     {
+      "value": -1400000
+     },
+     {
+      "value": 147000000
+     },
+     {
+      "value": 194500000
+     },
+     {
+      "value": 120300000
+     }
+    ],
+    "annualNetIncome": [
+     {
+      "value": 8500000
+     },
+     {
+      "value": 110700000
+     },
+     {
+      "value": 154700000
+     },
+     {
+      "value": 87100000
+     }
+    ],
+    "annualGP": [
+     {
+      "value": 403300000
+     },
+     {
+      "value": 388600000
+     },
+     {
+      "value": 439800000
+     },
+     {
+      "value": 336500000
+     }
+    ],
+    "annualRevEnds": [
+     "2026-05-31",
+     "2025-05-31",
+     "2024-05-31",
+     "2023-05-31"
+    ],
+    "annualOpIncEnds": [
+     "2026-05-31",
+     "2025-05-31",
+     "2024-05-31",
+     "2023-05-31"
+    ]
+   }
+  }
+ }
+}
