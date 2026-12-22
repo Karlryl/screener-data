@@ -8,7 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildFeed, validate, build, check, hinweiseOf, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, SPLIT_ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
+const { buildFeed, validate, build, check, main, hinweiseOf, exclusionOf: exclude, newestQuarter, REL_FILE, ROW_KEYS, SPLIT_ROW_KEYS, EXCLUSION_KEYS } = require('../scripts/write-umsatz-vergleich-export.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 
 const DAY = '2026-12-19';
@@ -473,7 +473,7 @@ test('--check is red for every tampered file (sorted order, age, pair, size, not
   assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE]);
 });
 
-test('workflow wiring: fail-soft step after the plausibility watcher and rule40, removes only vergleich/, before the deploy', () => {
+test('workflow wiring: fail-soft step after the plausibility watcher and rule40, moves only the checked vergleich/ in, before the deploy', () => {
   const yml = fs.readFileSync(workflowFile, 'utf8');
   const at = name => { const i = yml.indexOf('- name: ' + name); assert.ok(i > 0, name); return i; };
   const step = at('Build and check Umsatzwachstum comparison list (additive, fail-soft)');
@@ -481,7 +481,80 @@ test('workflow wiring: fail-soft step after the plausibility watcher and rule40,
   assert.ok(at('Verify rule40 board (additive, fail-soft)') < step);
   assert.ok(step < at('Oeffentlicher-Baum-Waechter'));
   const body = yml.slice(step, yml.indexOf('- name:', step + 10));
-  assert.match(body, /node scripts\/write-umsatz-vergleich-export\.js &&\n\s+node scripts\/write-umsatz-vergleich-export\.js --check/);
-  assert.match(body, /\|\| \{ rm -rf outputs\/findash-export\/v1\/vergleich; echo "::warning::[^"]+"; false; \} \|\| true/);
+  const out = ' --out="$RUNNER_TEMP/vergleich-pruefung" &&\n';
+  assert.ok(body.replace(/\r/g, '').replace(/^ +/gm, '').includes(
+    'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js' + out
+    + 'timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check' + out
+    + 'mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich\n}'), 'build and check outside v1/, then the rename as the last action');
+  assert.equal((body.match(/^ +[^#\n]*findash-export/gm) || []).length, 1, 'v1/ is touched by the rename only');
+  assert.doesNotMatch(body, /^ {8}(?:working-directory|shell|env):/m, 'paths are relative to the checkout');
+  assert.match(yml, /cp -r \.\.\/outputs\/findash-export\/v1\/\. /, 'the deploy copies v1/ only');
+  assert.doesNotMatch(yml.replace(/^\s*#.*$/gm, '').replace(body.replace(/^\s*#.*$/gm, ''), ''), /vergleich-pruefung/, 'no other step touches the check folder');
+  assert.match(body, /^ {8}continue-on-error: true$/m);
+  assert.doesNotMatch(body, /^ {8}if:/m, 'a condition could switch the list off unnoticed');
+  const stepCap = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(body)?.[1]);
+  assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits: ' + stepCap);
+  assert.match(body, /\} \|\| echo "::warning::[^"]+"\r?\n/);
   assert.equal((yml.match(/write-umsatz-vergleich-export\.js/g) || []).length, 2, 'only this step runs the writer');
+});
+
+test('workflow step: only a checked list reaches v1/, whether build, check or the whole step hangs or fails', () => {
+  const yml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n');
+  const step = yml.indexOf('- name: Build and check Umsatzwachstum comparison list (additive, fail-soft)');
+  const from = yml.indexOf('run: |\n', step) + 'run: |\n'.length;
+  const lines = [];
+  for (const line of yml.slice(from).split('\n')) { if (line.trim() && !line.startsWith('          ')) break; lines.push(line.slice(10)); }
+  const block = lines.join('\n');
+  assert.equal(block.split('timeout -k 5 110 ').length, 3);
+  const short = block.replaceAll('timeout -k 5 110 ', 'timeout -k 1 5 ');
+  // A stand-in for node writes the list below --out like the real writer, then hangs or fails in the named call; timeout and
+  // mv are the real ones. "step": the whole step is killed during the check, as by its own cap, with no chance to clean up.
+  for (const [mode, call] of [['hang', 'build'], ['hang', 'check'], ['fail', 'build'], ['fail', 'check'], ['step', 'check'], ['none', '']]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-vergleich-'));
+    const v1 = path.join(dir, 'outputs/findash-export/v1');
+    fs.mkdirSync(path.join(dir, 'bin')); fs.mkdirSync(v1, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'bin', 'node'), [
+      '#!/bin/bash',
+      'call=build; out=missing',
+      'for a in "$@"; do case "$a" in --check) call=check;; --out=*) out="${a#--out=}";; esac; done',
+      'if [ "$call" = build ]; then mkdir -p "$out/vergleich"; echo "{}" > "$out/vergleich/umsatzwachstum.json"; fi',
+      'if [ "$call" = "$BAD_CALL" ]; then if [ "$MODE" = fail ]; then exit 1; else exec sleep 20; fi; fi',
+      'exit 0', '',
+    ].join('\n'), { mode: 0o755 });
+    const started = Date.now();
+    const r = spawnSync(mode === 'step' ? 'timeout' : 'bash', [...(mode === 'step' ? ['-s', 'KILL', '4', 'bash'] : []), '-e', '-c', 'export PATH="$PWD/bin:$PATH"\n' + short],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, MODE: mode, BAD_CALL: call, RUNNER_TEMP: 'runner-temp' }, stdio: mode === 'step' ? 'ignore' : 'pipe' });
+    const label = mode + ' ' + call;
+    if (mode === 'step') assert.ok(fs.existsSync(path.join(dir, 'runner-temp/vergleich-pruefung/vergleich/umsatzwachstum.json')), 'the kill came after the build, not before it');
+    assert.equal(r.error, undefined, label);
+    assert.equal(fs.existsSync(path.join(v1, 'vergleich')), mode === 'none', label + ': only a checked list reaches v1/');
+    assert.deepEqual(fs.readdirSync(v1), mode === 'none' ? ['vergleich'] : [], label + ': nothing else either');
+    if (mode === 'none') assert.deepEqual(fs.readdirSync(path.join(v1, 'vergleich')), ['umsatzwachstum.json']);
+    if (mode !== 'step') {
+      assert.equal(r.status, 0, label + ': the step never fails the job: ' + r.stderr);
+      assert.ok(Date.now() - started < 18000, label + ': stopped by the inner limit');
+      assert.equal(/::warning::/.test(r.stdout), mode !== 'none', label + ': warning');
+    }
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* a killed step may still hold its folder on Windows */ }
+  }
+});
+
+test('--out: list is written and checked outside the export, unknown arguments are refused', () => {
+  const v1Dir = tree({ semis: cohort('S', 50) }), outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-out-'));
+  const before = fs.readdirSync(v1Dir, { recursive: true }).length;
+  build({ ...options(v1Dir), outDir });
+  assert.equal(fs.readdirSync(v1Dir, { recursive: true }).length, before, 'nothing is written into the export');
+  assert.deepEqual(check({ ...options(v1Dir), outDir }), []);
+  assert.deepEqual(check(options(v1Dir)), ['file missing: ' + REL_FILE], 'the check reads the same place');
+  fs.writeFileSync(path.join(outDir, REL_FILE), '{');
+  assert.match(check({ ...options(v1Dir), outDir }).join(), /does not parse/);
+  // The command line hands the same folder to both actions; without --out both use the default.
+  const calls = [], feed = { boards: [] };
+  const api = { build: o => { calls.push(['build', o]); return { file: script, feed }; }, check: o => { calls.push(['check', o]); return []; } };
+  assert.deepEqual([main(['--out=' + outDir], api), main(['--check', '--out=' + outDir], api), main([], api), main(['--check'], api)], [0, 0, 0, 0]);
+  assert.deepEqual(calls, [['build', { outDir }], ['check', { outDir }], ['build', {}], ['check', {}]]);
+  const bad = spawnSync(process.execPath, [script, '--check', '--out=' + outDir], { encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: DAY } });
+  assert.equal(bad.status, 1); assert.match(bad.stderr, /does not parse/, 'the real command reads the file below --out');
+  const r = spawnSync(process.execPath, [script, '--ot=x'], { encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: DAY } });
+  assert.equal(r.status, 1); assert.match(r.stderr, /unknown argument --ot=x/);
 });
