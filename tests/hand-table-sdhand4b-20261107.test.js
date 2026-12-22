@@ -270,6 +270,22 @@ test('Codex R4 on #116 (12.11.2026): every stored-fill check holds on the second
   });
 });
 
+test('W17: the inserted quarter goes where the own net income ends put it, also with other quarters than revenue', () => {
+  const same = pkt('CHENNPETRO.NS'); same.timeseries.netIncomeQEnds = same.timeseries.revenueQEnds.slice();
+  // Net income reported one quarter less at the front: by position the values would slip under the wrong quarter.
+  const other = structuredClone(same); other.timeseries.netIncomeQ.shift(); other.timeseries.netIncomeQEnds.shift();
+  if (other.meta.statementPeriods?.netIncomeQ) other.meta.statementPeriods.netIncomeQ.shift();
+  for (const [name, s0, at] of [['same quarters', same, 4], ['other quarters', other, 3]]) {
+    const ts0 = s0.timeseries, s = apply(structuredClone(s0)), ts = s.timeseries;
+    assert.equal(ts.revenueQEnds[4], '2025-09-30', name + ': revenue inserted');
+    assert.equal(ts.netIncomeQEnds[at], '2025-09-30', name); assert.equal(ts.netIncomeQ[at], null, name + ': never invented');
+    assert.equal(ts.netIncomeQ.length, ts0.netIncomeQ.length + 1, name); assert.equal(ts.netIncomeQEnds.length, ts.netIncomeQ.length, name);
+    ts0.netIncomeQ.forEach((row, i) => assert.deepEqual(ts.netIncomeQ[ts.netIncomeQEnds.indexOf(ts0.netIncomeQEnds[i])], row, name + ' ' + ts0.netIncomeQEnds[i]));
+    for (const [i, p] of (s.meta.statementPeriods?.netIncomeQ || []).entries()) if (p) assert.equal(p.end, ts.netIncomeQEnds[i], name);
+    assert.deepEqual(apply(structuredClone(s)), s, name + ': idempotent');
+  }
+});
+
 test('Codex R5 on #116 (12.11.2026): two conflicts in one chain survive the pull, the USD conversion and two reads', () => {
   const Q = require('../lib/yahoo-q4-known-cases.js'), P = require('../pull-yahoo.js');
   // The stored packet in the reporting currency, as the pull sees it before the conversion (Codex review-r5-native-path).
