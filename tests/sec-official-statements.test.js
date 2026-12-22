@@ -175,6 +175,8 @@ test('years: a value that one later filing turns into its exact opposite is empt
   assert.equal(y(168.4e6, -168.4e6, -168.4e6).value, -168.4e6, 'Forestar 2020: the first filing had it wrong');
   assert.equal(y(231e6, -231e6, 231e6).value, 231e6, 'Edgewell 2024: corrected by the next report');
   assert.equal(y(216.1e6, -200e6).value, -200e6, 'another amount is a restatement');
+  const paid = (...vals) => filedStatements(firm({ Revenues: YEAR(), PaymentsForRepurchaseOfCommonStock: vals.map((v, i) => f('2025-01-01', '2025-12-31', v, `2026-0${3 + i}-01`, 'p' + i, '10-K')) }), { asOf: DAY }).years[0].repurchases;
+  assert.deepEqual([paid(-69.725e6, 69.725e6).value, paid(69.725e6, -69.725e6).reason], [69.725e6, 'negative'], 'Insperity 2021: a payment is positive');
 });
 test('years: only 10-K filings and whole years count; a 10-K companyfacts lacks stays on top as an empty year', () => {
   const o = filedStatements(firm({ Revenues: [...YEAR(), f('2025-04-01', '2026-03-31', 999e6, '2026-05-04', 'q126')] }), { asOf: DAY });

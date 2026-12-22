@@ -257,6 +257,11 @@ Newest quarter filled: free cash flow 1,268 to 1,274, net income 1,679 to 1,678,
 and dividend cells were computed again from companyfacts and all agree; ETR and KMT (4) were checked by hand. 29 capex quarters stay negative
 because the filed cumulative amount really shrinks; they give no free cash flow.
 
+Years took the newest filing also where it only lost a sign. A yearly value that at least as many filings give as the exact opposite is now empty
+(`sign-differs-between-filings`): operating cash flow of EPC 2023 and KMT 2022, operating income of ONTO 2020 and 2021. For EPC the filing's own
+cash statement adds up only with the plus (216.1 - 50.5 - 146.5 + 8.6 = 27.7). Where more filings carry the new sign it stays (FOR 2020, HL 2022).
+Quarters were guarded before. A sign that is wrong in the only filing of a period is not seen; the sum of the three cash flows would show it.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
