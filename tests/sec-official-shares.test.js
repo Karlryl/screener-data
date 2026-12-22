@@ -96,6 +96,9 @@ test('a listing under a new symbol counts only if SEC names no second ticker', (
   const preferred = [cover({ securities: [{ class: '', symbols: ['ABC'], title: '6 % Series A Preferred Stock' }] })];
   assert.equal(one(preferred).reason, 'listing-is-not-common-stock');
 });
+test('notes under the symbol of the stock do not hide the stock (Microsoft)', () => {
+  assert.equal(one([cover({ securities: [{ class: 'ClassOfStock=NotesDue2033;', symbols: ['ABC'], title: '2.625% Notes due 2033' }, { class: 'ClassOfStock=CommonStock;', symbols: ['ABC'], title: 'Common stock' }] })]).value, 5e8);
+});
 test('the instance of a filing gives the same cover page as the monthly file', () => {
   const xml = fs.readFileSync(path.join(DIR, 'bfb-instance.xml'), 'utf8'), bulk = covers.get('0000014693')[0];
   const read = coversOf(coverRowsFromInstance(xml, { cik: '0000014693', accn: bulk.accn, form: '10-Q', filed: bulk.filed, period: bulk.period })).get('0000014693')[0];
@@ -107,7 +110,7 @@ test('the instance of a filing gives the same cover page as the monthly file', (
 test('titles: the first telling word decides', () => {
   for (const [title, kind] of [['Class A Common Stock, par value $0.01', 'common'], ['Common Units Representing Limited Partner Interests', 'common'], ['Common Shares of Beneficial Interest, no par value', 'common'], ['Warrants to purchase Common Stock', 'other'], ['Preferred Stock Purchase Rights', 'preferred'],
     ['Depositary Shares, each representing a 1/1,000th interest in a share of 5% Preferred Stock', 'preferred'], ['American Depositary Shares, each representing eight ordinary shares', 'adr'], ['Preferred Shares, no par value per share, each represented by American Depositary Shares', 'adr'],
-    ['Units, each consisting of one share of Class A common stock and one-half of one warrant', 'other'], ['5.500% Senior Notes Due 2036', 'other'], ['Common Stock, including preferred stock purchase rights', 'common'], ['', 'unknown']]) assert.equal(titleKind(title), kind, title);
+    ['Units, each consisting of one share of Class A common stock and one-half of one warrant', 'other'], ['5.500% Senior Notes Due 2036', 'other'], ['7.375% Corporate Units', 'other'], ['6.75% Tangible Equity Units', 'other'], ['Depositary Units Representing Limited Partner Interests', 'common'], ['Series ES Operating Partnership Units', 'other'], ['Common Stock, including preferred stock purchase rights', 'common'], ['', 'unknown']]) assert.equal(titleKind(title), kind, title);
 });
 test('printed receipt ratio is read only when it is plain', () => {
   assert.equal(adrRatio('American Depositary Shares, each representing eight Class B ordinary shares'), 8);

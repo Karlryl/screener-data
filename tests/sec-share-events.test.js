@@ -14,7 +14,8 @@ test('an announced split after the count is found', () => {
 test('a split before the count is not a sign', () => {
   assert.equal(hit('In October 2025, the Company effected a 1-for-15 reverse stock split (the "Reverse Stock Split") of its issued common stock.', '2026-11-05'), null);
   assert.equal(hit('(1) Share amounts have been adjusted to reflect the effect of the 3:1 share consolidation that took place on May 20, 2025, unless otherwise noted.', '2025-12-31'), null);
-  assert.equal(hit('Effected a one-for-ten reverse stock split, effective October 29, 2026.', '2026-11-12'), null);
+  assert.equal(hit('Shares are subject to a lock-up through December 23, 2026. \u2022 Effected a one-for-ten reverse stock split, effective October 29, 2026. \u2022 More', '2026-11-12'), null);
+  assert.equal(hit("As previously announced, the Company's Board of Directors approved and declared a two-for-one stock split of its common stock. The stock dividend was issued on August 10, 2026, and trading at the split-adjusted price began on August 11, 2026.", '2026-10-30'), null);
 });
 test('a cash dividend on the common stock and contract boilerplate are not splits', () => {
   for (const text of ['The Board unanimously approved a common stock dividend in the amount of $0.24 per share to be paid on November 20, 2026, to Class A common stockholders of record on November 10, 2026.',
@@ -35,6 +36,7 @@ test('a merger paid in shares counts, one paid in cash does not', () => {
   const shares = 'At the Effective Time each share of common stock of NorthWestern was converted into the right to receive 0.98 validly issued, fully paid and non-assessable shares of common stock of Black Hills.';
   assert.deepEqual(actionsAfter(input({ documents: doc(shares) })).map((e) => e.kind), ['merger-completed-with-shares']);
   assert.deepEqual(actionsAfter(input({ documents: doc(shares, '7.01') })), [], 'without item 2.01 nothing is completed');
+  assert.deepEqual(actionsAfter(input({ documents: doc('Each option was converted using an exchange ratio equal to the Merger Consideration divided by the average price.') })), [], 'conversion of awards');
   assert.deepEqual(actionsAfter(input({ documents: doc('Each share was converted into the right to receive $167.00 in cash per share, without interest (the "Merger Consideration").') })), []);
 });
 test('ratio in a report, successor and change in control; nothing before the count or after the data day', () => {
@@ -44,7 +46,8 @@ test('ratio in a report, successor and change in control; nothing before the cou
   const filing = (filed, form, items) => [{ filed, form, items, accn: 'f' }];
   assert.deepEqual(actionsAfter(input({ filings: filing('2026-11-10', '8-K12B', '8.01') })).map((e) => e.kind), ['successor-registrant']);
   assert.deepEqual(actionsAfter(input({ filings: filing('2026-12-01', '8-K', '5.01,5.02') })).map((e) => e.kind), ['change-in-control']);
-  for (const filings of [filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
+  assert.deepEqual(actionsAfter(input({ filings: filing('2026-12-15', '8-K', '1.01,2.01,3.02') })).map((e) => e.kind), ['merger-completed-with-shares']);
+  for (const filings of [filing('2026-12-15', '8-K', '2.01,9.01'), filing('2026-12-15', '8-K', '3.02'), filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
 });
 
 console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');
