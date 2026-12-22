@@ -14,7 +14,7 @@ const AT = '2026-12-19T09:32:26.499Z';
 const HEAD = { classes: ['micro', 'small'], belowUsd: 2e9 };
 const small = r => r.mcapKlasse === 'micro' || r.mcapKlasse === 'small';
 /** Own ranks from 1; a row marked noRank stays in the list without one. */
-const ranked = rows => { let n = 0; return rows.map(({ noRank, ...r }) => ({ ...r, rank: noRank ? null : ++n })); };
+const ranked = rows => { let n = 0; return rows.map(({ noRank, ...r }) => ({ ...r, rank: noRank ? null : ++n, rankGrund: noRank ? 'dupIssuer' : null })); };
 const lengths = (file, keys) => Object.fromEntries(keys.map(k => [k, file[k].length]));
 const listed = rows => rows.map(r => ({ ticker: r.ticker, rank: r.rank }));
 
@@ -49,8 +49,9 @@ function fixture(t, split) {
     write(`v1/${id}.json`, board);
     write(`history/${id}.json`, { profitable: [], ...(split ? { listen: { haupt: { profitable: listed(board.profitable), unprofitable: listed(board.unprofitable) },
       smallcap: { profitable: listed(board.profitableSmallcap), unprofitable: listed(board.unprofitableSmallcap) } } } : {}) });
-    const row = split ? { ...board.profitableSmallcap[2], hyperGrowthListe: 'smallcap' } : board.profitable[2];
-    comparison.push({ branch: id, rows: [{ ticker: row.ticker, track: 'profitable', hyperGrowthRang: row.rank, ...(split ? { hyperGrowthListe: 'smallcap', hyperGrowthRangGrund: null } : {}) }] });
+    const rows = (split ? board.profitableSmallcap : board.profitable).slice(2, 22);
+    comparison.push({ branch: id, poolZeilen: 200, hinweis: null, rows: rows.map(r => ({ ticker: r.ticker, track: 'profitable', hyperGrowthRang: r.rank,
+      ...(split ? { hyperGrowthListe: 'smallcap', hyperGrowthRangGrund: r.rank === null ? 'ohne-rang' : null } : {}) })) });
   }
   write('v1/index.json', { generated_at: AT, branches: ['a', 'b'], counts });
   write('history/survival.json', { rows: [] });
@@ -60,7 +61,9 @@ function fixture(t, split) {
   write('v1/overview.json', overview);
   const r40 = { ...JSON.parse(JSON.stringify(overview)), generated_at: AT };
   for (const key of ['rows', 'rowsSmallcap']) for (const r of r40[key] || []) r.r40 = r.score;
+  for (const key of ['rows', 'rowsSmallcap']) if (r40[key]) r40[key] = ranked(r40[key]); // the Rule of 40 ranks every row
   write('v1/rule40/overview.json', r40);
+  write('v1/rule40/index.json', { generated_at: AT, rule40: { counts: { exported: r40.rows.length + (r40.rowsSmallcap || []).length } } });
   write('v1/vergleich/umsatzwachstum.json', { exportGeneratedAt: AT, ...(split ? { smallcapSplit: HEAD } : {}), boards: comparison });
   const edit = (rel, fn) => { const f = path.join(root, rel), data = JSON.parse(fs.readFileSync(f, 'utf8')); fn(data); fs.writeFileSync(f, JSON.stringify(data)); };
   return { root, v1, history, edit, check: expect => run({ expect, v1, history }).errs };
@@ -100,7 +103,16 @@ const BREAKS = [
   ['comparison list from another run', 'v1/vergleich/umsatzwachstum.json', d => { d.exportGeneratedAt = '2026-12-18T09:00:00.000Z'; }, /not the same run/],
   ['Rule of 40 from another run', 'v1/rule40/overview.json', d => { d.generated_at = '2026-12-18T09:00:00.000Z'; }, /^rule40\/overview: stamped .* not the same run/],
   ['Rule of 40 small caps empty, length agrees with itself', 'v1/rule40/overview.json', d => { d.rowsSmallcap = []; d.smallcapSplit.rowsExpected.rowsSmallcap = 0; }, /^rule40\/overview\.rowsSmallcap: 0 rows of a total of 236/],
-  ['Rule of 40 without any rank', 'v1/rule40/overview.json', d => { for (const r of d.rows) r.rank = null; }, /^rule40\/overview\.rows: no row has a rank/],
+  ['Rule of 40 without any rank', 'v1/rule40/overview.json', d => { for (const r of d.rows) r.rank = null; }, /^rule40\/overview\.rows: .* has rank null and rankGrund null/],
+  ['board row without rank and without reason', 'v1/a.json', d => { d.profitableSmallcap[3].rankGrund = null; }, /^a\.profitableSmallcap: a-p7 has rank null and rankGrund null/],
+  ['board row with rank and with a reason', 'v1/a.json', d => { d.profitable[0].rankGrund = 'dupIssuer'; }, /^a\.profitable: a-p0 has rank 1 and rankGrund "dupIssuer"/],
+  ['Rule of 40 main list cut, length agrees with itself', 'v1/rule40/overview.json', d => { d.rows.length = 5; d.smallcapSplit.rowsExpected.rows = 5; }, /^rule40\/overview\.rows: 5 rows of a total of 236, at least 100 expected/],
+  ['Rule of 40 main list cut above the minimum', 'v1/rule40/overview.json', d => { d.rows.length = 150; d.smallcapSplit.rowsExpected.rows = 150; }, /^rule40: 350 rows on both lists, rule40\/index\.json counts 400 exported/],
+  ['Rule of 40 index from another run', 'v1/rule40/index.json', d => { d.generated_at = '2026-12-18T09:00:00.000Z'; }, /^rule40\/index: stamped .* not the same run/],
+  ['overview six rows short', 'v1/overview.json', d => { d.rows.length = 194; d.smallcapSplit.rowsExpected.rows = 194; }, /^overview\.rows: 194 rows, 200 expected/],
+  ['comparison list: a board without rows', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows = []; }, /umsatzwachstum: b has 0 rows, 20 expected from a pool of 200/],
+  ['comparison list: a board with a cut list', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows.pop(); }, /umsatzwachstum: b has 19 rows, 20 expected/],
+  ['comparison list: a board without its pool size', 'v1/vergleich/umsatzwachstum.json', d => { delete d.boards[1].poolZeilen; }, /umsatzwachstum: b has 20 rows, 0 expected from a pool of undefined/],
   ['Rule of 40 with another size class than full/', 'v1/rule40/overview.json', d => { const [r] = d.rowsSmallcap.splice(-1); d.smallcapSplit.rowsExpected.rowsSmallcap--; r.mcapKlasse = 'mid'; r.rank = d.rows.at(-1).rank + 1; r.r40 = 1; d.rows.push(r); d.smallcapSplit.rowsExpected.rows++; }, /has size class "mid", full\/ says "small"/],
   ['overview main list cut, length agrees with itself', 'v1/overview.json', d => { d.rows.length = 5; d.smallcapSplit.rowsExpected.rows = 5; }, /^overview\.rows: 5 rows, 200 expected/],
   ['overview with another total', 'v1/overview.json', d => { d.smallcapSplit.rowsSmallcapTotal--; }, /^overview\.rowsSmallcap: total 235, the full\/ boards have 236/],
@@ -117,6 +129,33 @@ for (const [name, file, change, expected] of BREAKS) {
     assert.ok(errs.some(e => expected.test(e)), errs.join('\n') || 'no problem reported');
   });
 }
+
+test('on, a short list whose companies all lack a rank for a stated reason is no problem', t => {
+  const f = fixture(t, true);
+  const noRank = r => { r.rank = null; r.rankGrund = 'dupIssuer'; };
+  f.edit('v1/a.json', d => d.unprofitableSmallcap.forEach(noRank));
+  f.edit('history/a.json', d => d.listen.smallcap.unprofitable.forEach(r => { r.rank = null; }));
+  assert.deepEqual(f.check('on'), []);
+});
+
+test('on, a company the size guard drops after the cap leaves the overview one row short: no problem, but counted', t => {
+  const f = fixture(t, true), gone = 'a-u0'; // on no comparison list
+  const drop = rows => ranked(rows.filter(r => r.ticker !== gone).map(({ rank, ...r }) => ({ ...r, noRank: rank === null })));
+  f.edit('v1/full/a.json', d => { d.unprofitable = drop(d.unprofitable); });
+  f.edit('v1/index.json', d => { d.counts.a.unprofitable = 5; });
+  f.edit('v1/a.json', d => { d.unprofitable = drop(d.unprofitable); d.cohortDelivery.unprofitable.total = 2; d.smallcapSplit.rowsExpected.unprofitable = 2; });
+  f.edit('history/a.json', d => { d.listen.haupt.unprofitable = [{ ticker: 'a-u2', rank: 1 }, { ticker: 'a-u4', rank: 2 }]; });
+  f.edit('v1/overview.json', d => { d.rows = drop(d.rows); d.rows.length = 199; d.smallcapSplit.rowsTotal--; d.smallcapSplit.rowsExpected.rows = 199; });
+  const { errs, stand } = run({ expect: 'on', v1: f.v1, history: f.history });
+  assert.deepEqual(errs, []);
+  assert.equal(stand.overviewShort, 1);
+});
+
+test('on, a board whose pool is too small for a comparison list has none', t => {
+  const f = fixture(t, true);
+  f.edit('v1/vergleich/umsatzwachstum.json', d => { Object.assign(d.boards[1], { poolZeilen: 39, rows: [], hinweis: 'zu wenige' }); });
+  assert.deepEqual(f.check('on'), []);
+});
 
 test('on, fail-soft step without output: a missing file and the failure mark are named', t => {
   const f = fixture(t, true);

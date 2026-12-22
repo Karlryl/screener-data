@@ -20,6 +20,8 @@ const ROOT = path.resolve(__dirname, '..');
 const TRACKS = ['profitable', 'unprofitable'];
 const BOARD_CAP = 100;
 const OVERVIEW_ROWS = 200; // engine topN (100) times 2, see docs/findash-export-v1.md
+const OVERVIEW_SHORT_MAX = 5; // the export's size guard drops rows after the cap, so a right list can be a little short
+const COMPARISON_ROWS = 20, COMPARISON_MIN_POOL = 40; // see write-umsatz-vergleich-export.js
 const SMALL_BELOW_USD = 2e9;
 const isSmall = row => row.mcapKlasse === 'micro' || row.mcapKlasse === 'small';
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -58,13 +60,13 @@ function checkLists(file, label, pairs, errs, order) {
       if (expected !== rows.length) errs.push(`${label}.${key}: ${rows.length} rows, rowsExpected ${JSON.stringify(expected)}`);
       const total = head.cohortDelivery ? null : head[key === mainKey ? 'rowsTotal' : 'rowsSmallcapTotal'];
       if (total !== null && (!Number.isInteger(total) || total < rows.length || (total > 0 && !rows.length))) errs.push(`${label}.${key}: ${rows.length} rows of a total of ${JSON.stringify(total)}`);
-      if (rows.length && rows.every(r => r.rank === null)) errs.push(`${label}.${key}: no row has a rank`);
       let rank = 0, last = Infinity;
       for (const r of rows) {
         if (seen.has(r.ticker)) errs.push(`${label}.${key}: ${r.ticker} on both lists or twice`);
         seen.add(r.ticker);
         if (isSmall(r) !== small) errs.push(`${label}.${key}: ${r.ticker} has size class ${JSON.stringify(r.mcapKlasse)}`);
         if (r.rank !== null && r.rank !== ++rank) { errs.push(`${label}.${key}: ${r.ticker} has rank ${r.rank}, expected ${rank}`); rank = r.rank; }
+        if ((r.rank === null) !== Boolean(r.rankGrund)) errs.push(`${label}.${key}: ${r.ticker} has rank ${r.rank} and rankGrund ${JSON.stringify(r.rankGrund ?? null)}`);
         if (order && Number.isFinite(r[order])) { if (r[order] > last) errs.push(`${label}.${key}: ${r.ticker} is out of ${order} order`); last = r[order]; }
       }
     }
@@ -79,7 +81,7 @@ function checkLists(file, label, pairs, errs, order) {
  * @returns {{errs: string[], stand: object}} Problems and the counted rows.
  */
 function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt }) {
-  const errs = [], stand = { boards: 0, mainRows: 0, smallRows: 0 };
+  const errs = [], stand = { boards: 0, mainRows: 0, smallRows: 0, overviewShort: 0 };
   const cohort = [], delivered = {}, classes = new Map();
   for (const id of branches) {
     const board = read(path.join(v1, id + '.json'), errs, id), full = read(path.join(v1, 'full', id + '.json'), errs, 'full/' + id);
@@ -107,7 +109,9 @@ function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt
     for (const [key, small] of [['rows', false], ['rowsSmallcap', true]]) {
       const all = cohort.filter(r => isSmall(r) === small), total = overview.smallcapSplit[small ? 'rowsSmallcapTotal' : 'rowsTotal'];
       if (total !== all.length) errs.push(`overview.${key}: total ${JSON.stringify(total)}, the full/ boards have ${all.length}`);
-      if (overview[key].length !== Math.min(OVERVIEW_ROWS, all.length)) errs.push(`overview.${key}: ${overview[key].length} rows, ${Math.min(OVERVIEW_ROWS, all.length)} expected`);
+      const short = Math.min(OVERVIEW_ROWS, all.length) - overview[key].length;
+      if (short < 0 || short > OVERVIEW_SHORT_MAX) errs.push(`overview.${key}: ${overview[key].length} rows, ${Math.min(OVERVIEW_ROWS, all.length)} expected`);
+      else stand.overviewShort += short;
       const rows = overview[key], shown = new Set(tickers(rows)), lowest = Math.min(...rows.map(r => r.score).filter(Number.isFinite));
       // Scores in the files are rounded, so only a strictly higher rounded score proves a missing company.
       const missed = all.filter(r => !shown.has(r.ticker) && r.score > lowest);
@@ -118,6 +122,16 @@ function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt
   const r40 = read(path.join(v1, 'rule40', 'overview.json'), errs, 'rule40/overview');
   if (r40 && checkLists(r40, 'rule40/overview', [['rows', 'rowsSmallcap']], errs, 'r40')) {
     if (r40.generated_at !== generatedAt) errs.push(`rule40/overview: stamped ${r40.generated_at}, index.json ${generatedAt}, not the same run`);
+    // Each list holds at least its best 100 (or all of them); the exact number on both lists together is in the index.
+    for (const [key, total] of [['rows', r40.smallcapSplit.rowsTotal], ['rowsSmallcap', r40.smallcapSplit.rowsSmallcapTotal]]) {
+      if (r40[key].length < Math.min(BOARD_CAP, total)) errs.push(`rule40/overview.${key}: ${r40[key].length} rows of a total of ${total}, at least ${Math.min(BOARD_CAP, total)} expected`);
+    }
+    const r40Index = read(path.join(v1, 'rule40', 'index.json'), errs, 'rule40/index');
+    if (r40Index) {
+      const exported = r40Index.rule40?.counts?.exported, both = r40.rows.length + r40.rowsSmallcap.length;
+      if (r40Index.generated_at !== generatedAt) errs.push(`rule40/index: stamped ${r40Index.generated_at}, index.json ${generatedAt}, not the same run`);
+      if (exported !== both) errs.push(`rule40: ${both} rows on both lists, rule40/index.json counts ${JSON.stringify(exported)} exported`);
+    }
     for (const r of [...r40.rows, ...r40.rowsSmallcap]) {
       const known = classes.get(r.formulaId + '|' + r.ticker);
       if (known !== undefined && known !== (r.mcapKlasse ?? null)) errs.push(`rule40/overview: ${r.ticker} has size class ${JSON.stringify(r.mcapKlasse)}, full/ says ${JSON.stringify(known)}`);
@@ -154,6 +168,10 @@ function checkComparison(feed, { delivered, classes, branches, generatedAt }, er
   if (!feed.smallcapSplit) { errs.push(`${label}: still refers to the undivided ranks`); return; }
   if (feed.exportGeneratedAt !== generatedAt) errs.push(`${label}: built from export ${feed.exportGeneratedAt}, index.json ${generatedAt}, not the same run`);
   if (!same((feed.boards || []).map(b => b.branch).sort(), [...branches].sort())) errs.push(`${label}: does not cover every board once`);
+  for (const b of feed.boards || []) {
+    const n = (b.rows || []).length, want = b.poolZeilen >= COMPARISON_MIN_POOL ? COMPARISON_ROWS : 0;
+    if (n !== want || !Number.isInteger(b.poolZeilen)) errs.push(`${label}: ${b.branch} has ${n} rows, ${want} expected from a pool of ${b.poolZeilen}`);
+  }
   for (const b of feed.boards || []) for (const r of b.rows || []) {
     const board = delivered[b.branch], klasse = classes.get(b.branch + '|' + r.ticker);
     if (!board) continue;
