@@ -107,6 +107,10 @@ test('a full value names its filing, the oldest count day and the oldest price d
   assert.deepEqual(full([], { accn: undefined, form: undefined }), { value: 5, currency: 'USD', source: null, accn: null, countDay: null, priceDay: null });
 });
 
+test('the evidence names the firm whose record was counted', () => {
+  assert.equal(sizeEvidence({ cik: '0001096752', value: 5 }).cik, '0001096752');
+  assert.equal(sizeEvidence({ value: null, reason: 'no-count-on-cover' }).cik, null);
+});
 test('unusable quotes leave every derived amount empty', () => {
   for (const quote of [{ price: 222.15, currency: 'EUR', day: '2026-12-18' }, { price: 222.15, currency: 'USD', day: '2026-12-10' }, { price: null, currency: 'USD', day: '2026-12-18' }]) {
     const result = evidence('ACN', { prices: new Map([['ACN', quote]]) });

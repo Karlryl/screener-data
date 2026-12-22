@@ -70,7 +70,7 @@ function main(argv) {
     const firm = firmByCik.get(row.cik);
     if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
     // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs.
-    const official = (input) => ({ value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns });
+    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns });
     const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
     if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
     const checked = covered?.get(row.cik)?.record || firm || row;
@@ -78,6 +78,7 @@ function main(argv) {
     const current = firmIssues ? applyNewShares(checked, firmIssues) : checked;
     if (Number.isFinite(checked.value) && current.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
     const evidence = sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount });
+    if (evidence.cik !== (row.cik || null)) throw new Error('Size record of another firm: ' + row.ticker);
     if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
     return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }) };
   });
