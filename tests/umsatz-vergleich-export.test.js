@@ -401,7 +401,40 @@ test('workflow wiring: fail-soft step after the plausibility watcher and rule40,
   assert.ok(at('Verify rule40 board (additive, fail-soft)') < step);
   assert.ok(step < at('Oeffentlicher-Baum-Waechter'));
   const body = yml.slice(step, yml.indexOf('- name:', step + 10));
-  assert.match(body, /node scripts\/write-umsatz-vergleich-export\.js &&\n\s+node scripts\/write-umsatz-vergleich-export\.js --check/);
+  assert.match(body, /timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js &&\n\s+timeout -k 5 110 node scripts\/write-umsatz-vergleich-export\.js --check/);
+  assert.match(body, /^ {8}continue-on-error: true$/m);
+  const stepCap = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(body)?.[1]);
+  assert.ok(stepCap * 60 > 2 * (110 + 5), 'the step cap must sit behind both inner limits, otherwise it kills the cleanup: ' + stepCap);
   assert.match(body, /\|\| \{ rm -rf outputs\/findash-export\/v1\/vergleich; echo "::warning::[^"]+"; false; \} \|\| true/);
   assert.equal((yml.match(/write-umsatz-vergleich-export\.js/g) || []).length, 2, 'only this step runs the writer');
+});
+
+test('workflow step: a hanging build or check removes vergleich/, warns and lets the deploy go on', () => {
+  const yml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n');
+  const step = yml.indexOf('- name: Build and check Umsatzwachstum comparison list (additive, fail-soft)');
+  const from = yml.indexOf('run: |\n', step) + 'run: |\n'.length;
+  const lines = [];
+  for (const line of yml.slice(from).split('\n')) { if (line.trim() && !line.startsWith('          ')) break; lines.push(line.slice(10)); }
+  const block = lines.join('\n');
+  assert.equal(block.split('timeout -k 5 110 ').length, 3);
+  const short = block.replaceAll('timeout -k 5 110 ', 'timeout -k 1 5 ');
+  // A stand-in for node writes the list like the real writer and then hangs in the named call; timeout is the real one.
+  for (const hangs of ['build', 'check', 'none']) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umsatz-vergleich-'));
+    fs.mkdirSync(path.join(dir, 'bin'));
+    fs.writeFileSync(path.join(dir, 'bin', 'node'), [
+      '#!/bin/bash',
+      'call=build; [ "$2" = "--check" ] && call=check',
+      'if [ "$call" = build ]; then mkdir -p outputs/findash-export/v1/vergleich; echo "{}" > outputs/findash-export/v1/vergleich/umsatzwachstum.json; fi',
+      'if [ "$call" = "$HANGS" ]; then exec sleep 20; fi',
+      'exit 0', '',
+    ].join('\n'), { mode: 0o755 });
+    const started = Date.now();
+    const r = spawnSync('bash', ['-e', '-c', 'export PATH="$PWD/bin:$PATH"\n' + short], { cwd: dir, encoding: 'utf8', env: { ...process.env, HANGS: hangs } });
+    assert.equal(r.status, 0, hangs + ': the step never fails the job: ' + r.stderr);
+    assert.ok(Date.now() - started < 18000, hangs + ': stopped by the inner limit');
+    assert.equal(fs.existsSync(path.join(dir, 'outputs/findash-export/v1/vergleich')), hangs === 'none', hangs + ': only a checked list stays');
+    assert.equal(/::warning::/.test(r.stdout), hangs !== 'none', hangs + ': warning');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

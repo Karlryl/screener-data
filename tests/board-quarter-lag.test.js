@@ -316,8 +316,8 @@ const liveAfter = fs.existsSync(liveReport) ? fs.readFileSync(liveReport) : null
 assert.ok(liveBefore === null ? liveAfter === null : liveBefore.equals(liveAfter), 'the test never writes the live report');
 
 // Workflow: the watcher runs read-only in the scoring job with its own cap, its report is committed, and the job
-// cap keeps room for the SEC refresh, the watcher and its verdict at their caps on top of the longest scoring job
-// without them, plus a reserve (Codex review of 2d1c4c84, F6). Measured over all 24 scoring jobs of 19.11.-19.12.2026:
+// cap keeps room for the SEC refresh, the revenue comparison list (#209), the watcher and its verdict at their caps on
+// top of the longest scoring job without them, plus a reserve (Codex review of 2d1c4c84, F6, and of ca81bd40, F1). Measured over all 24 scoring jobs of 19.11.-19.12.2026:
 // longest 33.1 minutes (run 50462063286, with 7.5 minutes of SEC refresh), longest without the refresh 29.90 (run
 // 50009832444); the steps after the watcher (vintage, commit, publish) took at most 0.5 minutes together.
 const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8');
@@ -333,10 +333,12 @@ const refreshCap = capOf('Refresh reported US board quarters from SEC', 'run: no
 assert.ok(lagCap > 0 && lagCap <= 5, 'watcher step cap ' + lagCap);
 const verdictCap = capOf('Board quarter lag watcher verdict', 'run: node scripts/board-quarter-lag-check.js');
 assert.ok(verdictCap > 0 && verdictCap <= 1, 'verdict step cap ' + verdictCap);
+const comparisonCap = capOf('Build and check Umsatzwachstum comparison list (additive, fail-soft)', 'run: |');
+assert.ok(comparisonCap > 0 && comparisonCap <= 4, 'comparison list step cap ' + comparisonCap);
 const LONGEST_WITHOUT_NEW_STEPS = 30, RESERVE = 5;
 assert.ok(LONGEST_WITHOUT_NEW_STEPS >= Math.ceil(29.90), 'the measured 29.90-minute scoring job must be budgeted');
-assert.ok(jobCap >= LONGEST_WITHOUT_NEW_STEPS + refreshCap + lagCap + verdictCap + RESERVE,
-  `scoring job cap ${jobCap} < ${LONGEST_WITHOUT_NEW_STEPS} + refresh ${refreshCap} + watcher ${lagCap} + verdict ${verdictCap} + reserve ${RESERVE}`);
+assert.ok(jobCap >= LONGEST_WITHOUT_NEW_STEPS + refreshCap + comparisonCap + lagCap + verdictCap + RESERVE,
+  `scoring job cap ${jobCap} < ${LONGEST_WITHOUT_NEW_STEPS} + refresh ${refreshCap} + comparison list ${comparisonCap} + watcher ${lagCap} + verdict ${verdictCap} + reserve ${RESERVE}`);
 const lagStep = scoring.slice(scoring.indexOf('name: Board quarter lag watcher'), scoring.indexOf('run: node scripts/board-quarter-lag.js'));
 assert.match(lagStep, /continue-on-error: true/, 'a watcher failure never stops the board publish');
 assert.ok(scoring.indexOf('name: Board quarter lag watcher') < scoring.indexOf('name: Write board-history vintage (2.3)'));

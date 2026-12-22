@@ -1983,7 +1983,8 @@ jobs:
     # below may add up to 10 more and the board quarter lag watcher up to 5; a job timeout would skip the board publish.
     # 55 (Codex review of #205, F6): over all 24 scoring jobs of 19.11.-19.12.2026 the longest without SEC took
     # 29.9 minutes (run 50009832444); the longest with SEC took 33.1 minutes, 7.5 of them SEC (run 50462063286).
-    # 30 + refresh 10 + watcher 5 + verdict 1 leaves 9 minutes for vintage, commit and publish.
+    # Those jobs did not have the revenue comparison list yet (#209, own cap 4 minutes), so it counts on top:
+    # 30 + refresh 10 + comparison list 4 + watcher 5 + verdict 1 leaves 5 minutes of reserve.
     # Guard: tests/board-quarter-lag.test.js.
     timeout-minutes: 55
     steps:
@@ -2393,12 +2394,18 @@ jobs:
       # v1/vergleich/umsatzwachstum.json; no score, rank or board file reads it. The count gates above count v1/*.json and
       # v1/full/*.json without recursion, and the Pages deploy copies `../outputs/findash-export/v1/.` completely, so
       # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
+      # Time limits (Codex round 4 of #205, F1): this step runs before the board deploy, so a hang would eat the job
+      # budget. Build and check took 45 s and 39 s on the 19.12.2026 export (measured on a Windows PC). Each call is
+      # stopped after 110 s INSIDE the shell, so the cleanup below still runs and an unchecked list is never deployed;
+      # the step cap of 4 minutes is only the backstop behind both (2 x (110 + 5) s = 230 s).
       - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
+        continue-on-error: true
+        timeout-minutes: 4
         run: |
           set -o pipefail
           {
-            node scripts/write-umsatz-vergleich-export.js &&
-            node scripts/write-umsatz-vergleich-export.js --check
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js &&
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check
           } || { rm -rf outputs/findash-export/v1/vergleich; echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
 
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
