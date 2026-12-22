@@ -98,6 +98,15 @@ test('a full value never has a bound; a partial value never serializes a numeric
   assert.equal(JSON.parse(JSON.stringify(partial)).marketCap.value, null);
   assert.equal(Object.keys(partial).filter((key) => /ratio|band|class/i.test(key)).length, 0);
 });
+test('a full value names its filing, the oldest count day and the oldest price day, and null for what is not known', () => {
+  const row = (asOf, priceDay) => ({ class: asOf + priceDay, value: 1, price: 1, asOf, priceDay });
+  const full = (classes, more) => sizeEvidence({ value: 5, accn: '0000000001-26-000001', form: '10-Q', asOf: '2026-10-31', classes, ...more }).marketCap;
+  assert.deepEqual(full([row('2026-10-30', '2026-12-18'), row(undefined, '2026-12-17')]), { value: 5, currency: 'USD', source: 'SEC 10-Q, share count x own class prices',
+    accn: '0000000001-26-000001', countDay: '2026-10-30', priceDay: '2026-12-17' });
+  assert.equal(full([row('2026-10-30', '2026-12-18'), row('2026-10-30', undefined)]).priceDay, null);
+  assert.deepEqual(full([], { accn: undefined, form: undefined }), { value: 5, currency: 'USD', source: null, accn: null, countDay: null, priceDay: null });
+});
+
 test('unusable quotes leave every derived amount empty', () => {
   for (const quote of [{ price: 222.15, currency: 'EUR', day: '2026-12-18' }, { price: 222.15, currency: 'USD', day: '2026-12-10' }, { price: null, currency: 'USD', day: '2026-12-18' }]) {
     const result = evidence('ACN', { prices: new Map([['ACN', quote]]) });

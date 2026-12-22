@@ -88,3 +88,7 @@ Own reading of 40 of the 48 `new-shares`/`unclear` firms (and 10 `no-new-shares`
 - A 6-K or other report longer than 40,000 characters was read in its beginning only, unless it was an equity prospectus without a settled state or already `unclear`.
 - Treasury shares sold or transferred (GSK) are not read as an issue.
 - The wording rules are fitted to these filings; a wording they do not know is missed and leaves the value full.
+
+## Origin of a full value
+
+`evidence.marketCap` carries `source`, `accn` (the filing with the counts), `countDay` and `priceDay` (the oldest of each behind the sum) when it has a value; what is not known is null. The amounts did not change.
