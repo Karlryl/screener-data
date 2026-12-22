@@ -150,3 +150,11 @@ test('a quarter that is printed but refused does not come back as a difference o
   assert.equal(read(40e6).value, 40e6);
   assert.deepEqual([read(-188e3).value, read(-188e3).reason], [null, 'negative-revenue']);
 });
+test('a heading that carries the tag of the total does not end a section; loans held for investment are no equipment', () => {
+  const NET = ':NetCashProvidedByUsedInOperatingActivities', rows = [[NET, 'Cash flows from operating activities', null], [NET, 'Adjustments to reconcile net income to net cash provided by operating activities', null], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 90],
+    ['x:Soft', 'Capitalized software costs', -7], ['x:Lease', 'Operating lease assets', 3], [NET, 'Net cash provided by operating activities', 1922], [PPE, 'Purchases of leasehold improvements, property and equipment', -640],
+    [':PaymentsToAcquireLoansHeldForInvestment', 'Purchases and originations of loans', -50], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -690], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used in financing activities', -9]];
+  assert.deepEqual(['depreciationAmortization', 'capex', 'investment'].map((l) => own('cash', rows, l)), [90, -640, -640], 'CMG, SHOP');
+  rows[1][2] = 1922;
+  assert.equal(own('cash', rows, 'investment'), -640, 'the words above the adjustments with an amount');
+});
