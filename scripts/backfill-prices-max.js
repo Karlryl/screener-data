@@ -130,6 +130,7 @@ function boardUniverse(v1Dir = V1_DIR) {
     if (Array.isArray(j.unprofitable)) lists.push(j.unprofitable);
     if (Array.isArray(j.rows)) lists.push(j.rows);           // overview-Form
     if (Array.isArray(j.entries)) lists.push(j.entries);
+    for (const k of ['profitableSmallcap', 'unprofitableSmallcap', 'rowsSmallcap']) if (Array.isArray(j[k])) lists.push(j[k]); // W21 split
     for (const arr of lists) for (const r of arr.slice(0, TOP_N)) if (r && r.ticker) tickers.add(r.ticker);
   }
   return Array.from(tickers);

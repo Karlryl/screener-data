@@ -27,7 +27,8 @@ const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { secUserAgent, assertSecContact } = require('../lib/sec-user-agent.js');
 const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
-const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
+const { applyFinancialCases } = require('../lib/financial-known-cases.js');
+const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -364,7 +365,9 @@ function apply(dirs, jsonOut, day = runDay()) {
   for (const { file, ticker, snap } of loadSnapshots(dirs)) {
     const cik = cikFor(ticker, map);
     if (cik) counts.usListings++;
-    const choice = chooseFcfMargin({ sec: cik ? sec.byCik[cik] || null : null, vendor: vendor.byTicker[ticker] || null,
+    // The stored cells may still be the vendor's: a hand-table case reaches the file only with the next pull of the ticker.
+    const row = vendor.byTicker[ticker] || null, filed = row && row.ok ? applyFinancialCases(snap).snapshot : snap;
+    const choice = chooseFcfMargin({ sec: cik ? sec.byCik[cik] || null : null, vendor: vendorUnlessCorrected(row, filed),
       newestQuarterEnd: newestQuarterEnd(snap), today: day });
     counts.total++;
     if (choice.suppressed) counts.suppressed++;
