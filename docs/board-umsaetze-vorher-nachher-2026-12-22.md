@@ -38,13 +38,15 @@ Tenets Umsatz im dritten Quartal 2026 enthält nach Angabe der Firma noch 97 Mio
 | Notierung | Börsenwert in Mio. USD | Aktien bei Yahoo | Aktien laut Deckblatt des 10-Q | Folge |
 |---|---|---:|---:|---|
 | CSR | 2.011 → 981 | 34.501.025 | 16.823.940 (26.10.2026) | Rang 383 und Score unverändert |
-| OPFI | 820 → 485 | 143.367.782 | 84.729.541 (03.11.2026) | unter der Grenze von 800 Mio. USD: verlässt das Finanz-Board (vorher Rang 108) und steht bei den Small Caps |
+| OPFI | 820 → 485 | 143.367.782 | 84.729.541 (03.11.2026) | unter der Grenze von 800 Mio. USD: verlässt das Finanz-Board (vorher Rang 108) und mit dem nächsten Abruf auch den Filter |
 | CNH | 18.499 → 14.232 | 1.605.846.468 | 1.235.413.682 (30.09.2026) | Rang 1281 und Score unverändert |
 | 37C.DE, CNHI.VI | 18.435 und 18.469 → 14.182 und 14.209 | wie CNH | wie CNH | Zweitnotierungen, nicht auf den Boards |
 
 Yahoos Zahl bei CNH ist genau die Summe aus den Stammaktien und 370.432.786 Sonderstimmrechtsaktien, die laut Jahresbericht nicht gehandelt werden und kaum wirtschaftliche Rechte haben. OppFi hat seine zweite Aktienklasse 2026 aufgelöst; vermutlich zählt Yahoo sie weiter mit. Bei Centerspace ist es gut das Doppelte, die Ursache ist nicht belegt. Die 878.000 in Aktien tauschbaren Anteile an der Betriebsgesellschaft von Centerspace sind nicht mitgezählt; mit ihnen wäre der Börsenwert rund 5 % höher, ein solcher Wert von Yahoo gilt deshalb auch als richtig.
 
 KUV, EV/Umsatz und die anderen Verhältnisse, die Yahoo auf dem falschen Börsenwert rechnet, bleiben bei diesen Notierungen leer. In Mailand (1CNHI.MI) bleibt der Börsenwert leer, weil die Kursmeldung vom 02.10.2026 zu alt ist. Liefert Yahoo eine dritte Aktienzahl, bleibt das Feld leer, bis die Zeile neu geprüft ist.
+
+OppFi kommt nicht von selbst zu den Small Caps: Die Firma steht nicht auf deren Liste, und die Auffüllung liest Yahoos rohen Börsenwert von 820 Mio. USD, der über der Obergrenze von 800 Mio. USD liegt.
 
 ## Die Regel für die Free-Cash-Flow-Marge
 
@@ -60,9 +62,9 @@ Im Filter verlieren damit CHENNPETRO.NS (11,0) und SDE.TO (82,7) auch die Rule o
 ## Was verglichen wurde
 
 - Dieselben 16.155 Tagespakete des Laufs 50462063286, dieselben `external-data/` und `data-health/`, feste Uhr 19.12.2026. Vorher ist main 5da6129, nachher dieser Zweig; verschieden sind nur `configs/financial-known-cases.json`, `configs/share-count-hand-table.json`, `lib/fcf-ttm.js`, `scripts/fcf-ttm-overlay.js` und `scripts/write-filter-universe.js`.
-- Gerechnet mit den Schreibprogrammen des Tageslaufs in seiner Reihenfolge, 108 Ausgabedateien Feld für Feld verglichen: 17 byte-gleich, 91 geändert; dazu kommt nachher das Small-Cap-Board Finanzen mit OPFI und die Rohliste dazu. In den veröffentlichten Listen tauschen je eine Firma: Finanzen BAM gegen SDF.AX, Gesundheit 0867.HK gegen 688319.SS, Rohstoffe ARIS gegen GMEXICO/B.MX, Rule of 40 SDE.TO gegen LASITE.MX, Quality BTG gegen 688428.SS. Die Gesamtübersicht behält dieselben Firmen.
+- Gerechnet mit den Schreibprogrammen des Tageslaufs in seiner Reihenfolge, 108 Ausgabedateien Feld für Feld verglichen: 17 byte-gleich, 91 geändert; dazu kommen nachher ein Small-Cap-Board Finanzen mit OPFI und die Rohliste dazu. Die beiden entstehen nur in dieser Nachstellung, weil dort der Small-Cap-Bestand fehlt und das Programm ersatzweise den Hauptbestand liest. In den veröffentlichten Listen tauschen je eine Firma: Finanzen BAM gegen SDF.AX, Gesundheit 0867.HK gegen 688319.SS, Rohstoffe ARIS gegen GMEXICO/B.MX, Rule of 40 SDE.TO gegen LASITE.MX, Quality BTG gegen 688428.SS. Die Gesamtübersicht behält dieselben Firmen.
 - Größte Änderungen bei anderen Firmen: BAM 61,9 → 59,8 (Rang 65 → 79) und 6023.TWO 44,1 → 42,2 (13 → 14), beide durch die leere Marge; 2059.TW 85,9 → 86,8 (23 → 22), TSLX 33,7 → 33,0, ANAB 52,3 → 51,8.
-- Nicht nachgestellt: der Small-Cap-Bestand (OPFI steht dort nachher allein, sein Rang unter den Small Caps ist deshalb nicht bekannt; vorher meldete die findash-Prüfung wegen des leeren Bestands `smallcap/index: boards`) und der Board-Verlauf außer dem Stand vom 18.12. für den Plausibilitätswächter und die Umsatzvergleichsliste. Beides ist auf beiden Seiten gleich.
+- Nicht nachgestellt: der Small-Cap-Bestand (vorher meldete die findash-Prüfung deshalb `smallcap/index: boards`) und der Board-Verlauf außer dem Stand vom 18.12. für den Plausibilitätswächter und die Umsatzvergleichsliste. Beides ist auf beiden Seiten gleich.
 
 ## Was offen bleibt
 
@@ -72,4 +74,4 @@ Im Filter verlieren damit CHENNPETRO.NS (11,0) und SDE.TO (82,7) auch die Rule o
 
 ## Erwartungen für den Tageslauf
 
-Einundzwanzig Einträge ab dem 22.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor und Corteva samt Grund, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, OPFI, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board. Am festgehaltenen Datentag sind vorher alle einundzwanzig nicht erfüllt und nachher alle einundzwanzig erfüllt.
+Einundzwanzig Einträge ab dem 23.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor und Corteva samt Grund, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board und im Filter. Am festgehaltenen Datentag sind vorher alle einundzwanzig nicht erfüllt und nachher zwanzig erfüllt. Offen ist dort nur das Fehlen von OPFI im Filter, denn das bewirkt erst der nächste Abruf.
