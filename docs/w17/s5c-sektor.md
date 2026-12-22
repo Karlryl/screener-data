@@ -249,6 +249,11 @@ short summary of the page. A released code can still be wrong for a single firm 
 business); only reading or a second official marker would find that. Counterexamples were taken from the reading of filings
 above; the list of moves against today's boards was not used.
 
+**Release 2026-12-22.2, same day.** Two codes went from `alone` to `read` after their firms' annual reports had been opened: 5912 (CVS Health: pharmacy and consumer
+segment 29 percent of the segment revenue before eliminations, the rest health insurance and drug benefit services) and 3578 (PAR Technology: 64 percent software subscriptions, 23 percent hardware).
+Now 147 codes with 853 firms decide alone, 190 codes and 19 firms without a code, together 1,315 firms, are read, each with a pack. The tables above and below are
+the state of release 2026-12-22.1.
+
 ## Evidence packs for the firms that are read (22.12.)
 
 `scripts/sic-reading-packs.js` (SEC only, 3 requests per second) with `lib/sec-business-pack.js` wrote one pack per firm on the read side:

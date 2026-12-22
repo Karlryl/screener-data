@@ -129,6 +129,8 @@ async function main(argv) {
   assertSecContact();
   const release = indexSicRelease(require('../configs/sic-code-release.json')), titles = require('../configs/sic-board-map.json').codes;
   const { rows, subs } = listings(opt.sec, opt.universe);
+  // A wrong universe file matches no firm; without this stop it would replace the index of all packs by an empty one.
+  if (!rows.length) { console.error('no firm of the universe has a CIK, nothing written'); return 1; }
   console.log('release ' + release.version + ': ' + JSON.stringify(countRelease(rows, release)));
   const firms = [...new Map(rows.filter((r) => releaseFor(r.sic, release).state === 'read').map((r) => [r.cik, r])).values()];
   const rank = (cik) => crypto.createHash('sha256').update(opt.seed + ':' + cik).digest('hex');

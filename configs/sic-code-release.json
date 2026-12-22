@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "2026-12-22.1",
+  "releaseVersion": "2026-12-22.2",
   "purpose": "Which SEC industry codes decide a board alone (docs/w17/board-criteria.md). read: the firm is decided from its own annual report.",
   "criteriaVersion": 1,
   "fields": {
@@ -137,7 +137,7 @@
     "3572": {"state":"read","board":null,"definitionRead":"no","reason":"A storage maker under this code was left undecided between hardware and software (software-comm-services).","url":"https://www.osha.gov/data/sic-manual/major-group-35"},
     "3576": {"state":"read","board":null,"definitionRead":"no","reason":"Network equipment codes hold firms that mainly sell software (software-comm-services).","url":"https://www.osha.gov/data/sic-manual/major-group-35"},
     "3577": {"state":"read","board":null,"definitionRead":"no","reason":"This code holds security software firms (software-comm-services).","url":"https://www.osha.gov/data/sic-manual/major-group-35"},
-    "3578": {"state":"alone","board":"tech-hardware","definitionRead":"industry","reason":"Payment terminals, cash machines and calculating machines are electronic devices.","url":"https://www.osha.gov/sic-manual/3578"},
+    "3578": {"state":"read","board":null,"definitionRead":"industry","reason":"Payment terminals and cash machines are electronic devices, but a firm with this code takes 64 percent of its revenue from software subscriptions (PAR Technology, annual report 2025).","url":"https://www.osha.gov/sic-manual/3578"},
     "3579": {"state":"read","board":null,"definitionRead":"major-group","reason":"Office machines are devices or business services such as mailing.","url":"https://www.osha.gov/data/sic-manual/major-group-35"},
     "3580": {"state":"read","board":null,"definitionRead":"major-group","reason":"The group includes car air conditioning (consumer-discretionary) and building equipment (industrials) beside service machinery.","url":"https://www.osha.gov/data/sic-manual/major-group-35"},
     "3585": {"state":"read","board":null,"definitionRead":"industry","reason":"The code includes air conditioners for motor vehicles (consumer-discretionary) beside building equipment.","url":"https://www.osha.gov/sic-manual/3585"},
@@ -264,7 +264,7 @@
     "5810": {"state":"read","board":null,"definitionRead":"no","reason":"Eating places include contract food service for businesses (industrials).","url":"https://www.osha.gov/data/sic-manual/major-group-58"},
     "5812": {"state":"read","board":null,"definitionRead":"industry","reason":"The definition includes industrial and institutional food service (industrials) beside restaurants.","url":"https://www.osha.gov/sic-manual/5812"},
     "5900": {"state":"read","board":null,"definitionRead":"no","reason":"Miscellaneous retail includes drug stores (consumer-staples).","url":"https://www.osha.gov/data/sic-manual/major-group-59"},
-    "5912": {"state":"alone","board":"consumer-staples","definitionRead":"industry","reason":"Drug stores.","url":"https://www.osha.gov/sic-manual/5912"},
+    "5912": {"state":"read","board":null,"definitionRead":"industry","reason":"Drug stores, but a firm with this code earns most of its revenue with health insurance and drug benefit services (CVS Health, annual report 2025).","url":"https://www.osha.gov/sic-manual/5912"},
     "5940": {"state":"alone","board":"consumer-discretionary","definitionRead":"major-group","reason":"Shops for sporting goods, books, jewellery and similar goods.","url":"https://www.osha.gov/data/sic-manual/major-group-59"},
     "5944": {"state":"alone","board":"consumer-discretionary","definitionRead":"industry","reason":"Jewellery stores.","url":"https://www.osha.gov/sic-manual/5944"},
     "5961": {"state":"read","board":null,"definitionRead":"no","reason":"Mail-order and online retail sells every kind of goods, including drugs and groceries.","url":"https://www.osha.gov/data/sic-manual/major-group-59"},
