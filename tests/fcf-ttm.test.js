@@ -618,8 +618,9 @@ async function g14() {
       assert.deepEqual(st.retryIndexDays.filter((d) => !slowDays.includes(d) && d < '2026-12-14'), [], day + ': no other day is kept');
       const old = asked.filter((d) => slowDays.includes(d));
       assert.ok(old.length >= 1 && old.length <= 5, day + ': the old days get their share only, asked ' + old.length);
-      assert.ok(asked.indexOf(old[0]) > asked.lastIndexOf(day === '2026-12-19' ? '2026-12-18' : day), day + ': current days come first');
-      assert.equal(st.lastIndexDate, day === '2026-12-19' ? '2026-12-18' : day, day + ': the cursor moves');
+      const newDay = { '2026-12-19': '2026-12-18', '2026-12-22': '2026-12-21', '2026-12-23': '2026-12-22' }[day]; // the run day itself is asked last
+      assert.ok(asked.includes(newDay) && asked.indexOf(old[0]) > asked.indexOf(newDay), day + ': new days come first');
+      assert.equal(st.lastIndexDate, newDay, day + ': the cursor moves');
       old.forEach((d) => oldAsked.add(d));
     }
     assert.deepEqual([...oldAsked].sort(), slowDays, 'after three runs every old day had its turn');
@@ -683,19 +684,20 @@ async function g15() {
 }
 
 // G16 (pre-review of #208, B1): every index request takes 22 seconds and the run day's index is not published yet, as in
-// production. Yesterday's index must still be read on the next run, before rereads and old days; rereads use what is left.
+// production. Yesterday's index must still be read on the next run, before old days and rereads.
 async function g16() {
   const snaps = path.join(tmp, 'g16'); fs.mkdirSync(snaps);
   fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
-  let asked = [], loading = 0;
-  await withSec((clock) => async (url) => {
+  let asked = [];
+  let clock, holidayFiler = false;
+  await withSec((c) => (clock = c, async (url) => {
     const u = String(url);
     if (factsUrl(u)) return { status: 200, ok: true, json: async () => alab };
     const d = /company\.(\d{4})(\d{2})(\d{2})\.idx/.exec(u).slice(1).join('-');
     asked.push(d); clock.shift += 22000;
     if (d >= process.env.RUN_DATE_UTC) return { status: 403, ok: false }; // not published yet
-    return { status: 200, ok: true, text: async () => INDEX_HEAD + (d === '2026-11-10' ? indexRow('20261110', '723125') : '') };
-  }, async ({ read, write }) => {
+    return { status: 200, ok: true, text: async () => INDEX_HEAD + (d === '2026-11-10' || (holidayFiler && d === '2026-11-11') ? indexRow(d.replace(/-/g, ''), '723125') : '') };
+  }), async ({ read, write }) => {
     write({ byCik: { '0000723125': secE({ fetchedAt: '2026-11-01' }) }, lastIndexDate: '2026-10-29', retryIndexDays: ['2026-10-30'] });
     const runs = ['2026-10-31', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-10', '2026-11-11', '2026-11-12'];
     for (const day of runs) {
@@ -709,21 +711,30 @@ async function g16() {
       assert.deepEqual(Object.keys(st.retryIndexAttempts).filter((d) => !st.retryIndexDays.includes(d)), [], day + ': no attempt kept for a day that is done');
       if (day === '2026-11-11') assert.equal(st.byCik['0000723125'].fetchedAt, day, 'MU is read the day after its filing');
     }
-    // Days that ran out of time are not recorded as asked; loading time counts against the share.
+    // Days that ran out of time are not recorded as asked.
     write({ byCik: {}, lastIndexDate: '2026-11-11', retryIndexDays: ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-13', '2026-10-14'] });
     process.env.RUN_DATE_UTC = '2026-11-12'; asked = [];
     await O.refreshSec([snaps], 0, 1); // 40 % of one minute: two requests of 22 seconds
-    assert.deepEqual(asked, ['2026-11-12', '2026-10-05']);
-    const st = read();
-    assert.deepEqual(st.retryIndexAttempts, { '2026-11-12': '2026-11-12' }, 'the days that ran out of time are not recorded as asked');
-    loading++;
+    assert.deepEqual(asked, ['2026-10-05', '2026-10-06']);
+    assert.deepEqual([read().retryIndexAttempts, read().retryIndexDays.includes('2026-10-07')], [{}, true], 'the days that ran out of time stay and are not recorded as asked');
+    // The share is taken from the time left after loading the snapshots: 30 of 60 seconds are gone, 12 remain for the index.
+    write({ byCik: {}, lastIndexDate: '2026-11-11', retryIndexDays: ['2026-10-05', '2026-10-06', '2026-10-07'] });
+    const readdir = fs.readdirSync; asked = [];
+    fs.readdirSync = (...a) => { if (a[0] === snaps) clock.shift += 30000; return readdir(...a); };
+    try { await O.refreshSec([snaps], 0, 1); } finally { fs.readdirSync = readdir; }
+    assert.deepEqual(asked, ['2026-10-05'], 'loading time counts');
+    // A listed holiday is asked last and never kept; if it does have an index, its filer is found.
+    write({ byCik: { '0000723125': secE({ fetchedAt: '2026-11-01' }) }, lastIndexDate: '2026-11-10', retryIndexDays: [] });
+    asked = []; holidayFiler = true;
+    await O.refreshSec([snaps], 0, 5);
+    assert.deepEqual(asked.slice(-2), ['2026-11-11', '2026-11-12']);
+    assert.deepEqual([read().pendingCiks, read().retryIndexDays], [['0000723125'], ['2026-11-12']], 'Veterans Day with an index: the filer is queued');
   });
-  // Order alone: new days, failed old days (longest waiting first), overlap; weekends and Thanksgiving (26.11.) dropped.
+  // Order alone: new days, failed old days (longest waiting first), overlap, then Thanksgiving (26.11.) and the run day; no weekend.
   assert.deepEqual(O.indexDayOrder(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-30'],
-    ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24'], { '2026-11-27': '2026-11-27', '2026-11-04': '2026-11-27', '2026-11-05': '2026-11-20', '2026-11-24': '2026-11-27' }, '2026-11-25'),
-  ['2026-11-30', '2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24', '2026-11-23', '2026-11-25']);
-  assert.equal(loading, 1);
-  ok++; console.log('  ok   G16 slow index answers: yesterday is always read first, weekends are not asked');
+    ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24'], { '2026-11-27': '2026-11-27', '2026-11-04': '2026-11-27', '2026-11-05': '2026-11-20', '2026-11-24': '2026-11-27' }, '2026-11-25', '2026-11-30'),
+  ['2026-11-27', '2026-11-05', '2026-11-04', '2026-11-24', '2026-11-23', '2026-11-25', '2026-11-26', '2026-11-30']);
+  ok++; console.log('  ok   G16 slow index answers: yesterday is read before old days and rereads, weekends are not asked');
 }
 
 g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(g16).then(() => {

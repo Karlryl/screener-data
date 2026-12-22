@@ -56,7 +56,7 @@ Der Speicher selbst unterscheidet sich. Von den 1.500 Abfragen gingen vorher 301
 
 Einschränkung: 276 dieser Antworten waren nicht aufgezeichnet und wurden am 22.12.2026 frisch abgerufen. Sie könnten Meldungen enthalten, die am 19.12. noch nicht da waren.
 
-Nachtrag vom selben Tag (Vorprüfung, Befund B1): Seit Tag 1648 standen bereits gelesene Tage in der Reihe vor dem Verzeichnis vom Vortag. Hätte jede Abfrage etwa 20 Sekunden oder länger gedauert, wäre das neue Verzeichnis nie gelesen worden und alte Margen wären stehen geblieben. Beobachtet wurde das nicht, es ist nachgestellt. Jetzt kommen neue Tage zuerst, dann die Nachholtage, zuletzt die Wiederholungen. Am gemessenen Datentag ändert die Reihenfolge nichts, weil dort alle Tage gelesen wurden.
+Nachtrag vom selben Tag (Vorprüfung, Befund B1): Seit Tag 1648 standen bereits gelesene Tage in der Reihe vor dem Verzeichnis vom Vortag. Hätte jede Abfrage etwa 20 Sekunden oder länger gedauert, wäre das neue Verzeichnis nie gelesen worden und alte Margen wären bis zur regelmäßigen Neuabfrage nach 23 bis 36 Tagen stehen geblieben. Beobachtet wurde das nicht, es ist nachgestellt. Jetzt kommen neue Tage zuerst, dann die Nachholtage, dann die Wiederholungen. Ganz am Ende stehen der Lauftag selbst, dessen Verzeichnis meist noch fehlt, und die Feiertage der Liste; so geht auch ein falsch eingetragener Feiertag nicht still verloren. Was nicht mehr in den Zeitanteil passt, bleibt als ungelesen im Speicher und kommt beim nächsten Lauf wieder dran. Am gemessenen Datentag ändert die Reihenfolge nichts, weil dort alle Tage gelesen wurden.
 
 ## Verlauf im Tageslauf
 
