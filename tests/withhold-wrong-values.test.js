@@ -337,7 +337,7 @@ check('ebitda: the Rule of 40 board carries the reason and no EBITDA number, and
     overview.rows.push({ ...row, ticker: 'LPG2' }); fs.writeFileSync(file, JSON.stringify(overview));
     const cap = /^\[rule40\] 2 von 2 Zeilen tragen ebitdaMarginReason, erlaubt sind hoechstens 1 \(5 %\)/;
     assert.ok(errorsOf().some(e => cap.test(e)), errorsOf().join(' | '));
-    const uncapped = compiled(FILES[1], '  if (ohneEbitda > Math.ceil(EBITDA_GRUND_MAX_ANTEIL * rows.length)) {', '  if (false) {');
+    const uncapped = compiled(FILES[1], '  if (ohneEbitda > Math.ceil(EBITDA_GRUND_MAX_ANTEIL * beide.length)) {', '  if (false) {');
     assert.equal(uncapped.check({ v1Dir: f.v1Dir, outDir: f.outDir }).errors.some(e => cap.test(e)), false, 'broken: no cap, no error');
   } finally { f.aufraeumen(); }
 });
