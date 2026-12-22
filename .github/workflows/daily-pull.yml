@@ -2900,9 +2900,12 @@ jobs:
 
       # W21: Rule of 40 and comparison list are fail-soft, so only the written files prove that the split reached every step.
       # After publishing on purpose: a red step is loud, but the boards of the day are never held back by it.
+      # The expected state follows the switch, so switching back by changing the value alone stays green.
       - name: Verify small-cap split (all lists or none)
         if: ${{ !cancelled() && steps.vintage.outcome == 'success' }}
-        run: node scripts/w21-split-check.js --expect on --history "board-history/${{ steps.vintage.outputs.date }}"
+        env:
+          EXPECT: ${{ env.W21_SMALLCAP_SPLIT == '1' && 'on' || 'off' }}
+        run: node scripts/w21-split-check.js --expect "$EXPECT" --history "board-history/${{ steps.vintage.outputs.date }}"
 
       # Tag 1396: the ONE place where a structural gate flag turns the run red. It sits last,
       # so commit, rank-ic and publish have already run with the flagged (committed) day.

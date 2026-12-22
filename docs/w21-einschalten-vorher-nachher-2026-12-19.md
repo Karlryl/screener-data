@@ -50,7 +50,7 @@ Lücke: Der Datenspeicher des alten Small-Cap-Boards (300 bis 800 Mio.) stammt v
 | HyperGrowth-Übersicht | 200 | 74 | 200 | 74 | 200 | 126 | 0 | 0 | 0 |
 | Rule of 40 | 467 | 142 | 393 | 68 | 241 | 99 | 0 | 0 | 0 |
 
-„Neu darin“ sind Firmen, die vorher hinter der Grenze von 100 Zeilen je Liste standen. Bei den 2.435 geänderten Zeilen, die es vorher und nachher gibt, ändert sich nur der Rang.
+„Neu darin“ sind Firmen, die vorher hinter der Zeilengrenze standen (100 je Branchenliste, 200 in der Übersicht, bei Rule of 40 je Gruppe die besten 300 Firmen ab 1 Mrd. und die besten 100 darunter). Bei den 2.435 geänderten Zeilen, die es vorher und nachher gibt, ändert sich nur der Rang.
 
 ### Die ersten zehn
 
@@ -84,11 +84,13 @@ Aus den Ausgaben erzeugt; Börsenwerte in US-Dollar stehen bei den kleinen Firme
 
 ### Umsatz-Vergleichsliste
 
-Auswahl und Reihenfolge der 260 Firmen bleiben gleich. Der daneben genannte HyperGrowth-Rang gilt jetzt für die Liste, auf der die Firma steht: bei 219 Firmen ist er ein anderer als vorher. 183 haben einen Rang, 59 stehen auf ihrer Liste hinter Platz 100, 18 haben auch heute keinen Rang.
+Auswahl und Reihenfolge der 260 Firmen bleiben gleich. Der daneben genannte HyperGrowth-Rang gilt jetzt für die Liste, auf der die Firma steht: bei 219 Firmen ist er ein anderer als vorher. Vorher hatten 234 Firmen einen Rang, nachher 183. **51 Firmen verlieren ihn also**, weil sie auf ihrer Liste nicht unter den gezeigten 100 stehen (etwa HNI, vorher Rang 233); bisher kam der Rang aus der ganzen Branche. 168 Firmen bekommen einen besseren Rang, weil auf ihrer Liste weniger Firmen stehen, 15 behalten ihren. Die 26 Firmen, die schon vorher keinen Rang hatten, haben auch nachher keinen.
 
 ## Was gleich bleibt
 
 Vollständige Branchenlisten, Verzeichnis, Survival, Qualität, altes Small-Cap-Board, Filter, Bewertung, Neuzugänge und die Datenprüfungen sind Byte für Byte gleich. Der Tagesstand je Branche bekommt nur den Zusatz `listen`, seine Ränge der ganzen Branche bleiben.
+
+Rangpfeile je Liste brauchen zwei Tagesstände mit `listen`. Am ersten Tag nach dem Einschalten gibt es deshalb in beiden Listen keine Pfeile.
 
 Größer werden die Nachweisdatei `provenance/hypergrowth.json` (6,7 auf 11,4 MB) und die ganze Ausgabe (76 auf 92 MB). findash liest Dateien bis 32 MB, das reicht.
 
@@ -105,5 +107,7 @@ Die Grenze von 2 Mrd. hat keinen Puffer. Am 19.12. lagen auf beiden Listen zusam
 1. #217, #218, #221, #222 und #223 geprüft und zusammengeführt.
 2. findash zeigt beide Listen und liest die Rangpfeile aus `listen`.
 3. Das Sonntags-Skript für die Dossiers kennt die Small-Cap-Listen (Änderung liegt an einer Kopie geprüft bereit, noch nicht eingebaut). Das Dossier-PDF nennt weiter den Rang in der ganzen Branche und muss das dazusagen (Änderung liegt ebenfalls bereit).
-4. Erwartungen an einen Rang auf dem ungeteilten Board (`data-health/erwartungen`) auslaufen lassen.
-5. Codex prüft diesen Stand, danach Karls Ja.
+4. Die Anleitungen `screener-briefing` und `screener-analyst` kennen bisher nur die Hauptlisten und würden kleine Firmen still auslassen.
+5. Eine Erwartungsdatei (`data-health/erwartungen/pr<Nummer>.json`) für den Pull Request, der den Schalter umlegt.
+6. Erwartungen an einen Rang auf dem ungeteilten Board (`data-health/erwartungen`) auslaufen lassen.
+7. Codex prüft diesen Stand, danach Karls Ja.
