@@ -1,19 +1,19 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-19T09:32:35.008Z",
+  "generated_at": "2026-12-22T13:15:58.156Z",
   "branch": "consumer-discretionary",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 89.5,
-    "generated_at": "2026-12-19T09:01:25.160Z",
+    "coverage_pct": 91.5,
+    "generated_at": "2026-12-22T12:50:24.943Z",
     "honest_coverage_pct": 98,
-    "n_addressable": 16305,
-    "n_ok": 15976,
-    "n_total": 17853,
-    "n_failed": 80,
+    "n_addressable": 16329,
+    "n_ok": 16003,
+    "n_total": 17483,
+    "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -38,7 +38,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 344156064,
+      "marketCap": 345812800,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -153,6 +153,151 @@
       "rank": 2,
       "rankGrund": null,
       "rankGrundShadow": null,
+      "ticker": "CTRN",
+      "score": 65.7,
+      "scoreCycleLegacy": 65.7,
+      "track": "profitable",
+      "lamps": [
+        "lowRoic"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.126,
+        "companion": 25.2
+      },
+      "name": "Citi Trends, Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Consumer Cyclical",
+      "marketCap": 310584352,
+      "phase": "inflected",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "mature",
+      "profitTier": "seit-kurzem-profitabel",
+      "ipoYear": 2005,
+      "coverageAxes": "7/7",
+      "coverageWeight": 1,
+      "cohortN": 17,
+      "cohortFallback": false,
+      "scoreBase": 67.5,
+      "scoreShrunk": 65.7,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 79.4,
+          "weight": 1.45
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 79.4,
+          "weight": 2.65
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 85.3,
+          "weight": 1.5
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 70.6,
+          "weight": 0.55
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 15.6,
+          "weight": 0.35
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 50,
+          "weight": 2.3
+        },
+        {
+          "key": "dilution",
+          "pct": 36.7,
+          "weight": 0.6
+        }
+      ],
+      "revGrowthYoYPct": 10.94731323722149,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-19",
+        "fromClose": 41.9,
+        "toDate": "2026-12-21",
+        "toClose": 36.53,
+        "changePct": -12.8,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 0,
+      "fcfMarginSource": "sec-ttm",
+      "fcfMarginPeriodEnd": "2026-10-31",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": null,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-07-31",
+      "revGrowthPriorPeriodEnd": "2025-07-31",
+      "revGrowthSourcePeriodEnd": "2026-07-31",
+      "revGrowthSourcePriorPeriodEnd": "2025-07-31",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-07-31",
+        "priorPeriodEnd": "2025-07-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 10.94731323722149,
+          "basis": "quarter",
+          "periodEnd": "2026-07-31"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.1260734466980451,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-07-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-10-31",
+        "evidence": "yahoo",
+        "fields": {
+          "revGrowth": "anbieter-verzug",
+          "grossProfit": "anbieter-verzug"
+        },
+        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 31.10.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil die Quartalswerte des Anbieters noch nicht so weit reichen."
+      }
+    },
+    {
+      "rank": 3,
+      "rankGrund": null,
+      "rankGrundShadow": null,
       "ticker": "DIN",
       "score": 64,
       "scoreCycleLegacy": 64,
@@ -169,7 +314,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 430326752,
+      "marketCap": 451843072,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -233,11 +378,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 33.6457,
-        "toDate": "2026-12-18",
-        "toClose": 36.75,
-        "changePct": 9.2,
+        "fromDate": "2025-12-19",
+        "fromClose": 33.4995,
+        "toDate": "2026-12-21",
+        "toClose": 37.22,
+        "changePct": 11.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -285,7 +430,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 3,
+      "rank": 4,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "WEYS",
@@ -302,7 +447,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 411005024,
+      "marketCap": 412647488,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -414,12 +559,12 @@
       "newerPeriod": null
     },
     {
-      "rank": 4,
+      "rank": 5,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "CDRO",
-      "score": 50.9,
-      "scoreCycleLegacy": 50.9,
+      "score": 49.5,
+      "scoreCycleLegacy": 49.5,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -434,9 +579,9 @@
       "country": "Luxembourg",
       "region": "Europe",
       "sector": "Consumer Cyclical",
-      "marketCap": 341024384,
+      "marketCap": 354665344,
       "phase": "inflected",
-      "mcapBand": "micro",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "seit-kurzem-profitabel",
@@ -445,8 +590,8 @@
       "coverageWeight": 0.9,
       "cohortN": 17,
       "cohortFallback": false,
-      "scoreBase": 51.5,
-      "scoreShrunk": 50.9,
+      "scoreBase": 49.8,
+      "scoreShrunk": 49.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -461,7 +606,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 5.9,
+          "pct": 2.9,
           "weight": 2.65
         },
         {
@@ -481,7 +626,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 88.2,
+          "pct": 85.3,
           "weight": 2.3
         },
         {
@@ -498,11 +643,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 7.53,
-        "toDate": "2026-12-18",
-        "toClose": 7.8,
-        "changePct": 3.6,
+        "fromDate": "2025-12-19",
+        "fromClose": 7.98,
+        "toDate": "2026-12-21",
+        "toClose": 7.72,
+        "changePct": -3.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 11,
@@ -560,7 +705,7 @@
       }
     },
     {
-      "rank": 5,
+      "rank": 6,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "LOCO",
@@ -579,9 +724,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 460225408,
+      "marketCap": 475636768,
       "phase": "established",
-      "mcapBand": "mid",
+      "mcapBand": "large",
       "mcapKlasse": "small",
       "ipoRecency": "seasoned",
       "profitTier": "langfristig-profitabel",
@@ -643,11 +788,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 11.27,
-        "toDate": "2026-12-18",
-        "toClose": 15.74,
-        "changePct": 39.7,
+        "fromDate": "2025-12-19",
+        "fromClose": 10.85,
+        "toDate": "2026-12-21",
+        "toClose": 15.63,
+        "changePct": 44.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.3,
@@ -697,7 +842,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 6,
+      "rank": 7,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "PTLO",
@@ -721,9 +866,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 378387552,
+      "marketCap": 408221984,
       "phase": "established",
-      "mcapBand": "small",
+      "mcapBand": "mid",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "langfristig-profitabel",
@@ -788,11 +933,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 4.67,
-        "toDate": "2026-12-18",
-        "toClose": 5.61,
-        "changePct": 20.1,
+        "fromDate": "2025-12-19",
+        "fromClose": 4.61,
+        "toDate": "2026-12-21",
+        "toClose": 5.24,
+        "changePct": 13.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -840,7 +985,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 7,
+      "rank": 8,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "LEGH",
@@ -860,7 +1005,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 628110016,
+      "marketCap": 633342272,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "small",
@@ -972,7 +1117,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 8,
+      "rank": 9,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ETD",
@@ -989,7 +1134,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 352357728,
+      "marketCap": 352105696,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1053,11 +1198,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 19.5668,
-        "toDate": "2026-12-18",
-        "toClose": 13.97,
-        "changePct": -28.6,
+        "fromDate": "2025-12-19",
+        "fromClose": 19.1925,
+        "toDate": "2026-12-21",
+        "toClose": 13.34,
+        "changePct": -30.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 4.1,
@@ -1107,7 +1252,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 9,
+      "rank": 10,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "MBUU",
@@ -1126,7 +1271,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 373806016,
+      "marketCap": 374985184,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1190,11 +1335,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 29.33,
-        "toDate": "2026-12-18",
-        "toClose": 19.08,
-        "changePct": -34.9,
+        "fromDate": "2025-12-19",
+        "fromClose": 29.42,
+        "toDate": "2026-12-21",
+        "toClose": 19.73,
+        "changePct": -32.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 0.1,
@@ -1244,7 +1389,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 10,
+      "rank": 11,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SHOE",
@@ -1261,7 +1406,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 323663200,
+      "marketCap": 321283328,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -1407,9 +1552,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 329670016,
+      "marketCap": 373087488,
       "phase": "unprofitable",
-      "mcapBand": "micro",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "nicht-profitabel",
@@ -1471,11 +1616,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 17.86,
-        "toDate": "2026-12-18",
-        "toClose": 7.39,
-        "changePct": -58.6,
+        "fromDate": "2025-12-19",
+        "fromClose": 17.63,
+        "toDate": "2026-12-21",
+        "toClose": 7.41,
+        "changePct": -58,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -1544,7 +1689,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 433962016,
+      "marketCap": 455470304,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -1608,11 +1753,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 5.28,
-        "toDate": "2026-12-18",
-        "toClose": 3.6,
-        "changePct": -31.8,
+        "fromDate": "2025-12-19",
+        "fromClose": 5.22,
+        "toDate": "2026-12-21",
+        "toClose": 3.57,
+        "changePct": -31.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 1.5,
@@ -1674,8 +1819,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ZKH",
-      "score": 55.2,
-      "scoreCycleLegacy": 55.2,
+      "score": 54.8,
+      "scoreCycleLegacy": 54.8,
       "track": "unprofitable",
       "lamps": [
         "unprofit",
@@ -1692,7 +1837,7 @@
       "country": "China",
       "region": "Asia",
       "sector": "Consumer Cyclical",
-      "marketCap": 353734880,
+      "marketCap": 347446272,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1703,8 +1848,8 @@
       "coverageWeight": 1,
       "cohortN": 12,
       "cohortFallback": true,
-      "scoreBase": 56.1,
-      "scoreShrunk": 55.2,
+      "scoreBase": 55.6,
+      "scoreShrunk": 54.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -1744,11 +1889,11 @@
         },
         {
           "key": "dilution",
-          "pct": 48.1,
+          "pct": 44.4,
           "weight": 1.2
         }
       ],
-      "revGrowthYoYPct": 18.232837446539495,
+      "revGrowthYoYPct": 18.232837446539474,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -1793,7 +1938,7 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 18.232837446539495,
+          "pct": 18.232837446539474,
           "basis": "quarter",
           "periodEnd": "2026-09-30"
         }
@@ -1827,7 +1972,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 357946400,
+      "marketCap": 360345696,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1891,11 +2036,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 34.4452,
-        "toDate": "2026-12-18",
-        "toClose": 24.03,
-        "changePct": -30.2,
+        "fromDate": "2025-12-19",
+        "fromClose": 33.7119,
+        "toDate": "2026-12-21",
+        "toClose": 23.56,
+        "changePct": -30.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.7,
@@ -1974,7 +2119,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 504375168,
+      "marketCap": 506550176,
       "phase": "unprofitable",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -2038,11 +2183,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 19.65,
-        "toDate": "2026-12-18",
-        "toClose": 20.96,
-        "changePct": 6.7,
+        "fromDate": "2025-12-19",
+        "fromClose": 19.7,
+        "toDate": "2026-12-21",
+        "toClose": 21.16,
+        "changePct": 7.4,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 8.1,
@@ -2116,7 +2261,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 394453696,
+      "marketCap": 402906272,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -2180,11 +2325,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-18",
-        "fromClose": 3.01,
-        "toDate": "2026-12-18",
-        "toClose": 7.15,
-        "changePct": 137.5,
+        "fromDate": "2025-12-19",
+        "fromClose": 3,
+        "toDate": "2026-12-21",
+        "toClose": 6.89,
+        "changePct": 129.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -2257,7 +2402,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Consumer Cyclical",
-      "marketCap": 313988032,
+      "marketCap": 332323104,
       "phase": "unprofitable",
       "mcapBand": "micro",
       "mcapKlasse": "small",
