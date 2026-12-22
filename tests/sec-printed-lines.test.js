@@ -204,7 +204,10 @@ test('rare rows that only stand near a line are not that line (findash report ch
   assert.equal(capex([PPE, 'Purchases of fixed assets', -8], ['x:V', 'Deconsolidation of previously consolidated vehicles', -107]), -8, 'TPG');
   assert.equal(capex(['x:T', 'Purchases of tools, dies, and molds', -71], [':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of other property, plant, and equipment', -111]), -182, 'MAT');
   for (const label of ['Capital expenditures, including cost of removal', 'Capital expenditures, net of cost of removal']) assert.equal(capex([PPE, label, -100]), -100, label);
-  assert.equal(capex([PPE, 'Capital expenditures', null]), 'printed-row-without-amount', 'CMS 2025: the data set holds the row without an amount');
+  assert.equal(capex([PPE, 'Capital expenditures', null]), 'printed-only-for-parts-of-the-firm', 'CMS 2024: 3,018 filed for ongoing capital expenditures, none for the firm');
+  assert.equal(capex([PPE, 'Additions', null], [':PaymentsToAcquireProductiveAssets', 'Acquisition of gathering systems and facilities', -70]), 'printed-only-for-parts-of-the-firm', 'AM');
+  assert.equal(capex([PPE, 'Purchases of equipment', -50], [':PaymentsToAcquireProductiveAssets', 'Acquisitions of property from third parties', null]), -50, 'an acquisition without an amount takes nothing away');
+  assert.equal(capex([PPE, 'Plant construction and other property additions', null], ['x:P', 'Plant construction and other property additions (including nuclear fuel)', -2776]), -2776, 'D: the blank row is that of the subsidiary');
   assert.deepEqual(['Costs of retirement of property', 'Cost to remove utility plant'].map((l) => capex(['x:R', l, -5])), ['not-on-statement', 'not-on-statement']);
   const paid = (...rows) => own('cash', flow('financing', ...rows), 'dividendsPaid'), MINOR = ':PaymentsOfDividendsMinorityInterest';
   assert.equal(paid(['x:PaymentsOfOrdinaryDividendsCommonStockAndPreferredStock', 'Preferred dividends and distributions to stockholders', -2793], [MINOR, 'Distributions to limited partners', -439]), 'common-and-preferred-dividends-together', 'SPG');
@@ -214,10 +217,12 @@ test('rare rows that only stand near a line are not that line (findash report ch
   assert.equal(paid([':PaymentsOfDividendsPreferredStockAndPreferenceStock', 'Dividends paid on CPS', -39]), 'not-on-statement', 'FLR');
   assert.equal(paid(['x:W', 'Tax withholding payments made on shares and dividends', -52]), 'not-on-statement', 'TEVA');
   for (const l of ['Distributions to BellRing Brands, Inc., net', 'Cash distributions to Legence Parent', 'Distributions to or on behalf of Symbotic Holdings LLC partners', 'Payment of dividend to former Parker shareholders', 'Preacquisition dividends paid to former TSYS shareholders',
-    'Other payments and distributions', 'Capital contributions (distributions) to Hess associated with acquisitions', 'Distributions to limited liability company unit holders', 'Distributions to CSI Compressco public unitholders']) assert.equal(paid(['x:P', l, -50]), 'not-on-statement', l);
+    'Other payments and distributions', 'Capital contributions (distributions) to Hess associated with acquisitions', 'Distributions to limited liability company unit holders', 'Distributions to CSI Compressco public unitholders', 'Dividend to US Holding', 'Dividend from investment', 'Distributions from (to) Post Holdings, Inc., net', 'Distribution to MSG Entertainment', 'Distribution to related parties for the settlement of share-based awards']) assert.equal(paid(['x:P', l, -50]), 'not-on-statement', l);
   assert.equal(paid([':PaymentsToMinorityShareholders', 'Distributions', -4]), 'not-on-statement', 'filed as paid to other owners');
   assert.equal(paid(['x:L', 'Distributions to limited partners', -90], ['x:N', 'Purchases from noncontrolling shareholders', -1]), -90, 'a partnership');
   assert.equal(paid(['x:L', 'Distributions to limited partners', -90], ['x:N', 'Loans to shareholders', -1]), 'not-on-statement');
+  assert.equal(paid(['x:C', 'Dividends paid to common stockholders/ Distributions to partners', -391], ['x:N', 'Loans to shareholders', -1]), -391, 'REG');
+  assert.equal(paid(['x:C', 'Dividends to shareholders', -9]), -9);
   assert.equal(paid(['x:D', 'Dividends paid, including tax withholding', -90]), -90);
   const short = (...rows) => own('balance', [...rows, [':Assets', 'Total assets', 900], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D), now = [':AssetsCurrent', 'Total current assets', 500];
   assert.equal(short(now, [':MarketableSecuritiesNoncurrent', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'FICO');
