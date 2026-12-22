@@ -8,6 +8,8 @@ const path = require('node:path');
 const { run } = require('../scripts/tageslauf-erwartungen.js');
 const { readPages } = require('../scripts/qualitaetsmesser-ziehen.js');
 const { boardUniverse } = require('../scripts/backfill-prices-max.js');
+const { buildNameMap } = require('../scripts/build-findash-name-map.js');
+const { buildReport } = require('../scripts/mcap-classes-shadow-report.js');
 const { compareExports } = require('../scripts/check-export-additive.js');
 const { ROW_FIELDS } = require('../lib/export-provenance.js');
 const { readGeneration } = require('../scripts/non-operating-shadow-report.js');
@@ -47,10 +49,22 @@ test('expectations: a small cap is found, "absent" does not pass because it move
 
 test('quality sample: the Rule of 40 population holds both lists', t => {
   const { root, v1 } = tree(t);
-  assert.deepEqual(readPages(root).rule40.map(r => r.ticker), ['BIG', 'TINY']);
+  assert.deepEqual(readPages(root).rule40.map(r => [r.ticker, r.smallcapList]), [['BIG', undefined], ['TINY', true]]);
   const file = path.join(v1, 'rule40', 'overview.json'), { rowsSmallcap, smallcapSplit, ...unsplit } = JSON.parse(fs.readFileSync(file, 'utf8'));
   fs.writeFileSync(file, JSON.stringify(unsplit));
   assert.deepEqual(readPages(root).rule40, unsplit.rows);
+});
+
+test('name map: a company on the small-cap list of the overview needs a name too', () => {
+  const overviewBytes = Buffer.from(JSON.stringify({ schema: 'findash-export/v1', rows: [{ ticker: 'BIG' }], rowsSmallcap: [{ ticker: 'TINY' }] }));
+  assert.equal(buildNameMap({ overviewBytes, snapshots: [], watchlist: [] }).rowCount, 2);
+});
+
+test('share class report: small-cap rows are counted under a track of their own', t => {
+  const { root, v1 } = tree(t);
+  const report = buildReport(root, v1, {});
+  const seen = report.boards.map(b => `${b.board}:${b.track}:${b.population}`);
+  for (const want of ['energy.json:profitableSmallcap:1', 'energy.json:unprofitableSmallcap:1', 'overview.json:profitableSmallcap:1', 'rule40/overview.json:profitableSmallcap:1']) assert.ok(seen.includes(want), want + ' missing in ' + seen.join(' '));
 });
 
 test('price backfill: small caps stay in the ticker set', t => {

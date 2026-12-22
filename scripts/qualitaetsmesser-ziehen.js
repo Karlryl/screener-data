@@ -26,8 +26,11 @@ const EXCLUDED_FILES = /index|overview|survival|excluded/;
 const QUOTAS = { hyperGrowth: 34, rule40: 68, filter: 100 }; // cumulative value counts, two per firm
 const FILTER_FIELDS = ['g', 'g3', 'gm', 'fcf', 'roe', 'pe', 'mc', 'dy'];
 
-/** @param {object} file Parsed rule40/overview.json. @returns {object[]} All its rows; a split export (W21) keeps small caps in a second list. */
-const ruleOf40Rows = file => [...file.rows, ...(file.rowsSmallcap || [])];
+/** All rows of the Rule of 40. A split export (W21) keeps small caps in a second list with own ranks: they are marked, so
+ * the stratum names the list, and the frame (rank <= 100) then holds up to 200 companies instead of 100. Error rates of the
+ * Rule of 40 stratum are not comparable across that change.
+ * @param {object} file Parsed rule40/overview.json. @returns {object[]} Rows of both lists. */
+const ruleOf40Rows = file => [...file.rows, ...(file.rowsSmallcap || []).map(r => ({ ...r, smallcapList: true }))];
 
 /**
  * Read the four inputs of the draw from a gh-pages root.
@@ -111,7 +114,7 @@ function draw(input, seed, datentag) {
     const c = r40Fields(r);
     if (c.length < 2) continue;
     used.add(r.ticker);
-    for (const [f, v, p, x] of sampleK(c, 2)) add('Rule40/rank' + r.rank, r, f, v, p, x);
+    for (const [f, v, p, x] of sampleK(c, 2)) add((r.smallcapList ? 'Rule40/smallcap/rank' : 'Rule40/rank') + r.rank, r, f, v, p, x);
   }
 
   const uni = input.filter;
