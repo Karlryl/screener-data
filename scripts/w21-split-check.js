@@ -19,6 +19,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const TRACKS = ['profitable', 'unprofitable'];
 const BOARD_CAP = 100;
+const OVERVIEW_ROWS = 200; // engine topN (100) times 2, see docs/findash-export-v1.md
 const SMALL_BELOW_USD = 2e9;
 const isSmall = row => row.mcapKlasse === 'micro' || row.mcapKlasse === 'small';
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -55,6 +56,9 @@ function checkLists(file, label, pairs, errs, order) {
       if (!Array.isArray(rows)) { errs.push(`${label}.${key}: missing`); complete = false; continue; }
       const expected = head.rowsExpected && head.rowsExpected[key];
       if (expected !== rows.length) errs.push(`${label}.${key}: ${rows.length} rows, rowsExpected ${JSON.stringify(expected)}`);
+      const total = head.cohortDelivery ? null : head[key === mainKey ? 'rowsTotal' : 'rowsSmallcapTotal'];
+      if (total !== null && (!Number.isInteger(total) || total < rows.length || (total > 0 && !rows.length))) errs.push(`${label}.${key}: ${rows.length} rows of a total of ${JSON.stringify(total)}`);
+      if (rows.length && rows.every(r => r.rank === null)) errs.push(`${label}.${key}: no row has a rank`);
       let rank = 0, last = Infinity;
       for (const r of rows) {
         if (seen.has(r.ticker)) errs.push(`${label}.${key}: ${r.ticker} on both lists or twice`);
@@ -71,17 +75,17 @@ function checkLists(file, label, pairs, errs, order) {
 /** Problems of a run that should be split everywhere.
  * @param {string} v1 Export directory.
  * @param {string} history Vintage directory board-history/<day>.
- * @param {string[]} branches Board ids of index.json.
- * @param {object} counts index.json counts.
+ * @param {{branches: string[], counts: object, generated_at: string}} index Parsed index.json.
  * @returns {{errs: string[], stand: object}} Problems and the counted rows.
  */
-function checkOn(v1, history, branches, counts) {
+function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt }) {
   const errs = [], stand = { boards: 0, mainRows: 0, smallRows: 0 };
-  const cohort = [], delivered = {};
+  const cohort = [], delivered = {}, classes = new Map();
   for (const id of branches) {
     const board = read(path.join(v1, id + '.json'), errs, id), full = read(path.join(v1, 'full', id + '.json'), errs, 'full/' + id);
     const vintage = read(path.join(history, id + '.json'), errs, 'board-history/' + id);
-    if (full) for (const track of TRACKS) for (const r of full[track] || []) cohort.push(r);
+    if (full && !TRACKS.every(t => Array.isArray(full[t]))) { errs.push(`full/${id}: a track is missing`); continue; }
+    if (full) for (const track of TRACKS) for (const r of full[track]) { cohort.push(r); classes.set(id + '|' + r.ticker, r.mcapKlasse ?? null); }
     if (vintage && !vintage.listen) errs.push(`board-history/${id}: listen missing`);
     if (!board || !checkLists(board, id, TRACKS.map(t => [t, t + 'Smallcap']), errs, 'score') || !full) continue;
     delivered[id] = board; stand.boards++;
@@ -101,16 +105,25 @@ function checkOn(v1, history, branches, counts) {
   const overview = read(path.join(v1, 'overview.json'), errs, 'overview');
   if (overview && checkLists(overview, 'overview', [['rows', 'rowsSmallcap']], errs, 'score')) {
     for (const [key, small] of [['rows', false], ['rowsSmallcap', true]]) {
+      const all = cohort.filter(r => isSmall(r) === small), total = overview.smallcapSplit[small ? 'rowsSmallcapTotal' : 'rowsTotal'];
+      if (total !== all.length) errs.push(`overview.${key}: total ${JSON.stringify(total)}, the full/ boards have ${all.length}`);
+      if (overview[key].length !== Math.min(OVERVIEW_ROWS, all.length)) errs.push(`overview.${key}: ${overview[key].length} rows, ${Math.min(OVERVIEW_ROWS, all.length)} expected`);
       const rows = overview[key], shown = new Set(tickers(rows)), lowest = Math.min(...rows.map(r => r.score).filter(Number.isFinite));
       // Scores in the files are rounded, so only a strictly higher rounded score proves a missing company.
-      const missed = cohort.filter(r => isSmall(r) === small && !shown.has(r.ticker) && r.score > lowest);
+      const missed = all.filter(r => !shown.has(r.ticker) && r.score > lowest);
       if (missed.length) errs.push(`overview.${key}: ${missed.length} companies with a higher score are missing, first ${missed[0].ticker} (${missed[0].score} > ${lowest})`);
     }
   }
   if (fs.existsSync(path.join(v1, 'rule40', '_failed'))) errs.push('rule40: marked as failed (_failed)');
   const r40 = read(path.join(v1, 'rule40', 'overview.json'), errs, 'rule40/overview');
-  if (r40) checkLists(r40, 'rule40/overview', [['rows', 'rowsSmallcap']], errs, 'r40');
-  checkComparison(read(path.join(v1, 'vergleich', 'umsatzwachstum.json'), errs, 'vergleich/umsatzwachstum'), delivered, errs);
+  if (r40 && checkLists(r40, 'rule40/overview', [['rows', 'rowsSmallcap']], errs, 'r40')) {
+    if (r40.generated_at !== generatedAt) errs.push(`rule40/overview: stamped ${r40.generated_at}, index.json ${generatedAt}, not the same run`);
+    for (const r of [...r40.rows, ...r40.rowsSmallcap]) {
+      const known = classes.get(r.formulaId + '|' + r.ticker);
+      if (known !== undefined && known !== (r.mcapKlasse ?? null)) errs.push(`rule40/overview: ${r.ticker} has size class ${JSON.stringify(r.mcapKlasse)}, full/ says ${JSON.stringify(known)}`);
+    }
+  }
+  checkComparison(read(path.join(v1, 'vergleich', 'umsatzwachstum.json'), errs, 'vergleich/umsatzwachstum'), { delivered, classes, branches, generatedAt }, errs);
   const survival = read(path.join(history, 'survival.json'), errs, 'board-history/survival');
   if (survival && 'listen' in survival) errs.push('board-history/survival: carries listen, survival is not split');
   return { errs, stand };
@@ -129,20 +142,25 @@ function checkListen(listen, board, id, errs) {
   }
 }
 
-/** Every reference rank of the comparison list must be the rank on the named delivered list.
+/** The comparison list belongs to this run, covers every board, and names for each company its own list, the delivered
+ * rank there and the right reason when there is none.
  * @param {object|null} feed Parsed vergleich/umsatzwachstum.json.
- * @param {Object<string, object>} delivered Split boards by id.
+ * @param {{delivered: Object<string, object>, classes: Map<string, string|null>, branches: string[], generatedAt: string}} run Split boards, size classes of full/, board ids and stamp of index.json.
  * @param {string[]} errs Problem list.
  */
-function checkComparison(feed, delivered, errs) {
+function checkComparison(feed, { delivered, classes, branches, generatedAt }, errs) {
+  const label = 'vergleich/umsatzwachstum';
   if (!feed) return;
-  if (!feed.smallcapSplit) { errs.push('vergleich/umsatzwachstum: still refers to the undivided ranks'); return; }
+  if (!feed.smallcapSplit) { errs.push(`${label}: still refers to the undivided ranks`); return; }
+  if (feed.exportGeneratedAt !== generatedAt) errs.push(`${label}: built from export ${feed.exportGeneratedAt}, index.json ${generatedAt}, not the same run`);
+  if (!same((feed.boards || []).map(b => b.branch).sort(), [...branches].sort())) errs.push(`${label}: does not cover every board once`);
   for (const b of feed.boards || []) for (const r of b.rows || []) {
-    const board = delivered[b.branch];
+    const board = delivered[b.branch], klasse = classes.get(b.branch + '|' + r.ticker);
     if (!board) continue;
-    const key = r.track + (r.hyperGrowthListe === 'smallcap' ? 'Smallcap' : '');
-    const hit = (board[key] || []).find(x => x.ticker === r.ticker);
-    if ((hit ? hit.rank : null) !== r.hyperGrowthRang) errs.push(`vergleich/umsatzwachstum: ${b.branch}/${r.ticker} names rank ${r.hyperGrowthRang}, its list has ${hit ? hit.rank : 'no such row'}`);
+    const small = isSmall({ mcapKlasse: klasse }), hit = board[r.track + (small ? 'Smallcap' : '')]?.find(x => x.ticker === r.ticker);
+    const want = [small ? 'smallcap' : 'haupt', hit ? hit.rank : null, !hit ? 'nicht-ausgeliefert' : hit.rank === null ? 'ohne-rang' : null];
+    const got = [r.hyperGrowthListe, r.hyperGrowthRang, r.hyperGrowthRangGrund];
+    if (klasse === undefined || !same(want, got)) errs.push(`${label}: ${b.branch}/${r.ticker} says ${JSON.stringify(got)}, ${klasse === undefined ? 'not in full/' : 'expected ' + JSON.stringify(want)}`);
   }
 }
 
@@ -181,7 +199,7 @@ function checkOff(v1, history, branches) {
 function run({ expect, v1, history }) {
   const index = JSON.parse(fs.readFileSync(path.join(v1, 'index.json'), 'utf8'));
   if (!Array.isArray(index.branches) || !index.branches.length) throw new Error('index.json names no boards');
-  return expect === 'on' ? checkOn(v1, history, index.branches, index.counts || {}) : checkOff(v1, history, index.branches);
+  return expect === 'on' ? checkOn(v1, history, index) : checkOff(v1, history, index.branches);
 }
 
 function main(argv) {
@@ -192,6 +210,7 @@ function main(argv) {
   try { result = run({ expect, v1, history }); } catch (e) { console.error('::error::[w21 split check] ' + e.message); return 2; }
   for (const e of result.errs.slice(0, 40)) console.error('::error::[w21 split check] ' + e);
   if (result.errs.length > 40) console.error(`::error::[w21 split check] and ${result.errs.length - 40} more`);
+  if (!history) console.log('[w21 split check] no --history given: board-history was NOT checked');
   console.log(`[w21 split check] expected ${expect}: ${result.errs.length ? result.errs.length + ' problems' : 'consistent'} ${JSON.stringify(result.stand)}`);
   return result.errs.length ? 1 : 0;
 }
