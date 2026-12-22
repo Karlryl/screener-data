@@ -1,12 +1,14 @@
 'use strict';
 // Guard for the wrong board revenues found on 22.12.2026, on the real packets of data day 19.12.2026
 // (tests/fixtures/hand-table-board-20261222.json); every figure below is read off the filings named in the case sources.
-// - UWMC: the vendor nets "Other gains (losses), net" (mortgage servicing rights) against revenue; growth +63.8 % -> -3.8 %.
+// - UWMC: how the vendor gets its figure is not known; the filed line is "Total revenue"; growth +63.8 % -> -3.8 %.
 //   The hold of 24.10.2026 on the June quarter becomes a value under the same case id, so a stored hold is replaced too.
-// - CG and TPG (Borsa Italiana 1CG.MI, 1TPG.MI): the vendor figure is no printed line; growth -27.8 % -> +0.4 %, +22.3 % -> -0.2 %.
+// - CG and TPG (Borsa Italiana 1CG.MI, 1TPG.MI): the quarters' vendor figures are not explained, its years are segment or fee lines; growth -27.8 % -> +0.4 %, +22.3 % -> -0.2 %.
 // - THC (1THC.MI): the vendor adds "Revenue from contract termination", a one-off, to three quarters; growth +18.7 % -> +6.5 %.
-//   Operating income of these quarters contains the one-off and is withheld.
-// - VYLR: spun off from Corteva on 01.10.2026, but the vendor packet carries the figures of Corteva; quarantined.
+//   Operating income of these quarters contains the one-off and is withheld. The filed years are confirmed, so a 2026 year with
+//   the one-off stays empty as well.
+// - VYLR and CTVA (CTVA.VI, 1CTVA.MI, 2X0.DE): Corteva split on 01.10.2026; the vendor packets of both carry the figures of the
+//   whole former Corteva, while each price is of one half. Quarantined; the filter row shows no ratio on these figures.
 // - FCF margin: a Yahoo row computed on such a revenue is not usable, neither as the shown margin nor as the cross-check that
 //   rejects the SEC figure (lib/fcf-ttm.js vendorUnlessCorrected).
 // Break-once: --prove-red runs the same checks without these entries and must exit 1.
@@ -24,10 +26,10 @@ const { applyFinancialCases, validateTable } = require('../lib/financial-known-c
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const F = require('../lib/fcf-ttm.js');
 const live = JSON.parse(fs.readFileSync(path.join(root, LIVE), 'utf8'));
-const REV = '2026-12-22-board', FIRMS = ['UWMC', 'CG', 'TPG', 'THC'];
+const REV = '2026-12-22-board', SPLIT = ['VYLR', 'CTVA', 'CTVA.VI', '1CTVA.MI', '2X0.DE'], FIRMS = ['UWMC', 'CG', 'TPG', 'THC'];
 const own = live.cases.filter((c) => c.revision === REV);
 const table = PROVE_RED ? { ...live, cases: live.cases.filter((c) => c.revision !== REV), coverage: live.coverage.filter((v) => !FIRMS.includes(v.ticker)),
-  quarantines: live.quarantines.filter((q) => q.ticker !== 'VYLR') } : live;
+  quarantines: live.quarantines.filter((q) => !SPLIT.includes(q.ticker)) } : live;
 validateTable(structuredClone(table));
 const { snapshots: fx, storedUwmcQ2, fcf } = require('./fixtures/hand-table-board-20261222.json');
 const v = (r) => (typeof r === 'number' ? r : r?.value ?? null);
@@ -50,8 +52,8 @@ const FILED = {
 const GROWTH = { UWMC: [63.76, -3.81], CG: [-27.76, 0.42], TPG: [22.28, -0.20], THC: [18.68, 6.47] };
 const YEARS = { CG: [4779.8, 5425.8, 2963.9, 4438.7], TPG: [4670.212, 3500.082, 2389.911, 2002.887] };
 
-check('36 cells: every expected bad value is the stored vendor cell; sources are filings with page, quote and currency', () => {
-  assert.equal(own.length, 36);
+check('40 cells: every expected bad value is the stored vendor cell; sources are filings with page, quote and currency', () => {
+  assert.equal(own.length, 40);
   for (const c of own) for (const t of [c.ticker, ...(c.listingAliases || [])]) {
     const box = fx[t][c.periodType === '12M' ? 'annual' : 'timeseries'], i = box[c.field + 'Ends'].indexOf(c.period);
     assert.equal(v(box[c.field][i]), c.expectedBadValue, c.caseId + ' ' + t);
@@ -89,12 +91,34 @@ check('THC: gross profit without the one-off, operating income withheld with a r
   assert.match(s.timeseries.opIncQ[0].financialCorrection.reason, /646,0 Mio\. USD einmaligen Ertrag/);
 });
 
-check('VYLR: quarantined on both boards, released by nothing the packet says about its figures', () => {
-  const { snapshot: s, events } = run(fx.VYLR);
-  assert.equal(events.filter((e) => e.status === 'quarantined').length, 1);
-  assert.match(s.meta.financialDataIssue.reason, /Corteva/);
-  const other = structuredClone(fx.VYLR); other.timeseries.revenueQ[0].value = 905e6;
-  assert.ok(run(other).snapshot.meta.financialDataIssue, 'a changed vendor figure alone does not release it');
+check('VYLR and the four Corteva listings: quarantined; a changed packet keeps the hold and asks for a human', () => {
+  for (const t of SPLIT) {
+    const { snapshot: s, events } = run(fx[t]);
+    assert.deepEqual(events.map((e) => e.status).filter((x) => x === 'quarantined' || x === 'stale'), ['quarantined'], t);
+    assert.match(s.meta.financialDataIssue.reason, /Corteva/, t);
+    for (const [change, what] of [[(x) => { x.timeseries.revenueQ[0].value = 905e6; }, 'quarter'], [(x) => { x.annual.annualRev[0].value = 9e9; }, 'year']]) {
+      const other = structuredClone(fx[t]); change(other); const r = run(other);
+      assert.ok(r.snapshot.meta.financialDataIssue, t + ' ' + what);
+      assert.ok(r.events.some((e) => e.status === 'stale' && e.reasonCode === 'quarantine-fingerprint-changed'), t + ' ' + what);
+    }
+  }
+});
+
+check('filter rows of Vylor and Corteva show market cap but no ratio on the figures of the former group, with one reason', () => {
+  if (PROVE_RED) require('../lib/financial-known-cases.js').table.quarantines = table.quarantines; // read once by the writer
+  const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
+  const rows = (list, tab) => buildUniverse({ snapshots: list.map((t) => applyFinancialCases(structuredClone(fx[t]), { table: tab }).snapshot),
+    excluded: new Map(list.map((t) => [t, ['data-suspect']])), generatedAt: '2026-12-19T09:00:00Z' });
+  const feed = rows([...SPLIT, 'THC'], table);
+  assert.deepEqual(validateUniverse(feed, 1000), []);
+  const NONE = ['g', 'g3', 'ps', 'evs', 'pe', 'fpe', 'dy', 'po', 'roe', 'fcf', 'fp', 'fq', 'r40', 'gm', 'd52', 'ath'];
+  for (const r of feed.rows.filter((x) => x.t !== 'THC')) {
+    assert.deepEqual(NONE.filter((k) => k in r), [], r.t);
+    assert.ok(r.mc > 0, r.t);
+    assert.equal(r.aus.filter((a) => / (wird|werden) nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören\.$/.test(a)).length, 1, r.t);
+  }
+  assert.ok(feed.rows.find((r) => r.t === 'CTVA').aus.includes('P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören.'));
+  assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another held row keeps its ratios');
 });
 
 check('a newer vendor quarter (31.12.2026) stays empty until it is read off the filing', () => {
@@ -110,6 +134,15 @@ const margin = (t, vendorOf = F.vendorUnlessCorrected) => {
   const s = run(fx[t]).snapshot;
   return F.chooseFcfMargin({ sec: fcf.sec[t] || null, vendor: vendorOf(fcf.vendor[t], s), newestQuarterEnd: '2026-09-30', today: '2026-12-19' });
 };
+check('THC: a 2026 year with the one-off stays empty and never leads the growth', () => {
+  const s = structuredClone(fx.THC), a = s.annual, ts = s.timeseries;
+  for (const [k, x] of Object.entries(a)) if (Array.isArray(x)) a[k] = [k.endsWith('Ends') ? '2026-12-31' : k === 'annualRev' ? { value: 24e9 } : null, ...x];
+  ts.revenueQ = [{ value: 5.9e9 }, ...ts.revenueQ]; ts.revenueQEnds = ['2026-12-31', ...ts.revenueQEnds];
+  const r = run(s).snapshot;
+  assert.equal(v(r.annual.annualRev[0]), null); assert.equal(v(r.timeseries.revenueQ[0]), null);
+  assert.notEqual(Math.round(revGrowthLeg(r).pct * 10) / 10, 12.6, 'never 24,000 against 21,310');
+});
+
 check('FCF margin: UWMC and CG take the SEC figure, TPG and the Italian listings stay empty as implausible, THC is unchanged', () => {
   const round = (c) => [c.value === null ? null : Math.round(c.value * 10) / 10, c.source];
   assert.deepEqual(['UWMC', 'CG', 'TPG'].map((t) => round(margin(t, (x) => x))), [[-122.5, 'yahoo-fts-ttm'], [-134.3, 'yahoo-fts-ttm'], [17.8, 'yahoo-fts-ttm']], 'before');
@@ -142,17 +175,35 @@ check('FCF overlay: the rule also holds for stored packets that still carry the 
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-check('vendorUnlessCorrected judges only the same period, four consecutive filled quarters and a real correction', () => {
+check('FCF margin: a missing or withheld quarter never brings the refuted vendor margin back', () => {
+  const cell = (r) => (r && typeof r === 'object' ? r : { value: r });
+  for (const t of ['UWMC', 'CG', 'TPG', '1CG.MI', '1TPG.MI']) {
+    const revised = structuredClone(fx[t]); revised.timeseries.revenueQ[2] = { ...cell(revised.timeseries.revenueQ[2]), value: v(revised.timeseries.revenueQ[2]) + 1e5 };
+    const newer = structuredClone(fx[t]); newer.timeseries.revenueQ = [{ value: 5e8 }, ...newer.timeseries.revenueQ]; newer.timeseries.revenueQEnds = ['2026-12-31', ...newer.timeseries.revenueQEnds];
+    for (const [what, snap, end] of [['the vendor revised one quarter', revised, '2026-09-30'], ['new quarter, stored row older', newer, '2026-09-30'], ['new quarter, new row', newer, '2026-12-31']]) {
+      const s = run(snap).snapshot;
+      assert.ok(s.timeseries.revenueQ.slice(0, 4).some((r) => v(r) === null), t + ': one quarter is withheld');
+      assert.equal(F.vendorUnlessCorrected({ ...fcf.vendor[t], end }, s).reason, 'vendor-invalid-revenue', t + ': ' + what);
+    }
+  }
+});
+
+check('vendorUnlessCorrected judges only listings the hand table corrected, on the row\'s own period', () => {
   const s = run(fx.TPG).snapshot, y = fcf.vendor.TPG, code = (x, snap = s) => F.vendorUnlessCorrected(x, snap)?.reason ?? null;
   assert.equal(code(y), 'vendor-invalid-revenue');
-  assert.equal(code({ ...y, end: '2026-06-30' }), null, 'another period');
+  assert.equal(code({ ...y, end: '2026-06-30', revenue: 5056229000 }), null, 'the four quarters of an older row are compared, not the newest');
+  assert.equal(code({ ...y, end: '2026-06-30' }), 'vendor-invalid-revenue');
   assert.equal(code({ ...y, revenue: 5053824000 * 0.91 }), null, 'within ten percent');
   assert.equal(code({ ...y, revenue: 5053824000 * 0.89 }), 'vendor-invalid-revenue');
   assert.equal(code(y, fx.TPG), null, 'no correction');
   assert.equal(F.vendorUnlessCorrected(null, s), null);
   const failedRow = { ok: false, reason: 'vendor-no-ttm' }; assert.equal(F.vendorUnlessCorrected(failedRow, s), failedRow);
-  const hole = structuredClone(s); hole.timeseries.revenueQ[2] = { value: null }; assert.equal(code(y, hole), null, 'a gap');
-  const far = structuredClone(s); far.timeseries.revenueQEnds[3] = '2025-06-30'; assert.equal(code(y, far), null, 'not consecutive');
+  const hole = structuredClone(s); hole.timeseries.revenueQ[2] = { value: null }; assert.equal(code(y, hole), 'vendor-invalid-revenue', 'a gap');
+  const far = structuredClone(s); far.timeseries.revenueQEnds[3] = '2025-06-30'; assert.equal(code(y, far), 'vendor-invalid-revenue', 'not consecutive');
+  const small = structuredClone(hole); for (const r of small.timeseries.revenueQ) if (r?.financialCorrection) r.financialCorrection.originalNativeValue = r.financialCorrection.replacementNativeValue * 1.05;
+  assert.equal(code(y, small), null, 'a gap beside corrections below ten percent proves nothing');
+  const zero = structuredClone(hole); for (const r of zero.timeseries.revenueQ) if (r?.financialCorrection) r.financialCorrection.originalNativeValue = 0;
+  assert.equal(code(y, zero), null, 'a vendor zero is a gap in its quarters, not a wrong trailing sum');
   const usd = structuredClone(s); usd.meta.fxRateApplied = 0.5; usd.timeseries.revenueQ = usd.timeseries.revenueQ.map((r) => ({ ...r, value: r.value * 0.5 }));
   assert.equal(code({ ...y, revenue: 5053824000 }, usd), null, 'compared in the reporting currency');
 });

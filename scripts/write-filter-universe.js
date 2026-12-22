@@ -23,6 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
+const { table: knownCases } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -237,6 +238,24 @@ function withholdFrozen(row, run) {
   row.aus.push(frozenReason(fields, run));
 }
 
+// Listings whose vendor figures belong to another company (Corteva before the separation, 22.12.2026): the hand table marks the hold.
+const FOREIGN_FIGURES = new Set(knownCases.quarantines.filter(q => q.foreignFigures === true).map(q => q.ticker));
+const FOREIGN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d52: 'Abstand zum 52-Wochen-Hoch', ath: 'Abstand zum Allzeithoch' };
+/**
+ * Withhold every shown ratio built on another company's figures, in place, with one German reason. The highs go too: on the
+ * European lines they predate the separation (2X0.DE -90.7 % against -47.1 % at home, 19.12.2026). Price and market cap stay.
+ * @param {object} row Row before its null fields are dropped.
+ * @returns {void}
+ */
+function withholdForeign(row) {
+  if (!FOREIGN_FIGURES.has(row.t)) return;
+  const shown = Object.keys(FOREIGN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => FOREIGN_LABELS[key]);
+  for (const key of [...Object.keys(FOREIGN_LABELS), 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
+  Object.assign(row, { peSt: row.peSt === 'waehrung' ? 'waehrung' : 'unbekannt', dySt: 'unbekannt' });
+  if (shown.length) row.aus.push((shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') +
+    ' nicht gezeigt, weil sie noch zur Firma vor ihrer Aufspaltung gehören.');
+}
+
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
  * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
@@ -361,6 +380,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       row.aus.push(growthReason(growthCheck, row.r40 !== null && row.r40 !== undefined));
       row.g = null; row.r40 = null;
     }
+    withholdForeign(row);
     withholdFrozen(row, frozenCloses.get(ticker));
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
