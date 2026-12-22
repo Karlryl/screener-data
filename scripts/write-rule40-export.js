@@ -1156,7 +1156,8 @@ function build(opts = {}) {
     grossExportiert, kleinExportiert, grossVorKappung, kleinVorKappung, universeBasis: 'routed',
   });
   const overview = buildOverview(index, rows);
-  if (rowsSmallcap) Object.assign(overview, { rowsSmallcap, smallcapSplit: splitKopf(smallcapTotals) }); // W21 draft
+  // W21 draft; rowsExpected = activation point 10: the length of each list after the pots and caps, checked by --check.
+  if (rowsSmallcap) Object.assign(overview, { rowsSmallcap, smallcapSplit: splitKopf({ ...smallcapTotals, rowsExpected: { rows: rows.length, rowsSmallcap: rowsSmallcap.length } }) });
   schreibeBrett(outDir, overview, indexDatei);
   let annotated;
   try {
@@ -1350,6 +1351,11 @@ function check(opts = {}) {
     // Totals count the candidates before the pots: a list longer than its total was not cut from it.
     for (const [liste, feld] of [[rows, 'rowsTotal'], [klein, 'rowsSmallcapTotal']]) {
       if (!Number.isInteger(kopf[feld]) || kopf[feld] < liste.length) melde('[rule40] smallcapSplit.' + feld + ' ' + kopf[feld] + ' passt nicht zu ' + liste.length + ' gelieferten Zeilen.');
+    }
+    // Activation point 10: each list must have exactly the length the writer recorded.
+    const erw = kopf.rowsExpected && typeof kopf.rowsExpected === 'object' ? kopf.rowsExpected : {};
+    for (const [liste, feld] of [[rows, 'rows'], [klein, 'rowsSmallcap']]) {
+      if (!Number.isInteger(erw[feld]) || erw[feld] !== liste.length) melde('[rule40] smallcapSplit.rowsExpected.' + feld + ' ' + JSON.stringify(erw[feld]) + ' passt nicht zu ' + liste.length + ' gelieferten Zeilen.');
     }
   }
 
