@@ -12,20 +12,19 @@ included, are never looked at. Unknown precision empties a derived figure and ne
 
 Input of the precision: SEC's notes data sets (`num`: 32767 = exact, -32768 or empty = not stated). They round a date to the month end. The printed
 end is `ddate` minus `datp` days; the length in days is 91.25 x (`qtrs` - `durp`) + 1. Checked against the statements: of the
-amounts found in a filing, 161,612 stand under exactly the printed start and end, 1 does not. The script stops below 99 %.
+amounts found in a filing, 161,618 stand under exactly the printed start and end, 1 does not. The script stops below 99 %.
 
 The sets of a month appear after it has ended. Until then `instanceFacts` reads the same attribute from the XBRL instance of the filing:
-`--instances` reads them from what `scripts/sec-instance-fetch.js --filings` fetched (134 filings, 12 MB). `missing-filings.json` lists every filing behind the
-statements since the first day of the sets (3 July 2023) that is in neither source; today one, the 10-K/A of Uranium Royalty of 4 December 2026
-(0001493152-26-055321), which stands behind nine year figures. Rows of a segment or a co-registrant are no facts of the company and are left out.
+`--instances` reads them from what `scripts/sec-instance-fetch.js --filings` fetched (135 filings, 12 MB). `missing-filings.json` lists every filing behind the
+statements since the first day of the sets (3 July 2023) that is in neither source; today none. Rows of a segment or a co-registrant are no facts of the company and are left out.
 
 ## Rules
 
 - Half unit: 0.5 x 10^-decimals, 0 for exact. Each part keeps its own; a difference or sum adds them up.
 - The decimals that count are the finest filed with exactly this amount in this filing. A second, rounder amount for the same period changes nothing if
   both agree within their half units; if they do not, or the second states no decimals, there is no precision.
-- An amount filed with the opposite sign is found (`turned`). A cell that uses one part as filed and another turned is refused (`parts-with-different-signs`),
-  and so is one that uses a minus where a plus was filed (`negative-but-filed-positive`).
+- An amount filed with the opposite sign is found (`turned`). Once a line uses an amount against its filed sign, a minus in the same line refuses the cell
+  (`parts-with-different-signs`): it is a mixture, or a minus that no filing has. Outlays filed partly with a minus and all used as a plus stand.
 - A part cancels out only as the same fact of the same filing (accession number, concept, start, end). Equal amounts of two filings stay.
 - Limits beside it: 1 % of a derived quarter, 0.5 % of a twelve-month sum (`MAX_SHARE_QUARTER`, `MAX_SHARE_SUM`).
 - `value` is null in the states `too-rough` and `unknown-precision`; the bare difference is `derived`, for sums in which the rough part cancels.
@@ -36,6 +35,7 @@ statements since the first day of the sets (3 July 2023) that is in neither sour
 - A share count restated for a split is looked up by `filedValue`; its half unit is multiplied by `splitRatio`, and count times ratio must give the value.
 - Ratio and growth: null when the divisor (`denominator-near-zero`) or the sign (`sign-not-certain`) can turn within the uncertainty, and
   `uncertainty-too-large` when rounding can move a growth rate by more than 5 points, a margin by more than 1 point or any other ratio by more than 5 % of its value.
+  Growth and margins beyond 100 % are judged by that share of themselves (a margin of -1,400 % may be off by 14 points).
   The caller names the kind; `'margin'` also gives `revenue-not-positive`.
 
 ## What it replaces in lib/sec-official-statements.js
@@ -61,7 +61,7 @@ A quarter that the old limit emptied was never put to the later checks (minoriti
 ## Old rule against new (2,168 listings, same statements)
 
 Statements with the corrected payment signs (#224). The old rule is recomputed from the step stored at each cell and equals the stored result for every cell.
-134 filings behind the quarters are not in the data sets we hold (most of December 2026); their precision comes from the instance in the filing's folder.
+134 filings behind the quarters and one behind years are not in the data sets we hold (most of December 2026); their precision comes from the instance in the filing's folder.
 
 | Derived quarters | Old | New | Emptied | Filled | Rows not carried | Other without precision | Too rough | Year does not fit | Year not checkable | Signs | Two ways |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Statements with the corrected payment signs (#224). The old rule is recomputed f
 | operatingIncome | 3,588 | 3,580 | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
 | netIncome | 4,081 | 4,073 | 8 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 |
 | operatingCashFlow | 15,591 | 15,575 | 18 | 2 | 0 | 2 | 8 | 8 | 0 | 0 | 0 |
-| capex | 12,195 | 11,636 | 564 | 5 | 526 | 0 | 11 | 0 | 22 | 5 | 0 |
+| capex | 12,195 | 11,641 | 559 | 5 | 526 | 0 | 11 | 0 | 22 | 0 | 0 |
 
 | Newest twelve months | Old | New | Emptied | Filled | Rows not carried | Too rough | Year does not fit | Signs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ Statements with the corrected payment signs (#224). The old rule is recomputed f
 | operatingIncome | 1,229 | 1,222 | 8 | 1 | 0 | 0 | 8 | 0 |
 | netIncome | 1,420 | 1,414 | 7 | 1 | 0 | 4 | 3 | 0 |
 | operatingCashFlow | 1,582 | 1,581 | 1 | 0 | 0 | 1 | 0 | 0 |
-| capex | 1,297 | 1,245 | 52 | 0 | 49 | 1 | 0 | 2 |
+| capex | 1,297 | 1,247 | 50 | 0 | 49 | 1 | 0 | 0 |
 
 | Year checks | Checked (old: all fit) | Fit | Do not fit | Not checkable |
 | --- | --- | --- | --- | --- |
@@ -96,24 +96,23 @@ All 64 checks that cannot be made miss the rows of a sum; none is off by more th
 | Limit on what rounding may move | Stand | Emptied by the limit |
 | --- | --- | --- |
 | margin grossProfit quarter | 9,343 | 5 |
-| margin operatingIncome quarter | 16,854 | 204 |
-| margin netIncome quarter | 18,483 | 204 |
+| margin operatingIncome quarter | 17,028 | 30 |
+| margin netIncome quarter | 18,657 | 30 |
 | ratio operatingCashFlow/netIncome quarter | 18,880 | 104 |
 | margin grossProfit twelve-months | 688 | 0 |
-| margin operatingIncome twelve-months | 1,170 | 4 |
-| margin netIncome twelve-months | 1,276 | 6 |
+| margin operatingIncome twelve-months | 1,174 | 0 |
+| margin netIncome twelve-months | 1,282 | 0 |
 | ratio operatingCashFlow/netIncome twelve-months | 1,349 | 0 |
-| growth revenue quarter | 13,658 | 30 |
+| growth revenue quarter | 13,685 | 3 |
 
-Operating cash flow to net income stands for "any other ratio"; the statements hold none today. The ten twelve-month margins are all below -1,400 % and
-certain to 0.5 % of their value; 27 of the 30 growth rates are certain to 5 % of theirs. Only Aurora (twice) and CGON are vague in themselves.
+Operating cash flow to net income stands for "any other ratio"; the statements hold none today. The three growth rates emptied are Aurora (twice) and CGON.
 
 Eight full quarters of revenue, operating income and net income: 938 listings under the old rule, 930 under the new, none gained. All 8 lost have a year
 that does not fit its quarters. Without the instances of the 134 filings it would be 913.
 
 Facts behind the quarters of the six lines: 126,986, of them 818 without a precision: rows of a sum 815, three others (JLL, GEHC: no cell names
-the concept of the part; RBC: another start). No company left its decimals out. Only in years: 14,374 facts of 2,862 filings we do not hold, all but the
-one above from before the data sets; they are printed and stand.
+the concept of the part; RBC: another start). No company left its decimals out. Only in years: 14,364 facts of 2,861 filings we do not hold, all
+from before the data sets; they are printed and stand.
 
 ## Decided here, strict reading
 
@@ -125,9 +124,8 @@ one above from before the data sets; they are printed and stand.
 5. Two ways that agreed only under a unit larger than the filed one are empty, and so is a twelve-month sum with such a quarter.
 6. A minus that no filing has proves nothing, also if every part is turned alike: before #224 that would have let 7 wrong capex quarters stand (Mosaic,
    Entergy, Columbia Sportswear). With the corrected statements the rule finds none.
-7. **Open:** `parts-with-different-signs` now empties 5 capex quarters and 2 sums of Pilgrim's Pride and Sonic Automotive, whose annual and quarterly reports file
-   payments with different signs and whose amounts are all used as a plus. "Once a part is turned, no part may be negative" would keep them and still refuse
-   the 16 capex quarters with a wrong minus in the statements before #224.
+7. Pilgrim's Pride and Sonic Automotive file payments with different signs in annual and quarterly reports; all are used as a plus. They stand (5 capex
+   quarters, 2 sums); the 16 capex quarters with a wrong minus in the statements before #224 would still be refused.
 
 ## Limits
 
