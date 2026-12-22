@@ -2106,6 +2106,15 @@ Je Board: `branch`, `kohorteZeilen`, `poolZeilen`, `ausgeschlossen` (Summe plus 
 `marketCap`, `marketCapCurrency`, `revGrowthYoYPct`, `revGrowthPeriodEnd`, `revGrowthPriorPeriodEnd`,
 `zeitraum`, `hyperGrowthRang`, `hinweise[]`. Beide Quartalsenden stehen im Zeitraumtext; der gemeinsame
 Datentag gilt für die Liste. Er ersetzt keinen separat belegten Handelszeitpunkt des Börsenwerts.
+`hyperGrowthRang` ist der Rang der Firma in ihrer Gewinnspur des ungeteilten Vollboards.
+
+**Mit getrennten Small Caps (W21, Schalter aus).** Tragen die Board-Dateien `v1/<branche>.json` die Trennung,
+bezieht sich `hyperGrowthRang` auf die ausgelieferte Haupt- oder Small-Cap-Liste und wird von dort übernommen, nie
+neu gerechnet. Neu je Zeile, direkt danach: `hyperGrowthListe` (`haupt` oder `smallcap`) und
+`hyperGrowthRangGrund` (`null`, `nicht-ausgeliefert` hinter der Kappe der Liste, `ohne-rang`). Der Kopf trägt
+`smallcapSplit = {classes, belowUsd}` und einen Hinweissatz. Auswahl, Reihenfolge und Wachstum bleiben gleich; die Liste
+selbst wird nicht geteilt (Regel: ab 800 Mio. USD). Erkannt wird die Trennung an den Dateien, nicht nur am Schalter. Eine
+nur teilweise geteilte Ausgabe, ein Board aus einem anderen Lauf oder eine Zeile auf der falschen Liste verhindert die Datei.
 Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränderten Limits von 1.000.000 Bytes.
 
 **Regressionen aus Review 1.** `tests/umsatz-vergleich-export.test.js` sichert insbesondere den VIR-Fall
