@@ -501,6 +501,51 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       { sources: {}, companies: { a: { reports: { k: [] } } } }), /observation removed/);
   });
 
+  await t('round 6: an unreadable amount is a stored gap, no failed call, and does not come back the next day', async () => {
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const d = fakeDart(); const orig = d.getJson;
+    d.getJson = async (u) => {
+      const a = await orig(u);
+      if (u.includes('reprt_code=11014') && u.includes('00164779') && a.list) return { ...a, list: a.list.map((x) => (x.account_id === 'ifrs-full_Revenue' ? { ...x, thstrm_amount: '12a' } : x)) };
+      return a;
+    };
+    const { r, logs } = await run(dir, d);
+    assert.deepEqual([r.exitCode, r.failures], [0, 0]);
+    assert.ok(logs.some((l) => l.startsWith('::warning::') && /unparseable/.test(l)), 'named in the log');
+    const s = JSON.parse(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8'));
+    const list = s.companies['00164779'].reports['2026-11014'];
+    assert.deepEqual([list.length, list[0].gap, list[0].value], [1, 'amount-unreadable', undefined]);
+    const next = fakeDart();
+    await run(dir, next, { now: () => new Date('2026-12-20T13:00:00Z') });
+    assert.ok(!next.calls.some((c) => c.includes('00164779 2026-11014')), 'not asked again the next day');
+  });
+
+  await t('round 6: a failed report is asked again the next day although the run starts a little earlier', async () => {
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const d = fakeDart(); const orig = d.getJson;
+    d.getJson = async (u) => { if (u.includes('reprt_code=11014') && u.includes('00164779')) throw new Error('reset'); return orig(u); };
+    await run(dir, d);
+    const next = fakeDart();
+    await run(dir, next, { now: () => new Date('2026-12-20T12:45:00Z') });
+    assert.ok(next.calls.some((c) => c.includes('00164779 2026-11014')));
+  });
+
+  await t('round 6: the write path really runs the key check and the append-only check; the cap holds in the report queue', async () => {
+    const S = require('../lib/exchange-quarter-store.js');
+    for (const [mod, name] of [[K, 'assertNoKey'], [S, 'assertAppendOnly']]) {
+      const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+      const real = mod[name];
+      mod[name] = () => { throw new Error('guard ' + name); };
+      try { await assert.rejects(run(dir, fakeDart()), new RegExp('guard ' + name)); } finally { mod[name] = real; }
+      assert.ok(!fs.existsSync(path.join(dir, 'kr.json')), name + ' runs before the write');
+    }
+    const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
+    const d = fakeDart();
+    const { r } = await run(dir, d, { cap: 6 });
+    assert.ok(d.calls.some((c) => c.startsWith('fnlttSinglAcntAll')), 'the cap is reached inside the report queue');
+    assert.deepEqual([d.calls.length, r.calls], [6, 6]);
+  });
+
   // ── comparison report ────────────────────────────────────────────────────────────────────────────────────
   await t('report: firm level, both directions, categories outside the rate, DART newer than board', () => {
     const o = (value, ytd, account = 'ifrs-full_Revenue') => [{ basis: 'CFS', account, sjDiv: 'IS', value, ytd, confirmedBy: [] }];
@@ -564,7 +609,37 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       assert.notEqual(summary.passesThreshold, true);
       assert.equal(summary.firmsWithContradictedYear, 1);
     }
-    assert.equal(onBoard(review, [999], ['2025-03-31']).summary.categories.disagree, 1, 'a difference is still shown');
+    const differs = onBoard(review, [999], ['2025-03-31']).summary;
+    assert.equal(differs.categories.disagree, undefined, 'outside the rate in both directions');
+    assert.equal(differs.quarterCells['contradicted-year-differs'], 1, 'a difference is still shown');
+    assert.equal(differs.agreementRate, null);
+    assert.equal(onBoard(review, [100], ['2024-12-31']).summary.firmsWhereDartIsNewer, 0, 'a contradicted year is no newer figure');
+  });
+
+  await t('round 6: an annual figure below the nine months marks the whole year', () => {
+    const low = yr(ob5(100, 100), ob5(100, 200), ob5(100, 300), ob5(250, null));
+    assert.deepEqual(shown(low), [100, 100, 100, 'negative-derived-q4']);
+    const s = onBoard(low, [100, 100, 100], ENDS.slice(0, 3)).summary;
+    assert.deepEqual([s.categories.agree, s.firmsWithContradictedYear], [undefined, 1]);
+  });
+
+  await t('round 6: a mapped firm without any report is not-fetched and stays in the coverage base', () => {
+    const rows = new Map(['110000.KS', '120000.KS'].map((k) => [k, { board: 's', pit: { revenueQ: [100], revenueQEnds: ['2026-03-31'], reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]));
+    const store = { tickers: { '110000.KS': { corpCode: 'A', name: 'a' }, '120000.KS': { corpCode: 'B', name: 'b' } },
+      companies: { A: { accMt: '12', reports: { '2026-11013': ob5(100, 100) } }, B: { accMt: '12', reports: {} } } };
+    for (const without of [false, true]) {
+      if (without) delete store.companies.B;
+      const s = R.compare(store, rows).summary;
+      assert.deepEqual([s.categories['not-fetched'], s.namedNotCompared['not-fetched'][0], s.coverageBaseFirms, s.boardCoverage, s.passesThreshold], [1, 'b', 2, 0.5, null]);
+    }
+    assert.equal(R.MIN_COVERAGE, 0.80);
+    assert.equal(R.compare({ tickers: {}, companies: {} }, rows).summary.tolerance, 0.01);
+  });
+
+  await t('round 6: the report step fails when the report crashes behind tee', () => {
+    const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'kr-dart-quarters.yml'), 'utf8');
+    const step = wf.slice(wf.indexOf('- name: Compare with the board'), wf.indexOf('- name: Upload store and report'));
+    assert.ok(step.indexOf('set -o pipefail') > 0 && step.indexOf('set -o pipefail') < step.indexOf('| tee'));
   });
 
   await t('R5 P1-2 mirrored: contradiction in Q1 itself, in Q3 only, by a later restatement', () => {

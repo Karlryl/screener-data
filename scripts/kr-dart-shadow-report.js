@@ -11,8 +11,8 @@
  *
  * Level: firm (OpenDART corp_code), not ticker. A preferred share and its common share are one firm; the firm
  * agrees only when every compared quarter of every ticker agrees, and disagrees when any one disagrees.
- * A year whose filed year-to-date chain contradicts itself never counts as agreement: its cells that would agree
- * are 'contradicted-year' (a difference still counts as disagreement).
+ * A year whose filed year-to-date chain contradicts itself is outside the rate in both directions: its cells are
+ * 'contradicted-year' (would agree) or 'contradicted-year-differs', both counted and named.
  * Coverage (decides whether the threshold is judged at all): compared firms / board firms, where firms without a
  * mapping and firms not fetched yet stay in the denominator. Only financials-board firms and firms known to have no
  * December fiscal year are outside it; both are named in the report.
@@ -73,7 +73,7 @@ function compareTicker(pit, quarters, tol) {
   else if (pit.reportingCurrencyOriginal !== 'KRW') boardError = 'board currency is not KRW (' + pit.reportingCurrencyOriginal + ')';
   else if (!Number.isFinite(fx) || fx <= 0) boardError = 'board fxRateApplied missing or invalid';
   else if (!Array.isArray(values) || !Array.isArray(ends) || values.length !== ends.length) boardError = 'board revenueQ and revenueQEnds missing or of unequal length';
-  const dartEnds = Object.keys(quarters).filter((e) => quarters[e].value != null).sort();
+  const dartEnds = Object.keys(quarters).filter((e) => quarters[e].value != null && !quarters[e].yearContradicted).sort();
   const dartNewest = dartEnds.length ? dartEnds[dartEnds.length - 1] : null;
   if (boardError) return { cells, boardNewest: null, dartNewest, boardError };
   const boardEnds = [];
@@ -91,8 +91,8 @@ function compareTicker(pit, quarters, tol) {
     else {
       const rel = Math.abs(boardKrw - d.value) / Math.max(Math.abs(d.value), 1);
       cell.relativeDifference = Number(rel.toFixed(6));
-      cell.cat = rel > tol ? 'disagree' : d.yearContradicted ? 'contradicted-year' : 'agree';
-      if (cell.cat === 'contradicted-year') cell.reason = 'the year-to-date chain of this year contradicts itself';
+      cell.cat = d.yearContradicted ? (rel > tol ? 'contradicted-year-differs' : 'contradicted-year') : rel > tol ? 'disagree' : 'agree';
+      if (d.yearContradicted) cell.reason = 'the year-to-date chain of this year contradicts itself';
       if (d.derived) cell.derived = true;
     }
     cells.push(cell);
@@ -122,6 +122,9 @@ function compare(store, rows, tol = 0.01) {
     if (!m) { if (!financial) { f.category = 'unmatched'; f.reason = 'no OpenDART corp_code for this KRX code'; } continue; }
     const company = store.companies && store.companies[m.corpCode];
     if (!company) { if (f.category !== 'financials-board') { f.category = 'not-fetched'; f.reason = 'company not in kr.json yet'; } continue; }
+    // company.json is read for every firm before the first report: an entry without any report was never asked
+    const asked = Object.values(company.reports || {}).some((list) => Array.isArray(list) && list.length);
+    if (company.accMt === '12' && !asked) { if (f.category !== 'financials-board') { f.category = 'not-fetched'; f.reason = 'no report in kr.json yet'; } continue; }
     if (company.accMt !== '12') { if (f.category !== 'financials-board') { f.category = 'non-december-fy'; f.reason = 'fiscal year ends in month ' + company.accMt; } continue; }
     const quarters = K.singleQuarters(company);
     if (Object.values(quarters).some((q) => q.yearContradicted)) f.contradictedYear = true;
@@ -138,7 +141,7 @@ function compare(store, rows, tol = 0.01) {
     const agr = cells.some((c) => c.cat === 'agree');
     f.category = dis ? 'disagree' : agr ? 'agree' : 'not-compared';
     if (f.category === 'not-compared') {
-      f.reason = cells.some((c) => c.cat === 'contradicted-year') ? 'only quarters of a year with a contradictory year-to-date chain'
+      f.reason = cells.some((c) => String(c.cat).startsWith('contradicted-year')) ? 'only quarters of a year with a contradictory year-to-date chain'
         : f.rows.map((r) => r.boardError).filter(Boolean)[0] || 'no quarter with a value on both sides';
     }
     if (f.rows.some((r) => r.dartNewest && r.boardNewest && r.dartNewest > r.boardNewest)) { f.dartNewer = true; freshDart += 1; }
@@ -173,6 +176,7 @@ function compare(store, rows, tol = 0.01) {
     // null = not judged yet (too few firms compared); true/false only from a covered comparison
     passesThreshold: judged ? (byCat.agree || 0) / compared >= THRESHOLD : null,
     notInRate: firms.size - compared,
+    quarterLevel: 'board ticker and quarter end: a preferred and its common share are two cells',
     quarterCells: cellCount,
     quarterAgreementRate: rate(cellCount.agree || 0, qCompared),
     firmsWhereDartIsNewer: freshDart,

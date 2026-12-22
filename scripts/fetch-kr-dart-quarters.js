@@ -12,11 +12,12 @@
  *   1. Korean tickers of the newest board day (board-history/<date>/*.json, .KS and .KQ).
  *   2. Ticker -> corp_code from corpCode.xml (one download, only when a board ticker is unmapped and the last
  *      download is 7 days old or the ticker was never tried). A preferred share maps to its common share's company.
- *   3. company.json once per company for the fiscal year end (acc_mt). Only December years get quarters.
+ *   3. company.json once per company for the fiscal year end (acc_mt). Only December years get quarters. It is never
+ *      read again: a company that later moves its year end keeps the stored one until someone corrects the store.
  *   4. fnlttSinglAcntAll per company and report (window: the last 6 quarter ends, first call 20 days after the
  *      quarter end), consolidated (CFS) first; a CFS answer 013 asks for the separate statements (OFS), and the
  *      observation keeps its basis. Capped queue (--cap, default 900 calls): never asked first, then 013 retries
- *      after 3 days, failed calls after 1 day, re-reads of stored reports after 30 days.
+ *      after 3 days, failed calls after 20 hours, re-reads of stored reports after 30 days.
  *   5. Each observation is the raw revenue line (value = thstrm_amount, ytd = thstrm_add_amount, won) or a named
  *      gap; quarters are derived on reading (lib/kr-dart-quarters.js singleQuarters). Same numbers again add a
  *      confirmation (with the receipt number), different numbers a new observation. Nothing is ever removed
@@ -65,7 +66,7 @@ const LEAD_DAYS = 20;
 const DAY_MS = 24 * 3600 * 1000;
 const CORPCODE_EVERY_MS = 7 * DAY_MS;
 const RETRY_NODATA_MS = 3 * DAY_MS;
-const RETRY_FAIL_MS = 1 * DAY_MS;
+const RETRY_FAIL_MS = 20 * 3600 * 1000;   // below a day: the daily start jitters, exactly 24 h would slip to the day after
 const REREAD_MS = 30 * DAY_MS;
 const QUOTA_STATUS = new Set(['020', '800']);
 
@@ -326,7 +327,13 @@ async function main(opts = {}) {
     const foreign = j.list.find((r) => !r || String(r.corp_code) !== item.corp || String(r.bsns_year) !== year || String(r.reprt_code) !== reprt);
     if (foreign) { fail(what, 'answer row for ' + [foreign && foreign.corp_code, foreign && foreign.bsns_year, foreign && foreign.reprt_code].join(' ') + ' is not the report asked for'); mark(item.corp, item.key, 'fail'); continue; }
     let pick;
-    try { pick = K.pickRevenue(j.list); } catch (e) { fail(what, K.redactKey(e.message, key)); mark(item.corp, item.key, 'fail'); continue; }
+    // an amount that cannot be read is a property of the filing: stored as a gap (re-read after 30 days), otherwise a few
+    // such reports would stop every run and keep corrected filings from being read
+    try { pick = K.pickRevenue(j.list); } catch (e) {
+      stats.unreadable = (stats.unreadable || 0) + 1;
+      say(`::warning::kr-dart ${what}: ${K.redactKey(e.message, key)}`);
+      pick = { gap: 'amount-unreadable' };
+    }
     const rcept = [...new Set(j.list.map((r) => r && r.rcept_no).filter(Boolean))];
     const fresh = pick.gap
       ? { basis, gap: pick.gap, ...(pick.detail ? { detail: pick.detail } : {}) }

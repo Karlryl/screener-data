@@ -15,7 +15,8 @@ name: KR DART Quarters
 # Without the secret (forks, a removed secret) fetch, report and commit are skipped and the run is green.
 # REMAINING GAP, not closed: the secret is repository-wide, so workflow code on another branch of this repository that
 # does not name the environment could still read it. Next to that (checked 22.12.2026): only the owner's account has
-# write access, no workflow uses pull_request_target, the other repository secrets have the same exposure.
+# write access, no workflow uses pull_request_target, the other repository secrets have the same exposure. The same holds
+# for tags, for pull requests from a branch of this repository and for every tool that pushes with the owner's login.
 #
 # TIMING: 14:47 UTC, after exchange-quarters (13:47) and hk-interims (14:17), long before the next daily pull, which
 # writes the board day this run compares with. Capped queue (900 calls per run), the rest follows the next day.
@@ -104,6 +105,7 @@ jobs:
         if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
         continue-on-error: true
         run: |
+          set -o pipefail   # a crashed report must not end as a green step behind tee
           mkdir -p "$RUNNER_TEMP/kr-dart"
           node scripts/kr-dart-shadow-report.js --store=external-data/exchange-quarters/kr.json --out="$RUNNER_TEMP/kr-dart/kr-dart-shadow.json" | tee "$RUNNER_TEMP/kr-dart/summary.txt"
           { echo '### OpenDART shadow comparison'; echo; cat "$RUNNER_TEMP/kr-dart/summary.txt"; } >> "$GITHUB_STEP_SUMMARY"
