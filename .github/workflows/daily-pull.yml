@@ -3096,21 +3096,43 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Check the fill rate of every filter feed field
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$VEROEFFENTLICHEN" != "true" ]; then
+            echo "This run publishes nothing, so gh-pages still holds an older feed: nothing to check."
+            exit 0
+          fi
+          curl -fsSL --retry 3 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/universum.json" \
+            "https://api.github.com/repos/${{ github.repository }}/contents/outputs/findash-export/v1/filter/universum.json?ref=gh-pages" || {
+            echo "::error::Der Filter-Feed ist auf gh-pages nicht abrufbar: entweder fehlt er heute, oder die Schnittstelle ist gestoert. Sein Fuellstand ist nicht geprueft."
+            exit 1
+          }
+          node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"
+
   # ============================================================================
   # SEC-LATEST (W17, display only): newest printed revenue and net income of each US listing, for one box on findash's
-  # company page. Runs beside the pull, so it never delays the boards: nobody but laufstatus waits for it, and scoring takes
-  # the artifact only if it is there. Only its last step may turn red. The state lives in the cross-run cache; without it the committed
+  # company page. Runs beside the pull and only laufstatus waits for it: scoring takes the artifact only if it is there. A missing box
+  # turns this job red but neither the run nor the board banner (continue-on-error: laufstatus sees `success`); data-health/erwartungen/pr241.json
+  # reports it after the run. The state lives in the cross-run cache; without it the committed
   # seed is brought up to date from SEC's daily index. The listing universe is the last published one (new names one day later).
   # ============================================================================
   sec-latest:
     needs: prep
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    continue-on-error: true
+    permissions:
+      contents: read
     env:
       RUN_DATE_UTC: ${{ needs.prep.outputs.run_date }}
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -3149,25 +3171,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
           overwrite: true
-      # The boards are out of reach of this job, so it may say loudly that the box is missing today.
       - name: Newest SEC reports are usable (red when not)
         run: node scripts/sec-latest-report.js check --file outputs/sec-latest/latest-report.json --as-of "$RUN_DATE_UTC"
-
-      - name: Check the fill rate of every filter feed field
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$VEROEFFENTLICHEN" != "true" ]; then
-            echo "This run publishes nothing, so gh-pages still holds an older feed: nothing to check."
-            exit 0
-          fi
-          curl -fsSL --retry 3 --max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-            -o "$RUNNER_TEMP/universum.json" \
-            "https://api.github.com/repos/${{ github.repository }}/contents/outputs/findash-export/v1/filter/universum.json?ref=gh-pages" || {
-            echo "::error::Der Filter-Feed ist auf gh-pages nicht abrufbar: entweder fehlt er heute, oder die Schnittstelle ist gestoert. Sein Fuellstand ist nicht geprueft."
-            exit 1
-          }
-          node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"
 
   laufstatus:
     needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, sec-latest]

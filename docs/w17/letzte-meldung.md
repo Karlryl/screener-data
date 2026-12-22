@@ -16,7 +16,9 @@ One box on findash's company page: revenue and net income of the newest 10-Q or 
 - Both figures from the same filing, period and currency, or no row and a counted reason. Revenue must be above zero.
 - Only the pages of the newest period are read. Against the full reader, which also compares older filings, this gives a row where only an older figure was in dispute; the printed figure of the newest filing is what the box promises.
 - A report counts on the day it is filed. (The reader for boards counts it from the next trading day, as a backtest must.)
-- As soon as SEC's index names a newer report or an 8-K, the old row is gone until the firm was read again; an 8-K that takes a report back (item 4.02) keeps it away.
+- As soon as SEC's index names a report, a correction or an 8-K of a firm, its row is gone until the firm's own filing list shows that filing and it was read. An 8-K that takes a report back (item 4.02) keeps it away.
+- Every filing of the newest period must be read. A correction out of reach means no row; a correction of the text alone carries no figures and leaves the report standing.
+- No row for a changed fiscal year (10-QT, 10-KT), for a report whose period ended more than 270 days ago, and where SEC's page names another line (Denali, DMC, IES).
 - Filings that SEC leaves out of companyfacts (many utilities and real estate firms, and every filing in its first hours) are read from their own XBRL file.
 - A name longer than 200 characters loses the sentence in brackets behind it (Lucid, Medpace, Power Solutions).
 
@@ -24,15 +26,18 @@ One box on findash's company page: revenue and net income of the newest 10-Q or 
 Whole currency units, `label` as printed (plain text, escape it), ticker as on the boards.
 ```json
 { "schema": "sec-latest-report/v1", "asOf": "day of the run", "indexedThrough": "last filing day known", "counts": { "listings": 0, "rows": 0, "without": { "reason": 0 } },
-  "rows": { "TICKER": { "cik": "0000000000", "kind": "quarter|year", "start": "", "end": "", "form": "10-Q", "filed": "", "url": "", "currency": "USD", "revenue": { "value": 0, "label": "" }, "netIncome": { "value": 0, "label": "" } } },
-  "without": { "TICKER": "reason" } }
+  "rows": [ { "ticker": "", "cik": "0000000000", "kind": "quarter|year", "start": "", "end": "", "form": "10-Q", "filed": "", "url": "", "currency": "USD", "revenue": { "value": 0, "label": "" }, "netIncome": { "value": 0, "label": "" } } ],
+  "without": [ { "ticker": "", "reason": "" } ] }
 ```
-Reasons: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `withdrawn-by-issuer`, `revenue-not-clean`, `net-income-not-clean`, `both-not-clean`, `newest-report-not-read-yet`, `no-periodic-report`, `row-check-failed`, and the other states of the reader.
+Lists and not objects by ticker: `tests/kein-signal-im-oeffentlichen-baum.test.js` forbids the key `pep` in the export, PepsiCo's ticker, and would have stopped the boards.
+Reasons: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `withdrawn-by-issuer`, `revenue-not-clean`, `net-income-not-clean`, `both-not-clean`, `newest-report-not-read-yet`, `report-not-readable`, `transition-report`, `report-too-old`, `not-in-sec-ticker-list`, `no-periodic-report`, `row-check-failed`, and the other states of the reader.
 
 ## Daily run
-The job needs only `prep` and nothing but `laufstatus` waits for it, so it cannot delay the boards. At most four requests a second and 40 minutes; what is left over has no row and comes first the next day.
-A missing daily index is waited for; once a later day has one, the gap is asked again for 14 days. `scoring` copies the file into the export only if `check` passes, otherwise the folder is absent and findash shows no box.
-The last step of the job turns red when there is no good file: wrong fields, counts that do not match, fewer than half of the listings with a row, or more than four filing days behind SEC.
+The job needs only `prep` and only `laufstatus` waits for it, so it cannot delay the boards. At most four requests a second and 40 minutes; what is left over comes first the next day.
+Order: firms that filed, new listings, unread reports, rows of an older reader, then the filing lists of all firms not looked at for a week. That weekly look finds what no index names (a new company name) or what an index did not show.
+An index counts only when every row can be read and there are at least 200. A missing one is waited for. Once a later day has an index it is a gap: `indexedThrough` stays at the day before it, and after three days the lists of all firms are read, which closes the gap (SEC closes on some days nobody announced, for example 24.12.).
+`scoring` copies the file into the export only if `check` passes, otherwise the folder is absent and findash shows no box. `check` refuses wrong fields, counts that do not match, fewer than half of the listings with a row, more than four filing days behind SEC, and a guarded term, which would otherwise stop the deploy of the boards.
+A missing file turns this job red, not the run: a red run would tell findash the boards are old and keep `monthly-sec-xbrl.yml` from finding its data. `data-health/erwartungen/pr241.json` reports it after the run.
 
-When the reader or one of its hand tables (`configs/sec-*.json`) changes, raise `READER` in the script: every firm is then read again over the next runs, its row stands until then.
-The universe is the published filter file, so a new listing appears one day later.
+When the reader or one of its hand tables (`configs/sec-*.json`) changes, raise `READER` in the script: every firm is then read again, its row stands until then. If the old rows are wrong, replace the seed and the cache key as well.
+The universe is the published filter file, so a new listing appears one day later. A list that shrank by more than a fifth stops the run.
