@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { compare, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { compare, compareYears, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -83,4 +83,14 @@ test('a gain line counts as part of the total only where contract revenue plus t
   assert.equal(questions(facts({ [G]: -58, CostOfRevenue: 5 }), official).gains.clean, 'only-total-minus-line-membership-not-shown');
   assert.equal(questions(facts({ [G]: 40 }), official).gains, undefined, 'below 5 %');
   assert.equal(questions(facts({ CostOfRevenue: 5 }), official).grossProfit, 'cost-line-filed:CostOfRevenue');
+});
+
+test('years meet today\'s figures by fiscal year end, never by position; payments are compared without the vendor\'s sign', () => {
+  const y = (end, revenue, capex) => ({ end, revenue: { value: revenue }, capex: { value: capex } });
+  const official = { status: 'ok', years: [y('2025-12-31', 400, 30), y('2024-12-31', 300, 20)], balance: [{ end: '2025-12-31', assets: { value: 900 } }] };
+  const c = compareYears(official, { annualRev: [{ value: 300 }, { value: 250 }], annualRevEnds: ['2024-12-31', '2023-12-31'], annualCapex: [-30, -25], annualCapexEnds: ['2025-12-31', '2024-12-31'], annualBalance: [{ totalAssets: 900 }], annualBalanceEnds: ['2025-12-31'] });
+  assert.deepEqual([c['year:revenue'].state, c['year:revenue'].within, c['year:revenue'].outside], ['no-value-today', 1, 0]);
+  assert.deepEqual([c['year:capex'].state, c['year:capex'].within, c['year:capex'].outside], ['within', 1, 1]);
+  assert.deepEqual([c['balance:assets'].state, c['balance:assets'].within], ['within', 1]);
+  assert.deepEqual([compareYears({ status: 'ok', years: [] }, null)['year:revenue'].reason, compareYears({ status: 'files-20-F' }, null)['year:revenue'].reason], ['no-annual-report-yet', 'files-20-F']);
 });

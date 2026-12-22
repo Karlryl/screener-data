@@ -134,7 +134,7 @@ test('total or part: revenue outside contracts, financial firms, gains, zero and
   assert.equal(judge('Revenues', { Revenues: 100e6, RevenuesNetOfInterestExpense: 70e6 }, 6022), 'unproven:gross-and-net-total:RevenuesNetOfInterestExpense');
   assert.equal(judge('Revenues', { Revenues: 100e6, OperatingIncomeLoss: 120e6 }), 'total:null', 'property gains above the revenue line');
   assert.equal(judge(EX, { [EX]: 100e6, OperatingIncomeLoss: 120e6 }), 'unproven:operating-income-larger-than-revenue');
-  assert.equal(judge(EX, { [EX]: 0, GrossProfit: 0, CostOfRevenue: 0 }), 'total:null', 'zero proves nothing');
+  assert.equal(judge(EX, { [EX]: 0, OperatingIncomeLoss: -5e6, CostsAndExpenses: 5e6 }), 'total:null', 'zero proves nothing');
   assert.equal(judge(EX, { [EX]: -5 }), 'part:negative-revenue');
 });
 
@@ -164,7 +164,7 @@ test('rounding: a derived quarter stands up to 1 % uncertainty and is empty abov
 test('years: the newest 10-K version wins and names what it replaced; two figures of one filing day contradict', () => {
   const y = (extra) => officialStatements(firm({ Revenues: [...YEAR(1, 0.9), ...extra] }), { asOf: DAY }).years;
   const [y25, y24] = y([]);
-  assert.deepEqual([y25.end, mio(y25.revenue), y25.revenue.restated, mio(y24.revenue), y24.revenue.restated.from, y24.revenue.accn], ['2025-12-31', 420, undefined, 342, 380e6, 'k25']);
+  assert.deepEqual([y25.end, mio(y25.revenue), y25.revenue.restated, mio(y24.revenue), y24.revenue.restated?.from, y24.revenue.accn], ['2025-12-31', 420, undefined, 342, 380e6, 'k25']);
   assert.equal(y([f('2025-01-01', '2025-12-31', 430e6, '2026-02-20', 'k25b', '10-K/A')])[0].revenue.reason, 'two-figures-on-one-filing-day');
   assert.equal(mio(y([f('2025-01-01', '2025-12-31', 430e6, '2026-03-20', 'k25b', '10-K/A')])[0].revenue), 430);
 });

@@ -30,6 +30,13 @@ const close = (a, b) => Math.abs(a - b) <= TOL * Math.max(Math.abs(a), Math.abs(
 const QUARTER_FIELDS = [
   ['revenue', 'revenueQ', 'revenueQEnds'], ['grossProfit', 'grossProfitQ', 'grossProfitQEnds'], ['operatingIncome', 'opIncQ', 'opIncQEnds'],
   ['netIncome', 'netIncomeQ', 'revenueQEnds']]; // netIncomeQ has no ends of its own yet (step 1), so its period is that of revenueQ
+/** Year and balance lines: official name, vendor series, sign of the vendor series (it books payments as negative). */
+const YEAR_FIELDS = [
+  ['revenue', 'annualRev', 1], ['grossProfit', 'annualGP', 1], ['operatingIncome', 'annualOpInc', 1], ['netIncome', 'annualNetIncome', 1], ['operatingCashFlow', 'annualOCF', 1], ['capex', 'annualCapex', -1],
+  ['freeCashFlow', 'annualFCF', 1], ['depreciationAmortization', 'annualDepreciation', 1], ['shareBasedCompensation', 'annualSBC', 1], ['researchDevelopment', 'annualRnD', 1], ['sellingGeneralAdministrative', 'annualSGA', 1],
+  ['repurchases', 'annualRepurchase', -1], ['dividendsPaid', 'annualDividendsPaid', -1], ['dilutedShares', 'annualShares', 1]];
+const BALANCE_FIELDS = [['cash', 'totalCash'], ['assets', 'totalAssets'], ['currentAssets', 'currentAssets'], ['currentLiabilities', 'currentLiabilities'], ['liabilities', 'totalLiabilities'], ['equity', 'totalEquity'],
+  ['receivables', 'accountsReceivable'], ['netPPE', 'netPPE']];
 const num = (x) => (Number.isFinite(x) ? x : Number.isFinite(x?.value) ? x.value : null);
 
 /** Newest vendor value of a series with its period end. */
@@ -142,6 +149,7 @@ function processFirm({ cik, listings }, opt) {
       if (c.state === 'outside') c.cause = explain(facts, cell, c.today, opt.asOf, meta);
       row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
+    row.annual = compareYears(official, snap?.annual);
     row.set = cutOver(official);
     row.questions = questions(facts, official);
     row.figures = figures(official, subs);
@@ -161,6 +169,30 @@ function figures(official, subs) {
     out[name] = { period, end: row.end, start: c.start || null, value: has(c) ? c.value : null, reason: c.reason || null, unit: c.unit || official.currency, concept: c.concept || null, derivation: c.derivation || null, form: c.form || null,
       restated: !!c.restated, links: (accns.length ? accns : official.newest?.accn ? [official.newest.accn] : []).map(link) };
   }
+  return out;
+}
+
+/**
+ * Year and balance figures against today's snapshot. Figures meet only on the same fiscal year end, never by position; every
+ * year both sides carry is counted, and the state of the newest official year is kept for each line.
+ * @param {object} official Result of officialStatements. @param {object|null} annual The snapshot's annual block.
+ * @returns {object} line -> { value: boolean, reason, state, within, outside }.
+ */
+function compareYears(official, annual) {
+  const out = {}, at = (ends, end) => (Array.isArray(ends) ? ends.findIndex((e) => e && dist(e.slice(0, 10), end) <= END_TOL) : -1);
+  const line = (key, rows, name, read, ends) => {
+    const first = rows[0]?.[name], o = out[key] = { value: has(first), reason: has(first) ? null : first?.reason || (official.status !== 'ok' ? official.status : 'no-annual-report-yet'), state: null, within: 0, outside: 0 };
+    rows.forEach((row, k) => {
+      const i = at(ends, row.end), today = i < 0 ? null : read(i), cell = row[name];
+      if (k === 0) o.state = has(cell) ? (today === null ? 'no-value-today' : close(cell.value, today) ? 'within' : 'outside') : today === null ? 'both-empty' : 'official-empty';
+      if (has(cell) && today !== null) o[close(cell.value, today) ? 'within' : 'outside']++;
+    });
+    if (!rows.length) o.state = 'official-empty';
+  };
+  const years = official.years || [];
+  for (const [name, key, sign] of YEAR_FIELDS) line('year:' + name, years, name, (i) => (num(annual?.[key]?.[i]) === null ? null : sign * num(annual[key][i])), annual?.[key + 'Ends']);
+  const sheets = years.map((y) => (official.balance || []).find((b) => dist(b.end, y.end) <= 3) || { end: y.end });
+  for (const [name, key] of BALANCE_FIELDS) line('balance:' + name, sheets, name, (i) => num(annual?.annualBalance?.[i]?.[key]), annual?.annualBalanceEnds);
   return out;
 }
 
@@ -268,6 +300,13 @@ function summarise(rows) {
     for (const r of rows) if (r.set[k] === null) c.complete++; else { c.empty++; inc(c.reasons, short(r.set[k])); }
     c.reasons = sorted(c.reasons);
   }
+  report.years = {};
+  for (const r of rows) for (const [k, c] of Object.entries(r.annual || {})) {
+    const y = report.years[k] = report.years[k] || { official: 0, empty: 0, emptyReasons: {}, newestYear: {}, allYears: { within: 0, outside: 0 } };
+    if (c.value) y.official++; else { y.empty++; inc(y.emptyReasons, short(c.reason)); }
+    inc(y.newestYear, c.state); y.allYears.within += c.within; y.allYears.outside += c.outside;
+  }
+  for (const y of Object.values(report.years)) { y.emptyReasons = sorted(y.emptyReasons); y.newestYear = sorted(y.newestYear); }
   const best = report.revenueCandidates = {}; // refused concepts and, as description only, whether today's value equals them
   for (const r of rows) for (const c of r.fields.revenue.rejected || []) {
     const b = best[c.why] = best[c.why] || { listings: 0, equalsToday: 0, differsFromToday: 0 };
@@ -337,4 +376,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { compare, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { compare, compareYears, cutOver, summarise, vendorNewest, drawSample, questions };
