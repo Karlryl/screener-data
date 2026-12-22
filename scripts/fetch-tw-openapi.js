@@ -24,6 +24,11 @@ const FIRST_MIN = { twse: 950, tpex: 800 };
 const SHRINK_FLOOR = 0.9;
 const fileName = (ds) => ds.id.replace(/:/g, '_') + '.json';
 
+/** The sources date their answers in Taiwan time (UTC+8, no summer time).
+ * @param {Date} now
+ * @returns {string} YYYY-MM-DD */
+const taipeiDate = (now) => new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+
 /** Run one fetch.
  * @param {{outDir: string, today: string, load: Function}} o load(ds) resolves to the API answer
  * @returns {Promise<object>} per group {added, revised, unchanged, written, rejected}
@@ -115,7 +120,7 @@ async function main(argv) {
   const arg = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
   const rawDir = arg('--raw'), saveDir = arg('--save-raw');
   const outDir = arg('--out') || path.join(__dirname, '..', 'external-data', 'tw-openapi');
-  const today = arg('--today') || new Date().toISOString().slice(0, 10);
+  const today = arg('--today') || taipeiDate(new Date());
   const load = async (ds) => {
     if (rawDir) return JSON.parse(fs.readFileSync(path.join(rawDir, fileName(ds)), 'utf8'));
     const rows = await fetchJson(ds.url, {
@@ -134,4 +139,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error('[tw-openapi] ' + e.message); process.exit(1); });
 
-module.exports = { run };
+module.exports = { run, taipeiDate };

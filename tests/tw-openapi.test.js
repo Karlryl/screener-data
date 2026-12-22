@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const T = require('../lib/tw-openapi.js');
-const { run } = require('../scripts/fetch-tw-openapi.js');
+const { run, taipeiDate } = require('../scripts/fetch-tw-openapi.js');
 const { drawSample, vendorYtd, mopsYtd } = require('../scripts/tw-openapi-shadow-report.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -26,7 +26,7 @@ test('28 datasets, TWSE and TPEx', () => assert.strictEqual(DS.size, 28));
 test('general form: cumulative from 1 January, thousand TWD, .TW suffix', () => {
   const r = one('twse:income:ci', '2330.TW');
   assert.deepStrictEqual([r.period, r.basis, r.start, r.end], ['2026Q3', 'ytd', '2026-01-01', '2026-09-30']);
-  assert.deepStrictEqual(r.v, { revenue: 3898726974, netIncome: 2042923054, netIncomeParent: 2042106112 });
+  assert.deepStrictEqual(r.v, { revenue: 3898726974, netIncome: 2042923054, netIncomeParent: 2042106112, grossProfit: 2603984766, operatingIncome: 2302013957 });
 });
 
 test('a blank cost or tax line does not block a row whose subtotal still adds up', () => {
@@ -140,6 +140,42 @@ test('shadow report: vendor sum only with all quarters and its own rate, MOPS cu
   const s = drawSample(all, new Set(['1001.TW']), 20261222);
   assert.deepStrictEqual(s, drawSample([...all].reverse(), new Set(['1001.TW']), 20261222));
   assert.ok(s.length === 10 && s.includes('1001.TW') && s.filter((t) => t.endsWith('.TWO')).length >= 3);
+});
+
+test('today is the Taipei date, so an evening run in UTC does not reject fresh rows', () => {
+  assert.strictEqual(taipeiDate(new Date('2026-12-21T17:00:00Z')), '2026-12-22');
+  assert.strictEqual(taipeiDate(new Date('2026-12-21T15:00:00Z')), '2026-12-21');
+});
+
+test('industry forms keep their cells, the general form does not; unproven balance lines are dropped', () => {
+  const fh = one('twse:income:fh', '2880.TW');
+  assert.deepStrictEqual(fh.cells.find(([k]) => k === '利息以外淨收益'), ['利息以外淨收益', '61792379.00']);
+  assert.ok(!fh.cells.some(([k]) => k === '公司名稱'));
+  assert.strictEqual(one('twse:income:ci', '2330.TW').cells, undefined);
+  for (const [col, field] of [['非流動資產', 'currentAssets'], ['非流動負債', 'currentLiabilities'], ['非控制權益', 'equityParent']]) {
+    const rows = clone(FX['twse:balance:ci']);
+    rows[0][col] = '5.00';
+    const r = parse('twse:balance:ci', rows).records[0];
+    assert.strictEqual(r.v[field], undefined, field);
+    assert.strictEqual(r.gaps[field], 'columns do not add up', field);
+    assert.strictEqual(r.v.totalAssets, 10052887514);
+  }
+});
+
+test('two rows for one firm and period: neither is stored', () => {
+  const rows = clone(FX['twse:income:ci']);
+  rows.push({ ...rows[0], 營業收入: '1.00' });
+  const p = parse('twse:income:ci', rows);
+  assert.deepStrictEqual(p.records.map((r) => r.ticker), ['6901.TW']);
+  assert.strictEqual(p.rejected.length, 2);
+});
+
+test('a corrected period label revises; the moving register date does not', () => {
+  const store = { companies: {} };
+  const inc = parse('twse:income:ci').records, reg = parse('twse:company').records;
+  T.mergeRecords(store, [...inc, ...reg], TODAY);
+  assert.strictEqual(T.mergeRecords(store, reg.map((r) => ({ ...r, end: '2027-01-01' })), TODAY).unchanged, 1);
+  assert.strictEqual(T.mergeRecords(store, inc.map((r) => ({ ...r, start: '2026-04-01' })), TODAY).revised, 2);
 });
 
 // Fetcher: synthetic full-size answers built from the fixture rows.
