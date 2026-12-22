@@ -34157,6 +34157,120 @@
           "verifiedAt": "2026-12-22"
         }
       ]
+    },
+    {
+      "caseId": "drvn-withdrawn-statements-board20261222",
+      "ticker": "DRVN",
+      "reason": "Score fehlt: Driven Brands hat am 03.11.2026 mitgeteilt, dass die Abschlüsse der Jahre 2023 bis 2025 und der Quartale bis 28.03.2026 und 27.06.2026 wesentliche Fehler enthalten und nicht mehr gelten. Berichtigte Abschlüsse und der Bericht zum dritten Quartal 2026 lagen am 22.12.2026 noch nicht vor. Die Zahlen des Anbieters ruhen auf den zurückgezogenen Abschlüssen, deshalb lässt sich kein Firmenscore bilden. Geprüft am 22.12.2026.",
+      "reasonDate": "2026-12-22",
+      "annualPairPeriod": "2025-12-31",
+      "fingerprint": [
+        {
+          "path": [
+            "meta",
+            "name"
+          ],
+          "expected": "Driven Brands Holdings Inc."
+        },
+        {
+          "path": [
+            "meta",
+            "reportingCurrency"
+          ],
+          "expected": "USD"
+        },
+        {
+          "path": [
+            "annual",
+            "annualRev"
+          ],
+          "expected": 1862438000
+        },
+        {
+          "path": [
+            "timeseries",
+            "revenueQ",
+            0,
+            "value"
+          ],
+          "expected": 507416000
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1804745/000162828026069090/drvn-20261103.htm",
+          "form": "Driven Brands Holdings Inc., Form 8-K of 03.11.2026, Item 4.02 Non-Reliance on Previously Issued Financial Statements",
+          "page": "Item 4.02",
+          "quote": "The Audit Committee concluded that such financial statements should not be relied upon and required restatement",
+          "unit": "text",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1804745/000162828026069090/drvn-20261103.htm",
+          "form": "Driven Brands Holdings Inc., Form 8-K of 03.11.2026, Item 4.02 Non-Reliance on Previously Issued Financial Statements",
+          "page": "Item 4.02",
+          "quote": "The Company will not file its Quarterly Report on Form 10-Q for the quarter ended September 26, 2026 by the November 5, 2026 due date",
+          "unit": "text",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "caseId": "gshd-withdrawn-statements-board20261222",
+      "ticker": "GSHD",
+      "reason": "Score fehlt: Goosehead Insurance hat am 09.11.2026 mitgeteilt, dass die Abschlüsse der Jahre 2023 bis 2025 und aller Quartale bis 30.06.2026 nicht mehr gelten und berichtigt werden. Berichtigte Abschlüsse und der Bericht zum dritten Quartal 2026 lagen am 22.12.2026 noch nicht vor. Die Zahlen des Anbieters ruhen auf den zurückgezogenen Abschlüssen, deshalb lässt sich kein Firmenscore bilden. Geprüft am 22.12.2026.",
+      "reasonDate": "2026-12-22",
+      "annualPairPeriod": "2025-12-31",
+      "fingerprint": [
+        {
+          "path": [
+            "meta",
+            "name"
+          ],
+          "expected": "Goosehead Insurance, Inc."
+        },
+        {
+          "path": [
+            "meta",
+            "reportingCurrency"
+          ],
+          "expected": "USD"
+        },
+        {
+          "path": [
+            "annual",
+            "annualRev"
+          ],
+          "expected": 365304000
+        },
+        {
+          "path": [
+            "timeseries",
+            "revenueQ",
+            0,
+            "value"
+          ],
+          "expected": 113389000
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1726978/000172697826000072/gshd-20261106.htm",
+          "form": "Goosehead Insurance, Inc., Form 8-K filed 09.11.2026 (event of 06.11.2026), Item 4.02 Non-Reliance on Previously Issued Financial Statements",
+          "page": "Item 4.02",
+          "quote": "the following previously issued financial statements should no longer be relied upon and should be restated",
+          "unit": "text",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1726978/000172697826000072/gshd-20261106.htm",
+          "form": "Goosehead Insurance, Inc., Form 8-K filed 09.11.2026 (event of 06.11.2026), Item 4.02 Non-Reliance on Previously Issued Financial Statements",
+          "page": "Item 4.02",
+          "quote": "The Company intends to file the Q3 2026 Form 10-Q as soon as practicable following the completion of the Restatement",
+          "unit": "text",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
     }
   ],
   "periodLabels": [

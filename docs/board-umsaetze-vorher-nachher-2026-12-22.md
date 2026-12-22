@@ -1,12 +1,12 @@
-# Falsche Umsätze von sechs und falsche Börsenwerte von drei Firmen: Vorher/Nachher am Datentag 19.12.2026
+# Falsche Umsätze von sechs Firmen, falsche Börsenwerte von drei und zurückgezogene Abschlüsse von zwei: Vorher/Nachher am Datentag 19.12.2026
 
 > **Auf einen Blick**
 >
-> UWM, Carlyle, TPG und Tenet zeigen das Umsatzwachstum aus ihren eigenen Abschlüssen statt aus falschen Anbieterzahlen, und Vylor und Corteva verschwinden von den Boards, weil der Anbieter unter beiden noch die Zahlen des alten Konzerns von vor der Trennung am 01.10.2026 liefert. Centerspace, OppFi und CNH bekommen den Börsenwert aus der gemeldeten Aktienzahl.
+> UWM, Carlyle, TPG und Tenet zeigen das Umsatzwachstum aus ihren eigenen Abschlüssen statt aus falschen Anbieterzahlen, und Vylor und Corteva verschwinden von den Boards, weil der Anbieter unter beiden noch die Zahlen des alten Konzerns von vor der Trennung am 01.10.2026 liefert. Centerspace, OppFi und CNH bekommen den Börsenwert aus der gemeldeten Aktienzahl. Driven Brands und Goosehead bekommen keine Note mehr, weil beide Firmen ihre Abschlüsse zurückgezogen haben.
 >
-> * UWM fällt im vollständigen Finanz-Board von Rang 102 auf 223, Tenet im Gesundheits-Board von 102 auf 222.
+> * UWM fällt im vollständigen Finanz-Board von Rang 102 auf 222, Tenet im Gesundheits-Board von 102 auf 222.
 > * Die Free-Cash-Flow-Marge wird nicht mehr auf einem Umsatz gerechnet, den der Abschluss widerlegt: UWM −51,3 statt −122,5 %, 19 weitere Zeilen der vollständigen Boards zeigen statt einer Zahl ein leeres Feld.
-> * Bei anderen Firmen verschieben sich Scores um höchstens 2,1 Punkte (548 Zeilen, nur 8 davon um mehr als 0,3), weil eine Marge wegfällt oder weil jede Firma an den anderen ihrer Branche gemessen wird.
+> * Bei anderen Firmen verschieben sich Scores um höchstens 2,1 Punkte (677 Zeilen, nur 8 davon um mehr als 0,3), weil eine Marge wegfällt oder weil jede Firma an den anderen ihrer Branche gemessen wird.
 
 ## Die geänderten Zahlen
 
@@ -21,7 +21,7 @@ Quartalsumsatz in Mio. USD, gelesen auf den Seiten der US-Börsenaufsicht SEC (L
 
 | Notierung | Wachstum | Score | Rang im vollständigen Board | Weiteres |
 |---|---|---|---|---|
-| UWMC | 63,76 → −3,81 % | 54,7 → 38,4 | 102 → 223 | FCF-Marge −122,5 → −51,3 % (jetzt nach SEC); nicht mehr in der Umsatzvergleichsliste, WULF rückt nach |
+| UWMC | 63,76 → −3,81 % | 54,7 → 38,4 | 102 → 222 | FCF-Marge −122,5 → −51,3 % (jetzt nach SEC); nicht mehr in der Umsatzvergleichsliste, WULF rückt nach |
 | CG | −27,76 → 0,42 % | 42,1 → leer | ohne Rang, jetzt nicht mehr auf dem Board | Mit den gemeldeten Quartalen erkennt das Modell einen einmaligen Umsatzsprung und bewertet die Umsatzachsen nicht; andere Achsen hat Carlyle nicht (`no-axes`) |
 | TPG | 22,28 → −0,20 % | 52,4 → 35,7 | ohne Rang (zu wenige belegte Achsen) | FCF-Marge 17,8 % → leer mit Hinweis |
 | THC | 18,68 → 6,47 % | 67,8 → 56,9 | 102 → 222 | Rule of 40 33,7 → 21,5; 646 Mio. USD Ertrag aus einer Vertragsauflösung zählten als Umsatz |
@@ -32,6 +32,17 @@ Quartalsumsatz in Mio. USD, gelesen auf den Seiten der US-Börsenaufsicht SEC (L
 Das Dreijahreswachstum ändert sich bei CG (−3,94 → 2,5 %) und TPG (19,16 → 32,61 %), weil auch deren Jahresumsätze 2022 bis 2025 berichtigt sind. Bei Vylor und Corteva bleiben im Filter nur Kurs und Börsenwert. KUV, EV/Umsatz, KGV, Dividendenrendite, Margen und der Abstand zum 52-Wochen-Hoch werden leer, mit einem Satz als Begründung: Es ist nicht geprüft, welche dieser Felder der Anbieter schon auf die neue Firma umgestellt hat. Umsatz und Margen gehören belegt noch zum alten Konzern, der erwartete Gewinn und das Hoch an der Heimatbörse sehen dagegen schon umgestellt aus. Deshalb wird keines davon gezeigt.
 
 Tenets Umsatz im dritten Quartal 2026 enthält nach Angabe der Firma noch 97 Mio. USD Nachholung aus demselben Vertrag; ohne sie wäre das Wachstum 4,6 statt 6,5 %. Gezeigt wird die gemeldete Zeile. Tenets Betriebsergebnis der drei Quartale 2026 wird zurückgehalten, weil es den einmaligen Ertrag enthält.
+
+## Zurückgezogene Abschlüsse
+
+Eine US-Firma muss melden, wenn ihre alten Abschlüsse nicht mehr verlässlich sind (Meldung 8-K, Punkt 4.02). Zwei Firmen der Boards haben das getan und bis zum 22.12.2026 weder berichtigte Abschlüsse noch den Bericht zum dritten Quartal 2026 eingereicht. Hub Group ist aus demselben Grund seit dem 01.11.2026 gesperrt.
+
+| Firma | Zurückgezogen | Laut Meldung | Score | Rang im vollständigen Board |
+|---|---|---|---|---|
+| DRVN (Driven Brands) | Jahre 2023 bis 2025, Quartale bis 28.03. und 27.06.2026 | wesentliche Fehler, vor allem bei Sachanlagen; Prüfung läuft noch | 48,3 → leer | 527 → nicht mehr auf dem Board |
+| GSHD (Goosehead) | Jahre 2023 bis 2025, alle Quartale bis 30.06.2026 | Umsatz 2025 voraussichtlich 11 bis 16 Mio. USD höher (Anbieter heute 365,3), ebenso die Verwaltungskosten | 49,0 → leer | 155 → nicht mehr auf dem Board |
+
+Im Filter fallen Note, Rang, Wachstum und Rule of 40 weg, und der Hinweis `data-suspect` erscheint. KUV, KGV, Margen und die anderen Verhältnisse des Anbieters bleiben dort stehen wie bei Hub Group, obwohl auch sie auf den zurückgezogenen Abschlüssen ruhen. Ob sie bei allen drei Firmen leer werden sollen, ist als eigener Vorschlag gemeldet. Die Sperre endet nur von Hand, wenn der berichtigte Bericht gelesen ist. Liefert der Anbieter vorher neue Zahlen, meldet der Lauf das.
 
 ## Die Börsenwerte
 
@@ -62,8 +73,8 @@ Im Filter verlieren damit CHENNPETRO.NS (11,0) und SDE.TO (82,7) auch die Rule o
 ## Was verglichen wurde
 
 - Dieselben 16.155 Tagespakete des Laufs 50462063286, dieselben `external-data/` und `data-health/`, feste Uhr 19.12.2026. Vorher ist main 5da6129, nachher dieser Zweig; verschieden sind nur `configs/financial-known-cases.json`, `configs/share-count-hand-table.json`, `lib/fcf-ttm.js`, `scripts/fcf-ttm-overlay.js` und `scripts/write-filter-universe.js`.
-- Gerechnet mit den Schreibprogrammen des Tageslaufs in seiner Reihenfolge, 108 Ausgabedateien Feld für Feld verglichen: 17 byte-gleich, 91 geändert; dazu kommen nachher ein Small-Cap-Board Finanzen mit OPFI und die Rohliste dazu. Die beiden entstehen nur in dieser Nachstellung, weil dort der Small-Cap-Bestand fehlt und das Programm ersatzweise den Hauptbestand liest. In den veröffentlichten Listen tauschen je eine Firma: Finanzen BAM gegen SDF.AX, Gesundheit 0867.HK gegen 688319.SS, Rohstoffe ARIS gegen GMEXICO/B.MX, Rule of 40 SDE.TO gegen LASITE.MX, Quality BTG gegen 688428.SS. Die Gesamtübersicht behält dieselben Firmen.
-- Größte Änderungen bei anderen Firmen: BAM 61,9 → 59,8 (Rang 65 → 79) und 6023.TWO 44,1 → 42,2 (13 → 14), beide durch die leere Marge; 2059.TW 85,9 → 86,8 (23 → 22), TSLX 33,7 → 33,0, ANAB 52,3 → 51,8.
+- Gerechnet mit den Schreibprogrammen des Tageslaufs in seiner Reihenfolge, 108 Ausgabedateien Feld für Feld verglichen: 15 byte-gleich, 93 geändert; dazu kommen nachher ein Small-Cap-Board Finanzen mit OPFI und die Rohliste dazu. Die beiden entstehen nur in dieser Nachstellung, weil dort der Small-Cap-Bestand fehlt und das Programm ersatzweise den Hauptbestand liest. In den veröffentlichten Listen tauschen je eine Firma: Finanzen BAM gegen SDF.AX, Gesundheit 0867.HK gegen 688319.SS, Rohstoffe ARIS gegen GMEXICO/B.MX, Rule of 40 SDE.TO gegen LASITE.MX, Quality 2020.HK gegen 688428.SS. Die Gesamtübersicht behält dieselben Firmen.
+- Größte Änderungen bei anderen Firmen: BAM 61,9 → 59,8 (Rang 65 → 79) und 6023.TWO 44,1 → 42,2 (13 → 14), beide durch die leere Marge; 2059.TW 85,9 → 86,8 (23 → 22), TSLX 33,7 → 33,0, ANAB 52,3 → 51,7.
 - Nicht nachgestellt: der Small-Cap-Bestand (vorher meldete die findash-Prüfung deshalb `smallcap/index: boards`) und der Board-Verlauf außer dem Stand vom 18.12. für den Plausibilitätswächter und die Umsatzvergleichsliste. Beides ist auf beiden Seiten gleich.
 
 ## Was offen bleibt
@@ -74,4 +85,4 @@ Im Filter verlieren damit CHENNPETRO.NS (11,0) und SDE.TO (82,7) auch die Rule o
 
 ## Erwartungen für den Tageslauf
 
-Einundzwanzig Einträge ab dem 23.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor und Corteva samt Grund, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board und im Filter. Am festgehaltenen Datentag sind vorher alle einundzwanzig nicht erfüllt und nachher zwanzig erfüllt. Offen ist dort nur das Fehlen von OPFI im Filter, denn das bewirkt erst der nächste Abruf.
+Fünfundzwanzig Einträge ab dem 23.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor, Corteva, Driven Brands und Goosehead samt Grund, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board und im Filter. Am festgehaltenen Datentag sind vorher alle fünfundzwanzig nicht erfüllt und nachher vierundzwanzig erfüllt. Offen ist dort nur das Fehlen von OPFI im Filter, denn das bewirkt erst der nächste Abruf.

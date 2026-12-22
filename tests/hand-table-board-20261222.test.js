@@ -9,6 +9,8 @@
 //   the one-off stays empty as well.
 // - VYLR and CTVA (CTVA.VI, 1CTVA.MI, 2X0.DE): Corteva split on 01.10.2026; the vendor packets of both carry the figures of the
 //   whole former Corteva, while each price is of one half. Quarantined; the filter row shows no ratio on these figures.
+// - DRVN and GSHD: both firms withdrew their statements (8-K item 4.02 of 03.11. and 09.11.2026) and had filed neither restated
+//   ones nor the September quarter on 22.12.2026. Quarantined like HUBG (01.11.2026); the filter row keeps the vendor ratios.
 // - FCF margin: a Yahoo row computed on such a revenue is not usable, neither as the shown margin nor as the cross-check that
 //   rejects the SEC figure (lib/fcf-ttm.js vendorUnlessCorrected).
 // Break-once: --prove-red runs the same checks without these entries and must exit 1.
@@ -26,10 +28,10 @@ const { applyFinancialCases, validateTable } = require('../lib/financial-known-c
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const F = require('../lib/fcf-ttm.js');
 const live = JSON.parse(fs.readFileSync(path.join(root, LIVE), 'utf8'));
-const REV = '2026-12-22-board', SPLIT = ['VYLR', 'CTVA', 'CTVA.VI', '1CTVA.MI', '2X0.DE'], FIRMS = ['UWMC', 'CG', 'TPG', 'THC'];
+const REV = '2026-12-22-board', SPLIT = ['VYLR', 'CTVA', 'CTVA.VI', '1CTVA.MI', '2X0.DE'], WITHDRAWN = ['DRVN', 'GSHD'], FIRMS = ['UWMC', 'CG', 'TPG', 'THC'];
 const own = live.cases.filter((c) => c.revision === REV);
 const table = PROVE_RED ? { ...live, cases: live.cases.filter((c) => c.revision !== REV), coverage: live.coverage.filter((v) => !FIRMS.includes(v.ticker)),
-  quarantines: live.quarantines.filter((q) => !SPLIT.includes(q.ticker)) } : live;
+  quarantines: live.quarantines.filter((q) => ![...SPLIT, ...WITHDRAWN].includes(q.ticker)) } : live;
 validateTable(structuredClone(table));
 const { snapshots: fx, storedUwmcQ2, fcf } = require('./fixtures/hand-table-board-20261222.json');
 const v = (r) => (typeof r === 'number' ? r : r?.value ?? null);
@@ -113,6 +115,21 @@ check('VYLR and the four Corteva listings: quarantined; a changed packet keeps t
       assert.ok(r.snapshot.meta.financialDataIssue, t + ' ' + what);
       assert.ok(r.events.some((e) => e.status === 'stale' && e.reasonCode === 'quarantine-fingerprint-changed'), t + ' ' + what);
     }
+  }
+});
+
+check('DRVN and GSHD: held because the firm withdrew its statements; newer vendor figures do not lift the hold', () => {
+  for (const [t, day] of [['DRVN', '03.11.2026'], ['GSHD', '09.11.2026']]) {
+    const { snapshot: s, events } = run(fx[t]);
+    assert.deepEqual(events.map((e) => e.status).filter((x) => x === 'quarantined' || x === 'stale'), ['quarantined'], t);
+    const issue = s.meta.financialDataIssue;
+    assert.ok(issue.reason.includes('hat am ' + day + ' mitgeteilt') && issue.reason.includes('nicht mehr gelten'), t);
+    assert.ok(issue.sources.every((x) => /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//.test(x.url) && x.page === 'Item 4.02' && x.quote), t);
+    const next = structuredClone(fx[t]), ts = next.timeseries;
+    ts.revenueQ = [{ value: 5e8 }, ...ts.revenueQ.slice(0, 4)]; ts.revenueQEnds = ['2026-09-30', ...ts.revenueQEnds.slice(0, 4)];
+    const r = run(next);
+    assert.ok(r.snapshot.meta.financialDataIssue, t + ' a new quarter keeps the hold');
+    assert.ok(r.events.some((e) => e.status === 'stale' && e.reasonCode === 'quarantine-fingerprint-changed'), t + ' and asks for a human');
   }
 });
 
