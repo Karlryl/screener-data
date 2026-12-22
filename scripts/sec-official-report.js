@@ -29,6 +29,7 @@ const TOL = 0.01, DAY = 86400000, SET_QUARTERS = 8;
 const END_TOL = 20;
 const FAR = 0.25; // share of the larger figure from which an older quarter counts as far apart
 const CLEARED = require('../configs/sec-registrant-cleared.json').entries, WITHDRAWN = require('../configs/sec-withdrawn-periods.json').entries, READINGS = require('../configs/sec-line-readings.json').entries;
+const SPLITS = require('../configs/sec-splits.json').entries;
 const has = (c) => !!c && c.value !== null && c.value !== undefined;
 const dist = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const close = (a, b) => Math.abs(a - b) <= TOL * Math.max(Math.abs(a), Math.abs(b));
@@ -186,7 +187,7 @@ function processFirm({ cik, listings }, opt) {
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
   const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
-  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik) }, official = officialStatements(facts, { ...basis, registrant });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik) }, official = officialStatements(facts, { ...basis, registrant });
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
