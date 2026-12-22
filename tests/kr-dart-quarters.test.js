@@ -638,6 +638,13 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.match(reading[0], /^ {2}fetch:\n/);
     for (const j of jobs) assert.equal(/\n {4}environment: opendart\n/.test(j), j === reading[0], 'environment opendart on the key job and only there');
     assert.match(reading[0], /\n {4}needs: route\n {4}if: needs\.route\.outputs\.main == 'true' && github\.ref == 'refs\/heads\/main'\n/);
+    // the key is a repository secret: no other workflow or action file may name it or take all secrets at once
+    const others = fs.readdirSync(path.join(ROOT, '.github'), { recursive: true }).map((f) => String(f).split('\\').join('/'))
+      .filter((f) => /\.ya?ml$/.test(f) && f !== 'workflows/kr-dart-quarters.yml');
+    assert.ok(others.includes('workflows/daily-pull.yml'), 'the scan sees the other workflows');
+    const readers = others.filter((f) => fs.readFileSync(path.join(ROOT, '.github', f), 'utf8').split('\n')
+      .some((l) => !/^\s*#/.test(l) && /OPENDART_API_KEY|secrets:\s*inherit|toJSON\(\s*secrets|secrets\[/i.test(l)));
+    assert.deepEqual(readers, [], 'the OpenDART key is read outside kr-dart-quarters.yml');
   });
 
   await t('R5 P2-2: a branch run says it fetched nothing and runs the offline self-check', () => {

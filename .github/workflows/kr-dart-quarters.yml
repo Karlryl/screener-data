@@ -9,16 +9,13 @@ name: KR DART Quarters
 # (19.12.2026: several seconds per call) and the first pass needs about 1,400 calls, so it must neither lengthen the
 # daily pull nor eat the 45-minute budget of exchange-quarters.yml (max 19.9 minutes measured). A failure here can
 # turn no other workflow red, and the fetch step itself has continue-on-error.
-# KEY (secret OPENDART_API_KEY, Karl's account). It reaches only the fetch step as env, in a job bound to the GitHub
-# environment `opendart`. Without the secret (forks, a removed secret) fetch, report and commit are skipped, run green.
-# THIS YAML ALONE ISOLATES NOTHING: a branch may rewrite it, and GitHub creates a missing environment without any
-# protection. A repository-wide secret is readable by every workflow version on every branch. The isolation exists only
-# once the owner has done these steps by hand, in this order (Settings of the repository):
-#   1. Environments -> New environment `opendart` -> Deployment branches and tags: "Selected branches and tags",
-#      add the single rule `main`.
-#   2. Add the secret OPENDART_API_KEY to that environment.
-#   3. Only then delete the repository-wide secret OPENDART_API_KEY (Secrets and variables -> Actions).
-# The `github.ref == 'refs/heads/main'` conditions below are only the second layer.
+# KEY: the repository secret OPENDART_API_KEY (the owner's account). It reaches only the fetch step as env, in the job
+# bound to the GitHub environment `opendart`. That environment allows only the branch `main` and holds no secret, so
+# GitHub itself refuses this job outside main; the `github.ref == 'refs/heads/main'` conditions are the second layer.
+# Without the secret (forks, a removed secret) fetch, report and commit are skipped and the run is green.
+# REMAINING GAP, not closed: the secret is repository-wide, so workflow code on another branch of this repository that
+# does not name the environment could still read it. Next to that (checked 22.12.2026): only the owner's account has
+# write access, no workflow uses pull_request_target, the other repository secrets have the same exposure.
 #
 # TIMING: 14:47 UTC, after exchange-quarters (13:47) and hk-interims (14:17), long before the next daily pull, which
 # writes the board day this run compares with. Capped queue (900 calls per run), the rest follows the next day.
