@@ -124,8 +124,8 @@ const BREAKS = [
   ['vintage of the day before', 'history/a.json', d => { d.calibrationGeneratedAt = YESTERDAY; }, /^board-history\/a: stamped 2026-12-18.* not the same run/],
   ['vintage with another size border', 'history/a.json', d => { d.listen.classes = ['micro']; }, /^board-history\/a: listen names another border/],
   ['comparison list with another size border', 'v1/vergleich/umsatzwachstum.json', d => { d.smallcapSplit = {}; }, /umsatzwachstum: smallcapSplit names another border/],
-  ['size class lost for many companies of one board', 'v1/a.json', d => { d.smallcapSplit.ohneKlasse.profitable = 40; }, /^a: 41 of 236 companies have no size class/],
-  ['board does not state its companies without a size class', 'v1/a.json', d => { delete d.smallcapSplit.ohneKlasse; }, /^a: number of companies without a size class missing/],
+  ['board states another number of companies without a size class', 'v1/a.json', d => { d.smallcapSplit.ohneKlasse.profitable = 40; }, /^a\.profitable: states 40 companies without a size class, full\/ has 1/],
+  ['board does not state its companies without a size class', 'v1/a.json', d => { delete d.smallcapSplit.ohneKlasse; }, /^a\.profitable: states undefined companies without a size class/],
   ['overview six rows short', 'v1/overview.json', d => { d.rows.length = 194; d.smallcapSplit.rowsExpected.rows = 194; }, /^overview\.rows: 194 rows, 200 expected/],
   ['comparison list: a board without rows', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows = []; }, /umsatzwachstum: b has 0 rows, 20 expected from a pool of 200/],
   ['comparison list: a board with a cut list', 'v1/vergleich/umsatzwachstum.json', d => { d.boards[1].rows.pop(); }, /umsatzwachstum: b has 19 rows, 20 expected/],
@@ -163,10 +163,22 @@ test('on, a company the size guard drops after the cap leaves the overview one r
   f.edit('v1/a.json', d => { d.unprofitable = drop(d.unprofitable); d.cohortDelivery.unprofitable.total = 2; d.smallcapSplit.rowsExpected.unprofitable = 2; });
   f.edit('history/a.json', d => { d.listen.haupt.unprofitable = [{ ticker: 'a-u2', rank: 1 }, { ticker: 'a-u4', rank: 2 }]; });
   f.edit('v1/overview.json', d => { d.rows = drop(d.rows); d.rows.length = 199; d.smallcapSplit.rowsTotal--; d.smallcapSplit.rowsExpected.rows = 199; });
-  const { errs, stand } = run({ expect: 'on', v1: f.v1, history: f.history });
+  const { errs, notes, stand } = run({ expect: 'on', v1: f.v1, history: f.history });
   assert.deepEqual(errs, []);
   assert.equal(stand.overviewShort, 1);
   assert.equal(stand.ohneKlasse, 4);
+  assert.ok(notes.includes('a.profitable: 1 of 230 companies have no size class and stay on the main list'));
+});
+
+test('on, size classes lost in one short track: red, although every file agrees', t => {
+  const f = fixture(t, true), lost = r => ({ ...r, mcapKlasse: null });
+  f.edit('v1/full/a.json', d => { d.unprofitable = d.unprofitable.map(lost); });
+  f.edit('v1/a.json', d => {
+    d.unprofitable = ranked([...d.unprofitable, ...d.unprofitableSmallcap].sort((x, y) => y.score - x.score).map(({ rank, ...r }) => lost(r))); d.unprofitableSmallcap = [];
+    d.cohortDelivery.unprofitable.total = 6; d.smallcapSplit.cohortDelivery.unprofitable.total = 0; d.smallcapSplit.ohneKlasse.unprofitable = 6;
+    Object.assign(d.smallcapSplit.rowsExpected, { unprofitable: 6, unprofitableSmallcap: 0 });
+  });
+  assert.ok(f.check('on').includes('a.unprofitable: 6 of 6 companies have no size class'));
 });
 
 test('on, a board whose pool is too small for a comparison list has none', t => {
@@ -181,7 +193,7 @@ test('on, a fail-soft step without output is a note, not a split problem; its ow
   fs.rmSync(path.join(f.v1, 'rule40'), { recursive: true });
   const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
   assert.deepEqual(errs, []);
-  assert.deepEqual(notes, ['rule40/overview: no output, split not checked', 'vergleich/umsatzwachstum: no output, split not checked']);
+  assert.deepEqual(notes.filter(n => !/size class/.test(n)), ['rule40/overview: no output, split not checked', 'vergleich/umsatzwachstum: no output, split not checked']);
 });
 
 test('on, Rule of 40 marked as failed: its files are not judged', t => {
@@ -190,7 +202,7 @@ test('on, Rule of 40 marked as failed: its files are not judged', t => {
   fs.writeFileSync(path.join(f.v1, 'rule40', '_failed'), '');
   const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
   assert.deepEqual(errs, []);
-  assert.deepEqual(notes, ['rule40/overview: marked as failed (_failed), split not checked']);
+  assert.deepEqual(notes.filter(n => !/size class/.test(n)), ['rule40/overview: marked as failed (_failed), split not checked']);
 });
 
 test('on, a fail-soft output that exists but is broken stays a problem', t => {

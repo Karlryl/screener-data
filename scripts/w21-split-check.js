@@ -11,7 +11,8 @@
  *   node scripts/w21-split-check.js --expect on|off [--v1 <export dir>] [--history <board-history/<day> dir>]
  *
  * --history is required with --expect on. Exit 0: consistent. Exit 1: problems, one ::error:: line each. A fail-soft
- * step without any output is a ::warning:: only: the lists are missing, not mixed, and its own step reports that.
+ * step without any output is a ::warning:: only: the lists are missing, not mixed, and its own step reports that. So are
+ * single companies without a size class.
  * Exit 2: wrong arguments or index.json not readable.
  */
 const fs = require('node:fs');
@@ -25,7 +26,7 @@ const OVERVIEW_SHORT_MAX = 5; // the export's size guard drops rows after the ca
 const COMPARISON_ROWS = 20, COMPARISON_MIN_POOL = 40; // see write-umsatz-vergleich-export.js
 const RULE40_LARGE_ROWS = 300; // companies from 1 bn USD per group, see TOP_N_LARGE in write-rule40-export.js
 const SAME_RUN_MS = 60 * 60 * 1000; // as in write-rule40-export.js; the boards are stamped up to about a minute before index.json
-const NO_CLASS_MAX_SHARE = 0.05; // 0 of 8,972 companies on 19.12.2026
+const NO_CLASS_MAX_SHARE = 0.05, NO_CLASS_FEW = 2; // per board and track, 0 of 8,972 companies on 19.12.2026
 const SMALL_BELOW_USD = 2e9;
 const isSmall = row => row.mcapKlasse === 'micro' || row.mcapKlasse === 'small';
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -117,10 +118,15 @@ function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt
     if (vintage && !vintage.listen) errs.push(`board-history/${id}: listen missing`);
     if (!board || !checkLists(board, id, TRACKS.map(t => [t, t + 'Smallcap']), errs, 'score') || !full) continue;
     delivered[id] = board; stand.boards++;
-    // Companies without a size class stay on the main list. Many of them would empty the small-cap list unnoticed.
-    const noClass = TRACKS.reduce((n, t) => n + (board.smallcapSplit.ohneKlasse?.[t] ?? NaN), 0), all = full.profitable.length + full.unprofitable.length;
-    if (!Number.isInteger(noClass)) errs.push(`${id}: number of companies without a size class missing`);
-    else { stand.ohneKlasse += noClass; if (noClass > all * NO_CLASS_MAX_SHARE) errs.push(`${id}: ${noClass} of ${all} companies have no size class`); }
+    // Companies without a size class stay on the main list. Many of them would empty a small-cap list unnoticed, so they
+    // are counted in full/, a single one is a warning, and the number the board states must be the same.
+    for (const track of TRACKS) {
+      const noClass = full[track].filter(r => (r.mcapKlasse ?? null) === null).length, stated = board.smallcapSplit.ohneKlasse?.[track];
+      stand.ohneKlasse += noClass;
+      if (stated !== noClass) errs.push(`${id}.${track}: states ${JSON.stringify(stated)} companies without a size class, full/ has ${noClass}`);
+      if (noClass > full[track].length * NO_CLASS_MAX_SHARE && noClass > NO_CLASS_FEW) errs.push(`${id}.${track}: ${noClass} of ${full[track].length} companies have no size class`);
+      else if (noClass) notes.push(`${id}.${track}: ${noClass} of ${full[track].length} companies have no size class and stay on the main list`);
+    }
     for (const track of TRACKS) {
       const mainAll = full[track].filter(r => !isSmall(r)), smallAll = full[track].filter(isSmall);
       stand.mainRows += board[track].length; stand.smallRows += board[track + 'Smallcap'].length;
