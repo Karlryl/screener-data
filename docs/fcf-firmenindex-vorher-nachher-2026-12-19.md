@@ -47,7 +47,7 @@ Ränge vom Export des 19.12.2026; die Ränge selbst wurden nicht neu berechnet.
 
 Speicherstände auf main: vom 08.12. bis 12.12.2026 blieb lastIndexDate auf 2026-12-04, die Tage 07. bis 11.12. standen als Nachholtage im Speicher. Am 15.12. las der alte Code wieder (lastIndexDate 2026-12-14), seit dem 19.12. steht er auf 2026-12-18. Der Formularindex war also vom 07. bis mindestens 12.12. nicht lesbar und antwortet seit dem 15.12. wieder; am 19.12. lieferte er auch beim unabhängigen Abruf der Codex-Prüfung 200. Belegt ist ein beobachteter Abruffehler, keine dauerhafte Abschaltung.
 
-Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Mit Tag 1640 kommt ein Feiertag gar nicht erst auf die Liste. Ein fehlgeschlagener Werktag wird nie automatisch gestrichen. Er bleibt bis zum erfolgreichen Lesen im Speicher und wird nach 40 Tagen bei jedem Lauf als überfällig gemeldet. Die Meldung nennt den Tag und beispielhaft die CIK einer gewünschten Firma.
+Nebenbefund aus derselben Reihe: Der Nachholtag 11.11.2026 verschwand am 12.12. nach 30 Tagen ungelesen aus dem Speicher (Codex P1-B). Der 11.11. ist Veterans Day, EDGAR war geschlossen; es ging also nichts verloren. Ein Feiertag oder Wochenendtag kommt seit dem 22.12.2026 nie auf die Liste, gleich woran das Lesen scheiterte. Ein fehlgeschlagener Werktag wird nie automatisch gestrichen. Er bleibt bis zum erfolgreichen Lesen im Speicher und wird nach 40 Tagen bei jedem Lauf als überfällig gemeldet. Die Meldung nennt den Tag und beispielhaft die CIK einer gewünschten Firma.
 
 ## Erwartungen
 

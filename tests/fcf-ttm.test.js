@@ -533,14 +533,14 @@ async function g13() {
     assert.deepEqual(st.retryIndexDays.filter((d) => d === '2026-11-05'), ['2026-11-05'], '(a) the day stays once with no previous MU entry');
     assert.equal(warnings.filter((w) => w.includes('index day 2026-11-05 overdue') && w.includes('0000723125')).length, 1, '(a) one overdue warning names day and CIK');
     assert.ok(!warnings.some((w) => w.includes('no longer retried')), '(a) no false all-clear');
-    // (b) slow failing index days, the budget ends before any companyfacts request
+    // (b) slow failing index days: they use up their share only, the company is still read (Codex round 4, P2-A)
     const late = ['2026-11-05', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
     store(late, { '0000723125': secE({ fetchedAt: '2026-11-04', end: '2026-09-03' }) }); facts = 0; warnings.length = 0; slow = true; shift = 0;
     Date.now = () => realNow() + shift;
     await O.refreshSec([snaps], 1500, 5);
     Date.now = realNow; slow = false;
     st = read();
-    assert.equal(facts, 0, '(b) no companyfacts request');
+    assert.equal(facts, 1, '(b) the company is read although every index day is slow');
     assert.ok(st.retryIndexDays.includes('2026-11-05'), '(b) the day stays');
     assert.ok(!warnings.some((w) => w.includes('no longer retried')), '(b) no false all-clear');
     // (c) Even a successful companyfacts read cannot remove a failed index day.
@@ -567,7 +567,115 @@ async function g13() {
   ok++; console.log('  ok   G13 failed index days stay with or without SEC entries and overdue warnings follow age');
 }
 
-g8().then(g9).then(g11).then(g12).then(g13).then(() => {
+// Shared set-up of G14 and G15: a fake clock (every index request may cost time), RUN_DATE_UTC and the store.
+async function withSec(fetchOf, body) {
+  const realFetch = global.fetch, realDate = process.env.RUN_DATE_UTC, realContact = process.env.SEC_CONTACT, realWarn = console.warn, realNow = Date.now;
+  const clock = { shift: 0 }, warnings = [];
+  global.fetch = fetchOf(clock);
+  Date.now = () => realNow() + clock.shift;
+  console.warn = (...a) => warnings.push(a.join(' '));
+  process.env.SEC_CONTACT = 'test admin@example.org';
+  try {
+    await body({ warnings, read: () => JSON.parse(fs.readFileSync(process.env.FCF_TTM_SEC_STORE, 'utf8')),
+      write: (st) => fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify(st)) });
+  } finally {
+    global.fetch = realFetch; console.warn = realWarn; Date.now = realNow;
+    if (realDate === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = realDate;
+    if (realContact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = realContact;
+  }
+}
+const INDEX_HEAD = ['Company Name'.padEnd(62) + 'Form Type   CIK', '      Date Filed  File Name', '-'.repeat(60)].join('\n') + '\n';
+const indexRow = (day, cik) => 'MICRON'.padEnd(62) + '10-Q'.padEnd(17) + cik.padEnd(12) + day + '    edgar/data/' + cik + '/x.txt\n';
+const factsUrl = (u) => u.includes('companyfacts');
+
+// G14 (Codex round 4 of #208, P2-A): eleven old index days that each hang for 30 seconds may not stop the company reads or
+// the current index days, stay in the store, and take turns, so no old day is locked out by the ones before it.
+async function g14() {
+  const snaps = path.join(tmp, 'g14'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  const slowDays = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-11-02'];
+  let asked = [], facts = 0;
+  await withSec((clock) => async (url) => {
+    const u = String(url);
+    if (factsUrl(u)) { facts++; return { status: 200, ok: true, json: async () => alab }; }
+    const d = /company\.(\d{4})(\d{2})(\d{2})\.idx/.exec(u).slice(1).join('-');
+    asked.push(d);
+    if (slowDays.includes(d)) { clock.shift += 30000; throw new Error('timeout'); }
+    const wd = new Date(d + 'T00:00:00Z').getUTCDay();
+    if (wd === 0 || wd === 6) return { status: 403, ok: false };
+    return { status: 200, ok: true, text: async () => INDEX_HEAD };
+  }, async ({ read, write }) => {
+    write({ byCik: { '0000723125': secE({ fetchedAt: '2026-10-01' }) }, lastIndexDate: '2026-12-17', retryIndexDays: slowDays });
+    const oldAsked = new Set();
+    for (const day of ['2026-12-19', '2026-12-22', '2026-12-23']) {
+      process.env.RUN_DATE_UTC = day; asked = []; facts = 0;
+      if (day !== '2026-12-19') { const st = read(); st.byCik['0000723125'].fetchedAt = '2026-10-01'; write(st); }
+      await O.refreshSec([snaps], 1500, 5);
+      const st = read();
+      assert.equal(facts, 1, day + ': the due company is read');
+      assert.deepEqual(st.retryIndexDays, slowDays, day + ': no unread old day is lost');
+      const old = asked.filter((d) => slowDays.includes(d));
+      assert.ok(old.length >= 1 && old.length <= 5, day + ': the old days get their share only, asked ' + old.length);
+      assert.ok(asked.indexOf(old[0]) > asked.lastIndexOf(day === '2026-12-19' ? '2026-12-18' : day), day + ': current days come first');
+      assert.equal(st.lastIndexDate, day === '2026-12-19' ? '2026-12-18' : day, day + ': the cursor moves');
+      old.forEach((d) => oldAsked.add(d));
+    }
+    assert.deepEqual([...oldAsked].sort(), slowDays, 'after three runs every old day had its turn');
+  });
+  ok++; console.log('  ok   G14 slow old index days neither stop company reads nor current days, and take turns');
+}
+
+// G15 (Codex round 4 of #208, P2-B): a failed first read of a company is no answer. When the index day with its filing is
+// read later, the company is queued although the failed read is dated after the filing. An answered read is not queued again.
+async function g15() {
+  const snaps = path.join(tmp, 'g15'); fs.mkdirSync(snaps);
+  fs.writeFileSync(path.join(snaps, 'MU.json'), JSON.stringify({ meta: { ticker: 'MU' }, metrics: {} }));
+  let up = false, facts = 0;
+  const answer = () => async (url) => {
+    const u = String(url);
+    if (factsUrl(u)) { facts++; return up ? { status: 200, ok: true, json: async () => alab } : { status: 404, ok: false }; }
+    const day = /company\.(\d{8})\.idx/.exec(u)[1];
+    if (day === '20261105') return up ? { status: 200, ok: true, text: async () => INDEX_HEAD + indexRow(day, '723125') } : { status: 404, ok: false };
+    const wd = new Date(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}T00:00:00Z`).getUTCDay();
+    if (wd === 0 || wd === 6) return { status: 403, ok: false };
+    return { status: 200, ok: true, text: async () => INDEX_HEAD };
+  };
+  await withSec(answer, async ({ read, write }) => {
+    write({ byCik: {}, lastIndexDate: '2026-12-17', retryIndexDays: ['2026-11-05'] });
+    process.env.RUN_DATE_UTC = '2026-12-19';
+    await O.refreshSec([snaps], 1500, 5);
+    assert.equal(read().byCik['0000723125'].ok, false);
+    up = true; facts = 0; process.env.RUN_DATE_UTC = '2026-12-20';
+    await O.refreshSec([snaps], 0, 5);
+    assert.deepEqual(read().pendingCiks, ['0000723125'], 'the filing of 05.11. queues the company');
+    await O.refreshSec([snaps], 1500, 5);
+    const st = read();
+    assert.deepEqual([facts, st.byCik['0000723125'].ok, st.pendingCiks], [1, true, []]);
+    // Counter-checks: answered after the filing (with or without figures) is consumed, answered before it is not.
+    for (const [e, want] of [[secE({ fetchedAt: '2026-12-18' }), []], [{ ok: false, reason: 'sec-no-capex', fetchedAt: '2026-12-18' }, []],
+      [{ ok: false, reason: 'sec-read-failed', fetchedAt: '2026-12-18' }, ['0000723125']], [secE({ fetchedAt: '2026-11-04' }), ['0000723125']]]) {
+      write({ byCik: { '0000723125': e }, lastIndexDate: '2026-12-17', retryIndexDays: ['2026-11-05'] });
+      await O.refreshSec([snaps], 0, 5);
+      assert.deepEqual(read().pendingCiks, want, JSON.stringify([e.reason, e.fetchedAt]));
+    }
+    // A company SEC has no facts for waits a week from its last attempt, not from its first one.
+    for (const [last, reads] of [['2026-12-19', 0], ['2026-12-13', 1]]) {
+      facts = 0;
+      write({ byCik: { '0000723125': { ok: false, reason: 'sec-no-companyfacts', fetchedAt: '2026-11-18', lastAttemptAt: last } }, lastIndexDate: '2026-12-17' });
+      await O.refreshSec([snaps], 1500, 5);
+      assert.equal(facts, reads, 'last attempt ' + last);
+    }
+  });
+  // A holiday or weekend is never kept for a retry, whatever failed; a weekday always is.
+  await withSec(() => async () => { throw new Error('network'); }, async () => {
+    const r = await O.filedCiks(['2026-11-26', '2026-11-28', '2026-11-27'], Infinity);
+    assert.deepEqual(r.failedDays, ['2026-11-27']);
+    assert.deepEqual((await O.filedCiks(['2026-11-26', '2026-11-27'], 0)).failedDays, ['2026-11-27']);
+  });
+  ok++; console.log('  ok   G15 a failed first read never counts as an answer to a filing');
+}
+
+g8().then(g9).then(g11).then(g12).then(g13).then(g14).then(g15).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`fcf-ttm: ${ok} checks passed`);
 }).catch((e) => { console.error(e); process.exitCode = 1; });

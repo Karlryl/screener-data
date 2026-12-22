@@ -35,11 +35,14 @@ const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-dat
 const VENDOR_STORE = process.env.FCF_TTM_VENDOR_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-vendor.json');
 const CIK_MAP = path.join(ROOT, 'external-data', 'sec-ticker-cik-map.json');
 const NEW_SOURCES = new Set(['sec-ttm', 'yahoo-fts-ttm']);
-// Every company is re-read at least every 23 to 36 days (amendments, missed index days); the spread by
-// CIK keeps the seeded companies from falling due on one day.
+// Every company falls due again after 23 to 36 days (amendments, missed index days); the spread by CIK keeps the
+// seeded companies from falling due on one day. Due means queued for the next run with time left, not read by then.
 const RECHECK_BASE_DAYS = 23, RECHECK_SPREAD_DAYS = 14;
 // Failed index days are never dropped automatically. After 40 days they are flagged overdue and still retried.
 const RETRY_INDEX_KEEP_DAYS = 40;
+// The index phase may use this share of the time left; the rest is kept for companies, so slow or hanging index days can
+// never use up the whole budget (Codex round 4 of #208, P2-A).
+const INDEX_BUDGET_SHARE = 0.4;
 const INDEX_REREAD_DAYS = 3;       // the daily index of a day is published late: always read the last 3 days again
 const SEC_FLOOR = { usListings: 1000, minSecMargins: 200 }; // apply guard: the SEC path went missing
 
@@ -119,26 +122,28 @@ async function secGet(url, missingStatuses = [404]) {
  * (company.*.idx: the daily run got 403 for form.*.idx from 07.12.2026 on; on 19.12.2026 the same files answered 200 again,
  * so this is an observed fetch failure, not a proven shutdown; the company index carries the same filings).
  * www.sec.gov answers 403 or 404 for an index day that does not exist; on a weekday either can also be throttling
- * or a late upload, so it counts as an error there and the day is read again. Returns the last day actually read.
+ * or a late upload, so it counts as an error there and the day is read again. Days are asked in the given order;
+ * returns the latest day actually read, the unread days and the days that were asked at all.
  */
 async function filedCiks(days, deadline) {
   const ciks = new Map(); // cik -> latest index day it filed on
   let daysRead = 0, lastRead = null;
-  const failedDays = [];
+  const failedDays = [], askedDays = [];
+  // No index exists on weekends and EDGAR holidays (configs/edgar-holidays.json): such a day is never kept for a retry,
+  // whatever the failure was.
+  const keep = (day) => { if (isIndexDay(day)) failedDays.push(day); };
   for (const day of days) {
-    if (Date.now() > deadline) { failedDays.push(day); continue; } // out of time: read next run
-    // No index on weekends and EDGAR holidays (configs/edgar-holidays.json): never kept for a retry.
-    const noIndexDay = !isIndexDay(day);
+    if (Date.now() >= deadline) { keep(day); continue; } // out of time: read next run
+    askedDays.push(day);
     let res;
     try { res = await secGet(companyIndexUrl(day), [403, 404]); }
-    catch { failedDays.push(day); continue; }
+    catch { keep(day); continue; }
     await sleep(RATE_DELAY_MS);
-    // A weekday 403 or 404 can be throttling or a late upload: kept as a failed day and read again (Codex P1-A on #208;
-    // not on weekends and holidays: no index exists).
-    if (res.missing) { if (!noIndexDay) failedDays.push(day); continue; }
+    // A weekday 403 or 404 can be throttling or a late upload: kept as a failed day and read again (Codex P1-A on #208).
+    if (res.missing) { keep(day); continue; }
     let text;
-    try { text = await res.body.text(); } catch { failedDays.push(day); continue; } // body timeout: day kept (Codex round 3)
-    if (!isDailyIndexText(text)) { failedDays.push(day); continue; } // an error page is not an empty index day
+    try { text = await res.body.text(); } catch { keep(day); continue; } // body timeout: day kept (Codex round 3)
+    if (!isDailyIndexText(text)) { keep(day); continue; } // an error page is not an empty index day
     daysRead++; if (!lastRead || day > lastRead) lastRead = day;
     for (const row of parseFormIndex(text)) {
       if (['10-K', '10-K/A', '10-Q', '10-Q/A', '10-KT', '10-KT/A'].includes(row.form)) {
@@ -146,8 +151,28 @@ async function filedCiks(days, deadline) {
       }
     }
   }
-  return { ciks, daysRead, lastRead, failedDays };
+  return { ciks, daysRead, lastRead, failedDays, askedDays };
 }
+
+/**
+ * Order of the index days of one run: days not failed before first (oldest first), then the failed days, the one
+ * waiting longest since its last attempt first. A run that only reaches a few slow failed days asks others next time.
+ * @param {string[]} windowDays days from the cursor (with the reread overlap) through the run day.
+ * @param {string[]} retryDays index days that failed in earlier runs.
+ * @param {object} attempts failed day -> run day of its last request.
+ * @returns {string[]}
+ */
+function indexDayOrder(windowDays, retryDays, attempts) {
+  const retry = new Set(retryDays);
+  const byDay = (a, b) => a.localeCompare(b);
+  return [...new Set(windowDays)].filter((d) => !retry.has(d)).sort(byDay)
+    .concat([...retry].sort((a, b) => byDay(attempts[a] || '', attempts[b] || '') || byDay(a, b)));
+}
+
+// Reasons of a read that got no answer with facts. A store entry whose only reads ended this way has never been answered.
+const UNANSWERED = new Set(['sec-no-companyfacts', 'sec-read-failed']);
+/** Day of the last companyfacts answer of a store entry, null when there was none (Codex round 4 of #208, P2-B). */
+const answeredOn = (e) => (!e || !e.fetchedAt || (!e.ok && UNANSWERED.has(e.reason)) ? null : e.fetchedAt.slice(0, 10));
 
 /** Days until a company is re-read without a new filing: 23 to 36, fixed per CIK. */
 const recheckDays = (cik) => RECHECK_BASE_DAYS + (parseInt(cik, 10) % RECHECK_SPREAD_DAYS);
@@ -168,16 +193,19 @@ async function refreshSec(dirs, max, budgetMin) {
   const pending = new Set(Array.isArray(store.pendingCiks) ? store.pendingCiks : []);
   const retryDays = new Set(Array.isArray(store.retryIndexDays) ? store.retryIndexDays : []);
   const cursor = store.lastIndexDate || isoDay(Date.now() - 7 * 86400000);
-  const days = new Set(retryDays);
-  for (let t = Date.parse(cursor) - INDEX_REREAD_DAYS * 86400000; t <= Date.parse(now); t += 86400000) days.add(isoDay(t));
-  const idx = await filedCiks([...days].sort(), deadline);
+  const retryAttempts = store.retryIndexAttempts && typeof store.retryIndexAttempts === 'object' ? store.retryIndexAttempts : {};
+  const windowDays = [];
+  for (let t = Date.parse(cursor) - INDEX_REREAD_DAYS * 86400000; t <= Date.parse(now); t += 86400000) windowDays.push(isoDay(t));
+  const started = Date.now(); // after loading the snapshots, so the share below is taken from the time really left
+  const idx = await filedCiks(indexDayOrder(windowDays, [...retryDays], retryAttempts), started + (deadline - started) * INDEX_BUDGET_SHARE);
   if (idx.failedDays.length) console.warn(`::warning::[fcf-ttm] ${idx.failedDays.length} index days unread (403/404/error page/timeout/budget); never dropped automatically, flagged overdue after ${RETRY_INDEX_KEEP_DAYS} days and still retried.`);
-  // A filer is pending unless its entry was read on a later day than the filing (a read on the filing
-  // day itself may have come before the filing; the overlap re-reads days). Codex round 3.
+  // A filer is pending unless SEC answered with its facts on a later day than the filing (a read on the filing
+  // day itself may have come before the filing; the overlap re-reads days). Codex round 3. A failed first read is no
+  // answer, whatever its date (Codex round 4 of #208, P2-B).
   const pendingSince = store.pendingSince && typeof store.pendingSince === 'object' ? store.pendingSince : {};
   for (const [c, day] of idx.ciks) {
-    const e = store.byCik[c];
-    if (!e || !e.fetchedAt || e.fetchedAt.slice(0, 10) <= day) { pending.add(c); if (!pendingSince[c]) pendingSince[c] = now; }
+    const answered = answeredOn(store.byCik[c]);
+    if (!answered || answered <= day) { pending.add(c); if (!pendingSince[c]) pendingSince[c] = now; }
   }
   // Pending work stays until a read ANSWERED with facts (the filing is then consumed); a missing or
   // failed answer keeps it pending with a backoff of 1, 2, 4, 7, 7 ... days (Codex round 4: no expiry).
@@ -190,7 +218,9 @@ async function refreshSec(dirs, max, budgetMin) {
   const due = [];
   for (const cik of wanted.keys()) {
     const e = store.byCik[cik];
-    const age = e && e.fetchedAt ? (Date.parse(now) - Date.parse(e.fetchedAt)) / dayMs : Infinity;
+    // A never answered company waits a week from its last attempt; by its first attempt it would be asked every day.
+    const lastTry = e && (answeredOn(e) || e.lastAttemptAt || e.fetchedAt);
+    const age = lastTry ? (Date.parse(now) - Date.parse(lastTry)) / dayMs : Infinity;
     // A company whose last read gave no figures is re-read weekly, not after 23-36 days.
     const recheck = e && !e.ok ? Math.min(7, recheckDays(cik)) : recheckDays(cik);
     if (pending.has(cik) ? backoffOver(cik) : (!e || age >= recheck)) due.push({ cik, prio: pending.has(cik) ? 0 : (!e ? 1 : 2), age });
@@ -233,6 +263,9 @@ async function refreshSec(dirs, max, budgetMin) {
   store.pendingAttempts = Object.fromEntries(store.pendingCiks.filter((c) => attempts[c]).map((c) => [c, attempts[c]]));
   const keepFrom = isoDay(Date.parse(now) - RETRY_INDEX_KEEP_DAYS * 86400000);
   store.retryIndexDays = [...new Set(idx.failedDays)].sort();
+  const askedNow = new Set(idx.askedDays);
+  store.retryIndexAttempts = Object.fromEntries(store.retryIndexDays.filter((d) => askedNow.has(d) || retryAttempts[d])
+    .map((d) => [d, askedNow.has(d) ? now : retryAttempts[d]]));
   for (const d of store.retryIndexDays.filter((day) => day < keepFrom)) {
     const example = [...wanted.keys()].find((c) => {
       const e = store.byCik[c];
@@ -411,4 +444,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error('[fcf-ttm] ' + e.stack); process.exitCode = 1; });
 
-module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };
+module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, indexDayOrder, answeredOn, refreshSec };
