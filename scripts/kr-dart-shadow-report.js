@@ -17,7 +17,8 @@
  * mapping and firms not fetched yet stay in the denominator. Only financials-board firms and firms known to have no
  * December fiscal year are outside it; both are named in the report.
  * Not in the rate (own categories, counted): firms without a mapping, without a December fiscal year, not fetched
- * yet, firms on the financials board (banks, brokers, insurers file operating revenue 영업수익 with interest and
+ * yet, firms whose fiscal year end month changed (stored quarters stay as labelled; they stay in the coverage base),
+ * firms on the financials board (banks, brokers, insurers file operating revenue 영업수익 with interest and
  * commission income, another concept than the board's revenue; the label alone cannot be the test, because
  * biotech and platform firms print 영업수익 for ordinary revenue, measured 19.12.2026 on 올릭스 and 카카오페이),
  * and firms where no quarter could be compared (only gaps or only one side).
@@ -81,7 +82,7 @@ function compareTicker(pit, quarters, tol) {
     const end = typeof rawEnd === 'string' ? rawEnd.slice(0, 10) : null;
     const v = values[i] && typeof values[i] === 'object' ? values[i].value : values[i];
     const boardKrw = Number.isFinite(v) ? v / fx : null;
-    if (end) boardEnds.push(end);
+    if (end && boardKrw != null) boardEnds.push(end);
     const d = end ? quarters[end] : undefined;
     const cell = { periodEnd: end, boardKrw: boardKrw == null ? null : Math.round(boardKrw), dartKrw: d && d.value != null ? d.value : null };
     if (!end) { cell.cat = 'unchecked'; cell.reason = 'board period end invalid'; }
@@ -98,6 +99,13 @@ function compareTicker(pit, quarters, tol) {
     cells.push(cell);
   });
   const boardNewest = boardEnds.length ? boardEnds.sort()[boardEnds.length - 1] : null;
+  // DART quarters after the newest board value that the board has no cell for
+  for (const end of boardNewest ? dartEnds : []) {
+    if (end > boardNewest && !cells.some((c) => c.periodEnd === end)) {
+      cells.push({ periodEnd: end, boardKrw: null, dartKrw: quarters[end].value, cat: 'dart-only', reason: 'newer than the newest board value',
+        ...(quarters[end].derived ? { derived: true } : {}) });
+    }
+  }
   return { cells, boardNewest, dartNewest, boardError: null };
 }
 
@@ -122,6 +130,13 @@ function compare(store, rows, tol = 0.01) {
     if (!m) { if (!financial) { f.category = 'unmatched'; f.reason = 'no OpenDART corp_code for this KRX code'; } continue; }
     const company = store.companies && store.companies[m.corpCode];
     if (!company) { if (f.category !== 'financials-board') { f.category = 'not-fetched'; f.reason = 'company not in kr.json yet'; } continue; }
+    if (company.yearEnd) {
+      if (f.category !== 'financials-board') {
+        f.category = 'fiscal-year-end-changed';
+        f.reason = 'fiscal year end changed: stored month ' + company.accMt + ', OpenDART now says ' + company.yearEnd.seen[company.yearEnd.seen.length - 1].accMt;
+      }
+      continue;
+    }
     // company.json is read for every firm before the first report: an entry without any report was never asked
     const asked = Object.values(company.reports || {}).some((list) => Array.isArray(list) && list.length);
     if (company.accMt === '12' && !asked) { if (f.category !== 'financials-board') { f.category = 'not-fetched'; f.reason = 'no report in kr.json yet'; } continue; }
@@ -170,7 +185,7 @@ function compare(store, rows, tol = 0.01) {
     coverageBaseFirms: base,
     boardCoverage: coverage,
     namedOutside: named(['financials-board', 'non-december-fy']),
-    namedNotCompared: named(['unmatched', 'not-fetched', 'not-compared']),
+    namedNotCompared: named(['unmatched', 'not-fetched', 'not-compared', 'fiscal-year-end-changed']),
     firmsWithContradictedYear: [...firms.values()].filter((f) => f.contradictedYear).length,
     minCoverage: MIN_COVERAGE,
     // null = not judged yet (too few firms compared); true/false only from a covered comparison
@@ -203,7 +218,8 @@ function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
     + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold === null ? `not judged (compared ${s.comparedFirms} of ${s.coverageBaseFirms} board firms, needs ${s.minCoverage})` : s.passesThreshold ? 'passed' : 'not passed'}; `
     + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms; `
     + `board coverage ${s.boardCoverage}; firms with a contradicted year ${s.firmsWithContradictedYear}; `
-    + `outside coverage: ${JSON.stringify(s.namedOutside)}`);
+    + `outside coverage: ${JSON.stringify(s.namedOutside)}`
+    + (s.categories['fiscal-year-end-changed'] ? `; fiscal year end changed: ${JSON.stringify(s.namedNotCompared['fiscal-year-end-changed'])}` : ''));
   const out = arg('out');
   if (out) {
     fs.mkdirSync(path.dirname(out), { recursive: true });

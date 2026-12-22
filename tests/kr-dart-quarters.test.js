@@ -501,23 +501,37 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       { sources: {}, companies: { a: { reports: { k: [] } } } }), /observation removed/);
   });
 
-  await t('round 6: an unreadable amount is a stored gap, no failed call, and does not come back the next day', async () => {
+  await t('round 6: an unreadable amount is a named gap, no failed call, three daily retries, then the 30 day rule', async () => {
     const dir = tmp(); board(path.join(dir, 'board', '2026-12-18'));
-    const d = fakeDart(); const orig = d.getJson;
-    d.getJson = async (u) => {
-      const a = await orig(u);
-      if (u.includes('reprt_code=11014') && u.includes('00164779') && a.list) return { ...a, list: a.list.map((x) => (x.account_id === 'ifrs-full_Revenue' ? { ...x, thstrm_amount: '12a' } : x)) };
-      return a;
+    // one run n days after the first, started a little earlier in the day; 'reset' = the request for this report fails
+    const onDay = async (n, amount = '12a') => {
+      const d = fakeDart(); const orig = d.getJson;
+      d.getJson = async (u) => {
+        const a = await orig(u);
+        if (!(u.includes('reprt_code=11014') && u.includes('00164779'))) return a;
+        if (amount === 'reset') throw new Error('reset');
+        return a.list ? { ...a, list: a.list.map((x) => (x.account_id === 'ifrs-full_Revenue' ? { ...x, thstrm_amount: amount } : x)) } : a;
+      };
+      const { r, logs } = await run(dir, d, { now: () => new Date(Date.parse('2026-12-19T13:00:00Z') + n * 86400000 - (n ? 900000 : 0)) });
+      return { r, logs, asked: d.calls.some((c) => c.includes('00164779 2026-11014')) };
     };
-    const { r, logs } = await run(dir, d);
-    assert.deepEqual([r.exitCode, r.failures], [0, 0]);
-    assert.ok(logs.some((l) => l.startsWith('::warning::') && /unparseable/.test(l)), 'named in the log');
-    const s = JSON.parse(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8'));
-    const list = s.companies['00164779'].reports['2026-11014'];
-    assert.deepEqual([list.length, list[0].gap, list[0].value], [1, 'amount-unreadable', undefined]);
-    const next = fakeDart();
-    await run(dir, next, { now: () => new Date('2026-12-20T13:00:00Z') });
-    assert.ok(!next.calls.some((c) => c.includes('00164779 2026-11014')), 'not asked again the next day');
+    const stored = () => JSON.parse(fs.readFileSync(path.join(dir, 'kr.json'), 'utf8')).companies['00164779'].reports['2026-11014'];
+    const first = await onDay(0);
+    assert.deepEqual([first.r.exitCode, first.r.failures], [0, 0]);
+    assert.ok(first.logs.some((l) => l.startsWith('::warning::') && /unparseable/.test(l)), 'named in the log');
+    assert.deepEqual([stored().length, stored()[0].gap, stored()[0].value], [1, 'amount-unreadable', undefined]);
+    const retry1 = await onDay(1);
+    assert.deepEqual([retry1.asked, retry1.r.failures, retry1.r.exitCode], [true, 0, 0], 'retry 1 the next day, no failed call');
+    assert.equal((await onDay(2, 'reset')).asked, true, 'retry 2, the request fails');
+    assert.equal((await onDay(3)).asked, true, 'retry 2 again after the failed request: a failure does not use up or reset the count');
+    assert.equal((await onDay(4)).asked, true, 'retry 3');
+    assert.equal((await onDay(5)).asked, false, 'three retries used up');
+    assert.equal((await onDay(20)).asked, false);
+    assert.equal(stored()[0].gap, 'amount-unreadable', 'still a named gap');
+    assert.equal((await onDay(35)).asked, true, '30 days after the last read');
+    assert.equal((await onDay(36)).asked, false, 'no new round of daily retries');
+    assert.equal((await onDay(66, '104,615,483,000,000')).asked, true);
+    assert.equal(stored().at(-1).value, 104615483000000, 'a corrected filing is read');
   });
 
   await t('round 6: a failed report is asked again the next day although the run starts a little earlier', async () => {
@@ -738,6 +752,87 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
 
   await t('R5 P2-3: this workflow never joins main-push', () => {
     assert.ok(!/main-push/.test(krYaml().code));
+  });
+
+  await t('round 6 P2-2: the fiscal year end is asked again after 90 days; a changed month is marked, never relabelled', async () => {
+    const dir = tmp(), day = path.join(dir, 'board', '2026-12-18'), file = path.join(dir, 'kr.json');
+    const pit = { revenueQ: [100], revenueQEnds: ['2026-03-31'], reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 };
+    boardDay(day, [{ ticker: '110000.KS', pit }, { ticker: '120000.KS', pit }]);
+    const q1 = { '2026-11013': [{ basis: 'CFS', account: 'ifrs-full_Revenue', sjDiv: 'IS', value: 100, ytd: 100, confirmedBy: [] }] };
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, market: 'KR', currency: 'KRW', unit: 'won', sources: {},
+      tickers: { '110000.KS': { corpCode: '00000001', name: 'march' }, '120000.KS': { corpCode: '00000002', name: 'december' } },
+      companies: { '00000001': { accMt: '03', reports: {} }, '00000002': { accMt: '12', reports: q1 } } }));
+    const now = { '00000001': '12', '00000002': '03' };
+    const onDay = async (iso) => {
+      const calls = [];
+      await F.main({ argv: [], key: FAKE_KEY, liveStore: file, boardDir: day, pauseMs: 0, now: () => new Date(iso), log: () => {},
+        getJson: async (u) => { const q = new URL(u).searchParams, ep = new URL(u).pathname.split('/').pop(); calls.push(ep + ' ' + q.get('corp_code'));
+          return ep === 'company.json' ? { status: '000', acc_mt: now[q.get('corp_code')] } : { status: '013' }; },
+        getBuffer: async () => { throw new Error('complete mapping must stay cached'); } });
+      return calls;
+    };
+    assert.deepEqual(await onDay('2026-12-22T13:00:00Z'), ['company.json 00000001', 'company.json 00000002'], 'both asked, then no report of a changed firm');
+    const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual([s.companies['00000001'].accMt, s.companies['00000002'].accMt], ['03', '12'], 'the stored month stays');
+    assert.deepEqual(s.companies['00000002'].reports, q1);
+    const rep = R.compare(s, R.boardRows(day));
+    assert.deepEqual(rep.summary.categories, { 'fiscal-year-end-changed': 2 });
+    assert.deepEqual(rep.summary.namedNotCompared['fiscal-year-end-changed'], ['march', 'december']);
+    assert.deepEqual([rep.summary.coverageBaseFirms, rep.summary.comparedFirms], [2, 0], 'stays in the coverage base');
+    assert.match(rep.firms[1].reason, /stored month 12.*now.*03/);
+    const logs = [];
+    R.main(['--store=' + file, '--board-dir=' + day], (m) => logs.push(m));
+    assert.match(logs.join(' '), /fiscal year end changed.*march.*december/);
+    assert.deepEqual(await onDay('2027-03-21T13:00:00Z'), [], '89 days: not yet');
+    assert.deepEqual(await onDay('2027-03-22T13:00:00Z'), ['company.json 00000001', 'company.json 00000002']);
+  });
+
+  await t('round 6 P2-2: at most 20 fiscal year ends are asked again per run, the longest unasked first', async () => {
+    const dir = tmp(), day = path.join(dir, 'board', '2026-12-18'), file = path.join(dir, 'kr.json');
+    const codes = Array.from({ length: 45 }, (_, i) => String(100000 + i));
+    boardDay(day, codes.map((code) => ({ ticker: code + '.KS', pit: null })));
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, market: 'KR', sources: {},
+      tickers: Object.fromEntries(codes.map((code, i) => [code + '.KS', { corpCode: String(10000000 + i) }])),
+      companies: Object.fromEntries(codes.map((code, i) => [String(10000000 + i), { accMt: '03', reports: {} }])) }));
+    const seen = new Set();
+    const onDay = async (iso) => {
+      let n = 0;
+      // the first firm never answers: it must not keep its place at the front
+      await F.main({ argv: [], key: FAKE_KEY, liveStore: file, boardDir: day, pauseMs: 0, now: () => new Date(iso), log: () => {},
+        getJson: async (u) => { const corp = new URL(u).searchParams.get('corp_code'); n++; seen.add(corp);
+          if (corp === '10000000') throw new Error('reset'); return { status: '000', acc_mt: '03' }; },
+        getBuffer: async () => { throw new Error('complete mapping must stay cached'); } });
+      return n;
+    };
+    assert.equal(await onDay('2026-12-22T13:00:00Z'), 20);
+    assert.equal(await onDay('2026-12-23T13:00:00Z'), 20);
+    await onDay('2026-12-24T13:00:00Z');
+    assert.equal(seen.size, 45, 'every firm was asked within three runs');
+  });
+
+  await t('round 6 P2-3 and P3-1: newer is measured against the newest board value, newer DART quarters are cells', () => {
+    const o = [{ basis: 'CFS', account: 'ifrs-full_Revenue', sjDiv: 'IS', value: 100, ytd: null, confirmedBy: [] }];
+    const store = { tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports: { '2026-11012': o, '2026-11014': o } } } };
+    const of = (revenueQ, revenueQEnds) => R.compare(store, new Map([['000660.KS', { board: 's', pit: { revenueQ, revenueQEnds, reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]]));
+    const cells = (res) => res.firms[0].rows[0].cells.map((c) => [c.periodEnd, c.cat, c.dartKrw]);
+    const empty = of([null, 100], ['2026-09-30', '2026-06-30']);
+    assert.deepEqual([empty.summary.firmsWhereDartIsNewer, empty.firms[0].rows[0].boardNewest], [1, '2026-06-30'], 'an empty board cell is no board quarter');
+    assert.deepEqual(cells(empty), [['2026-09-30', 'dart-only', 100], ['2026-06-30', 'agree', 100]], 'no second cell for the same quarter');
+    const older = of([100], ['2026-06-30']);
+    assert.deepEqual(cells(older), [['2026-06-30', 'agree', 100], ['2026-09-30', 'dart-only', 100]]);
+    assert.deepEqual([older.summary.firmsWhereDartIsNewer, older.summary.quarterCells['dart-only'], older.summary.categories.agree], [1, 1, 1]);
+  });
+
+  await t('round 6 P2-4: a failed comparison step is said in the run and in the step summary', () => {
+    const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'kr-dart-quarters.yml'), 'utf8').split('\r\n').join('\n');
+    const steps = wf.split(/^      - /m);
+    const at = steps.findIndex((x) => x.startsWith('name: Compare with the board'));
+    assert.match(steps[at], /\n {8}id: report\n/);
+    const say = steps[at + 1];
+    assert.match(say, /^name: Say when the comparison failed\n/);
+    assert.match(say, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.gate\.outputs\.has_key == 'true' && steps\.report\.outcome != 'success' \}\}\n/);
+    assert.match(say, /echo "::warning::kr-dart comparison/);
+    assert.match(say, />> "\$GITHUB_STEP_SUMMARY"/);
   });
 
   // ── shadow guarantee ───────────────────────────────────────────────────────────────────────────────────────

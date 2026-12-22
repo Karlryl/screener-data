@@ -12,12 +12,15 @@
  *   1. Korean tickers of the newest board day (board-history/<date>/*.json, .KS and .KQ).
  *   2. Ticker -> corp_code from corpCode.xml (one download, only when a board ticker is unmapped and the last
  *      download is 7 days old or the ticker was never tried). A preferred share maps to its common share's company.
- *   3. company.json once per company for the fiscal year end (acc_mt). Only December years get quarters. It is never
- *      read again: a company that later moves its year end keeps the stored one until someone corrects the store.
+ *   3. company.json per company for the fiscal year end (acc_mt). Only December years get quarters. Asked again after
+ *      90 days, at most 20 firms per run (the longest unasked first). The stored month is never overwritten: a different
+ *      one is recorded next to it (company.yearEnd), no more reports are asked for that firm and the report puts it
+ *      outside the rate, until someone corrects the store.
  *   4. fnlttSinglAcntAll per company and report (window: the last 6 quarter ends, first call 20 days after the
  *      quarter end), consolidated (CFS) first; a CFS answer 013 asks for the separate statements (OFS), and the
  *      observation keeps its basis. Capped queue (--cap, default 900 calls): never asked first, then 013 retries
- *      after 3 days, failed calls after 20 hours, re-reads of stored reports after 30 days.
+ *      after 3 days, failed calls after 20 hours, re-reads of stored reports after 30 days. A report with an unreadable
+ *      amount is asked again after 20 hours, three times, then under the 30 day rule (no failed call, named gap).
  *   5. Each observation is the raw revenue line (value = thstrm_amount, ytd = thstrm_add_amount, won) or a named
  *      gap; quarters are derived on reading (lib/kr-dart-quarters.js singleQuarters). Same numbers again add a
  *      confirmation (with the receipt number), different numbers a new observation. Nothing is ever removed
@@ -68,6 +71,9 @@ const CORPCODE_EVERY_MS = 7 * DAY_MS;
 const RETRY_NODATA_MS = 3 * DAY_MS;
 const RETRY_FAIL_MS = 20 * 3600 * 1000;   // below a day: the daily start jitters, exactly 24 h would slip to the day after
 const REREAD_MS = 30 * DAY_MS;
+const UNREADABLE_RETRIES = 3;
+const YEAR_END_REFRESH_MS = 90 * DAY_MS;
+const YEAR_END_PER_RUN = 20;   // about 230 firms: all of them within 12 runs, a small part of the 900-call cap
 const QUOTA_STATUS = new Set(['020', '800']);
 
 function argValue(argv, name) {
@@ -272,15 +278,43 @@ async function main(opts = {}) {
     lastCheckpoint = calls;
     say(`[kr-dart] checkpoint: ${calls} calls, asked ${stats.asked}, new ${stats.new}, failures ${failures}, written`);
   };
-  // 3. fiscal year end once per company
+  // 3. fiscal year end: new companies first
+  fsr.yearEnd = fsr.yearEnd || {};
+  const askYearEnd = async (corp) => {
+    const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
+    if (j && j.status === '000' && /^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) {
+      failStreak = 0;
+      fsr.yearEnd[corp] = { at: nowIso };
+      return String(j.acc_mt);
+    }
+    if (j) fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt));
+    return null;
+  };
   for (const corp of corps) {
     if (stop || calls >= cap || outOfTime()) break;
     if (store.companies[corp] && store.companies[corp].accMt) continue;
-    const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
-    if (!j) { checkpoint(); continue; }
-    if (j.status !== '000' || !/^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) { fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt)); checkpoint(); continue; }
-    store.companies[corp] = { accMt: String(j.acc_mt), reports: {} };
-    failStreak = 0;
+    const accMt = await askYearEnd(corp);
+    if (accMt) store.companies[corp] = { accMt, reports: {} };
+    checkpoint();
+  }
+  // then the stored ones that are due again, before any report of theirs is read. A failed refresh goes to the back.
+  const lastAsked = (corp) => { const s = fsr.yearEnd[corp] || {}; return Date.parse(s.tried || s.at || 0) || 0; };
+  const due = corps.filter((corp) => {
+    const s = fsr.yearEnd[corp] || {};
+    return store.companies[corp] && nowMs - (Date.parse(s.at || 0) || 0) >= YEAR_END_REFRESH_MS
+      && (!s.tried || nowMs - Date.parse(s.tried) >= RETRY_FAIL_MS);
+  }).sort((a, b) => lastAsked(a) - lastAsked(b)).slice(0, YEAR_END_PER_RUN);
+  for (const corp of due) {
+    if (stop || calls >= cap || outOfTime()) break;
+    const accMt = await askYearEnd(corp);
+    const c = store.companies[corp];
+    if (!accMt) fsr.yearEnd[corp] = { ...fsr.yearEnd[corp], tried: nowIso };
+    else if (accMt !== c.accMt || c.yearEnd) {
+      // append-only next to accMt, which stays: the stored quarters keep their period ends
+      c.yearEnd = c.yearEnd || { seen: [] };
+      S.mergeObservation(c.yearEnd.seen, { accMt }, { src: 'opendart', fetchedAt: nowIso, updateDate: null });
+      say(`::warning::kr-dart company.json ${corp}: fiscal year end month is ${accMt}, stored ${c.accMt}: firm marked, no reports asked`);
+    }
     checkpoint();
   }
 
@@ -289,7 +323,7 @@ async function main(opts = {}) {
   const queue = [];
   for (const corp of corps) {
     const c = store.companies[corp];
-    if (!c || c.accMt !== '12') continue;
+    if (!c || c.accMt !== '12' || c.yearEnd) continue;
     const st = fsr.reports[corp] || {};
     keys.forEach((k, i) => {
       const s = st[k];
@@ -299,12 +333,19 @@ async function main(opts = {}) {
       if (!s && !stored) rank = 0;
       else if (s && s.status === '013' && age >= RETRY_NODATA_MS) rank = 1;
       else if (s && s.status === 'fail' && age >= RETRY_FAIL_MS) rank = 1;
+      else if (s && s.status === 'unreadable' && s.tries <= UNREADABLE_RETRIES && age >= RETRY_FAIL_MS) rank = 1;
       else if (stored && age >= REREAD_MS) rank = 2;
       if (rank !== null) queue.push({ corp, key: k, rank, order: i });
     });
   }
   queue.sort((a, b) => a.rank - b.rank || a.order - b.order);
-  const mark = (corp, k, status) => { (fsr.reports[corp] = fsr.reports[corp] || {})[k] = { at: nowIso, status }; };
+  // tries = unreadable reads in a row; a failed request in between neither adds one nor starts over
+  const mark = (corp, k, status) => {
+    const per = (fsr.reports[corp] = fsr.reports[corp] || {});
+    const before = (per[k] && per[k].tries) || 0;
+    const tries = status === 'unreadable' ? before + 1 : status === 'fail' ? before : 0;
+    per[k] = { at: nowIso, status, ...(tries ? { tries } : {}) };
+  };
 
   for (const item of queue) {
     if (stop || calls >= cap || outOfTime()) break;
@@ -327,8 +368,8 @@ async function main(opts = {}) {
     const foreign = j.list.find((r) => !r || String(r.corp_code) !== item.corp || String(r.bsns_year) !== year || String(r.reprt_code) !== reprt);
     if (foreign) { fail(what, 'answer row for ' + [foreign && foreign.corp_code, foreign && foreign.bsns_year, foreign && foreign.reprt_code].join(' ') + ' is not the report asked for'); mark(item.corp, item.key, 'fail'); continue; }
     let pick;
-    // an amount that cannot be read is a property of the filing: stored as a gap (re-read after 30 days), otherwise a few
-    // such reports would stop every run and keep corrected filings from being read
+    // an amount that cannot be read is stored as a gap and is no failed call, otherwise a few such reports would stop every
+    // run and keep corrected filings from being read; the queue asks it again (UNREADABLE_RETRIES, then 30 days)
     try { pick = K.pickRevenue(j.list); } catch (e) {
       stats.unreadable = (stats.unreadable || 0) + 1;
       say(`::warning::kr-dart ${what}: ${K.redactKey(e.message, key)}`);
@@ -343,7 +384,7 @@ async function main(opts = {}) {
     const res = S.mergeObservation(list, fresh, { src: 'opendart', fetchedAt: nowIso, updateDate: rcept.length === 1 ? rcept[0] : rcept.join(',') || null });
     stats[res === 'new' ? 'new' : res === 'changed' ? 'changed' : 'confirmed'] += 1;
     failStreak = 0;
-    mark(item.corp, item.key, '000');
+    mark(item.corp, item.key, pick.gap === 'amount-unreadable' ? 'unreadable' : '000');
   }
 
   // 5. write

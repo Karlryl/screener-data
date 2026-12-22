@@ -102,6 +102,7 @@ jobs:
         run: echo "::warning::kr-dart fetch ended with '$FETCH_OUTCOME' (failure or timeout); the store keeps the last checkpoint, the next run continues"
 
       - name: Compare with the board (shadow report)
+        id: report
         if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
         continue-on-error: true
         run: |
@@ -109,6 +110,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kr-dart"
           node scripts/kr-dart-shadow-report.js --store=external-data/exchange-quarters/kr.json --out="$RUNNER_TEMP/kr-dart/kr-dart-shadow.json" | tee "$RUNNER_TEMP/kr-dart/summary.txt"
           { echo '### OpenDART shadow comparison'; echo; cat "$RUNNER_TEMP/kr-dart/summary.txt"; } >> "$GITHUB_STEP_SUMMARY"
+
+      # continue-on-error keeps the run green, so a crashed or cut-off comparison is said here. The store is committed all
+      # the same: it holds what OpenDART filed, which does not depend on the comparison, and the next run compares it.
+      - name: Say when the comparison failed
+        if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' && steps.report.outcome != 'success' }}
+        env:
+          REPORT_OUTCOME: ${{ steps.report.outcome }}
+        run: |
+          echo "::warning::kr-dart comparison ended with '$REPORT_OUTCOME': there is no shadow report for this run, the store is committed as usual"
+          echo "**OpenDART shadow comparison failed ($REPORT_OUTCOME): no report for this run.**" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload store and report
         if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
