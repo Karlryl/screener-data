@@ -14,7 +14,8 @@ Drei vollständige Läufe auf denselben Eingaben und mit angehaltener Uhr: Schal
 Diese drei Läufe benutzten noch frühere Fassungen von #217, #218 und #221 (Stand d97c20c, ohne #222 und #223). Mit dem Stand der fünf Pull Requests vom 22.12. (59a6ceb) wurde deshalb nachgemessen:
 
 - **Schalter an, laufende Uhr:** Die angehaltene Uhr hatte einen echten Fehler verdeckt. Der Export stempelt die Branchendateien vor dem Verzeichnis `index.json`, die erste Fassung von #221 verlangte das Gegenteil und hätte die Vergleichsliste nie gebaut. In diesem Lauf lagen die Branchendateien 1 bis 72 Sekunden vor dem Verzeichnis, und die Vergleichsliste kam mit allen 13 Branchen und 260 Firmen heraus. Gegen den früheren Lauf mit Schalter weichen die geprüften Dateien (Übersicht, Rule of 40, Vergleichsliste, 13 Branchen kurz und vollständig) nur in Zeitstempeln, Nachweis-Kennungen und einem neu formulierten Hinweissatz ab, in keiner Zahl und keinem Rang.
-- **Noch offen:** je ein Lauf mit angehaltener Uhr und diesem Endstand, Schalter aus und Schalter an, zum byteweisen Vergleich mit den ersten Läufen.
+- **Schalter aus, angehaltene Uhr:** alle 16 Schritte ohne Fehler, 175 Dateien Byte für Byte gleich mit dem ersten Lauf ohne Schalter.
+- **Noch offen:** derselbe Lauf mit Schalter an und angehaltener Uhr zum byteweisen Vergleich.
 
 Lücke: Der Datenspeicher des alten Small-Cap-Boards (300 bis 800 Mio.) stammt von einem älteren Tag. Dieses Board ändert sich mit dem Schalter nicht und ist hier kein Beleg.
 
