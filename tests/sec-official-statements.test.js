@@ -168,6 +168,14 @@ test('years: the newest 10-K version wins and names what it replaced; two figure
   assert.equal(y([f('2025-01-01', '2025-12-31', 430e6, '2026-02-20', 'k25b', '10-K/A')])[0].revenue.reason, 'two-figures-on-one-filing-day');
   assert.equal(mio(y([f('2025-01-01', '2025-12-31', 430e6, '2026-03-20', 'k25b', '10-K/A')])[0].revenue), 430);
 });
+test('years: a value that one later filing turns into its exact opposite is empty; more filings with the new sign keep it', () => {
+  const y = (...vals) => filedStatements(firm({ Revenues: YEAR(), [OCF]: [...YEAR(), ...vals.map((v, i) => f('2022-10-01', '2023-09-30', v, `202${3 + i}-11-20`, 'x' + i, '10-K'))] }), { asOf: DAY }).years.find((x) => x.end === '2023-09-30').operatingCashFlow;
+  assert.deepEqual([y(216.1e6, 216.1e6, -216.1e6).value, y(216.1e6, 216.1e6, -216.1e6).reason], [null, 'sign-differs-between-filings'], 'Edgewell 2023');
+  assert.equal(y(216.1e6, -216.1e6).reason, 'sign-differs-between-filings', 'one against one settles nothing');
+  assert.equal(y(168.4e6, -168.4e6, -168.4e6).value, -168.4e6, 'Forestar 2020: the first filing had it wrong');
+  assert.equal(y(231e6, -231e6, 231e6).value, 231e6, 'Edgewell 2024: corrected by the next report');
+  assert.equal(y(216.1e6, -200e6).value, -200e6, 'another amount is a restatement');
+});
 test('years: only 10-K filings and whole years count; a 10-K companyfacts lacks stays on top as an empty year', () => {
   const o = filedStatements(firm({ Revenues: [...YEAR(), f('2025-04-01', '2026-03-31', 999e6, '2026-05-04', 'q126')] }), { asOf: DAY });
   assert.deepEqual(o.years.map((x) => x.end), ['2025-12-31', '2024-12-31'], 'twelve months in a 10-Q are no fiscal year');
