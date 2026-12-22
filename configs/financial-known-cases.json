@@ -34407,6 +34407,78 @@
         }
       ],
       "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2023-04-30-annualGP-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "annualGP",
+      "period": "2023-04-30",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 8115900000,
+      "replacementValue": 4128000000,
+      "metricDefinition": "Gross profit",
+      "verifiedAt": "2026-12-22",
+      "reason": "Bruttogewinn korrigiert: Für das Geschäftsjahr bis 30.04.2023 liefert der Anbieter 8.115,9 Mio. USD; im Abschluss stehen 4.128,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000119312526050612/d948736d1012ba.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-12B/A",
+          "accession": "0001193125-26-050612",
+          "filed": "2026-02-13",
+          "page": "F-24, Ashtead Group plc, Consolidated Statements of Income (in millions), Year Ended April 30, 2025, 2024 and 2023",
+          "verifiedAt": "2026-12-22",
+          "start": "2022-05-01",
+          "end": "2023-04-30",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Gross profit 4,320 4,477 4,128",
+          "value": 4128000000
+        }
+      ],
+      "cellOnly": true
+    },
+    {
+      "caseId": "sunb-2023-04-30-annualOpInc-20261222",
+      "revision": "2026-12-22-betriebsergebnis",
+      "ticker": "SUNB",
+      "listingAliases": [
+        "SUNB.L"
+      ],
+      "field": "annualOpInc",
+      "period": "2023-04-30",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "USD",
+      "unit": "currency",
+      "expectedBadValue": 2522000000,
+      "replacementValue": 2446000000,
+      "metricDefinition": "Operating income (loss)",
+      "verifiedAt": "2026-12-22",
+      "reason": "Betriebsergebnis korrigiert: Für das Geschäftsjahr bis 30.04.2023 liefert der Anbieter 2.522,0 Mio. USD; im Abschluss stehen 2.446,0 Mio. USD. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2083785/000119312526050612/d948736d1012ba.htm",
+          "form": "Sunbelt Rentals Holdings, Inc., Form 10-12B/A",
+          "accession": "0001193125-26-050612",
+          "filed": "2026-02-13",
+          "page": "F-24, Ashtead Group plc, Consolidated Statements of Income (in millions), Year Ended April 30, 2025, 2024 and 2023",
+          "verifiedAt": "2026-12-22",
+          "start": "2022-05-01",
+          "end": "2023-04-30",
+          "currency": "USD",
+          "unit": "currency",
+          "quote": "Operating income 2,499 2,511 2,446",
+          "value": 2446000000
+        }
+      ],
+      "cellOnly": true
     }
   ],
   "quarantines": [

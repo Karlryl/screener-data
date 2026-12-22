@@ -22,11 +22,11 @@ check('the delivered table validates and names single cells with a dated filing'
 const real = require('./fixtures/opinc-vorzeichen-20261222.json').snapshots;
 check('every new cell on the real packets of 19.12.2026: filed value or empty, twice the same, all other cells untouched', () => {
   const own = F.table.cases.filter(c => c.revision === '2026-12-22-betriebsergebnis');
-  assert.equal(own.length, 34);
+  assert.equal(own.length, 36);
   for (const [ticker, raw] of Object.entries(real)) {
     const once = F.applyFinancialCases(clone(raw)).snapshot, mine = own.filter(c => c.ticker === ticker), rate = raw.meta.fxRateApplied;
     assert.ok(mine.length, ticker);
-    for (const [block, field] of [['timeseries', 'opIncQ'], ['timeseries', 'grossProfitQ'], ['annual', 'annualOpInc']]) (raw[block][field] || []).forEach((cell, i) => {
+    for (const [block, field] of [['timeseries', 'opIncQ'], ['timeseries', 'grossProfitQ'], ['annual', 'annualOpInc'], ['annual', 'annualGP']]) (raw[block][field] || []).forEach((cell, i) => {
       const c = mine.find(x => x.field === field && x.period === raw[block][field + 'Ends'][i]);
       if (c) assert.equal(cell.value, c.expectedBadValue * rate, c.caseId);
       assert.equal(once[block][field][i]?.value ?? null, c ? (c.replacementValue === null ? null : c.replacementValue * rate) : cell?.value ?? null, `${ticker} ${field} ${i}`);
@@ -39,6 +39,7 @@ check('a second listing of the same company gets the same cells', () => {
     const s = clone(real[main]); s.meta.ticker = other;
     const own = F.applyFinancialCases(clone(real[main])).snapshot, second = F.applyFinancialCases(s).snapshot;
     for (const field of ['opIncQ', 'grossProfitQ']) assert.deepEqual(second.timeseries[field].map(x => x?.value ?? null), own.timeseries[field].map(x => x?.value ?? null), other);
+    for (const field of ['annualOpInc', 'annualGP']) assert.deepEqual(second.annual[field].map(x => x?.value ?? null), own.annual[field].map(x => x?.value ?? null), other);
     assert.notDeepEqual(second.timeseries.opIncQ.map(x => x?.value ?? null), real[main].timeseries.opIncQ.map(x => x?.value ?? null), other);
   }
 });
