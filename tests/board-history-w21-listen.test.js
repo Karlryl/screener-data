@@ -136,7 +136,8 @@ assert.deepEqual(off.snapshots[1], EXPECTED_OFF_DAY2, 'off day 2 differs from un
 assert.equal(off.warnings.filter((w) => w.includes('[w21 listen]')).length, 0);
 assert.equal(off.exportReads, 0, 'switch-off path read the findash export');
 // Every log/warn/error line and its order, pinned from the unchanged writer with only the temp root normalized.
-assert.equal(hash(JSON.stringify(off.lines.map(([kind, line]) => [kind, line.replaceAll(off.base, '<BASE>').replaceAll(path.sep, '/')]))),
+// The [exchange-check] line depends on which vintages the repository itself still carries, not on this fixture.
+assert.equal(hash(JSON.stringify(off.lines.filter(([, line]) => !line.includes('[exchange-check]')).map(([kind, line]) => [kind, line.replaceAll(off.base, '<BASE>').replaceAll(path.sep, '/')]))),
   'bd295c78d36e5e12883bd9fd5bab73f5b829afcf8c8858582f6e0b9062685a7f',
   'switch-off console output differs from unchanged writer');
 
@@ -221,6 +222,17 @@ const badCases = [
     cohortDelivery: { ...splitBoard.smallcapSplit.cohortDelivery, profitable: { delivered: 2 } } } }],
   ['duplicate non-null rank', { ...splitBoard,
     profitable: [{ ticker: 'AAA', rank: 1 }, { ticker: 'BBB', rank: 1 }] }],
+  ['falling ranks', { ...splitBoard, profitable: [{ ticker: 'AAA', rank: 2 }, { ticker: 'BBB', rank: 1 }] }],
+  ['rank below 1', { ...splitBoard, unprofitable: [{ ticker: 'CCC', rank: 0 }] }],
+  ['rank not a whole number', { ...splitBoard, unprofitable: [{ ticker: 'CCC', rank: 1.5 }] }],
+  ['rank key missing', { ...splitBoard, unprofitable: [{ ticker: 'CCC' }] }],
+  ['same ticker on both lists', { ...splitBoard, profitableSmallcap: [{ ticker: 'BBB', rank: 1 }] }],
+  ['board of another sector', { ...splitBoard, branch: 'utilities' }],
+  ['list missing', { ...splitBoard, unprofitableSmallcap: undefined }],
+  ['main delivered count missing', { ...splitBoard, cohortDelivery: undefined }],
+  ['smallcap delivered count missing', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit, cohortDelivery: { profitable: { delivered: 1 } } } }],
+  ['rowsExpected mismatch', { ...splitBoard, smallcapSplit: { ...splitBoard.smallcapSplit,
+    rowsExpected: { profitable: 3, unprofitable: 1, profitableSmallcap: 1, unprofitableSmallcap: 1 } } }],
 ];
 for (const [label, board, customize] of badCases) {
   const bad = runCase(true, board, [DAY1], customize);

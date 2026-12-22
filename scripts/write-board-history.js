@@ -961,18 +961,18 @@ function listenFromExport(board, vintage) {
       if (!Array.isArray(rows)) return warn(field + ' missing or malformed');
       const delivery = target === 'haupt' ? exported.cohortDelivery : split.cohortDelivery;
       const trackDelivery = delivery && delivery[track];
-      if (trackDelivery && Object.hasOwn(trackDelivery, 'delivered')
-        && (!Number.isInteger(trackDelivery.delivered) || trackDelivery.delivered !== rows.length)) return warn(field + ' contradicts delivered count');
+      if (!trackDelivery || trackDelivery.delivered !== rows.length) return warn(field + ' contradicts or lacks its delivered count');
+      if (split.rowsExpected && split.rowsExpected[field] !== rows.length) return warn(field + ' contradicts rowsExpected');
       const entries = [];
-      const ranks = new Set();
+      let lastRank = 0;
       for (const row of rows) {
         const ticker = row && row.ticker;
         if (typeof ticker !== 'string' || !ticker || !cohort[track].has(ticker)) return warn(field + ' has a ticker outside the ' + track + ' vintage cohort');
         if (!Object.hasOwn(row, 'rank') || (row.rank !== null && (!Number.isInteger(row.rank) || row.rank < 1))) return warn(field + ' has a missing or invalid rank for ' + ticker);
         if (seen.has(ticker)) return warn(field + ' repeats ticker ' + ticker);
-        if (row.rank !== null && ranks.has(row.rank)) return warn(field + ' repeats rank ' + row.rank);
+        if (row.rank !== null && row.rank <= lastRank) return warn(field + ' has rank ' + row.rank + ' after rank ' + lastRank);
         seen.add(ticker);
-        if (row.rank !== null) ranks.add(row.rank);
+        if (row.rank !== null) lastRank = row.rank;
         entries.push({ ticker, rank: row.rank });
       }
       orders[target][track] = entries;
