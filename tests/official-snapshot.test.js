@@ -1,0 +1,246 @@
+'use strict';
+
+// Run standalone: node tests/official-snapshot.test.js (exit 0 green, 1 red).
+// Guards of the loader lib/official-snapshot.js (W17 step s0a, part 2; plan 4.1, 4.3, 4.8).
+// Fixtures (tests/fixtures/official-snapshot): raw.json holds two stored snapshots, the others hold cuts from the real output of
+// the store branches of 2026-12-22. Those figures are NOT released: they show the shape, no test here says that they are right.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const ROOT = path.resolve(__dirname, '..');
+const { officialSnapshot } = require('../lib/official-snapshot.js');
+const { eachLeaf, fieldClassOf } = require('../lib/snapshot-field-classes.js');
+
+const load = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'official-snapshot', name + '.json'), 'utf8'));
+const RAW = load('raw'), STATEMENTS = load('statements'), PARTS = load('parts');
+const copy = o => JSON.parse(JSON.stringify(o));
+const change = (o, fn) => { const c = copy(o); fn(c); return c; };
+const LISTING = { ticker: 'AIR', source: 'listing directory', asOf: '2026-12-19' };
+const FX = { rates: PARTS.usdPerUnit };
+// The real size record carries no filing number; this is the shape the loader asks for (open question to the store).
+const SIZE = { ...PARTS.size.full, marketCap: { ...PARTS.size.full.marketCap, source: 'SEC ' + PARTS.share.form, accn: PARTS.share.accn, countDay: PARTS.share.asOf, priceDay: PARTS.share.priceDay } };
+const FULL = { statements: STATEMENTS.air, fx: FX, size: SIZE, sector: PARTS.sector.mapped, dates: PARTS.dates.air, admission: PARTS.admission, listing: LISTING };
+
+let failed = 0;
+const check = (name, fn) => {
+  try { fn(); console.log('ok   ' + name); } catch (err) { failed++; console.log('FAIL ' + name + '\n     ' + err.message); }
+};
+/** Leaves with their list positions: path -> value. An empty container is a leaf of its own. */
+function leaves(node, at = '', out = new Map()) {
+  if (node !== null && typeof node === 'object' && Object.keys(node).length) {
+    for (const k of Object.keys(node)) leaves(node[k], Array.isArray(node) ? `${at}[${k}]` : at ? `${at}.${k}` : k, out);
+  } else out.set(Array.isArray(node) ? at + '[]' : at, node);
+  return out;
+}
+const classOf = p => fieldClassOf(p).class;
+const freeze = o => { if (o !== null && typeof o === 'object') { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
+const REMOVED_BLOCK = 'belongs-to-removed-block';
+
+const CASES = {
+  'no official part': [RAW.AIR, {}], 'all parts': [RAW.AIR, FULL], 'converted firm': [RAW.AIR, { statements: STATEMENTS.cp, fx: FX }],
+  'annual-only vendor snapshot': [RAW['MIN.AX'], { statements: STATEMENTS.cabot }], 'store without figures': [RAW.AIR, { statements: STATEMENTS.foreign, fx: FX }],
+};
+for (const [name, [raw, official]] of Object.entries(CASES)) check(`every company path has a label or a reason, never both: ${name}`, () => {
+  const { snapshot, sources, empty } = officialSnapshot(raw, official), result = leaves(snapshot);
+  for (const p of Object.keys(sources)) assert.ok(!(p in empty), p + ' has a label and a reason');
+  for (const [p, v] of result) {
+    if (classOf(p) !== 'company') continue;
+    if (v === null || (typeof v === 'object')) assert.ok(empty[p], p + ' is empty without a reason');
+    else assert.ok(sources[p], p + ' is filled without a label');
+  }
+  for (const p of Object.keys(sources)) assert.ok(result.has(p) && result.get(p) !== null, p + ' has a label but no value');
+  for (const p of leaves(raw).keys()) {
+    if (classOf(p) === 'company') assert.ok(sources[p] || empty[p], p + ' vanished without a word');
+    else assert.ok(result.has(p) || empty[p] === REMOVED_BLOCK, p + ' (no company field) vanished without a word');
+  }
+  for (const [p, why] of Object.entries(empty)) assert.ok(typeof why === 'string' && /^[a-z].*[^:]$/.test(why) && !why.includes('undefined'), p + ': ' + why);
+});
+
+check('market, estimate and technical fields pass through unchanged, the three time gates among them', () => {
+  for (const raw of Object.values(RAW)) for (const official of [{}, FULL]) {
+    const { snapshot, empty } = officialSnapshot(raw, official), result = leaves(snapshot);
+    let same = 0;
+    for (const [p, v] of leaves(raw)) if (classOf(p) !== 'company' && empty[p] !== REMOVED_BLOCK) { assert.deepEqual(result.get(p), v, p); same++; }
+    assert.ok(same > 20, 'only ' + same + ' fields compared');
+    // meta.fetchedAt and meta.asOf decide about age, marketCap.asOf about the price day: the loader does not move them.
+    assert.equal(snapshot.meta.fetchedAt, raw.meta.fetchedAt);
+    assert.equal(snapshot.meta.asOf, raw.meta.asOf);
+    assert.equal(snapshot.marketCap.asOf, raw.marketCap.asOf);
+    assert.ok(raw.meta.fetchedAt && raw.meta.asOf && raw.marketCap.asOf);
+  }
+});
+check('the input is never written to, and the result shares no object with it', () => {
+  const raw = freeze(copy(RAW.AIR)), official = freeze(copy(FULL)), before = JSON.stringify([raw, official]);
+  const { snapshot } = officialSnapshot(raw, official);
+  assert.equal(JSON.stringify([raw, official]), before);
+  const seen = new Set(), walk = (o, fn) => { if (o !== null && typeof o === 'object') { fn(o); Object.values(o).forEach(x => walk(x, fn)); } };
+  walk(raw, o => seen.add(o)); walk(official, o => seen.add(o));
+  walk(snapshot, o => assert.ok(!seen.has(o), 'shared object ' + JSON.stringify(o).slice(0, 80)));
+});
+check('no vendor company value has any effect: other values give the same result', () => {
+  const poison = (node, at = '') => {
+    if (node !== null && typeof node === 'object' && Object.keys(node).length) { for (const k of Object.keys(node)) { const p = Array.isArray(node) ? `${at}[${k}]` : at ? `${at}.${k}` : k; if (node[k] !== null && typeof node[k] === 'object' && Object.keys(node[k]).length) poison(node[k], p); else if (classOf(Array.isArray(node[k]) ? p + '[]' : p) === 'company') node[k] = typeof node[k] === 'number' ? -987654321 : 'poison'; } }
+    return node;
+  };
+  for (const raw of Object.values(RAW)) for (const official of [{}, FULL]) {
+    const poisoned = poison(copy(raw));
+    assert.notDeepEqual(poisoned, raw);
+    const result = officialSnapshot(poisoned, official);
+    assert.deepEqual(result.snapshot, officialSnapshot(raw, official).snapshot);
+    assert.ok(!JSON.stringify(result).includes('poison') && !JSON.stringify(result).includes('987654321'));
+  }
+});
+
+check('a missing part leaves its fields empty with store-not-given and never throws', () => {
+  const { snapshot, empty, sources } = officialSnapshot(RAW.AIR);
+  assert.deepEqual(sources, {});
+  for (const p of ['annual.annualRev[]', 'timeseries.revenueQ[]', 'metrics.revenueTTM.value', 'metrics.grossMargin.value', 'meta.mostRecentQuarter', 'meta.reportingCurrency', 'marketCap.value', 'meta.sector',
+    'meta.industry', 'meta.filingDate', 'meta.ticker', 'identifier.value', 'meta.fundamentalsIncomplete']) assert.equal(empty[p], 'store-not-given', p);
+  assert.deepEqual([snapshot.annual.annualRev, snapshot.timeseries.revenueQ, snapshot.meta.ticker, snapshot.marketCap.value], [[], [], null, null]);
+  for (const part of Object.keys(FULL)) for (const bad of [undefined, null, 7, [], {}]) officialSnapshot(RAW.AIR, { ...FULL, [part]: bad });
+  assert.throws(() => officialSnapshot(null, {}), /raw must be/);
+});
+check('statement figures come from the store, each with source, filing number, concept, period and unit', () => {
+  const { snapshot, sources } = officialSnapshot(RAW.AIR, FULL), s = STATEMENTS.air;
+  assert.deepEqual(snapshot.timeseries.revenueQ, s.quarters.map(q => ({ value: q.revenue.value })));
+  assert.deepEqual(snapshot.timeseries.revenueQEnds, s.quarters.map(q => q.revenue.end));
+  assert.deepEqual(snapshot.annual.annualRev, s.years.map(y => ({ value: y.revenue.value })));
+  assert.deepEqual(snapshot.annual.annualCapex, s.years.map(y => -y.capex.value));
+  assert.equal(snapshot.annual.annualBalance[0].totalAssets, s.balance[0].assets.value);
+  assert.equal(snapshot.metrics.revenueTTM.value, s.derived.ttm.revenue.value);
+  assert.equal(snapshot.meta.mostRecentQuarter, s.newest.end + 'T00:00:00.000Z');
+  assert.equal(snapshot.meta.fxConverted, false);
+  const { accn, concept, start, end, unit } = s.quarters[0].revenue;
+  assert.deepEqual((({ accns, concepts, start, end, unit }) => ({ accns, concepts, start, end, unit }))(sources['timeseries.revenueQ[0].value']), { accns: [accn], concepts: [concept], start, end, unit });
+  assert.deepEqual([...sources['metrics.revenueTTM.value'].accns].sort(), [...new Set(s.quarters.slice(0, 4).map(q => q.revenue.accn))].sort());
+  assert.deepEqual([snapshot.meta.ticker, snapshot.identifier.value, snapshot.meta.filingDate, snapshot.meta.sector], ['AIR', 'TICKER:AIR', PARTS.dates.air.periods[0].regulatoryFilingDate.date, 'Technology']);
+  for (const [p, l] of Object.entries(sources)) assert.ok(l.source && l.unit && Array.isArray(l.accns) && l.concepts.length, p);
+});
+
+const at = (official, p) => { const r = officialSnapshot(RAW.AIR, official); return [leaves(r.snapshot).get(p) ?? null, r.empty[p]]; };
+check('a quarter the store left empty stays empty with its reason, even when the store names a difference beside it', () => {
+  const i = STATEMENTS.cabot.quarters.findIndex(q => q.netIncome.value === null && Number.isFinite(q.netIncome.derived)), cell = STATEMENTS.cabot.quarters[i].netIncome;
+  const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: STATEMENTS.cabot });
+  assert.equal(snapshot.timeseries.netIncomeQ[i], null);
+  assert.equal(empty[`timeseries.netIncomeQ[${i}]`], 'statements:' + cell.reason);
+  assert.ok(!JSON.stringify(snapshot).includes(String(cell.derived)));
+  assert.equal(snapshot.timeseries.revenueQ.length, STATEMENTS.cabot.quarters.length, 'the other lines of that quarter stay');
+});
+check('a record without a label part is refused and named', () => {
+  for (const [part, value] of [['accn', undefined], ['accn', 'x'], ['concept', ''], ['form', undefined], ['start', null], ['end', '2026'], ['unit', undefined]]) {
+    const bad = change(STATEMENTS.air, s => { s.quarters[1].grossProfit[part] = value; });
+    const [v, why] = at({ statements: bad }, 'timeseries.grossProfitQ[1]');
+    assert.equal(v, null);
+    assert.ok(why.startsWith('refused:label-incomplete:') && why.includes(part), part + ': ' + why);
+  }
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.quarters[1].grossProfit.value = '12'; }) }, 'timeseries.grossProfitQ[1]'), [null, 'refused:value-is-no-number']);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.quarters[1].grossProfit.start = '2025-09-01'; }) }, 'timeseries.grossProfitQ[1]'), [null, 'refused:period-length']);
+  assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { delete s.newest.accn; }) }, 'meta.mostRecentQuarter'), [null, 'refused:label-incomplete:accn']);
+});
+check('a calculated figure is taken only when it follows from labelled figures of the same record', () => {
+  const why = (fn, p) => at({ statements: change(STATEMENTS.air, fn) }, p);
+  assert.deepEqual(why(s => { s.derived.ttm.revenue.value += 1; }, 'metrics.revenueTTM.value'), [null, 'refused:does-not-follow-from-its-parts']);
+  assert.deepEqual(why(s => { s.derived.margins.gross.value += 1; }, 'metrics.grossMargin.value'), [null, 'refused:does-not-follow-from-its-parts']);
+  assert.deepEqual(why(s => { s.derived.growthYoY.value += 1; }, 'metrics.revenueGrowthYoY.value'), [null, 'refused:does-not-follow-from-its-parts']);
+  assert.deepEqual(why(s => { delete s.quarters[2].revenue.accn; }, 'metrics.revenueTTM.value'), [null, 'refused:a-quarter-behind-it-has-no-label']);
+  assert.deepEqual(why(s => { s.derived.ttm.revenue.derivation = 'guess'; }, 'metrics.revenueTTM.value'), [null, 'refused:unknown-derivation']);
+});
+check('a group is official or empty, never mixed', () => {
+  const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, s => { s.quarters[3].operatingIncome.unit = 'CAD'; }) });
+  for (const f of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) assert.ok(snapshot.timeseries[f].every(x => x === null) && empty[`timeseries.${f}[0]`] === 'group-mixed:quarters', f);
+  for (const m of ['revenueTTM', 'revenueGrowthYoY', 'grossMargin', 'operatingMargin', 'fcfMarginTTM']) assert.deepEqual([snapshot.metrics[m].value, empty[`metrics.${m}.value`]], [null, 'group-mixed:quarters'], m);
+  assert.ok(snapshot.annual.annualRev[0].value > 0 && snapshot.annual.annualBalance[0].totalAssets > 0, 'the other groups stay');
+  const flows = officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, s => { s.years[0].capex.unit = 'CAD'; }) });
+  assert.deepEqual([flows.snapshot.metrics.fcfMarginTTM.value, flows.empty['metrics.fcfMarginTTM.value']], [null, 'group-mixed:cashFlows']);
+  assert.ok(flows.snapshot.annual.annualOCF.every(x => x === null) && flows.snapshot.metrics.grossMargin.value !== null);
+});
+check('a gap ends a series, so an older period never moves forward', () => {
+  const { snapshot } = officialSnapshot(RAW.AIR, { statements: change(STATEMENTS.air, s => { s.quarters.splice(2, 1); }) });
+  assert.equal(snapshot.timeseries.revenueQ.length, 2);
+  assert.equal(snapshot.metrics.revenueTTM.value, null);
+});
+
+check('amounts are converted once with a dated rate; growth, margins and share counts are not', () => {
+  const s = STATEMENTS.cp, rate = PARTS.usdPerUnit.CAD, { snapshot, sources } = officialSnapshot(RAW.AIR, { statements: s, fx: FX });
+  assert.equal(snapshot.timeseries.revenueQ[0].value, s.quarters[0].revenue.value * rate.usdPerUnit);
+  assert.equal(snapshot.metrics.revenueTTM.value, s.derived.ttm.revenue.value * rate.usdPerUnit);
+  assert.equal(snapshot.metrics.operatingMargin.value, s.derived.margins.operating.value);
+  assert.equal(snapshot.metrics.revenueGrowthYoY.value, s.derived.growthYoY.value);
+  assert.equal(snapshot.annual.annualShares[0], s.years[0].dilutedShares.value);
+  const l = sources['timeseries.revenueQ[0].value'];
+  assert.deepEqual([l.unit, l.originalCurrency, l.originalValue, l.rate, l.rateDate, l.rateSource], ['USD', 'CAD', s.quarters[0].revenue.value, rate.usdPerUnit, rate.rateDate, rate.source]);
+  assert.deepEqual([snapshot.meta.reportingCurrency, snapshot.meta.reportingCurrencyOriginal, snapshot.meta.fxConverted, snapshot.meta.fxRateApplied], ['USD', 'CAD', true, rate.usdPerUnit]);
+});
+check('without a usable rate a foreign amount stays empty, it never enters unconverted', () => {
+  const s = STATEMENTS.cp, p = 'timeseries.revenueQ[0]', withRate = r => ({ statements: s, fx: { rates: { CAD: r } } }), good = PARTS.usdPerUnit.CAD;
+  assert.deepEqual(at({ statements: s }, p), [null, 'store-not-given']);
+  assert.deepEqual(at(withRate(undefined), p), [null, 'fx:no-rate-given']);
+  assert.deepEqual(at(withRate({ ok: false, currency: 'CAD', reason: 'unknown-currency' }), p), [null, 'fx:unknown-currency']);
+  assert.deepEqual(at(withRate({ ...good, ageDays: 11 }), p), [null, 'fx:rate-too-old']);
+  assert.deepEqual(at(withRate({ ...good, rateDate: undefined }), p), [null, 'refused:label-incomplete:fx']);
+  assert.deepEqual(at(withRate({ ...good, currency: 'TWD' }), p), [null, 'refused:label-incomplete:fx']);
+  assert.ok(officialSnapshot(RAW.AIR, { statements: s }).snapshot.metrics.operatingMargin.value !== null, 'a margin needs no rate');
+});
+check('a store status other than ok, a newer filed report or parts of another firm leave the figures empty', () => {
+  assert.deepEqual(at({ statements: STATEMENTS.foreign }, 'metrics.revenueTTM.value'), [null, 'statements:' + STATEMENTS.foreign.status]);
+  const newer = change(PARTS.dates.air, d => { d.periods.unshift({ ...copy(d.periods[0]), periodEnd: '2026-11-30' }); });
+  assert.deepEqual(at({ statements: STATEMENTS.air, dates: newer }, 'metrics.revenueTTM.value'), [null, 'statements:newer-report-not-read']);
+  assert.deepEqual(at({ statements: STATEMENTS.air, dates: PARTS.dates.mu }, 'metrics.revenueTTM.value'), [null, 'refused:parts-of-different-firms']);
+  assert.deepEqual(at({ dates: PARTS.dates.mu, listing: LISTING }, 'meta.filingDate'), [null, 'refused:part-of-another-listing']);
+});
+
+check('a lower bound never becomes a market value and is named nowhere in the snapshot', () => {
+  const { snapshot, empty } = officialSnapshot(RAW.AIR, { size: PARTS.size.bound });
+  assert.equal(snapshot.marketCap.value, null);
+  assert.equal(empty['marketCap.value'], 'size:' + PARTS.size.bound.marketCap.reason);
+  assert.ok(!/lowerBound/i.test(JSON.stringify(snapshot)) && !JSON.stringify(snapshot).includes(String(PARTS.size.bound.marketCapLowerBound.value)));
+});
+check('the market value needs its label parts: the size record of today lacks them, a completed one passes', () => {
+  assert.deepEqual(at({ size: PARTS.size.full }, 'marketCap.value'), [null, 'refused:label-incomplete:source,accn,countDay,priceDay']);
+  const { snapshot, sources } = officialSnapshot(RAW.AIR, { size: SIZE });
+  assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
+  assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].end], [[PARTS.share.accn], PARTS.share.asOf]);
+  assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }) }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
+});
+check('board words, filing day and listing key: open or unlabelled records stay empty', () => {
+  assert.deepEqual(at({ sector: PARTS.sector.open }, 'meta.sector'), [null, 'sector:ungeklaert']);
+  assert.deepEqual(at({ sector: PARTS.sector.exclusion }, 'meta.industry'), [null, 'sector:open-exclusion']);
+  assert.deepEqual(at({ sector: { ...PARTS.sector.mapped, mapVersion: null } }, 'meta.sector'), [null, 'refused:label-incomplete:sic,mapVersion']);
+  assert.deepEqual(at({ dates: change(PARTS.dates.air, d => { delete d.periods[0].regulatoryFilingDate.source.accn; }) }, 'meta.filingDate'), [null, 'refused:label-incomplete:form,accn']);
+  assert.deepEqual(at({ listing: { ticker: 'AIR' } }, 'meta.ticker'), [null, 'refused:label-incomplete:listing']);
+  assert.deepEqual(at({ ...FULL, listing: undefined }, 'identifier.value'), [null, 'store-not-given']);
+});
+check('admission is shaped as { admitted, failedPoints, notes } and writes nothing into the snapshot', () => {
+  assert.ok(typeof PARTS.admission.admitted === 'boolean' && Array.isArray(PARTS.admission.failedPoints) && Array.isArray(PARTS.admission.notes));
+  assert.deepEqual(officialSnapshot(RAW.AIR, { admission: PARTS.admission }).snapshot, officialSnapshot(RAW.AIR, {}).snapshot);
+  assert.deepEqual(at({ admission: PARTS.admission }, 'meta.fundamentalsIncomplete'), [null, 'replaced-by-admission']);
+});
+check('an unknown path does not pass, at the top, inside a block and inside a row; it is named', () => {
+  const raw = change(RAW.AIR, r => { r.newBlock = { a: 1 }; r.meta.newField = 'x'; r.price.newField = 5; r.external.newList = []; });
+  const { snapshot, empty } = officialSnapshot(raw, FULL);
+  const unknown = Object.keys(empty).filter(p => empty[p] === 'unknown-path').sort();
+  assert.deepEqual(unknown, ['external.newList[]', 'meta.newField', 'newBlock.a', 'price.newField']);
+  assert.deepEqual(snapshot, officialSnapshot(RAW.AIR, FULL).snapshot);
+});
+
+/** Files that name the loader, apart from the loader, its test and texts. */
+const usersOf = files => [...files].filter(([f, src]) => !['lib/official-snapshot.js', 'tests/official-snapshot.test.js'].includes(f) && /official-snapshot(?:\.js)?['"`]/.test(src)).map(([f]) => f);
+check('nothing in the scoring or export chain uses the loader yet', () => {
+  const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', '*.json', ':!tests/fixtures', ':!external-data'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  assert.equal(ls.status, 0, 'git ls-files failed: ' + (ls.stderr || ls.error));
+  const files = new Map();
+  for (const f of ls.stdout.split('\0')) if (/\.(?:[mc]?js|yml)$/.test(f) || f === 'package.json') { const p = path.join(ROOT, f); if (fs.existsSync(p)) files.set(f, fs.readFileSync(p, 'utf8')); }
+  for (const f of ['src/scoring/run-screener.js', 'src/scoring/snapshot.js', 'src/scoring/router.js', 'pull-yahoo.js']) assert.ok(files.has(f), f + ' was not looked at');
+  assert.deepEqual(usersOf(files), []);
+  // break once
+  assert.deepEqual(usersOf(new Map([...files, ['src/scoring/run-screener.js', "const { officialSnapshot } = require('../../lib/official-snapshot.js');"]])), ['src/scoring/run-screener.js']);
+});
+check('the leaf walk of this test and the one of the class list see the same fields', () => {
+  const a = new Set(), b = new Set([...leaves(RAW.AIR).keys()].map(p => p.replace(/\[\d+\]/g, '[]')));
+  eachLeaf(RAW.AIR, p => a.add(p));
+  assert.deepEqual([...a].sort(), [...b].sort());
+});
+
+console.log(failed ? `${failed} FAILED` : 'all green');
+process.exit(failed ? 1 : 0);
