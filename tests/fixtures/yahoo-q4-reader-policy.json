@@ -1,4 +1,5 @@
 {
+  "scripts/tw-openapi-shadow-report.js": { "mode": "exempt", "reason": "W17 (22.12.2026) read-only shadow comparison of the stored official Taiwan income statements against original snapshot quarters; writes only its own report, never a value into a snapshot, score or export." },
   "lib/sec-quarter-store.js": { "mode": "exempt", "reason": "Compacts SEC companyfacts for the separate SEC quarter store; reads no Yahoo snapshot and no snapshot quarterly field (the field names appear only in a comment)." },
   "scripts/nse-shadow-report.js": { "mode": "exempt", "reason": "Read-only shadow comparison of NSE quarterly revenue against original snapshot revenueQ; writes no value into any snapshot, score or export." },
   "lib/g31-recency.js": { "mode": "upstream", "reason": "P184 production export and scoring callers supply prepared snapshots; additive shadows never change a live value, and scoring variants require an explicit synchronous measurement scope." },
