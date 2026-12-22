@@ -73,6 +73,10 @@ test('net income beside minorities: the parent\'s label or a different profit be
   assert.equal(ni('Net Earnings of Zimmer Biomet Holdings, Inc.', [share]), true);
   assert.equal(ni('Net income', [['orcl:NonoperatingIncomeExpenseIncludingEliminationOfNetIncomeLossAttributableToNoncontrollingInterests', 'Non-operating income, net', 10]]), true, 'taken off further up, inside another line');
   assert.equal(ni('Net income', [[share[0], share[1], 10, true]]), true, 'the minorities of a subsidiary shown beside the group');
+  assert.equal(ni('Net Income – Linde plc', [share]), true);
+  assert.equal(ni('Net Earnings', [share, ['us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest', 'Net Earnings Including Noncontrolling Interests', 100]]), true, 'Post Holdings');
+  assert.equal(ni('Net income', [share, ['us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest', 'Income from continuing operations', 79]]), false, 'LKQ: the other 11 are discontinued operations');
+  assert.equal(ni('Net loss', [['us-gaap:EquitySecuritiesFvNiGainLoss', 'Change in fair value of non-controlling equity investments', 10]]), true, 'Beam holds minorities of others, it has none');
   assert.equal(ni('Net income including noncontrolling interests', [share]), false);
 });
 test('purchases of software or intangible assets beside property: named, but not amortization, sales, acquisitions or financing', () => {
@@ -84,6 +88,9 @@ test('purchases of software or intangible assets beside property: named, but not
   assert.equal(cash(row('x:CapitalizedSoftware', 'Capitalized software costs', null)).ok, true, 'an empty line');
   assert.equal(cash(row('x:Sale', 'Proceeds from sale of intangible assets')).ok, true);
   assert.equal(cash(row('x:Buy', 'Acquisition of businesses and intangible assets')).ok, true);
+  assert.equal(cash(row('us-gaap:ProceedsFromSaleOfIntangibleAssets', 'Cash received for a contingent value right')).ok, true);
+  const continuing = ['Operating', 'Investing'].map((k) => row(G + 'NetCashProvidedByUsedIn' + k + 'ActivitiesContinuingOperations', k));
+  assert.equal(judgeStatement({ income: [], cash: [{ unit: 1, rows: continuing }] }, () => [5]).capex.ok, true, 'a statement split into continuing and discontinued operations');
   assert.equal(judgeStatement({ income: [], cash: [] }, () => []).capex.reason, 'cash-flow-statement-not-read');
 });
 
@@ -119,4 +126,10 @@ test('a separate line for software empties free cash flow of every period, not c
   const p = apple[reports.year.accn], cash = p.cash.map((c) => { const i = c.rows.findIndex((r) => r.concept === 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment'); return { ...c, rows: [...c.rows.slice(0, i + 1), { concept: 'aapl:Software', label: 'Purchases of software', values: [-5], member: false }, ...c.rows.slice(i + 1)] }; });
   const o = officialStatements(facts, { ...DAY, pages: { ...apple, [reports.year.accn]: { ...p, cash } } });
   assert.deepEqual([o.years[0].freeCashFlow.reason, o.years[0].freeCashFlow.lines[0].label, o.years[0].capex.value, o.quarters[1].freeCashFlow.value, o.derived.ttm.freeCashFlow.value], ['separate-software-or-intangibles-line', 'Purchases of software', 9041e6, null, null]);
+});
+test('a 10-K/A that only repeats net income in the pay tables does not take the place of the annual report (Genco, Criteo)', () => {
+  const amended = JSON.parse(JSON.stringify(facts)), y = filedStatements(facts, DAY).years[0];
+  amended.facts['us-gaap'].NetIncomeLoss.units.USD.push({ start: y.start, end: y.end, val: 132175e6, accn: '0000320193-26-999999', form: '10-K/A', filed: '2026-12-01', fy: 2026, fp: 'FY' });
+  assert.equal(newestReports(amended, DAY).year.accn, reports.year.accn);
+  assert.equal(filedStatements(amended, DAY).years[0].revenue.value, 478834e6);
 });
