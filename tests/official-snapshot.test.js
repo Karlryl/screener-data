@@ -61,12 +61,12 @@ check('market, estimate and technical fields pass through unchanged, the three t
   for (const raw of Object.values(RAW)) for (const official of [{}, FULL]) {
     const { snapshot, empty } = officialSnapshot(raw, official), result = leaves(snapshot);
     let same = 0;
-    for (const [p, v] of leaves(raw)) if (classOf(p) !== 'company' && empty[p] !== REMOVED_BLOCK) { assert.deepEqual(result.get(p), v, p); same++; }
+    for (const [p, v] of leaves(raw)) if (classOf(p) !== 'company' && empty[p] !== REMOVED_BLOCK && !(p === 'marketCap.asOf' && official.size)) { assert.deepEqual(result.get(p), v, p); same++; }
     assert.ok(same > 20, 'only ' + same + ' fields compared');
     // meta.fetchedAt and meta.asOf decide about age, marketCap.asOf about the price day: the loader does not move them.
     assert.equal(snapshot.meta.fetchedAt, raw.meta.fetchedAt);
     assert.equal(snapshot.meta.asOf, raw.meta.asOf);
-    assert.equal(snapshot.marketCap.asOf, raw.marketCap.asOf);
+    if (!official.size) assert.equal(snapshot.marketCap.asOf, raw.marketCap.asOf);
     assert.ok(raw.meta.fetchedAt && raw.meta.asOf && raw.marketCap.asOf);
   }
 });
@@ -79,6 +79,10 @@ check('the input is never written to, and the result shares no object with it', 
   walk(snapshot, o => assert.ok(!seen.has(o), 'shared object ' + JSON.stringify(o).slice(0, 80)));
 });
 check('no vendor company value has any effect: other values give the same result', () => {
+  // The presence of a vendor figure has no effect either: its fetch time goes with it.
+  const bare = change(RAW.AIR, r => { r.metrics.pe = null; r.metrics.ebitda = null; delete r._ftsPartial; }), had = change(RAW.AIR, r => { r._ftsPartial = true; });
+  assert.ok(RAW.AIR.metrics.pe && RAW.AIR.metrics.ebitda);
+  assert.deepEqual(officialSnapshot(bare, FULL).snapshot, officialSnapshot(had, FULL).snapshot);
   const poison = (node, at = '') => {
     if (node !== null && typeof node === 'object' && Object.keys(node).length) { for (const k of Object.keys(node)) { const p = Array.isArray(node) ? `${at}[${k}]` : at ? `${at}.${k}` : k; if (node[k] !== null && typeof node[k] === 'object' && Object.keys(node[k]).length) poison(node[k], p); else if (classOf(Array.isArray(node[k]) ? p + '[]' : p) === 'company') node[k] = typeof node[k] === 'number' ? -987654321 : 'poison'; } }
     return node;
@@ -200,8 +204,36 @@ check('the market value needs its label parts: the size record of today lacks th
   assert.deepEqual(at({ size: PARTS.size.full }, 'marketCap.value'), [null, 'refused:label-incomplete:source,accn,countDay,priceDay']);
   const { snapshot, sources } = officialSnapshot(RAW.AIR, { size: SIZE });
   assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
+  assert.equal(snapshot.marketCap.asOf, PARTS.share.priceDay, 'the time beside an official value is its own price day, not that of the vendor value');
   assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].end], [[PARTS.share.accn], PARTS.share.asOf]);
   assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }) }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
+});
+check('a price whose quote currency was only assumed stays empty: the mapper with no quote currency and statements in CNY', () => {
+  const { log, warn } = console;
+  console.log = console.warn = () => {}; // pull-yahoo.js prints its FX table on load
+  let build;
+  try {
+    const pull = require('../pull-yahoo.js');
+    build = quote => {
+      const snap = pull._convertSnapshotToUSD(pull.mapYahooToCanonical({ price: { regularMarketPrice: 80, ...quote }, summaryDetail: { marketCap: 1e9, fiftyTwoWeekHigh: 90 }, financialData: { financialCurrency: 'CNY', targetMeanPrice: 100, targetMedianPrice: 100, numberOfAnalystOpinions: 4 } }, { ticker: 'SYNTH' }, '2026-11-21T00:00:00Z'));
+      return { ...snap, price: { regularMarketPrice: 80 * pull._resolveTradingFx(null, snap).factor, currencyUnit: 'USD' } }; // as _stampFullPullPrice, which is not exported
+    };
+  } finally { Object.assign(console, { log, warn }); }
+  console.warn = () => {};
+  try {
+    const guessed = build({}), named = build({ currency: 'HKD' });
+    assert.deepEqual([guessed.meta.tradingCurrency, guessed.meta.tradingCurrencyAssumed, named.meta.tradingCurrencyAssumed], ['CNY', true, false]);
+    assert.notEqual(guessed.price.regularMarketPrice, named.price.regularMarketPrice, 'the guess changes the price');
+    const { snapshot, empty } = officialSnapshot(guessed, {}), result = leaves(snapshot);
+    for (const p of ['price.regularMarketPrice', 'price.currencyUnit', 'meta.tradingCurrency', 'metrics.targetMeanPrice.value', 'metrics.targetMedianPrice.value']) {
+      assert.equal(empty[p], 'quote-currency-assumed', p); assert.ok(!result.has(p), p);
+    }
+    assert.ok(!JSON.stringify(snapshot).includes('CNY') && snapshot.metrics.fiftyTwoWeekHigh.value === null);
+    assert.equal(snapshot.metrics.numberOfAnalystOpinions.value, 4, 'a count needs no currency');
+    const ok = officialSnapshot(named, {});
+    assert.deepEqual([ok.snapshot.price, ok.snapshot.meta.tradingCurrency, ok.snapshot.metrics.targetMeanPrice.value], [named.price, 'HKD', named.metrics.targetMeanPrice.value]);
+    assert.ok(!Object.values(ok.empty).includes('quote-currency-assumed'));
+  } finally { console.warn = warn; }
 });
 check('board words, filing day and listing key: open or unlabelled records stay empty', () => {
   assert.deepEqual(at({ sector: PARTS.sector.open }, 'meta.sector'), [null, 'sector:ungeklaert']);
