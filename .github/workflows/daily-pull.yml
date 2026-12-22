@@ -1569,6 +1569,12 @@ jobs:
       # geschrieben, ebenfalls gitignored) fehlte in diesem Handoff -> write-findash-
       # export.js sah im scoring-Job IMMER coverage:null, unabhaengig vom echten
       # Coverage-Stand. Aus derselben Quelle wie ath-state/macro-regime mitgeben.
+      - name: Stage earnings calendar for SEC refresh
+        run: |
+          if [ -f earnings-calendar.json ]; then
+            cp earnings-calendar.json outputs/earnings-calendar-scoring.json
+          fi
+
       - name: Upload merge→scoring handoff (ath-state + macro-regime + coverage-status)
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1578,6 +1584,7 @@ jobs:
             external-data/ath-state.json
             outputs/macro-regime.json
             outputs/coverage-status.json
+            outputs/earnings-calendar-scoring.json
           if-no-files-found: warn
           retention-days: 1
 
@@ -1733,6 +1740,11 @@ jobs:
                 continue
               fi
             fi
+            # B15 review P1: the push below cannot lose a commit, but an OLDER run (late scoring job, a re-run of an old
+            # run's failed jobs) could still lay its older files over a newer run's. The stamp of this site on gh-pages
+            # holds the run number (GITHUB_RUN_NUMBER) that published it last; a newer one stops this run here, red, before it copies anything.
+            # Checked on the tip of THIS attempt, so check and fast-forward push act on the same state.
+            node ../scripts/ghpages-publish-stamp.js merge-deploy || exit 1
             mkdir -p outputs
             cp ../index.html . 2>/dev/null || true
             cp -r ../outputs/. outputs/ 2>/dev/null || true
@@ -1767,7 +1779,13 @@ jobs:
             else
               git commit -m "deploy: screener reports $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             fi
-            if git push --force origin gh-pages; then
+            # B15 (13.12.2026): a plain fast-forward push, never --force. This attempt's commit sits on the
+            # gh-pages tip it just cloned or fetched. If another run (a manual dispatch runs beside the
+            # scheduled one on purpose, Tag 219a) pushed in between, git rejects this push instead of
+            # silently replacing that run's commit; the next attempt fetches, re-applies this run's files on
+            # top and pushes again, and after the last attempt the step ends red. The same holds for the
+            # other three gh-pages pushes below. Guard: tests/ghpages-push-race.test.js (real git, bare repo).
+            if git push origin gh-pages; then
               echo "✓ GitHub Pages deployed on attempt $i"
               exit 0
             fi
@@ -1957,7 +1975,9 @@ jobs:
     # "Rank-IC-Report erzeugen", after the board deploy, so the F-17a publish below was skipped
     # (findash arrows stale). Green runs took 8:23 (07.11.) and about 13 min (11.11.); Checkout
     # (fetch-depth 0) and the Live-Universum-Gate grew most. Guard: tests/rank-ic-publish.test.js R6.
-    timeout-minutes: 30
+    # 45 (was 30): the scoring job took 20 to 27.5 minutes on 10.-12.12.2026, and the SEC board refresh step
+    # below may add up to 10 more; a job timeout would skip the board publish.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -2125,6 +2145,32 @@ jobs:
       # (smallcap-pull.yml lief noch nie) -> leerer/fehlender snapshots-smallcap/-Ordner ->
       # loadSmallcapUniverse() (run-screener.js) faellt wie bisher fail-soft auf den
       # Hauptkorpus zurueck. Kein Hart-Abbruch moeglich, kein neuer Blast-Radius fuer HG/QC.
+      # Use today's merged earnings calendar before the same-run SEC overlay.
+      - name: Restore SEC board quarters
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: external-data/sec-quarters
+          key: sec-board-quarters-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            sec-board-quarters-
+
+      - name: Refresh reported US board quarters from SEC
+        id: sec_quarter_refresh
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
+        run: node pull-sec-xbrl.js --board-targeted --max 2225
+
+      - name: Save SEC board quarters
+        if: steps.sec_quarter_refresh.outputs.changed == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: external-data/sec-quarters
+          key: sec-board-quarters-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Restore Small-Cap Store (5.2 WEG 1b, isoliert von smallcap-pull.yml)
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -2333,6 +2379,20 @@ jobs:
       - name: Verify rule40 board (additive, fail-soft)
         run: node scripts/write-rule40-export.js --check || true
 
+      # W7 (Karl 22.11.2026): comparison list "Top 20 je Branche nach Umsatzwachstum des juengsten Quartals" next to
+      # HyperGrowth, the SORT selection of the backtest S8 (Codex review 19.12.2026). It reads only the FINISHED v1 export
+      # (full/, index.json, waechter/plausibilitaet.json, so it sits after the plausibility watcher) and writes only
+      # v1/vergleich/umsatzwachstum.json; no score, rank or board file reads it. The count gates above count v1/*.json and
+      # v1/full/*.json without recursion, and the Pages deploy copies `../outputs/findash-export/v1/.` completely, so
+      # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
+      - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
+        run: |
+          set -o pipefail
+          {
+            node scripts/write-umsatz-vergleich-export.js &&
+            node scripts/write-umsatz-vergleich-export.js --check
+          } || { rm -rf outputs/findash-export/v1/vergleich; echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
+
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards
       # duerfen nie an diesem Feed haengen. Faellt Bau, Pruefung oder Zaehlung durch, geht der
@@ -2508,6 +2568,8 @@ jobs:
                 continue
               fi
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js scoring-deploy || exit 1
             mkdir -p outputs/hypergrowth
             cp ../outputs/hypergrowth/*.json outputs/hypergrowth/
             # F11: Ziel-v1 VOR dem Kopieren leeren — sonst ueberleben aus dem frischen Export
@@ -2528,7 +2590,8 @@ jobs:
             else
               git commit -m "deploy: hypergrowth scoring $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             fi
-            if git push --force origin gh-pages; then
+            # B15: plain fast-forward push, never --force (see the merge deploy; tests/ghpages-push-race.test.js).
+            if git push origin gh-pages; then
               echo "✓ Scoring output deployed on attempt $i"
               exit 0
             fi
@@ -2797,6 +2860,8 @@ jobs:
               sleep $((5 * i))
               continue
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js board-history || exit 1
             # Ziel VOR dem Kopieren leeren — sonst sammeln sich die Vintage-Ordner auf
             # gh-pages unbegrenzt an (jeder Tag legt einen neuen an, keiner geht je wieder).
             rm -rf outputs/board-history
@@ -2819,7 +2884,8 @@ jobs:
             else
               git commit -m "deploy: board-history vintages $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             fi
-            if git push --force origin gh-pages; then
+            # B15: plain fast-forward push, never --force (see the merge deploy; tests/ghpages-push-race.test.js).
+            if git push origin gh-pages; then
               echo "✓ board-history im Datenkanal publiziert (Versuch $i)"
               exit 0
             fi
@@ -3170,16 +3236,12 @@ jobs:
             # Dieser Job laeuft als letzter im Lauf; ein parallel laufender Lauf (manuell +
             # geplant sind laut concurrency-Gruppe oben ausdruecklich gleichzeitig moeglich)
             # kann zwischen Klon und Push deployt haben.
-            # WAS DAS NICHT LEISTET (Review 16.08., der Kommentar behauptete hier mehr):
-            # Fetch+Reset VERKLEINERT das Fenster, es schliesst es nicht. `git push --force`
-            # scheitert bei Divergenz nicht — das ist sein Zweck. Ueberlappen zwei
-            # laufstatus-Jobs so, dass der andere zwischen unserem Fetch und unserem Push
-            # landet, gewinnt wer zuletzt pusht, und BEIDE melden "✓ publiziert". Der Verlust
-            # ist hier begrenzt (der spaetere Marker ist der aktuellere Lauf, und der naechste
-            # Lauf schreibt ohnehin neu), aber er ist real und niemand sieht ihn.
-            # BEWUSST NICHT HIER GELOEST: dasselbe Force-Push-Muster ist Bestand in den beiden
-            # Deploys in merge und scoring. Ein Nicht-Force-Retry fuer gh-pages gehoert als
-            # eigener Chunk ueber alle drei Stellen, nicht als Sonderweg in diesen einen.
+            # Review 16.08.: fetch+reset only narrowed the window; with `git push --force` a run that
+            # landed between our fetch and our push was replaced silently and both runs reported
+            # "published". Closed by B15 (13.12.2026) for all four gh-pages pushes: the push below is a
+            # plain fast-forward push, so that case is a rejected push, the next attempt rebuilds on the
+            # newer tip, and running out of attempts ends red. Two markers still land in the order the runs
+            # finish (the later finisher's marker is on top), but neither run's commit disappears.
             if git fetch origin gh-pages; then
               if git rev-parse --verify -q origin/gh-pages >/dev/null 2>&1; then
                 git reset --hard origin/gh-pages
@@ -3190,6 +3252,8 @@ jobs:
               sleep $((5 * i))
               continue
             fi
+            # B15 review P1: a newer run that already published this site wins; this older run stops red (see the merge deploy).
+            node ../scripts/ghpages-publish-stamp.js status-marker || exit 1
             for rel in $MARKER_PFADE; do
               mkdir -p "$(dirname "$rel")"
               cp "../$rel" "$rel"
@@ -3210,8 +3274,11 @@ jobs:
               echo "::error::Der Statusmarker erzeugt keinen Diff gegen gh-pages. completed_at wird bei jedem Lauf neu gestempelt, ein unveraenderter Marker kann es also nicht geben. Zwei Ursachen kommen in Frage: die Kopie ist nicht angekommen (der Regelfall), ODER ein frueherer Versuch dieser Schleife hat serverseitig doch gepusht und nur die Rueckmeldung ging verloren — dann liegt der Marker bereits richtig auf gh-pages und dieses rote X ist ein Fehlalarm. BEWUSST trotzdem rot: ein zu oft feuernder Alarm ist reparierbar, ein stiller gruener Haken auf einen nicht publizierten Alarm ist genau der Schaden vom 12.-15.08. PRUEFEN: outputs/pipeline-status/v1/latest.json auf gh-pages gegen die Lauf-Nummer dieses Laufs."
               exit 1
             fi
+            # The stamp is staged only now, after the no-diff check above, so that check still sees only the markers.
+            git add outputs/publish-stamps/status-marker.json
             git commit -m "deploy: pipeline status $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            if git push --force origin gh-pages; then
+            # B15: plain fast-forward push, never --force (see the merge deploy; tests/ghpages-push-race.test.js).
+            if git push origin gh-pages; then
               echo "✓ Statusmarker publiziert (Versuch $i): $MARKER_PFADE"
               exit 0
             fi

@@ -787,5 +787,40 @@
     "verifiedAt": "2026-11-01",
     "reviewBy": "2027-03-31",
     "origin": "two independent source checks of 01.11.2026 (lane sd-hand-2, P1); counts agree between both checkers"
+  },
+  "row:ISAE3.SA": {
+    "issuer": "ISA Energia Brasil S.A.",
+    "classes": [
+      {
+        "ticker": "ISAE3.SA",
+        "class": "ON",
+        "labelDe": "Stammaktien",
+        "shares": 238170004,
+        "currency": "BRL",
+        "asOf": "2026-11-30",
+        "source": {
+          "url": "https://ri.isaenergiabrasil.com.br/pt/governanca-corporativa/composicao-acionaria-e-estrutura-societaria",
+          "page": "Issuer IR page \"Composição acionária e estrutura societária\", marked \"Atualizado em 30 de novembro de 2026\", read 2026-12-19",
+          "quote": "dividido em 703.327.748 ações, sendo 238.170.004 ações ordinárias e 465.157.744 ações preferenciais"
+        }
+      },
+      {
+        "ticker": "ISAE4.SA",
+        "class": "PN",
+        "labelDe": "Vorzugsaktien",
+        "shares": 465157744,
+        "currency": "BRL",
+        "asOf": "2026-11-30",
+        "source": {
+          "url": "https://ri.isaenergiabrasil.com.br/pt/governanca-corporativa/composicao-acionaria-e-estrutura-societaria",
+          "page": "Issuer IR page \"Composição acionária e estrutura societária\", marked \"Atualizado em 30 de novembro de 2026\", read 2026-12-19",
+          "quote": "dividido em 703.327.748 ações, sendo 238.170.004 ações ordinárias e 465.157.744 ações preferenciais"
+        }
+      }
+    ],
+    "verifiedAt": "2026-12-19",
+    "reviewBy": "2027-03-31",
+    "treasuryShares": "no deduction: B3 company page (https://sistemaswebb3-listados.b3.com.br/listedCompaniesPage/main/18376/overview?language=pt-br) shows \"AÇÕES TESOURARIA 0,00 0,00 0,00\" (read 21.10.2026 and again with the position of 07.12.2026); 0.00 % is not an exact count of zero, but the company reports split the whole stock between the controlling shareholder and free float, so no treasury deduction is evidenced; ITR 3T26 note 15.1 gives the same 238,170,004 ON and 465,157,744 PN at 30.09.2026",
+    "origin": "share-count hand table row ISAE3.SA (removed 2026-12-19), which froze the PN/ON close ratio and showed the market cap 4.5 % above the sum of both classes on 19.12.2026 (3,819.2 vs 3,653.1 M USD); ISAE4.SA is not pulled, the class sum fetches its closes itself. reviewBy: the annual report 2026 (by 2027-03-31) is the next filing that can change the counts"
   }
 }
