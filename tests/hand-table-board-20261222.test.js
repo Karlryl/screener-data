@@ -149,12 +149,17 @@ check('filter rows of Vylor and Corteva show market cap but no ratio on the figu
   }
   assert.ok(feed.rows.find((r) => r.t === 'CTVA').aus.includes('Umsatzwachstum, P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Abstand zum 52-Wochen-Hoch, Ausschüttungsquote und Bruttomarge werden nicht gezeigt, weil nicht geprüft ist, ob die Zahlen schon zur Firma nach der Aufspaltung gehören.'));
   assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another held row keeps its ratios');
-  // 1CTVA.MI as exported on 19.12.2026: its old quote had already emptied every price ratio; margin and payout still vanish, and so
-  // does the growth, so the reason must not depend on a price ratio being left (Codex on #228).
-  const bare = structuredClone(fx['1CTVA.MI']);
-  for (const k of ['priceSales', 'enterpriseToRevenue', 'pe', 'forwardPE', 'dividendYield', 'fiftyTwoWeekHigh', 'payoutRatio', 'returnOnEquity', 'grossMargin', 'fcfMarginTTM']) delete bare.metrics[k];
-  const one = buildUniverse({ snapshots: [applyFinancialCases(bare, { table }).snapshot], excluded: new Map([['1CTVA.MI', ['data-suspect']]]), generatedAt: '2026-12-19T09:00:00Z' }).rows[0];
-  assert.deepEqual(one.aus.filter((a) => a.includes('Aufspaltung')), ['Umsatzwachstum wird nicht gezeigt, weil nicht geprüft ist, ob die Zahlen schon zur Firma nach der Aufspaltung gehören.']);
+  // 1CTVA.MI as exported on 19.12.2026: its old quote had already emptied every price ratio, margin and payout still vanish. A row
+  // without any ratio still names the growth: the reason must not depend on a ratio being left (Codex on #228).
+  const split = (gone) => {
+    const s = structuredClone(fx['1CTVA.MI']);
+    for (const k of ['priceSales', 'enterpriseToRevenue', 'pe', 'forwardPE', 'dividendYield', 'fiftyTwoWeekHigh', ...gone]) delete s.metrics[k];
+    return buildUniverse({ snapshots: [applyFinancialCases(s, { table }).snapshot], excluded: new Map([['1CTVA.MI', ['data-suspect']]]), generatedAt: '2026-12-19T09:00:00Z' })
+      .rows[0].aus.filter((a) => a.includes('Aufspaltung'));
+  };
+  const why = ' nicht gezeigt, weil nicht geprüft ist, ob die Zahlen schon zur Firma nach der Aufspaltung gehören.';
+  assert.deepEqual(split([]), ['Umsatzwachstum, Ausschüttungsquote und Bruttomarge werden' + why]);
+  assert.deepEqual(split(['payoutRatio', 'returnOnEquity', 'grossMargin', 'fcfMarginTTM']), ['Umsatzwachstum wird' + why]);
 });
 
 check('filter rows of DRVN, GSHD and HUBG show no ratio on withdrawn statements, with one reason', () => {
@@ -166,7 +171,7 @@ check('filter rows of DRVN, GSHD and HUBG show no ratio on withdrawn statements,
     const r = feed.rows.find((x) => x.t === t);
     assert.deepEqual(['g', 'g3', 'ps', 'evs', 'pe', 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'r40'].filter((k) => k in r), [], t);
     assert.ok(r.mc > 0 && r.fpe > 0 && r.d52 < 0 && r.peSt === 'unbekannt', t);
-    assert.equal(r.aus.filter((a) => a.endsWith(' werden nicht gezeigt, weil die Zahlen auf Abschlüssen beruhen, die die Firma zurückgezogen hat.')).length, 1, t);
+    assert.equal(r.aus.filter((a) => a.startsWith('Umsatzwachstum, ') && a.endsWith(' werden nicht gezeigt, weil die Zahlen auf Abschlüssen beruhen, die die Firma zurückgezogen hat.')).length, 1, t);
   }
   assert.ok(feed.rows.find((r) => r.t === 'HUBG').dy > 0, 'the dividend yield stays');
   assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another row keeps its ratios');
