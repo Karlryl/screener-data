@@ -70,6 +70,23 @@ test('a digit in the company name column is not a Form 4 line (review round 3)',
   assert.deepEqual(Array.from(api.parseDailyCompanyForm4Rows(body)), []);
 });
 
+// Review round 4 of #210: a lone 4 in the company name may not hide the shifted, cut-off Form Type behind it.
+const named4 = (body, formAt, only) => { let n = 0; return body.split(/\r?\n/).map(l => {
+  if (!['4', '4/A'].includes(l.slice(formAt, formAt + 12).trim()) || (only && n++ > 0)) return l;
+  return 'ACME  4  2026'.padEnd(formAt) + ' '.repeat(20) + l.slice(formAt, formAt + 12).trim(); }).join('\n'); };
+
+test('a 4 in the company name does not hide a shifted, cut-off Form 4 row (review round 4)', async () => {
+  const { api } = loadDaily();
+  const company = fixture('company.20261204.sample.idx');
+  const formAt = company.split(/\r?\n/).find(l => /^Company Name\s+Form Type\s+CIK\s*$/.test(l)).indexOf('Form Type');
+  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt)), /42 Form 4 lines listed, 0 parsed, 42 not parsed/);
+  assert.throws(() => api.parseDailyCompanyForm4Rows(named4(company, formAt, true)), /42 Form 4 lines listed, 41 parsed, 1 not parsed/);
+  const r = await loadDaily({ now: '2026-12-05T17:00:00Z', cursor: '20261203', listed: [...posted],
+    responses: { '20261204': 403 }, companyResponses: { '20261204': 200 }, formBodies: {},
+    companyBodies: { '20261204': named4(company, formAt) }, watchlistCik: '0001555279' }).run();
+  assert.deepEqual([r.exit, r.cursor], [1, '20261203'], 'the day is not stored as a valid empty day');
+});
+
 test('a shifted Form Type column or one unparsed Form 4 row makes the index invalid', () => {
   const { api } = loadDaily();
   const form = fixture('form.20261204.sample.idx'), company = fixture('company.20261204.sample.idx');

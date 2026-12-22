@@ -457,8 +457,9 @@ function parseDailyForm4Rows(text) {
 const FORM_IDX_FORM4_WITNESS = /^\s*4(?:\/A)?\s+\S.*\s\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
 const COMPANY_IDX_FORM4_WITNESS = /(?:^|\s)4(?:\/A)?\s+\d+\s+\S+\s+edgar\/data\/\d+\/[0-9-]+\.txt\s*$/;
 // Review round 2: a company.idx row shifted AND cut off has no path left. Its Form Type is still a lone 4 or 4/A
-// after the padded name column, at the end of the line or before a number (CIK).
-const COMPANY_IDX_FORM4_SHORT_WITNESS = /\S\s{2,}4(?:\/A)?(?:\s*$|\s{2,}\d)/;
+// after the padded name column, at the end of the line or before a number (CIK). Global with lookarounds, so every
+// such 4 on the line is found at its own position (review round 4: a 4 in the company name hid the shifted one).
+const COMPANY_IDX_FORM4_SHORT_WITNESS = /(?<=\S\s{2,})4(?:\/A)?(?=\s*$|\s{2,}\d)/g;
 
 /**
  * M3 sweep 19.12.2026: a changed SEC row format with the same header made both parsers return [] without
@@ -507,8 +508,7 @@ function parseDailyCompanyForm4Rows(text) {
     const byColumn = line.length > formAt && ['4', '4/A'].includes(line.slice(formAt, cikAt).trim());
     // The short witness only counts a 4 that stands at or right of the Form Type column: a digit inside the
     // company name column (left of it) is never a form type (review round 3).
-    const short = COMPANY_IDX_FORM4_SHORT_WITNESS.exec(line);
-    const shortAtForm = short !== null && short.index + short[0].search(/4/) >= formAt;
+    const shortAtForm = [...line.matchAll(COMPANY_IDX_FORM4_SHORT_WITNESS)].some((m) => m.index >= formAt);
     if (byColumn || COMPANY_IDX_FORM4_WITNESS.test(line) || shortAtForm) listed++;
     if (!byColumn) continue;
     const form = line.slice(formAt, cikAt).trim();
