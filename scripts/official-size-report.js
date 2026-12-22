@@ -1,0 +1,83 @@
+'use strict';
+/**
+ * Read the frozen official-share outputs and SEC monthly covers; write only a shadow size report.
+ * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { coversOf } = require('../lib/sec-official-shares.js');
+const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
+
+const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
+const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
+
+function main(argv) {
+  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out']]);
+  const opt = {};
+  if (argv.length % 2) { console.error('Incomplete arguments'); return 2; }
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!names.has(argv[i]) || opt[names.get(argv[i])] !== undefined) { console.error('Wrong argument: ' + argv[i]); return 2; }
+    opt[names.get(argv[i])] = argv[i + 1];
+  }
+  if (['shares', 'fsn', 'asOf', 'floor', 'out'].some((key) => opt[key] === undefined) || !/^\d{4}-\d{2}-\d{2}$/.test(opt.asOf) || !Number.isFinite(Number(opt.floor)) || Number(opt.floor) < 0) { console.error('Required: --shares --fsn --as-of YYYY-MM-DD --floor USD --out'); return 2; }
+  const floor = Number(opt.floor);
+  const source = JSON.parse(fs.readFileSync(path.join(opt.shares, 'listings.json'), 'utf8'));
+  const previous = JSON.parse(fs.readFileSync(path.join(opt.shares, 'report.json'), 'utf8'));
+  const firms = zlib.gunzipSync(fs.readFileSync(path.join(opt.shares, 'shares.ndjson.gz'))).toString('utf8').trim().split('\n').map((line) => JSON.parse(line));
+  if (!Array.isArray(source) || !Array.isArray(firms) || previous.asOf !== opt.asOf || !Number.isInteger(previous.board?.listings)) throw new Error('Inconsistent share input or data day');
+  const wanted = new Set(source.map((row) => row.accn).filter(Boolean));
+  const decimalsByCount = new Map();
+  const months = fs.readdirSync(opt.fsn).filter((file) => /^\d{4}-\d{2}\.json\.gz$/.test(file)).sort();
+  if (!months.length) throw new Error('No FSN months found');
+  for (const month of months) {
+    const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(opt.fsn, month))));
+    if (!Array.isArray(data.sub) || !Array.isArray(data.num) || !Array.isArray(data.txt) || !Array.isArray(data.dim)) throw new Error('Invalid FSN month: ' + month);
+    for (const covers of coversOf(data).values()) for (const cover of covers) if (wanted.has(cover.accn)) for (const row of cover.counts) {
+      const key = [cover.accn, row.class, row.asOf, row.value].join('|');
+      if (decimalsByCount.has(key) && decimalsByCount.get(key) !== row.decimals) throw new Error('Contradictory filed decimals: ' + key);
+      decimalsByCount.set(key, row.decimals);
+    }
+  }
+  const firmByCik = new Map(firms.map((firm) => [firm.cik, firm]));
+  const decisions = source.map((row) => {
+    const firm = firmByCik.get(row.cik);
+    if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
+    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs.
+    const official = (input) => ({ value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns });
+    const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
+    if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
+    const evidence = sizeEvidence(official(firm || row), { asOf: opt.asOf, decimalsByCount });
+    if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
+    return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }) };
+  });
+  // The decision is final before today's vendor value is read from the frozen listing rows.
+  const listings = decisions.map((decision, index) => ({ ...decision, today: source[index].today ?? null }));
+  const board = listings.filter((row) => row.board && row.cik);
+  if (board.length !== previous.board.listings) throw new Error('Board count differs from the frozen source report: ' + board.length);
+  const buckets = { fullAbove: 0, fullUnder: 0, boundAbove: 0, boundUnder: 0, withoutAmount: 0 };
+  for (const row of board) {
+    const cap = row.evidence.marketCap.value, bound = row.evidence.marketCapLowerBound?.value;
+    const key = cap !== null ? (cap >= floor ? 'fullAbove' : 'fullUnder') : bound !== undefined ? (bound >= floor ? 'boundAbove' : 'boundUnder') : 'withoutAmount';
+    buckets[key]++;
+  }
+  if (Object.values(buckets).reduce((a, b) => a + b, 0) !== board.length) throw new Error('Board categories do not add up');
+  const brief = (row) => ({ ticker: row.ticker, name: row.name, board: row.board, official: amount(row.evidence), kind: row.evidence.marketCap.value !== null ? 'market-value' : row.evidence.marketCapLowerBound ? 'lower-bound' : null, today: row.today, reason: row.proof.reason });
+  const inToday = (row) => Number.isFinite(row.today) && row.today >= floor;
+  const inOfficial = (row) => row.proof.status === 'proven-at-least-floor';
+  const comingIn = listings.filter((row) => !inToday(row) && inOfficial(row)).map(brief);
+  const droppingOut = listings.filter((row) => inToday(row) && row.proof.status === 'below-floor').map(brief);
+  const unproven = board.filter((row) => row.proof.status === 'not-proven');
+  const assumed = [...new Map(listings.filter((row) => row.evidence.marketCapLowerBound?.classes.some((part) => part.roundingBasis === 'trailing-zeros-assumed')).map((row) => [row.cik || row.ticker, row])).values()].map((row) => ({ ticker: row.ticker, name: row.name, bound: row.evidence.marketCapLowerBound.value, classes: row.evidence.marketCapLowerBound.classes.filter((part) => part.roundingBasis === 'trailing-zeros-assumed').map((part) => ({ class: part.class, count: part.count, countLow: part.countLow })) }));
+  const report = { asOf: opt.asOf, floorUsd: floor, inputListings: source.length, baselineValueReasonPreserved: decisions.length, board: { listings: board.length, ...buckets, notProvenTotal: unproven.length, notProvenByReason: count(unproven, (row) => row.proof.reason) }, transitions: { comingIn, droppingOut }, trailingZerosAssumed: { firms: assumed.length, list: assumed } };
+  fs.mkdirSync(opt.out, { recursive: true });
+  fs.writeFileSync(path.join(opt.out, 'listings.json'), JSON.stringify(listings) + '\n');
+  fs.writeFileSync(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(JSON.stringify({ board: report.board, transitions: { comingIn: comingIn.length, droppingOut: droppingOut.length }, trailingZerosAssumedFirms: assumed.length, baselineValueReasonPreserved: decisions.length }));
+  return 0;
+}
+
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+}

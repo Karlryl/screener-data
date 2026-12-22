@@ -23,11 +23,13 @@ test('Alphabet: three counts, class B has no listing, so no value', () => {
   const r = value('0001652044', ['GOOGL', 'GOOG', 'GOOGN', 'GOOGM'], [['GOOG', 278.61], ['GOOGL', 280]]);
   assert.deepEqual([r.value, r.reason, r.unlisted], [null, 'class-not-listed', ['ClassOfStock=CommonClassB;']]);
   assert.deepEqual(r.classes.map((c) => c.value).sort((a, b) => a - b), [827000000, 5579000000, 5888000000]);
+  assert.deepEqual(r.classes.map((c) => c.decimals), [-6, -6, -6]);
 });
 test('Meta: the listing is printed without a class member, its title names class A', () => {
   const r = value('0001326801', ['META', 'METAM'], [['META', 800]]);
   assert.equal(r.reason, 'class-not-listed');
   assert.deepEqual(r.classes.map((c) => [c.value, c.symbols]), [[2214472367, ['META']], [341768886, []]]);
+  assert.deepEqual(r.classes.map((c) => c.decimals), [32767, 32767]);
 });
 test('Brown-Forman: both classes listed under symbols without a dash', () => {
   const r = value('0000014693', ['BF-B', 'BF-A'], [['BF-A', 28], ['BF-B', 27]]);
