@@ -262,7 +262,7 @@ function _tagesnummer(iso) {
 /**
  * periodEnds(snapshot, field) -> Array<string|null> in der LAENGE der Wert-Serie.
  * Perioden-Enden (`<field>Ends`, A10/NRE-SC-001) als ISO-Tage. Fehlt die Enden-Reihe
- * (Snapshots vor A10, netIncomeQ) oder passt ihre Laenge nicht zur Wert-Serie, kommt
+ * (Snapshots vor A10; netIncomeQ vor W17) oder passt ihre Laenge nicht zur Wert-Serie, kommt
  * eine ehrliche null-Serie zurueck - Index-Integritaet vor Daten, wie _alignEnds.
  */
 function periodEnds(snapshot, field) {

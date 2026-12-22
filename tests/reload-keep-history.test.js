@@ -119,6 +119,59 @@ async function main() {
     assert.equal((await f.run()).results[0].status, 'ok');
     assert(!f.calls.some(c => c[1].startsWith('quarterly/')), 'served from the cache'); look(f, 'cache');
   });
+  // Shape of 000599.SZ (19.12.2026): revenue for four quarters, net income for six, one of them empty between two values.
+  const q = (date, r, n) => ({ date, ...(r != null ? { totalRevenue: r, grossProfit: r / 4, operatingIncome: r / 10 } : {}), ...(n != null ? { netIncome: n } : {}) });
+  const six = [q('2025-03-31', null, -12), q('2025-06-30'), q('2025-09-30', 171, -15), q('2025-12-31', 994, 6), q('2026-03-31', 1080, 15), q('2026-06-30', 1058, -21)];
+  const late = { now: Date.parse('2027-01-05T02:17:00Z') };
+  const sixQuarters = async (quarterlyRows = six) => {
+    const f = fixture({ snapshots: [await baseline()], annualResponses: rows(), quarterlyRows: clone(quarterlyRows), manual: ['OLD'] });
+    f.files.delete(path.join(root, 'fundamentals-cache/OLD.json'));
+    assert.equal((await f.run()).results[0].status, 'ok');
+    return f;
+  };
+  for (const [lost, oldest] of [['empty', undefined], ['a value', -9]]) {
+    await check('a new quarter arrives, the oldest net income leaves, the next one held: ' + lost, async () => {
+      const first = clone(six); if (oldest !== undefined) first[1].netIncome = oldest;
+      const s = (await sixQuarters(first)).stored('OLD');
+      assert.deepEqual(values(s.timeseries.netIncomeQ), [-21, 15, 6, -15, oldest ?? null, -12]);
+      assert.equal(s.timeseries.netIncomeQEnds[4], '2025-06-30', 'the empty cell keeps its own date');
+      s.meta.asOf = '2027-01-03T03:00:00Z';
+      s.meta.fundamentalsAsOf = s.meta.fetchedAt = s.meta.fundamentalsTimeseriesFetchedAt = '2026-12-20T02:17:00Z';
+      const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows: [...clone(six).slice(2), q('2026-09-30', 1100, 9)], ...late });
+      const m = await f.run(), out = f.stored('OLD');
+      assert.equal(m.n_stale_quarter_selected, 1);
+      assert.equal(m.results[0].status, oldest === undefined ? 'ok' : 'reload-retained');
+      assert.equal(out.timeseries.revenueQEnds[0], oldest === undefined ? '2026-09-30' : '2026-06-30');
+    });
+  }
+  await check('an empty old net income cell behind the revenue window is trimmed on the pull and from the cache', async () => {
+    const cp = path.join(root, 'fundamentals-cache/OLD.json'), own = ['2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30'];
+    const f = await sixQuarters(six.slice(1)), trimmed = name => x => {
+      assert.deepEqual(values(x.timeseries.netIncomeQ), [-21, 15, 6, -15], name); assert.deepEqual(x.timeseries.netIncomeQEnds, own, name);
+    };
+    trimmed('pull')(f.stored('OLD'));
+    const cache = JSON.parse(f.files.get(cp)); assert.deepEqual(cache.payload.ftsQuarterlyNIEnds, own);
+    cache.payload.ftsQuarterlyNI.push(null); cache.payload.ftsQuarterlyNIEnds.push('2025-06-30');
+    // The second cache predates the own ends: only the revenue ends can date it.
+    const old = clone(cache); delete old.payload.ftsQuarterlyNIEnds;
+    for (const [name, stored] of [['cache', cache], ['cache without own ends', old]]) {
+      const s = await baseline(); s.meta.asOf = '2026-09-01T03:00:00Z';
+      const g = fixture({ snapshots: [s], annualResponses: rows(), env: { STALE_QUARTER_RELOAD: '0' } }); g.files.set(cp, Buffer.from(JSON.stringify(stored)));
+      assert.equal((await g.run()).results[0].status, 'ok', name);
+      assert(!g.calls.some(c => c[1].startsWith('quarterly/')), name + ': served from the cache'); trimmed(name)(g.stored('OLD'));
+    }
+  });
+  await check('quoteSummary quarters: net income is dated by its own row, not by the revenue row', async () => {
+    const f = fixture({ snapshots: [await baseline()], annualResponses: rows(), quarterEmpty: true, manual: ['OLD'], summaryResponse: {
+      price: { currency: 'USD', marketCap: 1e12, regularMarketPrice: 100 }, financialData: { financialCurrency: 'USD' }, quoteType: { quoteType: 'EQUITY' },
+      incomeStatementHistoryQuarterly: { incomeStatementHistory: [{ endDate: '2026-06-30', totalRevenue: 110, netIncome: 12 },
+        { endDate: '2026-03-31', totalRevenue: 100, netIncome: 10 }, { endDate: '2025-12-31', netIncome: 8 }] } } });
+    f.files.delete(path.join(root, 'fundamentals-cache/OLD.json'));
+    await f.run(); const ts = f.stored('OLD').timeseries;
+    assert.deepEqual(ts.revenueQEnds, ['2026-06-30', '2026-03-31']);
+    assert.deepEqual(values(ts.netIncomeQ), [12, 10, 8]);
+    assert.deepEqual(ts.netIncomeQEnds, ['2026-06-30', '2026-03-31', '2025-12-31']);
+  });
   await check('late rejected reload preserves fundamentals and cache, refreshes price and cap', rejected);
   await check('OVH-like answer retains operating income', () => bundle());
   await check('SMIN-like conflicting revenue retains main winner + visible missing income', () => bundle(source, true));
