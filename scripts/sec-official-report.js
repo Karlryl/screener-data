@@ -17,6 +17,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
+const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
@@ -26,7 +27,7 @@ const TOL = 0.01, DAY = 86400000, SET_QUARTERS = 8;
 // Yahoo moves a filed period end to a month end; a quarter lies 91 days from the next, so 20 days cannot mix two.
 const END_TOL = 20;
 const FAR = 0.25; // share of the larger figure from which an older quarter counts as far apart
-const CLEARED = require('../configs/sec-registrant-cleared.json').entries;
+const CLEARED = require('../configs/sec-registrant-cleared.json').entries, WITHDRAWN = require('../configs/sec-withdrawn-periods.json').entries;
 const has = (c) => !!c && c.value !== null && c.value !== undefined;
 const dist = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const close = (a, b) => Math.abs(a - b) <= TOL * Math.max(Math.abs(a), Math.abs(b));
@@ -136,8 +137,8 @@ function cachedInstances(dir, cik) {
  * The printed statements of the newest 10-Q and 10-K, fetched by scripts/sec-statement-fetch.js. A filing without its pages is absent here,
  * so its lines stay empty; a page that cannot be read is an error of the run.
  */
-function cachedPages(opt, cik, facts) {
-  const pages = {}, reports = newestReports(facts, { asOf: opt.asOf });
+function cachedPages(opt, cik, facts, withdrawn) {
+  const pages = {}, reports = newestReports(facts, { asOf: opt.asOf, withdrawn });
   for (const doc of [reports.quarter, reports.year].filter(Boolean)) {
     const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(file('FilingSummary.xml'))) continue;
@@ -172,7 +173,8 @@ function processFirm({ cik, listings }, opt) {
   const instances = cachedInstances(opt.instances, cik), facts = loadFacts(opt, cik);
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
-  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), basis = { asOf: opt.asOf, sic: subs?.sic, filings, pages: cachedPages(opt, cik, facts) }, official = officialStatements(facts, { ...basis, registrant });
+  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, pages: cachedPages(opt, cik, facts, withdrawn) }, official = officialStatements(facts, { ...basis, registrant });
   const changed = official.status === 'ok' ? faceChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
@@ -192,6 +194,7 @@ function processFirm({ cik, listings }, opt) {
       row.fields[name] = { value: cell.value, reason: cell.reason, settledRounding: cell.settledRounding, rejected: cell.rejected, concept: cell.concept, proof: cell.proof, derivation: cell.derivation, ...c };
     }
     if (registrant.unclear) row.registrant = { reason: registrant.reason, changes: registrant.changes, withoutThisRule: { status: held.status, set: cutOver(held) } };
+    if (withdrawn.notices.length) row.withdrawn = { hold: withdrawn.hold, notices: withdrawn.notices };
     row.changedByStatement = changed;
     if (official.face) row.face = Object.fromEntries(['quarter', 'year'].map((k) => { const f = official.face[k]; return [k, f && { accn: f.accn, ...Object.fromEntries(['operatingIncome', 'grossProfit', 'netIncome', 'capex'].map((n) => [n, { ok: f[n].ok, reason: f[n].reason, label: f[n].label || null, minority: f[n].minority, lines: f[n].lines }])) }]; }));
     row.ownSums = q0Sums(official);
@@ -393,7 +396,7 @@ function summarise(rows) {
       const m = needs.filter((k) => r.set[k] !== null), b = set.boards[r.board] = set.boards[r.board] || { complete: 0, incomplete: 0, missesOnly: {} };
       if (!m.length) { set.complete++; b.complete++; continue; }
       set.incomplete++; b.incomplete++;
-      if (r.status !== 'ok') { const why = r.registrant ? r.status : 'no-10-Q-or-10-K'; inc(set.missesOnly, why); inc(b.missesOnly, why); continue; }
+      if (r.status !== 'ok') { const why = r.registrant || r.withdrawn?.hold ? r.status : 'no-10-Q-or-10-K'; inc(set.missesOnly, why); inc(b.missesOnly, why); continue; }
       for (const k of m) inc(set.missesAny, k);
       if (m.length === 1) { inc(set.missesOnly, m[0]); inc(b.missesOnly, m[0]); }
     }
@@ -408,12 +411,15 @@ function summarise(rows) {
     if (r.ownSums) inc(c.ownSums, r.ownSums);
   }
   report.registrant = { heldBack: [], reasons: {}, completeWithoutThisRule: {} };
+  report.withdrawn = { heldBack: {}, notices: {} };
   report.strongDifference = { compared: 0, tooFewQuarters: 0, strong: [], heldBackAnyway: [] };
   for (const r of rows) {
     if (r.registrant) {
       report.registrant.heldBack.push(r.ticker); inc(report.registrant.reasons, r.registrant.reason);
       for (const [name, needs] of Object.entries(SETS)) if (needs.every((k) => r.registrant.withoutThisRule.set[k] === null)) inc(report.registrant.completeWithoutThisRule, name);
     }
+    if (r.withdrawn?.hold) (report.withdrawn.heldBack[r.withdrawn.hold] = report.withdrawn.heldBack[r.withdrawn.hold] || []).push(r.ticker);
+    for (const n of r.withdrawn?.notices || []) inc(report.withdrawn.notices, n.state);
     if (!r.series) { report.strongDifference.tooFewQuarters++; continue; }
     report.strongDifference.compared++;
     if (r.series.strong) report.strongDifference[r.registrant ? 'heldBackAnyway' : 'strong'].push(r.ticker);

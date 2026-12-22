@@ -56,6 +56,12 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const h = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
     assert.deepEqual([h.fields.revenue.official, h.registrant.heldBack, h.completeSets.quarters.missesOnly['registrant-history-unclear']], [0, ['AAPL'], 1]);
     assert.deepEqual(h.strongDifference.heldBackAnyway, ['AAPL'], 'the second net looks at the figures that are held back');
+    // A notice of item 4.02 that nobody has read holds the firm by itself and is counted apart from firms without reports.
+    subs('0000320193', []);
+    fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { ...filings.recent, items: ['2.02,4.02'] } } })));
+    assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
+    const w = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([w.status['withdrawn-by-issuer'], w.fields.revenue.official, w.withdrawn.heldBack, w.completeSets.quarters.missesOnly['withdrawn-by-issuer']], [1, 0, { 'notice-not-read': ['AAPL'] }, 1]);
     // A firm that cannot be read turns the run red and is named; it is never counted as merely empty.
     fs.writeFileSync(p('sec/facts/0000000002.json.gz'), 'broken');
     const bad = spawnSync(process.execPath, args, { encoding: 'utf8' });

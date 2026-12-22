@@ -22,7 +22,7 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   if (!opt.sec || !opt.listings || !opt.asOf) { console.error('missing arguments: --sec, --listings and --as-of are required'); return 2; }
   const agent = assertSecContact(), only = opt.only ? new Set(opt.only.split(',')) : null, firms = new Map();
-  for (const r of JSON.parse(fs.readFileSync(opt.listings, 'utf8'))) if (/^(ok|registrant-history-unclear)$/.test(r.status) && (!only || only.has(r.ticker))) firms.set(r.cik, r.ticker);
+  for (const r of JSON.parse(fs.readFileSync(opt.listings, 'utf8'))) if (/^(ok|registrant-history-unclear|withdrawn-by-issuer)$/.test(r.status) && (!only || only.has(r.ticker))) firms.set(r.cik, r.ticker);
   let last = 0, bytes = 0, fetched = 0, cached = 0, refused = 0, filings = 0;
   const failed = [], noPage = [];
   const get = async (dir, base, name) => {
