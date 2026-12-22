@@ -58,7 +58,7 @@ function summarise(rows) {
     inc(change, r.change); b(r.board).today++;
     if (r.today.group) g(r.today.group).today++;
     if (r.change === 'same') b(r.board).stay++;
-    if (r.change === 'other-board') { b(r.board).goToOtherBoard++; b(r.then.on).comeFromOtherBoard++; inc(matrix, r.board + ' -> ' + r.then.on); }
+    if (r.change === 'other-board') { b(r.board).goToOtherBoard++; b(r.then.on).comeFromOtherBoard++; (matrix[r.board + ' -> ' + r.then.on] ||= []).push(r); }
     if (r.change === 'newly-excluded') { b(r.board).goExcluded++; inc(excluded, r.board + ' -> ' + r.then.reason); }
     if (r.change === 'ungeklaert') { b(r.board).goUngeklaert++; inc(ungeklaertBySic, r.sic + ' ' + r.sicTitle); }
   }
@@ -67,8 +67,9 @@ function summarise(rows) {
     if (r.change === 'comes-in') { b(r.then.on).comeFromOutside++; inc(noLonger, r.today.reason + ' -> ' + r.then.on); }
   }
   for (const r of rows) if (r.then.on && (r.board || r.change === 'comes-in')) { b(r.then.on).then++; g(r.then.group).then++; if (r.kept) g(r.then.group).thenWithOfficialFigures++; }
+  const moves = Object.fromEntries(Object.entries(matrix).sort((a, b) => b[1].length - a[1].length).map(([k, list]) => [k, { listings: list.length, marketCapUsd: list.reduce((n, r) => n + (r.marketCap || 0), 0), tickers: list.sort((x, y) => (y.marketCap || 0) - (x.marketCap || 0)).map((r) => r.ticker) }]));
   const thin = (k) => Object.entries(groups).filter(([, v]) => v[k] < MIN_COHORT_N).map(([n, v]) => n + ' ' + v[k]).sort();
-  return { boardListings: on.length, boardFirms: new Set(on.map((r) => r.cik)).size, outsideListings: off.length, change, outside, boards, otherBoard: sorted(matrix), newlyExcluded: sorted(excluded), noLongerExcluded: sorted(noLonger),
+  return { boardListings: on.length, boardFirms: new Set(on.map((r) => r.cik)).size, outsideListings: off.length, change, outside, boards, otherBoard: moves, newlyExcluded: sorted(excluded), noLongerExcluded: sorted(noLonger),
     ungeklaertBySic: sorted(ungeklaertBySic), groups, groupsBelow: { limit: MIN_COHORT_N, today: thin('today'), then: thin('then'), thenWithOfficialFigures: thin('thenWithOfficialFigures') } };
 }
 
