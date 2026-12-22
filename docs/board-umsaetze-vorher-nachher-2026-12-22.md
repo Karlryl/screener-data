@@ -40,9 +40,9 @@ Eine US-Firma muss melden, wenn ihre alten Abschlüsse nicht mehr verlässlich s
 | Firma | Zurückgezogen | Laut Meldung | Score | Rang im vollständigen Board |
 |---|---|---|---|---|
 | DRVN (Driven Brands) | Jahre 2023 bis 2025, Quartale bis 28.03. und 27.06.2026 | wesentliche Fehler, vor allem bei Sachanlagen; Prüfung läuft noch | 48,3 → leer | 527 → nicht mehr auf dem Board |
-| GSHD (Goosehead) | Jahre 2023 bis 2025, alle Quartale bis 30.06.2026 | Umsatz 2025 voraussichtlich 11 bis 16 Mio. USD höher (Anbieter heute 365,3), ebenso die Verwaltungskosten | 49,0 → leer | 155 → nicht mehr auf dem Board |
+| GSHD (Goosehead) | Jahre 2023 bis 2025, alle Quartale von Anfang 2023 bis 30.06.2026 | Umsatz 2025 voraussichtlich 11 bis 16 Mio. USD höher (Anbieter heute 365,3), ebenso die Verwaltungskosten; dazu Personalkosten 0,5 bis 5,5 % niedriger, das Betriebsergebnis also höher | 49,0 → leer | 155 → nicht mehr auf dem Board |
 
-Im Filter fallen Note, Rang, Wachstum und Rule of 40 weg, und der Hinweis `data-suspect` erscheint. KUV, KGV, Margen und die anderen Verhältnisse des Anbieters bleiben dort stehen wie bei Hub Group, obwohl auch sie auf den zurückgezogenen Abschlüssen ruhen. Ob sie bei allen drei Firmen leer werden sollen, ist als eigener Vorschlag gemeldet. Die Sperre endet nur von Hand, wenn der berichtigte Bericht gelesen ist. Liefert der Anbieter vorher neue Zahlen, meldet der Lauf das.
+Im Filter fallen Note, Rang, Wachstum und Rule of 40 weg, und der Hinweis `data-suspect` erscheint. KUV, EV/Umsatz, KGV, Ausschüttungsquote, Eigenkapitalrendite, Brutto- und Free-Cash-Flow-Marge werden dort ebenfalls leer, mit einem Satz als Begründung. Das gilt jetzt auch für Hub Group, dessen Werte bisher stehen blieben (KGV 11,93, KUV 0,34). Kurs, Börsenwert, Dividendenrendite, der Abstand zum 52-Wochen-Hoch und das KGV auf den erwarteten Gewinn bleiben, weil sie nicht auf diesen Abschlüssen beruhen. Die Sperre endet nur von Hand, wenn der berichtigte Bericht gelesen ist. Liefert der Anbieter vorher neue Zahlen, meldet der Lauf das. Reicht die Firma ein, ohne dass sich beim Anbieter etwas ändert, meldet niemand etwas; dafür braucht es einen Blick in die Meldeliste.
 
 ## Die Börsenwerte
 
@@ -85,4 +85,4 @@ Im Filter verlieren damit CHENNPETRO.NS (11,0) und SDE.TO (82,7) auch die Rule o
 
 ## Erwartungen für den Tageslauf
 
-Fünfundzwanzig Einträge ab dem 23.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor, Corteva, Driven Brands und Goosehead samt Grund, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board und im Filter. Am festgehaltenen Datentag sind vorher alle fünfundzwanzig nicht erfüllt und nachher vierundzwanzig erfüllt. Offen ist dort nur das Fehlen von OPFI im Filter, denn das bewirkt erst der nächste Abruf.
+Achtundzwanzig Einträge ab dem 23.12.2026: Wachstum der sieben Notierungen, Tenets Rule of 40, UWMs FCF-Marge, der FCF-Hinweis bei TPG, das Fehlen von Vylor, Corteva, Driven Brands und Goosehead samt Grund, das leere KGV von Driven Brands, Goosehead und Hub Group, Vylors KUV und Cortevas KGV, die Börsenwerte von CSR, CNH und 37C.DE und das Fehlen von OPFI auf dem Finanz-Board und im Filter. Am festgehaltenen Datentag sind vorher alle achtundzwanzig nicht erfüllt und nachher siebenundzwanzig erfüllt. Offen ist dort nur das Fehlen von OPFI im Filter, denn das bewirkt erst der nächste Abruf.

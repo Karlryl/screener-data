@@ -253,8 +253,25 @@ function withholdForeign(row) {
   const shown = Object.keys(FOREIGN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => FOREIGN_LABELS[key]);
   for (const key of [...Object.keys(FOREIGN_LABELS), 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
   Object.assign(row, { peSt: row.peSt === 'waehrung' ? 'waehrung' : 'unbekannt', dySt: 'unbekannt' });
-  if (shown.length) row.aus.push((shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') +
-    ' nicht gezeigt, weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.');
+  if (shown.length) row.aus.push(notShown(shown) + ', weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.');
+}
+const notShown = shown => (shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') + ' nicht gezeigt';
+
+// Firms that withdrew their statements (8-K item 4.02; HUBG, DRVN, GSHD, 22.12.2026): the hand table marks the hold.
+const WITHDRAWN_FIGURES = new Set(knownCases.quarantines.filter(q => q.withdrawnFigures === true).map(q => q.ticker));
+const WITHDRAWN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', po: 'Ausschüttungsquote', roe: 'Eigenkapitalrendite', gm: 'Bruttomarge', fcf: 'Free-Cash-Flow-Marge' };
+/**
+ * Withhold every ratio built on withdrawn statements, in place, with one German reason. Price, market cap, distance to a high,
+ * dividend yield and forward P/E (analysts' estimates) do not rest on them and stay.
+ * @param {object} row Row before its null fields are dropped.
+ * @returns {void}
+ */
+function withholdWithdrawn(row) {
+  if (!WITHDRAWN_FIGURES.has(row.t)) return;
+  const shown = Object.keys(WITHDRAWN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => WITHDRAWN_LABELS[key]);
+  for (const key of [...Object.keys(WITHDRAWN_LABELS), 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
+  if (row.peSt !== 'waehrung') row.peSt = 'unbekannt';
+  if (shown.length) row.aus.push(notShown(shown) + ', weil sie auf Abschlüssen beruhen, die die Firma zurückgezogen hat.');
 }
 
 /**
@@ -382,6 +399,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       row.g = null; row.r40 = null;
     }
     withholdForeign(row);
+    withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.

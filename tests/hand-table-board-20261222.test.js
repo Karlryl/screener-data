@@ -10,7 +10,8 @@
 // - VYLR and CTVA (CTVA.VI, 1CTVA.MI, 2X0.DE): Corteva split on 01.10.2026; the vendor packets of both carry the figures of the
 //   whole former Corteva, while each price is of one half. Quarantined; the filter row shows no ratio on these figures.
 // - DRVN and GSHD: both firms withdrew their statements (8-K item 4.02 of 03.11. and 09.11.2026) and had filed neither restated
-//   ones nor the September quarter on 22.12.2026. Quarantined like HUBG (01.11.2026); the filter row keeps the vendor ratios.
+//   ones nor the September quarter on 22.12.2026. Quarantined like HUBG (01.11.2026); the filter rows of all three
+//   show no ratio on the withdrawn figures, but price, market cap, dividend yield, forward P/E and the distance to a high.
 // - FCF margin: a Yahoo row computed on such a revenue is not usable, neither as the shown margin nor as the cross-check that
 //   rejects the SEC figure (lib/fcf-ttm.js vendorUnlessCorrected).
 // Break-once: --prove-red runs the same checks without these entries and must exit 1.
@@ -148,6 +149,21 @@ check('filter rows of Vylor and Corteva show market cap but no ratio on the figu
   }
   assert.ok(feed.rows.find((r) => r.t === 'CTVA').aus.includes('P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.'));
   assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another held row keeps its ratios');
+});
+
+check('filter rows of DRVN, GSHD and HUBG show no ratio on withdrawn statements, with one reason', () => {
+  const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
+  const list = [...WITHDRAWN, 'HUBG', 'THC'];
+  const feed = buildUniverse({ snapshots: list.map((t) => run(fx[t]).snapshot), excluded: new Map(list.map((t) => [t, ['data-suspect']])), generatedAt: '2026-12-19T09:00:00Z' });
+  assert.deepEqual(validateUniverse(feed, 1000), []);
+  for (const t of [...WITHDRAWN, 'HUBG']) {
+    const r = feed.rows.find((x) => x.t === t);
+    assert.deepEqual(['g', 'g3', 'ps', 'evs', 'pe', 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'r40'].filter((k) => k in r), [], t);
+    assert.ok(r.mc > 0 && r.fpe > 0 && r.d52 < 0 && r.peSt === 'unbekannt', t);
+    assert.equal(r.aus.filter((a) => a.endsWith(' werden nicht gezeigt, weil sie auf Abschlüssen beruhen, die die Firma zurückgezogen hat.')).length, 1, t);
+  }
+  assert.ok(feed.rows.find((r) => r.t === 'HUBG').dy > 0, 'the dividend yield stays');
+  assert.ok(feed.rows.find((r) => r.t === 'THC').ps > 0, 'another row keeps its ratios');
 });
 
 check('a newer vendor quarter (31.12.2026) stays empty until it is read off the filing', () => {
