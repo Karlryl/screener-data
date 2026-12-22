@@ -11,6 +11,11 @@
  *
  * Level: firm (OpenDART corp_code), not ticker. A preferred share and its common share are one firm; the firm
  * agrees only when every compared quarter of every ticker agrees, and disagrees when any one disagrees.
+ * A year whose filed year-to-date chain contradicts itself never counts as agreement: its cells that would agree
+ * are 'contradicted-year' (a difference still counts as disagreement).
+ * Coverage (decides whether the threshold is judged at all): compared firms / board firms, where firms without a
+ * mapping and firms not fetched yet stay in the denominator. Only financials-board firms and firms known to have no
+ * December fiscal year are outside it; both are named in the report.
  * Not in the rate (own categories, counted): firms without a mapping, without a December fiscal year, not fetched
  * yet, firms on the financials board (banks, brokers, insurers file operating revenue 영업수익 with interest and
  * commission income, another concept than the board's revenue; the label alone cannot be the test, because
@@ -30,8 +35,8 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const THRESHOLD = 0.70;   // check threshold of the home sources (W2 decision 18.12., "Prüfschwelle 70 %")
-// Builder's choice (19.12.2026), not a W2 decision: the threshold is only judged once at least 80 % of the firms that
-// can be compared (matched, December year, not on the financials board) were compared; below that it stays open.
+// Builder's choice (19.12.2026), not a W2 decision: the threshold is only judged once at least 80 % of the board firms
+// (without financials board and known non-December years) were compared; below that it stays open.
 const MIN_COVERAGE = 0.80;
 const FINANCIAL_BOARD = 'financials';
 
@@ -86,7 +91,8 @@ function compareTicker(pit, quarters, tol) {
     else {
       const rel = Math.abs(boardKrw - d.value) / Math.max(Math.abs(d.value), 1);
       cell.relativeDifference = Number(rel.toFixed(6));
-      cell.cat = rel <= tol ? 'agree' : 'disagree';
+      cell.cat = rel > tol ? 'disagree' : d.yearContradicted ? 'contradicted-year' : 'agree';
+      if (cell.cat === 'contradicted-year') cell.reason = 'the year-to-date chain of this year contradicts itself';
       if (d.derived) cell.derived = true;
     }
     cells.push(cell);
@@ -110,12 +116,15 @@ function compare(store, rows, tol = 0.01) {
     if (!firms.has(id)) firms.set(id, { firm: id, corpCode: m ? m.corpCode : null, name: m ? m.name : null, tickers: [], category: null, reason: null, rows: [] });
     const f = firms.get(id);
     f.tickers.push({ ticker, board: row.board, mapping: m ? m.mapping : null });
-    if (!m) { f.category = 'unmatched'; f.reason = 'no OpenDART corp_code for this KRX code'; continue; }
+    // the financials board is outside whether or not the firm is mapped or fetched
+    const financial = row.board === FINANCIAL_BOARD;
+    if (financial) { f.category = 'financials-board'; f.reason = 'financials board: operating revenue is another concept than board revenue'; }
+    if (!m) { if (!financial) { f.category = 'unmatched'; f.reason = 'no OpenDART corp_code for this KRX code'; } continue; }
     const company = store.companies && store.companies[m.corpCode];
-    if (!company) { f.category = 'not-fetched'; f.reason = 'company not in kr.json yet'; continue; }
-    if (company.accMt !== '12') { f.category = 'non-december-fy'; f.reason = 'fiscal year ends in month ' + company.accMt; continue; }
+    if (!company) { if (f.category !== 'financials-board') { f.category = 'not-fetched'; f.reason = 'company not in kr.json yet'; } continue; }
+    if (company.accMt !== '12') { if (f.category !== 'financials-board') { f.category = 'non-december-fy'; f.reason = 'fiscal year ends in month ' + company.accMt; } continue; }
     const quarters = K.singleQuarters(company);
-    if (row.board === FINANCIAL_BOARD) { f.category = 'financials-board'; f.reason = 'financials board: operating revenue is another concept than board revenue'; }
+    if (Object.values(quarters).some((q) => q.yearContradicted)) f.contradictedYear = true;
     const r = compareTicker(row.pit, quarters, tol);
     f.rows.push({ ticker, ...r });
   }
@@ -128,7 +137,10 @@ function compare(store, rows, tol = 0.01) {
     const dis = cells.some((c) => c.cat === 'disagree');
     const agr = cells.some((c) => c.cat === 'agree');
     f.category = dis ? 'disagree' : agr ? 'agree' : 'not-compared';
-    if (f.category === 'not-compared') f.reason = f.rows.map((r) => r.boardError).filter(Boolean)[0] || 'no quarter with a value on both sides';
+    if (f.category === 'not-compared') {
+      f.reason = cells.some((c) => c.cat === 'contradicted-year') ? 'only quarters of a year with a contradictory year-to-date chain'
+        : f.rows.map((r) => r.boardError).filter(Boolean)[0] || 'no quarter with a value on both sides';
+    }
     if (f.rows.some((r) => r.dartNewest && r.boardNewest && r.dartNewest > r.boardNewest)) { f.dartNewer = true; freshDart += 1; }
   }
   const byCat = {};
@@ -136,9 +148,10 @@ function compare(store, rows, tol = 0.01) {
   const compared = (byCat.agree || 0) + (byCat.disagree || 0);
   const rate = (n, d) => (d ? Number((n / d).toFixed(4)) : null);
   const qCompared = (cellCount.agree || 0) + (cellCount.disagree || 0);
-  const eligible = firms.size - (byCat.unmatched || 0) - (byCat['non-december-fy'] || 0) - (byCat['financials-board'] || 0);
-  const coverage = rate(compared, eligible);
-  const judged = compared > 0 && eligible > 0 && compared / eligible >= MIN_COVERAGE;
+  const base = firms.size - (byCat['non-december-fy'] || 0) - (byCat['financials-board'] || 0);
+  const coverage = rate(compared, base);
+  const judged = compared > 0 && compared / base >= MIN_COVERAGE;
+  const named = (cats) => Object.fromEntries(cats.map((c) => [c, [...firms.values()].filter((f) => f.category === c).map((f) => f.name || f.tickers[0].ticker)]));
   const summary = {
     level: 'firm (OpenDART corp_code); a preferred share counts with its common share',
     tolerance: tol,
@@ -151,8 +164,11 @@ function compare(store, rows, tol = 0.01) {
     comparedFirms: compared,
     agreementRate: rate(byCat.agree || 0, compared),
     disagreementRate: rate(byCat.disagree || 0, compared),
-    eligibleFirms: eligible,
-    coverageOfEligible: coverage,
+    coverageBaseFirms: base,
+    boardCoverage: coverage,
+    namedOutside: named(['financials-board', 'non-december-fy']),
+    namedNotCompared: named(['unmatched', 'not-fetched', 'not-compared']),
+    firmsWithContradictedYear: [...firms.values()].filter((f) => f.contradictedYear).length,
     minCoverage: MIN_COVERAGE,
     // null = not judged yet (too few firms compared); true/false only from a covered comparison
     passesThreshold: judged ? (byCat.agree || 0) / compared >= THRESHOLD : null,
@@ -180,8 +196,10 @@ function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
   const s = res.summary;
   say(`[kr-dart-report] board day ${s.boardDay}: ${s.boardFirms} Korean board firms (${s.boardTickers} tickers), matched ${s.matchedFirms}, unmatched ${s.unmatchedFirms}; `
     + `compared ${s.comparedFirms}: agree ${s.categories.agree || 0} (${s.agreementRate}), disagree ${s.categories.disagree || 0} (${s.disagreementRate}), `
-    + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold === null ? `not judged (compared ${s.comparedFirms} of ${s.eligibleFirms} comparable firms, needs ${s.minCoverage})` : s.passesThreshold ? 'passed' : 'not passed'}; `
-    + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms`);
+    + `not in rate ${s.notInRate} ${JSON.stringify(s.categories)}; threshold ${s.threshold} ${s.passesThreshold === null ? `not judged (compared ${s.comparedFirms} of ${s.coverageBaseFirms} board firms, needs ${s.minCoverage})` : s.passesThreshold ? 'passed' : 'not passed'}; `
+    + `quarters ${JSON.stringify(s.quarterCells)}; DART newer than board for ${s.firmsWhereDartIsNewer} firms; `
+    + `board coverage ${s.boardCoverage}; firms with a contradicted year ${s.firmsWithContradictedYear}; `
+    + `outside coverage: ${JSON.stringify(s.namedOutside)}`);
   const out = arg('out');
   if (out) {
     fs.mkdirSync(path.dirname(out), { recursive: true });

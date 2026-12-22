@@ -88,6 +88,8 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   await t('singleQuarters: printed quarters, Q4 = FY - 9M, and every withheld case is a named gap', () => {
     const o = (basis, value, ytd, account = 'ifrs-full_Revenue') => [{ basis, account, sjDiv: 'CIS', value, ytd, confirmedBy: [] }];
     const c = { accMt: '12', reports: {
+      '2025-11013': o('CFS', 19000000000000, 19000000000000),
+      '2025-11012': o('CFS', 22551071000000, 41551071000000),
       '2025-11014': o('CFS', 24448929000000, 66000000000000),
       '2025-11011': o('CFS', 97146675000000, null),
       '2026-11013': o('CFS', 52576287000000, 52576287000000),
@@ -113,7 +115,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   });
 
   await t('reportWindow and mapping (letters in new KRX codes, preferred shares, unmapped)', () => {
-    assert.deepEqual(K.reportWindow('2026-12-19', 6, 20), ['2026-11014', '2026-11012', '2026-11013', '2025-11011', '2025-11014', '2025-11012']);
+    assert.deepEqual(K.reportWindow('2026-12-19', 6, 20), ['2026-11014', '2026-11012', '2026-11013', '2025-11011', '2025-11014', '2025-11012', '2025-11013']);
     assert.deepEqual(K.reportWindow('2026-10-10', 2, 20), ['2026-11012'], 'Q3 2026 is not due 10 days after its end');
     const codes = K.parseCorpCodes(corpXml([['00164779', 'SK하이닉스', '000660'], ['01000001', '신규', '0009K0'], ['00111111', '보통', '003530']]));
     assert.equal(codes.size, 3, 'the unlisted record is skipped');
@@ -528,8 +530,9 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(s.boardFirms, 6, 'common and preferred share are one firm');
     assert.deepEqual(s.categories, { agree: 1, disagree: 1, 'non-december-fy': 1, 'financials-board': 1, 'not-compared': 1, unmatched: 1 });
     assert.deepEqual([s.comparedFirms, s.agreementRate, s.disagreementRate, s.notInRate], [2, 0.5, 0.5, 4]);
-    assert.deepEqual([s.eligibleFirms, s.coverageOfEligible], [3, 0.6667]);
-    assert.equal(s.passesThreshold, null, 'two of three comparable firms is below the 80 % coverage: not judged');
+    assert.deepEqual([s.coverageBaseFirms, s.boardCoverage], [4, 0.5]);
+    assert.equal(s.passesThreshold, null, 'two of four board firms is below the 80 % coverage: not judged');
+    rows.delete('999990.KQ');   // from here on without the unmapped firm
     // E gets a comparable quarter: 3 of 3 covered, 2 of 3 agree = 0.67 < 0.70 -> judged and not passed; all agree -> passed
     const covered = JSON.parse(JSON.stringify(store));
     covered.companies.E.reports['2026-11014'] = o(1000, null);
@@ -541,6 +544,104 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(s.quarterCells['dart-gap'], 1);
     const bad = R.compareTicker({ revenueQ: [1], revenueQEnds: ['2026-09-30'], reportingCurrencyOriginal: 'USD', fxRateApplied: 1 }, {}, 0.01);
     assert.match(bad.boardError, /not KRW/);
+  });
+
+  // ── round 5 (review of 8b5b3672): a year-to-date contradiction anywhere in a year, coverage, workflow ──────────
+  const ob5 = (value, ytd, basis = 'CFS') => [{ basis, account: 'ifrs-full_Revenue', sjDiv: 'IS', value, ytd, confirmedBy: [] }];
+  const yr = (q1, h1, q3, fy) => Object.fromEntries([['2025-11013', q1], ['2025-11012', h1], ['2025-11014', q3], ['2025-11011', fy]].filter(([, v]) => v));
+  const quartersOf = (reports) => K.singleQuarters({ accMt: '12', reports });
+  const ENDS = ['2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31'];
+  const shown = (reports) => ENDS.map((e) => { const c = quartersOf(reports)[e]; return !c ? 'absent' : c.gap || c.value; });
+  const onBoard = (reports, vals, ends) => R.compare({ tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports } } },
+    new Map([['000660.KS', { board: 's', pit: { revenueQ: vals, revenueQEnds: ends, reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]]), 0.01);
+  const review = yr(ob5(100, 100), ob5(100, 250), ob5(100, 350), ob5(450, null));
+
+  await t('R5 P1-2: the half year contradicts Q1 -> no later quarter, no Q4, and the year never counts as agreement', () => {
+    assert.deepEqual(shown(review), [100, 'ytd-chain-differs', 'earlier-ytd-chain-differs', 'year-chain-contradiction']);
+    for (const [vals, ends] of [[[100], ['2025-12-31']], [[100], ['2025-03-31']], [[100, 100, 100, 100], ENDS]]) {
+      const { summary } = onBoard(review, vals, ends);
+      assert.equal(summary.categories.agree, undefined, 'agreement from a contradicted year: ' + ends.join(' '));
+      assert.notEqual(summary.passesThreshold, true);
+      assert.equal(summary.firmsWithContradictedYear, 1);
+    }
+    assert.equal(onBoard(review, [999], ['2025-03-31']).summary.categories.disagree, 1, 'a difference is still shown');
+  });
+
+  await t('R5 P1-2 mirrored: contradiction in Q1 itself, in Q3 only, by a later restatement', () => {
+    assert.deepEqual(shown(yr(ob5(100, 90), ob5(100, 190), ob5(100, 290), ob5(400, null))),
+      ['ytd-chain-differs', 'earlier-ytd-chain-differs', 'earlier-ytd-chain-differs', 'year-chain-contradiction']);
+    const q3Only = yr(ob5(100, 100), ob5(100, 200), ob5(100, 350), ob5(450, null));
+    assert.deepEqual(shown(q3Only), [100, 100, 'ytd-chain-differs', 'q3-ytd-chain-differs']);
+    assert.equal(onBoard(q3Only, [100, 100], ['2025-03-31', '2025-06-30']).summary.categories.agree, undefined);
+    const restated = (values) => yr(values.map((v) => ob5(v, v)[0]), ob5(100, 200), ob5(100, 300), ob5(400, null));
+    assert.deepEqual(shown(restated([90, 100])), [100, 100, 100, 100], 'the newest observation closes the chain');
+    assert.deepEqual(shown(restated([100, 90])), [90, 'ytd-chain-differs', 'earlier-ytd-chain-differs', 'year-chain-contradiction']);
+    // a contradiction stays inside its year
+    const two = { ...review, '2026-11013': ob5(7, 7) };
+    assert.equal(onBoard(two, [7], ['2026-03-31']).summary.categories.agree, 1);
+  });
+
+  await t('R5 P1-2: Q4 only from a chain that was really checked (missing report, other basis, missing ytd, zero quarters)', () => {
+    const q4 = (reports) => shown(reports)[3];
+    const q1 = ob5(100, 100), h1 = ob5(100, 200), q3 = ob5(100, 300), fy = ob5(400, null);
+    assert.equal(q4(yr(q1, h1, q3, fy)), 100);
+    assert.equal(q4(yr(null, h1, q3, fy)), 'no-q1-report', 'without Q1 a restatement like the review example is invisible');
+    assert.equal(q4(yr(null, ob5(100, 250), ob5(100, 350), ob5(450, null))), 'no-q1-report');
+    assert.equal(q4(yr(q1, null, q3, fy)), 'no-half-year-report');
+    assert.equal(q4(yr(ob5(100, 100, 'OFS'), h1, q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, ob5(100, 200, 'OFS'), q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, ob5(100, null), q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, ob5(null, 200), q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, [{ basis: 'CFS', gap: 'no-revenue-line', confirmedBy: [] }], q3, fy)), 'q1-h1-chain-unchecked');
+    assert.equal(q4(yr(q1, h1, ob5(100, null), fy)), 'missing-leg');
+    assert.equal(q4(yr(q1, h1, ob5(null, 300), fy)), 'q3-empty-quarter-amount');
+    assert.equal(q4(yr(ob5(100, null), h1, q3, fy)), 100, 'a first quarter without year to date is its own year to date');
+    assert.deepEqual(shown(yr(ob5(0, 0), h1.map((o) => ({ ...o, ytd: 100 })), ob5(100, 200), ob5(300, null))), [0, 100, 100, 100], 'zero first quarter');
+    assert.deepEqual(shown(yr(q1, h1, ob5(0, 200), fy)), [100, 100, 0, 200], 'zero third quarter');
+  });
+
+  await t('R5: the window asks the whole chain (Q1, half year, Q3) of every year whose annual report is in it', () => {
+    const keys = K.reportWindow('2026-12-22', 6, 20);
+    for (const code of ['11013', '11012', '11014', '11011']) assert.ok(keys.includes('2025-' + code), '2025-' + code);
+    assert.equal(new Set(keys).size, keys.length);
+  });
+
+  await t('R5 P2-1: unmapped and not-fetched board firms stay in the coverage that decides the threshold', () => {
+    const rows = new Map(Array.from({ length: 6 }, (_, i) => [`${110000 + i * 10000}.KS`, { board: 's', pit: { revenueQ: [100], revenueQEnds: ['2026-03-31'], reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]));
+    const ids = [...rows.keys()];
+    const store = { tickers: {}, companies: {} };
+    ids.slice(0, 3).forEach((tk, i) => { store.tickers[tk] = { corpCode: 'C' + i, name: 'n' + i }; store.companies['C' + i] = { accMt: '12', reports: { '2026-11013': ob5(100, 100) } }; });
+    const s = R.compare(store, rows).summary;
+    assert.deepEqual([s.comparedFirms, s.coverageBaseFirms, s.boardCoverage, s.passesThreshold], [3, 6, 0.5, null]);
+    assert.deepEqual(s.namedNotCompared.unmatched, ids.slice(3));
+    // outside the base, but named: a financials-board firm (mapped or not) and a fiscal year that does not end in December
+    rows.get(ids[3]).board = 'financials';
+    rows.get(ids[2]).board = 'financials';
+    store.companies.C1.accMt = '03';
+    const o = R.compare(store, rows).summary;
+    assert.deepEqual([o.comparedFirms, o.coverageBaseFirms, o.boardCoverage], [1, 3, 0.3333]);
+    assert.deepEqual(o.namedOutside, { 'financials-board': ['n2', ids[3]], 'non-december-fy': ['n1'] });
+  });
+
+  await t('R5 P1-1 / P2-2 / P2-3: the key job is bound to environment opendart, a branch run says it fetched nothing, own group', () => {
+    const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'kr-dart-quarters.yml'), 'utf8').split('\r\n').join('\n');
+    const code = wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    const [head, ...parts] = code.slice(0).split(/^jobs:\n/m).join('').split(/^(?= {2}[a-z][a-z0-9_-]*:\n {4})/m);
+    const jobs = parts.filter((p) => /\n {4}runs-on:/.test(p));
+    assert.equal(jobs.length, 3, 'route, fetch, selfcheck');
+    assert.ok(!/secrets/.test(head), 'no secret above the jobs');
+    const reading = jobs.filter((j) => /secrets/.test(j));
+    assert.equal(reading.length, 1, 'exactly one job reads a secret');
+    assert.match(reading[0], /^ {2}fetch:\n/);
+    for (const j of jobs) assert.equal(/\n {4}environment: opendart\n/.test(j), j === reading[0], 'environment opendart on the key job and only there');
+    assert.match(reading[0], /\n {4}needs: route\n {4}if: needs\.route\.outputs\.main == 'true' && github\.ref == 'refs\/heads\/main'\n/);
+    const self = jobs.find((j) => /^ {2}selfcheck:\n/.test(j));
+    assert.match(self, /\n {4}needs: route\n {4}if: needs\.route\.outputs\.main != 'true'\n/);
+    assert.match(self, /::warning::[^\n]*nothing was fetched/);
+    assert.match(self, /node tests\/kr-dart-quarters\.test\.js/);
+    assert.ok(!/--store-out|--cap=300/.test(code), 'no branch fetch left');
+    assert.equal(code.split('fetch-kr-dart-quarters.js').length, 2, 'one fetch call, in the key job');
+    assert.ok(!/main-push/.test(code), 'this workflow never joins main-push');
   });
 
   // ── shadow guarantee ───────────────────────────────────────────────────────────────────────────────────────
@@ -584,7 +685,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.match(wf, /steps\.gate\.outputs\.has_key == 'true'/);
     assert.match(wf, /continue-on-error: true/);
     assert.match(wf, /kr-dart-quarters-main/);
-    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\nconcurrency:'));
+    const on = wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
     const triggers = on.split('\n').filter((l) => /^ {2}[a-z_]+:/.test(l)).map((l) => l.trim().split(':')[0]);
     assert.deepEqual(triggers, ['schedule', 'workflow_dispatch'], 'no pull_request(_target) or workflow_run: they would hand the key to branch code or make VEROEFFENTLICHEN true');
     assert.ok(!/uses: actions\/[a-z-]+@v\d/.test(wf), 'actions pinned by commit sha');

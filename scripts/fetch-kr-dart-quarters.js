@@ -32,7 +32,7 @@
  * through redactKey before it is logged or thrown, and the store text is checked by assertNoKey before the write.
  *
  * Usage: node scripts/fetch-kr-dart-quarters.js [--store-out=<file>] [--board-dir=<dir>] [--cap=900] [--max-minutes=22] [--today=YYYY-MM-DD]
- *   --store-out  write the store there instead of the live file (branch runs); the live file is still the base.
+ *   --store-out  write the store there instead of the live file (offline tests, manual trials); the live file is still the base.
  * Env: OPENDART_API_KEY (OPENDART_KEY accepted, the name the older KR scripts use).
  */
 const fs = require('fs');

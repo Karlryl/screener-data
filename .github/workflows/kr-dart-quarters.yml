@@ -9,13 +9,21 @@ name: KR DART Quarters
 # (19.12.2026: several seconds per call) and the first pass needs about 1,400 calls, so it must neither lengthen the
 # daily pull nor eat the 45-minute budget of exchange-quarters.yml (max 19.9 minutes measured). A failure here can
 # turn no other workflow red, and the fetch step itself has continue-on-error.
-# The key (secret OPENDART_API_KEY, Karl's account) reaches only the fetch step as env. Without the secret (forks,
-# a removed secret) the fetch, report and commit steps are skipped and the run is green.
+# KEY (secret OPENDART_API_KEY, Karl's account). It reaches only the fetch step as env, in a job bound to the GitHub
+# environment `opendart`. Without the secret (forks, a removed secret) fetch, report and commit are skipped, run green.
+# THIS YAML ALONE ISOLATES NOTHING: a branch may rewrite it, and GitHub creates a missing environment without any
+# protection. A repository-wide secret is readable by every workflow version on every branch. The isolation exists only
+# once the owner has done these steps by hand, in this order (Settings of the repository):
+#   1. Environments -> New environment `opendart` -> Deployment branches and tags: "Selected branches and tags",
+#      add the single rule `main`.
+#   2. Add the secret OPENDART_API_KEY to that environment.
+#   3. Only then delete the repository-wide secret OPENDART_API_KEY (Secrets and variables -> Actions).
+# The `github.ref == 'refs/heads/main'` conditions below are only the second layer.
 #
 # TIMING: 14:47 UTC, after exchange-quarters (13:47) and hk-interims (14:17), long before the next daily pull, which
 # writes the board day this run compares with. Capped queue (900 calls per run), the rest follows the next day.
-# Branch runs (workflow_dispatch on a branch, VEROEFFENTLICHEN false) fetch at most 300 calls into $RUNNER_TEMP, compare, upload the
-# store and the report as an artifact and commit nothing.
+# Branch runs (workflow_dispatch on a branch) get no key by design and fetch NOTHING: job `selfcheck` runs the offline
+# test on the recorded fixtures and says so in a warning.
 on:
   schedule:
     - cron: '47 14 * * *'   # daily 14:47 UTC
@@ -23,22 +31,37 @@ on:
 # No pull_request trigger (security review 19.12.2026): a PR run would hand the key and a write token to unreviewed
 # branch code. tests/kr-dart-quarters.test.js pins the trigger list.
 
-# Only the scheduled run joins main-push (serialised with daily-pull and the other writers); a manual run gets its
-# own group so it can never cancel a pending scheduled run of another workflow.
-concurrency:
-  group: ${{ github.event_name == 'schedule' && 'main-push' || format('manual-{0}', github.run_id) }}
-  cancel-in-progress: false
+# Own concurrency group on the fetch job, deliberately NOT main-push: with GitHub's default queue a newly queued run
+# replaces the pending run of the same group, so this later schedule could throw out a waiting daily pull. The push
+# step needs no shared group: it writes one file of its own and rebases and retries three times. Branch runs push
+# nothing and need no group.
 
 permissions:
-  contents: write
+  contents: read
 
 # ZWEIG-WACHE (see tests/zweig-wache.test.js): only refs/heads/main may publish.
 env:
   VEROEFFENTLICHEN: ${{ github.ref == 'refs/heads/main' }}
 
 jobs:
-  fetch:
+  # decides main or not, without environment and without any secret
+  route:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      main: ${{ steps.ref.outputs.main }}
+    steps:
+      - name: Main or not
+        id: ref
+        run: echo "main=${{ github.ref == 'refs/heads/main' }}" >> "$GITHUB_OUTPUT"
+
+  fetch:
+    needs: route
+    if: needs.route.outputs.main == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: opendart
+    permissions:
+      contents: write
     # A hand start overlapping the schedule would rewrite kr.json from the same base; queue behind a running one on main
     # and check out the branch tip at job start (same fault and fix as exchange-quarters.yml).
     concurrency:
@@ -70,12 +93,7 @@ jobs:
         timeout-minutes: 30
         env:
           OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
-        run: |
-          if [ "$VEROEFFENTLICHEN" = "true" ]; then
-            node scripts/fetch-kr-dart-quarters.js
-          else
-            node scripts/fetch-kr-dart-quarters.js --store-out="$RUNNER_TEMP/kr-dart/kr.json" --cap=300
-          fi
+        run: node scripts/fetch-kr-dart-quarters.js
 
       # The fetch step never turns the job red (continue-on-error), so a failure or a timeout is said here; the store keeps
       # whatever the last checkpoint wrote (the script writes every 100 calls and stops itself after 22 minutes).
@@ -90,8 +108,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/kr-dart"
-          if [ "$VEROEFFENTLICHEN" = "true" ]; then STORE=external-data/exchange-quarters/kr.json; else STORE="$RUNNER_TEMP/kr-dart/kr.json"; fi
-          node scripts/kr-dart-shadow-report.js --store="$STORE" --out="$RUNNER_TEMP/kr-dart/kr-dart-shadow.json" | tee "$RUNNER_TEMP/kr-dart/summary.txt"
+          node scripts/kr-dart-shadow-report.js --store=external-data/exchange-quarters/kr.json --out="$RUNNER_TEMP/kr-dart/kr-dart-shadow.json" | tee "$RUNNER_TEMP/kr-dart/summary.txt"
           { echo '### OpenDART shadow comparison'; echo; cat "$RUNNER_TEMP/kr-dart/summary.txt"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload store and report
@@ -108,7 +125,7 @@ jobs:
         if: ${{ !cancelled() && steps.gate.outputs.has_key == 'true' }}
         run: |
           if [ "$VEROEFFENTLICHEN" != "true" ]; then
-            echo "::warning::NICHT VEROEFFENTLICHT — Lauf auf $GITHUB_REF (Trockenlauf mit --store-out). OpenDART wurde abgefragt und geprueft, geschrieben und gepusht wurde nichts."
+            echo "::warning::NICHT VEROEFFENTLICHT — Lauf auf $GITHUB_REF: nichts committet, nichts gepusht."
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -121,5 +138,20 @@ jobs:
             if git pull --rebase --autostash origin main && git push origin HEAD:main; then echo "gepusht (Versuch $i)"; exit 0; fi
             echo "Push-Versuch $i fehlgeschlagen, retry..."; sleep 5
           done
-          echo "::error::kr-dart-quarters push failed after 3 attempts — main-push conflict; the next run fetches again."
+          echo "::error::kr-dart-quarters push failed after 3 attempts — another writer on main; the next run fetches again."
           exit 1
+
+  selfcheck:
+    needs: route
+    if: needs.route.outputs.main != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Say that nothing is fetched
+        run: echo "::warning::kr-dart run on $GITHUB_REF - nothing was fetched from OpenDART (only main gets the key). This run checks the code offline on the recorded fixtures, it is no dry run of the fetch."
+      - name: Offline self-check on the fixtures
+        run: node tests/kr-dart-quarters.test.js
