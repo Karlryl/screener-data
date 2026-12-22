@@ -568,7 +568,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     const m = await next.run();
     return { m, status: (m.results[0] || {}).status, out: next.stored('OLD'), logs: next.logs };
   }
-  const emptyLine = 'if (pendingRevenueTally.length) {\n          const emptied';
+  const emptyLine = 'if (revenueZeroRule) {\n          const emptied';
   await check('pullAll (review #232): without a snapshot a quoteSummary 0 against non-zero operatingRevenue is emptied, not shown', async () => {
     const { m, out, logs } = await zeroPull();
     assert.equal(quarters(out)['2026-06-30'], null, 'no revenue of 0 on the board');
@@ -588,6 +588,18 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       assert.equal(m._silentErrors.revenueOutageDisprovedZero, 0);
     }
   });
+  await check('pullAll (re-check #232): the probe anchors have totalRevenue back, a firm without it and without a snapshot still shows no 0', async () => {
+    // The probe asks NVDA and TSM through the same fake Yahoo; a source in which the probe answers "off" stands for that day.
+    const probe = 'const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _revenueOutageProbe());';
+    assert.equal(source.split(probe).length, 2, 'anchor must hit the run state');
+    const off = source.replace(probe, 'const _revenueOutageRunState = async () => false;');
+    const { m, out } = await zeroPull({ pullSource: off });
+    assert.deepEqual([quarters(out)['2026-06-30'], m._silentErrors.revenueOutageDisprovedZero], [null, 2]);
+    const rule = 'revenueZeroRule = pendingRevenueTally.length > 0 || ';
+    assert.equal(source.split(rule).length, 2, 'anchor must hit the rule');
+    const broken = await zeroPull({ pullSource: off.replace(rule, 'revenueZeroRule = pendingRevenueTally.length > 0 && ') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: bound to the outage run the 0 lands');
+  });
   await check('pullAll (review #232): a stored disproved 0 leaves the board and the quarter is filled behind its anchor', async () => {
     const s = (await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          const emptied') })).out;
     assert.equal(quarters(s)['2026-06-30'], 0, 'precondition: the 0 is stored');
@@ -598,6 +610,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.deepEqual([quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], [100, 90]);
     assert.equal(out.timeseries.revenueQ[out.timeseries.revenueQEnds.indexOf('2026-06-30')].source, SRC);
     assert.equal(m._silentErrors.revenueOutageGuardRetained, 0);
+    assert.equal(m._silentErrors.revenueOutageFilled, 1, 'a fill in place of the stored 0 counts');
     const pass = 'canonical, revenueNonZeroEnds);';
     assert.equal(source.split(pass).length, 2, 'anchor must hit the board check call');
     const held = await zeroPull({ stored: s, rows, pullSource: source.replace(pass, 'canonical);') });
@@ -609,7 +622,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     const rows = [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]];   // anchor 70 against stored 90: no fill
     const { status, out } = await zeroPull({ stored: s, rows });
     assert.deepEqual([status, quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], ['ok', null, 90]);
-    const refill = 'if (previousHistory && pendingRevenueTally.length)';
+    const y2025 = o => v(o.annual.annualRev[o.annual.annualRevEnds.indexOf('2025-12-31')]);
+    assert.deepEqual([y2025(s), y2025(out)], [0, null], 'the stored year of 0 is not refilled either');
+    const refill = 'if (previousHistory && revenueZeroRule)';
     assert.equal(source.split(refill).length, 2, 'anchor must hit the one refill site');
     const broken = await zeroPull({ stored: s, rows, pullSource: source.replace(refill, 'if (false)') });
     assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: the refill puts the 0 back');

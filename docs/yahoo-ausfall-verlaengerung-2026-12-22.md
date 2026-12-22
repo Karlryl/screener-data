@@ -35,9 +35,11 @@ Gemessen an den 16.155 Ständen vom 19.12. gegen den 11.12. und gegen Yahoos Ant
 | 420770.KQ | Quartal 30.09.2025 | 7.225,9 Mio. KRW | leer, dafür 30.06.2026 gefüllt |
 | SSWL.NS | Quartal 30.09.2025 | 12.005,7 Mio. INR | beim Probeabruf unter der Größengrenze, verlässt das Board |
 
-Ab jetzt gilt während des Ausfalls: Eine 0, der `operatingRevenue` widerspricht, wird geleert. Sie wird weder aus dem gespeicherten Stand noch aus der Historie wieder eingesetzt, und die Schlussprüfung hält sie nicht fest. Das Quartal wird gefüllt, wenn der Abgleich mit einem früheren Quartal gelingt, sonst bleibt es leer. Der Zähler `revenueOutageDisprovedZero` steht im Laufprotokoll. Eine 0 ohne Widerspruch bleibt.
+Die Liste nennt nur Nullen, die nach dem 11.12. dazukamen. Weitere zwölf auf den Boards sind älter als der Vergleichsstand, aber nach Ausfallbeginn abgerufen, und Yahoo widerspricht ihnen heute ebenfalls (zehn Firmen; bei den Jahreswerten ist nicht belegt, dass der Ausfall sie verursacht hat). Keine davon trägt ein gezeigtes Wachstum. Im Probeabruf wurden sie bei CBIO, KODK, MERS.QA, ORKLAINDIA.NS, EDELWEISS.NS und HUDCO.NS geleert. Bei 600155.SS, 601375.SS, 601696.SS und OMU.JO blieb die alte Jahresreihe samt der 0 stehen, weil sich dort auch andere gespeicherte Jahre geändert hätten und die Schlussprüfung den alten Stand dann festhält.
 
-Die Tabelle stammt aus einem echten Abruf der 14 Notierungen am 22.12.2026 (10:42 Uhr MEZ) mit den Ständen vom 19.12. als Ausgangspunkt. Damit die Korrektur sofort ankommt, zieht der nächste Lauf diese Notierungen über die Eingabe `voll_pull_ticker` neu; sonst käme sie erst mit dem nächsten vollen Abruf der Firma.
+Ab jetzt gilt: Eine 0, der `operatingRevenue` widerspricht, wird geleert, solange der Firma der Gesamtumsatz fehlt, auch noch an dem Tag, an dem Yahoo ihn bei anderen Firmen schon wieder liefert. Sie wird weder aus dem gespeicherten Stand noch aus der Historie wieder eingesetzt, und die Schlussprüfung hält sie nicht fest. Das Quartal wird gefüllt, wenn der Abgleich mit einem früheren Quartal gelingt, sonst bleibt es leer. Der Zähler `revenueOutageDisprovedZero` steht im Laufprotokoll; er zählt auch Firmen, die danach an der Größengrenze scheitern. Eine 0 ohne Widerspruch bleibt.
+
+Die Tabelle stammt aus einem echten Abruf der 14 Notierungen am 22.12.2026 (10:42 Uhr MEZ) mit den Ständen vom 19.12. als Ausgangspunkt. Damit die Korrektur sofort ankommt, zieht der nächste Lauf diese Notierungen und die sechs genannten über die Eingabe `voll_pull_ticker` neu; sonst käme sie erst mit dem nächsten vollen Abruf der Firma.
 
 Nicht geprüft: der getrennte Bestand der Small Caps. Er nutzt denselben Code und bekommt den Schutz mit seinem nächsten Lauf.
 

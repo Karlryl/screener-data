@@ -3392,7 +3392,8 @@ function _revenueBoardCheck(prior, next, nonZeroEnds) {
       if (y && (a === x.board || (x.board != null && a != null && Math.abs(a / x.board - 1) <= 1e-6))) out.kept++;
       else out.moved.push({ series, end, before: x.board, after: a });
     }
-    for (const [end, y] of after) if (!before.has(end) && y.filled) out.filled++;
+    const newlyFilled = end => !before.has(end) || (before.get(end).board === 0 && !!nonZeroEnds && nonZeroEnds[series].has(end));
+    for (const [end, y] of after) if (y.filled && newlyFilled(end)) out.filled++;
   }
   return out;
 }
@@ -5157,6 +5158,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       let pendingFTSCache = null;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       let pendingRevenueTally = [];    // outage 08.12.2026: _revenueFill of both series, counted after the write
+      let revenueZeroRule = false;     // a row answers operatingRevenue without totalRevenue: disproved zeros are emptied
       let revenueNonZeroEnds = null;   // outage: period ends with operatingRevenue other than 0, per series
       let pendingRevenueBoard = null;  // _revenueBoardCheck of the written candidate
       let ftsPeriods = {};
@@ -5264,7 +5266,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         }
         ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin, revenueCtx('quarterly'));
         pendingRevenueTally = [ftsAnnual._revenueFill, ftsQuarterly._revenueFill].filter(Boolean);
-        if (pendingRevenueTally.length) {
+        // Not only when the run is in outage: a firm that still lacks totalRevenue after the probe anchors have it back, without
+        // a stored snapshot, takes no outage path and would show the 0 (re-check of #232, P2).
+        revenueZeroRule = pendingRevenueTally.length > 0 || [...(fts.annualFin || []), ...(fts.quarterlyFin || [])].some(_revenueOutageRow);
+        if (revenueZeroRule) {
           const emptied = _emptyDisprovedZeros(canonical.annual.annualRev, canonical.annual.annualRevEnds, revenueNonZeroEnds.annual) +
             _emptyDisprovedZeros(canonical.timeseries.revenueQ, canonical.timeseries.revenueQEnds, revenueNonZeroEnds.quarterly);
           if (emptied) {
@@ -5929,7 +5934,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       }
       // Tag 133c: data-quality grade — A/B/C/D nach Anteil fehlender kritischer Felder.
       let previousHistory = _parsedSnapshot && yahooQ4.applyKnownCases(_parsedSnapshot).snapshot;
-      if (previousHistory && pendingRevenueTally.length) previousHistory = _historyWithoutDisprovedZeros(previousHistory, revenueNonZeroEnds);
+      if (previousHistory && revenueZeroRule) previousHistory = _historyWithoutDisprovedZeros(previousHistory, revenueNonZeroEnds);
       if (previousHistory) {
         require('./lib/reload-history.js').preserveReloadHistory(canonical, previousHistory);
         const unsafeGaps = (canonical.meta.reloadHistoryGaps || []).filter(g => ['statement-basis-unverified', 'period-revised'].includes(g.reason));
