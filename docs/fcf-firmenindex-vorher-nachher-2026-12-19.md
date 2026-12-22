@@ -43,6 +43,19 @@ Was der Ausfall kostet (Zeilen, die ohne gelesenen Index das ältere Quartal beh
 
 Ränge vom Export des 19.12.2026; die Ränge selbst wurden nicht neu berechnet.
 
+## Wiederholung am 22.12.2026 mit dem Stand nach Codex-Runde 4 (Tag 1648)
+
+Gleicher Datentag 19.12.2026, gleicher Ausgangsspeicher, gleicher Aufruf, aber mit den Korrekturen aus Tag 1648 (Zeitanteil für Indextage, eine Woche Pause nach einer ersten Abfrage ohne Antwort).
+
+| Vergleich | geänderte Zeilen | Wert neu | geleert |
+|---|---|---|---|
+| Alt (form.*.idx) gegen Tag 1648 | 0 von 3.162 | 0 | 0 |
+| Neu vom 19.12. gegen Tag 1648 | 0 von 3.162 | 0 | 0 |
+
+Der Speicher selbst unterscheidet sich. Von den 1.500 Abfragen gingen vorher 301 an Firmen, für die die SEC keine brauchbaren Firmendaten führt und die deshalb jeden Tag neu gefragt wurden. Tag 1648 fragt an ihrer Stelle 301 andere Firmen. Auch deren Antworten enthalten keine Free-Cash-Flow-Marge (etwa fehlende Investitionsausgaben oder kein US-GAAP), deshalb ändert sich an diesem Tag keine Zeile.
+
+Einschränkung: 276 dieser Antworten waren nicht aufgezeichnet und wurden am 22.12.2026 frisch abgerufen. Sie könnten Meldungen enthalten, die am 19.12. noch nicht da waren.
+
 ## Verlauf im Tageslauf
 
 Speicherstände auf main: vom 08.12. bis 12.12.2026 blieb lastIndexDate auf 2026-12-04, die Tage 07. bis 11.12. standen als Nachholtage im Speicher. Am 15.12. las der alte Code wieder (lastIndexDate 2026-12-14), seit dem 19.12. steht er auf 2026-12-18. Der Formularindex war also vom 07. bis mindestens 12.12. nicht lesbar und antwortet seit dem 15.12. wieder; am 19.12. lieferte er auch beim unabhängigen Abruf der Codex-Prüfung 200. Belegt ist ein beobachteter Abruffehler, keine dauerhafte Abschaltung.
