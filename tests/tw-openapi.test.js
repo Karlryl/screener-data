@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const T = require('../lib/tw-openapi.js');
 const { run } = require('../scripts/fetch-tw-openapi.js');
+const { drawSample, vendorYtd, mopsYtd } = require('../scripts/tw-openapi-shadow-report.js');
 
 const ROOT = path.join(__dirname, '..');
 const FX = require('./fixtures/tw-openapi.json');
@@ -125,6 +126,22 @@ test('single quarter only from two consistent stored cumulative values', () => {
   assert.ok(T.singleQuarter({ '2026Q3': e(90), '2026Q1': e(50) }, '2026Q3', 'revenue').gap);
 });
 
+test('shadow report: vendor sum only with all quarters and its own rate, MOPS cumulative column', () => {
+  const p = (end) => ({ end, duration: '3M', currency: 'TWD' });
+  const snap = { meta: { fxConverted: true, reportingCurrencyOriginal: 'TWD', fxRateApplied: 0.5,
+    statementPeriods: { revenueQ: [p('2026-09-30'), p('2026-06-30'), p('2026-03-31')] } },
+  timeseries: { revenueQ: [{ value: 500 }, { value: 500 }, { value: 500 }] } };
+  assert.strictEqual(vendorYtd(snap, 'revenueQ', 2026, 3).value, 3);
+  snap.meta.statementPeriods.revenueQ[1].end = '2025-06-30';
+  assert.ok(vendorYtd(snap, 'revenueQ', 2026, 3).why);
+  const mops = { seasons: { '115Q3': [{ columns: [['115年第3季', 1], ['115年01月01日至115年09月30日', 9]] }] } };
+  assert.strictEqual(mopsYtd(mops, 2026, 3).value, 9);
+  const all = Array.from({ length: 30 }, (_, i) => String(1000 + i) + (i % 3 ? '.TW' : '.TWO'));
+  const s = drawSample(all, new Set(['1001.TW']), 20261222);
+  assert.deepStrictEqual(s, drawSample([...all].reverse(), new Set(['1001.TW']), 20261222));
+  assert.ok(s.length === 10 && s.includes('1001.TW') && s.filter((t) => t.endsWith('.TWO')).length >= 3);
+});
+
 // Fetcher: synthetic full-size answers built from the fixture rows.
 const FAMILY = { income: 'twse:income:ci', balance: 'twse:balance:ci', monthly: 'twse:monthly', company: 'twse:company' };
 function answers({ firms = 1000, override = {} } = {}) {
@@ -169,6 +186,18 @@ test('fetcher: implausibly small first answer and a unit change are refused', as
       ? (await inTwd(ds)).map((r) => ({ ...r, 股本: '259323649700.00' })) : inTwd(ds));
     await assert.rejects(run({ outDir: dir, today: TODAY, load }), /unit check/);
     assert.strictEqual(fs.readdirSync(dir).length, 0);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: a small form may be empty only once the season has rolled over', async () => {
+  const dir = tmp();
+  try {
+    const bank = () => [clone(FX['twse:income:basi'][0])];
+    await run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:basi': bank } }) });
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers() }), /empty, held rows before/);
+    const next = async () => (await answers()({ id: '', group: 'income', form: 'ci' })).map((r) => ({ ...r, 出表日期: '1160515', 年度: '116', 季別: '1', 營業收入: '1299575658.00', 營業成本: '0.00', '營業毛利（毛損）': '1299575658.00' }));
+    const r = await run({ outDir: dir, today: '2027-05-20', load: answers({ override: { 'twse:income:ci': next } }) });
+    assert.strictEqual(r.income.added, 1000);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

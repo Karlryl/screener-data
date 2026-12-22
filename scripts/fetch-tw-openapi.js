@@ -51,6 +51,15 @@ async function run({ outDir, today, load }) {
     parsed.push({ ds, ...p });
   }
 
+  // A small industry form is empty at the start of a season until its first firm files. That must
+  // not block every other dataset, but only if the same exchange already shows the newer season.
+  function rolledOver(ds, known) {
+    if (!ds.form || ds.form === 'ci') return false;
+    const main = parsed.find((p) => p.ds.exchange === ds.exchange && p.ds.group === ds.group && p.ds.form === 'ci');
+    const newest = Object.keys(known.periods).sort().pop();
+    return main.records.length > 0 && main.records.every((r) => r.period > newest);
+  }
+
   for (const { ds, records, rejected } of parsed) {
     if (rejected.length > Math.max(2, records.length * 0.01)) problems.push(ds.id + ': ' + rejected.length + ' rows rejected, e.g. ' + rejected[0]);
     const known = stores[ds.group].datasets[ds.id];
@@ -59,7 +68,7 @@ async function run({ outDir, today, load }) {
     const big = ds.form === 'ci' || ds.form === null;
     if (!known) {
       if (big && records.length < FIRST_MIN[ds.exchange]) problems.push(ds.id + ': only ' + records.length + ' firms');
-    } else if (!records.length && Object.keys(known.periods).length) {
+    } else if (!records.length && Object.keys(known.periods).length && !rolledOver(ds, known)) {
       problems.push(ds.id + ': empty, held rows before');
     } else {
       // A new period starts with the early filers only, so compare like with like.
