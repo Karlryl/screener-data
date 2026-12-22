@@ -249,3 +249,55 @@ Only the manifest or the number of files, no field of a firm: `scripts/check-pul
 `node scripts/snapshot-field-classes-report.js --snapshots=<folder>` prints the number of paths per class and stops with exit 1 at a path without a class. With `--write-fixture --day=YYYY-MM-DD` it renews the path inventory of the test. `node tests/snapshot-field-classes.test.js` runs without snapshots.
 
 Open point: no workflow calls the report yet. Until one does, a new vendor field that only a real answer brings out is seen by nobody. The test runs the mapper, the class sum and the size carrier with made-up answers; it does not see a field that needs another answer, a name computed at run time, or a block copied whole from the vendor.
+
+## The loader
+
+`officialSnapshot(raw, official)` in `lib/official-snapshot.js` returns `{ snapshot, sources, empty }`: a new object, the label per filled path, the reason per emptied path. Market data, estimates and technical fields of the stored snapshot are carried over. Every company field is emptied first and filled only from `official`. No company field of the stored snapshot is read, not even to compare; the test replaces all of them by other values and gets the same result. No program uses the loader yet; a guard test says so.
+
+### What the caller hands in
+
+`official` holds the records of one listing. Every part is optional; a missing part leaves its fields empty with the reason `store-not-given`.
+
+| Part | Shape | Fills |
+|---|---|---|
+| `statements` | one record of `lib/sec-official-statements.js` | annual and quarterly series, balance, `metrics.revenueTTM`, `revenueGrowthYoY`, `grossMargin`, `operatingMargin`, `ebitda`, `fcfMarginTTM`, period ends, `meta.mostRecentQuarter`, currency fields |
+| `fx` | `{ rates: { CAD: … } }`, each the result of `usdPerUnit()` of `lib/official-fx.js` for the data day | nothing of its own; without it a foreign amount stays empty |
+| `size` | result of `sizeEvidence()` plus `source`, `accn`, `countDay`, `priceDay` in `marketCap` | `marketCap.value`, `source`, `asOf` |
+| `sector` | result of `sicSector()` | `meta.sector`, `meta.industry` |
+| `dates` | result of `reportDates()` | `meta.filingDate`; a newer filed report than the one in `statements` empties all statement figures |
+| `admission` | `{ admitted, failedPoints, notes }` | nothing; the verdict stays with the caller |
+| `listing` | `{ ticker, source, asOf }` | `meta.ticker`, `identifier.value` |
+
+The ticker is a company field, so the loader does not take it from the stored snapshot. The caller knows it from the listing directory, which is also how it finds the snapshot file and the store records, and hands it in as `listing`. If a part names another ticker or two parts name different SEC numbers, those parts are refused. A lower bound of the market value (`size.marketCapLowerBound`) is evidence for the admission; it is written nowhere into the snapshot.
+
+### Rules
+
+- Label: source, filing numbers, concepts, period, unit. A record that lacks one is refused, the reason names the missing part. A sector comes from a code and a map version, a listing key from a directory and its day; they have no filing number.
+- A sum, growth rate, margin or EBITDA of the store carries no full label of its own. It is taken over only when it follows again from labelled figures of the same record; the label then lists all filings behind it.
+- Groups (plan 4.1): quarters, annual income figures, cash flows, balance, shares. Two units inside one group empty the whole group. A single missing item stays its own gap with its reason. A figure that needs two groups needs both.
+- A quarter the store left empty stays empty, even when the store names a difference beside it. Only the sum of four quarters may use that difference, because the rounding cancels out there.
+- A series ends at the first gap, because readers find the year before by position.
+- Amounts are converted once, with a rate at most ten days old. Growth, margins and share counts are not converted.
+- An unknown path does not pass; its reason is `unknown-path`.
+- Not filled yet: ratios the store does not carry (`not-calculated-yet`), total debt (`definition-not-decided`), fields without a store (`no-store-yet`).
+- `metrics.*.asOf` of a filled figure is its filing day. The three gate times pass unchanged; only `marketCap.asOf` changes, and only when the market value is filled: it is then the price day of the official record. `marketCap.regularMarketTime` still describes the vendor's quote.
+- Market fields inside a removed block (closes and rates of the class sum) go with the block: `belongs-to-removed-block`.
+- When the quote currency was only assumed, the price, its currency and rate and the two price targets are emptied: `quote-currency-assumed`. On the frozen day no snapshot carried that mark.
+
+### Frozen day
+
+All 16155 snapshots went through, without a store and with the statement records of the linked SEC filers; no unknown path. Those statement figures are not released, so nothing here says that they are right.
+
+A comparison that does not use the class list went through every field of the result. A field with the vendor's value at the same place had to be one the writer in the source shows to be a clock of our run, a constant, a quote or an analyst figure; any other field had to have a label whose record holds that value. Both runs: 0 fields without such a proof. With one company field let through on purpose (`meta.industry`, `metrics.pe.value`) the comparison turned red.
+
+What it cannot prove: that the official values are right; that a market or estimate field is free of company knowledge in its content; that an official value equal to the vendor's was not also copied (the label is checked against the record, not the route); anything about a field that did not occur that day.
+
+### Names that differ between the stores and this interface
+
+Nothing is mapped silently; these need a decision by the owner of the interface.
+
+- `size`: a full market value has no source, filing number, count day or price day. The loader therefore refuses today's record. The share record beside it has them as `accn`, `form`, `asOf`, `priceDay`.
+- `statements`: no cell carries `state`; it stands only in the listing file. Margins and EBITDA name no filing, sums and growth name filings (`accns`) but no concept or form.
+- `sector`: no source and no day in the record; `state` is `mapped` or `ungeklaert`. The listing file uses other names (`sectorOfficial`, `industryOfficial`).
+- `admission`: the failed points are called `failedPoints`; the program is on no branch yet.
+- `scripts/sec-official-boards.js` on the statement branch has a function of its own called `officialSnapshot` with other rules (it keeps the vendor's identity and sector). One of the two names should go.
