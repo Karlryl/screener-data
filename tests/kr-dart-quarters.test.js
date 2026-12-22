@@ -623,25 +623,36 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.deepEqual(o.namedOutside, { 'financials-board': ['n2', ids[3]], 'non-december-fy': ['n1'] });
   });
 
-  await t('R5 P1-1 / P2-2 / P2-3: the key job is bound to environment opendart, a branch run says it fetched nothing, own group', () => {
+  const krYaml = () => {
     const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'kr-dart-quarters.yml'), 'utf8').split('\r\n').join('\n');
     const code = wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-    const [head, ...parts] = code.slice(0).split(/^jobs:\n/m).join('').split(/^(?= {2}[a-z][a-z0-9_-]*:\n {4})/m);
-    const jobs = parts.filter((p) => /\n {4}runs-on:/.test(p));
-    assert.equal(jobs.length, 3, 'route, fetch, selfcheck');
+    const [head, ...parts] = code.split(/^jobs:\n/m).join('').split(/^(?= {2}[a-z][a-z0-9_-]*:\n {4})/m);
+    return { code, head, jobs: parts.filter((p) => /\n {4}runs-on:/.test(p)) };
+  };
+
+  await t('R5 P1-1: only the job bound to environment opendart reads a secret, and it runs only on main', () => {
+    const { head, jobs } = krYaml();
     assert.ok(!/secrets/.test(head), 'no secret above the jobs');
     const reading = jobs.filter((j) => /secrets/.test(j));
     assert.equal(reading.length, 1, 'exactly one job reads a secret');
     assert.match(reading[0], /^ {2}fetch:\n/);
     for (const j of jobs) assert.equal(/\n {4}environment: opendart\n/.test(j), j === reading[0], 'environment opendart on the key job and only there');
     assert.match(reading[0], /\n {4}needs: route\n {4}if: needs\.route\.outputs\.main == 'true' && github\.ref == 'refs\/heads\/main'\n/);
+  });
+
+  await t('R5 P2-2: a branch run says it fetched nothing and runs the offline self-check', () => {
+    const { code, jobs } = krYaml();
     const self = jobs.find((j) => /^ {2}selfcheck:\n/.test(j));
+    assert.ok(self, 'a branch run has its own job');
     assert.match(self, /\n {4}needs: route\n {4}if: needs\.route\.outputs\.main != 'true'\n/);
-    assert.match(self, /::warning::[^\n]*nothing was fetched/);
-    assert.match(self, /node tests\/kr-dart-quarters\.test\.js/);
+    assert.match(self, /run: echo "::warning::[^\n]*nothing was fetched/);
+    assert.match(self, /run: node tests\/kr-dart-quarters\.test\.js/);
     assert.ok(!/--store-out|--cap=300/.test(code), 'no branch fetch left');
     assert.equal(code.split('fetch-kr-dart-quarters.js').length, 2, 'one fetch call, in the key job');
-    assert.ok(!/main-push/.test(code), 'this workflow never joins main-push');
+  });
+
+  await t('R5 P2-3: this workflow never joins main-push', () => {
+    assert.ok(!/main-push/.test(krYaml().code));
   });
 
   // ── shadow guarantee ───────────────────────────────────────────────────────────────────────────────────────
