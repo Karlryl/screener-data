@@ -240,20 +240,22 @@ function withholdFrozen(row, run) {
 
 // Listings whose vendor figures belong to another company (Corteva before the separation, 22.12.2026): the hand table marks the hold.
 const FOREIGN_FIGURES = new Set(knownCases.quarantines.filter(q => q.foreignFigures === true).map(q => q.ticker));
-const FOREIGN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d52: 'Abstand zum 52-Wochen-Hoch', ath: 'Abstand zum Allzeithoch' };
+const FOREIGN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d52: 'Abstand zum 52-Wochen-Hoch', ath: 'Abstand zum Allzeithoch',
+  po: 'Ausschüttungsquote', roe: 'Eigenkapitalrendite', gm: 'Bruttomarge', fcf: 'Free-Cash-Flow-Marge' };
 /**
  * Withhold every shown ratio built on another company's figures, in place, with one German reason. Which field the
  * vendor already moved to the new firm is not known: trailing figures are the former group's, forward earnings look new, the high
  * is new at home and old on the European lines (2X0.DE -90.7 % against -47.1 %, 19.12.2026). Price and market cap stay.
+ * The held statements already emptied the growth, so the reason always names it, also when no ratio was left (1CTVA.MI).
  * @param {object} row Row before its null fields are dropped.
  * @returns {void}
  */
 function withholdForeign(row) {
   if (!FOREIGN_FIGURES.has(row.t)) return;
-  const shown = Object.keys(FOREIGN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => FOREIGN_LABELS[key]);
-  for (const key of [...Object.keys(FOREIGN_LABELS), 'po', 'roe', 'gm', 'fcf', 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
+  const shown = ['Umsatzwachstum', ...Object.keys(FOREIGN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => FOREIGN_LABELS[key])];
+  for (const key of [...Object.keys(FOREIGN_LABELS), 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
   Object.assign(row, { peSt: row.peSt === 'waehrung' ? 'waehrung' : 'unbekannt', dySt: 'unbekannt' });
-  if (shown.length) row.aus.push(notShown(shown) + ', weil nicht geprüft ist, ob sie schon zur Firma nach der Aufspaltung gehören.');
+  row.aus.push(notShown(shown) + ', weil nicht geprüft ist, ob die Zahlen schon zur Firma nach der Aufspaltung gehören.');
 }
 const notShown = shown => (shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') + ' nicht gezeigt';
 
@@ -268,10 +270,10 @@ const WITHDRAWN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', po: 'Ausschüt
  */
 function withholdWithdrawn(row) {
   if (!WITHDRAWN_FIGURES.has(row.t)) return;
-  const shown = Object.keys(WITHDRAWN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => WITHDRAWN_LABELS[key]);
+  const shown = ['Umsatzwachstum', ...Object.keys(WITHDRAWN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => WITHDRAWN_LABELS[key])];
   for (const key of [...Object.keys(WITHDRAWN_LABELS), 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
   if (row.peSt !== 'waehrung') row.peSt = 'unbekannt';
-  if (shown.length) row.aus.push(notShown(shown) + ', weil sie auf Abschlüssen beruhen, die die Firma zurückgezogen hat.');
+  row.aus.push(notShown(shown) + ', weil die Zahlen auf Abschlüssen beruhen, die die Firma zurückgezogen hat.');
 }
 
 /**
