@@ -26,6 +26,9 @@ const EXCLUDED_FILES = /index|overview|survival|excluded/;
 const QUOTAS = { hyperGrowth: 34, rule40: 68, filter: 100 }; // cumulative value counts, two per firm
 const FILTER_FIELDS = ['g', 'g3', 'gm', 'fcf', 'roe', 'pe', 'mc', 'dy'];
 
+/** @param {object} file Parsed rule40/overview.json. @returns {object[]} All its rows; a split export (W21) keeps small caps in a second list. */
+const ruleOf40Rows = file => [...file.rows, ...(file.rowsSmallcap || [])];
+
 /**
  * Read the four inputs of the draw from a gh-pages root.
  * @param {string} root gh-pages checkout root.
@@ -39,7 +42,7 @@ function readPages(root) {
     hg: json(hgDir).map(f => ({ name: f.slice(0, -5), json: read(path.join(hgDir, f)) })),
     // Period labels from the findash full export v1/full/ (13 sector files), the input of the baseline (pre-registration).
     full: json(path.join(v1, 'full')).map(f => read(path.join(v1, 'full', f))),
-    rule40: read(path.join(v1, 'rule40', 'overview.json')).rows,
+    rule40: ruleOf40Rows(read(path.join(v1, 'rule40', 'overview.json'))),
     filter: read(path.join(v1, 'filter', 'universum.json')).rows,
     generatedAt: read(path.join(v1, 'index.json')).generated_at ?? null,
   };
