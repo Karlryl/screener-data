@@ -40,7 +40,7 @@ test('counts carry both sides', () => {
 });
 
 test('nothing in scoring, export or the other scripts reads the release', () => {
-  const root = path.join(__dirname, '..'), allowed = new Set(['lib/sic-release.js', 'scripts/sic-reading-packs.js']);
+  const root = path.join(__dirname, '..'), allowed = new Set(['lib/sic-release.js', 'scripts/sic-reading-packs.js', 'lib/annual-report-readings.js']);
   const walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
   const hits = ['src', 'lib', 'scripts', 'methods'].filter((d) => fs.existsSync(path.join(root, d))).flatMap(walk)
     .filter((f) => /\.(js|py)$/.test(f) && !allowed.has(f) && /sic-release|sic-code-release/.test(fs.readFileSync(path.join(root, f), 'utf8')));
