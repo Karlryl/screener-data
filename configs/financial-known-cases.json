@@ -108,7 +108,16 @@
     {"ticker": "CG", "listingAliases": ["1CG.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
     {"ticker": "TPG", "listingAliases": ["1TPG.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
     {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "revenueQ", "coversThrough": "2026-09-30"},
-    {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "grossProfitQ", "coversThrough": "2026-09-30"}
+    {"ticker": "THC", "listingAliases": ["1THC.MI"], "field": "grossProfitQ", "coversThrough": "2026-09-30"},
+    {
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "coversThrough": "2026-09-30"
+    }
   ],
   "cases": [
     {
@@ -33258,19 +33267,56 @@
       "currency": "CNY",
       "unit": "currency",
       "expectedBadValue": 0,
-      "replacementValue": null,
+      "replacementValue": 910487645.29,
       "revision": "2026-12-22-notierungen",
       "verifiedAt": "2026-12-22",
-      "reason": "Quartalsumsatz fehlt: Für das dritte Quartal 2026 (Ende 30.09.2026) liefert der Anbieter einen Umsatz von 0, RemeGen meldet 910,5 Mio. CNY. Daraus wäre ein falsches Umsatzwachstum von -100 % entstanden. Geprüft am 22.12.2026.",
+      "reason": "Quartalsumsatz korrigiert: Für das dritte Quartal 2026 (Ende 30.09.2026) liefert der Anbieter einen Umsatz von 0, RemeGen meldet 910,5 Mio. CNY und nennt selbst 46,41 % Wachstum gegenüber dem Vorjahresquartal. Geprüft am 22.12.2026.",
       "sources": [
         {
           "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102901269.pdf",
-          "form": "RemeGen Co., Ltd., 2026 third quarterly report (HKEX announcement of 29.10.2026)",
+          "form": "RemeGen Co., Ltd., 2026 third quarterly report (HKEX announcement of 29.10.2026, unaudited)",
           "published": "2026-10-29",
-          "verifiedAt": "2026-12-22",
           "page": "PDF page 3 (printed page 2/15), key accounting data: reporting period (three months), change, first three quarters, change",
-          "unit": "CNY",
-          "quote": "Operating revenue 910,487,645.29 46.41 6,763,781,382.06 293.28"
+          "quote": "Operating revenue 910,487,645.29 46.41 6,763,781,382.06 293.28",
+          "value": 910487645.29,
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "CNY",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "caseId": "688331.ss-2025-09-30-revenueQ-20261222",
+      "ticker": "688331.SS",
+      "listingAliases": [
+        "9995.HK",
+        "REGMF"
+      ],
+      "field": "revenueQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "CNY",
+      "unit": "currency",
+      "expectedBadValue": 621879590,
+      "replacementValue": 621879591.47,
+      "revision": "2026-12-22-notierungen",
+      "verifiedAt": "2026-12-22",
+      "reason": "Quartalsumsatz auf den gedruckten Betrag gesetzt: Für das dritte Quartal 2025 (Ende 30.09.2025) meldet RemeGen 621,9 Mio. CNY; der Anbieter liefert denselben Umsatz, auf zehn CNY gerundet. Es ist das Vorjahresquartal zu dem berichtigten dritten Quartal 2026. Geprüft am 22.12.2026.",
+      "sources": [
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2025/1030/2025103001144_c.pdf",
+          "form": "RemeGen Co., Ltd., 2025 third quarterly report (HKEX announcement of 30.10.2025, Chinese original, unaudited)",
+          "published": "2025-10-30",
+          "page": "PDF page 2, key accounting data: reporting period (three months), change, first three quarters, change",
+          "quote": "营业收入 621,879,591.47 33.13 1,719,833,029.78 42.27",
+          "value": 621879591.47,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "CNY",
+          "unit": "currency",
+          "verifiedAt": "2026-12-22"
         }
       ]
     },
