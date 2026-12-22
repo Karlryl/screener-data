@@ -47,7 +47,7 @@ Vier Einträge ab dem 24.12.2026 (`data-health/erwartungen/pr233.json`): die Sco
 ## Was offen bleibt
 
 - 4565.T: Auch der Umsatz der ersten beiden Quartale 2026 ist beim Anbieter falsch verteilt (6.644 und 12.266 statt 11.256 und 7.654 Mio. JPY); die Summe stimmt. Dasselbe gilt für den Bruttogewinn (5.029 und 10.599 statt 10.137 und 5.491 Mio. JPY). Beides ist hier nicht berichtigt.
-- SUNB, Quartal bis 31.10.2025: Das Nettoergebnis beim Anbieter ist 425,1 statt 436 Mio. USD. Das ist hier nicht berichtigt.
+- SUNB, Quartal bis 31.10.2025: Das Nettoergebnis beim Anbieter ist 425,1 statt 436 Mio. USD, im Geschäftsjahr bis 30.04.2023 sind es 1.617,7 statt 1.605 Mio. USD. Beides ist hier nicht berichtigt.
 - INVA, Jahr 2022: Der Anbieter nennt −36,9 Mio. USD, die Firma druckt für 2022 keine Zeile „Betriebsergebnis“. Woher der Wert stammt, ist ungeklärt.
 - Kommt ein neuer falscher Betrag ohne Spiegelbild, fällt er nicht auf. Auch ein falsches Spiegelbild bleibt stehen, wenn ein Sondereffekt das EBIT oder das Nettoergebnis auf die falsche Seite zieht. Das traf 2 der 26 Spiegelbilder in der Tabelle (PPLI, zweites Quartal 2026, und ATVK 2023); beide löst die Tabelle.
 - Außerhalb der USA wurden nur die Notierungen mit Spiegelbild geprüft, nicht jede Abweichung.
