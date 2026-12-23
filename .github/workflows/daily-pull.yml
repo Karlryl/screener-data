@@ -3157,35 +3157,6 @@ jobs:
           }
           node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"
 
-  # 14.12.2026 (master decision, PR #205): the board quarter lag watcher runs fail-soft inside scoring. This own job
-  # turns its crash, timeout or missing report of today into a red X, behind scoring like feed-fill-waechter, so
-  # neither the board publish nor the other guard jobs depend on it.
-  quartals-rueckstand-waechter:
-    needs: scoring
-    if: ${{ !cancelled() && needs.scoring.result == 'success' }}
-    runs-on: ubuntu-latest
-    env:
-      RUN_DATE_UTC: ${{ needs.scoring.outputs.run_date }}
-    timeout-minutes: 2
-    steps:
-      - name: Board quarter lag watcher wrote the report of this run day
-        env:
-          LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
-          LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
-          LAG_KIND: ${{ needs.scoring.outputs.lag_watcher_kind }}
-        run: |
-          if [ "$LAG_OK" != "true" ]; then
-            echo "Verdict of the scoring job: ${LAG_REASON:-none}"
-            # Opus review of ec30e86b (B5): a written but incomplete report gets its own sentence.
-            if [ "$LAG_KIND" = "incomplete" ]; then
-              echo "::error::Der Quartals-Rueckstand-Waechter konnte heute nicht alle Quellen vollstaendig auswerten. Die Boards sind davon nicht betroffen, aber die Liste verspaeteter Quartalszahlen ist heute unvollstaendig."
-              exit 1
-            fi
-            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben, oder sein Urteil fehlt. Die Boards sind davon nicht betroffen. Welchen Bericht der Abruf neuer US-Quartalszahlen morgen liest, ist ungeklaert."
-            exit 1
-          fi
-          echo "Board quarter lag watcher: $LAG_REASON"
-
   # ============================================================================
   # SEC-LATEST (W17, display only): newest printed revenue and net income of each US listing, for one box on findash's
   # company page. Runs beside the pull and only laufstatus waits for it: scoring takes the artifact only if it is there. A missing box
@@ -3247,6 +3218,35 @@ jobs:
           overwrite: true
       - name: Newest SEC reports are usable (red when not)
         run: node scripts/sec-latest-report.js check --file outputs/sec-latest/latest-report.json --as-of "$RUN_DATE_UTC"
+
+  # 14.12.2026 (master decision, PR #205): the board quarter lag watcher runs fail-soft inside scoring. This own job
+  # turns its crash, timeout or missing report of today into a red X, behind scoring like feed-fill-waechter, so
+  # neither the board publish nor the other guard jobs depend on it.
+  quartals-rueckstand-waechter:
+    needs: scoring
+    if: ${{ !cancelled() && needs.scoring.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      RUN_DATE_UTC: ${{ needs.scoring.outputs.run_date }}
+    timeout-minutes: 2
+    steps:
+      - name: Board quarter lag watcher wrote the report of this run day
+        env:
+          LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
+          LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
+          LAG_KIND: ${{ needs.scoring.outputs.lag_watcher_kind }}
+        run: |
+          if [ "$LAG_OK" != "true" ]; then
+            echo "Verdict of the scoring job: ${LAG_REASON:-none}"
+            # Opus review of ec30e86b (B5): a written but incomplete report gets its own sentence.
+            if [ "$LAG_KIND" = "incomplete" ]; then
+              echo "::error::Der Quartals-Rueckstand-Waechter konnte heute nicht alle Quellen vollstaendig auswerten. Die Boards sind davon nicht betroffen, aber die Liste verspaeteter Quartalszahlen ist heute unvollstaendig."
+              exit 1
+            fi
+            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben, oder sein Urteil fehlt. Die Boards sind davon nicht betroffen. Welchen Bericht der Abruf neuer US-Quartalszahlen morgen liest, ist ungeklaert."
+            exit 1
+          fi
+          echo "Board quarter lag watcher: $LAG_REASON"
 
   laufstatus:
     needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, quartals-rueckstand-waechter, sec-latest]
