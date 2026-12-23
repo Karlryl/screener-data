@@ -325,8 +325,17 @@ the check they made stricter found two real gaps, whose repair fills 15 cells an
     million, before 821.7 and 52.7).
 
 Fourth review, the same day: not passed with two more made-up cases, both fixed, again without effect on a figure. A zero beside another amount counts
-as a difference between quarter and year (a firm that has closed its business). The income statement of the newest report needs its own length, the
-year of a 10-K or the quarter of a 10-Q, and a row of revenue or costs besides tax and profit; all 1,805 firms of the store meet it.
+as a difference between quarter and year (a firm that has closed its business).
+
+Fourth to sixth review: the check whether the newest report was read whole asked for names of rows and failed each time on another made-up firm (a
+landlord, a holding), never on a figure. It asks for no name of a row any more, two plain questions remain:
+
+- `newestNotRead`, always red: each of the three statements has three amounts in a column that ends on the report's day.
+- `newestOffPage`: the amounts the filing itself files for revenue, net income, operating cash flow and total assets stand on the statement as read,
+  in the column of the same length. Single firms are only listed, more than 1 % of the firms turn the run red: then the reader loses rows.
+
+On 2026-12-23 no firm of 1,805 fails the first question and four the second, all with revenue: Capital One, Fannie Mae, BKV and Watermark
+Utilities file a revenue that their income statement does not print under that amount.
 
 ## Questions about rules (the fields stay empty until decided)
 
