@@ -171,13 +171,14 @@ test('the committed base: complete form, and the corrected highs of the known ca
   assert.equal(b.day, '2026-12-23');
   const list = Object.entries(b.entries);
   assert.equal(list.length, 2957);
-  assert.deepEqual(list.filter(([, e]) => e[0] === null).map(([t]) => t), ['OCI.L']);
+  assert.deepEqual(list.filter(([, e]) => e[0] === null).map(([t]) => t).sort(), ['CORD.L', 'OCI.L']);
   for (const [t, [ath, athDate, seededAt]] of list) {
-    if (t === 'OCI.L') continue;
+    if (ath === null) continue;
     assert.ok(Number.isFinite(ath) && ath > 0 && /^\d{4}-\d\d-\d\d$/.test(athDate) && /^\d{4}-\d\d-\d\d$/.test(seededAt) && athDate < '2026-12-23', t);
   }
   const known = { KLAC: [301.71, '2026-06-30'], CRWD: [278.86, '2026-10-06'], YOU: [62.18, '2026-05-26'], 'RF.PA': [75.7, '2024-05-15'],
-    '300628.SZ': [56.23, '2021-07-15'], 'INDIAMART.NS': [4591.75, '2021-02-05'], '8955.T': [105987.23, '2026-01-16'], ACCV: [17.95, '2026-09-30'] };
+    '300628.SZ': [56.23, '2021-07-15'], 'INDIAMART.NS': [4591.75, '2021-02-05'], '8955.T': [105987.23, '2026-01-16'], ACCV: [17.95, '2026-09-30'],
+    'KNEBV.HE': [62.1, '2026-02-27'] };
   for (const [t, want] of Object.entries(known)) assert.deepEqual([Math.round(b.entries[t][0] * 100) / 100, b.entries[t][1]], want, t);
 });
 
@@ -216,7 +217,7 @@ test('a seed takes no high from its own, possibly unfinished day', () => {
 
 test('a seed drops impossible closes, keeps real spikes and refuses an unadjusted first day', () => {
   const day = (i) => '2026-01-' + String(i + 1).padStart(2, '0');
-  const seed = (...closes) => { const e = seedEntry(closes.map((c, i) => bar(day(i), c)), '2026-11-23'); return e && e.ath; };
+  const seed = (...closes) => { const e = seedEntry(closes.map((c, i) => bar(day(i), c)), '2026-11-23', () => {}); return e && e.ath; };
   assert.equal(seed(30.29, 30.41, 304.1, 304.1, 31.1, 75.7, 50), 75.7); // RF.PA, two days at ten times
   assert.equal(seed(2327.9, 2344.8, 4675.6, 2281.3, 4591.8, 4400), 4591.8); // INDIAMART.NS, one Saturday at twice
   assert.equal(seed(490, 498, 791, 498, 576, 498), 576); // OCI.L
@@ -228,4 +229,15 @@ test('a seed drops impossible closes, keeps real spikes and refuses an unadjuste
   assert.equal(seed(100, 160, 106), 160);
   assert.equal(seed(101.17, 6.62, 7.29, 56.9), null); // 300628.SZ, first trading day not adjusted
   assert.equal(seed(300, 100, 90), 300); // up to three times is a first day like any other
+});
+
+test('the seeding guard reports every dropped close and every refusal with day, value and neighbours', () => {
+  const lines = (...bars) => { const out = []; seedEntry(bars, '2026-11-23', (l) => out.push(l)); return out; };
+  assert.deepEqual(lines(bar('2026-01-01', 30), bar('2026-01-02', 304), bar('2026-01-05', 305), bar('2026-01-06', 31), bar('2026-01-07', 32)), [
+    'dropped impossible close 2026-01-02 close 304 (before 30 on 2026-01-01, after 31 on 2026-01-06)',
+    'dropped impossible close 2026-01-05 close 305 (before 30 on 2026-01-01, after 31 on 2026-01-06)']);
+  assert.deepEqual(lines(bar('2017-03-17', 101), bar('2017-03-20', 6.6)), ['seed refused: first day 2017-03-17 close 101, next 6.6 on 2017-03-20']);
+  assert.deepEqual(lines(bar('2026-11-23', 99), bar('2026-11-24', 98)), ['seed refused: no bar before the seed day 2026-11-23']);
+  assert.deepEqual(lines(bar('2026-11-20', 99)), ['seed refused: 1 usable bar(s)']);
+  assert.deepEqual(lines(bar('2026-11-19', 99), bar('2026-11-20', 98)), []);
 });

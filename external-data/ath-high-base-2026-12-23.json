@@ -1,4 +1,4 @@
-{"_why":"All-time highs recalculated on 23.12.2026 from every committed ath-state.json and price store since the seed days (14.07. and 23.11.2026): the high of the seed, raised from finished sessions since then, without weekend-dated bars. RF.PA, 300628.SZ and INDIAMART.NS come from the Yahoo history without its impossible closes. Not checked against a second source. Applied once by scripts/update-ath-state.js (applyHighBase), then state.highBase is set and this file is no longer read. Entry: ticker -> [ath, athDate, seededAt]; ath null means the high cannot be proven and the entry waits for a reseed.","day":"2026-12-23","entries":{
+{"_why":"All-time highs recalculated on 23.12.2026 from every committed ath-state.json and price store since the seed days (14.07. and 23.11.2026): the high of the seed, raised from finished sessions since then, without weekend-dated bars. RF.PA, 300628.SZ, INDIAMART.NS and KNEBV.HE come from the Yahoo history without their impossible closes. The vendor is the only source, except KNEBV.HE (KONE Annual Review 2025: highest price of the year 60.82 EUR). Applied once by scripts/update-ath-state.js (applyHighBase), then state.highBase is set and this file is no longer read. Entry: ticker -> [ath, athDate, seededAt]; ath null means the high cannot be proven and the entry waits for a reseed.","day":"2026-12-23","entries":{
 "SN":[264.2300109863281,"2026-12-07","2026-07-14"],
 "SE":[366.989990234375,"2021-10-19","2026-07-14"],
 "RERE":[16.820632934570312,"2021-06-18","2026-07-14"],
@@ -1280,7 +1280,7 @@
 "8511.T":[2497.6025390625,"2026-08-28","2026-11-23"],
 "GPROFUT.MX":[126.4000015258789,"2026-06-15","2026-11-23"],
 "300033.SZ":[289.8604736328125,"2025-08-29","2026-11-23"],
-"CORD.L":[143.5449981689453,"2026-12-21","2026-11-23"],
+"CORD.L":[null,null,"2026-11-23"],
 "601696.SS":[37.7818603515625,"2020-07-14","2026-11-23"],
 "600109.SS":[30.4627742767334,"2015-06-08","2026-11-23"],
 "TATAINVEST.NS":[1052.571533203125,"2025-10-01","2026-11-23"],
@@ -2038,7 +2038,7 @@
 "TARIL.NS":[618.7821044921875,"2025-01-03","2026-11-23"],
 "CUMMINSIND.NS":[5977.91748046875,"2026-05-27","2026-11-23"],
 "603203.SS":[79.85074615478516,"2026-06-29","2026-11-23"],
-"KNEBV.HE":[67.9048843383789,"2025-07-29","2026-11-23"],
+"KNEBV.HE":[62.10386657714844,"2026-02-27","2026-11-23"],
 "RAA.DE":[925.055419921875,"2021-08-05","2026-11-23"],
 "SUZLON.NS":[415.22064208984375,"2008-01-08","2026-11-23"],
 "002595.SZ":[66.8299560546875,"2026-02-12","2026-11-23"],
