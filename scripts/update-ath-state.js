@@ -7,6 +7,9 @@
  * CI-Checkouts und wird nur lokal vom Batch scripts/backfill-prices-max.js gepflegt)
  * und den 400-Tage-Preis-Store (prices/history/, 32 Shards). Je Ticker im State:
  *   - neue Tages-Schlusskurse > ath  -> ath/athDate anheben (ATH kann nur steigen)
+ *   - Ausnahme: ein vom Kursabruf ERGÄNZTER Schlusskurs (filledFrom in prices/<Lauftag>.json,
+ *     lastSessionClose in pull-historical-prices.js) merkt sich in beforeFilled das Hoch davor.
+ *     Liefert Yahoo für den Tag später einen anderen Kurs, wird neu geurteilt; fehlt der Tag, bleibt alles.
  *   - lastClose/lastDate nachziehen  (Quelle der Abstands-Anzeige im Export)
  *   - SPLIT-WÄCHTER: adjclose ist RÜCK-adjustiert — nach einem Split re-basiert der
  *     Store historische Tage (fetched-wins-Merge, Ledger A7-b). Der beim Seeding
@@ -50,7 +53,8 @@ function monthsBetween(fromIso, toIso) {
 
 // Pure Kernlogik (testbar): einen State-Eintrag gegen die Store-Serie fortschreiben.
 // series = [{date, close}] beliebiger Ordnung. Mutiert nichts; liefert neuen Eintrag.
-function advanceEntry(entry, series) {
+// filledDay = Tag, dessen Schlusskurs dieser Lauf aus dem Einzelkurs ergänzt hat (sonst null).
+function advanceEntry(entry, series, filledDay = null) {
   const out = Object.assign({}, entry);
   if (!Array.isArray(series) || series.length === 0) return out;
   const byDate = series.filter((b) => b && b.date && Number.isFinite(b.close) && b.close > 0)
@@ -76,6 +80,16 @@ function advanceEntry(entry, series) {
   const newest = byDate[byDate.length - 1];
   out.lastClose = newest.close;
   out.lastDate = newest.date;
+  // The high rests on a filled close and the store now shows another close for that day: back to the high before it,
+  // the loop below judges the whole window again. The same close may still be the fill (ticker not fetched since) and
+  // says nothing new; without a bar for the day the high stays. Two filled highs in a row are taken back one by one.
+  while (!out.needsReseed && out.beforeFilled) {
+    const { day, ...before } = out.beforeFilled;
+    const bar = byDate.find((b) => b.date === day);
+    if (!bar || bar.close === out.ath) break;
+    delete out.beforeFilled;
+    Object.assign(out, before);
+  }
   // BH-184: a corrupt/missing out.ath (e.g. null) must not silently become the
   // 400-day window's high via JS coercion (`b.close > null` -> `b.close > 0`,
   // true for every close since byDate is already filtered to close > 0) — that
@@ -86,7 +100,12 @@ function advanceEntry(entry, series) {
   }
   if (!out.needsReseed) {
     for (const b of byDate) {
-      if (b.close > out.ath) { out.ath = b.close; out.athDate = b.date; }
+      if (b.close > out.ath) {
+        const { ath, athDate = null, beforeFilled } = out;
+        if (b.date === filledDay) out.beforeFilled = { day: b.date, ath, athDate, ...(beforeFilled ? { beforeFilled } : {}) };
+        else delete out.beforeFilled; // Yahoo's own close is higher: the high no longer rests on a fill
+        out.ath = b.close; out.athDate = b.date;
+      }
     }
   }
   return out;
@@ -157,6 +176,25 @@ function loadHistoryOrDie(pricesDir) {
   return history;
 }
 
+/**
+ * Tickers whose newest close this run filled from the quote. Without a readable daily file every close counts as
+ * Yahoo's own, as before the fills existed: a warning, never red.
+ * @param {string} pricesDir Directory of prices/<day>.json (merge-price-shards.js writes it earlier in the same job).
+ * @param {string} runDay Frozen day of the run (RUN_DATE_UTC), the name of the daily file.
+ * @returns {Map<string, string>} ticker -> day of the filled close.
+ */
+function loadFilledDays(pricesDir, runDay) {
+  const file = path.join(pricesDir, runDay + '.json');
+  try {
+    const daily = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!isJsonObject(daily)) throw new Error('kein JSON-Objekt');
+    return new Map(Object.entries(daily).filter(([, row]) => row && row.filledFrom).map(([t, row]) => [t, row.asOf]));
+  } catch (e) {
+    console.log(`::warning::[ath] Tagesdatei ${file} fehlt oder ist unlesbar (${e.message}): ergaenzte Schlusskurse sind in diesem Lauf nicht erkennbar und zaehlen als Yahoos eigene.`);
+    return new Map();
+  }
+}
+
 function runUpdateAthState(stateFile, pricesDir, deps = {}) {
   const existsSync = deps.existsSync || fs.existsSync;
   const readFileSync = deps.readFileSync || fs.readFileSync;
@@ -197,18 +235,21 @@ function runUpdateAthState(stateFile, pricesDir, deps = {}) {
   const tickers = Object.keys(entries);
   if (!tickers.length) { log('[ath] ath-state leer — No-op'); return; }
   const history = loadHistory(pricesDir);
-  let bumped = 0, reseed = 0, touched = 0;
+  const day = today();
+  const filledDays = (deps.loadFilledDays || loadFilledDays)(pricesDir, process.env.RUN_DATE_UTC || day);
+  let bumped = 0, lowered = 0, reseed = 0, touched = 0;
   for (const t of tickers) {
     const before = entries[t];
-    const after = advanceEntry(before, history[t]);
+    const after = advanceEntry(before, history[t], filledDays.get(t));
     if (after.needsReseed && !before.needsReseed) reseed++;
     if (after.ath > before.ath) bumped++;
+    if (after.ath < before.ath) lowered++;
     if (JSON.stringify(after) !== JSON.stringify(before)) touched++;
     entries[t] = after;
   }
-  state.asOf = today();
+  state.asOf = day;
   writeState(stateFile, JSON.stringify(state, null, 1));
-  log(`[ath] ${tickers.length} Ticker · ${touched} aktualisiert · ${bumped} neue ATHs · ${reseed} needsReseed (Split-Wächter)`);
+  log(`[ath] ${tickers.length} Ticker · ${touched} aktualisiert · ${bumped} neue ATHs · ${lowered} nach ergänztem Schlusskurs gesenkt · ${reseed} needsReseed (Split-Wächter)`);
 }
 
 function main() {
@@ -219,5 +260,5 @@ function main() {
   return runUpdateAthState(stateFile, pricesDir);
 }
 
-module.exports = { advanceEntry, displayFor, athReasonFor, ATH_REASON_CODES, monthsBetween, loadHistoryOrDie, runUpdateAthState, REF_DRIFT_TOLERANCE };
+module.exports = { advanceEntry, displayFor, athReasonFor, ATH_REASON_CODES, monthsBetween, loadHistoryOrDie, loadFilledDays, runUpdateAthState, REF_DRIFT_TOLERANCE };
 if (require.main === module) main();

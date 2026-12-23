@@ -1852,10 +1852,14 @@ that day: treat it as "no data", not as an old file.
 header of `pull-historical-prices.js`). Every pull rebuilds the whole fetched window of a ticker authoritatively, so the last two
 bars of a series come from one fetch and share one basis: `c1 / c0` is a clean total return.
 When Yahoo sends the newest finished session without its close (null for hours after local midnight), the pull takes
-`meta.regularMarketPrice` of the same answer, but only when that answer proves it is this close (`lastSessionClose` in
-`pull-historical-prices.js`; 23.12.2026); otherwise the day stays out. `prices/<date>.json` marks such a row with
+`meta.regularMarketPrice` of the same answer, but only when the quote is of that day, the session is over and the price fits
+the bar (`lastSessionClose` in `pull-historical-prices.js`; 23.12.2026); otherwise the day stays out. That is no absolute
+proof: a quote that stopped earlier on that day is filled too and only counted. `prices/<date>.json` marks such a row with
 `filledFrom: "regularMarketPrice"`, the history shards keep `{date, close}`. The next pull replaces the
 value with Yahoo's own close; if Yahoo has emptied that bar by then, the day drops out again: a gap, not a wrong number.
+A new all-time high that rests on a filled close keeps the high before it (`beforeFilled` in `external-data/ath-state.json`,
+never exported): when Yahoo later sends another close for that day, `scripts/update-ath-state.js` takes the filled high back
+and judges the window again; while the day is missing, the high stays.
 
 **A ticker the run of the stamp did not fetch (P303, 30.10.2026).** `cutoffDay` is one day for the whole store, but a failed
 ticker keeps the series of an earlier fetch, whose newest bar may be an intraday value that no later pull corrected. Which tickers
