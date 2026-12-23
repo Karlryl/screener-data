@@ -700,9 +700,19 @@
   {"file":"universe-candidates.txt","class":"company","content":"Old list of listings. No program names it.","origin":"written by hand","writer":[],"readers":[]},
   {"file":"watchlist-smallcap-messlauf3.json","class":"company","content":"Listings of one measurement, with name and sector hint. No program names it.","origin":"Yahoo and exchange lists","writer":[],"readers":[]},
   {"file":"price-shards-in/","class":"market","content":"Daily closes on their way from the price jobs into prices/. Only the workflow moves them.","origin":"Yahoo prices","writer":[],"readers":[]},
-  {"file":"prices-max/","class":"market","content":"Full price histories. Not committed.","origin":"Yahoo prices","writer":["scripts/backfill-prices-max.js"],"readers":["scripts/update-ath-state.js"]}
+  {"file":"prices-max/","class":"market","content":"Full price histories. Not committed.","origin":"Yahoo prices","writer":["scripts/backfill-prices-max.js"],"readers":["scripts/update-ath-state.js"]},
+  {"file":"configs/annual-report-readings.json","class":"company","content":"Board of a firm as two readers found it in its annual report.","origin":"annual reports (10-K) read by two models","writer":[],"readers":["lib/annual-report-readings.js"]},
+  {"file":"configs/registrant-changes.json","class":"company","content":"Hand table: listings whose SEC registrant changed.","origin":"filings read by hand","writer":[],"readers":["lib/official-registrant.js","scripts/official-admission-report.js"]},
+  {"file":"configs/sec-line-readings.json","class":"company","content":"Hand table: row names read as a statement line, per firm.","origin":"filings read by hand","writer":[],"readers":["lib/sec-official-statements.js","scripts/sec-official-report.js"]},
+  {"file":"configs/sec-registrant-cleared.json","class":"company","content":"Hand table: firms whose history under one SEC number was read.","origin":"filings read by hand","writer":[],"readers":["lib/sec-registrant-history.js","scripts/sec-official-report.js","scripts/report-dates-report.js"]},
+  {"file":"configs/sec-splits.json","class":"company","content":"Hand table: share splits read in the filing that states them.","origin":"filings read by hand","writer":[],"readers":["lib/sec-splits.js","scripts/sec-official-report.js"]},
+  {"file":"configs/sec-withdrawn-periods.json","class":"company","content":"Hand table: periods an issuer withdrew (8-K item 4.02).","origin":"filings read by hand","writer":[],"readers":["lib/sec-withdrawn-statements.js","scripts/sec-official-report.js"]},
+  {"file":"data-health/board-quarter-lag.json","class":"company","content":"Listings whose snapshot is behind the newest filed quarter.","origin":"calculated from snapshots and SEC facts","writer":["scripts/board-quarter-lag.js"],"readers":["scripts/board-quarter-lag-check.js"]},
+  {"file":"external-data/official-fx.json","class":"market","content":"Official exchange rates per day.","origin":"ECB and Fed H.10","writer":["scripts/fetch-official-fx.js"],"readers":["lib/official-fx.js","scripts/official-fx-shadow-report.js"]}
  ],
  "otherFiles": [
+  {"file":"configs/sic-board-map.json","why":"Table from SEC industry code to sector words, no firm in it."},
+  {"file":"configs/sic-code-release.json","why":"Which SEC industry codes decide a board alone, no firm in it."},
   {"file":"snapshots/","why":"The snapshots themselves: `entries` is their list."},
   {"file":"snapshots-smallcap/","why":"Snapshots of the same form."},
   {"file":"snapshots-eingang/","why":"Snapshots of the same form, before the merge."},
