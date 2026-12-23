@@ -1,0 +1,374 @@
+# W17 s4-sec: US statements from SEC filings alone (shadow)
+
+Data day 2026-12-19. Nothing in scoring or export reads this. No vendor figure is an input, a fallback or a proof; today's
+snapshot is only compared. Listing = one ticker on a board; here every linked listing is its own firm (2,168 = 2,168).
+
+## What exists
+
+| File | Task |
+| --- | --- |
+| `lib/sec-single-quarters.js` | Single quarters from filed facts, ported from PR 85 |
+| `lib/sec-official-statements.js` | Quarters (13), years (7), balance, twelve-month sums, growth, margins; each value with its source or a reason |
+| `lib/sec-registrant-history.js`, `configs/sec-registrant-cleared.json` | Holds back a CIK whose past may be another business |
+| `lib/sec-withdrawn-statements.js`, `configs/sec-withdrawn-periods.json` | Keeps out statements the issuer has withdrawn (8-K item 4.02) |
+| `lib/sec-printed-lines.js`, `configs/sec-line-readings.json` | Decides which printed row, or named sum of rows, is a line; the readings a person made of single filings |
+| `scripts/sec-statement-sets.js` | Takes the printed statements of the filings out of SEC's public financial statement data sets |
+| `lib/sec-statement-page.js`, `scripts/sec-statement-fetch.js` | Reads the printed income statement, cash flow statement and balance sheet of a filing the data sets do not hold yet |
+| `lib/sec-xbrl-instance.js`, `scripts/sec-instance-fetch.js` | Reads the filing's own XBRL where companyfacts lacks it |
+| `scripts/sec-official-report.js` | Store, report, `pruefliste.csv`, `reihenabweichung.csv`, `statement-check.csv` in `outputs/sec-official/` (not committed) |
+| `scripts/sec-official-boards.js` | Asks the scoring code what it can compute from official figures alone |
+
+## Universe
+
+8,971 board listings: 2,168 linked to a CIK; left out 6,800 with a foreign suffix and 3 without CIK (ATVK, MCEM, RLLWF).
+Of the 2,168: 1,805 readable, 363 not (20-F 234, 40-F 61, changed registrant 41, no periodic report 21, no companyfacts 3,
+statements withdrawn 2, several currencies 1).
+
+## The rule: only what the printed statement shows
+
+The blind review of 2026-12-22 found wrong official figures. Every named firm was looked up in the filing first; all findings about figures were
+reproduced, none was refuted. One cause for nearly all of them: only operating income, gross profit and net income were compared with the
+printed statement, every other line came from a tag that can also sit in the notes. An earlier version of this note said that a first
+sample had shown "no wrong figure". That sentence was wrong: the sample found only 95 of its 106 figures on the
+statement page, and the review then read lines the sample's rule did not cover.
+
+Rule now, for every line of quarters, years and balance: a figure is official only if the printed statement of that filing carries it as a row
+whose meaning fits, or as a named sum of printed rows. Otherwise it is empty with its reason. Revenue is the printed total; it is empty beside a
+larger or a second total, for a zero and for a total that holds other income. A quarter that is printed but refused does not come back as a
+difference of longer periods. The figure must equal the printed one within half of the printed unit.
+
+What the review named, and what the store carries now (USD million):
+
+| Error class | Test firms | Now |
+| --- | --- | --- |
+| Contract revenue instead of the total | RSG, NI, UVV, DLTR, DDS | 16,591; 6,642.2; quarter 621.845; 19,411.8; DDS empty (its total holds other income) |
+| Depreciation from the notes | CRM, F, PBF, ENOV, SOUN, CACI | 3,631; 7,834; 662.8; 294.378; 34.13; 245.899 |
+| Capex: a part, or another purchase | KIM, SKYW, PPC, PLOW | empty; empty; 711.066; 11.133 |
+| 10-K/A with pay tables only | NMRK, BGC, DVN | net income 126.186; 154.962; 2,642 |
+| Debt: one bond instead of all rows | MAR, VNO, IART, ETSY, KNX | 16,843; 7,448.312; 1,826.588; 1,688.345; KNX empty (row includes leases) |
+| Repurchases and dividends | XHR, LDOS, ASTH, DHI, MPWR, MAIN, AMT, KIM | 120.358; 944; 15.429; 3,523.8; 7.686; dividends 339.278; 3,157.2; 714.576 |
+| Lessors' purchases left out of free cash flow | HRI, WSC, TRN, WLFC, MGRC, BNL | empty, see below |
+
+Also mended: pre-tax income no longer accepts the domestic or foreign part; Sonic Automotive's ghost quarter is gone (SEC lists a wrong report date);
+a missing page stops the reading; the five guards that stayed green have tests that go red.
+While checking the new fills four more errors of the new code were found and mended before this state: American Express carried its non-interest
+revenues, three brewers and distillers (BF-A, STZ, TAP-A) sales with excise tax and Cronos those without, five brokers the total
+before interest expense, and a heading tagged like a total cut off part of the cash flow statement.
+
+## Before and after (2,168 listings, data day 2026-12-19)
+
+Before is commit 00d2a5a. "Kept" means the same figure. Nothing was looked up at another source to fill a gap.
+
+| Line (q newest quarter, y newest year, b newest balance) | Before | After | Kept | Changed | Now empty | Newly filled |
+| --- | --- | --- | --- | --- | --- | --- |
+| q revenue | 1,693 / 475 | 1,719 / 449 | 1,649 | 9 | 35 | 61 |
+| q grossProfit | 791 / 1,377 | 794 / 1,374 | 791 | 0 | 0 | 3 |
+| q operatingIncome | 1,487 / 681 | 1,492 / 676 | 1,483 | 0 | 4 | 9 |
+| q netIncome | 1,676 / 492 | 1,679 / 489 | 1,673 | 0 | 3 | 6 |
+| q operatingCashFlow | 1,699 / 469 | 1,696 / 472 | 1,693 | 0 | 6 | 3 |
+| q capex | 1,071 / 1,097 | 1,372 / 796 | 1,019 | 22 | 30 | 331 |
+| q freeCashFlow | 789 / 1,379 | 1,268 / 900 | 680 | 13 | 96 | 575 |
+| q depreciationAmortization | 1,125 / 1,043 | 1,485 / 683 | 943 | 95 | 87 | 447 |
+| q dilutedShares | 1,618 / 550 | 1,386 / 782 | 1,385 | 0 | 233 | 1 |
+| y revenue | 1,660 / 508 | 1,682 / 486 | 1,618 | 7 | 35 | 57 |
+| y grossProfit | 783 / 1,385 | 785 / 1,383 | 783 | 0 | 0 | 2 |
+| y operatingIncome | 1,461 / 707 | 1,465 / 703 | 1,460 | 0 | 1 | 5 |
+| y netIncome | 1,634 / 534 | 1,635 / 533 | 1,631 | 0 | 3 | 4 |
+| y operatingCashFlow | 1,719 / 449 | 1,719 / 449 | 1,716 | 0 | 3 | 3 |
+| y capex | 1,236 / 932 | 1,593 / 575 | 1,191 | 24 | 21 | 378 |
+| y freeCashFlow | 872 / 1,296 | 1,385 / 783 | 751 | 17 | 104 | 617 |
+| y depreciationAmortization | 1,237 / 931 | 1,623 / 545 | 1,041 | 149 | 47 | 433 |
+| y ebitda | 1,039 / 1,129 | 1,378 / 790 | 879 | 128 | 32 | 371 |
+| y shareBasedCompensation | 1,550 / 618 | 1,581 / 587 | 1,520 | 2 | 28 | 59 |
+| y researchDevelopment | 770 / 1,398 | 651 / 1,517 | 593 | 3 | 174 | 55 |
+| y sellingGeneralAdministrative | 1,187 / 981 | 1,191 / 977 | 1,124 | 1 | 62 | 66 |
+| y repurchases | 1,139 / 1,029 | 1,146 / 1,022 | 1,067 | 19 | 53 | 60 |
+| y dividendsPaid | 900 / 1,268 | 945 / 1,223 | 854 | 8 | 38 | 83 |
+| y dilutedShares | 1,665 / 503 | 1,421 / 747 | 1,421 | 0 | 244 | 0 |
+| b cash | 1,644 / 524 | 1,713 / 455 | 1,613 | 3 | 28 | 97 |
+| b shortTermInvestments | 472 / 1,696 | 515 / 1,653 | 442 | 1 | 29 | 72 |
+| b longTermDebtNoncurrent | 891 / 1,277 | 1,245 / 923 | 837 | 28 | 26 | 380 |
+| b longTermDebtCurrent | 659 / 1,509 | 679 / 1,489 | 485 | 12 | 162 | 182 |
+| b shortTermBorrowings | 259 / 1,909 | 289 / 1,879 | 163 | 8 | 88 | 118 |
+| b debtCurrent | 204 / 1,964 | 976 / 1,192 | 190 | 3 | 11 | 783 |
+| b longTermDebtTotal | 732 / 1,436 | 1,269 / 899 | 460 | 158 | 114 | 651 |
+| b assets | 1,801 / 367 | 1,799 / 369 | 1,798 | 0 | 3 | 1 |
+| b currentAssets | 1,587 / 581 | 1,586 / 582 | 1,585 | 0 | 2 | 1 |
+| b currentLiabilities | 1,587 / 581 | 1,586 / 582 | 1,585 | 0 | 2 | 1 |
+| b liabilities | 1,447 / 721 | 1,444 / 724 | 1,444 | 0 | 3 | 0 |
+| b equity | 1,666 / 502 | 1,656 / 512 | 1,655 | 0 | 11 | 1 |
+| b receivables | 1,211 / 957 | 1,483 / 685 | 1,143 | 38 | 30 | 302 |
+| b netPPE | 1,346 / 822 | 1,584 / 584 | 1,307 | 5 | 34 | 272 |
+
+- Of the figures now empty most are true gaps of the statement: 295 newest quarters print no diluted share count (only earnings per share), and
+  174 of the research figures had come from the notes.
+- Of the 1,719 newest revenues 1,491 are within 1 % of today's figure, 44 outside (32 without a known reason), 161 newer than today's; this is
+  a count, not a proof in either direction.
+- Eight quarters: revenue 1,434 / 734 (before 1,399), net income 1,316 / 852 (1,307), operating income 1,131 / 1,037 (1,151), gross profit 645 / 1,523 (648).
+- Five years: revenue 1,526 / 642 (1,499), net income 1,457 / 711 (1,472), operating income 1,329 / 839 (1,334), gross profit 708 / 1,460 (707).
+- Twelve months: revenue 1,528 / 640 (1,495), net income 1,420 / 748 (1,420), free cash flow 1,057 / 1,111 (709). Growth 1,646 / 522 (1,606).
+
+| Set | Before | After | Incomplete | Only one group missing |
+| --- | --- | --- | --- | --- |
+| Brief: newest and year-ago revenue, twelve-month net income, free cash flow of the year | 657 | 1,051 | 1,117 | cash flow 264, net income 220, revenue 77 |
+| Quarters: eight of revenue, operating income, net income | 931 | 938 | 1,230 | operating income 213, net income 136, revenue 52 |
+| Full: quarters, five years, free cash flow, balance, shares | 384 | 560 | 1,608 | cash flow 103, shares 72, balance 43, net income 35 |
+
+In each set 320 listings have no usable 10-Q/10-K, 41 are held back as changed registrants and 2 for withdrawn statements.
+
+| Board | Listings | Brief | Quarters | Full | Keeps its board | Mean axis weight official (today) |
+| --- | --- | --- | --- | --- | --- | --- |
+| industrials | 362 | 180 | 167 | 95 | 313 | 0.864 (0.960) |
+| health-care | 325 | 180 | 162 | 101 | 288 | 0.826 (0.901) |
+| semiconductors | 66 | 46 | 46 | 39 | 57 | 0.968 (0.977) |
+| materials | 138 | 51 | 35 | 19 | 83 | 0.859 (0.935) |
+| real-estate | 125 | 15 | 25 | 3 | 116 | 0.602 (0.972) |
+| energy | 155 | 53 | 49 | 17 | 98 | 0.788 (0.948) |
+| utilities | 76 | 32 | 26 | 15 | 59 | 0.881 (0.943) |
+| financials | 160 | 57 | 36 | 11 | 115 | 0.645 (0.783) |
+| consumer-staples | 97 | 51 | 46 | 24 | 79 | 0.924 (0.949) |
+| tech-hardware | 94 | 68 | 58 | 44 | 85 | 0.935 (0.951) |
+| software-comm-services | 257 | 145 | 144 | 95 | 206 | 0.893 (0.966) |
+| consumer-discretionary | 271 | 153 | 126 | 83 | 225 | 0.873 (0.973) |
+| it-services | 42 | 20 | 18 | 14 | 31 | 0.896 (0.907) |
+
+Run through the scoring code, 1,755 of 2,168 listings keep a board (before 1,725), 413 do not: no usable report 320, changed registrant 41,
+no current revenue 36, data grade D 5, no axis 5, revenue not operating 4, statements withdrawn 2. 674 have every weighted axis (before 657,
+today 1,654). Energy falls from 109 to 98 mainly because oil and gas firms print one total with other income.
+No formula has a mandatory axis; a missing one is dropped and the score shrunk. Hard conditions are market value, sector, a current revenue
+figure, data grade above D and one axis.
+
+## Calculation rules decided in the plan (7a)
+
+| Rule | State |
+| --- | --- |
+| a. Oil and gas revenue: the printed complete total with hedging results | Built. Hedging rows inside the total are named at the figure (CRC, BKV quarter). A total that holds other income stays empty |
+| c. Free cash flow: operating cash flow less plant, less separately paid software and long-term intangibles, each once | Built. The rows taken off are named at the figure; a row that mixes them with company purchases empties free cash flow, operating cash flow stays |
+| d. Newest matching version, never mixed | As before |
+| h. The meaning of a row, for a filing a person read | Built for CARG (operating income), MTX and GBX (gross profit) in the read filings only. SPG, CPRI, GFF, MIDD stay empty |
+| i. Net income before minorities | Built: accepted only where the statement prints minorities of zero. 116 firms stay empty; profit after preferred dividends stays empty too (10) |
+| j. Unaffected quarters of a withdrawn year | Not built. The stricter state stays: a named year empties all its quarters |
+
+Free cash flow empty because it is not decided how purchases of aircraft, rental or leased equipment and real estate count (134 in the newest
+year, 144 with the newest quarter):
+AAL AAT ABG ACI ADC AHR AKR ALGT ALK ALLY ALX AMH APA APLE ARE BATRA BETA BFS BKD BNL BRX BURL BXP CAR CAT CBL CBRE CDP CHH CMS CPT CSR CTOS CTRE
+CUBE CURB CUZ DAL DE DEA DEI DHC DLR DOC EGP EPRT EQH EQPT ESBA ESRT ESS EXE EXR FANG FCPT FIVN FOUR FR FRHC FRT FTAI GATX GIII GLPI GM GNL GTY
+HCC HIW HR HRI HTH IIPR INVH IRT IVT JBGS JBLU JLL KIM KMTS KNX KR KRC KRG LEN LTC MAC MGRC MPT NHI NHP NNN NTST O OHI OSK PCAR PDM PEB PFG PLD
+PLUG PRG PSA PSTL REG RIOT RLJ RVLV RYN SBRA SEDG SEI SHO SKT SKYW SLG SMA SNDA SNDR STAG TH TNC TPL TRN TRNO UAL UDR UE UHAL UMH UPBD URI UTHR
+VICI VNO VOYA VTR WHR WLFC WPC WSC XHR
+The words of the row decide, so the list also holds rows a reader may clear one by one: lease buyouts (ACI, KR), leasehold and property purchases of
+oil and gas firms (APA, EXE, FANG), first lease costs (BURL, FIVN, GIII), "excludes assets placed under finance lease" (CMS).
+
+## Rounding limit (one constant, `MAX_ROUNDING_SHARE`; 1 % in force, 0.5 % for twelve-month sums)
+
+Counted at the step before the statement rule; not touched since.
+
+| Limit per derived quarter | Quarters set | Revenue | Operating income | Net income |
+| --- | --- | --- | --- | --- |
+| 0.5 % | 892 | 1,399 | 1,101 | 1,256 |
+| 1 % | 931 | 1,399 | 1,151 | 1,307 |
+| 2 % | 973 | 1,402 | 1,180 | 1,352 |
+| 5 % | 1,002 | 1,405 | 1,196 | 1,390 |
+| none | 1,025 | 1,405 | 1,211 | 1,413 |
+
+## Changed registrants
+
+41 listings are held back: 38 by a change of name since October 2024 with an 8-K of item 2.01 or 5.01 within 45 days (all 38 are among
+the 62 candidates; the other 24 are not on a US board here), BLK because its short filing list starts after the change, and PBT and INR because a
+successor registration (8-K12B) is newer than all their own reports. For PBT those are an empty shell's; INR filed as an operating
+firm before, so a reader can probably clear it in `configs/sec-registrant-cleared.json`. Many of the 38 are
+plain changes of name (MarketAxess, Rocket Lab, Cavco), so each needs a reader. Supernus is the proven case: 356.0 million of the
+former Indivior against 226.8 million.
+Second list, far-apart older quarters (at least two and half of those that meet, 25 %): compared 1,804, not comparable 364. Named:
+CG, NOG, TPG, UWMC, and of the 41 held back CBIO, GPGI, SUPN. It would thus have caught only 3 of the 41, and it needs today's
+vendor series; it is no replacement for the rule.
+
+## Withdrawn statements
+
+An 8-K with item 4.02 says that filed statements can no longer be relied on. From its filing day every period it names is empty
+(`withdrawn-by-issuer`) until the 10-K, 10-K/A, 10-Q or 10-Q/A that corrects it; then only figures filed since that report count for that
+period. The periods were read from the 19 notices of the 17 firms since June 2025 and stand in `configs/sec-withdrawn-periods.json` with the
+correcting report. A notice since June 2025 that is not in the list, or an incomplete entry, holds the whole firm by itself.
+Held today: DRVN (review still open, further errors possible) and GSHD (every year and quarter since 2023 named). Both have no correction yet.
+
+All figures in USD million; the last column is what the store carries now. No named period of the 15 other firms still shows a figure filed
+before its correction (3,764 filled values of these firms checked by filing day, 0 found).
+
+| Firm | 8-K filed | Named periods | Corrected by | Withdrawn, then corrected | Store |
+| --- | --- | --- | --- | --- | --- |
+| AAON | 2026-11-09 | Q1, Q2 2026 | two 10-Q/A, same day | net income Q1 39.8, 36.5; Q2 56.7, 67.1 | 36.5; 67.1 |
+| APMD | 2026-11-13 | Q2 2026 | 10-Q/A, same day | none of our lines changes (net income 125.9) | 125.9 |
+| AVAV | 2026-06-22 | quarter to Jan 2026 | 10-Q/A, same day | operating income -179.0, -268.4 | -268.4 |
+| CENX | 2026-03-03 | 2023, 2024, Q1 to Q3 2024 and 2025 | 10-K 2025, same day | gross profit 2024 185.0, 172.0 | 172.0 |
+| CLMT | 2025-11-07 | Q1, Q2 2025 | two 10-Q/A, 2025-11-10 | operating cash flow Q1 -110.6, -29.3 | -29.3 |
+| CODI | 2025-05-07, 2025-06-25 | 2022 to 2024 | 10-K/A 2024, 2025-12-08 | revenue 2024 2,198.2, 1,788.0; net income 12.8, -208.9 | 1,788.0; -208.9 |
+| CORZ | 2026-03-02 | 2024, Q2 and Q3 2024, Q1 to Q3 2025 | 10-K/A and three 10-Q/A, same day | net income 2024 -1,315.0, -1,437.9 | -1,437.9 |
+| DCO | 2026-05-01 | 2024, 2025, Q2 and Q3 2024, Q1 to Q3 2025 | 10-K/A 2025, 2026-05-08 | net income 2025 -33.9, -37.4 | -37.4 |
+| DRVN | 2026-02-25 | 2023, 2024, Q1 to Q3 2025 | 10-K 2025, 2026-05-19 | operating income 2024 -140.2, 199.8; withdrawn again | held |
+| DRVN | 2026-11-03 | 2023 to 2025, Q1 and Q2 2026 | none yet | | held |
+| GRBK | 2026-04-29 | 2023 to 2025, Q1 to Q3 2025 | 10-K/A 2025, 2026-05-11 | revenue 2025 2,098.5, 2,040.0 | 2,040.0 |
+| GSHD | 2026-11-09 | 2023 to 2025, all quarters to Q2 2026 | none yet | | held |
+| MPWR | 2026-02-27 | 2024, Q1 to Q3 2025 | 10-K 2025, same day | net income 2024 1,786.7, 1,592.1 | 1,592.1 |
+| NUTX | 2025-08-21 | 2024, Q1 2025 | 10-K/A 2024 and 10-Q/A, 2025-11-18 | net income Q1 2025 14.6, 21.2 | 21.2 |
+| PACS | 2025-06-16 | Q1, Q2 2024 | 10-K 2024, 2025-11-19 | net income Q1 2024 49.1, 34.8 | 34.8 |
+| SEZL | 2026-02-25 | 2024, Q1 to Q3 2024 and 2025 (cash flow) | 10-K 2025, 2026-02-26 | operating cash flow 2024 40.9, 130.6 | 130.6 |
+| SWX | 2026-01-09 | Q2, Q3 2025 | 10-K 2025, 2026-02-25 | net income Q2 -12.9, -40.2 | -40.2 |
+| WMK | 2026-02-20 | 2022 to 2024, Q1 to Q3 2025 | 10-K 2025, 2026-03-12 | net income 2024 109.9, 106.0 | 106.0 |
+
+- Before this rule the corrected quarters mostly stood empty as two versions of one period, so no withdrawn quarter of AAON was shown;
+  the year lines already took the newest filing. What was shown wrongly were DRVN and GSHD and older periods nobody had filed again.
+- A named period is empty in all its lines, also where the notice names one statement only (SEZL and CLMT cash flow, GRBK income). A named
+  year takes its quarters along. Price of that: MPWR and SEZL lose their eight quarters, CENX those of revenue, GRBK those of net income,
+  until the quarters of 2024 drop out of the window. For MPWR the notice itself shows that only the fourth quarter of 2024 was wrong.
+- GRBK revenue of Q1 to Q3 2025 stays empty: its 10-K/A and its 10-Q of the same day print different corrected figures (484.5 and 489.3
+  for Q1). WMK 2022 has no corrected income statement and stays empty.
+- Notices before June 2025 are not in the list (242 notices counted by listing). There a figure filed before the notice is dropped unless a
+  later report prints the same period again; two versions that differ are treated as everywhere else. This empties the fifth
+  year shown of 10 firms (ARHS AXON BBAI BMNR EVLV INVX MRVI QUBT SKYH WULF) and opens nothing in the newest quarter.
+- Limit: SEC's short list of filings starts after June 2025 for CRWV, GS, JEF and MS; their older lists were read once and hold no
+  such notice. For such firms the short list reaches back one year only, so a notice must be entered here before it drops out of it.
+
+Counted when this step was built, before the statement rule:
+
+| All 2,168 listings | Before | After |
+| --- | --- | --- |
+| Newest quarter: revenue / gross profit / operating income / net income | 1,694 / 790 / 1,488 / 1,677 | 1,693 / 791 / 1,487 / 1,676 |
+| Eight quarters: the same lines | 1,400 / 645 / 1,147 / 1,303 | 1,399 / 648 / 1,151 / 1,307 |
+| Five years: the same lines | 1,510 / 712 / 1,347 / 1,483 | 1,499 / 707 / 1,334 / 1,472 |
+| Complete sets: brief / quarters / full | 656 / 929 / 384 | 657 / 931 / 384 |
+| Keeps a board | 1,727 | 1,725 |
+
+## Sign of payments (2026-12-22)
+
+Capex, investment, repurchases and dividends took the sign most rows of a page print. SEC's data sets lose it on single rows, so 14 quarters
+mixed plus and minus (MOS Q4 2025: 2,369 million in a year of 1,359) and others were empty as negative. Now the filed sign decides. Only a firm
+that files its payments as negative amounts, just as it prints them, is turned (SAH's annual reports). As for years, a quarter is empty when a
+filed period behind it is negative in a line that cannot be. Rows for restricted, unvested or participating shares are no net income (AAT).
+
+| Changed cells against the state before | filled | corrected | emptied |
+| --- | --- | --- | --- |
+| Capex, quarters / years | 90 / 33 | 28 / 0 | 6 / 0 |
+| Free cash flow, quarters / years | 103 / 33 | 2 / 0 | 3 / 0 |
+| Repurchases / dividends, years | 33 / 24 | 0 | 0 |
+| Depreciation, quarters (CSWC HTGC AMP EVR) | 0 | 0 | 21 |
+| Net income, quarters / years (AAT) | 0 | 0 | 12 / 7 |
+
+Newest quarter filled: free cash flow 1,268 to 1,274, net income 1,679 to 1,678, revenue 1,719 as before. 204 of the 208 changed capex, repurchase
+and dividend cells were computed again from companyfacts and all agree; ETR and KMT (4) were checked by hand. 29 capex quarters stay negative
+because the filed cumulative amount really shrinks; they give no free cash flow.
+
+Years took the newest filing also where it only lost a sign. A yearly value that at least as many filings give as the exact opposite is now empty
+(`sign-differs-between-filings`): operating cash flow of EPC 2023 and KMT 2022, operating income of ONTO 2020 and 2021. For EPC the filing's own
+cash statement adds up only with the plus (216.1 - 50.5 - 146.5 + 8.6 = 27.7). Where more filings carry the new sign it stays (FOR 2020, HL 2022).
+Quarters were guarded before. A sign that is wrong in the only filing of a period is not seen; the sum of the three cash flows would show it.
+
+## Questions about rules (the fields stay empty until decided)
+
+1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
+   NBR NRP PGY PSX RRC SM WES). May the printed sales row, or the sum of the rows without other income, count?
+2. Sales with and without excise tax: BF-A CRON SAM STZ TAP-A print both. Total before and after interest expense: AMP EVR LAZ PIPR RJF SF. Which one is revenue?
+3. Purchases of aircraft, rental or leased equipment and real estate: list above. 134 other years are empty because one row mixes plant with
+   things that do not count or cannot be told apart.
+4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
+5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
+   50 more print it in one row with other items.
+6. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
+7. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
+8. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
+   income 1,336 / 1,316, operating income 1,148 / 1,131.
+9. Rule j, and who reads a new notice of withdrawal; until someone has, the firm is empty.
+10. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
+11. Changed registrants: 41 need a reader.
+12. PR 85 contains the same derivation; one of the two has to go.
+
+## Noticed for the large check, not changed
+
+- Deferred turnaround costs (PBF, IEP) and purchases of oil and gas property (AR) count as plant.
+- DLTR's operating cash flow is that of continuing operations only. LNG prints capex net of commissioning proceeds and is empty.
+- NVDA and AMCR print intangibles inside their capex row. CAR's debt includes its vehicle programs.
+- Treasury purchases of ULTA and ROST may be shares withheld for staff tax; TRIP's repurchase came with a merger; INGM bought shares of a subsidiary.
+- Capex or repurchases empty because rows carry opposite signs: APAM CRK DGII DOCN GTY HPK OMF RRR.
+- ETR adds its own row "Payment for purchase of plant and assets" to capex from Q3 2026: is that an acquisition?
+- KMX prints a wrong name for its capex row in SEC's data set.
+- From the review, not in this step: figures per share before a split (P3-5) and years of 13 or 14 weeks more or less (P3-6).
+
+## Filings read directly
+
+57 firms lacked their newest report in companyfacts; 92 filings (18.2 MB) were read from their XBRL instance and every figure from them
+carries `route: filing-instance`. Check on 7 filings present in both: 2,143 facts equal, none different.
+
+## Sample for an independent reader
+
+None was read for this state. The large comparison with the filings follows once over the finished US part, before the switch.
+The tests hold rows of about 40 named filings; every guard was broken once on a copy and the tests went red.
+
+## Share counts across a stock split (b6, 2026-12-22)
+
+The diluted share series mixed counts from before and after a split (CRWD 257.9 next to 1,044.5 million). Rule now, in
+`lib/sec-splits.js`: a series stands on the basis of the newest report known on the data day. A cell filed before the split takes
+the value a later filing restates. Without one it is multiplied only with a reading in `configs/sec-splits.json` (ratio,
+effective date, filing, quote); the effective day itself settles nothing. A ratio tag or a period restated together with its
+earnings per share, with no reading behind it, empties what was filed before as `split-basis-unknown`. A split that takes
+effect after the newest report is only marked (`splitAfterNewestReport`). The statements carry no basic shares and no earnings
+per share series, so the diluted shares and their two growth rates are all that moves.
+
+A new split needs a new reading; until then the older cells stay empty. A split that neither a ratio tag nor a restated period
+shows is not seen.
+
+## Rows that only stand near a line (step 4b, 2026-12-22)
+
+A check of findash's company report against the filings found rows whose amount is filed as shown but belongs to another item.
+The reader now refuses them by name, tag or place; a line without its own row stays empty.
+
+- Capital expenditures: costs of removal (H2O America, CMS), loans granted, contributions to partnerships and customer relationships (the
+  pattern for ships hit both) are none; "Other, including capital expenditures" cannot be split. Alliant's utility business, Mattel's
+  tools, Host Hotels' renewals count. A printed total stands for its parts (Alaska Air). Where the main row is
+  filed only for parts of the firm, the line is empty as `printed-only-for-parts-of-the-firm` (CMS, years 2021 to 2025; Antero Midstream).
+- Dividends: payments to other owners of a subsidiary, to a parent, to holders of a firm taken over or as withholding tax are none.
+- Short-term investments: `printed-among-noncurrent-assets` when tag or place says so (Fair Isaac, Royal Gold, Eversource).
+- Debt: loan costs beside a loan printed net of them, and liabilities "other than long-term debt" (ONE Gas), are none.
+- Buybacks: shares of a subsidiary are not the firm's own (ACM Research).
+
+### A part of the debt never stands for the whole
+
+A second check found balance sheets where one kind of loan was shown as the debt. The census over 40,430 printed balance sheets
+(rows filed as debt that the reader passed over) gave the names below.
+
+- A printed total stands only for rows whose sum it is, or for smaller rows of its own term. Vulcan's "Total short-term debt" does not
+  cover the maturities above it.
+- Read as debt now: asset-backed and asset-based debt (Opendoor, Warner Music), securitization and warehouse facilities (TransDigm, Corpay,
+  JLL, Block), "Securities due within one year" (Southern, Dominion), "current maturities" alone (Grainger, Chesapeake Utilities),
+  subordinated, term, promissory and exchangeable notes.
+- A printed total takes the place of exactly the rows above it that add up to it, understood or not. Where leases or short-term debt are
+  among them, the rows stay and the total goes. A total of leases alone is `debt-together-with-leases` (Watsco).
+- `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is, and no printed total takes it up. A heading
+  of the loans above it says what it is (Ormat's "Full recourse"). Only the lines the row can belong to are empty (Thor: the short-term
+  ones). So a filled debt line means that every row of its own term that is filed or named as debt was read, apart from the names below.
+- Where capital is printed first (American States Water, Essential Utilities), the current rows are those that add up to the total of the
+  current liabilities; the same name above them is long-term debt.
+- Rows of a page printed only below an axis (related party, kind of loan) make the lines `printed-only-for-parts-of-the-firm`, as the data
+  sets already did (RH, AutoNation). It empties only the lines of its term, and none of the current ones when the printed current rows add up
+  to their total (Air Products, Avista). Columns without an amount do not count, nor do statements of subsidiaries on the same page.
+- `only-the-due-part-on-statement`: a utility prints its long-term debt only within a total of the capitalization
+  (Chesapeake Utilities). Where it stands below the equity, it is read there (MGE).
+- Not debt by name, although some filers tag them so: royalty and revenue-interest obligations, tax receivable agreements, other liabilities.
+  Performance bonds and guaranty funds of clearing houses (CME, Miami International) and payables to loan owners (Figure) are none either.
+  Whether securities of consolidated securitization vehicles are debt of the firm is open; the line stays empty (SL Green).
+  Leases, sale-and-leaseback financing and repurchase agreements stay outside; whether they belong in is a definition question for the review.
+
+
+### Payments that are not understood, and two rows for one line
+
+- `investment-row-not-understood`: beside the purchases stands a payment whose content the name does not say (NiSource's milestone payments,
+  nuclear fuel, deposits for sites). Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
+- Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
+  beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
+
+Against the state before, 2,753 cells of 117 firms change (the free cash flow, a derived cell, included): 552 cells of the purchases
+and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
+corrected and 178 become empty.
+
+Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
+improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
+divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
