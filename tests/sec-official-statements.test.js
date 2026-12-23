@@ -2,7 +2,7 @@
 // tests/sec-official-statements.test.js: official statement series from SEC companyfacts (W17 step 4/4a, shadow). The fixtures
 // are cut from real companyfacts; the printed figures they are held against stand in docs/w17/s4-sec.md.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
-const { filedStatements, judgeRevenue } = require('../lib/sec-official-statements.js');
+const { filedStatements, judgeRevenue, quartersNearYear } = require('../lib/sec-official-statements.js');
 const DAY = '2026-12-19';
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', name + '.json'), 'utf8'));
 const EX = 'RevenueFromContractWithCustomerExcludingAssessedTax', IN = 'RevenueFromContractWithCustomerIncludingAssessedTax';
@@ -216,6 +216,17 @@ test('quarters against the year: 1 % apart is accepted, more empties the older b
   assert.deepEqual([run(404).failed, run(404).year.quarters], [0, 'add-up']);
   assert.deepEqual([run(405).failed, run(405).year.reason, run(405).q.reason], [1, 'quarters-do-not-add-up-to-the-year', 'quarters-do-not-add-up-to-the-year']);
   assert.deepEqual([run(405, { from: 400 }).year.value, run(405, { from: 400 }).q.reason], [405, 'year-restated-after-the-quarters']);
+});
+test('a quarter as large as a year: listed, and refused where only an annual report without a year figure prints it (L3Harris)', () => {
+  const cell = (value, form, derivation = 'reported-3M', accn = 'k') => ({ value, form, derivation, accn, concept: 'Revenues' }), none = { value: null, reason: 'not-on-statement' };
+  const run = (form, year, derivation) => {
+    const quarters = [{ end: '2025-12-31', revenue: cell(21865, form, derivation), netIncome: cell(1606, form, derivation), operatingCashFlow: cell(900, '10-K', 'year-minus-9M') }, { end: '2025-09-30', revenue: cell(5659, '10-Q', 'reported-3M', 'q') }];
+    const list = quartersNearYear(quarters, [{ end: '2025-12-31', revenue: year }, { end: '2024-12-31', revenue: { value: 21325 } }]);
+    return [list.length, list[0]?.refused, ...['revenue', 'netIncome', 'operatingCashFlow'].map((k) => quarters[0][k].value ?? quarters[0][k].reason), quarters[1].revenue.value];
+  };
+  const why = 'quarter-as-large-as-a-year';
+  assert.deepEqual(run('10-K', none), [1, true, why, why, 900, 5659]);
+  assert.deepEqual([run('10-Q', none), run('10-K', { value: 23000 }), run('10-K', { value: 60000 })], [[1, false, 21865, 1606, 900, 5659], [1, false, 21865, 1606, 900, 5659], [0, undefined, 21865, 1606, 900, 5659]], 'a jump in a quarterly report or beside a known year is only listed');
 });
 test('balance: assets against liabilities and equity, with minorities and temporary equity; a rest empties both', () => {
   const at = (concept, val) => [concept, [{ end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' }]];
