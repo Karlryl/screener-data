@@ -257,7 +257,6 @@ const REGISTER = [
   ['xetra', './discovery/xetra.js', 'fetchXetraUniverse', 'DE'],
   ['nordic', './discovery/nordic.js', 'fetchNordicUniverse', 'NORDIC'],
   ['oslo', './discovery/oslo.js', 'fetchOsloUniverse', 'NO'],
-  ['nse', './discovery/nse-in.js', 'fetchNseIndia', 'IN'],
   ['lse', './discovery/lse-uk.js', 'fetchLseUniverse', 'GB'],
   ['tsx', './discovery/tsx-ca.js', 'fetchTsxCanada', 'CA'],
   ['asx', './discovery/asx-au.js', 'fetchAsxUniverse', 'AU'],

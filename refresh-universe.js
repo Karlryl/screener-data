@@ -67,11 +67,12 @@ const { fetchOpenDartKr }       = require('./discovery/opendart-kr.js');
 const { fetchSseUniverse }      = require('./discovery/sse-cn.js');
 const { fetchSzseUniverse }     = require('./discovery/szse-cn.js');
 const { fetchHkexUniverse }     = require('./discovery/hkex-hk.js');
-// EU + Rest-Welt (keyless, live-verified 2026-07-03): DE/Nordics/Oslo/India/UK/Canada/Australia.
+// EU + Rest-Welt (keyless, live-verified 2026-07-03): DE/Nordics/Oslo/UK/Canada/Australia.
+// India has no register of its own since 23.12.2026 (owner decision, the exchange's list is no longer fetched): new
+// listings come from Yahoo's exchange screener (EXCHANGE_KANAELE, codes NSI and BSE). Existing rows stay.
 const { fetchXetraUniverse }    = require('./discovery/xetra.js');
 const { fetchNordicUniverse }   = require('./discovery/nordic.js');
 const { fetchOsloUniverse }     = require('./discovery/oslo.js');
-const { fetchNseIndia }         = require('./discovery/nse-in.js');
 const { fetchLseUniverse }      = require('./discovery/lse-uk.js');
 const { fetchTsxCanada }        = require('./discovery/tsx-ca.js');
 const { fetchAsxUniverse }      = require('./discovery/asx-au.js');
@@ -103,7 +104,7 @@ const _FX_RATES = (() => {
 const FOREIGN_SOURCE_CANON = {
   'edinet-jp': 'edinet', 'finmind-tw': 'finmind', 'opendart': 'opendart',
   'sse-cn': 'sse', 'szse-cn': 'szse', 'hkex': 'hkex',
-  'xetra': 'xetra', 'nordic': 'nordic', 'oslo': 'oslo', 'nse-in': 'nse', 'lse': 'lse', 'tsx': 'tsx', 'asx': 'asx',
+  'xetra': 'xetra', 'nordic': 'nordic', 'oslo': 'oslo', 'lse': 'lse', 'tsx': 'tsx', 'asx': 'asx',
   // Bau-Plan: per-Land TV-Scanner-Tokens (tv-japan->tvjp, tv-szse->tvsz, ...). Jedes landet ueber
   // FOREIGN_CANON_SET automatisch im Foreign-Slot-Schutz (FIX-3) und wird von mcap-prefilter gepreist.
   ...TV_FOREIGN_CANON
@@ -691,9 +692,9 @@ function applyDeadRegistryAndCap(allTickers, deadRegistry, MAX_UNIVERSE) {
     // and (2) reserve an exclusive foreign sub-quota that the OTC mass cannot consume.
     // The withMcap branch above is untouched — this only reorders/quotas the null bucket.
     // FIX-3 (Bau-Plan Welle 0): EINE Quelle der Wahrheit. Die alte 6-Token-Handliste war schon fuer
-    // xetra/nordic/oslo/nse/lse/tsx/asx veraltet -> die bereits gebauten EU/CA/AU/IN-Adapter waren im
+    // xetra/nordic/oslo/lse/tsx/asx veraltet -> die bereits gebauten EU/CA/AU-Adapter waren im
     // Cap-Block slot-UNGESCHUETZT (bei Yahoo-429 null-mcap wurden ihre Zeilen von der US-OTC-Masse
-    // verdraengt = stiller vorbestehender Verlust). FOREIGN_CANON_SET (Z.84) haelt alle 13 Tokens; jeder
+    // verdraengt = stiller vorbestehender Verlust). FOREIGN_CANON_SET (Z.84) haelt alle Tokens; jeder
     // neue Adapter (inkl. tv-scanner per-Land-Token) ist automatisch geschuetzt, sobald sein Token in
     // FOREIGN_SOURCE_CANON steht.
     const FOREIGN_SOURCES = FOREIGN_CANON_SET;
@@ -1203,7 +1204,7 @@ function inDiscoveryMcapBand(mcapUsd) {
 //   - Tag 510 (beideYahooKanaeleLeer) zaehlt nicht-leere BUCKETS, also ABGEHOLTES,
 //   - die 0-Quotes-Warnung des Exchange-Kanals prueft totalQuotes — das ist hier > 0,
 //   - MIN_DISCOVERY_CANDIDATES (BH-193) kennt die beiden Yahoo-Kanaele gar nicht:
-//     DISCOVERY_SOURCE_NAMES listet nur die 20 Adapter.
+//     DISCOVERY_SOURCE_NAMES listet nur die 19 Adapter.
 // Ergebnis waere: volle Buckets, 0 Kandidaten, Lauf gruen. Seit Tag 566 ist der
 // Predefined-Kanal wieder scharf, die Lage ist also nicht mehr theoretisch.
 // Reine Funktion (Zaehler rein, Meldung raus), damit sie ohne Netz pruefbar ist — und
@@ -1679,10 +1680,12 @@ async function main() {
   console.log('\nDiscovery: Additional Sources (Tag 133/135/165)...');
   // audit/fix: name the sources in call-order so per-source observability below
   // can attribute a non-empty/empty/failed result to the right discovery module.
+  // Results are matched to these names by position: add or remove a name and its call together
+  // (guard: tests/discovery-quellen-reihenfolge.test.js).
   const DISCOVERY_SOURCE_NAMES = [
     'nasdaq-all', 'sec-tickers', 'finnhub', 'wikipedia-indices', 'otc-markets', 'nasdaq-api',
     'edinet-jp', 'finmind-tw', 'opendart-kr', 'sse-cn', 'szse-cn', 'hkex-hk',
-    'xetra', 'nordic', 'oslo', 'nse-in', 'lse-uk', 'tsx-ca', 'asx-au',
+    'xetra', 'nordic', 'oslo', 'lse-uk', 'tsx-ca', 'asx-au',
     'tv-scanner'
   ];
   const discoverySources = await Promise.allSettled([
@@ -1701,7 +1704,6 @@ async function main() {
     fetchXetraUniverse(),
     fetchNordicUniverse(),
     fetchOsloUniverse(),
-    fetchNseIndia(),
     fetchLseUniverse(),
     fetchTsxCanada(),
     fetchAsxUniverse(),
