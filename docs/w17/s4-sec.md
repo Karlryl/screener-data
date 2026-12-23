@@ -339,18 +339,35 @@ A second check found balance sheets where one kind of loan was shown as the debt
 - Read as debt now: asset-backed and asset-based debt (Opendoor, Warner Music), securitization and warehouse facilities (TransDigm, Corpay,
   JLL, Block), "Securities due within one year" (Southern, Dominion), "current maturities" alone (Grainger, Chesapeake Utilities),
   subordinated, term, promissory and exchangeable notes.
-- `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is (Ormat's "Full recourse"), and no printed total
-  takes it up. All five debt lines are then empty. So a filled debt line means that every row filed or named as debt was read, apart from
-  the names listed last.
+- A printed total takes the place of exactly the rows above it that add up to it, understood or not. Where leases or short-term debt are
+  among them, the rows stay and the total goes. A total of leases alone is `debt-together-with-leases` (Watsco).
+- `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is, and no printed total takes it up. A heading
+  of the loans above it says what it is (Ormat's "Full recourse"). Only the lines the row can belong to are empty (Thor: the short-term
+  ones). So a filled debt line means that every row of its own term that is filed or named as debt was read, apart from the names below.
+- Where capital is printed first (American States Water, Essential Utilities), the current rows are those that add up to the total of the
+  current liabilities; the same name above them is long-term debt.
 - Rows of a page printed only below an axis (related party, kind of loan) make the lines `printed-only-for-parts-of-the-firm`, as the data
-  sets already did (RH, AutoNation, Air Products). Statements of subsidiaries on the same page do not.
+  sets already did (RH, AutoNation). It empties only the lines of its term, and none of the current ones when the printed current rows add up
+  to their total (Air Products, Avista). Columns without an amount do not count, nor do statements of subsidiaries on the same page.
 - `only-the-due-part-on-statement`: a utility prints its long-term debt only within a total of the capitalization
   (Chesapeake Utilities). Where it stands below the equity, it is read there (MGE).
 - Not debt by name, although some filers tag them so: royalty and revenue-interest obligations, tax receivable agreements, other liabilities.
+  Performance bonds and guaranty funds of clearing houses (CME, Miami International) and payables to loan owners (Figure) are none either.
+  Whether securities of consolidated securitization vehicles are debt of the firm is open; the line stays empty (SL Green).
   Leases, sale-and-leaseback financing and repurchase agreements stay outside; whether they belong in is a definition question for the review.
 
 
-Against the state before, 474 cells of 51 firms change, 238 of them become empty (derived cells such as free cash flow included).
+### Payments that are not understood, and two rows for one line
+
+- `investment-row-not-understood`: beside the purchases stands a payment whose content the name does not say (NiSource's milestone payments,
+  nuclear fuel, deposits for sites). Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
+- Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
+  beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
+
+Against the state before, 2,753 cells of 117 firms change (the free cash flow, a derived cell, included): 552 cells of the purchases
+and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
+corrected and 178 become empty.
 
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
