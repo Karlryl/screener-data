@@ -2,8 +2,8 @@
 // Hand tables from the plausibility triage of 24.10.2026 (lane sd-triage-handtabelle). Every row was checked against the
 // issuer document quoted in its sources; the real frozen packets of run 39918190374 (data day 23.10.2026) are in
 // tests/fixtures/financial-known-cases.json. Holds:
-// - UWMC: the vendor quarter 2026-06-30 is negative (-112.0 million USD; UWM reports 888.0 million). Withheld without a
-//   replacement value (the other vendor quarters stand on another basis); the shown growth falls back to the year pair.
+// - UWMC: the vendor quarter 2026-06-30 is negative (-112.0 million USD; UWM reports 888.0 million). Withheld until
+//   22.12.2026; since then all five quarters carry the filed total revenue (tests/hand-table-board-20261222.test.js).
 // - MPHC.QA: the vendor "revenue" is the equity-method share of results plus interest income of a holding; all five
 //   quarters and the newest year are withheld (the no-gap rule withholds the older years), and the packet is
 //   quarantined like 402340.KS so the holding is not placed on the survival list as a firm without revenue.
@@ -38,11 +38,11 @@ function before() {
 }
 const own = table.cases.filter(c => c.revision === REV);
 
-test('48 triage cells and three fully verified coverage rows validate; every reason names its period, no substitute 0', () => {
-  assert.equal(own.length, 48);
-  assert.deepEqual(Object.fromEntries(['UWMC', 'MPHC.QA', 'FRNM', 'ESDS.NS', 'ROB.WA', '2855.TW', '6005.TW'].map(t => [t, own.filter(c => c.ticker === t).length])),
-    { UWMC: 1, 'MPHC.QA': 6, FRNM: 2, 'ESDS.NS': 2, 'ROB.WA': 1, '2855.TW': 18, '6005.TW': 18 });
-  assert.deepEqual(table.coverage.filter(v => ['2855.TW', '6005.TW', 'UWMC', 'MPHC.QA'].includes(v.ticker)).map(v => `${v.ticker}|${v.field}|${v.coversThrough}`),
+test('47 triage cells and three fully verified coverage rows validate; every reason names its period, no substitute 0', () => {
+  assert.equal(own.length, 47); // 22.12.2026: the UWMC hold became a corrected cell (tests/hand-table-board-20261222.test.js)
+  assert.deepEqual(Object.fromEntries(['MPHC.QA', 'FRNM', 'ESDS.NS', 'ROB.WA', '2855.TW', '6005.TW'].map(t => [t, own.filter(c => c.ticker === t).length])),
+    { 'MPHC.QA': 6, FRNM: 2, 'ESDS.NS': 2, 'ROB.WA': 1, '2855.TW': 18, '6005.TW': 18 });
+  assert.deepEqual(table.coverage.filter(v => ['2855.TW', '6005.TW', 'MPHC.QA'].includes(v.ticker)).map(v => `${v.ticker}|${v.field}|${v.coversThrough}`),
     ['2855.TW|revenueQ|2026-06-30', '2855.TW|opIncQ|2026-06-30', '6005.TW|revenueQ|2026-06-30']);
   for (const c of own) {
     assert.ok(c.sources.length && c.sources.every(s => s.url.startsWith('https://') && s.quote && s.page && s.verifiedAt === '2026-10-24'), c.caseId);
@@ -56,9 +56,11 @@ test('48 triage cells and three fully verified coverage rows validate; every rea
 
 // 07.11.2026 (Codex P111): the year pair is on the filed Total revenue (3,160,569 against 2,674,126 TUSD); the vendor years
 // subtract Other gains (losses), net, which UWM shows in its own block below revenue (+11.1 % before).
-test('UWMC: the negative June quarter 2026 is withheld; the year pair 2025 against 2024 on filed revenue (+18.2 %) is shown', () => {
+// 22.12.2026: all vendor quarters from 30.09.2025 on are replaced by the filed Total revenue, the older one is withheld, so no
+// quarter pair mixes the two bases.
+test('UWMC: the negative June quarter 2026 is replaced by the filed 888.0 million; the year pair 2025 against 2024 on filed revenue (+18.2 %) is shown', () => {
   const out = apply('UWMC');
-  assert.deepEqual(native(out, 'timeseries', 'revenueQ'), [null, 504502000, 522412000, 338597000, 651104000]);
+  assert.deepEqual(native(out, 'timeseries', 'revenueQ'), [888003000, 901427000, 945247000, 843252000, null]);
   assert.equal(out.timeseries.revenueQ[0].financialCorrection.caseId, 'uwmc-2026-06-30-revenueQ-20261024');
   assert.equal(revQuartalsYoY(out), null);
   assert.deepEqual(leg(out), ['year', '2025-12-31', '2024-12-31', 18.2]);
@@ -172,7 +174,6 @@ test('2855.TW and 6005.TW: revenue from the issuer statements in all five quarte
 
 test('break-once on test data: without these rows the wrong values are back; a mismatching vendor value is withheld, never replaced', () => {
   const guard = cfg => {
-    assert.equal(value(apply('UWMC', cfg).timeseries.revenueQ[0]), null);
     assert.equal(leg(apply('2855.TW', cfg))[3], 421.7);
     assert.equal(value(apply('MPHC.QA', cfg).annual.annualRev[0]), null);
     assert.equal(value(apply('ROB.WA', cfg).annual.annualRev[0]), null);

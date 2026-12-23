@@ -40,7 +40,8 @@ const ist = (x) => typeof x === 'number' && Number.isFinite(x);
 const reihe = (o, k) => (Array.isArray(o && o[k]) ? o[k].map(wert) : []);
 
 const board = JSON.parse(fs.readFileSync(boardDatei, 'utf8'));
-const zeilen = [].concat(board.rows || [], board.profitable || [], board.unprofitable || [])
+const zeilen = [].concat(board.rows || [], board.profitable || [], board.unprofitable || [],
+  board.rowsSmallcap || [], board.profitableSmallcap || [], board.unprofitableSmallcap || []) // W21 split
   .filter((r) => r && typeof r.ticker === 'string');
 if (!zeilen.length) { console.error('Board-Datei enthaelt keine Zeilen.'); process.exit(2); }
 
