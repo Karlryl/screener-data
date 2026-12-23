@@ -40,4 +40,5 @@ An index counts only when every row can be read and there are at least 200. A mi
 A missing file turns this job red, not the run: a red run would tell findash the boards are old and keep `monthly-sec-xbrl.yml` from finding its data. `data-health/erwartungen/pr241.json` reports it after the run.
 
 When the reader or one of its hand tables (`configs/sec-*.json`) changes, raise `READER` in the script: every firm is then read again, its row stands until then. If the old rows are wrong, replace the seed and the cache key as well.
+Before the first run on main the reader changed once more (sign and currency of a printed row, 2026-12-23). All 1,627 rows of the seed were computed again with it, 1,574 from stored pages and 53 read anew at SEC, and none changed; so the seed and `READER = 1` stay. Firms without a row were not read again: the change only refuses more.
 The universe is the published filter file, so a new listing appears one day later. A list that shrank by more than a fifth stops the run.
