@@ -134,6 +134,8 @@ test('a year filed under the dates of its last quarter never answers for the qua
   assert.deepEqual(reads([row('Revenues', 'Revenue', 100, null), row('CostsAndExpenses', 'Costs', 75, 371), ...profit])[0], null);
   assert.deepEqual(reads([row('Revenues', 'Revenue', 400, 400), ...profit])[0], 'year-printed-as-a-quarter', 'another profit alone does not prove the quarter');
   assert.deepEqual(reads([row('Revenues', 'Revenue', 100, null), row('OperatingIncomeLoss', 'Operating income', 25, 29), row('ImpairmentOfGoodwill', 'Impairment', -50, -50), ...rest])[0], null, 'only a total raises the suspicion');
+  const closed = printedLines([{ kind: 'income', tol: 0.5, rows: [row('Revenues', 'Revenue', 0, 100), row('CostsAndExpenses', 'Costs', 0, 100), row('GainLossOnSaleOfInvestments', 'Gain on sale', 20, 20), row('NetIncomeLoss', 'Net income', 20, 20)] }]);
+  assert.deepEqual([closed('revenue', Q).reason, closed('netIncome', Q).reason], ['zero-revenue', null], 'fourth review of 2026-12-23: a zero beside another amount speaks too');
 });
 test('a row printed in another currency proves nothing, in the data sets and on a page', () => {
   const doc = { accn: 'a', form: '10-Q', filed: '2026-11-01' }, filed = new Map([['Revenues', [{ start: '2025-01-01', end: '2025-12-31', val: 100 }]]]);

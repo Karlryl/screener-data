@@ -324,6 +324,10 @@ the check they made stricter found two real gaps, whose repair fills 15 cells an
     the data sets). A balance sheet now always shows days. Its receivables and fixed assets of 2025-12-31 now follow that filing (696.8 and 52.0
     million, before 821.7 and 52.7).
 
+Fourth review, the same day: not passed with two more made-up cases, both fixed, again without effect on a figure. A zero beside another amount counts
+as a difference between quarter and year (a firm that has closed its business). The income statement of the newest report needs its own length, the
+year of a 10-K or the quarter of a 10-Q, and a row of revenue or costs besides tax and profit; all 1,805 firms of the store meet it.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
