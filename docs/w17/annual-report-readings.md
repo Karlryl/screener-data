@@ -27,7 +27,8 @@ Firms of the admission gate (data day 2026-12-19) that miss only the board, beca
 - **Second reader** (Opus): 140 randomly drawn firms with `rules-1.md`, the others with `rules-2.md`, in another order. Saw no first answer.
 - **Result:** a board only if both readings give the same one. A reading gives none if the reader leaves it open or is below 60 % sure, if the rows contradict the
   reader, if the lead is below 10 points of revenue, or if unplaced revenue could change the winner. Rows of more than the whole revenue overlap; the excess is taken
-  off the lead. An exclusion needs both too; if only one reader sees it, the firm has
+  off the lead. A second split of the same revenue ("Product" and "Service") is not unplaced: where the placed rows are the whole revenue (98 to 102 %) and
+  the rows left out are at least the whole once more. An exclusion needs both too; if only one reader sees it, the firm has
   no board either. An entry under `objections` takes a board away (Casey's: no split, and nearly all stores sell fuel); it can never give one. No third reader so far; criteria rule 7 (a third reader decides) is still open for these firms.
 - Every quote was compared by script with the excerpt the reader had. That proves the quote, not the board.
 
@@ -35,17 +36,19 @@ Firms of the admission gate (data day 2026-12-19) that miss only the board, beca
 
 | 947 firms read twice | |
 | --- | ---: |
-| same board from both | 805 |
+| same board from both | 812 |
 | same exclusion from both (12 investment vehicles, 5 lenders, 2 banks, 1 insurer, 1 telecom) | 21 |
-| open: at least one reader left it open, was unsure, or the rows did not carry the answer | 110 |
+| open: at least one reader left it open, was unsure, or the rows did not carry the answer | 103 |
 | open: both decided, differently | 8 |
 | open: objection (Casey's, Mettler-Toledo, Ulta) | 3 |
 
-Where both decided (837 firms) they agree in 829, 99.0 %. Of the 140 firms both read with the same wording 123 were decided by both, 121 of them with one
+23.12.2026: 805 before the rule on second splits. It gave AMZN, CSCO, VYX, AMR, EYE, XPEL and ADEA the board both readers had named; no other firm changed.
+
+Where both decided (844 firms) they agree in 836, 99.1 %. Of the 140 firms both read with the same wording 124 were decided by both, 122 of them with one
 board or exclusion. The 8 that differ: MLI, BMNR, UGI, SXT, HAYW, STUB, SPH, SBET. For about 150 of the boards both readers used the description alone, so no
 revenue sum stands behind them.
 
-**Against today's board** (vendor word, looked at only after both readings): 726 stay, 79 move, 21 leave the boards, 2 more would have moved and are open since 23.12. (`reading/top-40.md`). Each of the 102 with its reason
+**Against today's board** (vendor word, looked at only after both readings): 732 stay, 80 move, 21 leave the boards, 2 more would have moved and are open since 23.12. (`reading/top-40.md`). Each of the 103 with its reason
 in German: `docs/w17/boardwechsel-lesung.md`. None of these differences was examined further.
 
 **Trial run of the admission gate** (#238 as it stands, input from `forAdmissionGate()`, same data day, output not stored here): 604 of 2,171 listings admitted

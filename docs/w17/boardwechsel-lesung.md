@@ -9,7 +9,7 @@ Aktiengattungen zum Teil nur als untere Grenze.
 **Nachtrag 23.12.2026:** Die 40 größten hat ein dritter Leser beurteilt, der weder das heutige noch das neue Board kannte (`reading/top-40.md`).
 37 bestätigt er nach den Kriterien, Corebridge nur nach eigenem Urteil, bei Ulta und Mettler-Toledo widerspricht er. Diese beiden bekommen kein Board, bis es geklärt ist.
 
-## Anderes Board (81 Firmen, davon 2 wieder offen)
+## Anderes Board (82 Firmen, davon 2 wieder offen)
 
 | Aktie | Firma | Mrd. $ | heute | neu | Grund | Beleg |
 | --- | --- | ---: | --- | --- | --- | --- |
@@ -84,6 +84,7 @@ Aktiengattungen zum Teil nur als untere Grenze.
 | CCS | Century Communities, Inc. | 1,2 | real-estate | consumer-discretionary | Der Verkauf selbst gebauter Häuser bringt 95 % | [10-K](https://www.sec.gov/Archives/edgar/data/1576940/000157694026000005/ccs-20251231x10k.htm) |
 | SHLS | Shoals Technologies Group, Inc. | 1,2 | tech-hardware | industrials | Verkabelung und Stromverteilung sind Elektrotechnik | [10-K](https://www.sec.gov/Archives/edgar/data/1831651/000183165126000021/shls-20251231.htm) |
 | REX | REX AMERICAN RESOURCES Corp | 1,1 | materials | energy | Ethanol ist ein Kraftstoff und bringt über drei Viertel | [10-K](https://www.sec.gov/Archives/edgar/data/744187/000093041326000937/c115944_10k-ixbrl.htm) |
+| VYX | NCR Voyix Corp | 1,1 | it-services | software-comm-services | Software und Plattformen für Handel und Gastronomie mit den Diensten dazu bringen 71 % (seit 23.12. dabei) | [10-K](https://www.sec.gov/Archives/edgar/data/70866/000007086626000006/ncr-20251231.htm) |
 | MYE | MYERS INDUSTRIES INC | 1,0 | consumer-discretionary | materials | Die Sparte mit Kunststoffbehältern und Paletten bringt 75 % | [10-K](https://www.sec.gov/Archives/edgar/data/69488/000119312526092521/mye-20251231.htm) |
 | CYRX | Cryoport, Inc. | 1,0 | industrials | health-care | Gekühlte Transporte, Lagerung und Tiefkühlbehälter für Biotech- und Arzneifirmen | [10-K](https://www.sec.gov/Archives/edgar/data/1124524/000110465926024180/cyrx-20251231x10k.htm) |
 | SWIM | Latham Group, Inc. | 1,0 | industrials | consumer-discretionary | Schwimmbecken für Privathaushalte | [10-K](https://www.sec.gov/Archives/edgar/data/1833197/000183319726000017/swim-20251231.htm) |

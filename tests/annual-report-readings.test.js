@@ -48,6 +48,23 @@ test('rows that overlap, or exclusions that are larger together, give no board',
   assert.equal(why(say('financials', [['Interest', 0.3, 'bank'], ['Loans', 0.3, 'lender'], ['Fees', 0.4, 'financials']])), 'exclusions-together-larger');
 });
 
+test('the same revenue printed a second time by "Product" and "Service" is no open revenue', () => {
+  // Amazon 2025, as both readers wrote it down.
+  const amazon = [['Service', 0.587, 'none'], ['Product', 0.413, 'none'], ['Online Stores', 0.376, 'consumer-discretionary'], ['Third-Party Seller Services', 0.24, 'consumer-discretionary'], ['Amazon Web Services', 0.18, 'it-services'],
+    ['Advertising', 0.096, 'software-comm-services'], ['Subscription Services', 0.069, 'consumer-discretionary'], ['Physical Stores', 0.031, 'consumer-discretionary'], ['Other Services', 0.008, 'none']];
+  assert.equal(boardOfReading(say('consumer-discretionary', amazon)).board, 'consumer-discretionary');
+  const rest = [['Product', 0.6, 'none'], ['Service', 0.4, 'none']], oil = (a, b) => [['Oil', a, 'energy'], ['Power', b, 'utilities']];
+  assert.equal(why(say('energy', [...oil(0.6, 0.35), ...rest])), 'unplaced-revenue-could-change-it', 'the placed rows are not the whole revenue');
+  assert.equal(why(say('energy', [...oil(0.7, 0.4), ...rest])), 'unplaced-revenue-could-change-it', 'the placed rows overlap themselves');
+  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Service', 0.4, 'none']])), 'unplaced-revenue-could-change-it', 'the second split is not whole');
+  assert.equal(why(say('energy', [...oil(0.54, 0.46), ...rest])), 'lead-below-10-points', 'the lead is still needed');
+  // The limits: 2 % of rounding on either side.
+  assert.equal(boardOfReading(say('energy', [...oil(0.6, 0.38), ...rest])).board, 'energy');
+  assert.equal(why(say('energy', [...oil(0.6, 0.37), ...rest])), 'unplaced-revenue-could-change-it');
+  assert.equal(boardOfReading(say('energy', [...oil(0.62, 0.4), ['Product', 0.98, 'none']])).board, 'energy');
+  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Product', 0.97, 'none']])), 'unplaced-revenue-could-change-it');
+});
+
 test('only two readings that agree give a board', () => {
   assert.deepEqual(both(say('energy'), say('energy')), { board: 'energy', state: 'agreed', reason: 'both-readers' });
   assert.deepEqual(both(say('energy'), say('utilities')), { board: null, state: 'open', reason: 'readers-differ' });
@@ -65,7 +82,7 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   const results = indexReadings(file);
   assert.equal(results.size, Object.keys(file.firms).length);
   const count = (state) => [...results.values()].filter((r) => r.state === state).length;
-  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 805, 21, 121], 'the numbers of docs/w17/annual-report-readings.md');
+  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 812, 21, 114], 'the numbers of docs/w17/annual-report-readings.md');
   // JSON.parse keeps the last of two equal keys without a word.
   const raw = fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8').match(/^"\d{10}":\{/gm);
   assert.equal(raw.length, results.size);
