@@ -637,6 +637,8 @@ test('a printed total stands once for the aircraft above it, and a mixed row cou
   // California Resources 0001609253-26-000147: three million beside "Other, net" of three million is chance, no proof.
   const CRC = (other) => [[PPE, 'Capital investments', -158], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Purchase of a business, net of cash acquired', -68], [':PaymentsToAcquireOtherProductiveAssets', 'Asset acquisitions', -3], [':ProceedsFromEquityMethodInvestmentDividendsOrDistributionsReturnOfCapital', 'Distribution from unconsolidated subsidiary', 0], other];
   assert.deepEqual([at(...CRC([':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -3])), at(...CRC(['x:V', 'Investment in an unconsolidated venture', -3]))], Array(2).fill('investment-row-cannot-be-split'));
+  const few = [[PPE, 'Capital expenditures', -8], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisitions of businesses, net of cash acquired', -4], MIX(-12)];
+  assert.deepEqual([at(FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -100], CAPEX, MIX(-300)), at(...few), at([PPE, 'Capital expenditures', -80], FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -20], MIX(-300))], Array(3).fill('investment-row-cannot-be-split'));
 });
 test('purchases: the total of the operating activities printed twice does not open the section early', () => {
   const T = [':NetCashProvidedByUsedInOperatingActivities', 'Total net cash provided by operating activities', 700];

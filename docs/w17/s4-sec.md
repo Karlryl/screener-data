@@ -313,7 +313,7 @@ Every filled cell names its rule in `proof`, its rows in `label`, and in `beside
 | Rule | What counts | `proof` | Empty when |
 | --- | --- | --- | --- |
 | 1. Aircraft | Aircraft, flight equipment and the deposits on them reduce free cash flow; a whole airline bought does not | `with-aircraft-rental-equipment-or-building-work` | a printed total does not fit the rows above it |
-| 2. Equipment for rent | Equipment and vehicles bought for rent or operating lease reduce it, also inside a plain capex row of a lender of equipment (U-Haul). Loans, securities and shares in ventures do not | as rule 1 | the row also holds things for sale or receivables |
+| 2. Equipment for rent | Equipment bought for rent or operating lease reduces it. Vehicles for rent are undecided: Avis, Ryder, U-Haul (industry codes 7510 to 7519), the leased cars of GM and Ally, the leased trucks of Paccar. Loans, securities and shares in ventures do not | as rule 1 | the row also holds things for sale or receivables, or sales are taken off ("net change in operating leases"); `purchases-of-vehicles-for-rent-undecided` |
 | 3. Real estate | Construction, renovation and improvement reduce it. Finished properties and property companies are the line `propertyPurchases` and do not. "Additions to real estate" are work only where the statement has a row of its own for purchases | as rule 1; `finished-properties-named-apart` | `real-estate-row-cannot-be-split`: one row for both, or "investments in real estate" |
 | 4. Mixed rows | Never estimated. A mixed row that is the printed sum of rows beside it is passed over | | `investment-row-cannot-be-split` |
 | 5. Excise tax | Sales after the tax, when both totals and the tax are printed and fit | `after-excise-tax` | `sales-before-and-after-excise-tax` |
@@ -332,14 +332,30 @@ that divides every amount of the statement.
 Rules 5 to 7, measured on the 85 firms they touch (not on all firms): 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
 emptied. 20 of the emptied ones are StoneX: it prints two totals, and more than interest stands between them. Five are older periods of Range
 Resources. Rule 8, measured on 42 firms: 54 cells of gross profit (MTX, GBX, FCFS) and 30 of operating income (CARG, CPRI, CURLF, GFF, HL, MWA,
-OSIS, Z) are filled, and 13 of EBITDA follow. Rules 1 to 4 and 9 are not measured yet.
+OSIS, Z) are filled, and 13 of EBITDA follow.
+
+Rules 1 to 4 and 9, measured on 665 firms (those where a row is now read differently, a purchase could not be split or the sign was open; the full run is still to come) against
+the store of round 5, same data day: 1,429 cells of free cash flow at 123 firms are filled, 10 emptied (Oshkosh, ePlus: the newest filing prints
+the leased equipment apart or no longer, so older periods stand under another definition). By rule: aircraft 114 (9 firms), equipment for rent 298
+(27), building work 588 (42), finished properties apart 336 (33), sign 17 (9), others 76 (19: rows of loans, shares in ventures or mineral rights
+that were taken for real estate). `propertyPurchases` has 986 cells at 80 firms. Capital expenditures: 26 filled, 25 changed (mineral and field
+purchases of APA, Expand Energy, Warrior now count, as at other drillers), 45 emptied where the row is only a part (EPR, Broadstone, American
+Homes 4 Rent, two of APA). Rule 4 fills nothing in the stored data; a first version filled four cells where small rows fitted by chance.
+Rule 9 fills 33 cells of operating cash flow at 11 firms: Brunswick 10, Centrus 10, Clearway, CRH, Comfort Systems and Amplitude 2 each, Ionis,
+IREN, Jones Lang LaSalle, Latham and StandardAero 1 each. Every page sum behind them was recomputed from the printed rows, outside the reader. Comfort Systems, six months of
+2026: 1,528.254 - 467.464 - 187.894 = 872.896; the second quarter is 1,139.426 and the third 1,010.126.
+42 more filled cells, drawn at random over the rules, agree with the printed rows of their filings.
+
+Still empty among these 665 firms, quarters / years: rows that cannot be split 1,442 / 934, rows not understood 303 / 220, real estate that may be
+purchase or work 248 / 148, payments for leases 224 / 125, two versions of a period 147 quarters, vehicles for rent 52 / 27
+(GM, Ally, Paccar, Ryder, U-Haul; Avis was empty before and stays so).
 
 ## Questions about rules (the fields stay empty until decided)
 
 1. Leasing commissions, prepaid leases and purchases of rights of use (`payments-for-leases-undecided`): do they reduce free cash flow? Rules 1 to 3
    do not name them. Most landlords print such a row, some in one row with improvements (Prologis, Realty Income).
-2. Rule 2 takes off the vehicles bought (Avis) but not the proceeds from those sold, as for all plant. For lenders of cars this makes free cash
-   flow deeply negative in every year.
+2. Vehicles for rent (`purchases-of-vehicles-for-rent-undecided`): the purchase without the constant resale of the old ones would give a
+   misleadingly low free cash flow. Should the net proceeds from the sale of the firm's own rental fleet be set against it?
 3. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
 4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
 5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
@@ -352,6 +368,8 @@ OSIS, Z) are filled, and 13 of EBITDA follow. Rules 1 to 4 and 9 are not measure
 10. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
 11. Changed registrants: 41 need a reader.
 12. PR 85 contains the same derivation; one of the two has to go.
+13. Imperial Oil prints the federal excise tax (380 million in the third quarter of 2025) among its costs and no revenue after it; its revenue
+   holds the tax. Whether other firms do the same is not counted.
 
 ## Noticed for the large check, not changed
 
@@ -457,7 +475,7 @@ corrected and 178 become empty.
   as are Welltower's improvements beside its acquisitions. Beside aircraft, a rental fleet or bought property the general row stands.
 - Purchases are now: software to be sold, prepayments for plant, projects net of refunds, investments "in" land, buildings or technology,
   acreage, water systems, distribution and product rights, and capitalized interest beside the building cost it belongs to.
-  Since step 4c vehicles for rent (Avis) and equipment under operating leases (Ford) count; investments in homesites (Millrose) stay empty. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
+  Since step 4c equipment under operating leases counts, vehicles for rent stay undecided; investments in homesites (Millrose) stay empty. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
 - Payments for a contingent liability, a casualty, a sale or to former owners buy nothing.
 - The reason of an empty cash flow line comes from the longest column of the filing, not from the few figures of its three months.
 
