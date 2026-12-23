@@ -80,13 +80,25 @@ test('the split watcher works as before and wins over a new high', () => {
   assert.equal(upd.athReasonFor(e), 'reseed-needed');
 });
 
-test('unadjusted bars from before a split do not raise a high seeded after it', () => {
-  const crwd = { ath: 278.86, athDate: '2026-10-06', needsReseed: false, seededAt: '2026-11-23' };
-  const bars = [bar('2025-06-03', 488.76), bar('2025-06-06', 468.41), bar('2025-06-09', 116.1), bar('2026-10-06', 278.86), bar('2026-12-21', 256.12)];
-  assert.equal(upd.advanceEntry(crwd, bars, { runDay: '2026-12-23', fetched: true }).ath, 278.86);
-  // Without such a fall the store knows more than a short seed (ACCV), and a crash after the seed keeps the high before it.
-  assert.equal(upd.advanceEntry({ ...crwd, ath: 16.72 }, [bar('2026-09-30', 17.95), bar('2026-12-21', 14.2)], { runDay: '2026-12-23', fetched: true }).ath, 17.95);
+test('bars from before the seed day never raise the high, the seed day itself and later ones do', () => {
+  const seeded = { ath: 278.86, athDate: '2026-10-06', needsReseed: false, seededAt: '2026-11-23' };
+  const high = (entry, ...bars) => upd.advanceEntry(entry, bars, { runDay: '2026-12-23', fetched: true }).ath;
+  // CRWD: not adjusted for the split. 8955.T: not adjusted for later dividends. The day before the seed: read by the seed.
+  assert.equal(high(seeded, bar('2025-06-03', 488.76), bar('2025-06-09', 116.1), bar('2026-10-06', 278.86), bar('2026-12-21', 256.12)), 278.86);
+  assert.equal(high({ ...seeded, ath: 105987 }, bar('2026-01-16', 108400), bar('2026-12-21', 95000)), 105987);
+  assert.equal(high(seeded, bar('2026-11-22', 279), bar('2026-12-21', 256.12)), 278.86);
+  assert.equal(high(seeded, bar('2026-11-23', 279), bar('2026-12-21', 256.12)), 279);
+  // A crash after the seed keeps the high before it. Without a seed day every bar counts.
   assert.equal(run(ENTRY, [bar('2026-12-23', 120), bar('2026-12-24', 60)], '2026-12-28').ath, 120);
+  for (const seededAt of [undefined, null, 'x']) assert.equal(high({ ...seeded, seededAt }, bar('2026-11-20', 279), bar('2026-12-21', 256.12)), 279);
+});
+
+test('the limit is three times the high, for a finished close and for the newest price', () => {
+  for (const [close, reseed] of [[300, false], [300.01, true]]) {
+    const finished = run(ENTRY, [bar('2026-12-23', close), bar('2026-12-24', 99)], '2026-12-25');
+    assert.deepEqual([finished.needsReseed, finished.ath], [reseed, reseed ? 100 : 300]);
+    assert.equal(run(ENTRY, [bar('2026-12-23', close)], '2026-12-23').needsReseed, reseed);
+  }
 });
 
 test('a price in the wrong unit empties the display instead of setting a high', () => {
@@ -126,6 +138,26 @@ test('repair: wrong high back to the base, then finished closes only; the second
   history.A = history.A.map((b) => bar(b.date, b.close * 0.98));
   assert.equal(JSON.parse(once(first)).entries.A.ath, 101);
   assert.throws(() => upd.applyHighBase({ entries: {} }, { entries: {} }), /malformed/);
+  for (const bad of [[0, '2026-11-02', '2026-11-23'], ['1', '2026-11-02', '2026-11-23'], [100, null, '2026-11-23']]) {
+    assert.throws(() => upd.applyHighBase({ entries: { A: ENTRY } }, base({ A: bad })), /entry malformed: A/);
+  }
+});
+
+test('repair: a high that cannot be proven waits for a reseed and shows nothing', () => {
+  const state = { entries: { A: { ...ENTRY, ath: 791, athDate: '2026-12-21' } } };
+  assert.equal(upd.applyHighBase(state, base({ A: [null, null, '2026-11-23'] })), 1);
+  const e = run(state.entries.A, [bar('2026-12-23', 99)], '2026-12-24');
+  assert.deepEqual([e.needsReseed, upd.displayFor(e), upd.athReasonFor(e)], [true, null, 'reseed-needed']);
+});
+
+test('the runner warns when the base file is missing, and only until the repair has run', () => {
+  const logs = (highBase) => {
+    const out = [];
+    upd.runUpdateAthState('state.json', 'prices', { existsSync: () => true, readFileSync: () => JSON.stringify({ highBase, entries: { A: ENTRY } }),
+      loadHistory: () => ({ A: PAST }), loadFetched: () => new Set(['A']), loadHighBase: () => null, writeFileAtomic() {}, today: () => '2026-12-25', log: (l) => out.push(l) });
+    return out.filter((l) => l.startsWith('::warning::')).length;
+  };
+  assert.deepEqual([logs(undefined), logs('2026-12-23')], [1, 0]);
 });
 
 test('a dividend-adjusted entry is not taken for a false high', () => {
@@ -134,16 +166,19 @@ test('a dividend-adjusted entry is not taken for a false high', () => {
   assert.deepEqual([e.ath, e.athDate, e.needsReseed], [100, '2026-11-02', false]);
 });
 
-test('the committed base: complete form, and KLAC, CRWD, YOU carry their checked highs', () => {
+test('the committed base: complete form, and the corrected highs of the known cases', () => {
   const b = upd.loadHighBase();
   assert.equal(b.day, '2026-12-23');
   const list = Object.entries(b.entries);
   assert.equal(list.length, 2957);
+  assert.deepEqual(list.filter(([, e]) => e[0] === null).map(([t]) => t), ['OCI.L']);
   for (const [t, [ath, athDate, seededAt]] of list) {
+    if (t === 'OCI.L') continue;
     assert.ok(Number.isFinite(ath) && ath > 0 && /^\d{4}-\d\d-\d\d$/.test(athDate) && /^\d{4}-\d\d-\d\d$/.test(seededAt) && athDate < '2026-12-23', t);
   }
-  assert.deepEqual(['KLAC', 'CRWD', 'YOU'].map((t) => [Math.round(b.entries[t][0] * 100) / 100, b.entries[t][1]]),
-    [[301.71, '2026-06-30'], [278.86, '2026-10-06'], [62.18, '2026-05-26']]);
+  const known = { KLAC: [301.71, '2026-06-30'], CRWD: [278.86, '2026-10-06'], YOU: [62.18, '2026-05-26'], 'RF.PA': [75.7, '2024-05-15'],
+    '300628.SZ': [56.23, '2021-07-15'], 'INDIAMART.NS': [4591.75, '2021-02-05'], '8955.T': [105987.23, '2026-01-16'], ACCV: [17.95, '2026-09-30'] };
+  for (const [t, want] of Object.entries(known)) assert.deepEqual([Math.round(b.entries[t][0] * 100) / 100, b.entries[t][1]], want, t);
 });
 
 test('the runner takes the fetched tickers from the daily price file and the earlier frozen run day', () => {
@@ -177,4 +212,20 @@ test('a seed takes no high from its own, possibly unfinished day', () => {
   const e = seedEntry([bar('2026-11-19', 90), bar('2026-11-20', 95), bar('2026-11-23', 99)], '2026-11-23');
   assert.deepEqual([e.ath, e.athDate, e.lastClose], [95, '2026-11-20', 99]);
   assert.equal(seedEntry([bar('2026-11-23', 99), bar('2026-11-24', 98)], '2026-11-23'), null);
+});
+
+test('a seed drops impossible closes, keeps real spikes and refuses an unadjusted first day', () => {
+  const day = (i) => '2026-01-' + String(i + 1).padStart(2, '0');
+  const seed = (...closes) => { const e = seedEntry(closes.map((c, i) => bar(day(i), c)), '2026-11-23'); return e && e.ath; };
+  assert.equal(seed(30.29, 30.41, 304.1, 304.1, 31.1, 75.7, 50), 75.7); // RF.PA, two days at ten times
+  assert.equal(seed(2327.9, 2344.8, 4675.6, 2281.3, 4591.8, 4400), 4591.8); // INDIAMART.NS, one Saturday at twice
+  assert.equal(seed(490, 498, 791, 498, 576, 498), 576); // OCI.L
+  assert.equal(seed(100, 160, 160, 160, 104), 104); // three days
+  assert.equal(seed(100, 160, 160, 160, 160, 104), 160); // four days are a price level
+  assert.equal(seed(100, 149, 100), 149); // below 1.5 times
+  assert.equal(seed(100, 151, 100), 100);
+  assert.equal(seed(11.9, 11.63, 36.5, 19.71, 12.25), 36.5); // GRND, a real spike does not return to the level before
+  assert.equal(seed(100, 160, 106), 160);
+  assert.equal(seed(101.17, 6.62, 7.29, 56.9), null); // 300628.SZ, first trading day not adjusted
+  assert.equal(seed(300, 100, 90), 300); // up to three times is a first day like any other
 });

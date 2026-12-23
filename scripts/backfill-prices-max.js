@@ -184,14 +184,36 @@ function allFailed(todoLen, ok, failedLen) {
 }
 
 // Aus einer Max-Serie den ATH-State-Eintrag bauen (pur, testbar).
+/**
+ * Drops closes that cannot be real: up to three bars at 1.5 times or more of the close before AND after them, while
+ * those two agree within 5 % (RF.PA 08.02.2001 ten times, INDIAMART.NS 14.11.2020 twice, OCI.L 21.12.2026 791 between
+ * 498 and 498 with a day high of 500). Yahoo still serves them, so a reseed would bring the false high back.
+ * @param {Array<{date:string, close:number}>} bars valid bars, oldest first.
+ * @returns {Array<{date:string, close:number}>}
+ */
+function withoutImpossibleBars(bars) {
+  const drop = new Set();
+  for (let i = 1; i < bars.length - 1; i++) {
+    for (let n = 1; n <= 3 && i + n < bars.length; n++) {
+      const before = bars[i - 1].close, after = bars[i + n].close;
+      if (Math.abs(after / before - 1) > 0.05) continue;
+      const run = bars.slice(i, i + n);
+      if (run.every((b) => b.close >= 1.5 * Math.max(before, after))) run.forEach((b) => drop.add(b));
+    }
+  }
+  return bars.filter((b) => !drop.has(b));
+}
+
 function seedEntry(bars, seededAt) {
-  const clean = bars.filter((b) => b && b.date && Number.isFinite(b.close) && b.close > 0)
-    .slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  const clean = withoutImpossibleBars(bars.filter((b) => b && b.date && Number.isFinite(b.close) && b.close > 0)
+    .slice().sort((a, b) => (a.date < b.date ? -1 : 1)));
   if (clean.length < 2) return null;
   let ath = -Infinity, athDate = null;
   // Finished sessions only (23.12.2026): the bar of the seed day may still be trading. The daily advance reads it later.
   for (const b of clean) if (!(b.date >= seededAt) && b.close > ath) { ath = b.close; athDate = b.date; }
   if (athDate === null) return null;
+  // A first trading day above three times the next close cannot be told from a missed adjustment (300628.SZ): no seed.
+  if (athDate === clean[0].date && ath > 3 * clean[1].close) return null;
   const newest = clean[clean.length - 1];
   const ref = clean[Math.max(0, clean.length - 1 - REF_LOOKBACK_BARS)];
   return {

@@ -40,14 +40,12 @@ const DEFAULT_PRICES = path.join(REPO_ROOT, 'prices');
 // Split-Wächter-Toleranz: adjclose driftet durch Dividenden-Re-Adjustierung leicht;
 // echte Splits springen um Faktoren (2x/4x/10x). 5 % trennt beides sauber.
 const REF_DRIFT_TOLERANCE = 0.05;
-// Verified highs as of the run of 2026-12-23 (see applyHighBase); applied once, marked in state.highBase.
+// Recalculated highs as of the run of 2026-12-23 (see applyHighBase); applied once, marked in state.highBase.
 const DEFAULT_HIGH_BASE = path.join(REPO_ROOT, 'external-data', 'ath-high-base-2026-12-23.json');
 // Yahoo keeps revising Santiago closes for days after the session (measured 25.08.-23.12.2026: 253 of 528 newest
 // closes changed later, 29 of 528 after four more sessions; all other exchanges 46 of 47,161). Such a close counts
 // only once this many later bars exist.
 const SANTIAGO_LATER_BARS = 5;
-// A day-to-day fall below this looks like a split the older bars were not adjusted for (see advanceEntry).
-const SPLIT_FALL = 0.71;
 // A close above this multiple of the high is a unit or data error (4722.T 2026-12-22: 24 billion instead of 2,434).
 const MAX_HIGH_STEP = 3;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -117,15 +115,13 @@ function advanceEntry(entry, series, opts) {
     out.needsReseed = true;
   }
   if (!out.needsReseed) {
-    // The store keeps bars older than the fetched window as they were, so after a split they stay unadjusted, and right
-    // after a reseed they raised the high again (CRWD 488.76 of June 2025 over the true 278.86). The seed read the full
-    // history up to its day, so a bar older than the seed and before such a fall is skipped.
-    let split = 0;
-    byDate.forEach((b, i) => { if (i > 0 && b.close < byDate[i - 1].close * SPLIT_FALL) split = i; });
-    const unadjustedBefore = split > 0 && ISO_DAY.test(out.seededAt || '') ? byDate[split].date : '';
+    // Only bars from the seed day on: the seed read the full history before it. The store keeps bars older than the
+    // fetched window without later splits and dividends, and they raised a correct seed again (CRWD 488.76 of June 2025
+    // over 278.86, 8955.T 108,400 over 105,987). An entry without a seed day (none on 23.12.2026) takes every bar.
+    const from = ISO_DAY.test(out.seededAt || '') ? out.seededAt : '';
     const high = { ath: out.ath, athDate: out.athDate };
     for (const b of finishedBars(byDate, opts)) {
-      if (b.date < unadjustedBefore && b.date < out.seededAt) continue;
+      if (b.date < from) continue;
       if (b.close > high.ath * MAX_HIGH_STEP) { out.needsReseed = true; return out; }
       if (b.close > high.ath) { high.ath = b.close; high.athDate = b.date; }
     }
@@ -137,14 +133,15 @@ function advanceEntry(entry, series, opts) {
 
 /**
  * One-time repair of highs that were raised from unfinished sessions before 23.12.2026: every high goes back to the
- * verified high of the base file (rebuilt from the committed state and price history with the rules above), then
+ * recalculated high of the base file (from the committed state and price history with the rules above), then
  * advanceEntry raises it again from finished closes only. A step in the updater and not an edit of ath-state.json,
  * because the daily run rewrites that file: whatever a run writes before this change is live is repaired as well.
  * Runs once (the caller checks state.highBase), so a later dividend adjustment of the store cannot lower a high through it.
+ * A null high in the base cannot be proven: the entry waits for a reseed and its display is empty.
  * Untouched: entries without a base, seeded anew since then, or waiting for a reseed.
  * @param {object} state parsed ath-state.json (mutated).
- * @param {{day:string, entries:Object<string,[number,string,string]>}} base ticker -> [ath, athDate, seededAt].
- * @returns {number} number of highs changed.
+ * @param {{day:string, entries:Object<string,[?number,?string,string]>}} base ticker -> [ath, athDate, seededAt].
+ * @returns {number} number of entries changed.
  */
 function applyHighBase(state, base) {
   if (!isJsonObject(base) || !ISO_DAY.test(base.day || '') || !isJsonObject(base.entries)) {
@@ -154,6 +151,7 @@ function applyHighBase(state, base) {
   for (const [ticker, entry] of Object.entries(state.entries)) {
     const b = Object.prototype.hasOwnProperty.call(base.entries, ticker) ? base.entries[ticker] : null;
     if (!b || entry.needsReseed || b[2] !== entry.seededAt) continue;
+    if (b[0] === null) { state.entries[ticker] = { ...entry, needsReseed: true }; changed++; continue; }
     if (!(Number.isFinite(b[0]) && b[0] > 0 && ISO_DAY.test(b[1]))) throw new Error('[ath] high base entry malformed: ' + ticker);
     if (entry.ath === b[0] && entry.athDate === b[1]) continue;
     state.entries[ticker] = { ...entry, ath: b[0], athDate: b[1] };

@@ -220,7 +220,8 @@ test('seedEntry: ATH + Referenzanker + lastClose aus Max-Serie', () => {
   const bars = [];
   for (let i = 0; i < 300; i++) bars.push({ date: '2020-' + String(1 + (i % 12)).padStart(2, '0') + '-01', close: 10 + i });
   // eindeutige, sortierbare Daten bauen (obiges hat Duplikate) — sauber neu:
-  const clean = Array.from({ length: 300 }, (_, i) => ({ date: new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10), close: i === 150 ? 500 : 10 + i }));
+  // The high falls over five days: a single day at three times both neighbours is dropped as impossible (23.12.2026).
+  const clean = Array.from({ length: 300 }, (_, i) => ({ date: new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10), close: i >= 150 && i < 155 ? 650 - i : 10 + i }));
   const e = bf.seedEntry(clean, '2026-07-14');
   assert.equal(e.ath, 500);
   assert.equal(e.athDate, clean[150].date);
