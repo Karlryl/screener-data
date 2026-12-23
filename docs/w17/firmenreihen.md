@@ -1,0 +1,79 @@
+# W17 step 2c: official quarters per US company (`v1/sec/quarters/`)
+
+Revenue, gross profit, operating income and net income of the newest eight discrete quarters, for findash's company page. **Display only: no board, score or rank reads it.** The figures come unchanged from the statement reader (`docs/w17/s4-sec.md`); this step only passes them on.
+
+| File | Task |
+| --- | --- |
+| `lib/sec-quarter-series.js` | Reader record to firm file, the folder, its check, the daily step for one firm |
+| `scripts/write-sec-quarter-series.js` | `write` (from a store of the full reader), `check` |
+| `scripts/sec-latest-report.js` | `update --series-state` keeps the series beside the box, `quarters` fetches what older reports are missing and writes the folder |
+| `scripts/sec-quarter-series-seed.js` | The first kept series, from raw SEC data on disk; run by hand |
+| `tests/sec-quarter-series.test.js` | Rules on Apple's real figures and pages, with a made-up SEC server |
+
+## Format
+One small file per listing, `<cik>-<ticker>.json` (Windows knows no file named CON or PRN), and `index.json`. Take the file name from the index. Run days stand only in the index: a firm file stays byte for byte the same until something about the firm changes.
+```json
+{ "schema": "sec-quarter-series-index/v1", "asOf": "", "generatedAt": "", "indexedThrough": "last filing day known", "counts": {},
+  "rows": [ { "ticker": "", "file": "", "newestFiled": "" } ], "without": [ { "ticker": "", "reason": "" } ] }
+{ "schema": "sec-quarter-series/v1", "ticker": "", "cik": "0000000000", "currency": "USD", "newestFiled": "", "newestUrl": "",
+  "quarters": [ { "start": "", "end": "", "revenue": {}, "grossProfit": {}, "operatingIncome": {}, "netIncome": {} } ] }
+{ "value": 0, "unit": "USD", "label": "as printed", "derivation": "reported-3M", "form": "10-Q", "filed": "", "accn": "", "url": "" }
+{ "value": null, "reason": "" }
+```
+- `start` and `end` are included days and hold for all four cells. A figure of another period is empty with `period-differs-from-the-quarter` (one cell today: WAT, net income 2024-12-31).
+- `derivation`: `reported-3M` is printed. `YTD-minus-YTD`, `year-minus-9M` and `year-minus-three-quarters` are calculated and also carry `uncertainty`, the rounding of the printed figures in whole currency units.
+- `form`, `filed`, `accn` and `url` of a calculated cell name the filing with the longer period (for a fourth quarter the annual report). `basis` (`form`, `filed`, `accn`, `url`) names the second one; it may be the newer of the two when the next year's report printed the nine months again.
+- `filed` is the day SEC received the filing named beside it, taken from companyfacts. The day on the reader's own calculated cells is another one (the day the last part was filed again, right for a backtest) and is not used. `basis` is absent where the record knows no single second filing: both amounts from one filing, or three quarters from three filings (`year-minus-three-quarters`).
+- Newest first, at most eight. A quarter the reader does not know is not in the list, so two neighbours are then more than 100 days apart. An empty quarter whose first day is not known is left out the same way. Only the newest quarter stays, with `start: null` (today FDX alone).
+- One currency per firm, that of the newest report.
+- Lists with a `ticker` field, never tickers as keys: the guard over the public tree forbids the key `pep`.
+
+Reasons for a whole firm: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `no-periodic-report`, `no-companyfacts`, `several-currencies-in-one-filing`, `withdrawn-by-issuer`, `newest-report-not-read-yet`, `older-report-not-read-yet`, `report-not-readable`, `no-figure-in-any-quarter`, `not-in-sec-ticker-list`, `series-check-failed`.
+Reasons of a cell are those of the reader, plus `period-differs-from-the-quarter`, `currency-differs-from-the-newest-report`, `source-incomplete`, `line-not-built` and `label-names-another-line`: net income is the parent's, so a figure printed under the name of another line (comprehensive income, continuing operations, including minority interest) is empty.
+
+**Quarters of 16 weeks are empty.** The reader accepts quarters of about 80 to 110 days. Costco's fourth quarter (2026-05-11 to 2026-08-30) stands in the list with `quarter-not-derivable`, and its end is 112 days after the one before. The same goes for AZO, PEP and DPZ (fourth quarter) and KR, ACI, CAVA, FLO and AAP (first quarter). The page has no four quarters in a row for them.
+
+## Coverage (2,168 US listings of the boards, 2026-12-19)
+1,802 with a file, 366 without: 234 file 20-F, 61 file 40-F, 41 registrant history unclear, 21 no periodic report, 3 no companyfacts, 3 no figure, 2 withdrawn, 1 several currencies.
+Newest four quarters without a gap: revenue 1,527, net income 1,415, revenue and net income 1,286, operating income 1,233, gross profit 691.
+
+## Daily step
+`sec-latest` already learns from SEC's daily index who filed and reads companyfacts and the printed pages of the newest report. The kept state holds, per firm, the printed income statements of the last 1,520 days (two years, the fiscal year of the oldest quarter and its comparison year). The new page joins them and **the full reader runs again over all of it**, with that day's companyfacts, filing list, withdrawals and names. So nothing is patched onto an old series: a restatement, a withdrawal or a changed registrant is judged as the full reader judges it.
+- No further request to SEC for a normal filing.
+- From the moment the index names a filing until it is read, the firm has no series, also not the old one.
+- An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole.
+- An error in the quarters of a firm leaves its box as it is.
+- When the reader or a hand table changes, raise `READER`; when a cell of this file changes, raise `SERIES`. Each firm is then read again, with the pages already kept. The kept pages are parsed ones: when the parsing changes (`lib/sec-statement-page.js`, `fromPage`), make a new start state and a new cache key instead. `READER` is still 1: no state of an older reader exists.
+- The start state, `external-data/sec-quarter-series-state.ndjson.gz` (11.8 MB, 2,168 firms as of 2026-12-18), was made with the corrected reader of 23.12.2026. Its 1,772 series equal the full reader. Against the box's own start state (2026-12-21) 55 firms are left to read in the first run: new listings, reports filed since, and reports that were not on disk. Without a start state the first fill would take some 50,000 requests (estimate), several days within the budget. **The reader is still under review; make this file again when it changes, before anything is wired.**
+
+**How fresh:** the run after SEC's daily index for the filing day is out, plus the deploy. The data run starts at 02:17 UTC from Tuesday to Saturday, so one or two runs after the filing; a report filed on Friday can wait until Tuesday.
+
+### Daily steps against the full reader
+Method: start state as of 2026-10-02, then the real `update` and `fillSeries` for each data run up to the target day, against a made-up SEC that serves the raw files on disk as they stood the evening before. At the end every cell is compared with the full reader, which gets everything at once. Nothing ran over the network.
+
+| Run (23.12.2026) | State |
+| --- | --- |
+| All 2,168 firms, 55 runs to 2026-12-19. **Reader before the correction, and this step before the fix of the filing day** | Complete. 2,114 firms equal, in series or reason. 55,531 of 55,556 cells equal; the other 25 (7 firms) had the right figure and a wrong filing day in the `basis` of the full variant. That led to the fix. 47 firms differed as a whole: the daily step held them back, 46 because a page or XBRL file was not on disk, one (SBR) without companyfacts |
+| All firms, corrected reader and fixed filing day | **Not complete.** Cut off by a restart of the computer after the run of 2026-11-04 (23 of 55 runs, no error until then). The comparison comes at the end, so it says nothing about equality |
+
+So the equality of the daily steps with the full reader is **not proven for the present code**. It has to be run again with the final reader.
+
+In the complete run 1,833 firms filed a report. Between two neighbouring runs 0 to 287 firm files changed, appeared or went, median 10; the peak is the run of 2026-11-06.
+
+## Steps for the workflow (not wired yet)
+In `sec-latest`:
+1. A second cache entry for `outputs/sec-latest/quarters-state.ndjson.gz` (own key), restored before and saved after.
+2. The existing update gets `--series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz`.
+3. After the upload of the box, with `continue-on-error: true` and `timeout-minutes: 15`: `node scripts/sec-latest-report.js quarters --state outputs/sec-latest/state.json.gz --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --series-out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC" --budget-min 10`, then the upload as its own artifact. Raise the job from 60 to 75 minutes.
+
+In `scoring`, **after** the check of the box (which removes all of `v1/sec` when it fails) and before the guard over the public tree: download into `outputs/findash-export/v1/sec/quarters`, then
+`node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" || { rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }`
+Both steps fail-soft. `sec-latest` stays out of the `needs` of `scoring`.
+
+## What the folder means for the deploy
+1,803 files, 15.7 MB; the largest firm file has 11.7 KB, the index 149 KB. Measured on a Windows desktop on 23.12.2026, not on GitHub:
+- **Rehearsal with the real deploy block of `daily-pull.yml`** against a repository on disk, with a real board export of 19.12.2026 (18 files): without the folder, with it, a next day with 285 changed files, a folder with a missing file, a folder with a file cut off. The deploy ended with exit 0 each time, the 18 board files were identical each time, and both broken folders were removed by the check.
+- Time of the block: 6 s without the folder, 28 s on the first day, 21 s on the next. `scoring` has 55 minutes.
+- Upload: 1.4 MB on the first day, 0.3 MB on a day with 281 changed files.
+- The guard over the public tree passes with the folder in place and turns red when a forbidden key is put into it. Its check for guarded terms was not armed here (the terms are secrets of the workflow); `check` looks for the same terms.
+- Not measured: the time on GitHub's machines, upload and download of 1,803 files as an artifact, the size of the whole `gh-pages` branch.
