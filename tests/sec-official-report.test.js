@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { notRead, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -73,6 +73,12 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
       fs.writeFileSync(sheet, zlib.gzipSync(cut));
       assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income']], []]);
     }
+    // Fifth review: the page of nine months is the whole year of a firm whose own figures say so; only its cash flow statement still prints twelve.
+    const factsFile = p('sec/facts/0000320193.json.gz'), filed = fs.readFileSync(factsFile), short = JSON.parse(zlib.gunzipSync(filed));
+    for (const x of Object.values(short.facts)) for (const node of Object.values(x)) for (const rows of Object.values(node.units)) for (const f of rows) if (f.accn === '0000320193-26-000026' && f.start && f.end === '2026-09-26') f.start = '2025-12-28';
+    fs.writeFileSync(factsFile, zlib.gzipSync(JSON.stringify(short)));
+    assert.deepEqual(red(), [1, [['0000320193-26-000026', 'cash']], []]);
+    fs.writeFileSync(factsFile, filed);
     fs.writeFileSync(sheet, page);
     fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-14'], reportDate: ['2026-12-05'], items: [''], accessionNumber: ['0000320193-26-000099'], primaryDocument: ['q1.htm'] } } })));
     assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);
@@ -157,4 +163,24 @@ test('the second net lists a firm when at least two older quarters, and half of 
   assert.equal(strong([100, 60, 100]).strong, false, 'one far quarter is not enough');
   assert.equal(strong([100, 76, 76, 76]).strong, false, 'below a quarter apart');
   assert.deepEqual([strong([100, 60]), strong([100, 60, 60], true), seriesDifference(firm(null), null, false)], [null, null, null]);
+});
+
+// Fifth review of 2026-12-23: whatever stands in the place of sales and costs counts, and a firm's short first year is its year.
+test('the newest report counts as read with the rows and the length the firm itself prints', () => {
+  const sheets = (key, concepts) => ({ x: [
+    { kind: 'income', tol: 0.5, rows: [...concepts, 'IncomeTaxExpenseBenefit', 'NetIncomeLoss', 'EarningsPerShareBasic'].map((c, i) => ({ concept: 'us-gaap:' + c, label: c, values: { [key]: 100 - i } })) },
+    { kind: 'cash', tol: 0.5, rows: ['Operating', 'Investing', 'Financing'].map((c) => ({ concept: 'us-gaap:NetCashProvidedByUsedIn' + c + 'Activities', label: 'Net cash, ' + c, values: { [key]: 9 } })) },
+    { kind: 'balance', tol: 0.5, rows: ['Assets', 'Liabilities', 'StockholdersEquity'].map((c) => ({ concept: 'us-gaap:' + c, label: c, values: { '202609|0': 500 } })) }] });
+  const doc = { accn: 'x', form: '10-K', end: '2026-09-30' }, lacks = (key, concepts, facts, form = '10-K') => notRead({}, { ...doc, form }, sheets(key, concepts), facts).flatMap((u) => u.lacks);
+  const facts = (...starts) => ({ facts: { 'us-gaap': { Revenues: { units: { USD: [...starts.map((start) => ({ accn: 'x', start, end: '2026-09-30', val: 1 })), { accn: 'x', start: '2024-10-01', end: '2025-09-30', val: 1 }, { accn: 'older', start: '2025-10-01', end: '2026-09-30', val: 1 }] } } } } });
+  assert.deepEqual(lacks('202609|12', ['OperatingLeaseLeaseIncome', 'DepreciationDepletionAndAmortization']), []);
+  assert.deepEqual(lacks('202609|12', ['IncomeLossFromEquityMethodInvestments']), []);
+  assert.deepEqual(lacks('202609|12', ['DividendIncomeOperating']), []);
+  assert.deepEqual(lacks('202609|12', ['ProfitLoss', 'WeightedAverageNumberOfSharesOutstandingBasic']), ['income']);
+  assert.deepEqual(lacks('202609|6', ['Revenues'], facts('2026-04-01', '2026-07-01')), [], 'a first year of six months');
+  assert.deepEqual(lacks('202609|3', ['Revenues'], facts('2026-04-01', '2026-07-01')), ['income', 'cash'], 'its last quarter is not that year');
+  assert.deepEqual(lacks('202609|6', ['Revenues'], facts('2025-10-01', '2026-04-01')), ['income', 'cash'], 'a full year was filed');
+  assert.deepEqual(lacks('202609|12', ['Revenues'], facts('2025-10-01', '2023-10-01')), [], 'figures since the founding stand beside the year');
+  assert.deepEqual(lacks('202609|3', ['Revenues'], undefined, '10-Q'), []);
+  assert.deepEqual(lacks('202609|9', ['Revenues'], undefined, '10-Q'), ['income']);
 });

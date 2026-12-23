@@ -182,20 +182,26 @@ function loadFacts(opt, cik) {
 
 /**
  * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement counts only
- * with its column of the report's own period (the year of a 10-K; the quarter of a 10-Q, in its cash flow statement also the months so far), an income
- * statement also with a row of revenue or costs and one for the result after tax; whether a row can be taken is another question.
+ * with its column of the report's own period (the year of a 10-K, or its longest period where the firm's year was shorter; the quarter of a 10-Q, in
+ * its cash flow statement also the months so far), an income statement also with a row for the result after tax and one that is neither that, nor tax,
+ * nor a figure per share; whether a row can be taken is another question.
+ * @param {object} newest The firm's newest report as SEC lists it. @param {object} read The newest report with figures: accn, form, end.
+ * @param {object} prints Printed statements by filing. @param {object} [facts] The firm's companyfacts, for the length of a short year.
+ * @returns {object[]} { accn, lacks } per report, empty when nothing is missing.
  */
-function notRead(newest, read, prints) {
+function notRead(newest, read, prints, facts) {
   const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [];
   const sheets = prints[read.accn] || [], day = keyOf({ end: read.end }), ask = printedLines(sheets);
-  const of = (months) => day.replace(/\d+$/, months), annual = /^10-K/.test(read.form), own = of(annual ? 12 : 3);
+  const of = (months) => day.replace(/\d+$/, months), annual = /^10-K/.test(read.form);
+  const filed = !annual ? [] : Object.values(facts?.facts || {}).flatMap((x) => Object.values(x)).flatMap((x) => Object.values(x.units || {}).flat()).filter((f) => f.accn === read.accn && f.start && f.end === read.end).map((f) => Number(keyOf(f).split('|')[1]));
+  const own = of(!annual ? 3 : !filed.length || filed.includes(12) ? 12 : Math.max(...filed));
   const seen = (line, key) => !/^(statement-not-read|period-not-on-statement)$/.test(ask(line, key).reason);
   // The result goes by many names of the firms' own ("Net Income, Total", a fund's "Net increase in net assets resulting from operations").
   const result = (r) => /\b(NetIncomeLoss|ProfitLoss|ComprehensiveIncomeNetOfTax)$/.test(r.concept) || /^(consolidated )?net (income|earnings|loss|profit|\(loss|increase|decrease)/i.test(r.label);
-  // A firm that only holds shares prints its part of their profit in the place of sales (AllianceBernstein Holding).
-  const business = (r) => /:(IncomeLossFromEquityMethodInvestments$|Revenue|SalesRevenue|Cost|OperatingExpenses|OperatingIncomeLoss|NoninterestExpense|InterestExpense|Interest(AndDividend)?Income|BenefitsLosses|ResearchAndDevelopment|(Selling)?GeneralAndAdministrative|(Gross|Net)?InvestmentIncome)/.test(r.concept);
+  // No list of names for sales and costs: rent, premiums or a part of another firm's profit stand in their place too.
+  const aside = (r) => result(r) || /:(IncomeTax|IncomeLossFromContinuingOperationsBefore|EarningsPerShare|IncomeLoss\w*Per\w*Share|WeightedAverage|CommonStock|Dividend(?!Income)|ComprehensiveIncome|OtherComprehensiveIncome|NetIncomeLoss)/.test(r.concept);
   const printed = (is) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => is(r) && Number.isFinite(r.values[own])));
-  const there = { income: seen('revenue', own) && printed(business) && printed(result), cash: (annual ? [12] : [3, 6, 9]).some((n) => seen('operatingCashFlow', of(n))), balance: seen('assets', day) };
+  const there = { income: seen('revenue', own) && printed((r) => !aside(r)) && printed(result), cash: (annual ? [own] : [3, 6, 9].map(of)).some((k) => seen('operatingCashFlow', k)), balance: seen('assets', day) };
   const lacks = Object.keys(there).filter((k) => !there[k]);
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
@@ -211,7 +217,7 @@ function processFirm({ cik, listings }, opt) {
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
-  const unread = facts && official.status === 'ok' ? notRead(official.newest, newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0], basis.prints) : [];
+  const unread = facts && official.status === 'ok' ? notRead(official.newest, newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0], basis.prints, facts) : [];
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -514,4 +520,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { notRead, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };

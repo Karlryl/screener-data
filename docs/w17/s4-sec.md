@@ -328,6 +328,10 @@ Fourth review, the same day: not passed with two more made-up cases, both fixed,
 as a difference between quarter and year (a firm that has closed its business). The income statement of the newest report needs its own length, the
 year of a 10-K or the quarter of a 10-Q, and a row of revenue or costs besides tax and profit; all 1,805 firms of the store meet it.
 
+Fifth review, the same day: both closed, but the list of names for revenue and costs would have stopped the run for a landlord that prints rent and
+depreciation only (made-up case, no figure touched). Now any row counts that is not the result, its tax or a figure per share, and a 10-K about a
+shorter first year is measured by the longest period it files itself.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
