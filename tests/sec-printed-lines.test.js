@@ -430,7 +430,22 @@ test('debt: convertible notes that fall due are maturities, whatever the row cal
   const parts = statement('balance', D, [[':Assets', 'Total assets', 9000], [':LiabilitiesCurrent', 'Total current liabilities', 2000], [':LongTermDebtNoncurrent', 'Long-term debt', 1000], [':Liabilities', 'Total liabilities', 4000]], 0.0005);
   parts.rows.splice(1, 0, { concept: 'x:N', label: 'Short-term convertible notes', values: {} });
   assert.equal(printedLines([parts])('longTermDebtCurrent', D).reason, 'printed-only-for-parts-of-the-firm', 'a row of the parts empties the line it belongs to');
-  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Short-term debt', 340.743]), [340.743, NONE, 340.743, 1340.743], 'MTSI: the concept says it');
+});
+test('debt: a row called short-term but filed as due long-term debt can hold both', () => {
+  // The debt notes show commercial paper and one-year loans inside (Intercontinental Exchange, BeOne) or only maturities (Booking): the statement does not tell them apart.
+  for (const [label, v, who] of [['Short-term debt', 2959, 'ICE, September 2026: 962 commercial paper, 1,997 notes'], ['Short-term debt', 248.861, 'ONC'], ['Short-term borrowings', 70, 'AXSM']])
+    assert.deepEqual(dueNow([':LongTermDebtCurrent', label, v]), [BOTH, BOTH, v, BOTH], who);
+  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Current portion of long-term debt', 40], [':LongTermDebtCurrent', 'Short-term debt', 7]), [40, 7, 47, 1040], 'the maturities have a row of their own');
+  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Short-term debt', 0]), [NONE, 0, 0, 1000], 'nothing of either');
+});
+test('debt: a current row without a term holds both where the filing moves commercial paper that has no row of its own', () => {
+  const read = (label, flow, ...more) => { const f = printedLines([statement('cash', '202609|3', [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash from operations', 5], ...flow]), statement('balance', D, [[':Assets', 'Total assets', 100000], [':LongTermDebtCurrent', label, 597], ...more, [':LiabilitiesCurrent', 'Total current liabilities', 9999], [':LongTermDebtNoncurrent', 'Long-term debt', 1960], [':StockholdersEquity', 'Total equity', 40]], 0.05)]); return ['longTermDebtCurrent', 'debtCurrent', 'longTermDebtTotal'].map((l) => { const a = f(l, D); return a.rows ? a.rows.reduce((t, r) => t + r.values[D], 0) : a.reason; }); };
+  const CP = ['x:P', 'Proceeds from/(Repayments of) commercial paper, net', 200];
+  assert.deepEqual(read('Current debt', [CP]), [BOTH, 597, BOTH], 'TPR, September 2026: 200 commercial paper, 397 notes');
+  assert.deepEqual(read('Debt payable within one-year', [['x:S', 'Short-term borrowing (repayment) less than 90 days, net', 164]]), [BOTH, 597, BOTH], 'CL');
+  assert.deepEqual(read('Current debt', [CP], [':CommercialPaper', 'Commercial paper notes', 340]), [597, 937, 2557], 'ADI: the paper has its own row');
+  assert.deepEqual(read('Current portion of long-term debt', [CP]), [597, 597, 2557], 'the name says it');
+  assert.deepEqual([read('Current debt', [['x:P', 'Purchases of commercial paper', -9], ['x:P', 'Repayments of commercial paper', 0]]), read('Current debt', [])], Array(2).fill([597, 597, 2557]), 'paper that the firm buys, or none');
 });
 test('debt: a floor plan payable is a borrowing, with or without the word notes', () => {
   assert.deepEqual(dueNow(['x:VehicleFloorplanPayable', 'Vehicle floorplan payable', 4019.4], [':AccountsPayableCurrent', 'Accounts payable', 349.2], [':CommercialPaper', 'Commercial paper', 555]), [NONE, 4574.4, 4574.4, 1000], 'AN');
