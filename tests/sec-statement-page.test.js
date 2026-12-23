@@ -119,6 +119,11 @@ test('a column keeps its period, also behind a heading of note marks; the pages 
   assert.deepEqual([titled('CONSOLIDATED STATEMENT OF CONDITION'), titled('Consolidated Statement of Changes in Condition')], [['R5.htm'], []], 'State Street');
   const p = readPage('<table><tr><th class="tl" colspan="1" rowspan="2">S - USD ($) $ in Millions</th><th class="th" colspan="3">3 Months Ended</th></tr><tr><th class="th" colspan="2">Sep. 30, 2026</th><th class="th">Sep. 30, 2025</th></tr><tr><td class="pl"><a onclick="top.Show.showAR( this, \'defref_us-gaap_Revenues\', window );">Revenue</a></td><td class="nump">5</td><td class="fn"><sup>[1]</sup></td><td class="nump">4</td></tr></table>');
   assert.deepEqual([p.columns, p.rows[0].values], [['202609|3', '202509|3'], [5, 4]]);
+  const sheet = (heads) => readPage('<table><tr><th class="tl" rowspan="2">B - USD ($)</th>' + heads.map(([months]) => '<th class="th" colspan="1">' + months + '</th>').join('') + '</tr><tr>' + heads.map(([, day]) => '<th class="th">' + day + '</th>').join('') + '</tr><tr><td class="pl"><a onclick="\'defref_us-gaap_Assets\'">Assets</a></td>' + heads.map((_h, i) => '<td class="nump">' + (i + 5) + '</td>').join('') + '</tr></table>');
+  const values = (kind, ...heads) => fromPage(sheet(heads), kind).rows[0].values, now = 'Sep. 30, 2026', last = 'Dec. 31, 2025';
+  assert.deepEqual([values('balance', ['9 Months Ended', now], ['12 Months Ended', last]), values('balance', ['9 Months Ended', now], ['', last])], [{ '202609|0': 5, '202512|0': 6 }, { '202609|0': 5, '202512|0': 6 }], 'Clarivate, nVent: a balance sheet shows days');
+  assert.deepEqual(values('income', ['9 Months Ended', now], ['', last]), { '202609|9': 5, '202512|0': 6 });
+  assert.deepEqual(values('income', ['3 Months Ended', now + ' USD ($) Casino_Property $ / shares shares'], ['3 Months Ended', 'Sep. 30, 2025 Las Vegas Operations']), { '202609|3': 5 }, 'Red Rock Resorts: a unit of the filer is no part of the firm');
 });
 test('Apple stays as it is wherever its two newest reports print the period, and is empty elsewhere', () => {
   const before = filedStatements(facts, DAY), after = officialStatements(facts, { ...DAY, prints: apple });
@@ -158,6 +163,7 @@ test('a quarter that a later filing prints with another amount in a row nobody m
     return c.value ?? [c.reason, c.other[0], c.accn];
   };
   assert.deepEqual([quarter((v) => v), quarter((v) => -v), quarter((v) => v + 5e9)], [28202e6, 28202e6, ['later-filing-prints-another-figure', 33202e6, QUARTER]], 'CarGurus');
+  assert.deepEqual([quarter((v) => v + 5e6), quarter((v) => v + 1e6), quarter((v) => v + 2e6)[1]], [['later-filing-prints-another-figure', 28207e6, QUARTER], 28202e6, 28204e6], 'third review of 2026-12-23: only the rounding of the two printed figures is no difference');
   assert.equal(quarter((v) => v + 5e9, old), 28202e6, 'an older filing never disputes a newer one');
 });
 test('a name that a person read in the filing is the line, for that name only', () => {

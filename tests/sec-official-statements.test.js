@@ -2,7 +2,7 @@
 // tests/sec-official-statements.test.js: official statement series from SEC companyfacts (W17 step 4/4a, shadow). The fixtures
 // are cut from real companyfacts; the printed figures they are held against stand in docs/w17/s4-sec.md.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
-const { filedStatements, judgeRevenue, quartersNearYear } = require('../lib/sec-official-statements.js');
+const { officialStatements, filedStatements, judgeRevenue, quartersNearYear } = require('../lib/sec-official-statements.js');
 const DAY = '2026-12-19';
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', name + '.json'), 'utf8'));
 const EX = 'RevenueFromContractWithCustomerExcludingAssessedTax', IN = 'RevenueFromContractWithCustomerIncludingAssessedTax';
@@ -219,14 +219,25 @@ test('quarters against the year: 1 % apart is accepted, more empties the older b
 });
 test('a quarter as large as a year: listed, and refused where only an annual report without a year figure prints it (L3Harris)', () => {
   const cell = (value, form, derivation = 'reported-3M', accn = 'k') => ({ value, form, derivation, accn, concept: 'Revenues' }), none = { value: null, reason: 'not-on-statement' };
-  const run = (form, year, derivation) => {
+  const run = (form, year, derivation, printsYear) => {
     const quarters = [{ end: '2025-12-31', revenue: cell(21865, form, derivation), netIncome: cell(1606, form, derivation), operatingCashFlow: cell(900, '10-K', 'year-minus-9M') }, { end: '2025-09-30', revenue: cell(5659, '10-Q', 'reported-3M', 'q') }];
-    const list = quartersNearYear(quarters, [{ end: '2025-12-31', revenue: year }, { end: '2024-12-31', revenue: { value: 21325 } }]);
+    const list = quartersNearYear(quarters, [{ end: '2025-12-31', revenue: year }, { end: '2024-12-31', revenue: { value: 21325 } }], printsYear);
     return [list.length, list[0]?.refused, ...['revenue', 'netIncome', 'operatingCashFlow'].map((k) => quarters[0][k].value ?? quarters[0][k].reason), quarters[1].revenue.value];
   };
   const why = 'quarter-as-large-as-a-year';
   assert.deepEqual(run('10-K', none), [1, true, why, why, 900, 5659]);
   assert.deepEqual([run('10-Q', none), run('10-K', { value: 23000 }), run('10-K', { value: 60000 })], [[1, false, 21865, 1606, 900, 5659], [1, false, 21865, 1606, 900, 5659], [0, undefined, 21865, 1606, 900, 5659]], 'a jump in a quarterly report or beside a known year is only listed');
+  assert.deepEqual(run('10-K', { value: null, reason: 'printed-and-filed-figure-differ' }, undefined, (c) => c.accn === 'k'), [1, false, 21865, 1606, 900, 5659], 'third review of 2026-12-23: a year that is printed but could not be taken says nothing against the quarter');
+});
+test('a quarter near the year before stays when its own annual report prints a year that cannot be taken', () => {
+  const K = { accn: 'k25', form: '10-K', filed: '2026-02-02' }, P = { accn: 'k24', form: '10-K', filed: '2025-02-02' }, gaap = { Assets: { units: { USD: [{ ...K, end: '2025-12-31', val: 1001 }, { ...P, end: '2024-12-31', val: 1001 }] } } }, now = [], before = [];
+  for (const [concept, label, quarter, year, last, printed] of [['Revenues', 'Revenue', 90, 200, 100, 201], ['CostsAndExpenses', 'Costs and expenses', 70, 150, 80, 150], ['NetIncomeLoss', 'Net income', 20, 50, 20, 50]]) {
+    gaap[concept] = { units: { USD: [{ ...K, start: '2025-10-01', end: '2025-12-31', val: quarter }, { ...K, start: '2025-01-01', end: '2025-12-31', val: year }, { ...P, start: '2024-01-01', end: '2024-12-31', val: last }] } };
+    now.push({ concept: 'us-gaap:' + concept, label, values: { '202512|3': quarter, '202512|12': printed } }); before.push({ concept: 'us-gaap:' + concept, label, values: { '202412|12': last } });
+  }
+  const read = (rows) => { const o = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints: { k25: [{ kind: 'income', tol: 0.01, rows }], k24: [{ kind: 'income', tol: 0.01, rows: before }] } }); return [o.quarters[0].revenue.value ?? o.quarters[0].revenue.reason, o.years[0].revenue.value ?? o.years[0].revenue.reason, o.quartersNearYear.map((x) => x.refused)]; };
+  assert.deepEqual(read(now), [90, 'printed-and-filed-figure-differ', [false]]);
+  assert.deepEqual(read(now.map((r, i) => (i ? r : { ...r, values: { '202512|3': 90 } })))[0], 'quarter-as-large-as-a-year');
 });
 test('balance: assets against liabilities and equity, with minorities and temporary equity; a rest empties both', () => {
   const at = (concept, val) => [concept, [{ end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' }]];
