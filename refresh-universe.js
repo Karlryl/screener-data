@@ -313,13 +313,22 @@ function _isNonEquityQuote(q) {
 // liefern Vorzugsaktien-Varianten (ABR$D, ACP$A — 375 Stueck in der Pre-Tag-221-Watchlist),
 // die Yahoos quoteSummary nicht kennt; sie kosten taeglich Rate-Limit-Budget fuer nichts.
 // Deshalb schon in der Entdeckung raus, damit sie nie in die Watchlist kommen.
+// Longest symbol a real listing has, suffix included. The limit keeps company names out that arrive in the symbol field.
+// India (23.12.2026): NSE symbols have up to 10 characters (2,659 listings, 515 of 2,553 in the register use all 10), so
+// 13 with '.NS'. The general limit of 12 dropped 135 real firms (BHARTIARTL.NS, EUREKAFORB.NS); once such a firm was
+// pruned, only the list of the exchange, which is no longer fetched, had brought it back.
+const MAX_SYMBOL_LENGTH = 12;
+const MAX_SYMBOL_LENGTH_BY_SUFFIX = { '.NS': 13 };
+function _symbolZuLang(sym) {
+  return sym.length > (MAX_SYMBOL_LENGTH_BY_SUFFIX[sym.slice(sym.lastIndexOf('.'))] || MAX_SYMBOL_LENGTH);
+}
 function _vorGateVerworfen(q) {
   if (!q || typeof q.symbol !== 'string' || !q.symbol) return true;  // non-string symbol would crash .toUpperCase() downstream
   const sym = String(q.symbol).toUpperCase();
   if (isWhenIssuedSecurity(q.longName || q.shortName || '')) return true;
   if (/[$]/.test(sym)) return true;        // preferred-stock variants
   if (/[/\\\s]/.test(sym)) return true;    // path-separators or whitespace = corrupt
-  if (sym.length > 12) return true;        // longer than any real ticker — likely a name
+  if (_symbolZuLang(sym)) return true;     // longer than any real ticker — likely a name
   return _isNonEquityQuote(q);             // BH-039: explizite Nicht-Equity-Zeilen
 }
 // BH-038: yahoo-finance2 v3.14's screener() schema accepts only {scrIds}; the query-based
