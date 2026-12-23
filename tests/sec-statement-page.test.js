@@ -187,11 +187,16 @@ test('software paid apart is taken off free cash flow once and named, capex stay
   const y = officialStatements(facts, { ...DAY, prints: beside('aapl:Software', 'Purchases of software', -5e6) }).years[0];
   assert.deepEqual([y.capex.value, y.investment.value, y.freeCashFlow.value, /Purchases of software/.test(y.investment.label)], [9041e6, 9046e6, 136051e6, true]);
 });
-test('rental equipment beside plant is not decided: free cash flow is empty with its own reason, operating cash flow stays', () => {
+test('rental equipment beside plant reduces free cash flow, capex stays the plant; finished properties have a line of their own (rules 2 and 3)', () => {
   const y = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -5e6) }).years[0];
-  assert.deepEqual([y.freeCashFlow.reason, y.freeCashFlow.lines, y.operatingCashFlow.value, y.capex.value], ['capex:purchases-of-aircraft-rental-or-real-estate-undecided', ['Purchases of rental equipment'], 145097e6, 9041e6]);
+  assert.deepEqual([y.freeCashFlow.value, y.investment.value, y.investment.proof, y.capex.value, 'propertyPurchases' in y], [136051e6, 9046e6, 'with-aircraft-rental-equipment-or-building-work', 9041e6, false]);
+  const house = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToAcquireRealEstate', 'Acquisitions of real estate', -7e6) }).years[0];
+  assert.deepEqual([house.freeCashFlow.value, house.propertyPurchases.value, house.propertyPurchases.label], [136056e6, 7e6, 'Acquisitions of real estate']);
+  // Building work beside the plant: capital expenditures alone would be a part, free cash flow subtracts both.
+  const work = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToDevelopRealEstateAssets', 'Real estate development', -5e6) }).years[0];
+  assert.deepEqual([work.capex.reason, work.freeCashFlow.value], ['part-of-the-purchases', 136051e6]);
   const lender = officialStatements(facts, { ...DAY, sic: 7510, prints: apple }).years[0];
-  assert.deepEqual([lender.freeCashFlow.reason, lender.capex.value], ['capex:purchases-of-aircraft-rental-or-real-estate-undecided', 9041e6], 'U-Haul names its fleet just property, plant and equipment');
+  assert.deepEqual([lender.freeCashFlow.value, lender.capex.value], [136056e6, 9041e6], 'U-Haul names its fleet just property, plant and equipment, and all of it reduces free cash flow');
 });
 test('a 10-K/A with pay tables only is no annual report, and none of its figures replaces one (Newmark, BGC, Devon)', () => {
   const amended = JSON.parse(JSON.stringify(facts)), y = filedStatements(facts, DAY).years[0];

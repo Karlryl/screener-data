@@ -149,8 +149,8 @@ figure, data grade above D and one axis.
 | i. Net income before minorities | Built: accepted only where the statement prints minorities of zero. 116 firms stay empty; profit after preferred dividends stays empty too (10) |
 | j. Unaffected quarters of a withdrawn year | Not built. The stricter state stays: a named year empties all its quarters |
 
-Free cash flow empty because it is not decided how purchases of aircraft, rental or leased equipment and real estate count (134 in the newest
-year, 144 with the newest quarter):
+Until step 4c free cash flow was empty at these firms, because it was not decided how purchases of aircraft, rental or leased equipment and real
+estate count (134 in the newest year, 144 with the newest quarter). The rules are in "Decided definitions" below:
 AAL AAT ABG ACI ADC AHR AKR ALGT ALK ALLY ALX AMH APA APLE ARE BATRA BETA BFS BKD BNL BRX BURL BXP CAR CAT CBL CBRE CDP CHH CMS CPT CSR CTOS CTRE
 CUBE CURB CUZ DAL DE DEA DEI DHC DLR DOC EGP EPRT EQH EQPT ESBA ESRT ESS EXE EXR FANG FCPT FIVN FOUR FR FRHC FRT FTAI GATX GIII GLPI GM GNL GTY
 HCC HIW HR HRI HTH IIPR INVH IRT IVT JBGS JBLU JLL KIM KMTS KNX KR KRC KRG LEN LTC MAC MGRC MPT NHI NHP NNN NTST O OHI OSK PCAR PDM PEB PFG PLD
@@ -297,13 +297,41 @@ Open from the same review, handled in step 4b: totals printed beside their parts
   this change, nearly all growth or single payments of drug firms). Refused as `quarter-as-large-as-a-year` is only a quarter printed in an annual
   report that has no figure for the year itself; before the rule above that was L3Harris alone.
 
+## Decided definitions (step 4c)
+
+Every filled cell names its rule in `proof`, its rows in `label`, and in `beside` the printed amounts that prove it or were left out.
+
+| Rule | What counts | `proof` | Empty when |
+| --- | --- | --- | --- |
+| 1. Aircraft | Aircraft, flight equipment and the deposits on them reduce free cash flow; a whole airline bought does not | `with-aircraft-rental-equipment-or-building-work` | a printed total does not fit the rows above it |
+| 2. Equipment for rent | Equipment and vehicles bought for rent or operating lease reduce it, also inside a plain capex row of a lender of equipment (U-Haul). Loans, securities and shares in ventures do not | as rule 1 | the row also holds things for sale or receivables |
+| 3. Real estate | Construction, renovation and improvement reduce it. Finished properties and property companies are the line `propertyPurchases` and do not. "Additions to real estate" are work only where the statement has a row of its own for purchases | as rule 1; `finished-properties-named-apart` | `real-estate-row-cannot-be-split`: one row for both, or "investments in real estate" |
+| 4. Mixed rows | Never estimated. A mixed row that is the printed sum of rows beside it is passed over | | `investment-row-cannot-be-split` |
+| 5. Excise tax | Sales after the tax, when both totals and the tax are printed and fit | `after-excise-tax` | `sales-before-and-after-excise-tax` |
+| 6. Interest expense | Banks, lenders and brokers (industry codes 6000 to 6299): total after it. All others: before it. Both totals must be printed and the interest row must be the difference | `after-interest-expense`, `before-interest-expense` | `two-revenue-totals-on-the-statement` |
+| 7. Other income | The printed rows of operating revenue with hedging results; they and the rows left out must add up to the total | `operating-revenue-rows` | `total-includes-other-income`: one row may be both |
+| 8. Own names | Gross profit: revenue less the printed total cost of revenue is exactly the next row, and operating expenses follow. Operating income: gross profit less the printed total of operating expenses is exactly the next row | `revenue-less-cost-of-revenue`, `gross-profit-less-operating-expenses` | `label-names-another-line` |
+| 9. Sign of the operating cash flow | Printed and filed without a minus under a name that speaks only of cash used: the three totals, the currency effect and discontinued rows must give the printed change in cash with one combination of signs | `cash-flow-adds-up` | `printed-and-filed-sign-differ`: no combination fits, or several do |
+
+One definition per firm: the newest filing decides. An older period that is printed only under another one is empty
+(`printed-only-under-another-definition`), and so is a growth rate that would cross the two. Where both filings give the same amount for the
+same period, or one filing prints both, it is the same figure under another name.
+
+Within rounding means: half a printed unit for every row of the sum. The data sets do not name the unit; there it is the largest power of ten
+that divides every amount of the statement.
+
+Rules 5 to 7, measured on the 85 firms they touch (not on all firms): 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
+emptied. 20 of the emptied ones are StoneX: it prints two totals, and more than interest stands between them. Five are older periods of Range
+Resources. Rule 8, measured on 42 firms: 54 cells of gross profit (MTX, GBX, FCFS) and 30 of operating income (CARG, CPRI, CURLF, GFF, HL, MWA,
+OSIS, Z) are filled, and 13 of EBITDA follow. Rules 1 to 4 and 9 are not measured yet.
+
 ## Questions about rules (the fields stay empty until decided)
 
-1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
-   NBR NRP PGY PSX RRC SM WES). May the printed sales row, or the sum of the rows without other income, count?
-2. Sales with and without excise tax: BF-A CRON SAM STZ TAP-A print both. Total before and after interest expense: AMP EVR LAZ PIPR RJF SF. Which one is revenue?
-3. Purchases of aircraft, rental or leased equipment and real estate: list above. 134 other years are empty because one row mixes plant with
-   things that do not count or cannot be told apart.
+1. Leasing commissions, prepaid leases and purchases of rights of use (`payments-for-leases-undecided`): do they reduce free cash flow? Rules 1 to 3
+   do not name them. Most landlords print such a row, some in one row with improvements (Prologis, Realty Income).
+2. Rule 2 takes off the vehicles bought (Avis) but not the proceeds from those sold, as for all plant. For lenders of cars this makes free cash
+   flow deeply negative in every year.
+3. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
 4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
 5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
@@ -399,7 +427,7 @@ A second check found balance sheets where one kind of loan was shown as the debt
   nuclear fuel, deposits for sites, MARA's advances to vendors, Smithfield's breeding stock).
   Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
 - Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
-  beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
+  beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) count since step 4c.
 - Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
 
 Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
@@ -416,12 +444,11 @@ corrected and 178 become empty.
   `short-term-and-long-term-debt-in-one-row` (CoreWeave, Oracle, Adobe). With a row of its own for the maturities it is short-term.
   A concept that says short-term is believed (Johnson & Johnson).
 - A row that the data prints behind the last total is read where its amount is just what the rows of a total lack (Crane, Seagate).
-- Capital expenditures beside building on real estate that is not decided are `part-of-the-purchases` (Howard Hughes, Ventas, Prologis),
+- Capital expenditures beside building work on real estate are `part-of-the-purchases` (Howard Hughes, Ventas, Prologis),
   as are Welltower's improvements beside its acquisitions. Beside aircraft, a rental fleet or bought property the general row stands.
 - Purchases are now: software to be sold, prepayments for plant, projects net of refunds, investments "in" land, buildings or technology,
   acreage, water systems, distribution and product rights, and capitalized interest beside the building cost it belongs to.
-  Undecided like aircraft: homesites (Millrose), vehicles for rent (Avis), equipment under operating leases (Ford), acquisitions filed as real
-  estate. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
+  Since step 4c vehicles for rent (Avis) and equipment under operating leases (Ford) count; investments in homesites (Millrose) stay empty. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
 - Payments for a contingent liability, a casualty, a sale or to former owners buy nothing.
 - The reason of an empty cash flow line comes from the longest column of the filing, not from the few figures of its three months.
 
