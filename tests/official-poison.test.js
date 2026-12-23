@@ -2,7 +2,7 @@
 // Run standalone: node tests/official-poison.test.js (exit 0 green, 1 red).
 // Poison test of W17 plan 4.8, number 2: every value the vendor delivered is falsified except prices and estimates; records and
 // boards have to be the same bytes. The allow list stands in scripts/official-poison-run.js; the field list of the loader is not read.
-// Fixture: 27 real US listings of 2026-12-19, 20 of them admitted. It starts from the list of listings, not from the snapshots.
+// Fixture: 28 real US listings of 2026-12-19, 21 of them admitted. It starts from the list of listings, not from the snapshots.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -56,7 +56,7 @@ function withoutEmptying() {
 (async () => {
   const clean = await run(stored), of = (t) => clean.records.find((r) => r.ticker === t), row = (t) => clean.rows.find((r) => r.ticker === t);
   await check('the control set: filled values, expected gaps and certain listings', () => {
-    assert.equal(clean.records.length, 27); assert.equal(clean.records.filter((r) => r.admitted).length, 20);
+    assert.equal(clean.records.length, 28); assert.equal(clean.records.filter((r) => r.admitted).length, 21);
     assert.equal(of('AAPL').snapshot.annual.annualRev[0].value, 478834000000);
     assert.equal(of('AAPL').snapshot.marketCap.value, 4908389792320);
     assert.equal(of('CP').snapshot.meta.reportingCurrencyOriginal, 'CAD');
@@ -65,6 +65,25 @@ function withoutEmptying() {
     assert.deepEqual([of('INTC').admitted, of('ATVK').admitted, of('ATVK').cik], [false, false, null]);
     assert.ok(clean.rows.filter((r) => Number.isFinite(r.score)).length >= 15);
     assert.equal(row('AAPL').formulaId, 'tech-hardware');
+  });
+  await check('unit and sign against the printed statements of six firms', () => {
+    // Read by hand from the filed pages (R files), in the unit of the page: revenue, operating income, net income, operating cash flow, investments.
+    const M = 1e6, T = 1e3, PRINTED = {
+      AAPL: ['0000320193-26-000026', M, 478834, 158063, 132175, 145097, -9041], // 52/53-week year
+      COST: ['0000909832-26-000093', M, 303154, 11685, 9226, 15817, -6435], // 52/53-week year
+      CP: ['0000016875-26-000008', M, 15078, 5609, 4141, 5309, -3140], // Canadian dollar; net income of the shareholders; two investment rows, 3102 and 38
+      GS: ['0000886982-26-000091', M, 58283, null, 17176, -45154, -2064], // like a bank: no operating income, cash used
+      CRSP: ['0001193125-26-048957', T, 3510, -664571, -581599, -345014, -914], // losses
+      O: ['0000726728-26-000011', T, 5749377, null, 1058590, 3994754, null], // REIT: the investments are undecided
+    };
+    for (const [t, [accn, unit, ...want]] of Object.entries(PRINTED)) {
+      const { annual: a, meta } = of(t).snapshot, rate = t === 'CP' ? meta.fxRateApplied : 1;
+      if (t === 'CP') assert.ok(rate > 0.6 && rate < 0.8, String(rate)); else assert.equal(meta.reportingCurrencyOriginal, 'USD');
+      ['annualRev', 'annualOpInc', 'annualNetIncome', 'annualOCF', 'annualCapex'].forEach((f, i) => {
+        const cell = a[f][0], got = (typeof cell === 'object' ? cell?.value : cell) ?? null; // investments are stored as bare numbers
+        if (want[i] === null) assert.equal(got, null, `${t} ${f} ${accn}`); else assert.ok(Math.abs(got / (want[i] * unit * rate) - 1) < 1e-9, `${t} ${f} ${accn}: ${got}`);
+      });
+    }
   });
   await check('the same run twice gives the same bytes', async () => {
     const again = await run(stored);
@@ -79,7 +98,7 @@ function withoutEmptying() {
   });
   await check('a listing the vendor dropped keeps its score', async () => {
     const gone = await run(() => null);
-    assert.equal(gone.records.length, 27); assert.ok(gone.scores === clean.scores);
+    assert.equal(gone.records.length, 28); assert.ok(gone.scores === clean.scores);
   });
 
   // Counter-check: every way back to the vendor opened once, the test has to see it.
