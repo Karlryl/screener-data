@@ -293,6 +293,9 @@ Open from the same review, handled in step 4b: totals printed beside their parts
 - A total that stands under the quarter and the year with one amount shows that the quarter column carries the year (L3Harris filed its revenue of
   2025, 21.9 billion, under the dates of the last quarter; also AZZ, NiSource, HF Sinclair, American Superconductor in single filings). That column
   answers for no quarter (`year-printed-as-a-quarter`); where the year itself is printed the quarter comes from year minus nine months.
+- A second net behind it: every quarter whose revenue reaches 80 percent of a year's is listed in the report (`quartersNearYear`; 75 of 20,752 before
+  this change, nearly all growth or single payments of drug firms). Refused as `quarter-as-large-as-a-year` is only a quarter printed in an annual
+  report that has no figure for the year itself; before the rule above that was L3Harris alone.
 
 ## Questions about rules (the fields stay empty until decided)
 

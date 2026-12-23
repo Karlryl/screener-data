@@ -220,6 +220,7 @@ function processFirm({ cik, listings }, opt) {
     row.changedByStatement = changed;
     row.printed = official.status === 'ok' ? newestLines(official).map(({ period, line, cell }) => ({ period, line, reason: cell.reason || null, label: cell.label || null, ...(cell.lines && { lines: cell.lines }) })) : [];
     row.ownSums = q0Sums(official);
+    if (official.quartersNearYear?.length) row.nearYear = official.quartersNearYear;
     row.series = seriesDifference(held || official, snap?.timeseries, meta.fx);
     row.annual = compareYears(official, snap?.annual);
     row.set = cutOver(official);
@@ -432,6 +433,7 @@ function summarise(rows) {
     for (const f of r.printed || []) { const k = f.period + ' ' + f.line; inc(c.verdicts[k] = c.verdicts[k] || {}, f.reason || 'ok'); if (f.reason && f.label) { const l = f.line + ', ' + f.reason + ': ' + f.label; (c.refusedLabels[l] = c.refusedLabels[l] || []).push(r.ticker + ' ' + f.period); } }
     if (r.ownSums) inc(c.ownSums, r.ownSums);
   }
+  report.quartersNearYear = rows.flatMap((r) => (r.nearYear || []).map((x) => ({ ticker: r.ticker, ...x })));
   report.registrant = { heldBack: [], reasons: {}, completeWithoutThisRule: {} };
   report.withdrawn = { heldBack: {}, notices: {} };
   report.strongDifference = { compared: 0, tooFewQuarters: 0, strong: [], heldBackAnyway: [] };

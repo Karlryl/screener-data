@@ -62,7 +62,7 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     fs.writeFileSync(list, zlib.gzipSync('<Report><HtmlFileName>R3.htm</HtmlFileName><ShortName>Statements of Cash Flows</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
     assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'balance']], []]);
     fs.writeFileSync(list, full);
-    fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-18'], reportDate: ['2026-12-12'], items: [''], accessionNumber: ['0000320193-26-000099'] } } })));
+    fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-14'], reportDate: ['2026-12-05'], items: [''], accessionNumber: ['0000320193-26-000099'], primaryDocument: ['q1.htm'] } } })));
     assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
     subs('0000320193', [{ name: 'Old', to: '2026-06-01T00:00:00.000Z' }]);
