@@ -270,13 +270,26 @@ Quarters were guarded before. A sign that is wrong in the only filing of a perio
 - Currency: a row printed in another currency than the firm's proves nothing (`printed-in-another-currency`). On a page the column headings name it
   (CNI), else the title.
 - A reading in `configs/sec-line-readings.json` holds only for the filing it was read in. CARG, GBX and MTX need a reading for each other filing.
-- The run ends red when the printed statements of a firm's newest report are missing altogether (`newestNotPrinted` in the report). Now none.
+- The run ends red when the printed statements of a firm's newest report are missing altogether (`newestNotRead` in the report, see the second review). Now none.
 
 71 cells of 12 firms change. Sign: 12 profit cells emptied (ACMR 6, KODK 2, CMS, JMKE, NEOG, SWIM) and EBITDA of the same 6 years; 12 cash flow
 cells of PVH and SBUX filled, because the one filing with the turned sign no longer disputes the others; one quarter of IE filled. Readings: 37
 cells of CARG, GBX and MTX emptied, 3 of CARG filled.
 Newest quarter: gross profit 794 to 792, operating income 1,492 to 1,491, revenue 1,719 and net income 1,678 as before; complete sets unchanged.
 Open from the same review, handled in step 4b: totals printed beside their parts, a total of one kind of debt, small share changes without a reading.
+
+## After the second blind review (2026-12-23)
+
+- A row named after a loss or cash used alone: the other columns of the same row show how it prints one, plainly or with a minus. When the
+  amount in question is printed the other way, print and filing contradict each other and the cell is empty. The rule now holds for both kinds of name.
+- The currency of a column: a code counts with or without brackets ("CAD $", "CAD"), and a sign other than the bare dollar sign without a code
+  ("C$", a euro sign) is unnamed and proves nothing. A column that names a currency never takes that of the title. In the 9,630 stored
+  pages every column heading is "USD ($)" or "CAD ($)"; the gap was open but not used.
+- The run ends red (`newestNotRead`, with what is lacking) when SEC lists a newer report whose figures were not read, or when one of the three
+  printed statements of the newest report is missing.
+- A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
+  that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
+  followed the newest filing.
 
 ## Questions about rules (the fields stay empty until decided)
 
