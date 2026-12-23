@@ -79,6 +79,19 @@ test('line facts: the filed amount behind the printed row, payments positive, an
   assert.deepEqual([o.facts.capex, o.why('capex', Y).reason], [undefined, 'printed-and-filed-figure-differ']);
   assert.deepEqual([lineFacts(doc, [cash(-20e6)], filed(20e6)).facts.investment[0].rows, o.why('revenue', Y).reason, o.why('capex', '202412|12').reason], [2, 'statement-not-read', 'period-not-on-statement']);
 });
+test('a reading holds only for the filing it was read in', () => {
+  const span = { start: '2025-01-01', end: '2025-12-31' }, filed = new Map([['Revenues', [{ ...span, val: 100 }]], ['GrossProfit', [{ ...span, val: 40 }]]]);
+  const income = statement('income', Y, [[':Revenues', 'Net sales', 100], [':CostOfGoodsAndServicesSold', 'Cost of goods sold', 60], [':GrossProfit', 'Production margin', 40], [':NetIncomeLoss', 'Net income', 10]], 0.5);
+  const gross = (accn) => { const o = lineFacts({ accn, form: '10-K', filed: '2026-02-01' }, [income], filed, [{ line: 'grossProfit', concept: 'us-gaap:GrossProfit', label: 'Production margin', accn: 'read' }]); return o.facts.grossProfit?.[0].val ?? o.why('grossProfit', Y).reason; };
+  assert.deepEqual([gross('read'), gross('another')], [40, 'label-names-another-line']);
+});
+test('a printed profit line with the sign turned against the filing (Starbucks, PVH): the contradiction stays out', () => {
+  const cash = statement('cash', Y, [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 90], [':PaymentsToAcquirePropertyPlantAndEquipment', 'Capital expenditures', -30], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -30]], 0.5);
+  const flow = (label, printed, filed) => { const s = structuredClone(cash); s.rows[0].label = label; s.rows[0].values[Y] = printed; const o = lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [s], new Map([['NetCashProvidedByUsedInOperatingActivities', [{ start: '2025-01-01', end: '2025-12-31', val: filed }]]])); return o.facts.operatingCashFlow?.[0].val ?? o.why('operatingCashFlow', Y).reason; };
+  const differ = 'printed-and-filed-sign-differ', name = 'Net cash provided by operating activities';
+  assert.deepEqual([flow(name, 90, 90), flow(name, 90, -90), flow(name, -90, 90)], [90, differ, differ]);
+  assert.deepEqual([flow('Net cash used in operating activities', 90, -90), flow('Net cash used in operating activities', -90, -90), flow('Net cash used in operating activities', -90, 90), flow('Cash from (used for) operating activities', 90, 90)], [-90, -90, differ, 90]);
+});
 test('the filed sign decides which way a payment goes, whatever the data set prints beside it', () => {
   const doc = { accn: 'a', form: '10-K', filed: '2026-02-01' }, PPE = 'PaymentsToAcquirePropertyPlantAndEquipment';
   const capex = (concept, filed, printed, others) => {
@@ -91,6 +104,30 @@ test('the filed sign decides which way a payment goes, whatever the data set pri
   assert.equal(capex(PPE, -149.9e6, -149.9e6, [-107.6e6, -126.8e6]), 149.9e6, 'Sonic Automotive, 2025: all payments filed as negative amounts');
   assert.equal(capex(PPE, -2e6, 2e6, [-5e6, -6e6]), -2e6, 'more received than paid stays a minus');
   assert.equal(capex(PPE, -2e6, -2e6, [5e6, 6e6, 7e6]), -2e6, 'a statement without a minus gives no reason to turn a filed one');
+});
+test('a printed loss never becomes a profit: both signs must say the same, a name that says loss alone may print it plainly', () => {
+  const doc = { accn: 'a', form: '10-Q', filed: '2026-11-01' }, Q = '202609|3', B = '202509|3', at = { [Q]: { start: '2026-07-01', end: '2026-09-30' }, [B]: { start: '2025-07-01', end: '2025-09-30' } };
+  /** Newest quarter of the profit row; before: printed and filed amount of the quarter a year ago. */
+  const net = (label, printed, filed, before = [null, null], concept = ':NetIncomeLoss') => {
+    const row = (c, l, now, then) => ({ concept: c.startsWith(':') ? 'us-gaap' + c : c, label: l, values: { [Q]: now, [B]: then } });
+    const income = { kind: 'income', tol: 0.5, rows: [row(':Revenues', 'Total revenue', 100, 90), row(':CostsAndExpenses', 'Total expenses', 120, 100), row(concept, label, printed, before[0])] };
+    const facts = (now, then) => [[Q, now], [B, then]].filter(([, v]) => v !== null).map(([k, val]) => ({ ...at[k], val }));
+    const o = lineFacts(doc, [income], new Map([['Revenues', facts(100, 90)], ['NetIncomeLoss', facts(filed, before[1])]]));
+    return o.facts.netIncome?.find((f) => f.end === '2026-09-30')?.val ?? o.why('netIncome', Q).reason;
+  };
+  const differ = 'printed-and-filed-sign-differ';
+  assert.deepEqual([net('Net (income) loss', -20, 20), net('Net loss (income)', 20, -20), net('Net loss (income)', 20, 20), net('Net (income) loss', -20, -20)], [20, -20, differ, differ], 'Ivanhoe Electric 2026: the bracket marks the profit');
+  assert.deepEqual([net('Net income (loss)', -20, -20), net('Net income', 20, 20), net('Net loss', -20, -20), net('Net loss', 20, -20)], [-20, 20, -20, -20]);
+  assert.deepEqual([net('Net loss', -20, 20), net('Net income (loss)', -20, 20), net('Net income (loss)', 20, -20)], [differ, differ, differ], 'the finding of the review of 2026-12-23');
+  assert.deepEqual([net('Net loss', 20, 20), net('Net loss', 20, 20, [-5, -5]), net('Net loss', 20, 20, [5, -5]), net('Net loss', -20, 20, [5, -5])], [differ, 20, differ, 20], 'a profit under this name needs a loss beside it that shows how the row prints');
+});
+test('a row printed in another currency proves nothing, in the data sets and on a page', () => {
+  const doc = { accn: 'a', form: '10-Q', filed: '2026-11-01' }, filed = new Map([['Revenues', [{ start: '2025-01-01', end: '2025-12-31', val: 100 }]]]);
+  const income = (unit) => { const s = statement('income', Y, [[':Revenues', 'Total revenue', 100], [':CostsAndExpenses', 'Total expenses', 80], [':NetIncomeLoss', 'Net income', 20]], 0.5); return { ...s, rows: s.rows.map((r) => ({ ...r, ...(unit && { unit }) })) }; };
+  const revenue = (unit, currency) => { const o = lineFacts(doc, [income(unit)], filed, [], currency); return o.facts.revenue?.[0].val ?? o.why('revenue', Y).reason; };
+  assert.deepEqual([revenue(null), revenue('EUR'), revenue('CAD', 'CAD'), revenue(null, 'CAD')], [100, 'printed-in-another-currency', 100, 'printed-in-another-currency']);
+  const page = (currency) => fromPage({ unit: 1, currency, columns: [Y], rows: [{ concept: 'us-gaap:Revenues', label: 'Total revenue', values: [100] }] }, 'income').rows[0].unit;
+  assert.deepEqual([page('USD'), page('CAD'), page('mixed'), page(null)], [undefined, 'CAD', 'mixed', 'unnamed']);
 });
 test('a part of the profit for restricted or participating shares is never the profit', () => {
   const row = (label) => own('income', [[':Revenues', 'Total revenues', 100], [':ProfitLoss', 'Net income', 20], ['x:Part', label, -0.2], [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsRedeemable', 'Net income attributable to unitholders in the Operating Partnership', -4]], 'netIncome');
