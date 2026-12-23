@@ -29,7 +29,7 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const face = (accn, income, cash) => { const d = p('sec/face/0000320193', accn), page = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', n + '.htm')); fs.mkdirSync(d, { recursive: true });
       fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync(['Statements of Operations', 'Statements of Cash Flows', 'Balance Sheets'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')));
       fs.writeFileSync(path.join(d, 'R2.htm.gz'), zlib.gzipSync(page(income))); fs.writeFileSync(path.join(d, 'R3.htm.gz'), zlib.gzipSync(page(cash)));
-      fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr><tr><td onclick="\'defref_us-gaap_Assets\'">Total assets</td><td class="nump">1</td></tr></table>')); };
+      fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr>' + ['AssetsCurrent', 'AssetsNoncurrent', 'Assets'].map((c, i) => '<tr><td onclick="\'defref_us-gaap_' + c + '\'">' + c + '</td><td class="nump">' + [1, 1, 2][i] + '</td></tr>').join('') + '</table>')); };
     face('0000320193-26-000020', 'aapl-10q-income', 'aapl-10q-cash'); face('0000320193-26-000026', 'aapl-10k-income', 'aapl-10k-cash');
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
@@ -62,6 +62,16 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     fs.writeFileSync(list, zlib.gzipSync('<Report><HtmlFileName>R3.htm</HtmlFileName><ShortName>Statements of Cash Flows</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
     assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'balance']], []]);
     fs.writeFileSync(list, full);
+    // Third review of 2026-12-23: an income statement without its column of the report's own period, or with its tax row alone, is not read either.
+    const sheet = p('sec/face/0000320193/0000320193-26-000026/R2.htm.gz'), page = fs.readFileSync(sheet), html = zlib.gunzipSync(page).toString('utf8');
+    const without = (drop) => html.replace(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?defref_([\w-]+)(?:(?!<\/tr>)[\s\S])*<\/tr>/g, (tr, concept) => (drop(concept.replace('us-gaap_', '')) ? '' : tr));
+    const cuts = [html.replaceAll('Sep. 26, 2026', 'Sep. 26, 2020'), without((c) => c !== 'IncomeTaxExpenseBenefit'), without((c) => c === 'NetIncomeLoss'), without((c) => !/^(NetIncomeLoss|EarningsPerShare|WeightedAverage)/.test(c))];
+    for (const cut of cuts) {
+      assert.notEqual(cut, html);
+      fs.writeFileSync(sheet, zlib.gzipSync(cut));
+      assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income']], []]);
+    }
+    fs.writeFileSync(sheet, page);
     fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-14'], reportDate: ['2026-12-05'], items: [''], accessionNumber: ['0000320193-26-000099'], primaryDocument: ['q1.htm'] } } })));
     assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
