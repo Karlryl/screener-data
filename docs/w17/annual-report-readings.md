@@ -35,21 +35,21 @@ Firms of the admission gate (data day 2026-12-19) that miss only the board, beca
 
 | 947 firms read twice | |
 | --- | ---: |
-| same board from both | 807 |
+| same board from both | 805 |
 | same exclusion from both (12 investment vehicles, 5 lenders, 2 banks, 1 insurer, 1 telecom) | 21 |
 | open: at least one reader left it open, was unsure, or the rows did not carry the answer | 110 |
 | open: both decided, differently | 8 |
-| open: objection | 1 |
+| open: objection (Casey's, Mettler-Toledo, Ulta) | 3 |
 
 Where both decided (837 firms) they agree in 829, 99.0 %. Of the 140 firms both read with the same wording 123 were decided by both, 121 of them with one
 board or exclusion. The 8 that differ: MLI, BMNR, UGI, SXT, HAYW, STUB, SPH, SBET. For about 150 of the boards both readers used the description alone, so no
 revenue sum stands behind them.
 
-**Against today's board** (vendor word, looked at only after both readings): 726 stay, 81 move, 21 leave the boards. Each of the 102 with its reason
+**Against today's board** (vendor word, looked at only after both readings): 726 stay, 79 move, 21 leave the boards, 2 more would have moved and are open since 23.12. (`reading/top-40.md`). Each of the 102 with its reason
 in German: `docs/w17/boardwechsel-lesung.md`. None of these differences was examined further.
 
 **Trial run of the admission gate** (#238 as it stands, input from `forAdmissionGate()`, same data day, output not stored here): 604 of 2,171 listings admitted
-without the readings, 1,411 with them. Of the firms that miss only the board 119 stay open, 21 are excluded, 16 were not readable.
+without the readings, 1,411 with them (counted before the two objections of 23.12.). Of the firms that miss only the board 119 stay open, 21 are excluded, 16 were not readable.
 
 **Worth a second look before the switch** (named by a blind review, not shown to be wrong): StoneX (96.6 % of revenue is physical commodities), Energizer (the
 criteria do not name batteries), Opendoor (buys and resells homes), Cryoport (lead of 11 points), Chewy (no split), and the six firms without a readable

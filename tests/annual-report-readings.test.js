@@ -65,7 +65,7 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   const results = indexReadings(file);
   assert.equal(results.size, Object.keys(file.firms).length);
   const count = (state) => [...results.values()].filter((r) => r.state === state).length;
-  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 807, 21, 119], 'the numbers of docs/w17/annual-report-readings.md');
+  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 805, 21, 121], 'the numbers of docs/w17/annual-report-readings.md');
   // JSON.parse keeps the last of two equal keys without a word.
   const raw = fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8').match(/^"\d{10}":\{/gm);
   assert.equal(raw.length, results.size);

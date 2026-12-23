@@ -6,7 +6,10 @@ Claude-Modell mit dem Auszug verglichen; ob der Wechsel richtig ist, wurde nicht
 geprüft. Der Börsenwert ist aus amtlicher Aktienzahl und Kurs gerechnet, bei Firmen mit mehreren
 Aktiengattungen zum Teil nur als untere Grenze.
 
-## Anderes Board (81 Firmen)
+**Nachtrag 23.12.2026:** Die 40 größten hat ein dritter Leser beurteilt, der weder das heutige noch das neue Board kannte (`reading/top-40.md`).
+37 bestätigt er nach den Kriterien, Corebridge nur nach eigenem Urteil, bei Ulta und Mettler-Toledo widerspricht er. Diese beiden bekommen kein Board, bis es geklärt ist.
+
+## Anderes Board (81 Firmen, davon 2 wieder offen)
 
 | Aktie | Firma | Mrd. $ | heute | neu | Grund | Beleg |
 | --- | --- | ---: | --- | --- | --- | --- |
@@ -16,11 +19,11 @@ Aktiengattungen zum Teil nur als untere Grenze.
 | AME | AMETEK INC | 55,0 | industrials | tech-hardware | Messgeräte bringen zwei Drittel des Umsatzes | [10-K](https://www.sec.gov/Archives/edgar/data/1037868/000103786826000016/ame-20251231.htm) |
 | PAYX | PAYCHEX INC | 39,1 | software-comm-services | it-services | Lohn- und Personalabrechnung für andere Firmen zählt zu den IT-Diensten | [10-K](https://www.sec.gov/Archives/edgar/data/723531/000119312526307785/payx-20260531.htm) |
 | NTAP | NetApp, Inc. | 38,7 | software-comm-services | tech-hardware | Speichersysteme und ihre Wartung bringen den meisten Umsatz | [10-K](https://www.sec.gov/Archives/edgar/data/1002047/000119312526259683/ntap-20260424.htm) |
-| MTD | METTLER TOLEDO INTERNATIONAL INC | 33,1 | health-care | tech-hardware | Messgeräte für viele Branchen, nicht nur für Labore | [10-K](https://www.sec.gov/Archives/edgar/data/1037646/000103764626000011/mtd-20251231.htm) |
+| MTD | METTLER TOLEDO INTERNATIONAL INC | 33,1 | health-care | tech-hardware | **Seit 23.12. offen, kein Board.** Messgeräte für viele Branchen, nicht nur für Labore; ein dritter Leser sieht sie bei der Gesundheit | [10-K](https://www.sec.gov/Archives/edgar/data/1037646/000103764626000011/mtd-20251231.htm) |
 | CPAY | CORPAY, INC. | 30,2 | software-comm-services | financials | Zahlungen für Fuhrparks, Firmen und Hotels bringen 94 % | [10-K](https://www.sec.gov/Archives/edgar/data/1175454/000117545426000018/flt-20251231.htm) |
 | VRSN | VERISIGN INC | 29,7 | software-comm-services | it-services | Verwaltung von Internetadressen zählt zu den IT-Diensten | [10-K](https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm) |
 | CPRT | COPART INC | 28,2 | industrials | consumer-discretionary | Online-Auktionen für Autos, 85 % Dienstleistungen und 15 % Warenverkauf | [10-K](https://www.sec.gov/Archives/edgar/data/900075/000119312526405731/cprt-20260731.htm) |
-| ULTA | Ulta Beauty, Inc. | 26,7 | consumer-discretionary | consumer-staples | Verkauft Kosmetik und Körperpflege | [10-K](https://www.sec.gov/Archives/edgar/data/1403568/000110465926035243/ulta-20260131x10k.htm) |
+| ULTA | Ulta Beauty, Inc. | 26,7 | consumer-discretionary | consumer-staples | **Seit 23.12. offen, kein Board.** Verkauft Kosmetik und Körperpflege; ein dritter Leser sieht die Ladenkette bei den übrigen Läden | [10-K](https://www.sec.gov/Archives/edgar/data/1403568/000110465926035243/ulta-20260131x10k.htm) |
 | VRSK | Verisk Analytics, Inc. | 26,5 | industrials | software-comm-services | Daten, Analysen und Software, mit denen Versicherer Risiken einschätzen | [10-K](https://www.sec.gov/Archives/edgar/data/1442145/000143774926004452/vrsk20251231_10k.htm) |
 | GPN | GLOBAL PAYMENTS INC | 23,2 | industrials | financials | Zahlungsabwicklung für Händler | [10-K](https://www.sec.gov/Archives/edgar/data/1123360/000112336026000008/gpn-20251231.htm) |
 | CDW | CDW Corp | 23,2 | it-services | tech-hardware | Der Weiterverkauf von Geräten bringt rund 72 % | [10-K](https://www.sec.gov/Archives/edgar/data/1402057/000140205726000011/cdw-20251231.htm) |
