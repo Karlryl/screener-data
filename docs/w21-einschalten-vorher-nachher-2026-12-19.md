@@ -3,7 +3,7 @@
 > **Mit eingeschaltetem Schalter stehen Firmen unter 2 Mrd. US-Dollar Börsenwert in eigenen Listen. Kein Score ändert sich, keine Firma verschwindet, und nach dem Zurückschalten ist jede Datei Byte für Byte wie vorher.**
 > - HyperGrowth-Übersicht: vorher 200 Firmen, davon 74 kleine; nachher 200 auf der Hauptliste (74 davon neu nachgerückt) und 200 auf der Small-Cap-Liste.
 > - Rule of 40: vorher 467 Firmen, davon 142 kleine; nachher 393 auf der Hauptliste (68 neu) und 241 auf der Small-Cap-Liste (99 neu).
-> - Der Schalter ist aus. Codex hat die Trennung geprüft; eingeschaltet wird erst, wenn die offenen Punkte am Ende erledigt sind und Karl Ja sagt.
+> - Bis zum Zusammenführen von #246 ist der Schalter aus; der erste Datenlauf danach liefert getrennte Listen. Das Ja des Eigentümers liegt vor (22.12.2026).
 
 # W21: Vorher und Nachher am Datentag 19.12.2026
 
@@ -96,21 +96,26 @@ Größer werden die Nachweisdatei `provenance/hypergrowth.json` (6,7 auf 11,4 MB
 
 ## Zurückschalten
 
-Der dritte Lauf (wieder aus) ist mit dem ersten verglichen: 175 Dateien, kein Unterschied, keine zusätzliche Datei. Der findash-Teil der Rückschaltung gehört zur Prüfung in findash.
+Der dritte Lauf (wieder aus) ist mit dem ersten verglichen: 175 Dateien, kein Unterschied, keine zusätzliche Datei.
+
+So wird zurückgeschaltet, alles in einem Commit:
+
+1. `W21_SMALLCAP_SPLIT` in `.github/workflows/daily-pull.yml` auf `'0'`.
+2. Dieselbe Zeile in `.github/workflows/exchange-check-shadow.yml` auf `'0'`, sonst vergleicht der Schattenlauf von Hand weiter getrennte Ränge.
+3. In `data-health/erwartungen/pr246.json` `gueltigBis` beider Erwartungen auf den Vortag.
+
+Der nächste Datenlauf liefert wieder ungeteilte Listen, der Prüfschritt folgt dem Schalter von selbst. In findash ist nichts umzustellen: Es richtet sich nach der gelieferten Datei. Die Rangpfeile vergleichen dann wieder die ganze Branche.
 
 ## Stärkstes Gegenargument
 
 Die Grenze von 2 Mrd. hat keinen Puffer. Am 19.12. lagen auf beiden Listen zusammen 31 Firmen der Übersicht und 52 der Rule of 40 zwischen 1,8 und 2,2 Mrd.; sie können mit einer Kursbewegung die Liste wechseln. Ein Puffer bräuchte die Liste des Vortags als Eingabe und wäre eine eigene Methodenänderung.
 
-## Was vor dem Einschalten noch fehlt (Stand 22.12.2026, abends)
+## Was vor dem Einschalten noch fehlt (Stand 23.12.2026, 13:10 MEZ)
 
-Erledigt: #217, #218, #221, #222 und #223 sind geprüft und zusammengeführt. Das Ja des Eigentümers liegt vor. Die Erwartungsdatei für das Einschalten liegt in `data-health/erwartungen`.
+Erledigt: #217, #218, #221, #222 und #223 sind geprüft und zusammengeführt, die Dossier-Skripte sind geprüft und eingebaut. Das Ja des Eigentümers liegt vor. Die Erwartungsdatei für das Einschalten liegt in `data-health/erwartungen`.
 
 Feste Ränge in den Erwartungen: `pr240-IOSDE-rang` (27 bis 41, bis 30.12.) liest `full/it-services`. In `full/` bleibt der Rang der ganzen Branche; am 19.12. war er mit und ohne Schalter bei allen 8.972 Zeilen gleich. Die übrigen prüfen nur, ob ein Rang da ist, und bleiben.
 
-Offen, jeder Punkt sperrt das Einschalten:
-
-1. findash #259 (beide Listen, Rangpfeile aus `listen`): Freigabe der zweiten KI, dann live.
-2. Dossier-Skripte: zweite Prüfrunde, dann Einbau.
+Offen und sperrt das Einschalten: findash #259 (beide Listen, Rangpfeile aus `listen`) muss mit der Freigabe der zweiten KI für den eingeschalteten Zustand live sein.
 
 Am Tag des Einschaltens: Die Anleitung `screener-analyst` um die Small-Cap-Listen ergänzen, sonst lässt sie kleine Firmen still aus.
