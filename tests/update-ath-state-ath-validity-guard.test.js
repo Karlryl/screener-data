@@ -2,7 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { advanceEntry } = require('../scripts/update-ath-state.js');
+const { advanceEntry: advance } = require('../scripts/update-ath-state.js');
+// Every fixture bar is a finished session of a freshly fetched series.
+const advanceEntry = (entry, bars) => advance(entry, bars, { runDay: '2026-09-02', fetched: true });
 
 const bars = [
   { date: '2026-08-30', close: 80 },

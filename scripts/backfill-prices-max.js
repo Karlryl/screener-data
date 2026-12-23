@@ -189,7 +189,9 @@ function seedEntry(bars, seededAt) {
     .slice().sort((a, b) => (a.date < b.date ? -1 : 1));
   if (clean.length < 2) return null;
   let ath = -Infinity, athDate = null;
-  for (const b of clean) if (b.close > ath) { ath = b.close; athDate = b.date; }
+  // Finished sessions only (23.12.2026): the bar of the seed day may still be trading. The daily advance reads it later.
+  for (const b of clean) if (!(b.date >= seededAt) && b.close > ath) { ath = b.close; athDate = b.date; }
+  if (athDate === null) return null;
   const newest = clean[clean.length - 1];
   const ref = clean[Math.max(0, clean.length - 1 - REF_LOOKBACK_BARS)];
   return {
@@ -200,13 +202,16 @@ function seedEntry(bars, seededAt) {
   };
 }
 
-async function fetchMax(ticker) {
-  const result = await yahooFinanceClient().chart(ticker, { period1: new Date('1950-01-01'), period2: new Date(), interval: '1d' });
+async function fetchMax(ticker, client = yahooFinanceClient()) {
+  const result = await client.chart(ticker, { period1: new Date('1950-01-01'), period2: new Date(), interval: '1d' });
   const bars = [];
+  // Same exchange-local day as the price store (loaded here: the module exits without yahoo-finance2). The UTC day put
+  // a running Sydney session on the day before, where it looked finished.
+  const { exchangeLocalDate } = require('../pull-historical-prices.js');
   for (const q of (result.quotes || [])) {
     const close = q.adjclose != null ? q.adjclose : q.close;
     if (close == null || !isFinite(close) || close <= 0) continue;
-    const date = (q.date instanceof Date ? q.date : new Date(q.date)).toISOString().slice(0, 10);
+    const date = exchangeLocalDate(q.date, result.meta && result.meta.gmtoffset);
     bars.push({ date, close });
   }
   return bars;
@@ -278,6 +283,7 @@ module.exports = {
   parseProgressManifest,
   readProgressManifestOrThrow,
   seedEntry,
+  fetchMax,
   boardUniverse,
   readStateFileOrThrow,
   allFailed,

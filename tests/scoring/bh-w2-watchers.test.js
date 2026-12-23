@@ -196,7 +196,7 @@ test('BH-184: null ath must trigger needsReseed instead of being coerced to the 
 test('BH-184: control — a healthy finite ath still bumps normally (no regression)', () => {
   const entry = { ath: 100, athDate: '2025-01-02', refDate: '2026-06-01', refClose: 80, lastClose: 80, lastDate: '2026-06-01', needsReseed: false };
   const series = [{ date: '2026-06-01', close: 80 }, { date: '2026-07-10', close: 120 }];
-  const out = ath.advanceEntry(entry, series);
+  const out = ath.advanceEntry(entry, series, { runDay: '2026-07-11', fetched: true });
   assert.equal(out.ath, 120);
   assert.equal(out.needsReseed, false);
 });

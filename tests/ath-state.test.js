@@ -149,13 +149,15 @@ test('runner calibration reaches loader, writer and log while preserving unknown
     readFileSync() { trace.push('read'); return JSON.stringify(state); },
     loadHistory() {
       trace.push('load');
-      return { GOOD: [{ date: '2026-09-01', close: 10 }] };
+      return { GOOD: [{ date: '2026-08-31', close: 10 }] };
     },
     writeFileAtomic(file, content) {
       trace.push('write');
       written = { file, content };
     },
     today() { trace.push('today'); return '2026-09-01'; },
+    loadFetched() { return new Set(['GOOD']); },
+    loadHighBase() { return { day: '2026-08-30', entries: {} }; },
     log() { trace.push('log'); },
   });
   assert.deepEqual(trace, ['exists', 'read', 'load', 'today', 'write', 'log']);
@@ -165,9 +167,9 @@ test('runner calibration reaches loader, writer and log while preserving unknown
   assert.equal(next.asOf, '2026-09-01');
   assert.equal(next.entries.GOOD.entryExtra, 'retained');
   assert.equal(next.entries.GOOD.ath, 10);
-  assert.equal(next.entries.GOOD.athDate, '2026-09-01');
+  assert.equal(next.entries.GOOD.athDate, '2026-08-31');
   assert.equal(next.entries.GOOD.lastClose, 10);
-  assert.equal(next.entries.GOOD.lastDate, '2026-09-01');
+  assert.equal(next.entries.GOOD.lastDate, '2026-08-31');
 });
 
 test('runner propagates an atomic-writer failure without a success log', () => {
@@ -181,10 +183,12 @@ test('runner propagates an atomic-writer failure without a success log', () => {
     },
     loadHistory() {
       trace.push('load');
-      return { GOOD: [{ date: '2026-09-01', close: 10 }] };
+      return { GOOD: [{ date: '2026-08-31', close: 10 }] };
     },
     writeFileAtomic() { trace.push('write'); throw sentinel; },
     today() { trace.push('today'); return '2026-09-01'; },
+    loadFetched() { return new Set(['GOOD']); },
+    loadHighBase() { return { day: '2026-08-30', entries: {} }; },
     log() { trace.push('log'); },
   }), (error) => error === sentinel);
   assert.deepEqual(trace, ['exists', 'read', 'load', 'today', 'write']);
@@ -227,7 +231,7 @@ test('seedEntry: ATH + Referenzanker + lastClose aus Max-Serie', () => {
 test('advanceEntry: neues Hoch hebt ATH; Referenz stabil -> kein Reseed', () => {
   const entry = { ath: 100, athDate: '2025-01-02', refDate: '2026-06-01', refClose: 80, lastClose: 80, lastDate: '2026-06-01', needsReseed: false };
   const series = [{ date: '2026-06-01', close: 80 }, { date: '2026-07-10', close: 120 }];
-  const out = upd.advanceEntry(entry, series);
+  const out = upd.advanceEntry(entry, series, { runDay: '2026-07-11', fetched: true });
   assert.equal(out.ath, 120); assert.equal(out.athDate, '2026-07-10');
   assert.equal(out.lastClose, 120); assert.equal(out.needsReseed, false);
 });
@@ -235,7 +239,7 @@ test('advanceEntry SPLIT-WÄCHTER: re-basierter Referenzkurs -> needsReseed, ATH
   const entry = { ath: 950, athDate: '2024-06-18', refDate: '2026-06-01', refClose: 800, lastClose: 800, lastDate: '2026-06-01', needsReseed: false };
   // Store nach 10:1-Split re-basiert: refDate-Kurs jetzt 80 statt 800
   const series = [{ date: '2026-06-01', close: 80 }, { date: '2026-07-10', close: 95 }];
-  const out = upd.advanceEntry(entry, series);
+  const out = upd.advanceEntry(entry, series, { runDay: '2026-07-11', fetched: true });
   assert.equal(out.needsReseed, true);
   assert.equal(out.ath, 950); // NICHT gegen falsche Skala fortgeschrieben
   assert.equal(upd.displayFor(out), null); // Anzeige ehrlich aus
@@ -246,7 +250,7 @@ test('advanceEntry AGED-OUT (J-A): refDate aelter als aeltester Store-Bar -> nee
   // Waechter waere fuer den Ticker DAUERHAFT lautlos aus (echter Split nie erkannt).
   const entry = { ath: 950, athDate: '2024-06-18', refDate: '2025-01-02', refClose: 800, lastClose: 800, lastDate: '2025-01-02', needsReseed: false };
   const series = [{ date: '2026-06-01', close: 1000 }, { date: '2026-07-10', close: 1200 }];
-  const out = upd.advanceEntry(entry, series);
+  const out = upd.advanceEntry(entry, series, { runDay: '2026-07-11', fetched: true });
   assert.equal(out.needsReseed, true); // herausgealtert -> Reseed erzwingen (re-verankert refDate)
   assert.equal(out.ath, 950); // eingefroren: nicht gegen ungepruefte Skala fortgeschrieben
   assert.equal(upd.displayFor(out), null); // Anzeige ehrlich aus bis Reseed
@@ -256,7 +260,7 @@ test('advanceEntry GEGEN-TEST: refDate-Loch MITTEN im Fenster (Feiertag/Datenloc
   // fehlt (Lücke, kein Split). "Kein Urteil" bleibt korrekt: NICHT reseeden, ATH laeuft normal.
   const entry = { ath: 100, athDate: '2025-01-02', refDate: '2026-06-15', refClose: 110, lastClose: 110, lastDate: '2026-06-14', needsReseed: false };
   const series = [{ date: '2026-06-01', close: 105 }, { date: '2026-07-10', close: 130 }];
-  const out = upd.advanceEntry(entry, series);
+  const out = upd.advanceEntry(entry, series, { runDay: '2026-07-11', fetched: true });
   assert.equal(out.needsReseed, false); // Lücke != Split -> kein Reseed
   assert.equal(out.ath, 130); // ATH laeuft normal weiter
 });
