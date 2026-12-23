@@ -106,6 +106,16 @@ test('no low or high, no exchange offset, and an older day behind an empty bar a
   assert.equal(look(a).refused, 'no-empty-newest-bar');
 });
 
+test('an emptied bar is counted once the next session trades, and is no gap when nothing traded', () => {
+  const empty = { low: null, high: null, volume: null }, during = at('2026-12-23T09:33:00').getTime();
+  const a = answer({ regularMarketTime: at('2026-12-23T09:32:04') }, empty); // AAPL on 23.12.2026 at 14:33 UTC
+  a.quotes.push(bar('2026-12-23', 341.6));
+  assert.deepEqual(look(a, during), { day: '2026-12-22', missing: true, price: null, refused: 'no-empty-newest-bar' });
+  const b = answer({ regularMarketTime: at('2026-12-21T16:00:00') }, empty); // AKRTF: last trade on 21.12.
+  b.quotes.push(bar('2026-12-23', null, empty));
+  assert.deepEqual(look(b, during), { day: '2026-12-21', missing: false, price: null, refused: null });
+});
+
 test('low and high tolerate only the rounding of a 32-bit bar', () => {
   assert.equal(look(answer({ regularMarketPrice: 276.845 })).refused, null); // bar low 276.8450012
   assert.equal(look(answer({ regularMarketPrice: 276.843 })).refused, 'outside-low-high');

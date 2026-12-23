@@ -166,8 +166,9 @@ function lastSessionClose(result, accepted, now = Date.now()) {
   const quoteDay = dayOf(meta.regularMarketTime), periodDay = dayOf(regular.start), today = dayOf(now);
   const quoteAfterEnd = new Date(meta.regularMarketTime).getTime() >= new Date(regular.end).getTime();
   const proven = d => periodDay > d || (periodDay === d && quoteDay === d && quoteAfterEnd && today > d);
-  // For the count alone a day that is over by our clock is enough: it changes no number.
-  const days = quotes.filter(q => positive(q.close) || positive(q.low)).map(q => dayOf(q.date)).concat(quoteDay)
+  // For the count alone a day that is over by our clock is enough: it changes no number. A bar without any value counts
+  // only when the quote is newer (once the next session trades, Yahoo empties the whole bar); otherwise nothing traded.
+  const days = quotes.filter(q => positive(q.close) || positive(q.low) || quoteDay > dayOf(q.date)).map(q => dayOf(q.date)).concat(quoteDay)
     .filter(d => d && !isWeekendDate(d) && (today > d || proven(d))).sort();
   const day = days[days.length - 1];
   if (!day) return none;
