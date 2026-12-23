@@ -115,6 +115,8 @@ const relabel = (accn, concept, label) => change(accn, concept, (r) => [{ ...r, 
 test('a column keeps its period, also behind a heading of note marks; the pages of the balance sheet are found', () => {
   assert.deepEqual(page('aapl-10q-income').columns, ['202606|3', '202506|3', '202606|9', '202506|9']);
   assert.deepEqual(statementPages(raw('aapl-10q-FilingSummary.xml')).balance, ['R4.htm']);
+  const titled = (n) => statementPages('<Report><HtmlFileName>R5.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').balance;
+  assert.deepEqual([titled('CONSOLIDATED STATEMENT OF CONDITION'), titled('Consolidated Statement of Changes in Condition')], [['R5.htm'], []], 'State Street');
   const p = readPage('<table><tr><th class="tl" colspan="1" rowspan="2">S - USD ($) $ in Millions</th><th class="th" colspan="3">3 Months Ended</th></tr><tr><th class="th" colspan="2">Sep. 30, 2026</th><th class="th">Sep. 30, 2025</th></tr><tr><td class="pl"><a onclick="top.Show.showAR( this, \'defref_us-gaap_Revenues\', window );">Revenue</a></td><td class="nump">5</td><td class="fn"><sup>[1]</sup></td><td class="nump">4</td></tr></table>');
   assert.deepEqual([p.columns, p.rows[0].values], [['202609|3', '202509|3'], [5, 4]]);
 });
