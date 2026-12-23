@@ -1,9 +1,9 @@
 'use strict';
 // The scripts around the official share counts (W17 step 5b): reader of the bulk tables, log of left-out listings, causes, sample.
-const assert = require('node:assert/strict');
+const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
 const { months, receiptsOf } = require('../scripts/sec-share-events-fetch.js');
-const { skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
+const { balanceSheets, skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 
@@ -24,6 +24,19 @@ test('listings left out by the daily pull, from its log', () => {
   assert.deepEqual([...skippedInLog(log)], [['BV', 0.75e9], ['1234.T', 0.31e9]]);
 });
 const row = (more) => ({ ticker: 'ABC', form: '10-Q', price: 10, today: 1e9, shares: 1e8, impliedShares: 1e8, classes: [{ value: 1e8, symbols: ['ABC'] }], ...more });
+test('balance sheets: the rendered page first, else the store of the data sets, never a guess', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-')), cik = '0000000001', save = (parts, text) => { const file = path.join(dir, ...parts); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, zlib.gzipSync(text)); };
+  try {
+    const stored = (label) => [{ kind: 'income', rows: [{ concept: 'us-gaap:Revenues', label: 'Revenue', values: {} }] }, { kind: 'balance', rows: [{ concept: 'us-gaap:CommonStockValue', label, values: { '202512|0': 1 } }] }];
+    save(['print', cik, '2026q1.json.gz'], JSON.stringify({ a: stored('from the store'), b: stored('Class A common stock') }));
+    save(['faces', cik, 'a', 'FilingSummary.xml.gz'], '<Report><HtmlFileName>R2.htm</HtmlFileName><ShortName>Consolidated Balance Sheets</ShortName><MenuCategory>Statements</MenuCategory></Report>');
+    save(['faces', cik, 'a', 'R2.htm.gz'], '<tr><th class="tl">Balance Sheets - USD ($)</th><th>Sep. 30, 2026</th></tr><tr><td><a onclick="Show.showAR( this, \'defref_us-gaap_CommonStockValue\', window );">Class A shares</a></td><td class="nump">$ 5</td></tr>');
+    const read = (dirs) => [...balanceSheets(cik, ['a', 'b', 'c'], dirs)].map(([accn, rows]) => [accn, rows.map((r) => r.label)]).sort();
+    assert.deepEqual(read({ print: path.join(dir, 'print'), faces: path.join(dir, 'faces') }), [['a', ['Class A shares']], ['b', ['Class A common stock']]]);
+    assert.deepEqual(read({ print: path.join(dir, 'print') })[0], ['a', ['from the store']]);
+    assert.deepEqual(read({}), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('causes of a difference', () => {
   assert.equal(causeOf(row({ classes: [{ value: 2e7, symbols: ['ABC'] }] })), 'whole-number-factor:5');
   assert.equal(causeOf(row({ classes: [{ value: 6e7, symbols: ['ABC'] }, { value: 4e7, symbols: ['ABCB'] }] })), 'vendor-values-all-classes-at-one-price');

@@ -16,6 +16,7 @@ C 5,579 m), BRK-A/BRK-B, META, BF-A/BF-B, HEI and the sample below.
 | `scripts/sec-cover-fetch.js` | Reads the needed rows of the bulk months |
 | `scripts/sec-share-events-fetch.js` | Later reports, ticker list, filing lists, receipts, texts that name a split or merger (SEC full-text search) |
 | `lib/sec-official-shares.js` | Counts per class, listing of each class, market value or a reason |
+| `lib/sec-statement-page.js` | Reads the rendered balance sheets (from step 4) |
 | `lib/sec-share-events.js` | Splits, mergers paid in shares, successor, change in control after the count |
 | `scripts/sec-official-shares-report.js` | Store and report in `outputs/sec-shares/` (not committed) |
 
@@ -30,6 +31,42 @@ action after the count 25; class missing on the cover 11; count above the balanc
 
 Every guard also empties values that look right: of the 60 "Class A" cases 48 agree with today within 1 %, but Hess Midstream, Archer,
 On Holding, Bitdeer, Plains GP, Crescent, GoDaddy and BBUC do not, and no tag tells them apart. Of the 25 corporate actions 9 agree within 1 %.
+
+## Listings called "Class A" with one class outstanding
+
+The figures above are from the run before this rule; the report has not been run again. A count without a class beside a title that names
+one now gives a value if the filing proves that no other common class is outstanding (`onlyClass` in the lib, kept in the result):
+
+| Proof, always with a count of the class within 15 % of the cover of the same filing | Listings |
+| --- | --- |
+| Another class is tagged with zero shares beside the listed one | ACI, BRZE, CRWD, FOUR, FSLY, GTLB, LYFT, MGY, PR, PRMB, VERA |
+| The printed balance sheet has one line of common stock, and it names the listed class and no other | AMC, ANF, APH, BAH, BKR, BOX, CBRE, COTY, CTSH, EPAC, FND, GDDY, GME, GPGI, HR, IOND, IRWD, KMI, MAR, NTNX, OKLO, SBAC, TWLO, WGS, ZBRA; ACHR stays empty for its merger paid in shares |
+
+The newest annual report answers when the quarterly report is silent (ACI, ANF, APH, BRZE, PRMB). It does not answer when the
+quarterly count does not fit, when it prints several lines of common stock, or when the last known count of another class is above zero.
+The wording comes from `--faces` (SEC's rendered pages, read by `lib/sec-statement-page.js`, taken unchanged from step 4) and `--print`
+(store of the quarterly data sets); without both only the first proof works.
+
+What is no proof: class A tagged alone (Sonic Automotive leaves out 12.0 million class B, tag and all); a line of partners' capital
+(Plains GP prints only class A there); a "Class A-1" (Accel: up to 3.3 million class A-2 stand in the notes only).
+
+Applied to the stored data of the 60 board listings with this reason (53 file 10-K and 10-Q, 7 file 20-F or 40-F), with the guards for
+receipts and corporate actions: 36 values, 33 of them within 0.1 % of today. The others: GDDY +6.6 % (two accelerated buybacks were running; not shown to be the cause), HR -2.5 %, MGY -2.0 %
+(its class B went to zero in 2026). Still empty:
+
+| What is missing | Listings |
+| --- | --- |
+| No balance sheet row in the store (yearly filers) | AGI, BBUC, BTDR, DLO, GSL, ONON, TRMD |
+| The balance sheet says "common stock" or "ordinary shares" without a class | ALH, AON, EVLV, LCID, MDLZ, VEEV, VRT |
+| Partnership, class B outside the balance sheet | HESM, PAGP |
+| Another class is named without a zero count | P (class B authorized), STGW (classes A and B in one line), AMRX (two lines in the 10-Q, class B not counted) |
+| The balance sheet counts issued shares only | AIN, MSM |
+| The cover counts 28 % more than the balance sheet | CRGY |
+| Class A-1 | ACEL |
+
+Read against the filing on www.sec.gov: CRWD, FOUR, PR, MGY and ZBRA (cover count equal, other classes "no shares issued and outstanding", none
+named by ZBRA). The 10-Q of AMC, BKR, GDDY, GPGI, HR, IOND, MAR, NTNX and OKLO names no other class that is outstanding. For the other
+listings of the second proof the notes were not read, so a class that stands in the notes only, as at Accel, would not be seen there.
 
 ## Beyond 5 % (39)
 

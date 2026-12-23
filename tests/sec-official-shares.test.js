@@ -85,6 +85,78 @@ test('a count above the balance sheet of the same filing stays empty, one below 
 test('one neutral class beside a listing of class A is not the firm (Inter & Co)', () => {
   assert.equal(one([cover({ securities: [{ class: '', symbols: ['ABC'], title: 'Class A common shares' }] })]).reason, 'other-classes-not-excluded');
 });
+// Listings called "Class A" beside one count without a class: real cover pages of 2026 with the common stock lines of their balance sheets.
+const lone = JSON.parse(fs.readFileSync(path.join(DIR, 'only-class.json'), 'utf8')), loneCovers = coversOf(lone), loneSheets = new Map(Object.entries(lone.sheets));
+const alone = (cik, ticker, more = {}) => officialMarketValue({ covers: loneCovers.get(cik), tickers: [ticker], prices: price([[ticker, 100]]), sheets: loneSheets, asOf: AS_OF, ...more });
+const OPEN = 'other-classes-not-excluded';
+test('CrowdStrike: class B is counted as zero beside class A, so the count is the firm', () => {
+  const r = alone('0001535527', 'CRWD', { sheets: new Map() });
+  assert.deepEqual([r.reason, r.value], [null, 1030596521 * 100]);
+  assert.deepEqual(r.onlyClass, { by: 'other-class-counted-as-zero', accn: '0001535527-26-000038', form: '10-Q', day: '2026-10-31', count: 1030513000, zero: ['B'] });
+});
+test('Amphenol: the 10-Q prints "Common stock", the 10-K one line that names class A', () => {
+  const r = alone('0000820313', 'APH');
+  assert.deepEqual([r.reason, r.value], [null, 2469261188 * 100], 'the count of the 10-K is from before the split and is compared with its own cover');
+  assert.deepEqual([r.onlyClass.by, r.onlyClass.accn, r.onlyClass.count], ['only-class-on-balance-sheet', '0001104659-26-013549', 1226600000]);
+  assert.equal(alone('0000820313', 'APH', { sheets: new Map() }).reason, OPEN);
+  assert.equal(alone('0000820313', 'APH', { covers: loneCovers.get('0000820313').filter((c) => c.form === '10-Q') }).reason, OPEN);
+});
+test('Shift4: classes B and C with zero shares do not block, their older counts without a newer zero do', () => {
+  const list = loneCovers.get('0001794669'), r = alone('0001794669', 'FOUR');
+  assert.deepEqual([r.value, r.onlyClass.zero.slice().sort()], [74943944 * 100, ['B', 'C']]);
+  const silent = list.map((c) => (c.form === '10-Q' ? { ...c, balance: c.balance.filter((b) => b.value > 0) } : c));
+  assert.equal(alone('0001794669', 'FOUR', { covers: silent }).reason, OPEN);
+  const noC = list.map((c) => (c.form === '10-Q' ? { ...c, balance: c.balance.filter((b) => !/CommonClassC/.test(b.class)) } : c));
+  assert.equal(alone('0001794669', 'FOUR', { covers: noC }).reason, OPEN, 'a zero for class B says nothing about class C');
+});
+test('Hess Midstream and Plains GP: class B stands outside the balance sheet, so both stay empty', () => {
+  assert.equal(alone('0001789832', 'HESM').reason, OPEN);
+  assert.equal(alone('0001581990', 'PAGP').reason, OPEN);
+  const fitting = loneCovers.get('0001581990').map((c) => ({ ...c, balance: [{ class: '', value: 198101249, day: '2026-09-30' }] }));
+  assert.equal(alone('0001581990', 'PAGP', { covers: fitting }).reason, OPEN, '"Class A shareholders (198,101,249 shares outstanding)" is a line of the partners\' capital');
+});
+test('Inter & Co: the only common count stands under a neutral name and is class B', () => {
+  assert.equal(alone('0001864163', 'INTR').reason, OPEN);
+  const zero = loneCovers.get('0001864163').map((c) => ({ ...c, balance: [{ class: 'ClassOfStock=CommonClassA;', value: 117037105, day: '2025-12-31' }, { class: 'ClassOfStock=CommonClassC;', value: 0, day: '2025-12-31' }] }));
+  assert.equal(alone('0001864163', 'INTR', { covers: zero }).reason, OPEN);
+});
+test('Sonic Automotive: a balance sheet that tags class A alone does not exclude class B', () => {
+  const cut = loneCovers.get('0001043509').map((c) => ({ ...c, counts: c.counts.filter((n) => /ClassA/.test(n.class)).map((n) => ({ ...n, class: '' })) }));
+  assert.deepEqual([...new Set(cut[0].balance.map((b) => b.class))], ['ClassOfStock=CommonClassA;'], 'the filing leaves out its 12,029,375 class B shares');
+  for (const sheets of [loneSheets, new Map()]) assert.equal(alone('0001043509', 'SAH', { covers: cut, sheets }).reason, OPEN);
+});
+test('Crescent Energy: class B is zero, but the cover counts 28 % more than the balance sheet', () => {
+  assert.equal(alone('0001866175', 'CRGY').reason, OPEN);
+});
+test('Accel: "Class A-1" has a sibling that stands in the notes only', () => {
+  assert.equal(alone('0001698991', 'ACEL').reason, OPEN);
+});
+const titled = (more = {}) => cover({ securities: [{ class: '', symbols: ['ABC'], title: 'Class A common stock' }], balance: [{ class: '', value: 49e6, day: '2026-09-30' }], ...more });
+const line = (label, values = [1, 1]) => ({ concept: 'us-gaap:CommonStockValue', label, values }), sheet = (...rows) => ({ sheets: new Map([['a', rows]]) });
+test('the wording of the balance sheet: one line that names the listed class, and no other', () => {
+  const ok = one([titled()], sheet(line('Class A common stock, 49,000,000 shares outstanding'), { concept: 'us-gaap:PreferredStockValue', label: 'Series B preferred stock', values: [0, 0] }));
+  assert.deepEqual([ok.value, ok.onlyClass.by], [5e8, 'only-class-on-balance-sheet']);
+  for (const [name, rows] of [['no class named', [line('Common stock')]], ['class B without a count', [line('Class A and B common stock; 49,000,000 Class A shares outstanding')]], ['two lines', [line('Class A common stock'), line('Class A common stock')]],
+    ['class B in another row', [line('Class A common stock'), { concept: 'x:Other', label: 'Class B common stock', values: [0, 0] }]], ['line of a class in the data sets', [line('Class A common stock', {})]], ['another class', [line('Class B common stock')]]]) assert.equal(one([titled()], sheet(...rows)).reason, OPEN, name);
+  assert.equal(one([titled({ balance: [] })], sheet(line('Class A common stock'))).reason, OPEN, 'no share count');
+  assert.equal(one([titled({ balance: [{ class: '', value: 40e6, day: '2026-09-30' }] })], sheet(line('Class A common stock'))).reason, OPEN, 'the count does not fit');
+});
+test('a count under any member is not the count of the listed class', () => {
+  const balance = [{ class: 'ClassOfStock=CommonClassA;', value: 49e6, day: '2026-09-30' }, { class: 'ClassOfStock=CommonClassB;', value: 0, day: '2026-09-30' }], under = (where) => one([titled({ balance, counts: [{ class: where, value: 5e7, asOf: '2026-10-30' }] })]);
+  assert.deepEqual([under('').value, under('EquityComponents=CommonStock;').reason], [5e8, OPEN]);
+});
+test('a second class with shares blocks, whatever else its row carries', () => {
+  const both = (value) => one([titled({ balance: [{ class: 'ClassOfStock=CommonClassA;', value: 49e6, day: '2026-09-30' }, { class: 'ClassOfStock=CommonClassB;EquityComponents=CommonStock;', value, day: '2026-09-30' }] })]);
+  assert.deepEqual([both(0).value, both(3e6).reason], [5e8, OPEN]);
+});
+test('the annual report answers only for a silent quarterly report', () => {
+  const zero = (day) => [{ class: 'ClassOfStock=CommonClassA;', value: 49e6, day }, { class: 'ClassOfStock=CommonClassB;', value: 0, day }];
+  const year = titled({ accn: 'y', form: '10-K', filed: '2026-02-20', counts: [{ class: '', value: 49e6, asOf: '2026-02-10' }], balance: zero('2025-12-31') });
+  assert.equal(one([titled({ balance: [] }), year]).value, 5e8);
+  assert.equal(one([titled({ balance: [] }), { ...year, filed: '2025-02-20' }]).reason, OPEN, 'too old');
+  assert.equal(one([titled({ balance: [{ class: '', value: 40e6, day: '2026-09-30' }] }), year]).reason, OPEN, 'the quarterly count does not fit');
+  assert.equal(one([titled({ balance: [] }), year], sheet(line('Common stock'), line('Common stock'))).reason, OPEN, 'Amneal: the quarterly report prints two lines');
+});
 test('preferred shares on the cover are not part of the value', () => {
   const r = one([cover({ counts: [{ class: 'ClassOfStock=CommonStock;', value: 5e7, asOf: '2026-10-30' }, { class: 'ClassOfStock=SeriesAPreferredStock;', value: 9e6, asOf: '2026-10-30' }] })]);
   assert.deepEqual([r.value, r.notCommon.length], [5e8, 1]);

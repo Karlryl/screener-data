@@ -8,7 +8,9 @@
  *
  *   node scripts/sec-official-shares-report.js --cache <dir> --subs <dirs, by comma> --universe <filter/universum.json>
  *     --snapshots <dir> --prices <prices/YYYY-MM-DD.json> --as-of YYYY-MM-DD [--run-log <log of the daily pull>] [--out outputs/sec-shares]
+ *     [--print <printed statements by CIK and quarter>] [--faces <rendered statement pages by CIK and filing>]
  *
+ * The last two give the wording of the balance sheets; without them a listing called "Class A" gets a value only from tagged zeros.
  * Output: <out>/shares.ndjson.gz (one line per firm), <out>/listings.json, <out>/skipped.json, <out>/report.json, <out>/sample.csv.
  * Exit 0, 2 on wrong arguments; an unreadable input throws.
  */
@@ -16,6 +18,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
 const { actionsAfter } = require('../lib/sec-share-events.js');
 const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
+const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const FLOOR = 800e6, OUTSIDE = 0.05, SEED = 20261222, STEPS = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1];
@@ -69,7 +72,7 @@ function load(opt) {
   for (const d of readGz(path.join(opt.cache, 'events.json.gz')).documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });
-  return { covers, tickers, byTicker, lists, older, documents, prices };
+  return { covers, tickers, byTicker, lists, older, documents, prices, stores: { print: opt.print, faces: opt.faces } };
 }
 
 /**
@@ -84,13 +87,33 @@ function issueSigns(filings, countDay, asOf) {
   return [...found].sort();
 }
 
+/**
+ * The rows of the printed balance sheets of one firm: SEC's rendered pages first, else the store of the quarterly data sets.
+ * @param {string} cik Ten digits. @param {string[]} accns Filings wanted. @param {{print?: string, faces?: string}} dirs Folders of the two stores.
+ * @returns {Map<string, object[]>} Accession number to rows { concept, label, values }; a filing in neither store is left out.
+ */
+function balanceSheets(cik, accns, { print, faces }) {
+  const out = new Map(), store = print ? path.join(print, cik) : null, page = (file) => zlib.gunzipSync(fs.readFileSync(file)).toString('utf8');
+  if (store && fs.existsSync(store)) for (const name of fs.readdirSync(store)) for (const [accn, statements] of accns.some((a) => !out.has(a)) ? Object.entries(readGz(path.join(store, name))) : []) {
+    const rows = accns.includes(accn) ? statements.filter((s) => s.kind === 'balance').flatMap((s) => s.rows) : [];
+    if (rows.length) out.set(accn, rows);
+  }
+  for (const accn of faces ? accns : []) {
+    const dir = path.join(faces, cik, accn), summary = path.join(dir, 'FilingSummary.xml.gz');
+    const files = fs.existsSync(summary) ? statementPages(page(summary)).balance.map((f) => path.join(dir, f + '.gz')) : [];
+    if (files.length && files.every((f) => fs.existsSync(f))) out.set(accn, files.flatMap((f) => readPage(page(f)).rows));
+  }
+  return out;
+}
+
 /** One firm; cached per CIK because all its listings share the value. */
 function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
   const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
-  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf });
+  const input = { covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf }, first = officialMarketValue(input);
+  const result = first.reason === 'other-classes-not-excluded' ? officialMarketValue({ ...input, sheets: balanceSheets(cik, covers.map((c) => c.accn), data.stores) }) : first;
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
 
@@ -111,7 +134,7 @@ function summarise(rows) {
 }
 
 function main(argv) {
-  const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out' };
+  const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out', '--print': 'print', '--faces': 'faces' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['cache', 'subs', 'universe', 'snapshots', 'prices', 'asOf'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }
@@ -160,4 +183,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { balanceSheets, skippedInLog, causeOf, issueSigns, drawSample };
