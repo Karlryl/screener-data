@@ -36685,6 +36685,128 @@
           "verifiedAt": "2026-12-21"
         }
       ]
+    },
+    {
+      "caseId": "boschltdns-hoch52-20261223",
+      "ticker": "BOSCHLTD.NS",
+      "listingAliases": [
+        "BOSCHLTD.BO"
+      ],
+      "metric": "fiftyTwoWeekHigh",
+      "expectedBadValue": 639.68527975,
+      "band": 0.9,
+      "recheckBy": "2027-01-22",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil die Quelle beim Hoch den Aktiensplit von Bosch noch nicht berücksichtigt. Am 23.12.2026 wurden aus einer alten Aktie 20 neue.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; a live quote of 2026-12-23 still names 59,350 INR at 3,270 INR. The right high is 1/20 of it (about 32 USD) or a newer price, below the band of 64 to 1,215 USD, which also covers a high adjusted only for the 1:5 split.",
+      "sources": [
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1 (table, record date 23.12.2026)",
+          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
+        },
+        {
+          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
+          "form": "BSE notice 20261217-57, 17.12.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1",
+          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
+        }
+      ]
+    },
+    {
+      "caseId": "boschltdns-pe-20261223",
+      "ticker": "BOSCHLTD.NS",
+      "listingAliases": [
+        "BOSCHLTD.BO"
+      ],
+      "metric": "pe",
+      "expectedBadValue": 3.498486,
+      "band": 0.5,
+      "recheckBy": "2027-01-22",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/E wird nicht gezeigt, weil die Quelle den Kurs nach dem Aktiensplit durch den Gewinn je alter Aktie teilt. Bei Bosch wurden am 23.12.2026 aus einer alten Aktie 20 neue, das richtige KGV liegt deshalb rund 20-mal so hoch.",
+      "vendorSeen": "Live summary of 2026-12-23 11:28 CET, not yet in a snapshot: trailingPE 3.498486 (NS) and 3.348203 (BO), price 3,270 INR / trailingEps 934.69 INR of an old share. The stored 58.56 of 2026-12-22 is older than the split and lies outside the band.",
+      "sources": [
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1 (table, record date 23.12.2026)",
+          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
+        },
+        {
+          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
+          "form": "BSE notice 20261217-57, 17.12.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1",
+          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
+        }
+      ]
+    },
+    {
+      "caseId": "boschltdns-fpe-20261223",
+      "ticker": "BOSCHLTD.NS",
+      "listingAliases": [
+        "BOSCHLTD.BO"
+      ],
+      "metric": "forwardPE",
+      "expectedBadValue": 2.8877845,
+      "band": 0.5,
+      "recheckBy": "2027-01-22",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "Forward P/E wird nicht gezeigt, weil die Quelle den Kurs nach dem Aktiensplit durch die Gewinnschätzung je alter Aktie teilt. Bei Bosch wurden am 23.12.2026 aus einer alten Aktie 20 neue.",
+      "vendorSeen": "Live summary of 2026-12-23 11:28 CET, not yet in a snapshot: forwardPE 2.8877845 (NS) and 2.883369 (BO), price 3,270 INR / forwardEps 1,132.356 INR of an old share. The stored 48.34 of 2026-12-22 is older than the split and lies outside the band.",
+      "sources": [
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1 (table, record date 23.12.2026)",
+          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
+        },
+        {
+          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
+          "form": "BSE notice 20261217-57, 17.12.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1",
+          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
+        }
+      ]
+    },
+    {
+      "caseId": "kbh-grossMargin-20261223",
+      "ticker": "KBH",
+      "listingAliases": [],
+      "metric": "grossMargin",
+      "expectedBadValue": 4.61,
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "Bruttomarge wird nicht gezeigt, weil die Quelle für KB Home 4,6 % nennt und damit dieselbe Zahl wie für die operative Marge. Laut Ergebnismeldung vom 22.12.2026 lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): grossMargin 4.61 = operatingMargin 4.61; the day before 17.115 and 5.79. 4.61 % is (homebuilding operating income 200,847 + financial services revenues less expenses 23,516 - 5,954 + equity income 13,454) / 5,029,059.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/795266/000079526626000085/exh991kbh-earningsrelease1.htm",
+          "form": "8-K, exhibit 99.1, year to 30.11.2026",
+          "accession": "0000795266-26-000085",
+          "filed": "2026-12-22",
+          "verifiedAt": "2026-12-23",
+          "unit": "USD thousands",
+          "page": "9 (Adjusted Housing Gross Profit Margin, twelve months 2026)",
+          "quote": "Housing revenues 4,992,603; Housing construction and land costs (4,231,325); Housing gross profits 761,278; Housing gross profit margin 15.2 %"
+        }
+      ]
     }
   ]
 }

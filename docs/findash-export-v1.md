@@ -1638,6 +1638,10 @@ the EV ratios with market cap + debt - cash (USD, newest annual balance) within 
 ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, or a market cap more than 25 % from the stored one leaves the EV ratios empty
 (`withheld`, with `meta.evWithheldReason`), and `aus` gets `evs-waehrung`. Rows from before the change keep the two detectors above until their next full pull.
 
+**Held metric with its own sentence (23.12.2026):** a metric hold may also withhold the vendor's 52-week high (`d52`) and the forward P/E (`fpe`),
+with a band like `pe`. When the table reason of a hold reads "<field> wird nicht gezeigt, weil …", `aus` carries that sentence
+(Bosch after its split of 23.12.2026: the vendor kept the old high and the old earnings per share; KB Home: gross margin equal to the operating margin).
+
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
 The boundaries are inclusive: 0.05 yields -95%; ratios from 1.00 through 1.20

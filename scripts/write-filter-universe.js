@@ -328,6 +328,11 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
     // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
     if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
+    // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
+    for (const m of Object.values(snapshot.metrics || {})) {
+      const held = m?.financialMissing;
+      if (held?.reasonCode === 'metric-held' && / wird nicht gezeigt, weil /.test(held.reason)) aus.push(held.reason);
+    }
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;
