@@ -584,7 +584,9 @@ test('purchases: what the names of the rows say was bought', () => {
   is('intangible', ['Acquisition of capitalized software to be sold', ':PaymentsToAcquireSoftware'], ['Investments in technology', ':PaymentsToAcquireIntangibleAssets'], ['Investment in patent and trademark assets', ':PaymentsToAcquireIntangibleAssets'], ['Costs incurred for purchase of information technology applications, net of refunds'],
     ['Advance payment on intangible assets', ':PaymentsToAcquireOtherInvestments'], ['Purchase of distribution rights'], ['Purchase of product rights'], ['Payments for product rights and other, net', ':PaymentsForProceedsFromOtherInvestingActivities']);
   is('vehicles', ['Investment in vehicles'], ['Purchases of property and revenue earning equipment'], ['Purchases of leased vehicles, net'], ['Purchases of operating lease assets']);
-  is('fleet', ['Pre-delivery deposits for flight equipment, net of refunds'], ['Expenditures for assets under operating leases and assets sold under buy-back commitments'], ['Cost of equipment on operating leases acquired'], ['Expenditures for equipment leased to others'], ['Purchases of rental product'], ['Purchases of leased-in assets'],
+  is('unsplit', ['Investment in real estate assets and capital expenditures']);
+  is('building', ['Purchases of equipment, furniture and fixtures and improvements to real estate']);
+  is('fleet', ['Purchase of rental equipment, property and other equipment'], ['Pre-delivery deposits for flight equipment, net of refunds'], ['Expenditures for assets under operating leases and assets sold under buy-back commitments'], ['Cost of equipment on operating leases acquired'], ['Expenditures for equipment leased to others'], ['Purchases of rental product'], ['Purchases of leased-in assets'],
     ['Capital expenditures, net of flight equipment purchase deposit returns'], ['Aircraft deposits applied towards acquired aircraft'], ['Purchases of property, equipment and operating lease equipment'], ['Payments for property and equipment, including payments for lease buyouts'], ['Subscriber system asset expenditures'], ['Deposits for acquisition of leasing equipment']);
   is('building', ['Development of real estate investments and other assets, net of reimbursements (including capitalized interest of $1,148 in 2026)'], ['Capital expenditures – leasing, net of sold lease fleet railcars owned one year or less', ':PaymentsToAcquireEquipmentOnLease'], ['Improvements to operating real estate'], ['Development, redevelopment, expansion and renovation of properties'], ['Cash paid for development activity'],
     ['Development acquisitions of and additions to real estate under development'], ['Investments in renovations of existing real estate'], ['Investment in property under development including capitalized interest of $5,271, $3,871, and $1,469 in 2025, 2024 and 2023'], ['Expenditures for development and redevelopment properties and undeveloped land'], ['Capital expenditures - non-real estate assets'], ['Improvements to investments in real estate']);
@@ -677,4 +679,19 @@ test('debt: the total of one kind of loan takes the place of that kind only', ()
   const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
   const S = ['x:S', 'Senior notes', 100], M = ['x:M', 'Mortgage debt', 50], M2 = ['x:M2', 'Mortgage loans on hotels', 30];
   assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
+});
+
+test('the plant keeps its figure when only the row beside it has the other sign or is a finished property (rules 1 to 3)', () => {
+  const inv = (...rows) => ['capex', 'investment', 'propertyPurchases'].map((line) => own('cash', flow('investing', ...rows), line)), SIGNS = 'purchases-with-opposite-signs';
+  // Trinity 0000099780-26-000136 (the page store lost the minus of the lease fleet), FTAI Aviation 0001628280-26-068648 (nine months of 2025).
+  assert.deepEqual(inv([':PaymentsToAcquireEquipmentOnLease', 'Capital expenditures \u2013 lease fleet', 409.5], [PPE, 'Capital expenditures \u2013 operating and administrative', -34.7]), [-34.7, SIGNS, 'not-on-statement']);
+  assert.deepEqual(inv([':PaymentsToAcquireEquipmentOnLease', 'Acquisition of leasing equipment', -489.8], [PPE, 'Acquisition of property, plant and equipment', -17.5], ['x:AcquisitionOfLeaseIntangiblesNet', 'Acquisition of lease intangibles', 2.8]).slice(0, 2), [-17.5, SIGNS]);
+  // Equinix 0001101239-26-000180: "other" names what is no finished property; beside a rental fleet it stays a part.
+  const OTHER = [':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of other property, plant and equipment', -4392];
+  assert.deepEqual(inv([':PaymentsToAcquireRealEstate', 'Real estate acquisitions', -234], OTHER), [-4392, -4392, -234]);
+  assert.equal(inv([':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -234], OTHER)[0], 'part-of-the-purchases');
+  // Willis Lease: engines for lease and for sale in one row; its own plant is printed apart.
+  assert.deepEqual(inv(['x:PaymentsForEquipmentHeldForLeaseAndForSale', 'Purchase of equipment held for operating lease and for sale', -400], [PPE, 'Purchase of property, equipment and furnishings', -31.1]).slice(0, 2), [-31.1, 'investment-row-cannot-be-split']);
+  // W. R. Berkley 0000011544-25: sales and purchases in one amount are not the purchases.
+  assert.equal(inv(['x:PaymentsForProceedsFromRealEstate', 'Real estate disposed (purchased)', -66.6])[2], 'net-of-sales');
 });
