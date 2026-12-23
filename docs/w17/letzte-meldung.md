@@ -36,20 +36,22 @@ Corteva reported 2,458 million USD for the quarter to 2026-09-30. On 2026-10-01 
 - **So a sale within the newest period blocks too**: the period holds the business for a part of its days (Yum: Pizza Hut left on 2026-08-07 and 2026-09-01). A quarter after the sale ends the block; an annual report does not when its year began earlier.
 - **A reader can only lift a block earlier.** The run names each firm (`deal to read: ...`). One row per 8-K in the table; for a sale look into the newest report: business shown as discontinued operations is kind `discontinued` (Etsy, Teleflex), otherwise `exit`. The next run looks at every firm whose rows changed; `READER` stays as it is. Until it has looked, the firm has no row.
 - A wrong row (no link, a day in another format, a CIK without ten digits) throws, so no file is built or passes its check.
-- A sale of buildings whose operation goes on (GEO), of a voucher (Ultragenyx), of the whole firm (Organon) or a new parent company (Expro) is kind `other` and keeps the row. Buildings that were the business itself (Rexford, Centerspace) are `exit`. There is no lower limit for the size of what left.
+- A sale of buildings whose operation goes on (GEO, CoreCivic), of a voucher (Ultragenyx), of the whole firm (Organon) or a new parent company (Expro) is kind `other` and keeps the row. Buildings that were the business itself (Rexford, Centerspace) are `exit`. There is no lower limit for the size of what left.
 
 **How well the text is read** (2026-12-23). The rule was written on the 64 8-Ks read by hand first: 32 of 43 purchases pass and none of the 21 others passes as a purchase. It was then tried on 80 8-Ks it was not written on, drawn by hash from the 149 of the universe filed from March to August 2026: 25 pass as purchases and 5 as results under the wrong item, all 30 rightly; 50 are unclear, among them purchases. It errs towards an empty field.
+
+**How well the table is read.** Two readers who saw neither the table nor each other read the 49 8-Ks entered last (2026-12-23), with the newest report. They agreed with each other on all 49 and with the first reading on 47; the two others (Supernus, PBT) were wrong there and are corrected, without effect on a figure. Their remark that CoreCivic goes on running the prisons it sold corrected two more rows. All 14 days and all statements on discontinued operations agreed. The first 64 rows have had one reading; IP and CNP were checked again in their reports.
 
 **State on 2026-12-22**, all 2,163 US firms, from the stored filing lists:
 
 | | Firms blocked | With a row today |
 | --- | --- | --- |
 | Nobody reads anything | 70 | 48 |
-| With the table (113 8-Ks of 105 firms: 66 purchases, 14 exits, 11 discontinued, 22 other) | 12 | 8 |
+| With the table (113 8-Ks of 105 firms: 68 purchases, 12 exits, 11 discontinued, 22 other) | 11 | 8 |
 
-The eight: CTVA, IP (packaging in Europe, Middle East and Africa, 2026-12-07) and CNP (gas utility in Ohio, 2026-10-01) sold after the period; YUM (Pizza Hut), SGRY (two hospitals), COLD (warehouses given into a joint venture), REXR (22 properties) and CSR (14 apartment communities) within it. MOD, NHP, MSGK and CXW have no row for another reason.
+The eight: CTVA, IP (packaging in Europe, Middle East and Africa, 2026-12-07) and CNP (gas utility in Ohio, 2026-10-01) sold after the period; YUM (Pizza Hut), SGRY (two hospitals), COLD (warehouses given into a joint venture), REXR (22 properties) and CSR (14 apartment communities) within it. MOD, NHP and MSGK have no row for another reason.
 
-A state that was built before this rule keeps a blocked firm's row until the firm is looked at, at most seven days. The table names all twelve, so the first run looks at them at once.
+A state that was built before this rule keeps a blocked firm's row until the firm is looked at, at most seven days. The table names all eleven, so the first run looks at them at once.
 
 **What this does not find.** A sale for which SEC lists no item 2.01 of the seller, usually one that is small for it (Marathon Petroleum sold two refineries on 2026-12-15, Boeing three units on 2026-12-01, Medtronic's MiniMed left on 2026-10-15; all keep their row). A spin-off reported only under another item: among the listings with a CIK above 0002030000, those with a Form 10-12B were compared with their former parents, which found MSGK; a subsidiary that is not in the universe is not seen. After a quarter that began after the sale, the annual report of the same year still holds the business for some months and is shown.
 
