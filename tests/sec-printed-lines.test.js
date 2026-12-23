@@ -692,6 +692,11 @@ test('the plant keeps its figure when only the row beside it has the other sign 
   assert.equal(inv([':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -234], OTHER)[0], 'part-of-the-purchases');
   // Willis Lease: engines for lease and for sale in one row; its own plant is printed apart.
   assert.deepEqual(inv(['x:PaymentsForEquipmentHeldForLeaseAndForSale', 'Purchase of equipment held for operating lease and for sale', -400], [PPE, 'Purchase of property, equipment and furnishings', -31.1]).slice(0, 2), [-31.1, 'investment-row-cannot-be-split']);
+  // Expand Energy buys oil and gas fields; Chiron, a landlord, buys finished houses; a maker's own building stays plant.
+  const land = [['x:L', 'Purchase of land, buildings, and other tangible and intangible assets and liabilities', -147], [':PaymentsForCapitalImprovements', 'Capital expenditures on existing real estate investments', -9]], fields = [[':PaymentsToExploreAndDevelopOilAndGasProperties', 'Capital expenditures', -2736], [':PaymentsToAcquireProductiveAssets', 'Property acquisitions', -195]];
+  assert.deepEqual([own('cash', flow('investing', ...fields), 'investment', Y, 1311), own('cash', flow('investing', ...fields), 'investment', Y, 2834), own('cash', flow('investing', ...land), 'investment', Y, 6798), own('cash', flow('investing', ...land), 'propertyPurchases', Y, 6798)], [-2931, -2736, -9, -147]);
+  // Banks print the purchases of leased equipment less its sales.
+  for (const label of ['Net change in operating leases', 'Net decrease (increase) in equipment leased to others under operating leases', 'Disposition (acquisition) of operating lease equipment, net']) assert.equal(inv([PPE, 'Purchases of premises and equipment', -10], ['x:N', label, -5])[1], 'investment-row-cannot-be-split', label);
   // W. R. Berkley 0000011544-25: sales and purchases in one amount are not the purchases.
   assert.equal(inv(['x:PaymentsForProceedsFromRealEstate', 'Real estate disposed (purchased)', -66.6])[2], 'net-of-sales');
 });
