@@ -506,3 +506,26 @@ test('rules of the reader that no test held: each is the printed statement of a 
   const later = statement('balance', D, [[':GoodwillCurrentAndNoncurrent', 'Goodwill', 26], [':IntangibleAssetsNetExcludingGoodwill', 'Intangible assets, net', 49], [':Assets', 'Total assets', 571.631]], 0.5); later.rows.push({ concept: 'us-gaap:LongTermNotesPayable', label: 'Related-party note payable', values: {} });
   assert.deepEqual(['longTermDebtTotal', 'debtCurrent'].map((l) => printedLines([later])(l, D).reason), Array(2).fill('printed-only-for-parts-of-the-firm'), 'BELFB: an older column that prints assets alone');
 });
+test('cash flow: rows of one line are added, a total beside its parts stands alone', () => {
+  const of = (section, line) => (...rows) => own('cash', flow(section, ...rows), line), buy = of('financing', 'repurchases'), paid = of('financing', 'dividendsPaid'), da = of('operating', 'depreciationAmortization'), OPEN = 'total-beside-other-rows';
+  const A = ['x:A', 'Repurchases of class A shares', -30], B = ['x:B', 'Repurchases of class B shares', -20], T = (v) => [BUY, 'Total repurchases of common shares', v];
+  assert.deepEqual([buy(A, B), buy(A, B, T(-50)), buy(A, B, T(-65)), buy(A, B, T(-20)), buy(T(-50), A, B), buy(T(-40), A, B)], [-50, -50, -65, OPEN, -50, OPEN], 'a larger total behind the rows holds one the reader does not know');
+  assert.deepEqual([paid(['x:C', 'Common dividends', -30], ['x:O', 'Ordinary dividends', -20], [':PaymentsOfDividends', 'Total common dividends', -50]), paid(['x:C', 'Common dividends', -30], ['x:O', 'Ordinary dividends', -30])], [-50, -60]);
+  const DA = [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 64.831], AI = [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 37.127];
+  assert.equal(da(DA, AI), 101.958, 'NE: the section adds up only with both');
+  assert.equal(da(AI, ['x:T', 'Total depreciation and amortization', 101.958], [':Depreciation', 'Depreciation', 64.831]), 101.958);
+  // Two columns; without the word total only the same sum in each of them shows a total, and depreciation alone is never one.
+  const two = (...rows) => { const st = statement('cash', Y, flow('operating', ...rows.map(([c, l, v]) => [c, l, v])), 0.0005); rows.forEach(([, , , w], i) => { st.rows[i].values['201912|12'] = w; }); const a = printedLines([st])('depreciationAmortization', Y); return a.rows ? a.rows.reduce((s, r) => s + r.values[Y], 0) : a.reason; };
+  assert.equal(two(['x:Cost', 'Cost, Depreciation and Amortization', 139.723, 263.427], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 139.723, 263.427]), 139.723, 'OII, 2021');
+  assert.equal(two(['x:Cost', 'Cost, Depreciation and Amortization', 139.723, 263.427], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 139.723, 200]), 279.446, 'one column alone may be chance');
+  assert.equal(two([':Depreciation', 'Depreciation', 1.5, 1.2], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 1.5, 1.2]), 3, 'XPEL');
+});
+test('depreciation: the change in the value of investments is none', () => {
+  const da = (...rows) => own('cash', flow('operating', ...rows), 'depreciationAmortization'), U = ['x:U', 'Net change in unrealized (appreciation) depreciation', -55.214];
+  assert.deepEqual([da(U, [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 0.254]), da(U)], [0.254, 'not-on-statement'], 'HTGC, nine months of 2025; BBDC');
+});
+test('debt: the total of one kind of loan takes the place of that kind only', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
+  const S = ['x:S', 'Senior notes', 100], M = ['x:M', 'Mortgage debt', 50], M2 = ['x:M2', 'Mortgage loans on hotels', 30];
+  assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
+});
