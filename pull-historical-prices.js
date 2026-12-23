@@ -8,7 +8,8 @@
  * audit F-A-2026-06-21: conflicting price semantics (raw close vs adjusted close
  * under the same `close` key). CANONICAL CONTRACT for prices/history.json and the
  * per-day prices/<date>.json: the `close` field stores the ADJUSTED close
- * (split/dividend-adjusted, `adjclose ?? close`), standardized in Tag 148 and
+ * (split/dividend-adjusted, `adjclose ?? close`; a newest bar without either takes
+ * the proven quote price, see lastSessionClose), standardized in Tag 148 and
  * consumed by walk-forward-perf.js (which reads `e.close` blindly). This is the
  * single source of truth — any OTHER writer of these files (the manual
  * scripts/backfill-prices.js) MUST write the same adjusted-close semantic, NOT
@@ -133,6 +134,61 @@ function parseConcurrency(envVal) {
   return (Number.isFinite(n) && n > 0) ? n : 10;
 }
 
+// Bars are 32-bit floats (276.8450012), the quote is a decimal (276.845).
+const FLOAT_TOLERANCE = 1e-6;
+const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/**
+ * Newest finished session of one chart answer, and its close when only the bar lacks it. For hours after local midnight
+ * Yahoo sends that session with low, high and volume but close = adjclose = null (US and Canada 2026-12-23, 4,352
+ * listings; East Asia in every afternoon run), while meta.regularMarketPrice of the same answer already holds the close.
+ * The price is taken only when the answer itself proves all of it, otherwise `refused` names the first failed proof:
+ * - it is the newest bar, the quote is of that exchange-local day, and the session is over: Yahoo already reports a later
+ *   day as its trading period, or the quote is from the period's end or later AND the local day is over. The end alone is
+ *   no proof (Yahoo ends Seoul at 15:00, trading ends 15:30), and neither is our clock alone;
+ * - the price lies inside the bar's own low and high, which also catches another currency subunit or split basis;
+ * - adjclose would equal close: no dividend or split on or after that day, and the bar before it is unadjusted too.
+ * @param {object} result yahoo-finance2 chart() result.
+ * @param {Array<{date: string, close: number}>} accepted Usable bars of this answer, oldest first.
+ * @param {number} [now] Fetch time (ms).
+ * @returns {{day: ?string, missing: boolean, price: ?number, refused: ?string}} day: newest finished session with a trade
+ *   in this answer; missing: Yahoo sent no usable close for it; price: the proven close to fill in.
+ */
+function lastSessionClose(result, accepted, now = Date.now()) {
+  const meta = result.meta || {}, quotes = result.quotes || [], none = { day: null, missing: false, price: null, refused: null };
+  const bar = quotes[quotes.length - 1];
+  if (!Number.isFinite(meta.gmtoffset)) return bar?.close == null ? { ...none, missing: true, refused: 'no-exchange-offset' } : none;
+  const dayOf = v => {
+    const ms = v == null ? NaN : new Date(v).getTime();
+    return Number.isFinite(ms) ? exchangeLocalDate(ms, meta.gmtoffset) : '';
+  };
+  const regular = meta.currentTradingPeriod?.regular || {};
+  const quoteDay = dayOf(meta.regularMarketTime), periodDay = dayOf(regular.start), today = dayOf(now);
+  const quoteAfterEnd = new Date(meta.regularMarketTime).getTime() >= new Date(regular.end).getTime();
+  const proven = d => periodDay > d || (periodDay === d && quoteDay === d && quoteAfterEnd && today > d);
+  // For the count alone a day that is over by our clock is enough: it changes no number.
+  const days = quotes.filter(q => positive(q.close) || positive(q.low)).map(q => dayOf(q.date)).concat(quoteDay)
+    .filter(d => d && !isWeekendDate(d) && (today > d || proven(d))).sort();
+  const day = days[days.length - 1];
+  if (!day) return none;
+  if (accepted.some(q => q.date === day)) return { ...none, day };
+  const refuse = refused => ({ day, missing: true, price: null, refused });
+
+  const price = meta.regularMarketPrice;
+  if (!bar || dayOf(bar.date) !== day || bar.close != null || bar.adjclose != null) return refuse('no-empty-newest-bar');
+  if (quoteDay !== day) return refuse('quote-of-another-day');
+  if (!proven(day)) return refuse('session-end-not-proven');
+  if (!positive(price)) return refuse('no-valid-price');
+  if (!positive(bar.low) || !positive(bar.high)
+    || price < bar.low * (1 - FLOAT_TOLERANCE) || price > bar.high * (1 + FLOAT_TOLERANCE)) return refuse('outside-low-high');
+  const events = Object.values(result.events || {}).flat();
+  if (events.some(e => !(dayOf(e?.date) < day) || !dayOf(e?.date))) return refuse('dividend-or-split');
+  const before = quotes.filter(q => positive(q.close) && dayOf(q.date) < day).pop();
+  const adjusted = quotes.some(q => q.adjclose != null);
+  if (!before || (adjusted && !(Math.abs(before.adjclose / before.close - 1) <= FLOAT_TOLERANCE))) return refuse('adjustment-not-proven');
+  return { day, missing: true, price: Math.fround(price), refused: null }; // same 32-bit form as every other bar
+}
+
 // Shared fetch+merge core for both processOne() (per-ticker) and the dedicated
 // benchmark back-fill below, and reused by scripts/backfill-prices.js — all
 // three need the identical basis/session/positivity/window-merge contract, so
@@ -170,6 +226,8 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
     quotes.push({ date: d, close: v });
   }
   if (!quotes.length) return null;
+  const session = lastSessionClose(result, quotes);
+  if (session.price != null) quotes.push({ date: session.day, close: session.price });
 
   // BH-001 fix: rebuild the fetch-covered window authoritatively from THIS
   // fetch. Previously the merge seeded the map with ALL stored dates
@@ -197,7 +255,24 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
   if (arr.length > 400) arr.splice(0, arr.length - 400); // Tag 223c: in-place trim
 
   const latest = quotes[quotes.length - 1];
-  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency };
+  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency, session };
+}
+
+// One row of prices/<date>.json. The history store holds only {date, close}, so a filled close is marked here.
+function dailyRow(merged, today) {
+  const row = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+  if (merged.session.price != null) row.filledFrom = 'regularMarketPrice';
+  return row;
+}
+
+// Per market (Yahoo suffix, 'US' without one): fetched listings, how many lacked the close of their last finished session
+// before and after filling, and why the rest was not filled. merge-price-shards.js adds up the runners and warns.
+function countSession(closeGaps, symbol, { missing, price, refused }) {
+  const market = /\.([A-Z]+)$/.exec(symbol)?.[1] || 'US';
+  const m = closeGaps[market] ||= { fetched: 0, before: 0, after: 0, refused: {} };
+  m.fetched++;
+  if (missing) m.before++;
+  if (missing && price == null) { m.after++; m.refused[refused] = (m.refused[refused] || 0) + 1; }
 }
 
 // A7-fix (2026-07-10): Comparator fuer die stale-first-Pull-Reihenfolge. Benchmarks
@@ -294,7 +369,7 @@ async function main() {
   // shards that actually moved (saveDirty) — write-amplification stays low.
   const dirty = new Set();
 
-  const todaysSnapshot = {};
+  const todaysSnapshot = {}, closeGaps = {};
   let ok = 0, failed = 0;
 
   // A7-fix (2026-07-10): oldest-history-first ordering + timeout-checkpoint.
@@ -326,7 +401,8 @@ async function main() {
       // date (merged.latestDate), never the calendar run date `today` — avoids
       // the Sat→Fri phantom-date mapping (Tag 231a-3). `pulledOn` keeps `today`
       // explicitly for provenance.
-      todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+      todaysSnapshot[stock.ticker] = dailyRow(merged, today);
+      countSession(closeGaps, stock.yahoo_symbol, merged.session);
       history[stock.ticker] = merged.arr;
       dirty.add(stock.ticker); // Tag 294: this ticker's shard needs rewriting
       ok++;
@@ -389,7 +465,8 @@ async function main() {
       // computation in walk-forward, so this path must never diverge from it.
       const merged = await fetchAndMergeSeries(sym, history[key]);
       if (merged) {
-        todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+        todaysSnapshot[key] = dailyRow(merged, today);
+        countSession(closeGaps, sym, merged.session);
         history[key] = merged.arr;
         dirty.add(key); // Tag 294: benchmark shard needs rewriting
         ok++;
@@ -425,6 +502,9 @@ async function main() {
     priceStore.saveAll(args.out, history);
   }
   _log('INFO', `Done: ${ok}/${wl.stocks.length} ok, ${failed} failed`);
+  for (const [market, m] of Object.entries(closeGaps)) {
+    if (m.before) _log('INFO', `Last session's close ${market}: missing in ${m.before} of ${m.fetched}, ${m.before - m.after} filled from the quote, ${m.after} still missing ${JSON.stringify(m.refused)}`);
+  }
 
   // 18.08.: Nachweis-Datei je Shard. Sie ist der WAECHTER-ANKER — fehlt sie im merge-Job,
   // ist dieser Runner in sein Timeout gelaufen oder abgestuerzt. Genau der Fall, der bisher
@@ -433,7 +513,7 @@ async function main() {
   if (args.shard) {
     writeFileAtomic(
       path.join(args.out, `prices-shard-report-${args.shard.idx}.json`),
-      JSON.stringify({ shard: args.shard.idx, anzahl: args.shard.anzahl, attempted: wl.stocks.length, ok, failed, datum: today }, null, 2),
+      JSON.stringify({ shard: args.shard.idx, anzahl: args.shard.anzahl, attempted: wl.stocks.length, ok, failed, datum: today, closeGaps }, null, 2),
     );
   }
 
@@ -452,7 +532,7 @@ async function main() {
   }
 }
 
-module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, parseConcurrency };
+module.exports = { staleFirstComparator, exchangeLocalDate, isWeekendDate, fetchAndMergeSeries, lastSessionClose, dailyRow, countSession, parseConcurrency };
 
 // A7-fix: nur als CLI ausfuehren; require (Unit-Test) darf main() NICHT starten.
 if (require.main === module) {

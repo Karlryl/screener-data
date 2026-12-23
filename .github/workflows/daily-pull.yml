@@ -1170,7 +1170,7 @@ jobs:
           ls -1 prices/*.shard-*.json 2>/dev/null | wc -l | xargs -I{} echo "Tages-Ausschnitte eingelegt: {}"
 
       - name: Preis-Shards zusammenfuehren
-        run: node scripts/merge-price-shards.js --prices prices --date "$RUN_DATE_UTC" --expected-shards 4
+        run: node scripts/merge-price-shards.js --prices prices --date "$RUN_DATE_UTC" --expected-shards 4 --reports price-shards-in
 
       # P1 (Codex, 04.11.2026): firms with A and H (or A and B) shares get the sum over their classes, each class at
       # its own unadjusted close of one common finished trading day and the FX close of that day (Yahoo daily chart,
