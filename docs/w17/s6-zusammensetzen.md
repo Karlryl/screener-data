@@ -17,7 +17,7 @@ ticker; in this run every listing is its own firm. Numbers come from one local r
 | --- | --- | --- |
 | Revenue, profit lines, cash flow, investments, balance sheet, shares per year, all their end dates | Statements in 10-K and 10-Q (`lib/sec-official-statements.js`) | The line is not on the statement or not understood; the reason is kept per field |
 | Twelve months, growth, margins | Recalculated from those figures by the loader | One quarter is missing |
-| Quarters calculated from rounded totals | Emptied by the rounding list (`scripts/filed-precision-report.js`) | 653 figures in 129 listings |
+| Quarters calculated from rounded totals | Emptied by the rounding list (`scripts/filed-precision-report.js`) | 676 figures in 130 listings |
 | Market value | Share count of the filing times own class prices (`lib/official-size.js`) | Only a lower bound is proven; that stands in `marketCapLowerBound`, never here |
 | Sector, industry | Industry code; the board of the annual report where that decided the admission | No board admitted |
 | Exchange rate | ECB (`lib/official-fx.js`); two admitted firms report in Canadian dollars | Rate older than 10 days |
@@ -34,16 +34,18 @@ statement reader, so its list of changes is applied afterwards; 9 figures it wou
 
 ## Numbers of the run
 
-**All figures here and below come from the run before the review corrections of 23.12.2026** (statements without the later reader fixes, rules without
-the revenue year, the quarter of the profit tier and the own profit streak). The run has to be repeated on the new statement store.
+Third run, 23.12.2026: the statement store of the fifth reading round and the code after the review. Where a figure is from an earlier run, it says so.
+Against the second run 84 of the records changed. Two firms are no longer scored (BAX, BSX: a row of their investments cannot be split), none is new,
+no track turned; of 1,321 scores 762 are the same, 7 moved by more than a point: LHX -14.3 (its year 2025 stood in a quarter), ELS -9.1 and
+PECO -8.2 (free cash flow now empty, see the end of this section), VICR -6.3 (margin level from an older year), ACMR +4.1, SPHR -1.6, AMPL -1.4.
 
 4,317 US listings are in the size list; 2,171 went through the admission. The other 2,146 have no statements built (1,087) or no CIK
-(1,059). **The 2,171 are the listings of today's boards, so the starting list is still the vendor's choice.** Admitted 1,411, scored 1,323
+(1,059). **The 2,171 are the listings of today's boards, so the starting list is still the vendor's choice.** Admitted 1,411, scored 1,321
 (1,217 before the two rules below).
 
 | Board | Listings | Admitted | Held back | Scored | Admitted, track undecided |
 | --- | --- | --- | --- | --- | --- |
-| health-care | 239 | 234 | 5 | 193 | 41 |
+| health-care | 239 | 234 | 5 | 191 | 43 |
 | materials | 134 | 88 | 46 | 88 | 0 |
 | industrials | 292 | 256 | 36 | 244 | 12 |
 | financials | 83 | 76 | 7 | 73 | 3 |
@@ -62,7 +64,7 @@ Held back, listings per point (in brackets: held back by this point alone): boar
 withdrawn 370 (0), identifier 51 (0). A listing can fail several.
 
 Of the 192 firms with only a lower bound of their size 172 are scored now (V, MA, AMD, DELL) and 20 wait for their track (GOOGL). Undecided
-tracks, 88: only an older year 45, no figure at all 25, only a positive operating cash flow 18.
+tracks, 90: only an older year 47, no figure at all 25, only a positive operating cash flow 18.
 
 Groups below the 15 firms the scoring needs (it then uses the wider group), all unprofitable: semiconductors 14, financials 11, energy 9,
 software-comm-services 7, tech-hardware 5, utilities 1.
@@ -86,20 +88,26 @@ Scoring inputs of the 1,411 admitted firms, newest period:
 | revenue per quarter | 1411 | 0 | 0 | |
 | `totalAssets` | 1394 | 1 | 16 | no official year 15 |
 | `annualRev` | 1374 | 12 | 25 | no official year 15 |
-| `annualOCF` | 1365 | 13 | 33 | only continuing operations printed 19 |
+| `annualOCF` | 1364 | 13 | 34 | only continuing operations printed 19 |
 | `annualNetIncome` | 1293 | 30 | 88 | only profit before minorities printed 80 |
 | `annualSBC` | 1265 | 11 | 135 | not on the statement 114 |
 | `currentLiabilities` | 1261 | 0 | 150 | not on the statement 133 |
 | `marketCap` | 1219 | 0 | 192 | share class not listed 186 |
 | `opIncQ` | 1207 | 15 | 189 | not on the statement 183 |
-| `annualOpInc` | 1192 | 15 | 204 | not on the statement 182 |
-| `annualFCF` | 1091 | 112 | 208 | aircraft, rental or real estate undecided 112; row cannot be split 105 |
-| `fcfMarginTTM` | 777 | 0 | 634 | same as `annualFCF`, in one of four quarters |
+| `annualOpInc` | 1191 | 16 | 204 | not on the statement 182 |
+| `annualFCF` | 1084 | 112 | 215 | aircraft, rental or real estate undecided 117; row cannot be split 108 |
+| `fcfMarginTTM` | 766 | 0 | 645 | same as `annualFCF`, in one of four quarters |
 | `annualGP` | 658 | 8 | 745 | not on the statement 727 |
-| `grossMargin` | 591 | 0 | 820 | not on the statement 662 |
+| `grossMargin` | 589 | 0 | 822 | not on the statement 662 |
 
 Checked by hand against the filed pages, unit and sign: AAPL and COST (52/53-week year), CP (Canadian dollar), GS (like a bank), CRSP
 (losses), O (REIT); revenue, operating income, net income, operating cash flow and investments of the newest year. Kept as a test.
+
+**Open, a question of method: an empty margin counts like a margin of zero.** The axis `ruleOfX` is growth times 2.3 plus the free cash flow margin
+of twelve months, and it leaves the second term out when that margin is empty; the figure beside the overview does the same. That is the
+scoring of today, for every record. In official records the margin is empty for 558 of the 1,321 scored firms, because one quarter without proof
+empties it. For 238 of them the free cash flow of the newest year is known and positive (median 9.3 % of revenue): they stand lower than they
+would with their margin. For 78 it is negative; there the term is left out anyway. For 242 it is not known. Not changed here.
 
 **Learned values from vendor figures** (measured on the first run, 1,217 firms). The frozen calibration of the growth boards moves the scores of the same 1,217 firms by 3.3 points in
 the median (90 % below 9.5, largest 21.8, 399 firms over 5 points); 125 axes are outside its drift limit. That mixes two causes, the other
@@ -110,8 +118,8 @@ have official statements.
 ## Newest year empty, an older one silently taken
 
 The readers look for the first filled year. In this run the newest period is empty and an older one filled for: repurchases 131, free cash
-flow 112, dividends 50, quarterly net income 37, net income 30, cash 29, equity 28, receivables 25, investments 25, depreciation 24, shares
-20, fixed assets 16, operating income 15 (year) and 15 (quarter), selling cost 14, operating cash flow 13, revenue 12, share-based pay 11,
+flow 112, dividends 50, quarterly net income 37, net income 30, cash 29, equity 28, receivables 25, investments 24, depreciation 24, shares
+20, fixed assets 16, operating income 16 (year) and 15 (quarter), selling cost 14, operating cash flow 13, revenue 12, share-based pay 11,
 research 10, gross profit 8 (year) and 5 (quarter), liabilities 7, total assets 1.
 
 Where (lines before the rule below was built): `src/scoring/engine.js` 112, 133, 134, 144; `lamps.js` 57, 74, 81, 84, 96, 162, 163, 183; `overview.js` 145, 146; `axes.js` 565;
@@ -126,7 +134,7 @@ receivables. The quarterly operating income is treated the same way, because the
 Revenue is left out, because an emptied revenue would read as a firm without revenue. Three readers would show an older revenue year as
 today's, so they ask for the year themselves: the gross margin level (`marginLevel`) and the dilution lamp (`highDilution`) use the newest
 year or stay empty, and the receivables lamp (`arDivergence`) compares the newest year with the one before in both series or stays empty.
-In the stored run this empties the margin level of VICR and switches the lamp off for BKD, LHX, VICR (receivables) and DNLI, RVMD, SRRK
+In the records of the second run this empties the margin level of VICR and switches the lamp off for BKD, LHX, VICR (receivables) and DNLI, RVMD, SRRK
 (dilution); the tier of XMTR no longer rests on older quarters. The two lamps for a peak margin (`peakMargin`, `cyclePeak`) still skip an empty
 newest revenue year; no firm of that run is affected. The track then has a third result:
 
@@ -138,7 +146,7 @@ newest revenue year; no firm of that run is affected. The track then has a third
 The report names what an undecided track lacks; an operating income of exactly 0 without a net income stands there as
 `zero-operating-income`. An undecided firm is held back as `track-undecided`, in the boards and in the learning of the weights. The quality boards use no track.
 
-| Run | Before | Now |
+| Second run against the first | Before | After |
 | --- | --- | --- |
 | Scored | 1,217 | 1,323: 172 more by the bound of the size, 66 fewer by the track |
 | Track changed | | 2: ARWR and TNDM, to unprofitable by negative operating cash flow |
@@ -148,17 +156,19 @@ The report names what an undecided track lacks; an operating income of exactly 0
 is checked against the evidence: every statement series the scoring reads through `norm()` is checked when read. A figure marked
 `official-statement` without the stamp, a figure of another source or without a mark under the stamp, an unknown stamp, or a lower bound without
 the stamp stops the run. Two things this does not see: a wrong market value or a wrong entry in `metrics` under the stamp, which carry no
-mark, and a record that lost the stamp and all marks together; it reads like one of today's. None of the 16,148 stored snapshots carries a
-stamp, an official mark or a bound.
+mark, and a record that lost the stamp and all marks together; it reads like one of today's. None of the 16,155 stored snapshots that load
+carries a stamp, an official mark or a bound. A second scoring of the 1,411 firms under invented tickers gives the same rows and the same board
+files, so nothing looked up by the ticker reaches them.
 
-**Today's boards** (measured before the review corrections, to be repeated). `run-screener.js` over the snapshots of 2026-12-19 with a fixed clock, before and after: the same 49 files byte for byte
-(growth, quality, small caps, calibration). Route, track, data grade, valuation row, Rule of 40 check, provenance and the order between
-listings are the same for all 16,148 snapshots too.
+**Today's boards.** For the corrected code, main (b58f210f) against this branch over the 16,155 snapshots of 2026-12-19 with a fixed clock: route,
+track, lamps, data grade, valuation row, Rule of 40 check, provenance, the order between listings, the raw value of every axis, phase, profit
+tier, profit streak and overview are the same. The full board run (`run-screener.js`) gave the same 49 files byte for byte before the review
+corrections; for the corrected code, with the small caps in lists of their own, it is still due.
 
 ### Measured, not built: the sign despite a row that cannot be split
 
 Idea: free cash flow has a known sign if operating cash flow minus the counted investments, and the same minus every undecided row as
-printed, have the same sign. It would give the track only. 64 of the 88 firms are split by free cash flow; 51 of them have such a row.
+printed, have the same sign. It would give the track only. Measured on the second run: 64 of its 88 undecided firms are split by free cash flow; 51 of them have such a row.
 
 | Result | Firms |
 | --- | --- |
@@ -199,7 +209,7 @@ reasons and for "at least".
 
 Every value of the stored snapshots outside the plan's allow list is falsified in 12 ways (removed, null, factor per firm, sign turned, 1 to 9 %
 per period, dates shifted, texts swapped, shares times and divided by ten, verdicts set, verdicts deleted, all mixed). Over all 2,171 listings
-the records are the same bytes in all 12; the 34 output files were compared for the mixed way and are the same too. On 32 firms the test
+(code and statements of the second run, to be repeated for the third) the records are the same bytes in all 12; the 34 output files were compared for the mixed way and are the same too. On 32 firms the test
 compares records, scores and files for each way. Without any stored snapshot the scores stay the same; one note beside a board row changes, because the estimates are gone.
 Switched off, the emptying is seen: once in the loader itself and once for each of eleven blocks. Three of them (`meta`, `annual`,
 `timeseries`) stop the run, because the vendor's figures carry no official mark; the other eight give different records. A changed price changes the
