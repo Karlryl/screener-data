@@ -173,7 +173,8 @@ and refuses one that does not follow from its classes. The scoring reads it at o
 | Size class, band, ratios, enterprise value, weights, currency check | Empty or not run |
 | Board row | `marketCapLowerBound` beside the empty `marketCap`; rows without one look as before |
 
-Each reader of the market value outside `src/scoring` has a check that it stays empty (exports, filter list, Rule of 40, sales comparison,
+Each reader of the market value outside `src/scoring` has a check that it stays empty (`tests/official-scoring.test.js`, for the market internals
+`tests/druckenmiller/missing-market-cap.test.js`; exports, filter list, Rule of 40, sales comparison,
 history, list of the excluded, provenance, market internals, size guards). findash is another repository and not covered.
 Two things to change before this arm goes live: the sales comparison names such a firm `unterBoersenwertGrenze` (below the floor), which
 is not proven, and findash needs a German text for the new reasons and for "at least".

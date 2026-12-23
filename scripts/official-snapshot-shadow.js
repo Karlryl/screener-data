@@ -3,7 +3,7 @@
  * scripts/official-snapshot-shadow.js: every official US part put together and scored once, in isolation (W17 step 6). SHADOW.
  *
  * Starts from the list of US listings of the size report, hands the finished parts of each firm to the one loader
- * (lib/official-snapshot.js), writes the new records and scores the admitted ones with the unchanged scoring. The Yahoo hand
+ * (lib/official-snapshot.js), writes the new records and scores the admitted ones with the scoring of the boards. The Yahoo hand
  * tables, the stored SEC annual series (accepted against Yahoo) and every published path stay out. No network.
  *
  * node scripts/official-snapshot-shadow.js --snapshots <dir> --statements <dir> --dates <dir> --size <dir> --admission <dir>
@@ -177,7 +177,7 @@ function fieldCounts(records, readers) {
 
 const RESULT = ['ticker', 'action', 'reason', 'formulaId', 'track', 'score', 'scoreBase', 'coverageAxes', 'coverageWeight', 'cohortN', 'cohortFallback', 'lamps', 'overview', 'phase'];
 /**
- * Scores the records with the unchanged scoring and writes its boards below out.
+ * Scores the records with the scoring of the boards and writes its boards below out.
  * @param {object[]} records Admitted records of assemble().
  * @param {{asOf: string, out: string, frozen: (object|null)}} opt frozen: calibration for the comparison run.
  * @returns {object} { rows, growth, quality, smallcap, frozen, scoring } with the counts of the report.

@@ -153,14 +153,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(zeile(rowOf([low], 'AMD')).marketCap, null); assert.equal(zeile(rowOf([low], 'AMD')).reason, 'size-not-proven');
     const c = captureSnapshot(AMD); assert.equal(c.marketCap.normalizedValue ?? null, null); assert.ok(!JSON.stringify(c).includes(String(AMD.marketCapLowerBound.value)));
   });
-  check('market internals: no weight from a bound', () => {
-    const { loadCandidates } = require('../lib/druckenmiller/universe.js'), { cyclicalsMinusDefensives } = require('../lib/druckenmiller/internals.js'), dir = path.join(TMP, 'snaps');
-    fs.mkdirSync(dir, { recursive: true });
-    for (const [t, s] of [['AMD', AMD], ['AAA', full]]) fs.writeFileSync(path.join(dir, t + '.json'), JSON.stringify(change(s, (c) => { c.meta.ticker = t; c.meta.country = 'United States'; })));
-    const got = loadCandidates(dir); assert.equal(got.get('AAA')?.marketCap, 9e11); assert.equal(got.get('AMD')?.marketCap ?? null, null);
-    const rows = (mc) => [{ ret63: 0.5, sector: 'Industrials', marketCap: 1 }, { ret63: 0.1, sector: 'Industrials', marketCap: mc }, { ret63: 0, sector: 'Utilities', marketCap: 1 }];
-    assert.notDeepEqual(cyclicalsMinusDefensives(rows(null)), cyclicalsMinusDefensives(rows(9e11)));
-  });
+  // The market internals have theirs in tests/druckenmiller/missing-market-cap.test.js; only that folder may import them.
 
   // The newest year decides.
   const ORCL = of('ORCL'), CRM = of('CRM'), software = formulas['software-comm-services'], semis = formulas.semiconductors;
