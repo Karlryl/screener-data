@@ -314,7 +314,9 @@ function athEntryFor(ticker) {
     if (!_athStateLesbar) console.log('::warning::[card] external-data/ath-state.json missing or unreadable: every row gets athReason "state-unreadable".');
     _athEntries = _athStateLesbar ? st.entries : {};
   }
-  return _athEntries[ticker];
+  // Held until review: the entry counts as needing a reseed, so the value is empty with an existing reason code.
+  const entry = _athEntries[ticker];
+  return entry && storeHeld(ticker, 'ath') ? { ...entry, needsReseed: true } : entry;
 }
 function athFor(ticker) { return displayFor(athEntryFor(ticker)); }
 
@@ -439,7 +441,7 @@ function readFailedMarker(p, label) {
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
-const { financialReasons } = require('../lib/financial-known-cases.js');
+const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
 const { readValueFlags, valueFlagProblems } = require('../lib/value-open-items.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow, homeListingIndex, dupIssuerRankGrund } = require('../lib/dup-issuer-shadow-table.js');

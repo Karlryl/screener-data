@@ -23,7 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases } = require('../lib/financial-known-cases.js');
+const { table: knownCases, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -83,6 +83,8 @@ function growth3(snapshot) {
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
   const status = snapshot.metrics?.dividendStatus?.value;
+  // A yield held by the hand table says nothing about whether the firm pays (23.12.2026).
+  if (snapshot.metrics?.dividendYield?.financialMissing) return { dy: null, dySt: 'unbekannt' };
   if (finite(value) && value > 0 && (status == null || status === 'zahlt')) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
@@ -326,8 +328,14 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
     const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
-    // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
-    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
+    // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
+    const explained = key => {
+      const held = snapshot.metrics?.[key]?.financialMissing;
+      return held?.reasonCode === 'metric-held' && / (wird|werden) nicht gezeigt, weil /.test(held.reason) ? held.reason : null;
+    };
+    for (const key of Object.keys(snapshot.metrics || {})) if (explained(key)) aus.push(explained(key));
+    // 21.12.2026: a P/E the known-cases table withholds stays empty with its reason, like fpe-implausible. The code would hide the sentence.
+    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held' && !explained('pe')) aus.push('pe-implausible');
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;
@@ -338,7 +346,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highRatio = finite(price) && price > 0 && finite(high) && high > 0 ? price / high : null;
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
-    const ath = board?.ath ?? displayFor(athEntries[ticker]);
+    const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
@@ -381,7 +389,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
       ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,
