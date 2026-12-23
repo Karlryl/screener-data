@@ -190,9 +190,8 @@ test('a changed registrant is judged by the filing list of the day, not by the k
 
 test('a missing older report means waiting without figures, first in the second step, and never a silent hole', async () => {
   const series = { firms: {} }, server = sec(DAY), a = await step(null, series, DAY, server);
-  assert.deepEqual([a.firm, a.why, a.box.rows.length], [null, L.OLDER_NOT_READ === a.why ? a.why : L.OLDER_NOT_READ, 1], 'the box is there all the same');
-  assert.equal(a.why, 'older-report-not-read-yet');
-  assert.ok(!server.asked.slice(0, a.inUpdate).some((u) => u.includes('000032019325')), 'older reports are not fetched before the box is safe');
+  assert.deepEqual([a.firm, a.why, a.box.rows.length], [null, 'older-report-not-read-yet', 1], 'the box is there all the same');
+  assert.ok(!server.asked.slice(0, a.inUpdate).some((u) => u.includes('000032019326000013') || u.includes('000032019325')), 'older reports are not fetched before the box is safe');
   assert.ok(server.asked.slice(a.inUpdate).some((u) => u.includes('000032019326000013')));
   const partly = await seeded(DAY); delete partly.firms[CIK].prints[MID]; partly.firms[CIK].sig = 'old';
   const b = await step(a.state, partly, DAY, sec(DAY));
@@ -213,6 +212,10 @@ test('an older report that companyfacts lacks is read from its own XBRL or waite
   assert.deepEqual([text.bare, text.firm.quarters.some((q) => cells({ quarters: [q] }).some((c) => c.accn === MID))], [[MID], false], 'a filing without own figures is remembered and not asked for again');
   const later = await L.updateSeries(text, { ...base, facts: JSON.parse(FACTS) }, seedFill);
   assert.deepEqual(later.firm, APPLE, 'once companyfacts has it, it counts');
+  const own = await L.updateSeries(read, { ...base, facts: JSON.parse(FACTS) }, null);
+  assert.deepEqual([Object.keys(read.inst), Object.keys(own.inst), own.firm], [[MID], [], APPLE], 'and the own XBRL is let go');
+  const old = await L.updateSeries({ ...own, prints: { ...own.prints, '0000320193-20-000001': [] } }, { ...base, facts: JSON.parse(FACTS) }, null);
+  assert.deepEqual(Object.keys(old.prints).sort(), Object.keys(PRINTS).sort(), 'pages behind the window are let go');
 });
 
 test('an error in the quarters leaves the box as it is and is tried again', async () => {
