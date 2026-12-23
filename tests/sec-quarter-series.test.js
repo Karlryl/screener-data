@@ -52,8 +52,17 @@ test('a cell that does not fit is empty with its own reason, never the wrong fig
   assert.equal(one((r) => { r.quarters[1].operatingIncome.value = 0; }).firm.quarters[1].operatingIncome.value, 0, 'a printed zero is a figure');
 });
 
+test('the filing day is that of the filing named, not the day a part of the sum was filed again', () => {
+  const late = (r) => { Object.assign(r.quarters[0].revenue, { derivation: 'year-minus-9M', form: '10-K', filed: '2027-04-30', accn: '0000000009-26-000009', parts: [{ accn: '0000000009-26-000009' }, { accn: '0000000009-26-000001' }] }); }, r = record(late);
+  assert.equal(L.firmSeries(r).firm.quarters[0].revenue.reason, 'source-incomplete', 'nobody knows the day: no figure');
+  const facts = { facts: { 'us-gaap': { Assets: { units: { USD: [{ end: '2026-09-30', val: 1, accn: '0000000009-26-000009', form: '10-K', filed: '2026-11-20' }] } } } } }, c = L.firmSeries(r, facts).firm.quarters[0].revenue;
+  assert.deepEqual([c.form, c.filed, c.basis.filed], ['10-K', '2026-11-20', '2026-07-30']);
+  const two = JSON.parse(L.firmText('AAPL', APPLE)); two.quarters[0].netIncome.filed = '2026-11-04';
+  assert.match(L.firmErrors(two).join(), /with two filing days/);
+});
+
 test('a second filing is named only where there is exactly one and the record knows it', () => {
-  const make = (parts) => one((r) => Object.assign(r.quarters[0].revenue, { derivation: 'year-minus-9M', form: '10-K', uncertainty: 1, parts: parts.map((accn) => ({ accn })) })).firm.quarters[0].revenue.basis;
+  const make = (parts) => one((r) => Object.assign(r.quarters[0].revenue, { derivation: 'year-minus-9M', uncertainty: 1, parts: parts.map((accn) => ({ accn })) })).firm.quarters[0].revenue.basis;
   assert.deepEqual(make(['0000000009-26-000000', '0000000009-26-000001']), { form: '10-Q', filed: '2026-07-30', accn: '0000000009-26-000001', url: 'https://www.sec.gov/Archives/edgar/data/9/000000000926000001/0000000009-26-000001-index.htm' });
   assert.equal(make(['0000000009-26-000000']), undefined);
   assert.equal(make(['0000000009-26-000000', '0000000009-26-000001', '0000000009-26-000002']), undefined, 'two others: none is named');

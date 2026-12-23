@@ -5,7 +5,7 @@
  * write: from the store of scripts/sec-official-report.js (statements.ndjson.gz and listings.json) into the folder given. The daily files come
  * from the same functions through scripts/sec-latest-report.js. check: exit 1 when the folder must not be published. Format: docs/w17/firmenreihen.md.
  *
- *   node scripts/write-sec-quarter-series.js write --store <dir> --out <folder> --as-of YYYY-MM-DD --indexed-through YYYY-MM-DD
+ *   node scripts/write-sec-quarter-series.js write --store <dir> --facts <dir of companyfacts, CIK.json.gz> --out <folder> --as-of YYYY-MM-DD --indexed-through YYYY-MM-DD
  *   node scripts/write-sec-quarter-series.js check --out <folder> [--as-of YYYY-MM-DD]
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
@@ -38,11 +38,14 @@ function writeFolder(dir, files) {
   return done;
 }
 
-/** Listings and firms of a store of the full reader. */
-function fromStore(dir) {
+/** Listings and firms of a store of the full reader; the companyfacts it was read from give the filing days. */
+function fromStore(dir, factsDir) {
   const tickers = {}, firms = {};
   for (const r of JSON.parse(fs.readFileSync(path.join(dir, 'listings.json'), 'utf8'))) tickers[r.ticker] = r.cik;
-  for (const line of zlib.gunzipSync(fs.readFileSync(path.join(dir, 'statements.ndjson.gz'))).toString('utf8').split('\n')) if (line) { const record = JSON.parse(line); firms[record.cik] = firmSeries(record); }
+  for (const line of zlib.gunzipSync(fs.readFileSync(path.join(dir, 'statements.ndjson.gz'))).toString('utf8').split('\n')) if (line) {
+    const record = JSON.parse(line), file = path.join(factsDir, record.cik + '.json.gz');
+    firms[record.cik] = firmSeries(record, record.status === 'ok' && fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')) : null);
+  }
   return { tickers, firms };
 }
 
@@ -59,14 +62,14 @@ function checkFolder(dir, today) {
 }
 
 function main([command, ...argv]) {
-  const opt = { asOf: new Date().toISOString().slice(0, 10) }, names = { '--store': 'store', '--out': 'out', '--as-of': 'asOf', '--indexed-through': 'through' };
+  const opt = { asOf: new Date().toISOString().slice(0, 10) }, names = { '--store': 'store', '--facts': 'facts', '--out': 'out', '--as-of': 'asOf', '--indexed-through': 'through' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
-  if (command === 'write' && opt.store && opt.out && opt.through) {
-    const files = buildFolder({ ...fromStore(opt.store), asOf: opt.asOf, generatedAt: new Date().toISOString(), indexedThrough: opt.through });
+  if (command === 'write' && opt.store && opt.facts && opt.out && opt.through) {
+    const files = buildFolder({ ...fromStore(opt.store, opt.facts), asOf: opt.asOf, generatedAt: new Date().toISOString(), indexedThrough: opt.through });
     console.log(JSON.stringify({ ...writeFolder(opt.out, files), ...JSON.parse(files.get('index.json')).counts }));
     return 0;
   }
-  if (command !== 'check' || !opt.out) { console.error('usage: write --store --out --as-of --indexed-through | check --out [--as-of]'); return 2; }
+  if (command !== 'check' || !opt.out) { console.error('usage: write --store --facts --out --as-of --indexed-through | check --out [--as-of]'); return 2; }
   const errors = checkFolder(opt.out, opt.asOf);
   for (const e of errors.slice(0, 20)) console.error('[sec-quarter-series] ' + e);
   if (errors.length > 20) console.error('[sec-quarter-series] and ' + (errors.length - 20) + ' more');
