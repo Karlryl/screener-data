@@ -16,7 +16,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
-const { fromPage } = require('../lib/sec-printed-lines.js');
+const { fromPage, printedLines, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
@@ -180,11 +180,21 @@ function loadFacts(opt, cik) {
   return instances.length ? withInstances(plain, instances) : plain;
 }
 
-/** What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. */
+/**
+ * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement counts only
+ * with its column of the report's own period, an income statement also with revenue or costs and a row for the result after tax; whether a row can be
+ * taken is another question.
+ */
 function notRead(newest, read, prints) {
   const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [];
-  const printed = new Set((prints[read.accn] || []).filter((s) => s.rows.some((r) => Object.values(r.values).some((v) => v !== null))).map((s) => (s.kind === 'comprehensive' ? 'income' : s.kind)));
-  const lacks = ['income', 'cash', 'balance'].filter((k) => !printed.has(k));
+  const sheets = prints[read.accn] || [], day = keyOf({ end: read.end }), ask = printedLines(sheets);
+  const keys = [...new Set(sheets.flatMap((s) => s.rows.flatMap((r) => Object.keys(r.values))))].filter((k) => k !== day && k.split('|')[0] === day.split('|')[0]);
+  const seen = (line, key) => !/^(statement-not-read|period-not-on-statement)$/.test(ask(line, key).reason);
+  // The result goes by many names of the firms' own ("Net Income, Total", a fund's "Net increase in net assets resulting from operations").
+  const result = (r) => /\b(NetIncomeLoss|ProfitLoss|ComprehensiveIncomeNetOfTax)$/.test(r.concept) || /^(consolidated )?net (income|earnings|loss|profit|\(loss|increase|decrease)/i.test(r.label);
+  const profit = (key) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => result(r) && Number.isFinite(r.values[key])));
+  const there = { income: keys.some((k) => seen('revenue', k) && profit(k)), cash: keys.some((k) => seen('operatingCashFlow', k)), balance: seen('assets', day) };
+  const lacks = Object.keys(there).filter((k) => !there[k]);
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
 
