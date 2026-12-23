@@ -25,7 +25,7 @@
  * Verifiziert gegen snapshots/CRDO.json (siehe tests/scoring/snapshot.test.js).
  */
 
-const { officialSeries } = require('../../lib/official-record.js');
+const { officialSeries, isOfficialRecord } = require('../../lib/official-record.js');
 
 // Feld-Format-Register (verifiziert an snapshots/CRDO.json, gilt universell).
 // [container, format]; format: 'value' = [{value:N}], 'scalar' = [N],
@@ -75,9 +75,11 @@ const FIELD_REGISTRY = {
 // W17: the newest year decides. In an OFFICIAL record an empty newest year is a known gap with a reason, and the readers take
 // "the first figure present" of these series: an older year would silently answer for it (ORCL: the year 2023 made the firm
 // profitable). The series is then without a figure as a whole. Today's records carry no stamp and are read as before.
-// annualRev is left out on purpose: a revenue series without a figure means "no revenue" to the router (isPreRevenue).
+// opIncQ is the one quarterly series here: profit-tier.js takes its first figures present as the newest quarters.
+// annualRev is left out on purpose: a revenue series without a figure means "no revenue" to the router (isPreRevenue). A reader that
+// shows today's level or change out of it goes through newestLevel() or newestTwo() below.
 const NEWEST_YEAR_DECIDES = new Set(['annualFCF', 'annualOCF', 'annualOpInc', 'annualNetIncome', 'annualGP', 'annualSBC',
-  'annualBalance.totalCash', 'annualBalance.accountsReceivable']);
+  'annualBalance.totalCash', 'annualBalance.accountsReceivable', 'opIncQ']);
 
 // Eine Zahl, wenn finit; sonst null (faengt NaN, +/-Infinity, undefined, Strings).
 function toFinite(x) {
@@ -204,6 +206,26 @@ function firstTwoPresent(series) {
     if (Number.isFinite(v)) { out.push(v); if (out.length === 2) break; }
   }
   return out.length === 2 ? out : null;
+}
+
+/**
+ * The figure a reader shows as today's level. In an official record (W17) only the newest year can be it; today's records: the first
+ * one present, as before.
+ * @param {object} snapshot Any snapshot. @param {Array<?number>} series Newest first, one position per year.
+ * @returns {?number} The level or null.
+ */
+function newestLevel(snapshot, series) {
+  return isOfficialRecord(snapshot) ? firstPresent(series.slice(0, 1)) : firstPresent(series);
+}
+
+/**
+ * The two figures a reader compares as the newest change. In an official record (W17) these are the newest year and the one before,
+ * so that two series compared with each other cover the same two years; today's records: the first two present, as before.
+ * @param {object} snapshot Any snapshot. @param {Array<?number>} series Newest first, one position per year.
+ * @returns {?Array<number>} [new, old] or null.
+ */
+function newestTwo(snapshot, series) {
+  return firstTwoPresent(isOfficialRecord(snapshot) ? series.slice(0, 2) : series);
 }
 
 // Element-weise num/den (newest-first); null wo ein Operand fehlt/kein Array ist,
@@ -344,7 +366,7 @@ module.exports = {
   norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY, NEWEST_YEAR_DECIDES,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,
-  presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries,
+  presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries, newestLevel, newestTwo,
   // F-4: datumsbewusste Auswahl des Jahres-Vergleichsquartals
   periodEnds, jahresVergleichIdx, jahresFensterAusgerichtet,
   JAHR_TAGE, JAHRESVERGLEICH_TOLERANZ_TAGE,

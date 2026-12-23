@@ -27,7 +27,7 @@
  */
 
 const { norm, hasPresent, firstPresent, presentValues, metricVal, ratioSeries, jahresVergleichIdx,
-  histOpInc } = require('./snapshot.js');
+  histOpInc, newestLevel } = require('./snapshot.js');
 const { fcfMarginValid } = require('./engine.js');
 const { g31Variant, g31Shadow, quarterDurations } = require('../../lib/g31-recency.js');
 const { annualPairRuleEnabled, annualPairPasses, checkAnnualPair,
@@ -562,7 +562,7 @@ function dilution(s) {
 function marginLevel(s) {
   const gm = ratioSeries(norm(s, 'annualGP'), norm(s, 'annualRev'))
     .map((v) => (v !== null && v >= 0 && v <= 1) ? v : null);
-  return firstPresent(gm); // ROH-GM-Niveau [0,1], hoeher=besser; null-on-absence
+  return newestLevel(s, gm); // ROH-GM-Niveau [0,1], hoeher=besser; null-on-absence
 }
 
 // --- roicStability (3.1 QC-Board, benannt-leer bis Phase 4.1) ----------------
