@@ -36727,12 +36727,16 @@
         "fiftyTwoWeekHigh",
         "quarterlyEps"
       ],
+      "storeFields": [
+        "ath",
+        "preisschritt"
+      ],
       "recheckBy": "2027-01-22",
       "revision": "2026-12-23-zahlen",
       "verifiedAt": "2026-12-23",
-      "reason": "P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Bosch am 23.12.2026 aus einer alten Aktie 20 neue wurden und noch nicht geprüft ist, ob die Quelle Kurs, Aktienzahl und die Beträge je Aktie einheitlich umgerechnet hat.",
-      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 52-week high 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; quarterly earnings 180.43, 192.76 and 197.2599 INR per old share. Live summary of 2026-12-23 11:28 CET: price 3,270 INR, trailingEps 934.69 INR (P/E 3.50), forwardEps 1,132.356 INR (2.89), high 59,350 INR, all per old share; Yahoo lists only the 5:1 split.",
-      "reviewByReason": "The shareholding pattern to 31.12.2026 is due on 21.01.2027. Then compare the vendor figures per share with the filed ones divided by 20 (earnings of the quarters to 30.09.2025, 31.12.2025, 31.03.2026, 30.06.2026, 30.09.2026: 187.89, 180.44, 192.76, 237.95, 228.72 INR; dividend 270 INR) and remove the row.",
+      "reason": "P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote, Abstand zum 52-Wochen-Hoch, Abstand zum Allzeithoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil bei Bosch am 23.12.2026 aus einer alten Aktie 20 neue wurden und noch nicht geprüft ist, ob die Quelle Kurs, Aktienzahl und die Beträge je Aktie einheitlich umgerechnet hat.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 52-week high 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; quarterly earnings 180.43, 192.76 and 197.2599 INR per old share. Live summary of 2026-12-23 11:28 CET: price 3,270 INR, trailingEps 934.69 INR (P/E 3.50), forwardEps 1,132.356 INR (2.89), high 59,350 INR, all per old share; Yahoo lists only the 5:1 split. Price store of the same day: NS restated to new shares (2,736.75 on 22.12.), BO not (55,800 on 22.12., 3,073 on 23.12.).",
+      "reviewByReason": "The shareholding pattern to 31.12.2026 is due on 21.01.2027. Then compare the vendor figures per share with the filed ones divided by 20 (earnings of the quarters to 30.09.2025, 31.12.2025, 31.03.2026, 30.06.2026, 30.09.2026: 187.89, 180.44, 192.76, 237.95, 228.72 INR; dividend 270 INR), check that both series in prices/history/ are per new share throughout, and remove the row.",
       "sources": [
         {
           "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
@@ -36773,14 +36777,16 @@
       "ticker": "000990.SZ",
       "listingAliases": [],
       "metrics": [
+        "priceSales",
+        "enterpriseToRevenue",
         "pe"
       ],
       "recheckBy": "2027-04-30",
       "revision": "2026-12-23-zahlen",
       "verifiedAt": "2026-12-23",
-      "reason": "P/E wird nicht gezeigt, weil die Quelle mit einem zu hohen Gewinn je Aktie rechnet. Am 01.12.2026 kam sie auf ein KGV von 57,6. Nach den Berichten der Firma verdiente Chengzhi in den zwölf Monaten bis 30.09.2026 rund 77 Mio. CNY, das ergibt beim selben Kurs ein KGV von etwa 102.",
-      "vendorSeen": "Full pull of 2026-12-01: trailingPE 57.625004 at a price of 4.61 CNY, so 0.08 CNY per share. Filed: year 2025 -78,142,676 + nine months 2026 258,766,098 - nine months 2025 103,580,051 = 77,043,371 CNY / 1,701,332,549 shares = 0.0453 CNY; 4.61 / 0.0453 = 101.8. How the vendor arrives at 0.08 is not known.",
-      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare the vendor earnings per share with the filed profit over 1,701,332,549 shares and remove the row.",
+      "reason": "P/S, EV/Sales und P/E werden nicht gezeigt, weil noch niemand geprüft hat, ob Yahoo bei Chengzhi mit der richtigen Aktienzahl und dem richtigen Gewinn rechnet. Am 23.12.2026 verwendete Yahoo die alte Aktienzahl von vor der Ausgabe der Gratisaktien. Am 01.12.2026 kam Yahoo auf ein KGV von 57,6; nach den Berichten der Firma verdiente Chengzhi in den zwölf Monaten bis 30.09.2026 rund 77 Mio. CNY, das ergab beim selben Kurs ein KGV von etwa 102.",
+      "vendorSeen": "Full pull of 2026-12-01: trailingPE 57.625004 at a price of 4.61 CNY, so 0.08 CNY per share. Filed: year 2025 -78,142,676 + nine months 2026 258,766,098 - nine months 2025 103,580,051 = 77,043,371 CNY / 1,701,332,549 shares = 0.0453 CNY; 4.61 / 0.0453 = 101.8. How the vendor arrives at 0.08 is not known. Run of 2026-12-23: market cap on 1,215,237,535 shares.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare the vendor earnings per share with the filed profit over 1,701,332,549 shares and its P/S and EV/Sales with a market cap on that count, and remove the row.",
       "sources": [
         {
           "url": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF",
@@ -36797,6 +36803,89 @@
           "unit": "CNY",
           "page": "3 (net profit attributable to shareholders, 2025, 2024)",
           "quote": "-78,142,676.41 230,588,917.51"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-07-24/1225439279.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "1",
+          "quote": "本次权益分派前公司总股本为 1,215,237,535 股，本次权益分派后总股本增至 1,701,332,549 股。"
+        }
+      ]
+    },
+    {
+      "caseId": "301263sz-ps-20261223",
+      "ticker": "301263.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Taienkang am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 425,497,500 shares instead of 510,597,000. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 510,597,000 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-25/1225329501.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "2",
+          "quote": "分红前本公司总股本为 425,497,500 股，分红后总股本增至 510,597,000 股。"
+        }
+      ]
+    },
+    {
+      "caseId": "301086sz-ps-20261223",
+      "ticker": "301086.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Hongfuhan am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 90,000,000 shares instead of 125,864,200. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 125,864,200 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-22/1225327139.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "3",
+          "quote": "分红前本公司总股本为90,000,000股，分红后总股本增至125,864,200股。"
+        }
+      ]
+    },
+    {
+      "caseId": "300863sz-ps-20261223",
+      "ticker": "300863.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei KBE Electrical am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 188,175,836 shares instead of 261,406,192. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 261,406,192 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-21/1225321591.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "2",
+          "quote": "分红前本公司总股本为188,175,836股，分红后总股本增至261,406,192股。"
         }
       ]
     }

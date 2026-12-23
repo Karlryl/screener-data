@@ -3,12 +3,16 @@
 // - Bosch Limited (BOSCHLTD.NS, .BO): 1:5 split and 3:1 bonus, ex 23.12.2026, one share becomes 20. Yahoo had the new price and the
 //   old count (0.98 instead of 19.6 bn USD). Until a person has checked the vendor's basis (reviewHolds), every ratio that mixes a
 //   price with a figure per share or a share count stays empty, whatever its value, and so do the quarterly earnings per share.
+//   The same row holds two outputs of the project's own price store (all-time high, step of the last two closes).
 //   A quote from before the ex-date must never be multiplied by 20: quoteFrom checks Yahoo's quote time, maxQuote the size.
 // - Four China A-shares (301263, 301086, 300863, 000990): Yahoo fell back to the share count from before the bonus issue of 2026.
+//   P/S and EV/Sales are delivered separately, so a right market cap does not release them.
 // - KB Home: vendor gross margin equal to the operating margin; the filed housing gross margin of the year is 15.2 %.
 //   000990.SZ also has a vendor P/E of 57.6; the filed profit of the twelve months to 30.09.2026 gives about 102. Held until review.
 // Break-once: --prove-red drops the new entries, --prove-red-quote only the ex-date check, --prove-red-price only the price limit,
-// --prove-red-review only the holds until review; all must exit 1.
+// --prove-red-review only the holds until review, --prove-red-china only those of P/S and EV/Sales of the China rows, --prove-red-store only
+// the store outputs, --prove-red-text puts the old sentence of 000990.SZ back, --prove-red-expect leaves out the expectations that look at
+// the value beside a reason text; all must exit 1.
 process.env.RUN_DATE_UTC = '2026-12-23';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,6 +29,8 @@ const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
 const bewertung = require('../scripts/write-bewertung-export.js');
 const { drift, fristen } = require('../lib/handtabellen-fristen.js');
+const step = require('../scripts/write-preisschritt-export.js');
+const { price12mFor } = require('../lib/price12m.js');
 const fx = require('./fixtures/hand-table-zahlen-20261223.json');
 const live = JSON.parse(fs.readFileSync(path.join(ROOT, LIVE[0]), 'utf8'));
 const cases = JSON.parse(fs.readFileSync(path.join(ROOT, LIVE[1]), 'utf8'));
@@ -41,10 +47,13 @@ if (process.argv.includes('--prove-red')) {
 if (process.argv.includes('--prove-red-quote')) for (const t of BOSCH) delete guard.table[t].quoteFrom;
 if (process.argv.includes('--prove-red-price')) for (const t of BOSCH) delete guard.table[t].maxQuote;
 if (process.argv.includes('--prove-red-review')) F.table.reviewHolds = [];
+if (process.argv.includes('--prove-red-china')) F.table.reviewHolds = F.table.reviewHolds.filter(h => !['301263.SZ', '301086.SZ', '300863.SZ'].includes(h.ticker)).map(h => h.ticker === '000990.SZ' ? { ...h, metrics: ['pe'] } : h);
+if (process.argv.includes('--prove-red-store')) for (const h of F.table.reviewHolds) delete h.storeFields;
+if (process.argv.includes('--prove-red-text')) F.table.reviewHolds.find(h => h.ticker === '000990.SZ').reason = 'P/E wird nicht gezeigt, weil die Quelle mit einem zu hohen Gewinn je Aktie rechnet.';
 
 const snap = (t, change = () => {}) => { const s = structuredClone(fx.snapshots[t]); change(s); return s; };
-const row = s => {
-  const feed = buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[s.meta.ticker, ['dup-issuer']]]), generatedAt: '2026-12-23T10:13:59.813Z' });
+const row = (s, athEntries = {}) => {
+  const feed = buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[s.meta.ticker, ['dup-issuer']]]), athEntries, generatedAt: '2026-12-23T10:13:59.813Z' });
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
 };
@@ -154,7 +163,7 @@ check('Bosch: the pull writes the corrected value and withholds an old quote (pr
 
 // Every field of the filter row that sets a price against a figure per share or a share count.
 const PRICE_FIELDS = ['ps', 'evs', 'pe', 'fpe', 'dy', 'po', 'd52'];
-const SENTENCE = 'P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil ';
+const SENTENCE = 'P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote, Abstand zum 52-Wochen-Hoch, Abstand zum Allzeithoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil ';
 const empty = (r, note) => {
   for (const k of PRICE_FIELDS) assert.equal(r[k], undefined, `${note}: ${k}`);
   assert.deepEqual([r.peSt, r.dySt], ['unbekannt', 'unbekannt'], note);
@@ -209,15 +218,70 @@ check('000990.SZ: the vendor P/E stays empty whatever its value, with its senten
   for (const pe of [57.625004, 6.1 / 0.08, 30, right, null]) {
     const r = row(snap('000990.SZ', s => { s.metrics.pe.value = pe; }));
     assert.deepEqual([r.pe, r.peSt], [undefined, 'unbekannt'], String(pe));
-    assert.equal(r.aus.filter(a => a.startsWith('P/E wird nicht gezeigt, weil ')).length, 1);
+    // The sentence must stay true when the vendor's figure is right (review 2 of #248): a person still has to confirm it, the error is dated.
+    assert.equal(r.aus.filter(a => a.startsWith('P/S, EV/Sales und P/E werden nicht gezeigt, weil noch niemand geprüft hat, ')).length, 1);
+    assert.ok(!r.aus.some(a => /weil (die Quelle|Yahoo) mit einem zu hohen/.test(a)) && r.aus.some(a => a.includes('Am 01.12.2026 kam Yahoo auf ein KGV von 57,6')));
     assert.ok(!r.aus.includes('pe-implausible')); assert.equal(r.fpe, 16.46, 'the forward P/E is not touched');
+  }
+});
+
+check('China: P/S and EV/Sales stay empty when the market cap turns right, each with one sentence beside the one of the market cap', () => {
+  for (const [t, [shares, wrong]] of Object.entries(CHINA)) {
+    const says = a => / nicht gezeigt, weil /.test(a) && a.startsWith('P/S');
+    // The vendor's own ratio still on the old count: 301263.SZ showed 10.31 instead of 12.37 (review 2 of #248).
+    for (const count of [wrong, shares, Math.round(shares * 1.1)]) {
+      const s = snap(t, x => {
+        x.metrics.priceSales = { value: x.price.regularMarketPrice * wrong / x.metrics.revenueTTM.value, asOf: x.marketCap.asOf };
+        x.metrics.enterpriseToRevenue = { value: 1.23, asOf: x.marketCap.asOf };
+        x.marketCap.value = x.price.regularMarketPrice * count;
+      });
+      const out = prepareSnapshot(structuredClone(s)), r = row(s), page = F.financialReasons(out);
+      assert.deepEqual([r.ps, r.evs], [undefined, undefined], `${t} ${count}`);
+      assert.equal(r.aus.filter(says).length, 1, `${t} ${count}: ${r.aus.join(' | ')}`);
+      assert.equal(page.filter(says).length, 1); assert.equal(new Set(page).size, page.length);
+      assert.equal(page.some(a => a.startsWith('Börsenwert ')), count !== shares, `${t} ${count}: the market cap has its own reason`);
+      assert.equal(row(prepareSnapshot(out)).aus.filter(says).length, 1, t + ': a stored hold is held again');
+    }
+  }
+});
+
+check('Bosch: all-time high and price step from the own store stay empty; other firms keep theirs, existing reason codes only', () => {
+  // Closes of prices/history/ on 23.12.2026 (BO really mixes both share bases); the high of 65,000 INR is made up.
+  const bars = { 'BOSCHLTD.NS': [54735, 3170], 'BOSCHLTD.BO': [55800, 3073], KBH: [60, 61] };
+  const tail = t => step.tailOf([{ date: '2026-12-22', close: bars[t][0] }, { date: '2026-12-23', close: bars[t][1] }], '2026-12-24');
+  for (const t of BOSCH) assert.deepEqual(step.stepFor(t, tail(t)), { skip: 'invalid-close' }, t);
+  assert.deepEqual(step.stepFor('KBH', tail('KBH')).row, { t: 'KBH', d0: '2026-12-22', c0: 60, d1: '2026-12-23', c1: 61 });
+  const feed = step.buildFeed({ tickers: Object.keys(bars), entries: Object.fromEntries(Object.keys(bars).map(t => [t, tail(t)])), generatedAt: '2026-12-24T10:00:00Z', priceStoreUpdatedAt: '2026-12-24T09:00:00Z' });
+  assert.deepEqual(step.validate(feed, Buffer.byteLength(JSON.stringify(feed))), []);
+  assert.deepEqual([feed.rows.map(r => r.t), feed.skipped['invalid-close']], [['KBH'], 2]);
+  const entry = (ath, lastClose) => ({ ath, athDate: '2025-11-03', refDate: '2026-12-22', refClose: lastClose, lastClose, lastDate: '2026-12-23', needsReseed: false });
+  const entries = { 'BOSCHLTD.NS': entry(65000, 3170), KBH: entry(80, 61) };
+  assert.equal(row(snap('BOSCHLTD.NS'), entries).ath, undefined); assert.equal(row(snap('KBH'), entries).ath, -23.8);
+  const board = require('../scripts/write-findash-export.js'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pr248-ath-')), own = process.env.FINDASH_ATH_STATE;
+  try {
+    process.env.FINDASH_ATH_STATE = path.join(dir, 'ath.json'); fs.writeFileSync(process.env.FINDASH_ATH_STATE, JSON.stringify({ entries }));
+    const got = Object.fromEntries(Object.keys(bars).map(t => [t, board.athUndKurs(t)]));
+    assert.deepEqual([got['BOSCHLTD.NS'].ath, got['BOSCHLTD.NS'].athReason], [null, 'reseed-needed']);
+    assert.deepEqual([got['BOSCHLTD.BO'].ath, got['BOSCHLTD.BO'].athReason], [null, 'not-seeded']);
+    assert.equal(got.KBH.ath.distancePct, -23.8);
+    const errs = []; for (const t of Object.keys(bars)) board.checkKartenFelder(got[t], t, errs); assert.deepEqual(errs, []);
+  } finally { if (own === undefined) delete process.env.FINDASH_ATH_STATE; else process.env.FINDASH_ATH_STATE = own; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+check('Bosch: the 12-month change needs no hold, its jump guard withholds every series that mixes old and new shares', () => {
+  const series = Array.from({ length: 400 }, (_, i) => ({ date: new Date(Date.UTC(2025, 10, 19) + i * 864e5).toISOString().slice(0, 10), close: 3000 + 40 * Math.sin(i / 9) }));
+  assert.ok(price12mFor(series, '2026-12-23').price12m, 'one basis throughout: shown');
+  // 20 = both steps missing, 5 = split missing, 4 = bonus shares missing; from the start to one day before the end.
+  for (const part of [4, 5, 20]) for (const at of [40, 200, 380, 399]) {
+    const mixed = series.map((b, i) => i < at ? { ...b, close: b.close * part } : b);
+    assert.deepEqual(price12mFor(mixed, '2026-12-23'), { price12m: null, price12mReason: 'jump' }, `${part} ${at}`);
   }
 });
 
 check('after the review date the fields stay empty, the run log and the deadline report name the case', () => {
   const day = process.env.RUN_DATE_UTC;
   try {
-    for (const [t, key, last, after] of [['BOSCHLTD.NS', 'pe', '2027-01-22', '2027-01-23'], ['BOSCHLTD.BO', 'dividendYield', '2027-01-22', '2027-01-23'], ['000990.SZ', 'pe', '2027-04-30', '2027-05-01']]) {
+    for (const [t, key, last, after] of [['BOSCHLTD.NS', 'pe', '2027-01-22', '2027-01-23'], ['BOSCHLTD.BO', 'dividendYield', '2027-01-22', '2027-01-23'], ['000990.SZ', 'pe', '2027-04-30', '2027-05-01'], ['301263.SZ', 'priceSales', '2027-04-30', '2027-05-01']]) {
       for (const d of [last, after, '2028-06-01']) {
         process.env.RUN_DATE_UTC = d;
         const { snapshot, events } = F.applyFinancialCases(snap(t));
@@ -281,42 +345,80 @@ check('table rows: sources with page and quote, an ex-date only where it is one,
     assert.equal(r.maxQuote, BOSCH.includes(t) ? 5000 : undefined, t);
   }
   assert.match(KBH.reason, /^Bruttomarge wird nicht gezeigt, weil /);
-  assert.deepEqual(REVIEW.map(h => [h.ticker, ...h.listingAliases, h.recheckBy]), [[...BOSCH, '2027-01-22'], ['000990.SZ', '2027-04-30']]);
+  assert.deepEqual(REVIEW.map(h => [h.ticker, ...h.listingAliases, h.recheckBy]), [[...BOSCH, '2027-01-22'], ...['000990.SZ', '301263.SZ', '301086.SZ', '300863.SZ'].map(t => [t, '2027-04-30'])]);
   const bosch = REVIEW[0], broken = change => () => F.validateTable({ ...cases, reviewHolds: [{ ...bosch, ...change }] });
   assert.doesNotThrow(broken({}));
   for (const bad of [{ metrics: [] }, { metrics: ['pe', 'pe'] }, { metrics: ['beta'] }, { recheckBy: '2027-02-30' }, { recheckBy: '2026-12-23' }, { recheckBy: '2028-01-22' }, { recheckBy: undefined },
-    { reason: '' }, { sources: [] }, { ticker: 'PSSA3.SA', listingAliases: [] }, { caseId: KBH.caseId }]) assert.throws(broken(bad), /Invalid review hold/, JSON.stringify(bad));
+    { storeFields: [] }, { storeFields: 'ath' }, { storeFields: ['ath', 'ath'] }, { storeFields: ['price12m'] }, { reason: '' }, { sources: [] }, { ticker: 'PSSA3.SA', listingAliases: [] }, { caseId: KBH.caseId }]) assert.throws(broken(bad), /Invalid review hold/, JSON.stringify(bad));
   assert.throws(() => F.validateTable({ ...cases, reviewHolds: [bosch, { ...bosch, caseId: 'x', ticker: 'BOSCHLTD.BO', listingAliases: [] }] }), /Invalid review hold/, 'one row per listing');
   assert.throws(() => F.validateTable({ ...cases, reviewHolds: {} }), /Invalid review holds/);
 });
 
 // The expectations of the next days, measured with the production checker on rows of the production writers.
 const { run } = require('../scripts/tageslauf-erwartungen.js');
-const measured = async (name, change) => {
+const EXPECT = path.join(ROOT, 'data-health', 'erwartungen', 'pr248.json');
+// Not fulfilled expectations of an export built from the changed snapshots; `tamper` then edits the written rows (u universum, w bewertung, p preisschritt).
+const measured = async (change = () => {}, tamper = () => {}) => {
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pr248-')), write = (p, x) => fs.writeFileSync(path.join(dir, p), JSON.stringify(x));
   try {
     fs.mkdirSync(path.join(dir, 'filter'));
-    const all = Object.keys(fx.snapshots);
+    const all = Object.keys(fx.snapshots), by = rows => t => rows.find(r => r.t === t);
+    const u = all.map(t => row(snap(t, s => change(t, s))));
+    const w = all.map(t => value(snap(t, s => change(t, s)), BOSCH.includes(t) ? OLD_Q4 : [['2026-09-30', 1.23]])).filter(Boolean);
+    const entries = Object.fromEntries(all.map(t => [t, step.tailOf([{ date: '2026-12-22', close: 55800 }, { date: '2026-12-23', close: 3073 }], '2026-12-24')]));
+    const p = step.buildFeed({ tickers: all, entries, generatedAt: '2026-12-24T10:13:59.813Z', priceStoreUpdatedAt: '2026-12-24T09:00:00Z' }).rows;
+    tamper({ u, w, p, U: by(u), W: by(w) });
     write('index.json', { generated_at: '2026-12-24T10:13:59.813Z', branches: ['industrials'] });
-    write('filter/universum.json', { rows: all.map(t => { const r = row(snap(t, s => change(t, s))); return name === 'unexplained' ? { ...r, mc: undefined, aus: [] } : r; }) });
-    write('filter/bewertung.json', { rows: all.map(t => value(snap(t, s => change(t, s)))).filter(Boolean) });
-    const { report } = await run({ exportBase: dir, erwartungen: path.join(ROOT, 'data-health', 'erwartungen', 'pr248.json') });
+    write('filter/universum.json', { rows: u }); write('filter/bewertung.json', { rows: w }); write('filter/preisschritt.json', { rows: p });
+    let erwartungen = EXPECT;
+    if (process.argv.includes('--prove-red-expect')) {
+      erwartungen = path.join(dir, 'pr248.json');
+      write('pr248.json', JSON.parse(fs.readFileSync(EXPECT, 'utf8')).filter(e => !/-zahl-oder-leer$/.test(e.gruppe || '') && !/quartalsgewinn/.test(e.id)));
+    }
+    const { report } = await run({ exportBase: dir, erwartungen });
     return report.ergebnisse.filter(e => e.urteil !== 'erfüllt').map(e => e.id);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 };
 (async () => {
+  const noTime = (t, s) => { if (BOSCH.includes(t)) delete s.marketCap.regularMarketTime; };
+  const unknown = (t, s) => { if (CHINA[t]) s.marketCap.value = s.price.regularMarketPrice * CHINA[t][0] * 1.1; };
   const states = {
     'the day itself': () => {},
-    'Bosch without a quote time': (t, s) => { if (BOSCH.includes(t)) delete s.marketCap.regularMarketTime; },
+    'Bosch without a quote time': noTime,
     'Bosch adjusted for the split only': (t, s) => { if (BOSCH.includes(t)) inr(s, 54735 / 5, 147480500); },
-    'China with an unknown count': (t, s) => { if (CHINA[t]) s.marketCap.value = s.price.regularMarketPrice * CHINA[t][0] * 1.1; },
+    'China with an unknown count': unknown,
+    'China with the right count': (t, s) => { if (CHINA[t]) s.marketCap.value = s.price.regularMarketPrice * CHINA[t][0]; },
   };
   const got = {};
-  for (const [name, change] of Object.entries(states)) got[name] = await measured(name, change);
-  const silent = await measured('unexplained', () => {});
+  for (const [name, change] of Object.entries(states)) got[name] = await measured(change);
+  const silent = await measured(undefined, ({ u }) => u.forEach(r => { if (r.t !== 'KBH') delete r.mc; r.aus = []; }));
+  // A wrong number beside the true reason text (review 2 of #248): the text alone must not outvote it.
+  const text = t => 'Börsenwert nicht verlässlich: ' + live[t].withheldReason;
+  const both = fn => x => BOSCH.forEach(t => fn(x, t));
+  const wrong = {
+    'Bosch market cap 1e15': [undefined, both(({ U }, t) => { U(t).mc = 1e15; U(t).aus.push(text(t)); }), 'BOSCHNS-boersenwert-zahl-oder-leer', 'BOSCHBO-boersenwert-zahl-oder-leer'],
+    'Bosch earnings yield 999 %': [undefined, both(({ U, W }, t) => { W(t).ep = 999; U(t).aus.push(text(t)); }), 'BOSCHNS-gewinnrendite-zahl-oder-leer', 'BOSCHBO-gewinnrendite-zahl-oder-leer'],
+    'Bosch earnings yield 999 % beside a held market cap': [noTime, both(({ w }, t) => { w.push({ t, ep: 999 }); }), 'BOSCHNS-gewinnrendite-zahl-oder-leer', 'BOSCHBO-gewinnrendite-zahl-oder-leer'],
+    'Bosch quarter 228.72': [undefined, ({ W }) => { W('BOSCHLTD.BO').q4 = [{ q: '2026-12-31', eps: 228.72 }]; }, 'BOSCHBO-quartalsgewinne'],
+    'Bosch quarter 197.26': [undefined, ({ W }) => { W('BOSCHLTD.NS').q4 = [{ q: '2026-09-30', eps: 197.26 }]; }, 'BOSCHNS-quartalsgewinne'],
+    'Bosch quarter 192.76, an older amount per old share': [undefined, both(({ W }, t) => { W(t).q4 = [{ q: '2026-03-31', eps: 192.76 }]; }), 'BOSCHNS-quartalsgewinne', 'BOSCHBO-quartalsgewinne'],
+    'Bosch price step': [undefined, both(({ p }, t) => { p.push({ t, d0: '2026-12-22', c0: 55800, d1: '2026-12-23', c1: 3073 }); }), 'BOSCHNS-tageskurs', 'BOSCHBO-tageskurs'],
+    'China market cap 1e15': [unknown, ({ U }) => { U('301263.SZ').mc = 1e15; }, '301263SZ-boersenwert-zahl-oder-leer'],
+    'China P/S on the old count': [undefined, ({ U }) => { U('301263.SZ').ps = 10.31; }, '301263SZ-kuv'],
+    'KB Home 4.61 beside its sentence': [undefined, ({ U }) => { U('KBH').gm = 4.61; }, 'KBH-bruttomarge-zahl-oder-leer'],
+    'KB Home empty without its sentence': [undefined, ({ U }) => { U('KBH').aus = []; }, 'KBH-bruttomarge-zahl-oder-begruendet'],
+  };
+  const red = {};
+  for (const [name, [change, tamper]] of Object.entries(wrong)) red[name] = await measured(change, tamper);
   check('expectations: a value held back with its reason is fine, an empty one without a reason is not', () => {
     for (const name of Object.keys(states)) assert.deepEqual(got[name], [], name);
     assert.ok(silent.length >= 6, 'unexplained gaps: ' + silent.join());
+  });
+  check('expectations: a wrong number beside the right reason text turns red, and nothing else does', () => {
+    for (const [name, [, , ...ids]] of Object.entries(wrong)) {
+      for (const id of ids) assert.ok(red[name].some(r => r.startsWith('pr248-' + id)), `${name}: ${id} not red (${red[name].join()})`);
+      assert.equal(red[name].length, ids.length, `${name}: ${red[name].join()}`);
+    }
   });
 check('live files unchanged by this test', () => assert.equal(sha(), before));
 console.log(`hand-table-zahlen-20261223: ${passed} passed, ${failed} failed`);

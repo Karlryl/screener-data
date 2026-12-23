@@ -1643,7 +1643,10 @@ instead of a code (KB Home: gross margin equal to the operating margin). A `pe` 
 
 **Held until review (23.12.2026):** a row of `reviewHolds` in `configs/financial-known-cases.json` empties the named fields of a known firm whatever the vendor
 sends, until a person removes the row; after `recheckBy` they stay empty and the deadline report names them. Bosch (one share became 20): `ps`, `evs`, `pe`, `fpe`, `dy`,
-`po`, `d52` with one sentence, `dySt` `unbekannt`, and `q4` of the valuation file, which has no field for the reason. 000990.SZ: `pe`.
+`po`, `d52` with one sentence, `dySt` `unbekannt`, and `q4` of the valuation file, which has no field for the reason (the sentence names it). 000990.SZ: `ps`, `evs`, `pe`.
+301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. `storeFields` of a row does the same for outputs of the project's own price
+store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
+not among them: its jump guard withholds every series that mixes old and new Bosch shares (factors 4, 5 and 20).
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
@@ -1818,7 +1821,7 @@ Envelope `{schema:"findash-export/v1", generated_at, priceStoreUpdatedAt, cutoff
 - `universeCount` is the number of tickers in `filter/universum.json`; `rows.length` plus the sum of `skipped` equals it.
 - `skipped` always carries all seven reasons as integers (zero allowed): `not-in-store`, `fewer-than-two-bars` (the stored series
   itself has fewer than two bars), `fewer-than-two-finished-bars` (two or more stored bars, but fewer than two before
-  `cutoffDay`), `invalid-date`, `invalid-close`, `dates-not-increasing`, `not-refreshed-at-stamp` (a row would have been possible,
+  `cutoffDay`), `invalid-date`, `invalid-close` (also a firm held until review, `storeFields` in 17), `dates-not-increasing`, `not-refreshed-at-stamp` (a row would have been possible,
   but the run of the stamp did not fetch the ticker, see below).
 
 | Key | Type | Meaning and source |

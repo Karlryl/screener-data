@@ -23,7 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases } = require('../lib/financial-known-cases.js');
+const { table: knownCases, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -346,7 +346,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highRatio = finite(price) && price > 0 && finite(high) && high > 0 ? price / high : null;
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
-    const ath = board?.ath ?? displayFor(athEntries[ticker]);
+    const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));

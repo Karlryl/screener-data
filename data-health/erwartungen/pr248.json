@@ -1,6 +1,6 @@
 [
  {
-  "id": "pr248-BOSCHNS-boersenwert-spanne",
+  "id": "pr248-BOSCHNS-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -10,11 +10,37 @@
   "op": "between",
   "min": 15676640000,
   "max": 23514960000,
-  "gruppe": "pr248-BOSCHNS-boersenwert",
+  "gruppe": "pr248-BOSCHNS-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
  },
  {
-  "id": "pr248-BOSCHNS-boersenwert-begruendet",
+  "id": "pr248-BOSCHNS-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-BOSCHNS-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
+ },
+ {
+  "id": "pr248-BOSCHNS-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 15676640000,
+  "max": 23514960000,
+  "gruppe": "pr248-BOSCHNS-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
+ },
+ {
+  "id": "pr248-BOSCHNS-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -23,11 +49,11 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Am 23.12.2026 wurden bei Bosch",
-  "gruppe": "pr248-BOSCHNS-boersenwert",
+  "gruppe": "pr248-BOSCHNS-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
  },
  {
-  "id": "pr248-BOSCHNS-gewinnrendite-spanne",
+  "id": "pr248-BOSCHNS-gewinnrendite-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -37,11 +63,36 @@
   "op": "between",
   "min": 1.22,
   "max": 1.84,
-  "gruppe": "pr248-BOSCHNS-gewinnrendite",
-  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Sie fehlt zu Recht, wenn der Börsenwert mit Begründung zurückgehalten wird."
+  "gruppe": "pr248-BOSCHNS-gewinnrendite-zahl-oder-leer",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
  },
  {
-  "id": "pr248-BOSCHNS-gewinnrendite-begruendet",
+  "id": "pr248-BOSCHNS-gewinnrendite-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/bewertung",
+  "op": "absent",
+  "gruppe": "pr248-BOSCHNS-gewinnrendite-zahl-oder-leer",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
+ },
+ {
+  "id": "pr248-BOSCHNS-gewinnrendite-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/bewertung",
+  "feld": "ep",
+  "op": "between",
+  "min": 1.22,
+  "max": 1.84,
+  "gruppe": "pr248-BOSCHNS-gewinnrendite-zahl-oder-begruendet",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
+ },
+ {
+  "id": "pr248-BOSCHNS-gewinnrendite-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -50,8 +101,8 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Am 23.12.2026 wurden bei Bosch",
-  "gruppe": "pr248-BOSCHNS-gewinnrendite",
-  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Sie fehlt zu Recht, wenn der Börsenwert mit Begründung zurückgehalten wird."
+  "gruppe": "pr248-BOSCHNS-gewinnrendite-zahl-oder-begruendet",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
  },
  {
   "id": "pr248-BOSCHNS-kgv",
@@ -151,11 +202,21 @@
   "board": "filter/universum",
   "feld": "aus",
   "op": "contains",
-  "wert": "Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Bosch",
+  "wert": "Abstand zum Allzeithoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil bei Bosch",
   "grund": "Die leeren Kennzahlen von Bosch tragen einen Satz mit dem Grund."
  },
  {
-  "id": "pr248-BOSCHBO-boersenwert-spanne",
+  "id": "pr248-BOSCHNS-tageskurs",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/preisschritt",
+  "op": "absent",
+  "grund": "Der Vergleich der letzten beiden Schlusskurse bleibt weg, bis geprüft ist, dass beide Kurse je neuer Aktie gelten. Am 23.12.2026 stand für Mumbai 55.800 INR je alter Aktie neben 3.073 INR je neuer Aktie im Kursspeicher."
+ },
+ {
+  "id": "pr248-BOSCHBO-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -165,11 +226,37 @@
   "op": "between",
   "min": 15606480000,
   "max": 23409720000,
-  "gruppe": "pr248-BOSCHBO-boersenwert",
+  "gruppe": "pr248-BOSCHBO-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
  },
  {
-  "id": "pr248-BOSCHBO-boersenwert-begruendet",
+  "id": "pr248-BOSCHBO-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-BOSCHBO-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
+ },
+ {
+  "id": "pr248-BOSCHBO-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 15606480000,
+  "max": 23409720000,
+  "gruppe": "pr248-BOSCHBO-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
+ },
+ {
+  "id": "pr248-BOSCHBO-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -178,11 +265,11 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Am 23.12.2026 wurden bei Bosch",
-  "gruppe": "pr248-BOSCHBO-boersenwert",
+  "gruppe": "pr248-BOSCHBO-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: rund 19,5 Mrd. USD aus 589.922.000 Aktien nach Aktiensplit und Gratisaktien (vorher 0,98 Mrd. USD), Spanne plus/minus 20 %. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann fehlt der Kursmeldung von Yahoo die Uhrzeit, sie ist zu alt, der Kurs ist zu hoch für eine neue Aktie, oder die Aktienzahl ist weder die alte noch die neue."
  },
  {
-  "id": "pr248-BOSCHBO-gewinnrendite-spanne",
+  "id": "pr248-BOSCHBO-gewinnrendite-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -192,11 +279,36 @@
   "op": "between",
   "min": 1.23,
   "max": 1.85,
-  "gruppe": "pr248-BOSCHBO-gewinnrendite",
-  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Sie fehlt zu Recht, wenn der Börsenwert mit Begründung zurückgehalten wird."
+  "gruppe": "pr248-BOSCHBO-gewinnrendite-zahl-oder-leer",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
  },
  {
-  "id": "pr248-BOSCHBO-gewinnrendite-begruendet",
+  "id": "pr248-BOSCHBO-gewinnrendite-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/bewertung",
+  "op": "absent",
+  "gruppe": "pr248-BOSCHBO-gewinnrendite-zahl-oder-leer",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
+ },
+ {
+  "id": "pr248-BOSCHBO-gewinnrendite-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/bewertung",
+  "feld": "ep",
+  "op": "between",
+  "min": 1.23,
+  "max": 1.85,
+  "gruppe": "pr248-BOSCHBO-gewinnrendite-zahl-oder-begruendet",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
+ },
+ {
+  "id": "pr248-BOSCHBO-gewinnrendite-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -205,8 +317,8 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Am 23.12.2026 wurden bei Bosch",
-  "gruppe": "pr248-BOSCHBO-gewinnrendite",
-  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Sie fehlt zu Recht, wenn der Börsenwert mit Begründung zurückgehalten wird."
+  "gruppe": "pr248-BOSCHBO-gewinnrendite-zahl-oder-begruendet",
+  "grund": "Gewinnrendite aus Jahresgewinn und berichtigtem Börsenwert, am 23.12.2026 nachgerechnet rund 1,5 % (vorher rund 30 %), Spanne plus/minus 20 %. Wird der Börsenwert mit Begründung zurückgehalten, fehlt die ganze Bewertungszeile zu Recht."
  },
  {
   "id": "pr248-BOSCHBO-kgv",
@@ -306,11 +418,21 @@
   "board": "filter/universum",
   "feld": "aus",
   "op": "contains",
-  "wert": "Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Bosch",
+  "wert": "Abstand zum Allzeithoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil bei Bosch",
   "grund": "Die leeren Kennzahlen von Bosch tragen einen Satz mit dem Grund."
  },
  {
-  "id": "pr248-KBH-bruttomarge-spanne",
+  "id": "pr248-BOSCHBO-tageskurs",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/preisschritt",
+  "op": "absent",
+  "grund": "Der Vergleich der letzten beiden Schlusskurse bleibt weg, bis geprüft ist, dass beide Kurse je neuer Aktie gelten. Am 23.12.2026 stand für Mumbai 55.800 INR je alter Aktie neben 3.073 INR je neuer Aktie im Kursspeicher."
+ },
+ {
+  "id": "pr248-KBH-bruttomarge-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -320,11 +442,11 @@
   "op": "between",
   "min": 12.2,
   "max": 20.5,
-  "gruppe": "pr248-KBH-bruttomarge",
-  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist leer oder ein Wert um 15 bis 17 %."
+  "gruppe": "pr248-KBH-bruttomarge-zahl-oder-leer",
+  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist ein leeres Feld mit Begründung oder ein Wert um 15 bis 17 %."
  },
  {
-  "id": "pr248-KBH-bruttomarge-leer",
+  "id": "pr248-KBH-bruttomarge-zahl-oder-leer-leer",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -332,11 +454,38 @@
   "board": "filter/universum",
   "feld": "gm",
   "op": "null",
-  "gruppe": "pr248-KBH-bruttomarge",
-  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist leer oder ein Wert um 15 bis 17 %."
+  "gruppe": "pr248-KBH-bruttomarge-zahl-oder-leer",
+  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist ein leeres Feld mit Begründung oder ein Wert um 15 bis 17 %."
  },
  {
-  "id": "pr248-301263SZ-boersenwert-spanne",
+  "id": "pr248-KBH-bruttomarge-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "KBH",
+  "board": "filter/universum",
+  "feld": "gm",
+  "op": "between",
+  "min": 12.2,
+  "max": 20.5,
+  "gruppe": "pr248-KBH-bruttomarge-zahl-oder-begruendet",
+  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist ein leeres Feld mit Begründung oder ein Wert um 15 bis 17 %."
+ },
+ {
+  "id": "pr248-KBH-bruttomarge-zahl-oder-begruendet-begruendet",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "KBH",
+  "board": "filter/universum",
+  "feld": "aus",
+  "op": "contains",
+  "wert": "Bruttomarge wird nicht gezeigt, weil die Quelle für KB Home",
+  "gruppe": "pr248-KBH-bruttomarge-zahl-oder-begruendet",
+  "grund": "Am 23.12.2026 standen fälschlich 4,61 %, dieselbe Zahl wie bei der operativen Marge. Laut Ergebnismeldung lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %. Richtig ist ein leeres Feld mit Begründung oder ein Wert um 15 bis 17 %."
+ },
+ {
+  "id": "pr248-301263SZ-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -346,11 +495,37 @@
   "op": "between",
   "min": 1140750000,
   "max": 1521000000,
-  "gruppe": "pr248-301263SZ-boersenwert",
+  "gruppe": "pr248-301263SZ-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.268 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.056 Mio. USD mit der alten Zahl). Spanne: minus 10 % bis plus 20 %, damit der falsche Wert außerhalb liegt. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-301263SZ-boersenwert-begruendet",
+  "id": "pr248-301263SZ-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301263.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-301263SZ-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.268 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.056 Mio. USD mit der alten Zahl). Spanne: minus 10 % bis plus 20 %, damit der falsche Wert außerhalb liegt. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-301263SZ-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301263.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 1140750000,
+  "max": 1521000000,
+  "gruppe": "pr248-301263SZ-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.268 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.056 Mio. USD mit der alten Zahl). Spanne: minus 10 % bis plus 20 %, damit der falsche Wert außerhalb liegt. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-301263SZ-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -359,11 +534,11 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Yahoo rechnete bei Taienkang am 23.12.2026",
-  "gruppe": "pr248-301263SZ-boersenwert",
+  "gruppe": "pr248-301263SZ-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.268 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.056 Mio. USD mit der alten Zahl). Spanne: minus 10 % bis plus 20 %, damit der falsche Wert außerhalb liegt. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-301086SZ-boersenwert-spanne",
+  "id": "pr248-301086SZ-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -373,11 +548,37 @@
   "op": "between",
   "min": 1349040000,
   "max": 2023560000,
-  "gruppe": "pr248-301086SZ-boersenwert",
+  "gruppe": "pr248-301086SZ-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.686 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.206 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-301086SZ-boersenwert-begruendet",
+  "id": "pr248-301086SZ-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301086.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-301086SZ-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.686 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.206 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-301086SZ-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301086.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 1349040000,
+  "max": 2023560000,
+  "gruppe": "pr248-301086SZ-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.686 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.206 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-301086SZ-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -386,11 +587,11 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Yahoo rechnete bei Hongfuhan am 23.12.2026",
-  "gruppe": "pr248-301086SZ-boersenwert",
+  "gruppe": "pr248-301086SZ-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.686 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 1.206 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-300863SZ-boersenwert-spanne",
+  "id": "pr248-300863SZ-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -400,11 +601,37 @@
   "op": "between",
   "min": 1084160000,
   "max": 1626240000,
-  "gruppe": "pr248-300863SZ-boersenwert",
+  "gruppe": "pr248-300863SZ-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.355 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 976 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-300863SZ-boersenwert-begruendet",
+  "id": "pr248-300863SZ-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "300863.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-300863SZ-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.355 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 976 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-300863SZ-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "300863.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 1084160000,
+  "max": 1626240000,
+  "gruppe": "pr248-300863SZ-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.355 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 976 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-300863SZ-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -413,11 +640,11 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Yahoo rechnete bei KBE Electrical am 23.12.2026",
-  "gruppe": "pr248-300863SZ-boersenwert",
+  "gruppe": "pr248-300863SZ-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.355 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 976 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-000990SZ-boersenwert-spanne",
+  "id": "pr248-000990SZ-boersenwert-zahl-oder-leer-spanne",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -427,11 +654,37 @@
   "op": "between",
   "min": 909680000,
   "max": 1364520000,
-  "gruppe": "pr248-000990SZ-boersenwert",
+  "gruppe": "pr248-000990SZ-boersenwert-zahl-oder-leer",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.137 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 812 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
-  "id": "pr248-000990SZ-boersenwert-begruendet",
+  "id": "pr248-000990SZ-boersenwert-zahl-oder-leer-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "null",
+  "gruppe": "pr248-000990SZ-boersenwert-zahl-oder-leer",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.137 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 812 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-000990SZ-boersenwert-zahl-oder-begruendet-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "mc",
+  "op": "between",
+  "min": 909680000,
+  "max": 1364520000,
+  "gruppe": "pr248-000990SZ-boersenwert-zahl-oder-begruendet",
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.137 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 812 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
+ },
+ {
+  "id": "pr248-000990SZ-boersenwert-zahl-oder-begruendet-begruendet",
   "pr": 248,
   "gueltigAb": "2026-12-24",
   "gueltigBis": "2026-12-31",
@@ -440,7 +693,7 @@
   "feld": "aus",
   "op": "contains",
   "wert": "Börsenwert nicht verlässlich: Yahoo rechnete bei Chengzhi am 23.12.2026",
-  "gruppe": "pr248-000990SZ-boersenwert",
+  "gruppe": "pr248-000990SZ-boersenwert-zahl-oder-begruendet",
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.137 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 812 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb. Auch richtig ist ein leerer Börsenwert mit Begründung: Dann nennt Yahoo eine Aktienzahl, die weder die alte noch die gemeldete ist, und die Zeile in der Handtabelle ist zu prüfen."
  },
  {
@@ -463,7 +716,177 @@
   "board": "filter/universum",
   "feld": "aus",
   "op": "contains",
-  "wert": "P/E wird nicht gezeigt, weil die Quelle mit einem zu hohen Gewinn je Aktie rechnet",
+  "wert": "P/S, EV/Sales und P/E werden nicht gezeigt, weil noch niemand geprüft hat, ob Yahoo bei Chengzhi",
   "grund": "Am 23.12.2026 stand 57,63. Nach den Berichten der Firma ergibt der Gewinn der zwölf Monate bis 30.09.2026 ein KGV von rund 100. Das Feld bleibt bis zur Prüfung am Jahresbericht leer, gleich welche Zahl Yahoo liefert."
+ },
+ {
+  "id": "pr248-301263SZ-kuv",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301263.SZ",
+  "board": "filter/universum",
+  "feld": "ps",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-301263SZ-ev-umsatz",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301263.SZ",
+  "board": "filter/universum",
+  "feld": "evs",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-301263SZ-kuv-begruendung",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301263.SZ",
+  "board": "filter/universum",
+  "feld": "aus",
+  "op": "contains",
+  "wert": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Taienkang",
+  "grund": "Die leeren Kennzahlen tragen einen Satz mit dem Grund."
+ },
+ {
+  "id": "pr248-301086SZ-kuv",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301086.SZ",
+  "board": "filter/universum",
+  "feld": "ps",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-301086SZ-ev-umsatz",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301086.SZ",
+  "board": "filter/universum",
+  "feld": "evs",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-301086SZ-kuv-begruendung",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "301086.SZ",
+  "board": "filter/universum",
+  "feld": "aus",
+  "op": "contains",
+  "wert": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Hongfuhan",
+  "grund": "Die leeren Kennzahlen tragen einen Satz mit dem Grund."
+ },
+ {
+  "id": "pr248-300863SZ-kuv",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "300863.SZ",
+  "board": "filter/universum",
+  "feld": "ps",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-300863SZ-ev-umsatz",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "300863.SZ",
+  "board": "filter/universum",
+  "feld": "evs",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-300863SZ-kuv-begruendung",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "300863.SZ",
+  "board": "filter/universum",
+  "feld": "aus",
+  "op": "contains",
+  "wert": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei KBE Electrical",
+  "grund": "Die leeren Kennzahlen tragen einen Satz mit dem Grund."
+ },
+ {
+  "id": "pr248-000990SZ-kuv",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "ps",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-000990SZ-ev-umsatz",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "evs",
+  "op": "null",
+  "grund": "Am 23.12.2026 rechnete Yahoo hier mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ein richtiger Börsenwert beweist nicht, dass diese Kennzahl schon die neue Zahl nutzt. Sie bleibt bis zur Prüfung am Jahresbericht leer."
+ },
+ {
+  "id": "pr248-BOSCHNS-quartalsgewinne-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/bewertung",
+  "feld": "q4",
+  "op": "null",
+  "gruppe": "pr248-BOSCHNS-quartalsgewinne",
+  "grund": "Die Quartalsgewinne je Aktie bleiben leer, bis geprüft ist, dass Yahoo sie auf die neuen Aktien umgerechnet hat. Am 23.12.2026 lieferte Yahoo zuletzt 197,26 INR je alter Aktie. Auch richtig ist, wenn die ganze Bewertungszeile fehlt."
+ },
+ {
+  "id": "pr248-BOSCHNS-quartalsgewinne-zeile-fehlt",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/bewertung",
+  "op": "absent",
+  "gruppe": "pr248-BOSCHNS-quartalsgewinne",
+  "grund": "Die Quartalsgewinne je Aktie bleiben leer, bis geprüft ist, dass Yahoo sie auf die neuen Aktien umgerechnet hat. Am 23.12.2026 lieferte Yahoo zuletzt 197,26 INR je alter Aktie. Auch richtig ist, wenn die ganze Bewertungszeile fehlt."
+ },
+ {
+  "id": "pr248-BOSCHBO-quartalsgewinne-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/bewertung",
+  "feld": "q4",
+  "op": "null",
+  "gruppe": "pr248-BOSCHBO-quartalsgewinne",
+  "grund": "Die Quartalsgewinne je Aktie bleiben leer, bis geprüft ist, dass Yahoo sie auf die neuen Aktien umgerechnet hat. Am 23.12.2026 lieferte Yahoo zuletzt 197,26 INR je alter Aktie. Auch richtig ist, wenn die ganze Bewertungszeile fehlt."
+ },
+ {
+  "id": "pr248-BOSCHBO-quartalsgewinne-zeile-fehlt",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/bewertung",
+  "op": "absent",
+  "gruppe": "pr248-BOSCHBO-quartalsgewinne",
+  "grund": "Die Quartalsgewinne je Aktie bleiben leer, bis geprüft ist, dass Yahoo sie auf die neuen Aktien umgerechnet hat. Am 23.12.2026 lieferte Yahoo zuletzt 197,26 INR je alter Aktie. Auch richtig ist, wenn die ganze Bewertungszeile fehlt."
  }
 ]
