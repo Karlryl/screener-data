@@ -286,7 +286,8 @@ Open from the same review, handled in step 4b: totals printed beside their parts
   ("C$", a euro sign) is unnamed and proves nothing. A column that names a currency never takes that of the title. In the 9,630 stored
   pages every column heading is "USD ($)" or "CAD ($)"; the gap was open but not used.
 - The run ends red (`newestNotRead`, with what is lacking) when SEC lists a newer report whose figures were not read, or when one of the three
-  printed statements of the newest report is missing.
+  printed statements of the newest report is missing. Its first full run found one: State Street calls its balance sheet "Statement of Condition",
+  a title the page list did not know; now it does (the only one among 3,659 stored filings).
 - A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
   that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
   followed the newest filing.
@@ -296,6 +297,14 @@ Open from the same review, handled in step 4b: totals printed beside their parts
 - A second net behind it: every quarter whose revenue reaches 80 percent of a year's is listed in the report (`quartersNearYear`; 75 of 20,752 before
   this change, nearly all growth or single payments of drug firms). Refused as `quarter-as-large-as-a-year` is only a quarter printed in an annual
   report that has no figure for the year itself; before the rule above that was L3Harris alone.
+
+Against the state of round 2 (same data day) 102 cells of 32 firms change: 14 are filled (AZZ, L3Harris, NiSource, First Watch, American Superconductor,
+TKO, Innovex) and 88 emptied; no figure is replaced by another one. On top comes State Street's balance sheet of the newest quarter.
+Of the emptied ones, 21 quarters and 12 years are operating cash flows (with the free cash flow behind them): the row is called "used", print
+and filing both show a positive amount, and no other column decides. Some of these figures are true (Brunswick, Comfort Systems, CRH); the sum of the
+printed cash flow statement can prove their sign, which is built in a later step. 13 operating incomes named "Income from continuing operations"
+are restated by a later filing in a row that no longer counts (CarGurus, Griffon, Middleby, Capri), and three revenues by one with another total
+(Crane 2023, Comstock 2025). J & J Snack Foods' second quarter of 2025 is empty because the later filing misses the thousands.
 
 ## Questions about rules (the fields stay empty until decided)
 
@@ -428,6 +437,20 @@ corrected and 178 become empty.
 Against the state before, 2,847 cells of 205 firms change (180 firms without investment and the free cash flow): 705 filled, 516 corrected,
 1,626 emptied. The emptied ones are mostly `shortTermBorrowings` (771) and `longTermDebtTotal` (416) of firms whose current row names no term.
 In 3,098 further empty cells only the reason changes. In the newest periods 267 cells of 109 firms change; each was read on the statement.
+
+### Findings of the review of #224 that belong here (2026-12-23)
+
+- A row that is the total of the other rows of its line stands alone: it equals their sum in every printed column, or it says total and stands
+  behind them with at least their sum. Before, total and parts were added up.
+- The change in value of investments is no depreciation.
+- Share counts restated by the ratio of a small split or share dividend (5 for 4, 5 percent), in every period alike and with the earnings per share
+  moved against them, stand on another basis: the older cells are empty until someone has read the filing (`split-basis-unknown`; Southern Copper).
+- A current row called short-term debt but filed as due long-term debt can hold both (`short-term-and-long-term-debt-in-one-row`), and so can
+  "current debt" where the filing's cash flow moves commercial paper that no current row names (Tapestry).
+
+The whole step against #224 with the same reader (both full runs of 2026-12-23): 5,719 cells of 392 firms differ (322 firms without `investment` and the
+free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,204 emptied. Emptied are mostly `shortTermBorrowings` (764),
+`longTermDebtTotal` (655), `investment` (642) and the free cash flow (639). Revenue, gross profit, operating and net income keep their number of filled firms.
 
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
