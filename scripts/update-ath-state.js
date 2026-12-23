@@ -5,16 +5,22 @@
  * Liest external-data/ath-state.json (committet, klein — der einzige ATH-Vertrag,
  * den die CI sieht; die Max-Historie prices-max/ lebt per GG7c AUSSERHALB des
  * CI-Checkouts und wird nur lokal vom Batch scripts/backfill-prices-max.js gepflegt)
- * und den 400-Tage-Preis-Store (prices/history/, 32 Shards). Je Ticker im State:
- *   - neue Tages-Schlusskurse > ath  -> ath/athDate anheben (ATH kann nur steigen),
- *     seit 23.12.2026 nur aus ABGESCHLOSSENEN Handelstagen (finishedBars unten)
+ * und den 400-Tage-Preis-Store (prices/history/, 32 Shards). Seit 23.12.2026 zählen nur
+ * die Kurse, die der Abruf DIESES Laufs geliefert hat (prices/<Lauftag>.json, Feld
+ * fetchedFrom = erster gelieferter Tag). Ältere Kurse im Store sind Reste früherer Abrufe
+ * ohne spätere Splits und Dividenden. Je Ticker im State:
+ *   - PREISBASIS: adjclose ist RÜCK-adjustiert, jede spätere Dividende multipliziert alle
+ *     früheren Kurse mit einem Faktor. Die Prüftage (anchors) zeigen ihn; das Hoch wird
+ *     mit ihm auf die heutige Basis gebracht. Ein Sprung über REF_DRIFT_TOLERANCE (Split)
+ *     -> needsReseed:true, Anzeige null, bis der lokale Max-Batch neu seedet (NVDA-10:1-Falle).
+ *     Sind die Prüftage nicht geliefert oder uneinig -> hold 'basis-unproven': Anzeige null
+ *     für diesen Lauf, der nächste volle Abruf heilt es von selbst.
+ *   - gelieferte Schlusskurse ABGESCHLOSSENER Handelstage > ath -> ath/athDate anheben;
+ *     ein verdächtiger Ausreißer hebt nicht an, er macht die Anzeige leer (hold 'suspicious-close')
  *   - lastClose/lastDate nachziehen  (Quelle der Abstands-Anzeige im Export; das ist der
- *     jüngste Kurs, auch der eines noch laufenden Handelstags)
- *   - SPLIT-WÄCHTER: adjclose ist RÜCK-adjustiert — nach einem Split re-basiert der
- *     Store historische Tage (fetched-wins-Merge, Ledger A7-b). Der beim Seeding
- *     eingefrorene Referenzpunkt (refDate/refClose) weicht dann ab -> needsReseed:true,
- *     Anzeige wird null (ehrlich), bis der lokale Max-Batch neu seedet. NIE stille
- *     falsche ATH-Anzeige nach Splits (NVDA-10:1-Falle).
+ *     jüngste Kurs bis zum Lauftag, auch der eines noch laufenden Handelstags)
+ *   - in diesem Lauf nicht abgerufen -> Eintrag bleibt, wie er ist (Kurs und Hoch stehen
+ *     auf derselben alten Basis).
  * Ticker OHNE State-Eintrag werden NIE hier ergänzt (kein Max-Wissen ohne Max-Pull) —
  * Neuzugänge holt der lokale Batch on-demand (2.2, Vorgehen 4).
  *
@@ -28,6 +34,8 @@ const fs = require('fs');
 const path = require('path');
 const store = require('../lib/price-history-store.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const rules = require('../lib/ath-closes.js');
+const { ISO_DAY } = rules;
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_STATE = path.join(REPO_ROOT, 'external-data', 'ath-state.json');
@@ -37,18 +45,16 @@ const DEFAULT_STATE = path.join(REPO_ROOT, 'external-data', 'ath-state.json');
 // prices/, Tag-321-Fix R2.3). Zeigte er auf prices/history, suchte der Store unter
 // prices/history/history/ -> leer -> ATH-State bekam nie Schlusskurse/Split-Erkennung.
 const DEFAULT_PRICES = path.join(REPO_ROOT, 'prices');
-// Split-Wächter-Toleranz: adjclose driftet durch Dividenden-Re-Adjustierung leicht;
-// echte Splits springen um Faktoren (2x/4x/10x). 5 % trennt beides sauber.
+// Split-Wächter-Toleranz seit dem letzten Lauf mit Abruf: eine Dividende verschiebt die Basis leicht und wird
+// eingerechnet; echte Splits springen um Faktoren (2x/4x/10x). 5 % trennt beides sauber.
 const REF_DRIFT_TOLERANCE = 0.05;
-// Recalculated highs as of the run of 2026-12-23 (see applyHighBase); applied once, marked in state.highBase.
+// Highs proven on the full histories of 23.12.2026 (see repairStart).
 const DEFAULT_HIGH_BASE = path.join(REPO_ROOT, 'external-data', 'ath-high-base-2026-12-23.json');
-// Yahoo keeps revising Santiago closes for days after the session (measured 25.08.-23.12.2026: 253 of 528 newest
-// closes changed later, 29 of 528 after four more sessions; all other exchanges 46 of 47,161). Such a close counts
-// only once this many later bars exist.
-const SANTIAGO_LATER_BARS = 5;
-// A close above this multiple of the high is a unit or data error (4722.T 2026-12-22: 24 billion instead of 2,434).
+// A close above this multiple of the high is not taken for a high (4722.T: 24 billion instead of 2,434 after Yahoo
+// listed a 1:10,000,000 reverse split).
 const MAX_HIGH_STEP = 3;
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+// Reasons an entry is held back; decided anew in every run that fetched the ticker.
+const HOLD_CODES = Object.freeze(['basis-unproven', 'suspicious-close']);
 
 function isJsonObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,110 +66,88 @@ function monthsBetween(fromIso, toIso) {
 }
 
 /**
- * Bars whose close is final. The daily run pulls while exchanges trade, and the high is only ever raised, so an
- * intraday price stayed as a false all-time high for good (review of PR #247, 23.12.2026).
- * - Dated before the run day (UTC): bars carry the exchange's own calendar day (exchangeLocalDate), and every session
- *   ends before its own day ends in UTC, from Auckland to Toronto. The run day's bar is read by the next run.
- * - The newest bar only when the series was fetched in this run: the store keeps the old series when a fetch fails, so
- *   an unfinished bar could stay there for good. A bar with a later one behind it was fetched again after its session
- *   (the merge rebuilds the whole fetched window).
- * @param {Array<{date:string, close:number}>} byDate valid bars, oldest first.
- * @param {{runDay:string, fetched?:boolean, laterBars?:number}} opts run day (UTC), whether this run fetched the
- *   series, and how many later bars a close needs (Santiago).
- * @returns {Array<{date:string, close:number}>}
+ * The entry the daily update starts from. Highs were raised from unfinished sessions and from bars without later splits
+ * until 23.12.2026, so an entry without anchors (never advanced by this code) starts from the base file instead of its
+ * stored high; every later finished close is read again from the store. Decided per entry in every run, not by a date or
+ * a global mark: whatever a run writes before this change is live is repaired as well, and an entry counts as repaired
+ * only once a fetch has proven the basis (it then has anchors).
+ * @param {object} entry State entry.
+ * @param {?[?number, ?string, string, Object<string, number>]} base [ath, athDate, seededAt, anchors] of the ticker.
+ * @returns {?object} Entry with proven high and anchors, null when there is no base for this seed.
  */
-function finishedBars(byDate, { runDay, fetched = false, laterBars = 0 } = {}) {
-  if (!ISO_DAY.test(runDay || '')) throw new Error('[ath] finishedBars needs the run day (YYYY-MM-DD), got ' + runDay);
-  const need = Math.max(laterBars, fetched ? 0 : 1);
-  return byDate.filter((b, i) => b.date < runDay && byDate.length - 1 - i >= need);
-}
-
-// Pure Kernlogik (testbar): einen State-Eintrag gegen die Store-Serie fortschreiben.
-// series = [{date, close}] beliebiger Ordnung; opts wie finishedBars. Mutiert nichts; liefert neuen Eintrag.
-function advanceEntry(entry, series, opts) {
-  const out = Object.assign({}, entry);
-  if (!Array.isArray(series) || series.length === 0) return out;
-  const byDate = series.filter((b) => b && b.date && Number.isFinite(b.close) && b.close > 0)
-    .slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (!byDate.length) return out;
-  // Split-Wächter: Referenzpunkt im Store nachschlagen (exakter Tag).
-  if (out.refDate && Number.isFinite(out.refClose)) {
-    const ref = byDate.find((b) => b.date === out.refDate);
-    if (ref) {
-      if (Math.abs(ref.close / out.refClose - 1) > REF_DRIFT_TOLERANCE) {
-        out.needsReseed = true; // Re-Basierung erkannt (Split/Adjustierung) — Anzeige aus
-      }
-    } else if (byDate[0].date > out.refDate) {
-      // refDate aus dem rollenden ~400-Tage-Fenster HERAUSGEALTERT (ältester Bar jünger als
-      // refDate): byDate.find bliebe für immer undefined -> der Split-Wächter wäre dauerhaft
-      // lautlos aus (echter Split nie erkannt, ath friert auf Vor-Split-Skala). Reseed
-      // erzwingen -> backfill-prices-max verankert refDate/refClose neu, Anzeige aus bis dahin.
-      // (Der Übergang wird in der [ath]-Summenzeile mitgezählt — kein neuer stiller Zustand.)
-      out.needsReseed = true;
-    }
-    // sonst: refDate fehlt als Loch MITTEN im Fenster (Feiertag/Datenloch) -> kein Urteil.
-  }
-  const newest = byDate[byDate.length - 1];
-  out.lastClose = newest.close;
-  out.lastDate = newest.date;
-  // BH-184: a corrupt/missing out.ath (e.g. null) must not silently become the
-  // 400-day window's high via JS coercion (`b.close > null` -> `b.close > 0`,
-  // true for every close since byDate is already filtered to close > 0) — that
-  // would plant a fake, too-low ATH instead of the honest "no display until
-  // reseed". Schema-guard before the bump loop: non-finite/<=0 ath -> reseed.
-  if (!out.needsReseed && !(Number.isFinite(out.ath) && out.ath > 0)) {
-    out.needsReseed = true;
-  }
-  if (!out.needsReseed) {
-    // Only bars from the seed day on: the seed read the full history before it. The store keeps bars older than the
-    // fetched window without later splits and dividends, and they raised a correct seed again (CRWD 488.76 of June 2025
-    // over 278.86, 8955.T 108,400 over 105,987). An entry without a seed day (none on 23.12.2026) takes every bar.
-    const from = ISO_DAY.test(out.seededAt || '') ? out.seededAt : '';
-    const high = { ath: out.ath, athDate: out.athDate };
-    for (const b of finishedBars(byDate, opts)) {
-      if (b.date < from) continue;
-      if (b.close > high.ath * MAX_HIGH_STEP) { out.needsReseed = true; return out; }
-      if (b.close > high.ath) { high.ath = b.close; high.athDate = b.date; }
-    }
-    if (newest.close > high.ath * MAX_HIGH_STEP) { out.needsReseed = true; return out; }
-    Object.assign(out, high);
-  }
-  return out;
+function repairStart(entry, base) {
+  if (entry.anchors || !base || base[2] !== entry.seededAt) return null;
+  return { ...entry, ath: base[0], athDate: base[1], anchors: base[3] };
 }
 
 /**
- * One-time repair of highs that were raised from unfinished sessions before 23.12.2026: every high goes back to the
- * recalculated high of the base file (from the committed state and price history with the rules above), then
- * advanceEntry raises it again from finished closes only. A step in the updater and not an edit of ath-state.json,
- * because the daily run rewrites that file: whatever a run writes before this change is live is repaired as well.
- * Runs once (the caller checks state.highBase), so a later dividend adjustment of the store cannot lower a high through it.
- * A null high in the base cannot be proven: the entry waits for a reseed and its display is empty.
- * Untouched: entries without a base, seeded anew since then, or waiting for a reseed.
- * @param {object} state parsed ath-state.json (mutated).
- * @param {{day:string, entries:Object<string,[?number,?string,string]>}} base ticker -> [ath, athDate, seededAt].
- * @returns {number} number of entries changed.
+ * Pure core: advance one state entry by the bars this run's fetch delivered.
+ * @param {object} entry State entry (not mutated).
+ * @param {Array<{date:string, close:number}>} series Stored series of the ticker.
+ * @param {{runDay:string, from:?string, ticker?:string, refuted?:object, base?:Array}} opts Run day (UTC); first day this
+ *   run's fetch delivered, null when the ticker was not fetched; table of refuted closes; base of the ticker.
+ * @returns {object} New entry.
  */
-function applyHighBase(state, base) {
-  if (!isJsonObject(base) || !ISO_DAY.test(base.day || '') || !isJsonObject(base.entries)) {
-    throw new Error('[ath] high base file malformed (day/entries)');
+function advanceEntry(entry, series, { runDay, from, ticker = '', refuted = {}, base = null } = {}) {
+  const repair = entry.needsReseed ? null : repairStart(entry, base);
+  const held = (e, hold, holdDate) => { const o = { ...e, hold }; delete o.holdDate; if (holdDate) o.holdDate = holdDate; return o; };
+  if (!from) {
+    // Not fetched: price and high stand on the same old basis, so nothing moves. Only a high known to be wrong is not shown.
+    return repair && !(Math.abs(repair.ath / entry.ath - 1) < 0.0005) ? held(entry, 'basis-unproven') : { ...entry };
   }
-  let changed = 0;
-  for (const [ticker, entry] of Object.entries(state.entries)) {
-    const b = Object.prototype.hasOwnProperty.call(base.entries, ticker) ? base.entries[ticker] : null;
-    if (!b || entry.needsReseed || b[2] !== entry.seededAt) continue;
-    if (b[0] === null) { state.entries[ticker] = { ...entry, needsReseed: true }; changed++; continue; }
-    if (!(Number.isFinite(b[0]) && b[0] > 0 && ISO_DAY.test(b[1]))) throw new Error('[ath] high base entry malformed: ' + ticker);
-    if (entry.ath === b[0] && entry.athDate === b[1]) continue;
-    state.entries[ticker] = { ...entry, ath: b[0], athDate: b[1] };
-    changed++;
+  if (!ISO_DAY.test(runDay || '')) throw new Error('[ath] advanceEntry needs the run day (YYYY-MM-DD), got ' + runDay);
+  // Bars before the first delivered day are leftovers of older fetches; a bar after the run day is no price of today.
+  const bars = rules.validBars(Array.isArray(series) ? series : []).filter((b) => b.date >= from && b.date <= runDay);
+  if (!bars.length) return held(entry, 'basis-unproven');
+  const newest = bars[bars.length - 1];
+  const priced = { ...entry, lastClose: newest.close, lastDate: newest.date };
+  if (priced.needsReseed) return priced;
+  const start = { ...priced, ...(repair && { ath: repair.ath, athDate: repair.athDate, anchors: repair.anchors }) };
+  // BH-184: a corrupt/missing ath (e.g. null) must not become the window's high via JS coercion. No anchors and no base:
+  // an entry of the old form whose high nothing proves.
+  if (!(Number.isFinite(start.ath) && start.ath > 0) || !start.anchors) return { ...priced, needsReseed: true };
+
+  const factor = rules.basisFactor(start.anchors, bars);
+  if (factor === null) return held(priced, 'basis-unproven');
+  if (Math.abs(factor - 1) > REF_DRIFT_TOLERANCE) return { ...priced, needsReseed: true };
+  // The high's own bar, when delivered, is the exact value on today's basis. If the vendor revised it on its own, the high
+  // before it is the start and every close since then is read again; without that one the high is no longer known.
+  const closeOn = new Map(bars.map((b) => [b.date, b.close]));
+  const onBasis = ([high, day]) => {
+    const own = closeOn.get(day);
+    if (own === undefined) return [high * factor, day];
+    return Math.abs(own / (high * factor) - 1) <= rules.ANCHOR_AGREE ? [own, day] : null;
+  };
+  const before = start.before ? onBasis(start.before) : null;
+  const high = onBasis([start.ath, start.athDate]) || before;
+  if (!high) return held(priced, 'basis-unproven');
+  let [ath, athDate] = high;
+
+  const finished = rules.finishedBars(bars, runDay, rules.laterBarsFor(ticker));
+  const anchors = factor !== 1 || rules.anchorsAge(start.anchors, finished) ? rules.pickAnchors(finished) : start.anchors;
+  const out = { ...start, ath, athDate, anchors, ...(before && before !== high && { before }) };
+  if (!before || before === high) delete out.before;
+  delete out.refDate; delete out.refClose; delete out.hold; delete out.holdDate;
+  const usable = new Set(rules.withoutRefuted(ticker, bars, refuted));
+  let top = null;
+  for (const b of finished) {
+    if (!usable.has(b) || b.close <= ath) continue;
+    if (b.close > ath * MAX_HIGH_STEP) return held(out, 'suspicious-close', b.date);
+    ath = b.close; athDate = b.date; top = b;
   }
-  state.highBase = base.day;
-  return changed;
+  if (!usable.has(newest) || newest.close > ath * MAX_HIGH_STEP) return held(out, 'suspicious-close', newest.date);
+  // Only the highest close matters. A suspicious one leaves the high unknown, it is never replaced by the next lower one.
+  for (const b of [top, newest.close > ath ? newest : null]) {
+    if (b && rules.isSuspicious(bars, bars.indexOf(b))) return held(out, 'suspicious-close', b.date);
+  }
+  // It stays unknown when the bar leaves the window undecided.
+  if (entry.hold === 'suspicious-close' && entry.holdDate < bars[0].date) return held(out, entry.hold, entry.holdDate);
+  return { ...out, ath, athDate, ...(top && { before: high }) };
 }
 
-// Anzeige-Felder für den Export (null-sicher; needsReseed/lückenhaft -> null).
+// Anzeige-Felder für den Export (null-sicher; needsReseed/hold/lückenhaft -> null).
 function displayFor(entry) {
-  if (!entry || entry.needsReseed) return null;
+  if (!entry || entry.needsReseed || entry.hold) return null;
   if (!Number.isFinite(entry.ath) || entry.ath <= 0 || !Number.isFinite(entry.lastClose) || !entry.athDate || !entry.lastDate) return null;
   // AT-SK-ATH-001 (P1-Welle 1): ath/athDate stammen aus dem lokalen Max-Batch (prices-max/),
   // lastClose/lastDate aus dem rollenden 400-Tage-Store. Bleibt ein Ticker im 400d-Store
@@ -177,7 +161,8 @@ function displayFor(entry) {
   if (entry.athDate > entry.lastDate) return null;
   // The newest price can stand above the stored high, which takes finished closes only: then today's price is the
   // highest known one. Distance 0 with today's date; never a positive distance or a lower, older high (23.12.2026).
-  if (entry.lastClose > entry.ath) return { distancePct: 0, athDate: entry.lastDate, monthsAgo: 0, lastDate: entry.lastDate };
+  // provisional: that price is no proven closing high (its session may still be running); absent otherwise.
+  if (entry.lastClose > entry.ath) return { distancePct: 0, athDate: entry.lastDate, monthsAgo: 0, lastDate: entry.lastDate, provisional: true };
   return {
     distancePct: +((entry.lastClose / entry.ath - 1) * 100).toFixed(1), // <=0 unter ATH
     athDate: entry.athDate,
@@ -195,13 +180,15 @@ function displayFor(entry) {
 }
 
 /** Reason codes of athReason (the wording lives in findash, see docs/findash-export-v1.md). */
-const ATH_REASON_CODES = Object.freeze(['not-seeded', 'reseed-needed', 'close-before-ath', 'entry-incomplete', 'state-unreadable']);
+const ATH_REASON_CODES = Object.freeze(['not-seeded', 'reseed-needed', ...HOLD_CODES, 'close-before-ath', 'entry-incomplete', 'state-unreadable']);
 /**
  * Why the export shows no ATH for a ticker (23.11.2026, card data contract): a code for exactly the
  * case displayFor() returned null, else null. An ATH needs the full price history (prices-max/, the
  * local batch scripts/backfill-prices-max.js, which nothing runs on a schedule); the 400-day store
- * cannot stand in, a 400-day high is not an ATH. needsReseed has several causes (split re-basing, an
- * anchor day aged out of the store, a damaged entry), so its code does not claim a split.
+ * cannot stand in, a 400-day high is not an ATH. needsReseed has several causes (split re-basing, a damaged
+ * entry, a high nothing proves), so its code does not claim a split. The two hold codes end by themselves:
+ * basis-unproven = the fetch did not deliver the anchor days or they disagree; suspicious-close = the highest close
+ * looks like a data error.
  * @param {object|undefined} entry ath-state entry of the ticker (undefined = never seeded).
  * @returns {string|null}
  */
@@ -209,6 +196,7 @@ function athReasonFor(entry) {
   if (displayFor(entry) !== null) return null;
   if (!entry) return 'not-seeded';
   if (entry.needsReseed) return 'reseed-needed';
+  if (HOLD_CODES.includes(entry.hold)) return entry.hold;
   if (entry.athDate && entry.lastDate && entry.athDate > entry.lastDate) return 'close-before-ath';
   return 'entry-incomplete';
 }
@@ -229,16 +217,24 @@ function loadHistoryOrDie(pricesDir) {
   return history;
 }
 
-// Tickers whose series was fetched in the run of runDay (prices/<runDay>.json, merge-price-shards.js), null without the file.
-function fetchedOn(pricesDir, runDay) {
+// First delivered day per ticker fetched in the run of runDay (prices/<runDay>.json, pull-historical-prices.js), null
+// without the file. A ticker without a valid day counts as not fetched.
+function fetchedFrom(pricesDir, runDay) {
   const file = path.join(pricesDir, runDay + '.json');
   if (!fs.existsSync(file)) return null;
   const daily = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return new Set(Object.keys(daily).filter((t) => daily[t] && daily[t].pulledOn === runDay));
+  return new Map(Object.entries(daily).filter(([, d]) => d && d.pulledOn === runDay && ISO_DAY.test(d.fetchedFrom || '')).map(([t, d]) => [t, d.fetchedFrom]));
 }
 
 function loadHighBase(file = DEFAULT_HIGH_BASE) {
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  const base = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!isJsonObject(base) || !isJsonObject(base.entries)) throw new Error('[ath] high base file malformed: ' + file);
+  for (const [t, e] of Object.entries(base.entries)) {
+    const ok = Array.isArray(e) && ISO_DAY.test(e[2] || '') && (e[0] === null
+      || (Number.isFinite(e[0]) && e[0] > 0 && ISO_DAY.test(e[1] || '') && isJsonObject(e[3]) && Object.values(e[3]).every((c) => Number.isFinite(c) && c > 0)));
+    if (!ok) throw new Error('[ath] high base entry malformed: ' + t);
+  }
+  return base;
 }
 
 function runUpdateAthState(stateFile, pricesDir, deps = {}) {
@@ -247,8 +243,9 @@ function runUpdateAthState(stateFile, pricesDir, deps = {}) {
   const loadHistory = deps.loadHistory || loadHistoryOrDie;
   const writeState = deps.writeFileAtomic || writeFileAtomic;
   const today = deps.today || (() => new Date().toISOString().slice(0, 10));
-  const loadFetched = deps.loadFetched || fetchedOn;
+  const loadFetched = deps.loadFetched || fetchedFrom;
   const loadBase = deps.loadHighBase || loadHighBase;
+  const loadRefuted = deps.loadRefuted || rules.loadRefuted;
   const log = deps.log || console.log;
   let state;
   if (!existsSync(stateFile)) {
@@ -287,28 +284,26 @@ function runUpdateAthState(stateFile, pricesDir, deps = {}) {
   const clockDay = today();
   const frozen = process.env.RUN_DATE_UTC;
   const runDay = ISO_DAY.test(frozen || '') && frozen < clockDay ? frozen : clockDay;
-  const fetched = loadFetched(pricesDir, runDay);
-  if (!fetched) log(`::warning::[ath] ${runDay}.json missing in ${pricesDir}: the newest close of every series counts one run later.`);
-  let repaired = 0;
-  if (!state.highBase) {
-    const base = loadBase();
-    if (base) repaired = applyHighBase(state, base);
-    else log('::warning::[ath] high base file missing and state.highBase not set: highs from unfinished sessions stay unrepaired.');
-  }
-  let bumped = 0, reseed = 0, touched = 0;
+  const from = loadFetched(pricesDir, runDay);
+  if (!from || !from.size) log(`::warning::[ath] ${runDay}.json in ${pricesDir} is missing or names no first delivered day: no high and no price is updated in this run.`);
+  const base = loadBase().entries, refuted = loadRefuted();
+  const own = (o, t) => (Object.prototype.hasOwnProperty.call(o, t) ? o[t] : null);
+  let bumped = 0, reseed = 0, touched = 0, unfetched = 0;
+  const held = {};
   for (const t of tickers) {
     const before = entries[t];
-    const after = advanceEntry(before, history[t], {
-      runDay, fetched: !!fetched && fetched.has(t), laterBars: t.endsWith('.SN') ? SANTIAGO_LATER_BARS : 0,
-    });
+    const after = advanceEntry(before, history[t], { runDay, from: (from && from.get(t)) || null, ticker: t, refuted, base: own(base, t) });
+    if (!from || !from.has(t)) unfetched++;
+    if (after.hold) held[after.hold] = (held[after.hold] || 0) + 1;
     if (after.needsReseed && !before.needsReseed) reseed++;
-    if (after.ath > before.ath) bumped++;
+    if (after.athDate > before.athDate) bumped++;
     if (JSON.stringify(after) !== JSON.stringify(before)) touched++;
     entries[t] = after;
   }
   state.asOf = clockDay;
   writeState(stateFile, JSON.stringify(state, null, 1));
-  log(`[ath] ${tickers.length} Ticker · ${touched} aktualisiert · ${bumped} neue ATHs · ${repaired} repariert · ${reseed} needsReseed (Split-Wächter)`);
+  log(`[ath] ${tickers.length} Ticker · ${touched} aktualisiert · ${bumped} neue ATHs · ${unfetched} nicht abgerufen · `
+    + `${HOLD_CODES.map((c) => (held[c] || 0) + ' ' + c).join(' · ')} · ${reseed} needsReseed (Split-Wächter)`);
 }
 
 function main() {
@@ -319,5 +314,5 @@ function main() {
   return runUpdateAthState(stateFile, pricesDir);
 }
 
-module.exports = { advanceEntry, finishedBars, applyHighBase, loadHighBase, SANTIAGO_LATER_BARS, displayFor, athReasonFor, ATH_REASON_CODES, monthsBetween, loadHistoryOrDie, runUpdateAthState, REF_DRIFT_TOLERANCE };
+module.exports = { advanceEntry, loadHighBase, fetchedFrom, displayFor, athReasonFor, ATH_REASON_CODES, monthsBetween, loadHistoryOrDie, runUpdateAthState, REF_DRIFT_TOLERANCE };
 if (require.main === module) main();

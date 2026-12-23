@@ -8,7 +8,7 @@ const SEEDED_AT = '2026-09-02';
 
 test('two valid bars are sufficient to seed max-price state', () => {
   const entry = seedEntry([
-    { date: '2026-08-31', close: 80 },
+    { date: '2026-08-31', close: 90 },
     { date: '2026-09-01', close: 120 },
   ], SEEDED_AT);
 

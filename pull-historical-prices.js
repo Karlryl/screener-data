@@ -197,7 +197,7 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
   if (arr.length > 400) arr.splice(0, arr.length - 400); // Tag 223c: in-place trim
 
   const latest = quotes[quotes.length - 1];
-  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency };
+  return { arr, latestClose: latest.close, latestDate: latest.date, minFetched, currency: result.meta && result.meta.currency };
 }
 
 // A7-fix (2026-07-10): Comparator fuer die stale-first-Pull-Reihenfolge. Benchmarks
@@ -325,8 +325,9 @@ async function main() {
       // audit F-A-2026-06-21: per-day snapshot stamps the real exchange trading
       // date (merged.latestDate), never the calendar run date `today` — avoids
       // the Sat→Fri phantom-date mapping (Tag 231a-3). `pulledOn` keeps `today`
-      // explicitly for provenance.
-      todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+      // explicitly for provenance. `fetchedFrom` = first day this fetch delivered: older bars of the
+      // series are carried over from earlier fetches and lack later splits and dividends (update-ath-state.js).
+      todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency, fetchedFrom: merged.minFetched };
       history[stock.ticker] = merged.arr;
       dirty.add(stock.ticker); // Tag 294: this ticker's shard needs rewriting
       ok++;
@@ -389,7 +390,7 @@ async function main() {
       // computation in walk-forward, so this path must never diverge from it.
       const merged = await fetchAndMergeSeries(sym, history[key]);
       if (merged) {
-        todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+        todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency, fetchedFrom: merged.minFetched };
         history[key] = merged.arr;
         dirty.add(key); // Tag 294: benchmark shard needs rewriting
         ok++;

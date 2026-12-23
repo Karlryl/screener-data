@@ -4,7 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { advanceEntry: advance } = require('../scripts/update-ath-state.js');
 // Every fixture bar is a finished session of a freshly fetched series.
-const advanceEntry = (entry, bars) => advance(entry, bars, { runDay: '2026-09-02', fetched: true });
+// The two anchor days prove the price basis.
+const OLD = [{ date: '2026-08-26', close: 70 }, { date: '2026-08-27', close: 75 }];
+const advanceEntry = (entry, bars) => advance({ ...entry, anchors: { '2026-08-26': 70, '2026-08-27': 75 } }, [...OLD, ...bars], { runDay: '2026-09-02', from: '2026-08-26' });
 
 const entry = {
   ath: 100,
@@ -12,7 +14,7 @@ const entry = {
   needsReseed: false,
 };
 const chronologicalBars = [
-  { date: '2026-08-30', close: 80 },
+  { date: '2026-08-30', close: 90 },
   { date: '2026-08-31', close: 120 },
 ];
 
