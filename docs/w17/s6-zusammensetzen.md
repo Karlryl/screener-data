@@ -201,7 +201,8 @@ Every value of the stored snapshots outside the plan's allow list is falsified i
 per period, dates shifted, texts swapped, shares times and divided by ten, verdicts set, verdicts deleted, all mixed). Over all 2,171 listings
 the records are the same bytes in all 12; the 34 output files were compared for the mixed way and are the same too. On 32 firms the test
 compares records, scores and files for each way. Without any stored snapshot the scores stay the same; one note beside a board row changes, because the estimates are gone.
-Switched off, the emptying turns the test red: once in the loader itself and once for each of eleven blocks. A changed price changes the
+Switched off, the emptying is seen: once in the loader itself and once for each of eleven blocks. Three of them (`meta`, `annual`,
+`timeseries`) stop the run, because the vendor's figures carry no official mark; the other eight give different records. A changed price changes the
 market value. Time marks and status words of our own pull are not poisoned; they stand in the test as a list of their own.
 Not covered: published files, the export and findash; they do not read this arm yet.
 

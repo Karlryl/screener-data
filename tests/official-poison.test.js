@@ -106,10 +106,13 @@ function withoutEmptying() {
   await check('counter-check: meta let through stops the run, because its evidence marks are not official', async () => {
     await assert.rejects(run(stored, { load: leak('meta') }), /a figure of another source under the official stamp/);
   });
-  for (const block of ['annual', 'timeseries', 'metrics', 'marketCap', 'external', 'identifier', 'insiderActivity', '_quality', 'secAnnual', 'marketCapLowerBound']) await check('counter-check: ' + block + ' let through is seen', async () => {
+  for (const block of ['annual', 'timeseries']) await check('counter-check: ' + block + ' let through stops the run, because its figures carry no mark', async () => {
+    await assert.rejects(run(stored, { load: leak(block) }), /a figure without a mark of its source under the official stamp/);
+  });
+  for (const block of ['metrics', 'marketCap', 'external', 'identifier', 'insiderActivity', '_quality', 'secAnnual', 'marketCapLowerBound']) await check('counter-check: ' + block + ' let through is seen', async () => {
     const load = leak(block), a = await run(stored, { load }), b = await run(falsified('mixed'), { load });
     assert.ok(a.snapshots !== b.snapshots);
-    if (['annual', 'metrics', 'secAnnual'].includes(block)) assert.ok(a.scores !== b.scores, 'the scores did not move');
+    if (['metrics', 'secAnnual'].includes(block)) assert.ok(a.scores !== b.scores, 'the scores did not move');
     // The size enters no score as an amount, but it stands in every board row.
     if (block === 'marketCap') assert.ok(a.files !== b.files, 'the board files did not move');
   });
