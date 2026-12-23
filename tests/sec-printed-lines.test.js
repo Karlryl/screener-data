@@ -90,7 +90,7 @@ test('a printed profit line with the sign turned against the filing (Starbucks, 
   const flow = (label, printed, filed) => { const s = structuredClone(cash); s.rows[0].label = label; s.rows[0].values[Y] = printed; const o = lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [s], new Map([['NetCashProvidedByUsedInOperatingActivities', [{ start: '2025-01-01', end: '2025-12-31', val: filed }]]])); return o.facts.operatingCashFlow?.[0].val ?? o.why('operatingCashFlow', Y).reason; };
   const differ = 'printed-and-filed-sign-differ', name = 'Net cash provided by operating activities';
   assert.deepEqual([flow(name, 90, 90), flow(name, 90, -90), flow(name, -90, 90)], [90, differ, differ]);
-  assert.deepEqual([flow('Net cash used in operating activities', 90, -90), flow('Net cash used in operating activities', -90, -90), flow('Net cash used in operating activities', -90, 90), flow('Cash from (used for) operating activities', 90, 90)], [-90, -90, differ, 90]);
+  assert.deepEqual([flow('Net cash used in operating activities', 90, -90), flow('Net cash used in operating activities', -90, -90), flow('Net cash used in operating activities', -90, 90), flow('Net cash used in operating activities', 90, 90), flow('Cash from (used for) operating activities', 90, 90)], [-90, -90, differ, differ, 90], 'Latham 2022: cash used that is filed as cash provided');
 });
 test('the filed sign decides which way a payment goes, whatever the data set prints beside it', () => {
   const doc = { accn: 'a', form: '10-K', filed: '2026-02-01' }, PPE = 'PaymentsToAcquirePropertyPlantAndEquipment';
@@ -120,6 +120,7 @@ test('a printed loss never becomes a profit: both signs must say the same, a nam
   assert.deepEqual([net('Net income (loss)', -20, -20), net('Net income', 20, 20), net('Net loss', -20, -20), net('Net loss', 20, -20)], [-20, 20, -20, -20]);
   assert.deepEqual([net('Net loss', -20, 20), net('Net income (loss)', -20, 20), net('Net income (loss)', 20, -20)], [differ, differ, differ], 'the finding of the review of 2026-12-23');
   assert.deepEqual([net('Net loss', 20, 20), net('Net loss', 20, 20, [-5, -5]), net('Net loss', 20, 20, [5, -5]), net('Net loss', -20, 20, [5, -5])], [differ, 20, differ, 20], 'a profit under this name needs a loss beside it that shows how the row prints');
+  assert.deepEqual([net('Net loss', 20, -20, [-10, -10]), net('Net loss', -20, -20, [10, -10]), net('Net loss', 20, -20, [10, -10]), net('Net loss', -20, -20, [-10, -10])], [differ, differ, -20, -20], 'second review of 2026-12-23: the other columns of the row show how it prints a loss');
 });
 test('a row printed in another currency proves nothing, in the data sets and on a page', () => {
   const doc = { accn: 'a', form: '10-Q', filed: '2026-11-01' }, filed = new Map([['Revenues', [{ start: '2025-01-01', end: '2025-12-31', val: 100 }]]]);

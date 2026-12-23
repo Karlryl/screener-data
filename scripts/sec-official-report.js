@@ -180,6 +180,14 @@ function loadFacts(opt, cik) {
   return instances.length ? withInstances(plain, instances) : plain;
 }
 
+/** What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. */
+function notRead(newest, read, prints) {
+  const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [];
+  const printed = new Set((prints[read.accn] || []).filter((s) => s.rows.some((r) => Object.values(r.values).some((v) => v !== null))).map((s) => (s.kind === 'comprehensive' ? 'income' : s.kind)));
+  const lacks = ['income', 'cash', 'balance'].filter((k) => !printed.has(k));
+  return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
+}
+
 function processFirm({ cik, listings }, opt) {
   const subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
   const subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
@@ -191,7 +199,7 @@ function processFirm({ cik, listings }, opt) {
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
-  const newest = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null, unprinted = newest && !basis.prints[newest.accn] ? newest.accn : null;
+  const unread = facts && official.status === 'ok' ? notRead(official.newest, newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0], basis.prints) : [];
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -219,7 +227,7 @@ function processFirm({ cik, listings }, opt) {
     row.figures = figures(official, subs);
     return row;
   });
-  return { entry, rows, unprinted };
+  return { entry, rows, unread };
 }
 
 /** The figures an independent reader checks against the filing: value or reason, and the filings behind it. */
@@ -317,7 +325,7 @@ function cutOver(official) {
 
 if (!isMainThread) {
   for (const firm of workerData.firms) {
-    try { const { entry, rows, unprinted } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), rows, unprinted }); }
+    try { const { entry, rows, unread } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), rows, unread }); }
     catch (e) { parentPort.postMessage({ cik: firm.cik, error: String(e && e.message || e) }); }
   }
 }
@@ -470,14 +478,14 @@ async function main(argv) {
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
   }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
-  const lines = new Map(), rows = [], errors = [], unprinted = [];
+  const lines = new Map(), rows = [], errors = [], unread = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {
     const w = new Worker(__filename, { workerData: { firms: list.filter((_x, i) => i % n === k), opt } });
-    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); if (m.unprinted) unprinted.push({ cik: m.cik, accn: m.unprinted }); } });
+    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); } });
     w.on('error', reject); w.on('exit', (code) => (code ? reject(new Error('worker exit ' + code)) : resolve()));
   })));
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotPrinted: unprinted.sort((a, b) => (a.cik < b.cik ? -1 : 1)), ...summarise(rows) };
+  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort((a, b) => (a.cik < b.cik ? -1 : 1)), ...summarise(rows) };
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
@@ -487,8 +495,8 @@ async function main(argv) {
   writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify(report, null, 1));
   if (errors.length) console.error(errors.length + ' firms could not be read');
-  if (unprinted.length) console.error(unprinted.length + ' firms without the printed statements of their newest report');
-  return errors.length || unprinted.length ? 1 : 0;
+  if (unread.length) console.error(unread.length + ' newest reports not read in full: figures or printed statements are missing');
+  return errors.length || unread.length ? 1 : 0;
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
