@@ -198,7 +198,8 @@ test('rental equipment beside plant reduces free cash flow, capex stays the plan
   const work = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToDevelopRealEstateAssets', 'Real estate development', -5e6) }).years[0];
   assert.deepEqual([work.capex.reason, work.freeCashFlow.value], ['part-of-the-purchases', 136051e6]);
   const lender = officialStatements(facts, { ...DAY, sic: 7510, prints: apple }).years[0];
-  assert.deepEqual([lender.freeCashFlow.value, lender.capex.value], [136056e6, 9041e6], 'U-Haul names its fleet just property, plant and equipment, and all of it reduces free cash flow');
+  assert.deepEqual([lender.freeCashFlow.reason, lender.capex.value], ['capex:purchases-of-vehicles-for-rent-undecided', 9041e6], 'U-Haul names its fleet just property, plant and equipment');
+  assert.equal(officialStatements(facts, { ...DAY, sic: 7359, prints: apple }).years[0].freeCashFlow.value, 136056e6, 'a lender of equipment');
 });
 test('a 10-K/A with pay tables only is no annual report, and none of its figures replaces one (Newmark, BGC, Devon)', () => {
   const amended = JSON.parse(JSON.stringify(facts)), y = filedStatements(facts, DAY).years[0];
