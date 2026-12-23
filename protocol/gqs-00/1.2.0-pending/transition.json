@@ -602,7 +602,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607",
+    "lib/exchange-quarter-check.js": "6646f473724b12e6386185bd4945ffe3a6f6e1b96e8a92d1047443d0120fcd37",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
@@ -841,5 +841,21 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
+  },
+  "w17NetIncomeEnds20261222": {
+    "date": "2026-12-22",
+    "authority": "W17 step s1-ends: timeseries.netIncomeQ gets its own period ends (netIncomeQEnds). Build change; no court verdict, Karl release or ratification is claimed.",
+    "scope": "lib/exchange-quarter-check.js insertQuarter only: a netIncomeQ that carries its own ends is shifted by its own dates (empty cell, end and statement period at its own position), and net income reported for other quarters than revenue no longer refuses the revenue fill. A netIncomeQ without own ends keeps the previous positional shift byte for byte. No comparison, tolerance, withhold or fill rule changes.",
+    "previousDependencySha256LF": {
+      "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
+    },
+    "dependencySha256LF": {
+      "lib/exchange-quarter-check.js": "6646f473724b12e6386185bd4945ffe3a6f6e1b96e8a92d1047443d0120fcd37"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged; no scoring file reads quarterly net income.",
+    "evidence": "Replay of the data day 19.12.2026 (16,159 snapshot files, read only, fixed clock, all inputs identical): main 5da6129 and this change write the same 107 output files byte for byte (boards, filter list, excluded list, rule 40, calibration); a third run that gives every snapshot its own net income ends in memory, as new pulls store them, is byte-identical too. The small-cap boards are empty on that day's inputs (no small-cap snapshots stored). Tests: tests/exchange-absent-row-r4.test.js (own ends, other quarters than revenue, rollback) with break-once.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
+    "rollback": "Revert the source change and this registration together."
   }
 }
