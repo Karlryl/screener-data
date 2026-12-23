@@ -7,7 +7,7 @@
  * field list the loader works with is not read, so that a mistake there shows. tests/official-poison.test.js does the same on a
  * fixture and with the emptying switched off.
  *
- * node scripts/official-poison-run.js <the options of scripts/official-snapshot-shadow.js without --frozen and --newest-year-decides>
+ * node scripts/official-poison-run.js <the options of scripts/official-snapshot-shadow.js without --frozen>
  * Exit 0 identical, 1 a difference or a failed run, 2 wrong arguments.
  */
 const fs = require('node:fs');

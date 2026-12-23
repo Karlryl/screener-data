@@ -24,12 +24,18 @@ ticker; in this run every listing is its own firm. Numbers come from one local r
 | Price, price target, recommendation, estimates, `forwardPE` | Yahoo, unchanged | |
 | Name, country, exchange, region, currency doubts, origin of operating income | No store yet | Always |
 
-The Yahoo hand tables and the stored SEC annual series (accepted against Yahoo) are never attached to this arm.
+The Yahoo hand tables and the stored SEC annual series (accepted against Yahoo) are never attached to a record of this arm. The profit streak
+of a board row (`profitStreak`) looked the ticker up in that series and in a hand table by itself; for an official record it is counted from
+the record's own years now. It names the loss year before the streak only where that year ends in December, because the record does not say
+how a firm names another fiscal year; otherwise the year stays empty.
 
 Adapters: (1) the admission gives a board without the sector words the router reads; (2) the rounding rule is not wired into the
 statement reader, so its list of changes is applied afterwards; 9 figures it would add are only counted, not added.
 
 ## Numbers of the run
+
+**All figures here and below come from the run before the review corrections of 23.12.2026** (statements without the later reader fixes, rules without
+the revenue year, the quarter of the profit tier and the own profit streak). The run has to be repeated on the new statement store.
 
 4,317 US listings are in the size list; 2,171 went through the admission. The other 2,146 have no statements built (1,087) or no CIK
 (1,059). **The 2,171 are the listings of today's boards, so the starting list is still the vendor's choice.** Admitted 1,411, scored 1,323
@@ -116,14 +122,21 @@ minus investments is -23.7 billion. In 18 of the 87 firms where that check is po
 
 **Built in the readers under `src/scoring`: the newest year decides, in official records only.** `norm()` returns eight annual series without
 a figure when their newest year is empty: free and operating cash flow, operating income, net income, gross profit, share-based pay, cash,
-receivables. Revenue is left out, because an emptied revenue would read as a firm without revenue. The track then has a third result:
+receivables. The quarterly operating income is treated the same way, because the profit tier takes its first two figures for the newest quarters.
+Revenue is left out, because an emptied revenue would read as a firm without revenue. Three readers would show an older revenue year as
+today's, so they ask for the year themselves: the gross margin level (`marginLevel`) and the dilution lamp (`highDilution`) use the newest
+year or stay empty, and the receivables lamp (`arDivergence`) compares the newest year with the one before in both series or stays empty.
+In the stored run this empties the margin level of VICR and switches the lamp off for BKD, LHX, VICR (receivables) and DNLI, RVMD, SRRK
+(dilution); the tier of XMTR no longer rests on older quarters. The two lamps for a peak margin (`peakMargin`, `cyclePeak`) still skip an empty
+newest revenue year; no firm of that run is affected. The track then has a third result:
 
 | Split by | Newest figure there | Missing |
 | --- | --- | --- |
 | Free cash flow | its sign | newest operating cash flow negative: unprofitable (investments only reduce it); else undecided |
-| Operating income | its sign | sign of the newest net income; else undecided |
+| Operating income | its sign | sign of the newest net income, also where operating income is exactly 0; else undecided |
 
-An undecided firm is held back as `track-undecided`, in the boards and in the learning of the weights. The quality boards use no track.
+The report names what an undecided track lacks; an operating income of exactly 0 without a net income stands there as
+`zero-operating-income`. An undecided firm is held back as `track-undecided`, in the boards and in the learning of the weights. The quality boards use no track.
 
 | Run | Before | Now |
 | --- | --- | --- |
@@ -132,11 +145,13 @@ An undecided firm is held back as `track-undecided`, in the boards and in the le
 | Score of the 1,151 firms in both | | median change 0.58 points, 90 % below 2.1, largest 11.4 |
 
 **How an official record is recognised.** The loader sets the stamp `officialRecord`; nothing else does, and one in the input is dropped. It
-cannot be lost silently: every statement series is checked when read. A figure marked `official-statement` without the stamp, a figure of
-another source under the stamp, an unknown stamp, or a lower bound without the stamp stops the run. None of the 16,148 stored snapshots
-carries any of the three.
+is checked against the evidence: every statement series the scoring reads through `norm()` is checked when read. A figure marked
+`official-statement` without the stamp, a figure of another source or without a mark under the stamp, an unknown stamp, or a lower bound without
+the stamp stops the run. Two things this does not see: a wrong market value or a wrong entry in `metrics` under the stamp, which carry no
+mark, and a record that lost the stamp and all marks together; it reads like one of today's. None of the 16,148 stored snapshots carries a
+stamp, an official mark or a bound.
 
-**Today's boards.** `run-screener.js` over the snapshots of 2026-12-19 with a fixed clock, before and after: the same 49 files byte for byte
+**Today's boards** (measured before the review corrections, to be repeated). `run-screener.js` over the snapshots of 2026-12-19 with a fixed clock, before and after: the same 49 files byte for byte
 (growth, quality, small caps, calibration). Route, track, data grade, valuation row, Rule of 40 check, provenance and the order between
 listings are the same for all 16,148 snapshots too.
 
@@ -173,11 +188,12 @@ and refuses one that does not follow from its classes. The scoring reads it at o
 | Size class, band, ratios, enterprise value, weights, currency check | Empty or not run |
 | Board row | `marketCapLowerBound` beside the empty `marketCap`; rows without one look as before |
 
-Each reader of the market value outside `src/scoring` has a check that it stays empty (`tests/official-scoring.test.js`, for the market internals
+Each reader in the list of finding P2-6 outside `src/scoring` has a check that it stays empty (`tests/official-scoring.test.js`, for the market internals
 `tests/druckenmiller/missing-market-cap.test.js`; exports, filter list, Rule of 40, sales comparison,
 history, list of the excluded, provenance, market internals, size guards). findash is another repository and not covered.
-Two things to change before this arm goes live: the sales comparison names such a firm `unterBoersenwertGrenze` (below the floor), which
-is not proven, and findash needs a German text for the new reasons and for "at least".
+The sales comparison counts a row without a market value as `ohneBoersenwert`, no longer as below the floor; the count appears only on a day
+with such a row, so today's file keeps its bytes. One thing to change before this arm goes live: findash needs a German text for the new
+reasons and for "at least".
 
 ## Poison test
 
