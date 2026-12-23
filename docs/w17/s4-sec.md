@@ -306,6 +306,24 @@ printed cash flow statement can prove their sign, which is built in a later step
 are restated by a later filing in a row that no longer counts (CarGurus, Griffon, Middleby, Capri), and three revenues by one with another total
 (Crane 2023, Comstock 2025). J & J Snack Foods' second quarter of 2025 is empty because the later filing misses the thousands.
 
+### After the third blind review (Codex, 2026-12-23)
+
+Not passed with four findings, all made up by the reviewer, all reproduced and fixed. None of the four fixes changes a figure of the 2,168 listings;
+the check they made stricter found two real gaps, whose repair fills 15 cells and brings two balance figures to the newer filing.
+
+- One total with the same amount in the quarter and the year raises a suspicion; revenue, costs or cash flows that differ between the two columns
+  now speak for a true quarter. A year that earns as much as its last quarter no longer empties that quarter.
+- `quarter-as-large-as-a-year` needs an annual report that prints no such line for the year. A year that is printed but could not be taken says
+  nothing against the quarter.
+- A later filing disputes an older quarter as soon as the two printed amounts differ by more than their rounding (before: by more than 0.1 percent).
+- The run ends red when a statement of the newest report lacks the column of its own period, or the income statement lacks revenue or costs, or a
+  row for the result after tax. It found:
+  - Red Rock Resorts' newest quarter was empty, because the column heading carries a unit of the filer ("Casino_Property") that was taken for a part
+    of the firm. It is the only such heading in 9,631 stored pages.
+  - Clarivate's newest balance sheet was empty, because SEC's page sets "9 Months Ended" above its dates (nVent's page too, but its figures come from
+    the data sets). A balance sheet now always shows days. Its receivables and fixed assets of 2025-12-31 now follow that filing (696.8 and 52.0
+    million, before 821.7 and 52.7).
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
