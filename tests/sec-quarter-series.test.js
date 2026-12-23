@@ -204,7 +204,8 @@ test('a business that left after the newest report, or a deal nobody has read, t
   const read = (exits) => L.readSeries({ subs: subsOn(DAY, [deal]), facts: JSON.parse(FACTS), prints: PRINTS, asOf: DAY, exits });
   assert.deepEqual([read(exit), read(none)], [{ firm: null, reason: 'business-left-after-the-report' }, { firm: null, reason: 'deal-not-read-yet' }]);
   assert.deepEqual(read(purchase).firm, APPLE);
-  assert.deepEqual(read(table('exit', '2026-09-26')).firm, APPLE, 'the newest report ends on the day it left');
+  assert.equal(read(table('exit', '2026-09-26')).reason, 'business-left-after-the-report', 'the year began before it left');
+  assert.deepEqual(read(table('exit', '2025-09-01')).firm, APPLE, 'the year began after it left');
   // The daily step: the same reason as the box, for a series that stood the day before.
   const go = async (state, series, day, exits, late = () => false) => {
     const get = sec(day, { more: [deal] }).get, r = await S.update(state && clone(state), { asOf: day, universe: [{ t: 'AAPL', b: 'tech' }], get, late, exits }, series);
