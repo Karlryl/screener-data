@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const config = require('../configs/non-operating-classes.json');
 const { rankGrundShadowFor, validateNonOperatingConfig } = require('../lib/non-operating-classes.js');
 const CONFIG_FILE = path.resolve(__dirname, '../configs/non-operating-classes.json');
-const SECTIONS = ['profitable', 'unprofitable', 'rows'];
+const SECTIONS = ['profitable', 'unprofitable', 'rows', 'profitableSmallcap', 'unprofitableSmallcap', 'rowsSmallcap']; // *Smallcap: W21 split
 const FAMILIES = ['', 'full', 'quality', 'smallcap', 'rule40'];
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const cell = (value) => String(value ?? 'null').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');

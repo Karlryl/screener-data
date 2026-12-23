@@ -1971,13 +1971,22 @@ jobs:
     # Relayed for the jobs behind scoring, so they read the same frozen day without a second edge to prep.
     outputs:
       run_date: ${{ needs.prep.outputs.run_date }}
+      # Verdict of step "Board quarter lag watcher verdict", read by job quartals-rueckstand-waechter.
+      lag_watcher_ok: ${{ steps.lag_verdict.outputs.ok }}
+      lag_watcher_reason: ${{ steps.lag_verdict.outputs.reason }}
+      lag_watcher_kind: ${{ steps.lag_verdict.outputs.kind }}
     # Daylauf 16 (12.11.2026): 15 -> 30. Run 42793685547 (10.11.) hit the 15-min cap at 15:12 in
     # "Rank-IC-Report erzeugen", after the board deploy, so the F-17a publish below was skipped
     # (findash arrows stale). Green runs took 8:23 (07.11.) and about 13 min (11.11.); Checkout
     # (fetch-depth 0) and the Live-Universum-Gate grew most. Guard: tests/rank-ic-publish.test.js R6.
     # 45 (was 30): the scoring job took 20 to 27.5 minutes on 10.-12.12.2026, and the SEC board refresh step
-    # below may add up to 10 more; a job timeout would skip the board publish.
-    timeout-minutes: 45
+    # below may add up to 10 more and the board quarter lag watcher up to 5; a job timeout would skip the board publish.
+    # 55 (Codex review of #205, F6): over all 24 scoring jobs of 19.11.-19.12.2026 the longest without SEC took
+    # 29.9 minutes (run 50009832444); the longest with SEC took 33.1 minutes, 7.5 of them SEC (run 50462063286).
+    # Those jobs did not have the revenue comparison list yet (#209, own cap 4 minutes), so it counts on top:
+    # 30 + refresh 10 + comparison list 4 + watcher 5 + verdict 1 leaves 5 minutes of reserve.
+    # Guard: tests/board-quarter-lag.test.js.
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -2384,14 +2393,25 @@ jobs:
       # (full/, index.json, waechter/plausibilitaet.json, so it sits after the plausibility watcher) and writes only
       # v1/vergleich/umsatzwachstum.json; no score, rank or board file reads it. The count gates above count v1/*.json and
       # v1/full/*.json without recursion, and the Pages deploy copies `../outputs/findash-export/v1/.` completely, so
-      # vergleich/ rides along. FAIL-SOFT: on any failure only vergleich/ is removed and findash shows no list today.
+      # vergleich/ rides along. FAIL-SOFT: on any failure findash shows no list today, the boards are deployed anyway.
+      # Order (Codex round 5 of #205, F1): build and check run in RUNNER_TEMP/vergleich-pruefung, outside everything that is
+      # copied or committed; only the checked list is renamed into v1/. Nothing has to be cleaned up, so a failing or hanging
+      # cleanup, a stopped step or a killed shell cannot leave an unchecked list in the published tree. Two assumptions, true
+      # on GitHub's runners: both folders lie on the same disk (the rename is one step), and the runner is fresh, so
+      # v1/vergleich does not exist yet (mv would refuse and leave it).
+      # Time limits (Codex round 4, F1): this step runs before the board deploy, so a hang would eat the job budget. Build
+      # and check took 45 s and 39 s on the 19.12.2026 export (measured on a Windows PC); each is stopped after 110 s and
+      # the step cap of 4 minutes is the backstop behind both (2 x (110 + 5) s = 230 s).
       - name: Build and check Umsatzwachstum comparison list (additive, fail-soft)
+        continue-on-error: true
+        timeout-minutes: 4
         run: |
           set -o pipefail
           {
-            node scripts/write-umsatz-vergleich-export.js &&
-            node scripts/write-umsatz-vergleich-export.js --check
-          } || { rm -rf outputs/findash-export/v1/vergleich; echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --out="$RUNNER_TEMP/vergleich-pruefung" &&
+            timeout -k 5 110 node scripts/write-umsatz-vergleich-export.js --check --out="$RUNNER_TEMP/vergleich-pruefung" &&
+            mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich
+          } || echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."
 
       # W17 (display only): newest printed revenue and net income per US listing, built by the job sec-latest. FAIL-SOFT: a missing
       # artifact or a failed check removes only v1/sec, findash then shows no box; no board, score or rank reads the file.
@@ -2624,6 +2644,30 @@ jobs:
       # Haertung (retry-rebase, tree-verified) wie der merge-Commit (F-CI-001 v2).
       # Falls falsch: zeigt sich als Push-Retry-Fail = roter Job, nie stiller Verlust.
       # L17: gezieltes `git add board-history/` — NIE -A (_ghp/-Scratch liegt im Tree).
+      # Board quarter lag watcher (part D of #197, read-only): counts board quarters behind a newer reported quarter
+      # (SEC store, exchange stores, earnings calendar) and changes no value. Its report feeds the next day's targeted
+      # SEC refresh. 12 s on the 9,111 board rows of 11.12.2026 without the SEC store; 5 minutes caps a stall.
+      - name: Board quarter lag watcher
+        id: lag_watcher
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SEC_EARNINGS_CALENDAR_PATH: outputs/earnings-calendar-scoring.json
+        run: node scripts/board-quarter-lag.js
+
+      # Master decision 14.12.2026: a watcher that crashes for good must not stay silent. This step only writes a
+      # verdict (step outcome, today's report on disk); the job quartals-rueckstand-waechter turns it red. Not red
+      # here: a red scoring job would skip druckenmiller-guard and feed-fill-waechter. continue-on-error, so the
+      # check itself can never stop the data run; a missing verdict counts as not ok in that job.
+      - name: Board quarter lag watcher verdict
+        id: lag_verdict
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          LAG_WATCHER_OUTCOME: ${{ steps.lag_watcher.outcome }}
+        run: node scripts/board-quarter-lag-check.js
+
       - name: Write board-history vintage (2.3)
         id: vintage
         run: |
@@ -2729,6 +2773,7 @@ jobs:
           # same commit (same targeted add, same existence check). value-acceptances.json is never
           # written by the workflow (the AI daily run lands it through its own PR).
           if [ -f data-health/value-open-items.json ]; then git add data-health/value-open-items.json; fi
+          if [ -f data-health/board-quarter-lag.json ]; then git add data-health/board-quarter-lag.json; fi
           # Druckenmiller-Ledger (Chunk 0): der merge-Job schreibt und committet ihn per
           # `git add -A` schon selbst — dieser Pfad ist der ZWEITE Weg fuer den Fall, dass
           # der scoring-Job die Reihe aus dem Artefakt bezieht (ab Chunk 1) und dabei Zeilen
@@ -3112,6 +3157,35 @@ jobs:
           }
           node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"
 
+  # 14.12.2026 (master decision, PR #205): the board quarter lag watcher runs fail-soft inside scoring. This own job
+  # turns its crash, timeout or missing report of today into a red X, behind scoring like feed-fill-waechter, so
+  # neither the board publish nor the other guard jobs depend on it.
+  quartals-rueckstand-waechter:
+    needs: scoring
+    if: ${{ !cancelled() && needs.scoring.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      RUN_DATE_UTC: ${{ needs.scoring.outputs.run_date }}
+    timeout-minutes: 2
+    steps:
+      - name: Board quarter lag watcher wrote the report of this run day
+        env:
+          LAG_OK: ${{ needs.scoring.outputs.lag_watcher_ok }}
+          LAG_REASON: ${{ needs.scoring.outputs.lag_watcher_reason }}
+          LAG_KIND: ${{ needs.scoring.outputs.lag_watcher_kind }}
+        run: |
+          if [ "$LAG_OK" != "true" ]; then
+            echo "Verdict of the scoring job: ${LAG_REASON:-none}"
+            # Opus review of ec30e86b (B5): a written but incomplete report gets its own sentence.
+            if [ "$LAG_KIND" = "incomplete" ]; then
+              echo "::error::Der Quartals-Rueckstand-Waechter konnte heute nicht alle Quellen vollstaendig auswerten. Die Boards sind davon nicht betroffen, aber die Liste verspaeteter Quartalszahlen ist heute unvollstaendig."
+              exit 1
+            fi
+            echo "::error::Der Quartals-Rueckstand-Waechter hat heute keinen gueltigen Bericht geschrieben, oder sein Urteil fehlt. Die Boards sind davon nicht betroffen. Welchen Bericht der Abruf neuer US-Quartalszahlen morgen liest, ist ungeklaert."
+            exit 1
+          fi
+          echo "Board quarter lag watcher: $LAG_REASON"
+
   # ============================================================================
   # SEC-LATEST (W17, display only): newest printed revenue and net income of each US listing, for one box on findash's
   # company page. Runs beside the pull and only laufstatus waits for it: scoring takes the artifact only if it is there. A missing box
@@ -3175,7 +3249,7 @@ jobs:
         run: node scripts/sec-latest-report.js check --file outputs/sec-latest/latest-report.json --as-of "$RUN_DATE_UTC"
 
   laufstatus:
-    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, sec-latest]
+    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, quartals-rueckstand-waechter, sec-latest]
     if: always()
     runs-on: ubuntu-latest
     env:
