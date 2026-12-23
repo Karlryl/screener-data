@@ -223,7 +223,26 @@ test('a business that left after the report, or a deal nobody has read, takes th
   assert.equal(look(missed, '2026-08-07', exit), 'newest-report-not-read-yet', 'not even for the day on which the run had no time for it');
   const quiet = await go(gone.state, '2026-08-08', [DEAL, TEN_Q], exit);
   assert.deepEqual([quiet.stats.read, look(quiet, '2026-08-08', exit)], [0, 'business-left-after-the-report'], 'nothing new, nothing fetched');
-  assert.equal(look(await go(null, '2026-12-19', [TEN_K, DEAL, TEN_Q], exit), '2026-12-19', exit), 'year', 'the next report ends the block');
+  assert.equal(look(await go(null, '2026-12-19', [TEN_K, DEAL, TEN_Q], exit), '2026-12-19', exit), 'business-left-after-the-report', 'the year began before the business left');
+  const before = table('exit', '2025-09-01');
+  assert.equal(look(await go(null, '2026-12-19', [TEN_K, TEN_Q], before), '2026-12-19', before), 'year', 'a year that began after it ends the block');
+});
+
+test('the run reads the text of a deal itself, once: a purchase and results filed under the wrong item keep the row, a sale does not', async () => {
+  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-08-03', items: '2.01,9.01', accn: '0000320193-26-000095' }, none = new Map(), ITEM = 'Item 2.01 Completion of Acquisition or Disposition of Assets. ';
+  const go = async (text, state = null, asOf = '2026-08-05') => {
+    const server = sec({ filed: [DEAL, TEN_Q] }), mine = (url) => url.includes('/000032019326000095/'), get = async (url) => (mine(url) ? (server.asked.push(url), text) : server.get(url));
+    const { state: next } = await update(state && structuredClone(state), { asOf, universe: UNIVERSE, get, late: () => false, exits: none }), f = publish(next, asOf, none);
+    return { next, asked: server.asked.filter(mine).length, unread: unreadDeals(next).length, shown: f.rows.find((x) => x.ticker === 'AAPL')?.kind || f.without.find((x) => x.ticker === 'AAPL').reason };
+  };
+  const seen = async (text) => { const { asked, unread, shown } = await go(text); return [shown, asked, unread]; };
+  assert.deepEqual(await seen('<p>' + ITEM + 'On August 3, 2026, the Company completed its acquisition of Example Ltd.</p>'), ['quarter', 1, 0]);
+  assert.deepEqual(await seen('<p>Item 2.02 Results of Operations and Financial Condition. The Company issued a press release.</p>'), ['quarter', 1, 0]);
+  assert.deepEqual(await seen('<p>' + ITEM + 'On August 3, 2026, the Company completed the sale of its Example business.</p>'), ['deal-not-read-yet', 1, 1]);
+  const lost = await go(null), later = await go('<p>' + ITEM + 'The Company completed its acquisition of Example Ltd.</p>', { ...lost.next, firms: { [CIK]: { ...lost.next.firms[CIK], seen: '2026-07-20' } } }, '2026-08-06');
+  assert.deepEqual([lost.shown, later.shown], ['deal-not-read-yet', 'quarter'], 'a text out of reach is asked for again');
+  const again = await go('<p>never asked for</p>', { ...later.next, firms: { [CIK]: { ...later.next.firms[CIK], seen: '2026-07-20' } } }, '2026-08-07');
+  assert.deepEqual([again.shown, again.asked], ['quarter', 0]);
 });
 
 test('a short ticker list or a shrunken universe stops the run', async () => {

@@ -5,11 +5,13 @@ One box on findash's company page: revenue and net income of the newest 10-Q or 
 | File | Task |
 | --- | --- |
 | `lib/sec-latest-report.js` | One row per firm from one filing; the published file; its check |
-| `lib/sec-business-exits.js`, `configs/sec-business-exits.json` | Which business left which firm, read by hand from the 8-K; whether the newest report still covers it |
+| `lib/sec-business-exits.js`, `configs/sec-business-exits.json` | Which business left which firm, read from the 8-K; whether the newest report still covers it and what ends the block |
 | `scripts/sec-latest-report.js` | `update` (what to read, from SEC's daily index), `check` |
 | `external-data/sec-latest-report-state.json.gz` | Seed: the state after the first full read. The daily run keeps its own copy in the cross-run cache |
 | `.github/workflows/daily-pull.yml` | Job `sec-latest` beside the pull, two steps in `scoring` |
 | `tests/sec-latest-report.test.js` | Rules on Apple's real 10-Q and 10-K with a made-up SEC server |
+| `lib/sec-deal-direction.js` | Whether an 8-K with item 2.01 reports a purchase, no deal at all or something else |
+| `tests/sec-deal-direction.test.js` | That reading, on sentences of real 8-Ks |
 | `tests/sec-business-exits.test.js` | The block on real filing lists (Corteva, Skyworks, Clarivate) and the check of the table |
 
 ## Rules
@@ -27,24 +29,29 @@ One box on findash's company page: revenue and net income of the newest 10-Q or 
 
 ## A business that has left
 Corteva reported 2,458 million USD for the quarter to 2026-09-30. On 2026-10-01 it spun off its seed business (Vylor), 905 of these 2,458 million. The figure is right as filed and does not describe the company one can buy, so there is no row until a report after the exit exists.
-- **`business-left-after-the-report`**: the table has a row of kind `exit` and the day it left lies after the last day of the newest report. The first 10-Q or 10-K whose period ends on or after that day brings the row back by itself. A business that left on the first day after the quarter is covered in full by that quarter, and the next one ends the block.
-- **`deal-not-read-yet`**: SEC lists an 8-K with item 2.01 (completed purchase or sale), filed after the last day of the newest report, that is not in the table. The item does not say whether something was bought or sold. The filing day counts, not the day on the cover: Corteva's cover says 2026-09-29. The run names each such firm with the address of the 8-K (`deal to read: ...`).
-- **To do when a run names a firm:** read the 8-K and enter it in `configs/sec-business-exits.json`. One row per 8-K, purchases too. For a sale or spin-off look into the newest 10-Q: if it already shows the business as discontinued operations, revenue is without it and the kind is `discontinued` (Tripadvisor, Kontoor, Clarivate), otherwise `exit`. The next run looks at every firm whose rows in the table changed; `READER` stays as it is. Until it has looked, the firm has no row.
+- **A purchase blocks nothing.** The filed figures stay true for the period they name.
+- **`business-left-after-the-report`**: `configs/sec-business-exits.json` has a row of kind `exit`, and no report of the firm covers a period that begins on or after the day it left.
+- **`deal-not-read-yet`**: SEC lists an 8-K with item 2.01 (completed purchase or sale), no such report exists, and neither the table nor the text settles that nothing left. SEC gives a purchase and a sale the same item, so the run reads the 8-K itself, once (`lib/sec-deal-direction.js`). Only a clear purchase passes, or a text that holds no deal at all: some filers list their quarterly results as 2.01 by mistake (ONEOK, Plains, NCR Voyix). The day is the one on the cover, or the filing day when the cover lies more than 20 days back.
+- **The block ends by itself**, whether or not anybody has read the 8-K: with the first 10-Q or 10-K whose period begins on or after that day, or with a report that shows discontinued operations while the last report before the deal showed none (Resideo). A firm that had discontinued operations before stays blocked, because they may belong to another business (International Paper).
+- **So a sale within the newest period blocks too**: the period holds the business for a part of its days (Yum: Pizza Hut left on 2026-08-07 and 2026-09-01). A quarter after the sale ends the block; an annual report does not when its year began earlier.
+- **A reader can only lift a block earlier.** The run names each firm (`deal to read: ...`). One row per 8-K in the table; for a sale look into the newest report: business shown as discontinued operations is kind `discontinued` (Etsy, Teleflex), otherwise `exit`. The next run looks at every firm whose rows changed; `READER` stays as it is. Until it has looked, the firm has no row.
 - A wrong row (no link, a day in another format, a CIK without ten digits) throws, so no file is built or passes its check.
-- A sale of buildings whose operation goes on (GEO), of a voucher (Ultragenyx, Scholar Rock) or of the whole firm (Organon) is kind `other` and keeps the row.
+- A sale of buildings whose operation goes on (GEO), of a voucher (Ultragenyx), of the whole firm (Organon) or a new parent company (Expro) is kind `other` and keeps the row. Buildings that were the business itself (Rexford, Centerspace) are `exit`. There is no lower limit for the size of what left.
 
-State on 2026-12-23: 64 8-Ks of 60 firms read, 43 purchases, 4 already discontinued, 10 other, 7 exits at 6 firms:
+**How well the text is read** (2026-12-23). The rule was written on the 64 8-Ks read by hand first: 32 of 43 purchases pass and none of the 21 others passes as a purchase. It was then tried on 80 8-Ks it was not written on, drawn by hash from the 149 of the universe filed from March to August 2026: 25 pass as purchases and 5 as results under the wrong item, all 30 rightly; 50 are unclear, among them purchases. It errs towards an empty field.
 
-| Firm | Left | Day | Revenue as filed, million USD | Row before |
-| --- | --- | --- | --- | --- |
-| CTVA | Seed business (Vylor) | 2026-10-01 | 2,458 | yes |
-| IP | Packaging in Europe, Middle East and Africa (DS Smith) | 2026-12-07 | 6,197 | yes |
-| CNP | Gas utility in Ohio | 2026-10-01 | 2,191 | yes |
-| NHP | 96 outpatient medical facilities | 2026-11-20 and 2026-12-10 | 103.1 | no (`net-income-not-clean`) |
-| MOD | Performance Technologies | 2026-10-01 | 994.4 | no (`registrant-history-unclear`) |
-| MSGK | New York Rangers | 2026-10-26 | 45.5 | no (`registrant-history-unclear`) |
+**State on 2026-12-22**, all 2,163 US firms, from the stored filing lists:
 
-**What this does not find.** A sale for which SEC lists no item 2.01 of the seller, usually one that is small for it (Marathon Petroleum sold two refineries on 2026-12-15, Boeing three units on 2026-12-01; both keep their row). A spin-off reported only under another item: among the listings with a CIK above 0002030000, those with a Form 10-12B were compared with their former parents, which found MSGK; a subsidiary that is not in the universe is not seen. A business that left within the newest period and is not shown as discontinued: the period then holds it for a part of its days (Medtronic: MiniMed left on 2026-10-15, the quarter to 2026-10-30 holds it until that day; the row stays). For the same reason the year 2026 of CNP, whose Ohio business is not reported as discontinued, will hold nine months of it.
+| | Firms blocked | With a row today |
+| --- | --- | --- |
+| Nobody reads anything | 70 | 48 |
+| With the table (113 8-Ks of 105 firms: 66 purchases, 14 exits, 11 discontinued, 22 other) | 12 | 8 |
+
+The eight: CTVA, IP (packaging in Europe, Middle East and Africa, 2026-12-07) and CNP (gas utility in Ohio, 2026-10-01) sold after the period; YUM (Pizza Hut), SGRY (two hospitals), COLD (warehouses given into a joint venture), REXR (22 properties) and CSR (14 apartment communities) within it. MOD, NHP, MSGK and CXW have no row for another reason.
+
+A state that was built before this rule keeps a blocked firm's row until the firm is looked at, at most seven days. The table names all twelve, so the first run looks at them at once.
+
+**What this does not find.** A sale for which SEC lists no item 2.01 of the seller, usually one that is small for it (Marathon Petroleum sold two refineries on 2026-12-15, Boeing three units on 2026-12-01, Medtronic's MiniMed left on 2026-10-15; all keep their row). A spin-off reported only under another item: among the listings with a CIK above 0002030000, those with a Form 10-12B were compared with their former parents, which found MSGK; a subsidiary that is not in the universe is not seen. After a quarter that began after the sale, the annual report of the same year still holds the business for some months and is shown.
 
 ## Format
 Whole currency units, `label` as printed (plain text, escape it), ticker as on the boards.
