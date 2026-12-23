@@ -389,7 +389,8 @@ test('report: input that cannot be read or does not hold together ends with 1, w
 });
 
 test('shadow: nothing that scores, exports or runs daily reads the module or its report', () => {
-  const own = new Set(['lib/filed-precision.js', 'scripts/filed-precision-report.js', 'scripts/sec-instance-fetch.js']), hits = [];
+  const own = new Set(['lib/filed-precision.js', 'scripts/filed-precision-report.js', 'scripts/sec-instance-fetch.js',
+    'lib/official-parts.js', 'scripts/official-snapshot-shadow.js']), hits = []; // the shadow run of step 6, kept out of the chain by tests/official-parts.test.js
   let read = 0;
   (function walk(dir) {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
