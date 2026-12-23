@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-22T16:59:52.767Z",
+  "generatedAt": "2026-12-23T10:17:46.337Z",
   "spec": "Ledger 2.8 §1–§4/§8; raw∧residual je Board×Horizont; Schwellen 28d>0,03 und 84d>0,05; BY je eingefrorener Manifestgeneration",
-  "vintagesTotal": 94,
+  "vintagesTotal": 95,
   "vintagesExcluded": [
     "2026-07-14",
     "2026-07-15",
@@ -598,16 +598,16 @@
             },
             {
               "date": "2026-11-03",
-              "n": 1152,
-              "icRaw": 0.13684620500747727,
-              "icResid": 0.11680309115556184,
-              "nResid": 963,
+              "n": 1153,
+              "icRaw": 0.13691961883724493,
+              "icResid": 0.116708346464112,
+              "nResid": 964,
               "quota": {
-                "ok": 1152,
+                "ok": 1153,
                 "delisted": 0,
                 "shortened": 0,
                 "excluded_no_series": 0,
-                "excluded_no_entry": 7,
+                "excluded_no_entry": 6,
                 "excluded_stale_window": 0
               }
             }
@@ -617,15 +617,15 @@
           "nEff": 1,
           "mde": 0.2254,
           "meanICRaw": 0.0144,
-          "meanICResid": 0.0188,
+          "meanICResid": 0.0187,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.1199,
-            "hi": 0.1015
+            "lo": -0.12,
+            "hi": 0.1016
           },
           "ci90Resid": {
             "lo": -0.0904,
-            "hi": 0.0884
+            "hi": 0.0883
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -679,7 +679,7 @@
         "2026-08-05/28": 0.012,
         "2026-09-05/28": 0.012,
         "2026-10-03/28": 0.009,
-        "2026-11-03/28": 0.006,
+        "2026-11-03/28": 0.005,
         "2026-08-05/84": 0.011
       },
       "datesExcluded": [
@@ -2573,7 +2573,7 @@
       ]
     }
   },
-  "newestPriceDate": "2026-12-22",
+  "newestPriceDate": "2026-12-21",
   "schemaVersion": 2,
   "families": [
     {
