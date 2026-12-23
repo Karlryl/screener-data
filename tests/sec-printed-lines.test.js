@@ -51,10 +51,24 @@ test('debt: every row of the balance sheet, and no split where one row holds bot
 test('the meaning of a row counts, but only for the filing a person read (plan 7a, h)', () => {
   const cases = [['CARG', 'operatingIncome', 244.445], ['MTX', 'grossProfit', 518], ['GBX', 'grossProfit', 333.7]];
   for (const [t, line, value] of cases) {
-    const mine = READINGS.filter((r) => r.ticker === t);
-    assert.deepEqual([read(t + ' income', line), read(t + ' income', line, mine), read(t + ' income', line, mine.map((r) => ({ ...r, label: 'Other name' })))], ['label-names-another-line', value, 'label-names-another-line'], t);
+    // Without the printed total of the costs only the reading says what the row means.
+    const mine = READINGS.filter((r) => r.ticker === t), { key, list } = real(t + ' income'), rows = list[0].rows.filter((r) => !/^(cost of|total operating expenses)/i.test(r.label));
+    const ask = (readings) => { const a = printedLines([{ ...list[0], rows }], readings)(line, key); return a.rows ? Math.round(a.rows[0].values[key] / 1e3) / 1e3 : a.reason; };
+    assert.deepEqual([ask([]), ask(mine), ask(mine.map((r) => ({ ...r, label: 'Other name' })))], ['label-names-another-line', value, 'label-names-another-line'], t);
   }
   assert.ok(!READINGS.some((r) => /SPG|CPRI|GFF|MIDD/.test(r.ticker)), 'not read yet');
+});
+test('gross profit and operating income under a name of the firm, proven by the printed rows above (rule 8)', () => {
+  const found = (name, line) => { const { key, list } = real(name), a = printedLines(list)(line, key); return [a.rows && a.rows[0].label, a.rows ? a.rows[0].values[key] / 1e6 : a.reason, a.proof]; };
+  assert.deepEqual([found('MTX income', 'grossProfit'), found('GBX income', 'grossProfit')], [['Production margin', 518, 'revenue-less-cost-of-revenue'], ['Margin', 333.7, 'revenue-less-cost-of-revenue']]);
+  assert.deepEqual(found('CARG income', 'operatingIncome'), ['Income from continuing operations', 244.445, 'gross-profit-less-operating-expenses']);
+  const FCFS = (margin, cost = 'Total cost of revenue') => [[':Revenues', 'Total revenue', 1101.2], ['x:A', 'Cost of retail merchandise sold', 294.3], ['x:B', 'Other cost of revenue', 261.3], [':CostOfRevenue', cost, 555.6], [':GrossProfit', 'Net revenue', margin], [':OperatingCostsAndExpenses', 'Operating expenses', 269.1], [':GeneralAndAdministrativeExpense', 'Administrative expenses', 66.7]];
+  const NO = 'label-names-another-line', gross = (rows) => own('income', rows, 'grossProfit');
+  assert.deepEqual([gross(FCFS(545.6)), gross(FCFS(500)), gross(FCFS(545.6, 'Cost of retail goods only'))], [545.6, NO, NO], 'FCFS; another amount; a cost row that is not the total');
+  assert.equal(gross(FCFS(545.6).filter((r) => r[1] !== 'Other cost of revenue')), NO, 'the total holds a cost that is not printed');
+  assert.equal(gross(FCFS(545.6).slice(0, 5)), NO, 'no operating expenses follow');
+  const OI = (extra, total, last, label = 'Income from continuing operations') => own('income', [[':Revenues', 'Revenue', 1000], [':CostOfRevenue', 'Cost of goods sold', 600], [':GrossProfit', 'Gross profit', 400], [':SellingGeneralAndAdministrativeExpense', 'Selling, general and administrative expenses', 200], ...extra, [':OperatingExpenses', 'Total operating expenses', total], [':OperatingIncomeLoss', label, last]], 'operatingIncome');
+  assert.deepEqual([OI([], 200, 200), OI([], 200, 190), OI([['x:I', 'Interest expense', 30]], 230, 170), OI([], 200, 200, 'Income from continuing operations before income taxes')], [200, NO, NO, NO], 'GFF; other items in the row; interest among the expenses');
 });
 test('net income: before minorities only with proof (plan 7a, i); equity likewise', () => {
   const files = (values) => (concept) => values[concept] ?? null;

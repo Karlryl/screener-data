@@ -160,7 +160,11 @@ test('a quarter that a later filing prints with another amount in a row nobody m
 });
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];
-  assert.deepEqual([officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints, readings }).years[0].operatingIncome.value], [null, 158063e6]);
+  // With the printed total of the operating expenses the rows prove the name themselves (rule 8); without it only the reading does.
+  assert.equal(officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.proof, 'gross-profit-less-operating-expenses');
+  const short = { ...prints, [YEAR]: prints[YEAR].map((s) => ({ ...s, rows: s.rows.filter((r) => r.label !== 'Total operating expenses') })) };
+  assert.notEqual(short[YEAR][0].rows.length, prints[YEAR][0].rows.length);
+  assert.deepEqual([officialStatements(facts, { ...DAY, prints: short }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints: short, readings }).years[0].operatingIncome.value], [null, 158063e6]);
 });
 test('the reason of a cash flow line comes from the column that carries the cash flow, not from the few figures of the three months', () => {
   const key = reports.quarter.end.slice(0, 7).replace('-', '') + '|3', odd = apple[QUARTER].map((s) => (s.kind !== 'cash' ? s : { ...s, rows: s.rows.flatMap((r) => (/^us-gaap:NetCashProvidedByUsedIn/.test(r.concept) ? [{ ...r, values: { ...r.values, [key]: 1e6 } }] : r.concept === 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment' ? [{ ...r, label: 'Aircraft purchases' }] : [r])) }));
