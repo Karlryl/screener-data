@@ -429,6 +429,20 @@ Against the state before, 2,847 cells of 205 firms change (180 firms without inv
 1,626 emptied. The emptied ones are mostly `shortTermBorrowings` (771) and `longTermDebtTotal` (416) of firms whose current row names no term.
 In 3,098 further empty cells only the reason changes. In the newest periods 267 cells of 109 firms change; each was read on the statement.
 
+### Findings of the review of #224 that belong here (2026-12-23)
+
+- A row that is the total of the other rows of its line stands alone: it equals their sum in every printed column, or it says total and stands
+  behind them with at least their sum. Before, total and parts were added up.
+- The change in value of investments is no depreciation.
+- Share counts restated by the ratio of a small split or share dividend (5 for 4, 5 percent), in every period alike and with the earnings per share
+  moved against them, stand on another basis: the older cells are empty until someone has read the filing (`split-basis-unknown`; Southern Copper).
+- A current row called short-term debt but filed as due long-term debt can hold both (`short-term-and-long-term-debt-in-one-row`), and so can
+  "current debt" where the filing's cash flow moves commercial paper that no current row names (Tapestry).
+
+The whole step against #224 with the same reader (both full runs of 2026-12-23): 5,719 cells of 392 firms differ (322 firms without `investment` and the
+free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,204 emptied. Emptied are mostly `shortTermBorrowings` (764),
+`longTermDebtTotal` (655), `investment` (642) and the free cash flow (639). Revenue, gross profit, operating and net income keep their number of filled firms.
+
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
 divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
