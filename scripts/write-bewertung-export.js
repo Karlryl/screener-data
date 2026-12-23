@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
-const { epsBaseHold } = require('../lib/financial-known-cases.js');
+const { reviewHold } = require('../lib/financial-known-cases.js');
 const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
@@ -119,10 +119,10 @@ function rowFor(snapshot) {
     .filter(r => r.q !== null && !seen.has(r.q) && seen.add(r.q))
     .sort((a, b) => b.q.localeCompare(a.q)).slice(0, 4);
   const quarters = recent.filter(r => usable(r.eps)).map(r => ({ q: r.q, eps: round(r.eps) }));
-  // 23.12.2026: after a split the vendor may still state the quarters per old share; then none is shown (hand table, epsBaseHolds).
-  const oldBase = sameCurrency && quarters.length ? epsBaseHold(ticker, quarters) : null;
-  if (oldBase) console.warn('[bewertung] ' + ticker + ': q4 leer. ' + oldBase);
-  const q4 = sameCurrency && quarters.length && !oldBase ? quarters : null;
+  // 23.12.2026: the hand table may hold the quarters of a firm until a person has checked their share base (Bosch after its split).
+  const held = reviewHold(ticker)?.metrics.includes('quarterlyEps') === true;
+  if (held && quarters.length) console.warn('[bewertung] ' + ticker + ': q4 bleibt leer, bis die Aktienbasis der Quartalsgewinne geprüft ist.');
+  const q4 = sameCurrency && quarters.length && !held ? quarters : null;
   // Same oldest-source rule as the universe feed (without the ATH date, which this file does not use).
   const dates = [meta.fundamentalsAsOf || meta.asOf, ...Object.values(snapshot.metrics || {}).map(m => m?.asOf)]
     .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));

@@ -83,6 +83,8 @@ function growth3(snapshot) {
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
   const status = snapshot.metrics?.dividendStatus?.value;
+  // A yield held by the hand table says nothing about whether the firm pays (23.12.2026).
+  if (snapshot.metrics?.dividendYield?.financialMissing) return { dy: null, dySt: 'unbekannt' };
   if (finite(value) && value > 0 && (status == null || status === 'zahlt')) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
@@ -326,14 +328,14 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
     const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
-    // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
-    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
     // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
     const explained = key => {
       const held = snapshot.metrics?.[key]?.financialMissing;
-      return held?.reasonCode === 'metric-held' && / wird nicht gezeigt, weil /.test(held.reason) ? held.reason : null;
+      return held?.reasonCode === 'metric-held' && / (wird|werden) nicht gezeigt, weil /.test(held.reason) ? held.reason : null;
     };
     for (const key of Object.keys(snapshot.metrics || {})) if (explained(key)) aus.push(explained(key));
+    // 21.12.2026: a P/E the known-cases table withholds stays empty with its reason, like fpe-implausible. The code would hide the sentence.
+    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held' && !explained('pe')) aus.push('pe-implausible');
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;

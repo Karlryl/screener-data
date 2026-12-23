@@ -36687,105 +36687,6 @@
       ]
     },
     {
-      "caseId": "boschltdns-hoch52-20261223",
-      "ticker": "BOSCHLTD.NS",
-      "listingAliases": [
-        "BOSCHLTD.BO"
-      ],
-      "metric": "fiftyTwoWeekHigh",
-      "expectedBadValue": 639.68527975,
-      "band": 0.9,
-      "recheckBy": "2027-01-22",
-      "revision": "2026-12-23-zahlen",
-      "verifiedAt": "2026-12-23",
-      "reason": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil die Quelle beim Hoch den Aktiensplit von Bosch noch nicht berücksichtigt. Am 23.12.2026 wurden aus einer alten Aktie 20 neue.",
-      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; a live quote of 2026-12-23 still names 59,350 INR at 3,270 INR. The right high is 1/20 of it (about 32 USD) or a newer price, below the band of 64 to 1,215 USD, which also covers a high adjusted only for the 1:5 split.",
-      "sources": [
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
-          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1 (table, record date 23.12.2026)",
-          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
-        },
-        {
-          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
-          "form": "BSE notice 20261217-57, 17.12.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1",
-          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
-        }
-      ]
-    },
-    {
-      "caseId": "boschltdns-pe-20261223",
-      "ticker": "BOSCHLTD.NS",
-      "listingAliases": [
-        "BOSCHLTD.BO"
-      ],
-      "metric": "pe",
-      "expectedBadValue": 13,
-      "band": 0.93,
-      "recheckBy": "2027-01-22",
-      "revision": "2026-12-23-zahlen",
-      "verifiedAt": "2026-12-23",
-      "reason": "P/E wird nicht gezeigt, weil die Quelle den Gewinn je Aktie noch nicht oder nur zum Teil auf die neue Aktienzahl umgerechnet hat und das KGV deshalb viel zu niedrig ausfällt. Bei Bosch wurden am 23.12.2026 aus einer alten Aktie 20 neue.",
-      "vendorSeen": "Live summary of 2026-12-23 11:28 CET, not yet in a snapshot: trailingPE 3.498486 (NS) and 3.348203 (BO), price 3,270 INR / trailingEps 934.69 INR of an old share. The band 0.91 to 25.09 also covers earnings per share adjusted for only one of the two steps: divided by 4 (bonus shares only) 13.99, by 5 (split only) 17.49; Yahoo so far lists only the 5:1 split. Right is about 70 (divided by 20); it would enter the band only below a price of 1,173 INR. The stored 58.56 of 2026-12-22 is older than the split and lies outside.",
-      "sources": [
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
-          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1 (table, record date 23.12.2026)",
-          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
-        },
-        {
-          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
-          "form": "BSE notice 20261217-57, 17.12.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1",
-          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
-        }
-      ]
-    },
-    {
-      "caseId": "boschltdns-fpe-20261223",
-      "ticker": "BOSCHLTD.NS",
-      "listingAliases": [
-        "BOSCHLTD.BO"
-      ],
-      "metric": "forwardPE",
-      "expectedBadValue": 13,
-      "band": 0.93,
-      "recheckBy": "2027-01-22",
-      "revision": "2026-12-23-zahlen",
-      "verifiedAt": "2026-12-23",
-      "reason": "Forward P/E wird nicht gezeigt, weil die Quelle die Gewinnschätzung je Aktie noch nicht oder nur zum Teil auf die neue Aktienzahl umgerechnet hat und der Wert deshalb viel zu niedrig ausfällt. Bei Bosch wurden am 23.12.2026 aus einer alten Aktie 20 neue.",
-      "vendorSeen": "Live summary of 2026-12-23 11:28 CET, not yet in a snapshot: forwardPE 2.8877845 (NS) and 2.883369 (BO), price 3,270 INR / forwardEps 1,132.356 INR of an old share. The band 0.91 to 25.09 also covers an estimate adjusted for only one of the two steps: divided by 4 11.55, by 5 14.44. Right is about 58 (divided by 20); it would enter the band only below a price of 1,421 INR. The stored 48.34 of 2026-12-22 is older than the split and lies outside.",
-      "sources": [
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
-          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1 (table, record date 23.12.2026)",
-          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
-        },
-        {
-          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
-          "form": "BSE notice 20261217-57, 17.12.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares",
-          "page": "1",
-          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares"
-        }
-      ]
-    },
-    {
       "caseId": "kbh-grossMargin-20261223",
       "ticker": "KBH",
       "listingAliases": [],
@@ -36807,19 +36708,79 @@
           "quote": "Housing revenues 4,992,603; Housing construction and land costs (4,231,325); Housing gross profits 761,278; Housing gross profit margin 15.2 %"
         }
       ]
+    }
+  ],
+  "reviewHolds": [
+    {
+      "caseId": "boschltdns-split-20261223",
+      "ticker": "BOSCHLTD.NS",
+      "listingAliases": [
+        "BOSCHLTD.BO"
+      ],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue",
+        "pe",
+        "forwardPE",
+        "dividendYield",
+        "payoutRatio",
+        "fiftyTwoWeekHigh",
+        "quarterlyEps"
+      ],
+      "recheckBy": "2027-01-22",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Bosch am 23.12.2026 aus einer alten Aktie 20 neue wurden und noch nicht geprüft ist, ob die Quelle Kurs, Aktienzahl und die Beträge je Aktie einheitlich umgerechnet hat.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 52-week high 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; quarterly earnings 180.43, 192.76 and 197.2599 INR per old share. Live summary of 2026-12-23 11:28 CET: price 3,270 INR, trailingEps 934.69 INR (P/E 3.50), forwardEps 1,132.356 INR (2.89), high 59,350 INR, all per old share; Yahoo lists only the 5:1 split.",
+      "reviewByReason": "The shareholding pattern to 31.12.2026 is due on 21.01.2027. Then compare the vendor figures per share with the filed ones divided by 20 (earnings of the quarters to 30.09.2025, 31.12.2025, 31.03.2026, 30.06.2026, 30.09.2026: 187.89, 180.44, 192.76, 237.95, 228.72 INR; dividend 270 INR) and remove the row.",
+      "sources": [
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1 (table, record date 23.12.2026)",
+          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
+        },
+        {
+          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
+          "form": "BSE notice 20261217-57, 17.12.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "2 (table: record date and ex-date 23.12.2026; allotment 24.12.2026 in note iii)",
+          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares of the Company as per details given below"
+        },
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/letter2se06112026.pdf",
+          "form": "Unaudited standalone results, quarter ended 30.09.2026 (Outcome of Board Meeting, 06.11.2026)",
+          "verifiedAt": "2026-12-23",
+          "unit": "INR per old share of 10 INR: quarters to 30.09.2026, 30.06.2026, 30.09.2025; half years to 30.09.2026, 30.09.2025; year to 31.03.2026",
+          "page": "PDF page 6, line 12 (scanned table)",
+          "quote": "Earnings per share (of Rs 10/- each) (weighted average) (not annualised) (a) Basic 228.72 237.95 187.89 466.67 566.08 939.28"
+        },
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/financialq4fy2025-26.pdf",
+          "form": "Integrated filing, standalone results, quarter ended 31.03.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "INR per old share of 10 INR; the quarter to 31.12.2025 is derived: 939.28 - 566.08 - 192.76 = 180.44",
+          "page": "PDF page 2, line 23",
+          "quote": "Basic earnings (loss) per share from continuing operations 192.76 939.28"
+        }
+      ]
     },
     {
       "caseId": "000990sz-pe-20261223",
       "ticker": "000990.SZ",
       "listingAliases": [],
-      "metric": "pe",
-      "expectedBadValue": 57.625004,
-      "band": 0.3,
-      "recheckBy": "2027-01-22",
+      "metrics": [
+        "pe"
+      ],
+      "recheckBy": "2027-04-30",
       "revision": "2026-12-23-zahlen",
       "verifiedAt": "2026-12-23",
       "reason": "P/E wird nicht gezeigt, weil die Quelle mit einem zu hohen Gewinn je Aktie rechnet. Am 01.12.2026 kam sie auf ein KGV von 57,6. Nach den Berichten der Firma verdiente Chengzhi in den zwölf Monaten bis 30.09.2026 rund 77 Mio. CNY, das ergibt beim selben Kurs ein KGV von etwa 102.",
-      "vendorSeen": "Full pull of 2026-12-01: trailingPE 57.625004 at a price of 4.61 CNY, so 0.08 CNY per share. Filed: year 2025 -78,142,676 + nine months 2026 258,766,098 - nine months 2025 103,580,051 = 77,043,371 CNY / 1,701,332,549 shares = 0.0453 CNY; 4.61 / 0.0453 = 101.8. How the vendor arrives at 0.08 is not known. The band of 40.3 to 74.9 follows the price; the right value would enter it only below a price of 3.39 CNY.",
+      "vendorSeen": "Full pull of 2026-12-01: trailingPE 57.625004 at a price of 4.61 CNY, so 0.08 CNY per share. Filed: year 2025 -78,142,676 + nine months 2026 258,766,098 - nine months 2025 103,580,051 = 77,043,371 CNY / 1,701,332,549 shares = 0.0453 CNY; 4.61 / 0.0453 = 101.8. How the vendor arrives at 0.08 is not known.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare the vendor earnings per share with the filed profit over 1,701,332,549 shares and remove the row.",
       "sources": [
         {
           "url": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF",
@@ -36836,54 +36797,6 @@
           "unit": "CNY",
           "page": "3 (net profit attributable to shareholders, 2025, 2024)",
           "quote": "-78,142,676.41 230,588,917.51"
-        }
-      ]
-    }
-  ],
-  "epsBaseHolds": [
-    {
-      "caseId": "boschltdns-q4eps-20261223",
-      "ticker": "BOSCHLTD.NS",
-      "listingAliases": [
-        "BOSCHLTD.BO"
-      ],
-      "exDate": "2026-12-23",
-      "factor": 20,
-      "filedEps": {
-        "2025-09-30": 187.89,
-        "2025-12-31": 180.44,
-        "2026-03-31": 192.76,
-        "2026-06-30": 237.95,
-        "2026-09-30": 228.72
-      },
-      "revision": "2026-12-23-zahlen",
-      "verifiedAt": "2026-12-23",
-      "reason": "Gewinn je Aktie der letzten Quartale wird nicht gezeigt, weil die Quelle ihn noch je alter Aktie nennt. Bei Bosch wurden am 23.12.2026 aus einer alten Aktie 20 neue.",
-      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23), both listings: epsActual 180.43 (31.12.2025), 192.76 (31.03.2026), 197.2599 (30.09.2026) INR. The September figure is the filed 228.72 without the exceptional item (1,240 million INR before tax). Per new share they are about 9 to 10 INR.",
-      "sources": [
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/letter2se06112026.pdf",
-          "form": "Unaudited standalone results, quarter ended 30.09.2026 (Outcome of Board Meeting, 06.11.2026)",
-          "verifiedAt": "2026-12-23",
-          "unit": "INR per old share of 10 INR: quarters to 30.09.2026, 30.06.2026, 30.09.2025; half years to 30.09.2026, 30.09.2025; year to 31.03.2026",
-          "page": "PDF page 6, line 12 (scanned table)",
-          "quote": "Earnings per share (of Rs 10/- each) (weighted average) (not annualised) (a) Basic 228.72 237.95 187.89 466.67 566.08 939.28"
-        },
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/financialq4fy2025-26.pdf",
-          "form": "Integrated filing, standalone results, quarter ended 31.03.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "INR per old share of 10 INR; the quarter to 31.12.2025 is derived: 939.28 - 566.08 - 192.76 = 180.44",
-          "page": "PDF page 2, line 23",
-          "quote": "Basic earnings (loss) per share from continuing operations 192.76 939.28"
-        },
-        {
-          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
-          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
-          "verifiedAt": "2026-12-23",
-          "unit": "shares; 1:5 split and 3:1 bonus issue, one old share becomes 5 x 4 = 20",
-          "page": "1 (table, record date 23.12.2026)",
-          "quote": "Bonus issue of 442,441,500 equity shares of face value"
         }
       ]
     }

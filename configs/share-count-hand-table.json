@@ -9,7 +9,7 @@
     "P205: withholdUnverified rows require validFrom, a German reason and proven USD quotes. Unknown or overdue values are withheld with a warning on expiry. _holds contains source-backed cases without a reproducible replacement; it also requires reviewBy. lib/market-cap-guard.js applies only these explicitly marked rows before the legacy share-count applier.",
     "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out.",
     "quoteFrom (23.12.2026): optional ex-date of a split or bonus issue on a withholdUnverified row. Yahoo's own quote time (marketCap.regularMarketTime) must be a real day on or after it, otherwise the market cap is withheld: an older quote pairs the old price with the old count and must not be multiplied. validFrom is compared with the pull time (marketCap.asOf), so it cannot see an old quote.",
-    "maxQuote and withheldReason (23.12.2026), optional beside quoteFrom: maxQuote is the highest believable price per new share in the listing currency until reviewBy; above it the market cap is withheld, because an old price can carry a fresh quote time. withheldReason is the German text of the empty field, where `reason` describes the corrected value."
+    "maxQuote and withheldReason (23.12.2026), both optional: maxQuote, only beside quoteFrom, is a price per new share in the listing currency above which the market cap is withheld until reviewBy, because an old price can carry a fresh quote time. It is a size check, not a proof of the new basis. withheldReason is the German text of the empty field, where `reason` describes the corrected value; it must be true for every cause of the hold."
   ],
   "ABTC": {
     "shares": 72822306,
@@ -2594,7 +2594,7 @@
     "sharesAsOf": "2026-12-23",
     "validFrom": "2026-12-23",
     "quoteFrom": "2026-12-23",
-    "maxQuote": 10000,
+    "maxQuote": 5000,
     "reviewBy": "2027-01-22",
     "wrongShares": [
       29496100
@@ -2619,7 +2619,7 @@
     "sharesAsOf": "2026-12-23",
     "validFrom": "2026-12-23",
     "quoteFrom": "2026-12-23",
-    "maxQuote": 10000,
+    "maxQuote": 5000,
     "reviewBy": "2027-01-22",
     "wrongShares": [
       29496100
@@ -2649,13 +2649,14 @@
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 425,497,500 shares, the count before the bonus issue; the run of 2026-12-22 still implied 510,597,000",
     "reason": "Börsenwert aus 510.597.000 Aktien berechnet: So viele Aktien nennt Taienkang seit der Ausgabe von Gratisaktien am 01.06.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 425.497.500 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Taienkang am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
     "source": {
       "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
       "url": "https://static.cninfo.com.cn/finalpage/2026-05-25/1225329501.PDF",
       "quote": "分红前本公司总股本为 425,497,500 股，分红后总股本增至 510,597,000 股。",
       "page": "2",
       "unit": "total shares including treasury shares",
-      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225626112.PDF page 7: 股本 (share capital, par 1 CNY) 510,597,000.00 on 2026-09-30; no later announcement of a changed share capital on cninfo up to 2026-12-23"
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225626112.PDF page 7: 股本 (share capital, par 1 CNY) 510,597,000.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
     },
     "verifiedAt": "2026-12-23",
     "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
@@ -2671,13 +2672,14 @@
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 90,000,000 shares, the count before the bonus issue; the run of 2026-12-22 still implied 125,864,200",
     "reason": "Börsenwert aus 125.864.200 Aktien berechnet: So viele Aktien nennt Hongfuhan seit der Ausgabe von Gratisaktien am 29.05.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 90.000.000 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Hongfuhan am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
     "source": {
       "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
       "url": "https://static.cninfo.com.cn/finalpage/2026-05-22/1225327139.PDF",
       "quote": "分红前本公司总股本为90,000,000股，分红后总股本增至125,864,200股。",
       "page": "3",
       "unit": "total shares including treasury shares",
-      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-29/1225633837.PDF page 10: 股本 (share capital, par 1 CNY) 125,864,200.00 on 2026-09-30; no later announcement of a changed share capital on cninfo up to 2026-12-23"
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-29/1225633837.PDF page 10: 股本 (share capital, par 1 CNY) 125,864,200.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
     },
     "verifiedAt": "2026-12-23",
     "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
@@ -2693,13 +2695,14 @@
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 188,175,836 shares, the count before the bonus issue; the run of 2026-12-22 still implied 261,406,192",
     "reason": "Börsenwert aus 261.406.192 Aktien berechnet: So viele Aktien nennt KBE Electrical seit der Ausgabe von Gratisaktien am 29.05.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 188.175.836 Aktien.",
+    "withheldReason": "Yahoo rechnete bei KBE Electrical am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
     "source": {
       "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
       "url": "https://static.cninfo.com.cn/finalpage/2026-05-21/1225321591.PDF",
       "quote": "分红前本公司总股本为188,175,836股，分红后总股本增至261,406,192股。",
       "page": "2",
       "unit": "total shares including treasury shares",
-      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225623749.PDF page 8: 股本 (share capital, par 1 CNY) 261,406,192.00 on 2026-09-30; no later announcement of a changed share capital on cninfo up to 2026-12-23"
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225623749.PDF page 8: 股本 (share capital, par 1 CNY) 261,406,192.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
     },
     "verifiedAt": "2026-12-23",
     "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
@@ -2715,13 +2718,14 @@
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 1,215,237,535 shares, the count before the bonus issue; the run of 2026-12-22 still implied 1,701,332,547",
     "reason": "Börsenwert aus 1.701.332.549 Aktien berechnet: So viele Aktien nennt Chengzhi seit der Ausgabe von Gratisaktien am 30.07.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 1.215.237.535 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Chengzhi am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
     "source": {
       "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
       "url": "https://static.cninfo.com.cn/finalpage/2026-07-24/1225439279.PDF",
       "quote": "本次权益分派前公司总股本为 1,215,237,535 股，本次权益分派后总股本增至 1,701,332,549 股。",
       "page": "1",
       "unit": "total shares including treasury shares",
-      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF page 2: 股本 (share capital, par 1 CNY) 1,701,332,549.00 on 2026-09-30; no later announcement of a changed share capital on cninfo up to 2026-12-23"
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF page 2: 股本 (share capital, par 1 CNY) 1,701,332,549.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
     },
     "verifiedAt": "2026-12-23",
     "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
