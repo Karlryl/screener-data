@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const store = require('../lib/price-history-store.js');
 const rules = require('../lib/ath-closes.js');
 const upd = require('../scripts/update-ath-state.js');
@@ -83,9 +84,32 @@ test('the pull reports the first delivered day and the merge step keeps it', asy
   assert.equal(merged.arr.length, 8); // the older bars are carried over
   const daily = mergeAusschnitte({ 0: { A: { close: 90, pulledOn: '2026-12-24', fetchedFrom: merged.minFetched } }, 1: {} }).merged;
   assert.equal(daily.A.fetchedFrom, '2026-12-24');
-  const src = fs.readFileSync(path.join(__dirname, '..', 'pull-historical-prices.js'), 'utf8');
-  const count = (text) => src.split(text).length - 1;
-  assert.ok(count('pulledOn: today') > 0 && count('pulledOn: today') === count('fetchedFrom: merged.minFetched'), 'every row of the daily file names the first delivered day');
+});
+
+test('a whole pull: every row of the daily file names the first delivered day, and the updater finds it', () => {
+  // Without the key no ticker counts as fetched and every high stands still, with only a warning in the log.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ath-pull-'));
+  try {
+    const prices = path.join(dir, 'prices'), root = path.join(__dirname, '..');
+    // Fake Yahoo client. The first SPY call fails, so SPY takes the second way, the dedicated benchmark pull.
+    fs.writeFileSync(path.join(dir, 'yahoo.js'), `
+      const Module = require('node:module'), load = Module._load;
+      let spy = 0;
+      class Yahoo { async chart(symbol) {
+        if (symbol === 'SPY' && spy++ === 0) throw new Error('first call fails');
+        const quotes = ['2026-12-21', '2026-12-22', '2026-12-23'].map((d) => ({ date: new Date(d + 'T15:00:00Z'), open: 10, high: 10, low: 10, close: 10, adjclose: 10, volume: 1 }));
+        return { meta: { gmtoffset: 0, currency: 'USD', symbol }, quotes };
+      } }
+      Module._load = function (name, ...rest) { return name === 'yahoo-finance2' ? { default: Yahoo } : load.call(this, name, ...rest); };`);
+    fs.writeFileSync(path.join(dir, 'watchlist.json'), JSON.stringify({ stocks: [{ ticker: 'AAA', yahoo_symbol: 'AAA' }, { ticker: 'BBB.L', yahoo_symbol: 'BBB.L' }] }));
+    const node = (...args) => spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', env: { ...process.env, RUN_DATE_UTC: '2026-12-24' } });
+    const pull = node('-r', path.join(dir, 'yahoo.js'), 'pull-historical-prices.js', '--watchlist', path.join(dir, 'watchlist.json'), '--out', prices, '--rate-limit', '0', '--shard', '0/1');
+    assert.match(pull.stdout, /SPY dedicated pull: 3 history entries/, pull.stdout + pull.stderr);
+    // The merge step writes the file and then exits 1 for so few tickers.
+    node('scripts/merge-price-shards.js', '--prices', prices, '--date', '2026-12-24', '--expected-shards', '1');
+    const want = ['AAA', 'BBB.L', 'IWM', 'QQQ', 'SPY'].map((t) => [t, '2026-12-21']);
+    assert.deepEqual([...upd.fetchedFrom(prices, '2026-12-24')].sort(), want);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('F1: a partial fetch proves nothing by carried-over bars', async () => {
