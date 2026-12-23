@@ -145,7 +145,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const { exclusionOf } = require('../scripts/write-umsatz-vergleich-export.js'), ends = ['2026-09-30', '2025-09-30'];
     const source = { revenueQ: [150, 100], revenueQEnds: ends, reportedRevenueQEnds: ends }, row = { ticker: 'AMD', rankGrund: null, revGrowthBasis: 'quarter', marketCapLowerBound: { value: 9e11 } };
     assert.equal(exclusionOf({ ...row, marketCap: 9e11 }, F.asOf, source), null);
-    assert.equal(exclusionOf({ ...row, marketCap: null }, F.asOf, source), 'unterBoersenwertGrenze');
+    assert.equal(exclusionOf({ ...row, marketCap: null }, F.asOf, source), 'ohneBoersenwert');
   });
   check('history and list of the excluded: nothing stored as a market value', () => {
     const { buildPit } = require('../scripts/write-board-history.js'), { zeile } = require('../scripts/write-excluded-list.js'), { captureSnapshot } = require('../lib/export-provenance.js');
