@@ -4,7 +4,8 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.js', 'lib/sec-xbrl-instance.js', 'lib/sec-registrant-history.js', 'lib/sec-withdrawn-statements.js', 'tests/sec-withdrawn-statements.test.js', 'lib/sec-statement-page.js', 'lib/sec-printed-lines.js', 'tests/sec-printed-lines.test.js', 'scripts/sec-statement-sets.js', 'tests/sec-statement-sets.test.js', 'scripts/sec-statement-fetch.js', 'tests/sec-statement-page.test.js', 'tests/sec-registrant-history.test.js', 'scripts/sec-official-report.js', 'scripts/sec-instance-fetch.js', 'scripts/sec-official-boards.js',
-  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js', 'lib/sec-splits.js', 'tests/sec-splits.test.js']);
+  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js', 'lib/sec-splits.js', 'tests/sec-splits.test.js',
+  'lib/filed-precision.js', 'scripts/filed-precision-report.js', 'tests/filed-precision.test.js']);
 const MARK = /sec-official|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
 
