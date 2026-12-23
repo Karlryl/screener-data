@@ -183,8 +183,8 @@ function loadFacts(opt, cik) {
 /**
  * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement counts only
  * with its column of the report's own period (the year of a 10-K, or its longest period where the firm's year was shorter; the quarter of a 10-Q, in
- * its cash flow statement also the months so far), an income statement also with a row for the result after tax and one that is neither that, nor tax,
- * nor a figure per share; whether a row can be taken is another question.
+ * its cash flow statement also the months so far), an income statement also with a row for the result after tax and one of the business: neither that, nor tax,
+ * minorities, closed operations, nor a figure per share; whether a row can be taken is another question.
  * @param {object} newest The firm's newest report as SEC lists it. @param {object} read The newest report with figures: accn, form, end.
  * @param {object} prints Printed statements by filing. @param {object} [facts] The firm's companyfacts, for the length of a short year.
  * @returns {object[]} { accn, lacks } per report, empty when nothing is missing.
@@ -199,7 +199,7 @@ function notRead(newest, read, prints, facts) {
   // The result goes by many names of the firms' own ("Net Income, Total", a fund's "Net increase in net assets resulting from operations").
   const result = (r) => /\b(NetIncomeLoss|ProfitLoss|ComprehensiveIncomeNetOfTax)$/.test(r.concept) || /^(consolidated )?net (income|earnings|loss|profit|\(loss|increase|decrease)/i.test(r.label);
   // No list of names for sales and costs: rent, premiums or a part of another firm's profit stand in their place too.
-  const aside = (r) => result(r) || /:(IncomeTax|IncomeLossFromContinuingOperationsBefore|EarningsPerShare|IncomeLoss\w*Per\w*Share|WeightedAverage|CommonStock|Dividend(?!Income)|ComprehensiveIncome|OtherComprehensiveIncome|NetIncomeLoss)/.test(r.concept);
+  const aside = (r) => result(r) || /:(IncomeTax|IncomeLossFromContinuingOperations|\w*DiscontinuedOperation|\w*Attributable|MinorityInterest|PreferredStock|EarningsPerShare|IncomeLoss\w*Per\w*Share|WeightedAverage|CommonStock|Dividend(?!Income)|ComprehensiveIncome|OtherComprehensiveIncome|NetIncomeLoss)/.test(r.concept);
   const printed = (is) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => is(r) && Number.isFinite(r.values[own])));
   const there = { income: seen('revenue', own) && printed((r) => !aside(r)) && printed(result), cash: (annual ? [own] : [3, 6, 9].map(of)).some((k) => seen('operatingCashFlow', k)), balance: seen('assets', day) };
   const lacks = Object.keys(there).filter((k) => !there[k]);

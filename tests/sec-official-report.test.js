@@ -176,7 +176,7 @@ test('the newest report counts as read with the rows and the length the firm its
   assert.deepEqual(lacks('202609|12', ['OperatingLeaseLeaseIncome', 'DepreciationDepletionAndAmortization']), []);
   assert.deepEqual(lacks('202609|12', ['IncomeLossFromEquityMethodInvestments']), []);
   assert.deepEqual(lacks('202609|12', ['DividendIncomeOperating']), []);
-  assert.deepEqual(lacks('202609|12', ['ProfitLoss', 'WeightedAverageNumberOfSharesOutstandingBasic']), ['income']);
+  assert.deepEqual(lacks('202609|12', ['ProfitLoss', 'WeightedAverageNumberOfSharesOutstandingBasic', 'IncomeLossFromContinuingOperations', 'IncomeLossFromDiscontinuedOperationsNetOfTax', 'NetIncomeLossAttributableToNoncontrollingInterest']), ['income']);
   assert.deepEqual(lacks('202609|6', ['Revenues'], facts('2026-04-01', '2026-07-01')), [], 'a first year of six months');
   assert.deepEqual(lacks('202609|3', ['Revenues'], facts('2026-04-01', '2026-07-01')), ['income', 'cash'], 'its last quarter is not that year');
   assert.deepEqual(lacks('202609|6', ['Revenues'], facts('2025-10-01', '2026-04-01')), ['income', 'cash'], 'a full year was filed');
