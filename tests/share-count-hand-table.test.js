@@ -77,6 +77,13 @@ const WRONG = {
   // PR 89: the home line of Aroundtown, shown once the fixed home listing holds (snapshot of run 41184535364).
   "AT1.DE": { px: 1.6179097851000002, vendorShares: 1035531042, mcap: 1675395805.785152, issuer: 1130497513 }, // 04.12.2026: count of 30.09.2026 (was 1,129,930,393)
   "GLXY": { px: 16, vendorShares: 589297344, mcap: 9428757504, issuer: 385736936 }, // 04.12.2026: 10-Q cover count of 06.11.2026 (was 388,479,988)
+  // 22.12.2026, tests/hand-table-boersenwerte-20261222.test.js
+  "CSR": { px: 58.3, vendorShares: 34501025, mcap: 2011409664, issuer: 16823940 },
+  "OPFI": { px: 5.72, vendorShares: 143367782, mcap: 820063680, issuer: 84729541 },
+  "CNH": { px: 11.52, vendorShares: 1605846468, mcap: 18499352576, issuer: 1235413682 },
+  "1CNHI.MI": { px: 12.461325424, vendorShares: 1605846468, mcap: 20010977302.60828, issuer: 1235413682 },
+  "37C.DE": { px: 11.479782667999999, vendorShares: 1605846468, mcap: 18434768899.25243, issuer: 1235413682 },
+  "CNHI.VI": { px: 11.501120553999998, vendorShares: 1605846468, mcap: 18469034061.82543, issuer: 1235413682 },
   "CIFR": { px: 7.29, vendorShares: 415030722, mcap: 3025573888, issuer: 456365113 },
 };
 const TABLE = loadShareCountTable();

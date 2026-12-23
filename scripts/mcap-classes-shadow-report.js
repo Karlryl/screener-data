@@ -56,7 +56,8 @@ function buildReport(snapshotsDir, exportsDir, registry = loadRegistry()) {
   const generations = new Set();
   for (const file of filesUnder(exportsDir)) {
     const document = read(file);
-    const lists = ['profitable', 'unprofitable', 'rows'].filter((key) => Array.isArray(document[key]));
+    const lists = ['profitable', 'unprofitable', 'rows', 'profitableSmallcap', 'unprofitableSmallcap', 'rowsSmallcap'].filter( // *Smallcap: W21 split
+      (key) => Array.isArray(document[key]));
     if (!lists.length) continue;
     const relative = path.relative(exportsDir, file).split(path.sep).join('/');
     generations.add(document.generated_at ?? null);
@@ -64,15 +65,16 @@ function buildReport(snapshotsDir, exportsDir, registry = loadRegistry()) {
       const rows = document[list];
       // Diagnostic substitution only: population, score, rank, cohort and order remain fixed.
       const after = rows.map((row) => ({ ...row, marketCap: byTicker.get(row.ticker)?.shadow.value ?? row.marketCap }));
-      const tracks = list === 'rows' ? [...new Set(rows.map((row) => row.track ?? 'untracked'))] : [list];
+      const flat = list.startsWith('rows');
+      const tracks = flat ? [...new Set(rows.map((row) => row.track ?? 'untracked'))] : [list];
       for (const track of tracks) {
-        const indexes = rows.flatMap((row, i) => list !== 'rows' || (row.track ?? 'untracked') === track ? [i] : []);
-        const compared = [];
+        const indexes = rows.flatMap((row, i) => !flat || (row.track ?? 'untracked') === track ? [i] : []);
+        const compared = [], trackLabel = list === 'rowsSmallcap' ? track + 'Smallcap' : track;
         for (const i of indexes) {
           const row = rows[i];
           const issuer = byTicker.get(row.ticker);
           if (!issuer) continue;
-          const item = { board: relative, track, ticker: row.ticker, shown: row.marketCap ?? null,
+          const item = { board: relative, track: trackLabel, ticker: row.ticker, shown: row.marketCap ?? null,
             shadow: issuer.shadow.value, status: issuer.shadow.status,
             deviationPct: deviationPct(row.marketCap, issuer.shadow.value),
             rank: row.rank ?? null, rankAfter: after[i].rank ?? null,
@@ -82,7 +84,7 @@ function buildReport(snapshotsDir, exportsDir, registry = loadRegistry()) {
           compared.push(item);
         }
         const over5 = compared.filter((row) => row.deviationPct !== null && Math.abs(row.deviationPct) > 5);
-        boards.push({ board: relative, branch: document.branch ?? null, track, population: indexes.length,
+        boards.push({ board: relative, branch: document.branch ?? null, track: trackLabel, population: indexes.length,
           registeredRows: compared.length, completeRows: compared.filter((row) => row.shadow !== null).length,
           incompleteRows: compared.filter((row) => row.shadow === null).length,
           over5Count: over5.length, top20Over5Count: over5.filter((row) => row.rank >= 1 && row.rank <= 20).length,

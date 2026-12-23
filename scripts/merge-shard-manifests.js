@@ -117,7 +117,7 @@ const SHARES_OUTAGE_COUNTERS = ['sharesAverageCarried', 'sharesBalanceFallback',
 // Yahoo revenue outage (08.12.2026): pull-yahoo.js _revenueOutageCounters, same container.
 const REVENUE_OUTAGE_COUNTERS = ['revenueOutageTickers', 'revenueOutageKept', 'revenueOutageFilled', 'revenueOutageGuardRetained',
   'revenueOutageGuardPeriods', 'revenueOutageNoAnchor', 'revenueOutageAnchorMismatch', 'revenueOutageQuoteSummaryMismatch',
-  'revenueOutageBlocked', 'revenueOutageUncovered', 'revenueOutageCarryNull'];
+  'revenueOutageBlocked', 'revenueOutageUncovered', 'revenueOutageCarryNull', 'revenueOutageDisprovedZero'];
 const SILENT_ERROR_COUNTERS = [...SHARES_OUTAGE_COUNTERS, ...REVENUE_OUTAGE_COUNTERS];
 
 function isPlainObject(value) {
