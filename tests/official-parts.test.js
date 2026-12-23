@@ -82,6 +82,8 @@ check('what the split into tracks rests on is named', () => {
   assert.equal(trackBasis(with_({ annualOCF: [{ value: -3 }] }), 'FCF'), 'negative-operating-cash-flow');
   assert.equal(trackBasis(SNAP, 'OpInc'), 'net-income'); assert.equal(trackBasis(with_({ annualNetIncome: [null, { value: 1 }] }), 'OpInc'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualNetIncome: [] }), 'OpInc'), 'no-figure');
   assert.equal(trackBasis(SNAP, 'none'), 'not-used');
+  assert.equal(trackBasis(with_({ annualOpInc: [{ value: 0 }], annualNetIncome: [] }), 'OpInc'), 'zero-operating-income');
+  assert.equal(trackBasis(with_({ annualOpInc: [{ value: 0 }], annualNetIncome: [{ value: -1 }] }), 'OpInc'), 'net-income');
 });
 
 check('the reason of an empty newest figure is found, an older one beside it is named', () => {

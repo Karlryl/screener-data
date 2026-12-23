@@ -14,7 +14,9 @@ const { STAMP, boundProof, officialSeries } = require('../lib/official-record.js
 const { officialSnapshot } = require('../lib/official-snapshot.js');
 const { sizeEvidence } = require('../lib/official-size.js');
 const S = require('../src/scoring/score.js');
-const { norm, NEWEST_YEAR_DECIDES } = require('../src/scoring/snapshot.js');
+const { norm, NEWEST_YEAR_DECIDES, FIELD_REGISTRY } = require('../src/scoring/snapshot.js');
+const { evaluateLamps } = require('../src/scoring/lamps.js');
+const { profitTierOf } = require('../src/scoring/profit-tier.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { smallcapRoute } = require('../src/scoring/smallcap-route.js');
 const { route } = require('../src/scoring/router.js');
@@ -63,6 +65,25 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(boundProof(none), 'none'); assert.equal(rowOf([none], 'AMD').reason, 'data-suspect');
     const mark = change(AMD, (s) => { s.marketCap.missing = true; }); // the pull's mark of a missing size
     assert.ok(!suspects(mark) && !suspects(mark, 'survival')); assert.ok(suspects(change(none, (s) => { s.marketCap.missing = true; }), 'survival'));
+  });
+  check('the bound counts in US dollars only, and a market value makes it needless', () => {
+    assert.equal(boundProof(change(AMD, (s) => { s.marketCapLowerBound.currency = 'EUR'; })), 'not-proven');
+    const both = change(AMD, (s) => { s.marketCap.value = 9e11; }); assert.ok(both.marketCapLowerBound); assert.equal(boundProof(both), 'none');
+  });
+  check('a proven bound also passes the last size check: twelve months of revenue missing, the year there', () => {
+    const noTtm = change(AMD, (s) => { s.metrics.revenueTTM = { value: null }; });
+    assert.equal(gradeSnapshot(noTtm).grade, 'D'); assert.equal(suspects(noTtm), false);
+    assert.equal(suspects(change(noTtm, (s) => { delete s.marketCapLowerBound; })), true);
+  });
+  check('a bound that proves nothing is not shown on the row', () => {
+    assert.ok('marketCapLowerBound' in rowOf([AMD], 'AMD')); assert.ok(!('marketCapLowerBound' in rowOf([low], 'AMD')));
+  });
+  check('beside a refused market value the loader writes no bound', () => {
+    const row = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((r) => r.ticker === 'ACN'), size = sizeEvidence(row, { asOf: F.asOf });
+    const build = (marketCap) => officialSnapshot(F.raw.ACN, { size: { ...size, marketCap }, listing: { ticker: 'ACN', cik: row.cik, source: 'SEC company_tickers.json', asOf: F.asOf } }).snapshot;
+    assert.ok(build(size.marketCap).marketCapLowerBound);
+    const refused = build({ ...size.marketCap, value: 1e11, currency: 'EUR' });
+    assert.deepEqual([refused.marketCap.value, refused.marketCapLowerBound], [null, undefined]);
   });
   check('the upper limit of the small caps is never proven by a bound', () => {
     assert.deepEqual(smallcapRoute(low), { action: 'exclude', reason: 'smallcap-upper-limit-not-proven' });
@@ -168,6 +189,47 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.ok(!NEWEST_YEAR_DECIDES.has('annualRev'));
     const noRev = change(ORCL, (s) => { s.annual.annualRev[0] = null; }); assert.ok(norm(noRev, 'annualRev').some(Number.isFinite)); assert.notEqual(route(noRev).action, 'survival');
   });
+  check('every series of the list: the newest period decides under the stamp, and only there', () => {
+    assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);
+    for (const name of NEWEST_YEAR_DECIDES) {
+      const [field, key] = name.split('.'), [box, format] = FIELD_REGISTRY[field], cell = (v) => (key ? { [key]: v } : format === 'scalar' ? v : { value: v });
+      const at = (basis, stamp) => ({ ...(stamp && { officialRecord: STAMP }), meta: { ticker: 'T', statementPeriods: { [field]: [null, { basis }] } }, [box]: { [field]: [cell(null), cell(5)] } });
+      assert.deepEqual(norm(at('official-statement', true), field, key), [null, null], name);
+      assert.deepEqual(norm(at('yahoo-statement', false), field, key), [null, 5], name);
+    }
+  });
+  // Two years with marks; the same record without the stamp shows what today's records keep doing.
+  const years = (annual, stamp = true) => ({ ...(stamp && { officialRecord: STAMP }), meta: { ticker: 'T', statementPeriods: Object.fromEntries(Object.entries(annual).map(([k, v]) => [k, v.map(() => ({ basis: stamp ? 'official-statement' : 'yahoo-statement' }))])) }, metrics: {}, timeseries: {},
+    annual: Object.fromEntries(Object.entries(annual).map(([k, v]) => [k, v.map((x) => (k === 'annualBalance' ? { accountsReceivable: x } : FIELD_REGISTRY[k][1] === 'scalar' ? x : { value: x }))])) });
+  check('an older revenue year answers for the newest one in no level and no comparison', () => {
+    const margin = (a, stamp) => S.rawAxisValue(years(a, stamp), 'marginLevel', formulas['tech-hardware'], 'profitable', null, null), lamp = (name, a, stamp) => evaluateLamps(years(a, stamp)).active.includes(name);
+    const gap = { annualRev: [null, 100, 100], annualGP: [60, 50, 50] };
+    assert.deepEqual([margin(gap), margin(gap, false), margin({ annualRev: [100, 100], annualGP: [60, 50] })], [null, 0.5, 0.6]);
+    const paid = { annualRev: [null, 100], annualSBC: [90, 90] };
+    assert.deepEqual([lamp('highDilution', paid), lamp('highDilution', paid, false), lamp('highDilution', { ...paid, annualRev: [100, 100] })], [false, true, true]);
+    // Receivables doubled in the newest year; revenue is known for older years only, or receivables skip a year.
+    const owed = { annualRev: [null, 100, 100], annualBalance: [200, 100, 100] };
+    assert.deepEqual([lamp('arDivergence', owed), lamp('arDivergence', owed, false), lamp('arDivergence', { ...owed, annualRev: [100, 100, 100] })], [false, true, true]);
+    const skipped = { annualRev: [100, 100, 100], annualBalance: [200, null, 100] };
+    assert.deepEqual([lamp('arDivergence', skipped), lamp('arDivergence', skipped, false)], [false, true]);
+  });
+  check('profit tier: an older quarter is not taken for the newest one', () => {
+    const at = (q) => { const s = years({ annualOpInc: [-9, -9] }); s.timeseries.opIncQ = q.map((v) => ({ value: v })); s.meta.statementPeriods.opIncQ = q.map(() => ({ basis: 'official-statement' })); return profitTierOf(s); };
+    assert.deepEqual([at([-1, -5]), at([null, -1, -5])], ['kurz-vor-profitabel', 'nicht-profitabel']);
+  });
+  check('profit streak: counted from the record itself, never from the store keyed by the ticker', () => {
+    const streak = require('../src/scoring/profit-streak.js');
+    streak._setKarte(new Map([['AMD', { _fys: [2025, 2024], annualOpInc: [-1, -1], annualNetIncome: [-1, -1] }]]));
+    try {
+      assert.deepEqual(rowOf([AMD], 'AMD').profitStreak, streak.officialProfitStreak(AMD)); assert.ok(streak.officialProfitStreak(AMD).jahre > 0); assert.equal(streak.profitStreakOf('AMD').jahre, 0);
+    } finally { streak._setKarte(null); }
+    const of2 = (op, ni, ends) => streak.officialProfitStreak({ ...years({ annualOpInc: op, annualNetIncome: ni }), annual: { ...years({ annualOpInc: op, annualNetIncome: ni }).annual, annualOpIncEnds: ends } });
+    const dec = ['2025-12-31', '2024-12-31', '2023-12-31'];
+    assert.deepEqual(of2([3, 2, -1], [1, 1, 1], dec), { jahre: 2, basis: 'opInc', tiefe: 3, mindestens: false, letzterVerlust: 2023 });
+    assert.equal(of2([3, 2, -1], [1, 1, 1], ['2026-01-31', '2025-01-31', '2024-01-31']).letzterVerlust, null);
+    assert.deepEqual(of2([null, 2, 2], [1, -1, 1], dec), { jahre: 1, basis: 'netIncome', tiefe: 3, mindestens: false, letzterVerlust: 2024 });
+    assert.equal(of2([null, 2, 2], [null, 1, 1], dec), null);
+  });
   check('free cash flow: a negative newest operating cash flow proves the loss, a positive one proves nothing', () => {
     const ocf = (v) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; }), software);
     assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], ['unprofitable', 'undecided', 'undecided', 'undecided']);
@@ -190,6 +252,10 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.throws(() => officialSeries({ ...ORCL, officialRecord: 'other' }, 'annualFCF'), /unknown stamp/);
     const mixed = change(CRM, (s) => { s.meta.statementPeriods.annualFCF[0].basis = 'yahoo-statement'; });
     assert.throws(() => score([mixed]), /another source under the official stamp/);
+    const bare = change(CRM, (s) => { s.meta.statementPeriods.annualFCF[0] = null; });
+    assert.throws(() => norm(bare, 'annualFCF'), /annualFCF\[0\]: a figure without a mark of its source under the official stamp/);
+    assert.throws(() => norm(change(ORCL, (s) => { s.annual.annualFCF[0] = { value: 5e9 }; }), 'annualFCF'), /without a mark/);
+    assert.throws(() => norm(change(CRM, (s) => { s.meta.statementPeriods.annualBalance[0] = null; }), 'annualBalance', 'totalCash'), /without a mark/);
     assert.equal(ORCL.officialRecord, STAMP); assert.equal(JSON.parse(JSON.stringify(ORCL)).officialRecord, STAMP);
   });
   fs.rmSync(TMP, { recursive: true, force: true });
