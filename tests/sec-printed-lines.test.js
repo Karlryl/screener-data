@@ -378,3 +378,43 @@ test('short-term investments: two printed rows are one line', () => {
   assert.equal(st([':MarketableSecuritiesCurrent', 'Marketable securities', 60], ['x:R', 'Restricted short-term deposits', 40]), 60);
   assert.equal(st([':ShortTermInvestments', 'Short-term investments', 40], [':DepositsAssetsCurrent', 'Registry deposits', 37.3]), 40, 'GDDY');
 });
+const BOTH = 'short-term-and-long-term-debt-in-one-row', NONE = 'not-on-statement';
+/** Current rows alone: [maturities, short-term borrowings, current debt, total] beside long-term debt of 1,000. */
+const dueNow = (...now) => { const d = debtLines(now, [[':LongTermDebtNoncurrent', 'Long-term debt', 1000]]); return [d.longTermDebtCurrent, d.shortTermBorrowings, d.debtCurrent, d.longTermDebtTotal]; };
+test('debt: trade payables and notes in one row are not the debt', () => {
+  const P = 'debt-together-with-other-payables';
+  assert.deepEqual(dueNow([':AccountsPayableCurrent', 'Accounts and notes payable', 6959]), Array(4).fill(P), 'FDX, September 2026');
+  assert.deepEqual(dueNow([':AccountsPayableCurrent', 'Notes and accounts payable', 6959]), Array(4).fill(P));
+  assert.deepEqual(dueNow([':AccountsPayableAndAccruedLiabilitiesCurrent', 'Accounts payable, vehicle floor plan payable and accrued liabilities', 691.474]), Array(4).fill(P), 'GHC');
+});
+test('debt: convertible notes that fall due are maturities, whatever the row calls them', () => {
+  for (const [concept, label, v, who] of [[':ConvertibleDebtCurrent', 'Convertible senior notes, net—current', 997.593, 'TDOC'], [':ConvertibleDebtCurrent', 'Short-term convertible senior notes', 1930, 'PANW'], [':ConvertibleDebtCurrent', 'Convertible debt', 361.529, 'ALNY'], [':SeniorNotesCurrent', 'Senior Notes, net', 416, 'SM'], ['x:N', 'Convertible senior notes, net', 5, 'an own concept']])
+    assert.deepEqual(dueNow([concept, label, v]), [v, NONE, v, Math.round((1000 + v) * 1000) / 1000], who);
+  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Short-term debt', 340.743]), [340.743, NONE, 340.743, 1340.743], 'MTSI: the concept says it');
+});
+test('debt: a floor plan payable is a borrowing, with or without the word notes', () => {
+  assert.deepEqual(dueNow(['x:VehicleFloorplanPayable', 'Vehicle floorplan payable', 4019.4], [':AccountsPayableCurrent', 'Accounts payable', 349.2], [':CommercialPaper', 'Commercial paper', 555]), [NONE, 4574.4, 4574.4, 1000], 'AN');
+  assert.deepEqual(dueNow(['x:T', 'Floor plan payables - trade', 359.32], ['x:N', 'Floor plan payables - non-trade', 371.234], [':LongTermDebtCurrent', 'Current maturities of long-term debt', 1.235]), [1.235, 730.554, 731.789, 1001.235], 'CTOS');
+  assert.deepEqual([dueNow(['x:F', 'Floor plan payable', 96.304])[1], dueNow(['x:A', 'Accounts payable—floor plan', 139.227])[1], dueNow(['x:O', 'Floor plan obligations', 5.001])[1]], [96.304, 139.227, 5.001], 'SKY, PLUS, PLOW');
+});
+test('debt: a current row that does not say of which term it is fills the current debt alone', () => {
+  assert.deepEqual(dueNow(['x:RecourseDebtCurrent', 'Recourse debt, current', 9183], ['x:NonRecourseDebtCurrent', 'Non-recourse debt, current', 1389]), [BOTH, BOTH, 10572, BOTH], 'CRWV');
+  for (const [concept, label, who] of [[':NotesPayableCurrent', 'Notes payable and other borrowings, current', 'ORCL'], [':DebtCurrent', 'Debt', 'ADBE'], [':DebtCurrent', 'Notes and loans payable', 'XOM'], [':LinesOfCreditCurrent', 'Term loan, net, current', 'DBX'], [':LongTermDebtAndCapitalLeaseObligationsCurrent', 'Short-term debt', 'BWA']]) assert.deepEqual(dueNow([concept, label, 9924]), [BOTH, BOTH, 9924, BOTH], who);
+  for (const [concept, label, who] of [[':ShortTermBorrowings', 'Loans and notes payable', 'JNJ'], [':LinesOfCreditCurrent', 'Asset-based loan', 'FTK'], [':OtherNotesPayableCurrent', 'Revolving credit facility', 'the name says it']]) assert.deepEqual(dueNow([concept, label, 70]), [NONE, 70, 70, 1000], who);
+  const DUE = [':LongTermDebtCurrent', 'Current maturities of long-term debt', 40];
+  assert.deepEqual(dueNow([':NotesPayableCurrent', 'Notes payable', 392], DUE), [40, 392, 432, 1040], 'ED: with the maturities in a row of their own the other row is short-term');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Debt', 0]), [NONE, 0, 0, 1000], 'a row of zero hides nothing');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Current debt', 6.1], ['x:C', 'Convertible senior notes (Predecessor)', 2]), [BOTH, BOTH, 8.1, BOTH], 'LEU: the maturities of one kind of notes leave the rest open');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Short-term debt', 60], DUE), [40, 60, 100, 1040]);
+});
+test('debt: a row that the data prints behind the last total is read where its amount is missing', () => {
+  const sheet = (v, concept = ':ShortTermBorrowings', label = 'Short-term borrowings') => statement('balance', D, [[':Assets', 'Total assets', 3996.1], [':AccountsPayableCurrent', 'Accounts payable', 209.5], [':AccruedLiabilitiesCurrent', 'Accrued liabilities', 336.1], [':AccruedIncomeTaxesCurrent', 'U.S. and foreign taxes on income', 5.8], [':LiabilitiesCurrent', 'Total current liabilities', 568.3],
+    [':LongTermDebtNoncurrent', 'Long-term debt, net', 911.6], [':OtherLiabilitiesNoncurrent', 'Other liabilities', 247.7], [':Liabilities', 'Total liabilities', 1727.6], [':StockholdersEquity', 'Total equity', 2268.5], [':LiabilitiesAndStockholdersEquity', 'Total liabilities and equity', 3996.1], [concept, label, v]], 0.05);
+  const get = (st) => ['shortTermBorrowings', 'debtCurrent', 'longTermDebtTotal'].map((l) => { const a = printedLines([st])(l, D); return a.rows ? a.rows.reduce((s, r) => s + r.values[D], 0) : a.reason; });
+  assert.deepEqual([get(sheet(16.9)), get(sheet(25))], [[16.9, 16.9, 911.6], [NONE, NONE, 911.6]], 'CR: 209.5 + 336.1 + 5.8 + 16.9 = 568.3; another amount is a note');
+});
+test('debt: the technical row that names where a figure stands is no part of the firm', () => {
+  const st = statement('balance', D, [[':Assets', 'Total assets', 758.748], [':NotesPayableCurrent', 'Notes payable to related parties, current portion', 54.826], [':LiabilitiesCurrent', 'Total current liabilities', 198.297], [':LongTermNotesPayable', 'Notes payable to related parties, less current portion', 232.887], [':Liabilities', 'Total liabilities', 619.681], [':StockholdersEquity', 'Total equity', 40]], 0.0005);
+  st.rows.splice(4, 0, { concept: 'us-gaap:NotesPayableNoncurrentRelatedPartyTypeExtensibleEnumeration', label: 'Notes Payable, Noncurrent, Related Party [Extensible Enumeration]', values: {} });
+  assert.deepEqual(['longTermDebtNoncurrent', 'longTermDebtTotal'].map((l) => printedLines([st])(l, D).rows?.length), [1, 2], 'Andersen Group, September 2026');
+});
