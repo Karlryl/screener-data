@@ -2008,10 +2008,12 @@ Guard `tests/w21-smallcap-split.test.js`.
 `mcapKlasse`; der HyperGrowth-Größenreiter muss `rowsSmallcap` lesen. Die Skills `screener-briefing` und
 `dossier-pflege` lesen `v1/<branche>.json` und müssen die neuen Listen kennen, sonst verschwinden Small
 Caps dort still. Nicht getrennt: `quality/`, `survival.json`, Neueinsteiger-Log.
-Den Schalter nur im `env` der Schritte Engine, Export, Rule of 40 und board-history
-(`scripts/write-board-history.js`) setzen; ohne ihn im board-history-Schritt wird kein `listen` geschrieben.
-`scripts/test-gate.js` hält ihn aus jeder
-Testdatei heraus, weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
+Der Schalter steht im `env` des ganzen Scoring-Jobs (`daily-pull.yml`), damit Engine, Export, Rule of 40, Vergleichsliste
+und Tagesstand (`scripts/write-board-history.js`) denselben Wert sehen; ohne ihn im board-history-Schritt wird kein `listen`
+geschrieben. `scripts/w21-split-check.js` prüft das nach jedem Lauf an den Dateien. Dort muss mit Schalter jede Liste da und
+getrennt sein, auch Rule of 40 und Vergleichsliste; fehlt eine, wird der Schritt rot, veröffentlicht ist dann schon.
+`scripts/test-gate.js` hält ihn aus jeder Testdatei heraus, die es selbst startet (der einzeln aufgerufene
+`tests/kein-signal-im-oeffentlichen-baum.test.js` im Scoring-Job erbt ihn, liest ihn aber nicht), weil die Testspur die ungeteilten Listen prüft (gemessen 14.12.2026: mit Schalter war
 `tests/rule40-source-ends.test.js` rot); die geteilten Listen prüft `tests/w21-smallcap-split.test.js` selbst.
 
 ### board-history listen
