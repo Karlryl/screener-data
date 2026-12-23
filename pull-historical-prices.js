@@ -136,6 +136,9 @@ function parseConcurrency(envVal) {
 
 // Bars are 32-bit floats (276.8450012), the quote is a decimal (276.845).
 const FLOAT_TOLERANCE = 1e-6;
+// A quote further than this factor from the close before looks like a split the answer does not name: that day stays out.
+const MAX_STEP = 1.8;
+const EARLY_QUOTE_SECONDS = 30 * 60;
 const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /**
@@ -143,16 +146,19 @@ const positive = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
  * Yahoo sends that session with low, high and volume but close = adjclose = null (US and Canada 2026-12-23, 4,352
  * listings; East Asia in every afternoon run), while meta.regularMarketPrice of the same answer already holds the close.
  * The price is taken only when the answer itself proves all of it, otherwise `refused` names the first failed proof:
- * - it is the newest bar, the quote is of that exchange-local day, and the session is over: Yahoo already reports a later
- *   day as its trading period, or the quote is from the period's end or later AND the local day is over. The end alone is
- *   no proof (Yahoo ends Seoul at 15:00, trading ends 15:30), and neither is our clock alone;
+ * - it is the newest bar, the quote is of that exchange-local day, and the session is over: the local day is over by our
+ *   clock AND Yahoo either reports a later day as its trading period or the quote is from the period's end or later. The
+ *   end alone is no proof (Yahoo ends Seoul at 15:00, trading ends 15:30), nor is a later period or our clock alone;
  * - the price lies inside the bar's own low and high, which also catches another currency subunit or split basis;
- * - adjclose would equal close: no dividend or split on or after that day, and the bar before it is unadjusted too.
+ * - adjclose would equal close: no dividend or split on or after that day, and the bar before it is unadjusted too;
+ * - the price is within MAX_STEP of the close before (a split whose event is missing). A real jump then stays a missing day.
+ * A quote that stopped during the session cannot be told from a thin listing's last trade, so it is filled and only counted.
  * @param {object} result yahoo-finance2 chart() result.
  * @param {Array<{date: string, close: number}>} accepted Usable bars of this answer, oldest first.
  * @param {number} [now] Fetch time (ms).
- * @returns {{day: ?string, missing: boolean, price: ?number, refused: ?string}} day: newest finished session with a trade
- *   in this answer; missing: Yahoo sent no usable close for it; price: the proven close to fill in.
+ * @returns {{day: ?string, missing: boolean, price: ?number, refused: ?string, early: (boolean|undefined)}} day: newest
+ *   finished session with a trade in this answer; missing: Yahoo sent no usable close for it; price: the proven close to
+ *   fill in; early (filled only): the quote is from more than 30 minutes before the time of day the trading period ends.
  */
 function lastSessionClose(result, accepted, now = Date.now()) {
   const meta = result.meta || {}, quotes = result.quotes || [], none = { day: null, missing: false, price: null, refused: null };
@@ -165,11 +171,12 @@ function lastSessionClose(result, accepted, now = Date.now()) {
   const regular = meta.currentTradingPeriod?.regular || {};
   const quoteDay = dayOf(meta.regularMarketTime), periodDay = dayOf(regular.start), today = dayOf(now);
   const quoteAfterEnd = new Date(meta.regularMarketTime).getTime() >= new Date(regular.end).getTime();
-  const proven = d => periodDay > d || (periodDay === d && quoteDay === d && quoteAfterEnd && today > d);
-  // For the count alone a day that is over by our clock is enough: it changes no number. A bar without any value counts
-  // only when the quote is newer (once the next session trades, Yahoo empties the whole bar); otherwise nothing traded.
+  const proven = d => periodDay > d || (periodDay === d && quoteDay === d && quoteAfterEnd);
+  // Only days that are over by our clock, whatever Yahoo reports; for the count alone that is enough. A bar without any
+  // value counts only when the quote is newer (once the next session trades, Yahoo empties the whole bar); otherwise
+  // nothing traded.
   const days = quotes.filter(q => positive(q.close) || positive(q.low) || quoteDay > dayOf(q.date)).map(q => dayOf(q.date)).concat(quoteDay)
-    .filter(d => d && !isWeekendDate(d) && (today > d || proven(d))).sort();
+    .filter(d => d && !isWeekendDate(d) && today > d).sort();
   const day = days[days.length - 1];
   if (!day) return none;
   if (accepted.some(q => q.date === day)) return { ...none, day };
@@ -187,7 +194,10 @@ function lastSessionClose(result, accepted, now = Date.now()) {
   const before = quotes.filter(q => positive(q.close) && dayOf(q.date) < day).pop();
   const adjusted = quotes.some(q => q.adjclose != null);
   if (!before || (adjusted && !(Math.abs(before.adjclose / before.close - 1) <= FLOAT_TOLERANCE))) return refuse('adjustment-not-proven');
-  return { day, missing: true, price: Math.fround(price), refused: null }; // same 32-bit form as every other bar
+  if (price > before.close * MAX_STEP || price < before.close / MAX_STEP) return refuse('far-from-previous-close');
+  const timeOfDay = v => (new Date(v).getTime() / 1000 + meta.gmtoffset) % 86400;
+  const early = !(timeOfDay(regular.end) - timeOfDay(meta.regularMarketTime) <= EARLY_QUOTE_SECONDS); // no end: counts as early
+  return { day, missing: true, price: Math.fround(price), refused: null, early }; // same 32-bit form as every other bar
 }
 
 // Shared fetch+merge core for both processOne() (per-ticker) and the dedicated
@@ -267,12 +277,14 @@ function dailyRow(merged, today) {
 }
 
 // Per market (Yahoo suffix, 'US' without one): fetched listings, how many lacked the close of their last finished session
-// before and after filling, and why the rest was not filled. merge-price-shards.js adds up the runners and warns.
-function countSession(closeGaps, symbol, { missing, price, refused }) {
+// before and after filling, how many fills rest on an early quote, and why the rest was not filled.
+// merge-price-shards.js adds up the runners and warns.
+function countSession(closeGaps, symbol, { missing, price, refused, early }) {
   const market = /\.([A-Z]+)$/.exec(symbol)?.[1] || 'US';
-  const m = closeGaps[market] ||= { fetched: 0, before: 0, after: 0, refused: {} };
+  const m = closeGaps[market] ||= { fetched: 0, before: 0, after: 0, early: 0, refused: {} };
   m.fetched++;
   if (missing) m.before++;
+  if (early) m.early++;
   if (missing && price == null) { m.after++; m.refused[refused] = (m.refused[refused] || 0) + 1; }
 }
 

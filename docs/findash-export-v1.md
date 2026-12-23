@@ -1854,7 +1854,8 @@ bars of a series come from one fetch and share one basis: `c1 / c0` is a clean t
 When Yahoo sends the newest finished session without its close (null for hours after local midnight), the pull takes
 `meta.regularMarketPrice` of the same answer, but only when that answer proves it is this close (`lastSessionClose` in
 `pull-historical-prices.js`; 23.12.2026); otherwise the day stays out. `prices/<date>.json` marks such a row with
-`filledFrom: "regularMarketPrice"`, the history shards keep `{date, close}`, and the next pull replaces the value with Yahoo's own.
+`filledFrom: "regularMarketPrice"`, the history shards keep `{date, close}`. The next pull replaces the
+value with Yahoo's own close; if Yahoo has emptied that bar by then, the day drops out again: a gap, not a wrong number.
 
 **A ticker the run of the stamp did not fetch (P303, 30.10.2026).** `cutoffDay` is one day for the whole store, but a failed
 ticker keeps the series of an earlier fetch, whose newest bar may be an intraday value that no later pull corrected. Which tickers
