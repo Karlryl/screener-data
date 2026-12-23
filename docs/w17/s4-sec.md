@@ -262,6 +262,22 @@ Years took the newest filing also where it only lost a sign. A yearly value that
 cash statement adds up only with the plus (216.1 - 50.5 - 146.5 + 8.6 = 27.7). Where more filings carry the new sign it stays (FOR 2020, HL 2022).
 Quarters were guarded before. A sign that is wrong in the only filing of a period is not seen; the sum of the three cash flows would show it.
 
+## After the first blind review (2026-12-23)
+
+- Sign of a profit: revenue, gross profit, operating income, net income and operating cash flow need the same sign in print and in the filing, else
+  the cell is empty (`printed-and-filed-sign-differ`). A row named after a loss alone may print it without a minus; a profit under such a name
+  counts only when a filed loss in the same row shows how the row prints. In "Loss (income)" the bracket marks the profit.
+- Currency: a row printed in another currency than the firm's proves nothing (`printed-in-another-currency`). On a page the column headings name it
+  (CNI), else the title.
+- A reading in `configs/sec-line-readings.json` holds only for the filing it was read in. CARG, GBX and MTX need a reading for each other filing.
+- The run ends red when the printed statements of a firm's newest report are missing altogether (`newestNotPrinted` in the report). Now none.
+
+71 cells of 12 firms change. Sign: 12 profit cells emptied (ACMR 6, KODK 2, CMS, JMKE, NEOG, SWIM) and EBITDA of the same 6 years; 12 cash flow
+cells of PVH and SBUX filled, because the one filing with the turned sign no longer disputes the others; one quarter of IE filled. Readings: 37
+cells of CARG, GBX and MTX emptied, 3 of CARG filled.
+Newest quarter: gross profit 794 to 792, operating income 1,492 to 1,491, revenue 1,719 and net income 1,678 as before; complete sets unchanged.
+Open from the same review, handled in step 4b: totals printed beside their parts, a total of one kind of debt, small share changes without a reading.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR

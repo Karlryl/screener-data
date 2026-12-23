@@ -55,6 +55,12 @@ test('the unit stands behind the currency sign: whole dollars with shares in tho
   const unit = (t) => readPage('<tr><th class="tl">' + t + '</th></tr><tr><td onclick="\'defref_us-gaap_X\'">a</td><td>1</td></tr>').unit;
   assert.deepEqual(['Statements of Income - USD ($) shares in Thousands', 'S - USD ($) shares in Thousands, $ in Millions', 'S - USD ($) $ / shares in Units, $ in Thousands', 'S - USD ($)', 'S - EUR (€) € in Millions'].map(unit), [1, 1e6, 1e3, 1, 1e6]);
 });
+test('the currency comes from the column headings, else from the title; two of them on one page are mixed', () => {
+  const currency = (title, ...heads) => readPage('<table><tr><th class="tl" colspan="1" rowspan="2">' + title + '</th><th class="th" colspan="2">12 Months Ended</th></tr><tr>' + heads.map((h) => '<th class="th"><div>' + h[0] + '</div><div>' + (h[1] || '') + '</div></th>').join('') + '</tr><tr><td onclick="\'defref_us-gaap_X\'">a</td><td>1</td><td>2</td></tr></table>').currency;
+  const A = 'Dec. 31, 2025', B = 'Dec. 31, 2024';
+  assert.deepEqual([currency('S - USD ($) $ in Millions', [A], [B]), currency('S - CAD ($) $ in Millions', [A], [B]), currency('S $ in Millions', [A, 'CAD ($)'], [B, 'CAD ($)']), currency('S $ in Millions', [A, 'USD ($)'], [B, 'EUR (€)']), currency('S $ in Millions', [A], [B])], ['USD', 'CAD', 'CAD', 'mixed', null]);
+  assert.equal(currency('STATEMENTS OF NET (LOSS) INCOME - USD ($) $ in Thousands', [A], [B]), 'USD', 'NCR Voyix');
+});
 test('the parent\'s profit under another concept counts by its figure and its name', () => {
   const ni = (...rows) => judgeStatement({ income: [{ unit: 1, rows: rows.map(([concept, label, v]) => ({ concept, label, values: [v], member: false })) }], cash: [] }, (c) => (c === 'NetIncomeLoss' ? [90] : [])).netIncome;
   assert.equal(ni(['x:NetIncome', 'Net Income, Total', 90]).ok, true);
@@ -130,6 +136,11 @@ test('a refused line falls in every period its filing prints, and a quarter take
 test('a filed figure that is not the printed one is refused, also within 0.1 percent', () => {
   const o = officialStatements(facts, { ...DAY, prints: change(YEAR, 'RevenueFromContractWithCustomerExcludingAssessedTax', (r) => [{ ...r, values: Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, v + 100e6])) }]) });
   assert.deepEqual([o.years[0].revenue.value, o.years[0].revenue.reason], [null, 'printed-and-filed-figure-differ']);
+});
+test('a firm that files in Canadian dollars is proven by statements in Canadian dollars alone', () => {
+  const cad = JSON.parse(JSON.stringify(facts).replaceAll('"USD"', '"CAD"').replaceAll('"USD/shares"', '"CAD/shares"')), put = (unit) => Object.fromEntries(Object.entries(apple).map(([k, list]) => [k, list.map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, unit })) }))]));
+  const revenue = (prints) => { const o = officialStatements(cad, { ...DAY, prints }), c = o.years[0].revenue; return [o.currency, c.value ?? c.reason]; };
+  assert.deepEqual([revenue(put('CAD')), revenue(apple)], [['CAD', 478834e6], ['CAD', 'printed-in-another-currency']]);
 });
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];
