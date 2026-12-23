@@ -39,8 +39,6 @@ const { extractSecQuarters } = require('../merge-sec-xbrl.js');
 const X = require('../lib/exchange-quarter-check.js');
 const S = require('../lib/exchange-quarter-store.js');
 const { brSingleQuarters } = S;
-const Nse = require('../lib/nse-quarters.js');
-const { latestAvailable: nseAvailable } = require('./nse-shadow-report.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const value = x => typeof x === 'number' ? x : x?.value;
@@ -264,10 +262,9 @@ function main(argv = process.argv) {
   for (const key of ['cn', 'tw']) sources[key] = stores[key] ? { available: true, reason: null }
     : { available: false, reason: stores.warnings.find(w => w.includes(key + '.json')) || 'not loaded' };
   const br = readSource('br', path.join(exDir, 'br.json'), doc => doc?.schemaVersion === 1 && doc.market === 'BR' && !!doc.tickers && !!doc.companies);
-  const india = readSource('in', path.join(exDir, 'in.json'), doc => doc?.version === 1 && doc.market === 'IN' && !!doc.aliases && !!doc.companies);
   // Opus reviews of e6bd430f and 18c3027d (P2): one broken firm entry in any exchange store skips that firm, counted
   // and warned; it neither stops the run nor drops out silently.
-  for (const key of ['cn', 'tw', 'br', 'in']) if (sources[key].available) sources[key].entriesUnreadable = 0;
+  for (const key of ['cn', 'tw', 'br']) if (sources[key].available) sources[key].entriesUnreadable = 0;
   const entryFailed = (key, ticker, e) => {
     sources[key].entriesUnreadable++;
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} entry of ${ticker} unreadable (${e.message}); its lag is not counted.`);
@@ -376,7 +373,7 @@ function main(argv = process.argv) {
   };
   // Opus review of ddc0846e: per source the board tickers it covers and those it yields a quarter (or a past report
   // date) for; a source that covers many board tickers and yields nothing for any (a format change) is named.
-  const reach = Object.fromEntries(['sec', 'cn', 'tw', 'br', 'in', 'calendar'].map(k => [k, { covered: new Set(), yielded: new Set() }]));
+  const reach = Object.fromEntries(['sec', 'cn', 'tw', 'br', 'calendar'].map(k => [k, { covered: new Set(), yielded: new Set() }]));
   const sourcePeriods = (ticker, series) => {
     const out = [], cik = cikByTicker.get(ticker);
     if (cik) reach.sec.covered.add(ticker);
@@ -432,20 +429,6 @@ function main(argv = process.argv) {
         if (found.length) reach.br.yielded.add(ticker);
       } catch (e) { entryFailed('br', ticker, e); }
     }
-    const inCompany = india?.companies?.[india?.aliases?.[ticker]];
-    if (inCompany) {
-      try {
-        if (!Nse.financialTemplate(inCompany)) {
-          reach.in.covered.add(ticker);
-          const periods = Object.entries(inCompany.quarterly || {}).filter(([, observations]) => {
-            const o = nseAvailable(observations, dataDay);
-            return o?.duration === '3M' && o.consolidated === true && o.currency === 'INR' && o.multiplier === 1 &&
-              o.element === 'RevenueFromOperations' && Number.isFinite(o.revenue);
-          }).map(([period]) => period).sort();
-          if (periods.length) { out.push({ source: 'exchange', field: 'revenueQ', period: periods.at(-1) }); reach.in.yielded.add(ticker); }
-        }
-      } catch (e) { entryFailed('in', ticker, e); }
-    }
     // Codex review of cfdabfb8 (P2): the expected quarter comes from each series itself, so a current revenue series
     // cannot hide a stale gross-profit series; a firm without gross-profit data falls back to its revenue, as before.
     const earnings = pastReport(ticker);
@@ -472,10 +455,12 @@ function main(argv = process.argv) {
   // Opus review of ec30e86b (B1, master decision 14.12.): a source whose board coverage or yield falls below three
   // quarters of its reference is named; a key or format change seldom empties a source completely. Measured on the 15
   // board days 21.11.-12.12.: the worst healthy day-over-day ratio was 0.952 (BR, 63 to 60 tickers), CN 0.970, TW
-  // 0.956, IN 0.984, calendar dates 0.991; SEC is not measured yet (no store in board-history). The reference is the
+  // 0.956, calendar dates 0.991; SEC is not measured yet (no store in board-history). The reference is the
   // last day without a drop, so a source that stays broken stays named. It is lifted when the source is back above the
   // line, or by an entry {"<source>": {"day": "YYYY-MM-DD", "reason": "..."}} in configs/board-quarter-lag-accept.json
   // once a person has checked that the lower level is real (it applies once, to a reference older than its day).
+  // Only the sources named here are carried over: a source taken out of this script (IN, 23.12.2026) leaves the report
+  // with its next run, although the report of the day before still lists it.
   if (!historyDay) {
     let accept = {};
     const acceptPath = process.env.BOARD_QUARTER_LAG_ACCEPT_PATH || path.join(ROOT, 'configs', 'board-quarter-lag-accept.json');
@@ -490,7 +475,7 @@ function main(argv = process.argv) {
     const unreferenced = [];
     // Opus pre-check of d2f8a7a2 (B5): the reference is the maximum of the last 7 healthy runs, so a decline in small
     // steps is named once it reaches a quarter. Worst healthy ratio against that maximum, 15 board days: BR 0.909.
-    for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'in', 'calendar']) {
+    for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'calendar']) {
       const s = sources[key];
       const metrics = key === 'calendar' ? ['withDate'] : key === 'board' ? ['withStoredQuarter', 'withStoredGrossProfit'] : ['boardTickers', 'withQuarters'];
       const kept = prior?.sources?.[key]?.reference?.days;
@@ -522,16 +507,16 @@ function main(argv = process.argv) {
   console.log(`[board-quarter-lag] ${report.tickerCount} tickers behind a known reported quarter; SEC=${report.bySource['sec-xbrl'] || 0}, exchange=${report.bySource.exchange || 0}, calendar=${report.bySource['earnings-calendar'] || 0}`);
   if (!secSource.available) console.log(`::warning::Board quarter lag watcher ran without the SEC store (${secSource.reason}); SEC lag is not counted today.`);
   if (secSource.companyFilesMissing) console.log(`::warning::Board quarter lag watcher: ${secSource.companyFilesMissing} SEC company files listed in the manifest are missing; their SEC lag is not counted.`);
-  for (const key of ['cn', 'tw', 'br', 'in', 'calendar']) if (!sources[key].available)
+  for (const key of ['cn', 'tw', 'br', 'calendar']) if (!sources[key].available)
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source not read (${sources[key].reason}); its lag is not counted today.`);
   if (snapshots.missing) console.log(`::warning::Board quarter lag watcher: ${snapshots.missing} board tickers have no snapshot; they are not counted.`);
   for (const file of boardSource.filesWithoutRows) console.log(`::warning::Board quarter lag watcher: board file ${file} has no rows in a known format.`);
   if (boardSource.rowsWithoutTicker) console.log(`::warning::Board quarter lag watcher: ${boardSource.rowsWithoutTicker} board rows have no ticker.`);
-  for (const key of ['sec', 'cn', 'tw', 'br', 'in', 'calendar']) if (sources[key].collapsed) {
+  for (const key of ['sec', 'cn', 'tw', 'br', 'calendar']) if (sources[key].collapsed) {
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} source yields no ${key === 'calendar' ? 'past report date' : 'quarter'} for any of its ${sources[key].boardTickers} board tickers; its lag is not counted today.`);
   }
   if (boardSource.collapsed) console.log(`::warning::Board quarter lag watcher: no board ticker has a stored revenue quarter (${boardSource.tickers} tickers); the lag cannot be judged today.`);
-  for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'in', 'calendar']) for (const d of sources[key].dropped || []) {
+  for (const key of ['board', 'sec', 'cn', 'tw', 'br', 'calendar']) for (const d of sources[key].dropped || []) {
     console.log(`::warning::Board quarter lag watcher: ${key.toUpperCase()} ${d.metric} fell from ${d.reference} (${d.referenceDay}) to ${d.today}; its lag is undercounted until it recovers or the new level is accepted.`);
   }
   if (report.tickerCount) console.log(`::warning::${report.tickerCount} board tickers have a newer reported quarter than the stored revenue or gross-profit series.`);
