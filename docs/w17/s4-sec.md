@@ -347,26 +347,35 @@ same period, or one filing prints both, it is the same figure under another name
 Within rounding means: half a printed unit for every row of the sum. The data sets do not name the unit; there it is the largest power of ten
 that divides every amount of the statement.
 
-Rules 5 to 7, measured on the 85 firms they touch (not on all firms): 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
+Measured by two full runs of 2026-12-23 over 2,168 firms on the same data day, step 4b against this step: 4,624 cells of 184 firms differ; both
+runs end without a firm whose newest report was not read.
+
+Rules 5 to 7: 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
 emptied. 20 of the emptied ones are StoneX: it prints two totals, and more than interest stands between them. Five are older periods of Range
-Resources. Rule 8, measured on 42 firms: 54 cells of gross profit (MTX, GBX, FCFS) and 30 of operating income (CARG, CPRI, CURLF, GFF, HL, MWA,
+Resources. Rule 8: 54 cells of gross profit (MTX, GBX, FCFS) and 30 of operating income (CARG, CPRI, CURLF, GFF, HL, MWA,
 OSIS, Z) are filled, and 13 of EBITDA follow.
 
-Rules 1 to 4 and 9, measured on 665 firms (those where a row is now read differently, a purchase could not be split or the sign was open; the full run is still to come) against
-the store of round 5, same data day: 1,429 cells of free cash flow at 123 firms are filled, 10 emptied (Oshkosh, ePlus: the newest filing prints
-the leased equipment apart or no longer, so older periods stand under another definition). By rule: aircraft 114 (9 firms), equipment for rent 298
-(27), building work 588 (42), finished properties apart 336 (33), sign 17 (9), others 76 (19: rows of loans, shares in ventures or mineral rights
-that were taken for real estate). `propertyPurchases` has 986 cells at 80 firms. Capital expenditures: 26 filled, 25 changed (mineral and field
+Rules 1 to 4 and 9: 1,482 cells of free cash flow at 128 firms are filled, 10 emptied (Oshkosh, ePlus: the newest filing prints
+the leased equipment apart or no longer, so older periods stand under another definition). Quarters with a free cash flow go from 15,184 to 16,079,
+years from 8,920 to 9,497. By rule: aircraft 114 (9 firms), equipment for rent 298
+(27), building work 588 (42), finished properties apart 336 (33), sign 17 (9), others 129 (24: rows of loans, bank stock, shares in ventures
+or mineral rights that were taken for real estate). `propertyPurchases` has 986 cells at 80 firms. Capital expenditures: 39 filled, 25 changed (mineral and field
 purchases of APA, Expand Energy, Warrior now count, as at other drillers), 45 emptied where the row is only a part (EPR, Broadstone, American
 Homes 4 Rent, two of APA). Rule 4 fills nothing in the stored data; a first version filled four cells where small rows fitted by chance.
 Rule 9 fills 33 cells of operating cash flow at 11 firms: Brunswick 10, Centrus 10, Clearway, CRH, Comfort Systems and Amplitude 2 each, Ionis,
 IREN, Jones Lang LaSalle, Latham and StandardAero 1 each. Every page sum behind them was recomputed from the printed rows, outside the reader. Comfort Systems, six months of
 2026: 1,528.254 - 467.464 - 187.894 = 872.896; the second quarter is 1,139.426 and the third 1,010.126.
-42 more filled cells, drawn at random over the rules, agree with the printed rows of their filings.
+58 more filled cells, drawn at random (16 of them only from newest quarters and years), agree with the printed rows of their filings.
 
-Still empty among these 665 firms, quarters / years: rows that cannot be split 1,442 / 934, rows not understood 303 / 220, real estate that may be
-purchase or work 248 / 148, payments for leases 224 / 125, two versions of a period 147 quarters, vehicles for rent 52 / 27
-(GM, Ally, Paccar, Ryder, U-Haul; Avis was empty before and stays so).
+Six of the 184 firms are not among those whose rows are named by a rule: Schwab, Hilltop and Hawaiian Electric (a row of Federal Home Loan Bank stock
+or the like was taken for real estate), Upbound and PROG (goods for rent stand in the operating section, the purchase of their own plant is the only
+row), and Innovex. Its operating cash flow of the third quarter of 2025 (48.4 million) is lost although both filings behind it agree: rule 9 reads
+one more older filing, and with it the reader sees that the half-year of 2024 was restated from -13.4 to 35.4 million
+(`basis-changed-between-filings`). Hawaiian Electric's `investment` is empty in five quarters for the same kind of reason.
+
+Still without a free cash flow because of these rules, all firms, quarters / years: rows that cannot be split 1,442 / 934, rows not understood 303 / 220, real estate that may be
+purchase or work 248 / 148, payments for leases 224 / 127, vehicles for rent 65 / 34
+(GM, Ally, Paccar, Ryder, U-Haul, Avis).
 
 ## Questions about rules (the fields stay empty until decided)
 
@@ -374,20 +383,36 @@ purchase or work 248 / 148, payments for leases 224 / 125, two versions of a per
    do not name them. Most landlords print such a row, some in one row with improvements (Prologis, Realty Income).
 2. Vehicles for rent (`purchases-of-vehicles-for-rent-undecided`): the purchase without the constant resale of the old ones would give a
    misleadingly low free cash flow. Should the net proceeds from the sale of the firm's own rental fleet be set against it?
-3. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
-4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
-5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
+3. A tax collected for the state inside revenue, with no revenue after it on the statement: should revenue be shown after the tax, as rule 5 does
+   where both are printed? Nothing is changed. Counted over every income statement filed since 2025 (1,850 of 2,168 firms have one), tax as a
+   share of revenue in the year 2025 / the third quarter of 2026. Surely such a tax, four firms:
+
+   | Firm | Printed as | 2025 | Q3 2026 |
+   | --- | --- | --- | --- |
+   | Altria | cost row "Excise taxes on products" | 3,140 of 23,279 million, 13.5 % | 11.3 % |
+   | Murphy USA | note "Includes excise taxes" | 2,366 of 19,384 million, 12.2 % | 9.1 % |
+   | Valero | note "Includes excise taxes on sales by certain of our foreign operations" | 6,748 of 122,687 million, 5.5 % | 3.6 % |
+   | Imperial Oil | cost row "Federal excise tax and fuel charge" | 1,715 of 46,918 million, 3.7 % | 0 % |
+
+   Three rows name a tax that may be one or the firm's own: ExxonMobil "Other taxes and duties" (Q3 2026 4.6 %), Northwest Natural "Revenue taxes"
+   (3.7 %), WEC "Property and revenue taxes" (2.9 %). 42 more firms, mostly utilities and producers, print "taxes other than income taxes"
+   without saying which (Consolidated Edison 22.2 %, the others up to 9.5 % in the year); the statement does not settle them. Not counted: excise taxes on the income
+   of investment companies and fuel taxes that truckers pay themselves. Boston Beer prints a net revenue after the tax, but its revenue is empty
+   (`several-revenue-rows-without-a-total`).
+4. Purchases of oil and gas fields count as plant at every driller, also under the name "Property acquisitions". Diamondback's free cash flow of 2025
+   is so -703 million (8,758 less 3,523 of drilling and 5,938 of acquisitions). It stays as built unless decided otherwise.
+5. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
+6. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
+7. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
-6. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
-7. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
-8. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
+8. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
+9. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
+10. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
    income 1,336 / 1,316, operating income 1,148 / 1,131.
-9. Rule j, and who reads a new notice of withdrawal; until someone has, the firm is empty.
-10. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
-11. Changed registrants: 41 need a reader.
-12. PR 85 contains the same derivation; one of the two has to go.
-13. Imperial Oil prints the federal excise tax (380 million in the third quarter of 2025) among its costs and no revenue after it; its revenue
-   holds the tax. Whether other firms do the same is not counted.
+11. Rule j, and who reads a new notice of withdrawal; until someone has, the firm is empty.
+12. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
+13. Changed registrants: 41 need a reader.
+14. PR 85 contains the same derivation; one of the two has to go.
 
 ## Noticed for the large check, not changed
 
