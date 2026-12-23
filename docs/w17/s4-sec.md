@@ -286,7 +286,8 @@ Open from the same review, handled in step 4b: totals printed beside their parts
   ("C$", a euro sign) is unnamed and proves nothing. A column that names a currency never takes that of the title. In the 9,630 stored
   pages every column heading is "USD ($)" or "CAD ($)"; the gap was open but not used.
 - The run ends red (`newestNotRead`, with what is lacking) when SEC lists a newer report whose figures were not read, or when one of the three
-  printed statements of the newest report is missing.
+  printed statements of the newest report is missing. Its first full run found one: State Street calls its balance sheet "Statement of Condition",
+  a title the page list did not know; now it does (the only one among 3,659 stored filings).
 - A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
   that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
   followed the newest filing.
@@ -296,6 +297,14 @@ Open from the same review, handled in step 4b: totals printed beside their parts
 - A second net behind it: every quarter whose revenue reaches 80 percent of a year's is listed in the report (`quartersNearYear`; 75 of 20,752 before
   this change, nearly all growth or single payments of drug firms). Refused as `quarter-as-large-as-a-year` is only a quarter printed in an annual
   report that has no figure for the year itself; before the rule above that was L3Harris alone.
+
+Against the state of round 2 (same data day) 102 cells of 32 firms change: 14 are filled (AZZ, L3Harris, NiSource, First Watch, American Superconductor,
+TKO, Innovex) and 88 emptied; no figure is replaced by another one. On top comes State Street's balance sheet of the newest quarter.
+Of the emptied ones, 21 quarters and 12 years are operating cash flows (with the free cash flow behind them): the row is called "used", print
+and filing both show a positive amount, and no other column decides. Some of these figures are true (Brunswick, Comfort Systems, CRH); the sum of the
+printed cash flow statement can prove their sign, which is built in a later step. 13 operating incomes named "Income from continuing operations"
+are restated by a later filing in a row that no longer counts (CarGurus, Griffon, Middleby, Capri), and three revenues by one with another total
+(Crane 2023, Comstock 2025). J & J Snack Foods' second quarter of 2025 is empty because the later filing misses the thousands.
 
 ## Questions about rules (the fields stay empty until decided)
 
