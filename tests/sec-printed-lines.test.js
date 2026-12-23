@@ -10,7 +10,7 @@ const real = (name) => { const c = CASES[name]; return { key: c.key, list: [stat
 /** Amount in millions, or the reason why there is none. */
 const read = (name, line, readings, filed) => { const { key, list } = real(name), a = printedLines(list, readings, filed)(line, key); return a.rows ? Math.round(a.rows.reduce((s, r) => s + r.values[key], 0) / 1e3) / 1e3 : a.reason; };
 const Y = '202512|12', D = '202512|0';
-const own = (kind, rows, line, key = Y) => { const a = printedLines([statement(kind, key, rows, 0.5)])(line, key); return a.rows ? a.rows.reduce((s, r) => s + r.values[key], 0) : a.reason; };
+const own = (kind, rows, line, key = Y, sic = 0) => { const a = printedLines([statement(kind, key, rows, 0.5)], [], undefined, sic)(line, key); return a.rows ? a.rows.reduce((s, r) => s + r.values[key], 0) : a.reason; };
 
 test('revenue is the printed total, not the part that is filed as contract revenue', () => {
   assert.deepEqual(['RSG', 'NI', 'DLTR', 'PACS', 'CLSK', 'WPC', 'ENVA', 'APPS'].map((t) => read(t + ' income', 'revenue')), [16591, 6642.2, 19411.8, 1498.578, 576.534, 468.301, 1009.172, 178.683]);
@@ -145,12 +145,45 @@ test('revenue: two totals of one statement and a part of it are never the revenu
   const rev = (...rows) => own('income', [...rows, [':CostsAndExpenses', 'Total expenses', 1]], 'revenue');
   assert.equal(rev([':NoninterestIncome', 'Non-interest revenues', 15122], ['x:I', 'Total interest income', 6858], [':InterestExpenseOperating', 'Total interest expense', 1918], [':RevenuesNetOfInterestExpense', 'Total revenues net of interest expense', 20062]), 20062, 'AXP');
   assert.equal(rev([':NoninterestIncome', 'Total non-interest revenues', 54865], [':NetIncomeLoss', 'Net income', 9]), 'only-part-of-revenue-on-statement');
-  assert.equal(rev([':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15791]), 'two-revenue-totals-on-the-statement', 'RJF');
-  assert.equal(rev([':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', 3404.9], [':ExciseAndSalesTaxes', 'Excise taxes', -478.4], [':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net sales', 2926.5]), 'sales-before-and-after-excise-tax', 'TAP-A');
-  assert.equal(rev([':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net revenue, before excise taxes', 83.9], [':ExciseAndSalesTaxes', 'Excise taxes', -20.5], [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net revenue', 63.4]), 'sales-before-and-after-excise-tax', 'CRON');
+  assert.equal(rev([':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15690]), 'two-revenue-totals-on-the-statement', 'the interest row does not explain the difference');
+  assert.equal(rev([':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', 3404.9], [':ExciseAndSalesTaxes', 'Excise taxes', -478.4], [':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net sales', 2900]), 'sales-before-and-after-excise-tax', 'the tax row does not explain the difference');
   assert.equal(rev([':Revenues', 'Net revenues', 6000], [':CostOfRevenue', 'Cost of sales', 1500], [':ExciseAndSalesTaxes', 'Excise taxes on products', 900]), 6000, 'MO prints excise tax as a cost');
 });
 // The rows below carry the printed names of the firm in brackets; the amounts are rounded.
+const answer = (rows, sic = 0, tol = 0.5) => { const a = printedLines([statement('income', Y, [...rows, [':CostsAndExpenses', 'Total expenses', 1]], tol)], [], undefined, sic)('revenue', Y); return a.rows ? { value: Math.round(a.rows.reduce((s, r) => s + r.values[Y], 0) * 10) / 10, proof: a.proof, beside: (a.beside || []).map((b) => b.value) } : a.reason; };
+test('revenue after excise tax, where both totals and the tax are printed and fit (rule 5)', () => {
+  const after = (value, ...beside) => ({ value, proof: 'after-excise-tax', beside }), OUT = ':RevenueFromContractWithCustomerExcludingAssessedTax', IN = ':RevenueFromContractWithCustomerIncludingAssessedTax', TAX = ':ExciseAndSalesTaxes';
+  assert.deepEqual(answer([[IN, 'Sales', 1301], [TAX, 'Excise taxes', 286], [OUT, 'Net sales', 1015]]), after(1015, 1301, 286), 'BF.B');
+  assert.deepEqual(answer([[OUT, 'Sales', 3404.9], [TAX, 'Excise taxes', -478.4], [IN, 'Net sales', 2926.5]], 2082, 0.05), after(2926.5, 3404.9, -478.4), 'TAP-A files the two concepts the other way round');
+  assert.deepEqual(answer([[IN, 'Sales', 2816.7], [TAX, 'Excise taxes', -183.7], [OUT, 'Net sales', 2633]], 2082, 0.05), after(2633, 2816.7, -183.7), 'STZ');
+  assert.deepEqual(answer([[IN, 'Net revenue, before excise taxes', 83.9], [TAX, 'Excise taxes', -20.5], [OUT, 'Net revenue', 63.4]], 2833, 0.05), after(63.4, 83.9, -20.5), 'CRON');
+});
+test('revenue of banks, lenders and brokers after interest expense, of all other firms before it (rule 6)', () => {
+  const RJF = [[':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15791]];
+  assert.deepEqual(answer(RJF, 6211), { value: 15791, proof: 'after-interest-expense', beside: [17539, -1748] }, 'RJF');
+  assert.deepEqual(answer(RJF, 7350), { value: 17539, proof: 'before-interest-expense', beside: [-1748, 15791] }, 'the same rows of a firm that lends nothing');
+  assert.deepEqual(answer([['x:N', 'Net investment income', 908], ['x:F', 'Management and financial advice fees', 4283], [':Revenues', 'Total revenues', 5191], [':InterestExpenseDeposits', 'Banking and deposit interest expense', 74], [':RevenuesNetOfInterestExpense', 'Total net revenues', 5117]], 6282), { value: 5117, proof: 'after-interest-expense', beside: [5191, 74] }, 'AMP');
+  const MS = (net) => [[':InvestmentBankingRevenue', 'Investment banking', 2361], ['x:R', 'Asset management', 14727], [':NoninterestIncome', 'Total non-interest revenues', 17088], [':InterestAndDividendIncomeOperating', 'Interest income', 16188], [':InterestExpenseOperating', 'Interest expense', 12938], [':InterestIncomeExpenseNet', 'Net interest', 3250], [':RevenuesNetOfInterestExpense', 'Net revenues', net]];
+  assert.deepEqual([answer(MS(20338), 6211), answer(MS(20400), 6211)], [{ value: 20338, proof: 'after-interest-expense', beside: [12938] }, 'two-revenue-totals-on-the-statement'], 'MS prints no total before interest');
+  const SNEX = [[':Revenues', 'Total revenues', 162443.3], [':CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization', 'Cost of sales of physical commodities', 156509.8], [':GrossProfit', 'Operating revenues', 5933.5], [':InterestExpenseOperating', 'Interest expense', 1930.9], ['x:C', 'Interest expense on corporate funding', 111.9], [':RevenuesNetOfInterestExpense', 'Net operating revenues', 2928.4]];
+  assert.equal(answer(SNEX, 6200), 'two-revenue-totals-on-the-statement', 'SNEX: goods and fees stand between the totals as well');
+  assert.equal(answer([[':Revenues', 'Total operating revenue', 351.2], [':InterestExpenseOperating', 'Interest expense', -42], [':ProvisionForLoanLossesExpensed', 'Provision for credit losses', -200], [':RevenuesNetOfInterestExpense', 'Net margin', 109.2]], 6141).value, 351.2, 'ATLC: a margin is no second revenue');
+});
+test('a total with other income: only the printed rows of operating revenue, and nothing when one of them is unclear (rule 7)', () => {
+  const total = (value) => [':Revenues', 'Total revenues and other income', value], EQ = ':IncomeLossFromEquityMethodInvestments', rows = (value, ...beside) => ({ value, proof: 'operating-revenue-rows', beside });
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales and other operating revenues', 65237], ['x:E', 'Income (loss) from equity affiliates', 2097], ['x:O', 'Other income (loss)', 464], total(67798)], 2911), rows(65237, 2097, 464), 'CVX');
+  assert.deepEqual(answer([[':Revenues', 'Sales and other operating revenues', 19435], [EQ, 'Equity in earnings of affiliates', 448], ['x:G', 'Gain (loss) on dispositions', 54], ['x:O', 'Other income', 120], total(20057)], 1311), rows(19435, 448, 54, 120), 'COP');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Total Revenues from Contracts with Customers', 784.4], [':DerivativeGainLossOnDerivativeNet', 'Derivative fair value income', 58.1], [':OtherIncome', 'Other income', 0.3], total(842.8)], 1311, 0.05), rows(842.5, 0.3), 'RRC: hedging belongs to the sales');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Operating revenues', 872.2], ['x:I', 'Investment income (loss)', 4.1], total(876.3)], 1381, 0.05), rows(872.2, 4.1), 'NBR');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenue', 96], ['x:P', 'Patent litigation settlement', 45], [':Revenues', 'Total net revenues and patent litigation settlement', 141]], 3670), rows(96, 45), 'VICR');
+  const OPEN = 'total-includes-other-income', sales = [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net sales', 700];
+  assert.equal(answer([sales, ['x:G', 'Gain on sale of assets and other operating income', 5], total(705)]), OPEN, 'MUR');
+  assert.equal(answer([sales, ['x:O', 'Other operating income', 5], total(705)]), OPEN, 'SM');
+  assert.equal(answer([sales, ['x:S', 'Service charges and other income', 20], [':Revenues', 'Total net sales and other income', 720]]), OPEN, 'DDS');
+  assert.equal(answer([sales, ['x:G', 'Gain on sale of assets', 5], total(730)]), OPEN, 'EXE: a row is missing, they do not add up');
+  const OXY = (label) => [[':Revenues', 'Net sales', 6567], ['x:I', 'Interest, dividends and other income', 171], ['x:G', label, 34], ['x:T', 'Total', 6772]];
+  assert.deepEqual([answer(OXY('Gains on sales of assets and other, net'), 1311).value, answer(OXY('Midstream services'), 1311)], [6567, 'larger-total-on-the-statement'], 'OXY');
+});
 const flow = (section, ...rows) => {
   const of = (kind) => [':NetCashProvidedByUsedIn' + kind + 'Activities', 'Net cash ' + kind.toLowerCase() + ' activities', 1];
   return section === 'operating' ? [...rows, of('Operating'), of('Investing'), of('Financing')] : section === 'investing' ? [of('Operating'), ...rows, of('Investing'), of('Financing')] : [of('Operating'), of('Investing'), ...rows, of('Financing')];
@@ -211,6 +244,31 @@ test('a quarter that is printed but refused does not come back as a difference o
   const read = (q3) => officialStatements(facts(q3), { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 238946e3, 238917e3), [SEP]: page('202609|3', '202609|9', q3, 238917e3 + q3) } }).quarters[0].revenue;
   assert.equal(read(40e6).value, 40e6);
   assert.deepEqual([read(-188e3).value, read(-188e3).reason], [null, 'negative-revenue']);
+});
+test('all periods of a firm keep one definition of revenue, and growth never crosses two', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js'), IN = 'RevenueFromContractWithCustomerIncludingAssessedTax', OUT = 'RevenueFromContractWithCustomerExcludingAssessedTax', TAX = 'ExciseAndSalesTaxes';
+  // Fiscal years 2023 to 2026, each filing with its year and the one before; amounts in millions, the tax is a tenth.
+  const sales = { 2022: 900, 2023: 1000, 2024: 1100, 2025: 1200, 2026: 1300 }, both = (y) => [[IN, 'Sales', sales[y]], [TAX, 'Excise taxes', sales[y] / 10], [OUT, 'Net sales', sales[y] * 0.9]], gross = (y) => [[IN, 'Sales', sales[y]]], net = (y) => [[OUT, 'Net revenue', sales[y] * 0.9]];
+  const years = (layouts) => {
+    const gaap = {}, prints = {};
+    for (const [year, rowsOf] of Object.entries(layouts)) {
+      const accn = '0000000001-' + String(year).slice(2) + '-000001', rows = new Map();
+      for (const y of [Number(year), year - 1]) for (const [c, label, v] of [...rowsOf(y), ['CostsAndExpenses', 'Total expenses', 10], ['NetIncomeLoss', 'Net income', 5]]) {
+        ((gaap[c] ||= { units: { USD: [] } }).units.USD).push({ start: y + '-01-01', end: y + '-12-31', val: v * 1e6, accn, form: '10-K', filed: Number(year) + 1 + '-02-10' });
+        (rows.get(c) || rows.set(c, { concept: 'us-gaap:' + c, label, values: {} }).get(c)).values[y + '12|12'] = v * 1e6;
+      }
+      prints[accn] = [{ kind: 'income', tol: 5e5, rows: [...rows.values()] }];
+    }
+    const o = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2027-12-19', prints });
+    return { list: o.years.map((r) => r.revenue.value === null ? r.revenue.reason : r.revenue.value / 1e6), growth: o.derived.year?.revenueGrowth, newest: o.years[0].revenue };
+  };
+  const OTHER = 'printed-only-under-another-definition', all = years({ 2026: both, 2025: both, 2024: both });
+  assert.deepEqual(all.list, [1170, 1080, 990, 900]);
+  assert.deepEqual([all.newest.proof, all.newest.definition, all.newest.beside], ['after-excise-tax', 'after-excise-tax', [{ label: 'Sales', value: 1300e6 }, { label: 'Excise taxes', value: 130e6 }]]);
+  assert.deepEqual(years({ 2026: both, 2024: gross }).list, [1170, 1080, OTHER, OTHER], 'an older filing that prints only the sales before tax');
+  assert.deepEqual(years({ 2026: both, 2025: net, 2024: net }).list, [1170, 1080, 990, 900], 'another name with the same amount for the same year is the same figure');
+  const turned = years({ 2026: (y) => (y === 2026 ? gross(y) : []), 2025: both });
+  assert.deepEqual([turned.list.slice(0, 2), turned.growth.reason], [[1300, OTHER], 'year-ago:' + OTHER], 'the newest filing leads');
 });
 test('a heading that carries the tag of the total does not end a section; loans held for investment are no equipment', () => {
   const NET = ':NetCashProvidedByUsedInOperatingActivities', rows = [[NET, 'Cash flows from operating activities', null], [NET, 'Adjustments to reconcile net income to net cash provided by operating activities', null], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 90],
