@@ -242,3 +242,29 @@ test('the kept series on disk: whole or not at all, then the seed', async () => 
     assert.deepEqual([S.readSeriesState(at('cut'), at('good')), S.readSeriesState(at('odd')), S.readSeriesState(at('none'))], [JSON.parse(JSON.stringify(series)), { firms: {} }, { firms: {} }]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the two commands of the job: the box first, then the folder, the contact in no file and no output', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-quarters-')), at = (n) => path.join(dir, n), real = globalThis.fetch, contact = process.env.SEC_CONTACT, log = console.log, said = [], server = sec(DAY);
+  try {
+    process.env.SEC_CONTACT = 'dummy-contact@example.org'; console.log = (x) => said.push(String(x));
+    globalThis.fetch = async (url) => { const body = await server.get(url); return new Response(body, { status: body === null ? 404 : 200 }); };
+    const series = await seeded('2026-07-01');
+    fs.writeFileSync(at('seed'), zlib.gzipSync(S.seriesStateText(series))); fs.writeFileSync(at('universe'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }] }));
+    const files = ['--state', at('state'), '--series-state', at('kept'), '--series-seed', at('seed'), '--as-of', DAY];
+    assert.equal(await S.main(['update', '--universe', at('universe'), '--out', at('box.json'), ...files]), 0);
+    assert.equal(JSON.parse(fs.readFileSync(at('box.json'))).rows.length, 1);
+    const before = server.asked.length;
+    assert.equal(await S.main(['quarters', '--series-out', at('quarters'), ...files]), 0);
+    const pages = [...new Set(server.asked.slice(before).filter((u) => /Archives/.test(u)).map((u) => u.split('/').at(-2)))];
+    assert.deepEqual(pages, [K, Q].map((x) => x.replace(/-/g, '')), 'the report between the seed and the newest one is fetched, no other older one');
+    assert.equal(fs.readFileSync(path.join(at('quarters'), CIK + '-AAPL.json'), 'utf8'), L.firmText('AAPL', APPLE));
+    const again = server.asked.length;
+    assert.deepEqual([await S.main(['quarters', '--series-out', at('quarters'), ...files]), server.asked.length], [0, again], 'nothing is missing, nothing is fetched');
+    fs.writeFileSync(at('kept'), 'broken'); fs.rmSync(at('seed'));
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await S.main(['quarters', '--series-out', at('quarters'), '--budget-min', '0.0001', ...files]), 0);
+    assert.deepEqual(fs.readdirSync(at('quarters')), ['index.json'], 'a lost state gives an empty folder, which the check refuses');
+    const all = said.join('\n') + ['box.json', 'state', 'kept'].map((n) => { const b = fs.readFileSync(at(n)); return b[0] === 0x1f ? zlib.gunzipSync(b) : b; }).join('\n') + fs.readFileSync(path.join(at('quarters'), 'index.json'), 'utf8');
+    assert.ok(!all.includes('dummy-contact'));
+  } finally { console.log = log; globalThis.fetch = real; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
+});
