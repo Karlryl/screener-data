@@ -49,10 +49,10 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const torn = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.deepEqual([torn.status, /page missing: 0000320193-26-000020 R3\.htm/.test(JSON.stringify(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors))], [1, true]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000020/R3.htm.gz'));
-    // Without the printed 10-K its lines and the quarter taken from it are empty, and the report names the firm.
+    // Without the printed 10-K its lines and the quarter taken from it are empty, the report names the firm and the run is red.
     fs.renameSync(p('sec/face/0000320193/0000320193-26-000026'), p('sec/kept'));
-    assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
-    const u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    const unread = spawnSync(process.execPath, args, { encoding: 'utf8' }), u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([unread.status, u.newestNotPrinted, u.errors], [1, [{ cik: '0000320193', accn: '0000320193-26-000026' }], []], 'a download that brought nothing is not a finished run');
     assert.deepEqual([u.fields.revenue.official, u.fields.netIncome.official, u.statementCheck.changes['year netIncome: emptied, statement-not-read']], [0, 0, ['AAPL']]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000026'));
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
