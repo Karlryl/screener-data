@@ -262,6 +262,38 @@ Years took the newest filing also where it only lost a sign. A yearly value that
 cash statement adds up only with the plus (216.1 - 50.5 - 146.5 + 8.6 = 27.7). Where more filings carry the new sign it stays (FOR 2020, HL 2022).
 Quarters were guarded before. A sign that is wrong in the only filing of a period is not seen; the sum of the three cash flows would show it.
 
+## After the first blind review (2026-12-23)
+
+- Sign of a profit: revenue, gross profit, operating income, net income and operating cash flow need the same sign in print and in the filing, else
+  the cell is empty (`printed-and-filed-sign-differ`). A row named after a loss alone may print it without a minus; a profit under such a name
+  counts only when a filed loss in the same row shows how the row prints. In "Loss (income)" the bracket marks the profit.
+- Currency: a row printed in another currency than the firm's proves nothing (`printed-in-another-currency`). On a page the column headings name it
+  (CNI), else the title.
+- A reading in `configs/sec-line-readings.json` holds only for the filing it was read in. CARG, GBX and MTX need a reading for each other filing.
+- The run ends red when the printed statements of a firm's newest report are missing altogether (`newestNotRead` in the report, see the second review). Now none.
+
+71 cells of 12 firms change. Sign: 12 profit cells emptied (ACMR 6, KODK 2, CMS, JMKE, NEOG, SWIM) and EBITDA of the same 6 years; 12 cash flow
+cells of PVH and SBUX filled, because the one filing with the turned sign no longer disputes the others; one quarter of IE filled. Readings: 37
+cells of CARG, GBX and MTX emptied, 3 of CARG filled.
+Newest quarter: gross profit 794 to 792, operating income 1,492 to 1,491, revenue 1,719 and net income 1,678 as before; complete sets unchanged.
+Open from the same review, handled in step 4b: totals printed beside their parts, a total of one kind of debt, small share changes without a reading.
+
+## After the second blind review (2026-12-23)
+
+- A row named after a loss or cash used alone: the other columns of the same row show how it prints one, plainly or with a minus. When the
+  amount in question is printed the other way, print and filing contradict each other and the cell is empty. The rule now holds for both kinds of name.
+- The currency of a column: a code counts with or without brackets ("CAD $", "CAD"), and a sign other than the bare dollar sign without a code
+  ("C$", a euro sign) is unnamed and proves nothing. A column that names a currency never takes that of the title. In the 9,630 stored
+  pages every column heading is "USD ($)" or "CAD ($)"; the gap was open but not used.
+- The run ends red (`newestNotRead`, with what is lacking) when SEC lists a newer report whose figures were not read, or when one of the three
+  printed statements of the newest report is missing.
+- A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
+  that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
+  followed the newest filing.
+- A total that stands under the quarter and the year with one amount shows that the quarter column carries the year (L3Harris filed its revenue of
+  2025, 21.9 billion, under the dates of the last quarter; also AZZ, NiSource, HF Sinclair, American Superconductor in single filings). That column
+  answers for no quarter (`year-printed-as-a-quarter`); where the year itself is printed the quarter comes from year minus nine months.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
@@ -343,7 +375,8 @@ A second check found balance sheets where one kind of loan was shown as the debt
   among them, the rows stay and the total goes. A total of leases alone is `debt-together-with-leases` (Watsco).
 - `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is, and no printed total takes it up. A heading
   of the loans above it says what it is (Ormat's "Full recourse"). Only the lines the row can belong to are empty (Thor: the short-term
-  ones). So a filled debt line means that every row of its own term that is filed or named as debt was read, apart from the names below.
+  ones). A filled debt line stands for the rows of its own term whose name or concept speaks of a loan;
+  it does not vouch for what the balance sheet calls otherwise, nor for the names below.
 - Where capital is printed first (American States Water, Essential Utilities), the current rows are those that add up to the total of the
   current liabilities; the same name above them is long-term debt.
 - Rows of a page printed only below an axis (related party, kind of loan) make the lines `printed-only-for-parts-of-the-firm`, as the data
@@ -359,15 +392,39 @@ A second check found balance sheets where one kind of loan was shown as the debt
 
 ### Payments that are not understood, and two rows for one line
 
-- `investment-row-not-understood`: beside the purchases stands a payment whose content the name does not say (NiSource's milestone payments,
-  nuclear fuel, deposits for sites). Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
+- `investment-row-not-understood`: beside the purchases stands a payment that the reader cannot place by its name (NiSource's milestone payments,
+  nuclear fuel, deposits for sites, MARA's advances to vendors, Smithfield's breeding stock).
+  Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
 - Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
   beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
 - Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
 
-Against the state before, 2,753 cells of 117 firms change (the free cash flow, a derived cell, included): 552 cells of the purchases
-and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
+Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
+552 cells of the purchases and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
 corrected and 178 become empty.
+
+### Third reading: which term a loan has, and purchases passed over in silence
+
+- Floor plan payables are short-term borrowings, trade and non-trade together, also where the row does not say "notes" (AutoNation, Custom
+  Truck, Champion Homes, ePlus). "Accounts and notes payable" in either order is `debt-together-with-other-payables` (FedEx).
+- Convertible and senior notes that fall due are maturities of long-term debt, also as "Short-term convertible senior notes" (Palo Alto), and
+  so is a row filed as the current part of long-term debt under the name "Short-term debt" (MACOM, Booking, Mastercard).
+- A current row whose name and concept do not say of which term it is fills `debtCurrent` alone; the other lines are
+  `short-term-and-long-term-debt-in-one-row` (CoreWeave, Oracle, Adobe). With a row of its own for the maturities it is short-term.
+  A concept that says short-term is believed (Johnson & Johnson).
+- A row that the data prints behind the last total is read where its amount is just what the rows of a total lack (Crane, Seagate).
+- Capital expenditures beside building on real estate that is not decided are `part-of-the-purchases` (Howard Hughes, Ventas, Prologis),
+  as are Welltower's improvements beside its acquisitions. Beside aircraft, a rental fleet or bought property the general row stands.
+- Purchases are now: software to be sold, prepayments for plant, projects net of refunds, investments "in" land, buildings or technology,
+  acreage, water systems, distribution and product rights, and capitalized interest beside the building cost it belongs to.
+  Undecided like aircraft: homesites (Millrose), vehicles for rent (Avis), equipment under operating leases (Ford), acquisitions filed as real
+  estate. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
+- Payments for a contingent liability, a casualty, a sale or to former owners buy nothing.
+- The reason of an empty cash flow line comes from the longest column of the filing, not from the few figures of its three months.
+
+Against the state before, 2,847 cells of 205 firms change (180 firms without investment and the free cash flow): 705 filled, 516 corrected,
+1,626 emptied. The emptied ones are mostly `shortTermBorrowings` (771) and `longTermDebtTotal` (416) of firms whose current row names no term.
+In 3,098 further empty cells only the reason changes. In the newest periods 267 cells of 109 firms change; each was read on the statement.
 
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever

@@ -55,6 +55,17 @@ test('the unit stands behind the currency sign: whole dollars with shares in tho
   const unit = (t) => readPage('<tr><th class="tl">' + t + '</th></tr><tr><td onclick="\'defref_us-gaap_X\'">a</td><td>1</td></tr>').unit;
   assert.deepEqual(['Statements of Income - USD ($) shares in Thousands', 'S - USD ($) shares in Thousands, $ in Millions', 'S - USD ($) $ / shares in Units, $ in Thousands', 'S - USD ($)', 'S - EUR (€) € in Millions'].map(unit), [1, 1e6, 1e3, 1, 1e6]);
 });
+test('the currency comes from the column headings, else from the title; two of them on one page are mixed', () => {
+  const currency = (title, ...heads) => readPage('<table><tr><th class="tl" colspan="1" rowspan="2">' + title + '</th><th class="th" colspan="2">12 Months Ended</th></tr><tr>' + heads.map((h) => '<th class="th"><div>' + h[0] + '</div><div>' + (h[1] || '') + '</div></th>').join('') + '</tr><tr><td onclick="\'defref_us-gaap_X\'">a</td><td>1</td><td>2</td></tr></table>').currency;
+  const A = 'Dec. 31, 2025', B = 'Dec. 31, 2024';
+  assert.deepEqual([currency('S - USD ($) $ in Millions', [A], [B]), currency('S - CAD ($) $ in Millions', [A], [B]), currency('S $ in Millions', [A, 'CAD ($)'], [B, 'CAD ($)']), currency('S $ in Millions', [A, 'USD ($)'], [B, 'EUR (€)']), currency('S $ in Millions', [A], [B])], ['USD', 'CAD', 'CAD', 'mixed', null]);
+  assert.equal(currency('STATEMENTS OF NET (LOSS) INCOME - USD ($) $ in Thousands', [A], [B]), 'USD', 'NCR Voyix');
+  const column = (c, title = 'S - USD ($)') => currency(title, [A, c], [B, c]);
+  assert.deepEqual(['CAD $', 'CAD', 'CAD$', 'CAD / shares', 'C$', '€', 'USD ($) EUR (€)'].map((c) => column(c)), ['CAD', 'CAD', 'CAD', 'CAD', 'unnamed', 'unnamed', 'mixed'], 'a column that names a currency never takes that of the title');
+  assert.deepEqual(['USD ($)', 'USD ($) $ / shares', 'US$', 'shares', ''].map((c) => column(c)), Array(5).fill('USD'));
+  assert.equal(column('USD ($)', 'S € in Millions, $ in Millions'), 'USD', 'Ecolab: a euro amount in the page heading, dollars in every column');
+  assert.deepEqual([currency('S € in Millions, $ in Millions', [A], [B]), currency('TAX ($) AND NET $ - USD ($)', [A], [B])], ['unnamed', 'USD']);
+});
 test('the parent\'s profit under another concept counts by its figure and its name', () => {
   const ni = (...rows) => judgeStatement({ income: [{ unit: 1, rows: rows.map(([concept, label, v]) => ({ concept, label, values: [v], member: false })) }], cash: [] }, (c) => (c === 'NetIncomeLoss' ? [90] : [])).netIncome;
   assert.equal(ni(['x:NetIncome', 'Net Income, Total', 90]).ok, true);
@@ -131,9 +142,29 @@ test('a filed figure that is not the printed one is refused, also within 0.1 per
   const o = officialStatements(facts, { ...DAY, prints: change(YEAR, 'RevenueFromContractWithCustomerExcludingAssessedTax', (r) => [{ ...r, values: Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, v + 100e6])) }]) });
   assert.deepEqual([o.years[0].revenue.value, o.years[0].revenue.reason], [null, 'printed-and-filed-figure-differ']);
 });
+test('a firm that files in Canadian dollars is proven by statements in Canadian dollars alone', () => {
+  const cad = JSON.parse(JSON.stringify(facts).replaceAll('"USD"', '"CAD"').replaceAll('"USD/shares"', '"CAD/shares"')), put = (unit) => Object.fromEntries(Object.entries(apple).map(([k, list]) => [k, list.map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, unit })) }))]));
+  const revenue = (prints) => { const o = officialStatements(cad, { ...DAY, prints }), c = o.years[0].revenue; return [o.currency, c.value ?? c.reason]; };
+  assert.deepEqual([revenue(put('CAD')), revenue(apple)], [['CAD', 478834e6], ['CAD', 'printed-in-another-currency']]);
+});
+test('a quarter that a later filing prints with another amount in a row nobody may take is disputed; the same amount or a turned sign is not', () => {
+  // The 10-Q of a year ago as its own filing: the columns the newest 10-Q repeats, under its number.
+  const old = facts.facts['us-gaap'][OI].units.USD.find((f) => f.form === '10-Q' && f.end === '2025-06-28' && f.filed < '2025-12-31').accn, was = (s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).filter(([k]) => k.startsWith('202506'))) })) });
+  const quarter = (by) => {
+    const later = apple[QUARTER].map((s) => ({ ...s, rows: s.rows.map((r) => (r.concept === 'us-gaap:' + OI ? { ...r, label: 'Income from continuing operations', values: { ...r.values, '202506|3': by(r.values['202506|3']) } } : r)) }));
+    const c = officialStatements(facts, { ...DAY, prints: { ...apple, [old]: apple[QUARTER].map(was), [QUARTER]: later } }).quarters.find((q) => q.end === '2025-06-28').operatingIncome;
+    return c.value ?? [c.reason, c.other[0], c.accn];
+  };
+  assert.deepEqual([quarter((v) => v), quarter((v) => -v), quarter((v) => v + 5e9)], [28202e6, 28202e6, ['later-filing-prints-another-figure', 33202e6, QUARTER]], 'CarGurus');
+});
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];
   assert.deepEqual([officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints, readings }).years[0].operatingIncome.value], [null, 158063e6]);
+});
+test('the reason of a cash flow line comes from the column that carries the cash flow, not from the few figures of the three months', () => {
+  const key = reports.quarter.end.slice(0, 7).replace('-', '') + '|3', odd = apple[QUARTER].map((s) => (s.kind !== 'cash' ? s : { ...s, rows: s.rows.flatMap((r) => (/^us-gaap:NetCashProvidedByUsedIn/.test(r.concept) ? [{ ...r, values: { ...r.values, [key]: 1e6 } }] : r.concept === 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment' ? [{ ...r, label: 'Aircraft purchases' }] : [r])) }));
+  const cell = (k) => officialStatements(facts, { ...DAY, prints: { ...apple, [QUARTER]: odd } }).quarters.find((q) => q.end === reports.quarter.end)[k];
+  assert.equal(cell('capex').reason, 'only-aircraft-rental-or-real-estate-purchases-on-statement', 'Riot, Evertec, NiSource: the three months print no such row, the nine months do');
 });
 test('gross profit that equals operating income is not gross profit', () => {
   const twin = JSON.parse(JSON.stringify(facts)); twin.facts['us-gaap'].GrossProfit = JSON.parse(JSON.stringify(twin.facts['us-gaap'].OperatingIncomeLoss));

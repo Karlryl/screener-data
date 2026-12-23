@@ -27,8 +27,9 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     subs('0000320193', []); subs('0000000002', []);
     // Printed statements of the newest 10-Q and 10-K, as scripts/sec-statement-fetch.js stores them.
     const face = (accn, income, cash) => { const d = p('sec/face/0000320193', accn), page = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', n + '.htm')); fs.mkdirSync(d, { recursive: true });
-      fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync(['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')));
-      fs.writeFileSync(path.join(d, 'R2.htm.gz'), zlib.gzipSync(page(income))); fs.writeFileSync(path.join(d, 'R3.htm.gz'), zlib.gzipSync(page(cash))); };
+      fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync(['Statements of Operations', 'Statements of Cash Flows', 'Balance Sheets'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')));
+      fs.writeFileSync(path.join(d, 'R2.htm.gz'), zlib.gzipSync(page(income))); fs.writeFileSync(path.join(d, 'R3.htm.gz'), zlib.gzipSync(page(cash)));
+      fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr><tr><td onclick="\'defref_us-gaap_Assets\'">Total assets</td><td class="nump">1</td></tr></table>')); };
     face('0000320193-26-000020', 'aapl-10q-income', 'aapl-10q-cash'); face('0000320193-26-000026', 'aapl-10k-income', 'aapl-10k-cash');
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
@@ -49,12 +50,20 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const torn = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.deepEqual([torn.status, /page missing: 0000320193-26-000020 R3\.htm/.test(JSON.stringify(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors))], [1, true]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000020/R3.htm.gz'));
-    // Without the printed 10-K its lines and the quarter taken from it are empty, and the report names the firm.
+    // Without the printed 10-K its lines and the quarter taken from it are empty, the report names the firm and the run is red.
     fs.renameSync(p('sec/face/0000320193/0000320193-26-000026'), p('sec/kept'));
-    assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
-    const u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    const unread = spawnSync(process.execPath, args, { encoding: 'utf8' }), u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([unread.status, u.newestNotRead, u.errors], [1, [{ cik: '0000320193', accn: '0000320193-26-000026', lacks: ['income', 'cash', 'balance'] }], []], 'a download that brought nothing is not a finished run');
     assert.deepEqual([u.fields.revenue.official, u.fields.netIncome.official, u.statementCheck.changes['year netIncome: emptied, statement-not-read']], [0, 0, ['AAPL']]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000026'));
+    // Also red: a newest report of which only one statement is printed, and one that SEC lists while its figures are nowhere.
+    const red = () => { const x = spawnSync(process.execPath, args, { encoding: 'utf8' }), o = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')); return [x.status, o.newestNotRead.map((n) => [n.accn, ...n.lacks]), o.errors]; };
+    const list = p('sec/face/0000320193/0000320193-26-000026/FilingSummary.xml.gz'), full = fs.readFileSync(list);
+    fs.writeFileSync(list, zlib.gzipSync('<Report><HtmlFileName>R3.htm</HtmlFileName><ShortName>Statements of Cash Flows</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
+    assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'balance']], []]);
+    fs.writeFileSync(list, full);
+    fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-18'], reportDate: ['2026-12-12'], items: [''], accessionNumber: ['0000320193-26-000099'] } } })));
+    assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
     subs('0000320193', [{ name: 'Old', to: '2026-06-01T00:00:00.000Z' }]);
     assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
