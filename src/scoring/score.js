@@ -20,7 +20,7 @@ const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
 const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
-const { profitStreakOf } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
+const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im
 // data-suspect-Gate. Der persistierte _quality.grade ist stale (alle aus der Zeit VOR dem
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
@@ -1425,7 +1425,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     // obwohl die Serie binnen acht Jahren abreisst (American Airlines, Autodesk).
     // Rein ADDITIV daneben, ohne die Stufe anzufassen: die belegte Serienlaenge. Fehlt die
     // Langhistorie (Fixtures, Nicht-US) -> null, keine Verhaltensaenderung.
-    e.profitStreak = profitStreakOf(meta && meta.ticker);
+    // W17: an official record is counted from its own years, never from the store and the hand table keyed by the ticker.
+    e.profitStreak = isOfficialRecord(e.snapshot) ? officialProfitStreak(e.snapshot) : profitStreakOf(meta && meta.ticker);
     // Beide aus DEMSELBEN Jahr — sonst koennten Jahr und Einstufung auseinanderlaufen.
     // _gruppeErstnotiz setzt der Dedup bei Doppelnotierungen (Begruendung dort).
     e.ipoYear = ipoYearEffektiv(meta, e._gruppeErstnotiz);
