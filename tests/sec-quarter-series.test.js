@@ -3,6 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
 const L = require('../lib/sec-quarter-series.js'), W = require('../scripts/write-sec-quarter-series.js'), S = require('../scripts/sec-latest-report.js');
 const { signature } = require('../lib/sec-latest-report.js');
+const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
 const CIK = '0000320193', Q = '0000320193-26-000020', K = '0000320193-26-000026', MID = '0000320193-25-000073', DAY = '2026-12-19';
 const FACTS = fixture('sec-official-statements', 'aapl.json'), { filings: FILINGS, prints: PRINTS } = JSON.parse(fixture('sec-quarter-series', 'aapl.json'));
@@ -194,6 +195,30 @@ test('until the new report is read there is no series, also not the old one; a w
   assert.equal(again.text, L.firmText('AAPL', APPLE), 'the next run reads it');
   const recall = await step(a.state, kept, DAY, sec(DAY, { more: [['8-K', '2026-12-01', '2026-11-30', '0000320193-26-000098', '4.02']] }));
   assert.deepEqual([recall.firm, recall.why], [null, 'withdrawn-by-issuer']);
+});
+
+test('a business that left after the newest report, or a deal nobody has read, takes the whole series away; a purchase brings it back', async () => {
+  // Apple stands in for Corteva; the deal is invented. The rule itself: tests/sec-business-exits.test.js.
+  const deal = ['8-K', '2026-12-01', '2026-11-30', '0000320193-26-000095', '2.01,9.01'], none = new Map();
+  const table = (kind, left) => exitTable({ [CIK]: [{ kind, what: 'x', ...(left && { left }), filing: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000095/a.htm', quote: 'x', reader: 'test', read: DAY }] }), exit = table('exit', '2026-11-30'), purchase = table('purchase');
+  const read = (exits) => L.readSeries({ subs: subsOn(DAY, [deal]), facts: JSON.parse(FACTS), prints: PRINTS, asOf: DAY, exits });
+  assert.deepEqual([read(exit), read(none)], [{ firm: null, reason: 'business-left-after-the-report' }, { firm: null, reason: 'deal-not-read-yet' }]);
+  assert.deepEqual(read(purchase).firm, APPLE);
+  assert.deepEqual(read(table('exit', '2026-09-26')).firm, APPLE, 'the newest report ends on the day it left');
+  // The daily step: the same reason as the box, for a series that stood the day before.
+  const go = async (state, series, day, exits, late = () => false) => {
+    const get = sec(day, { more: [deal] }).get, r = await S.update(state && clone(state), { asOf: day, universe: [{ t: 'AAPL', b: 'tech' }], get, late, exits }, series);
+    await S.fillSeries(series, r.state, { asOf: day, get, late, exits });
+    const files = S.publishSeries(series, r.state, day, day + 'T06:00:00.000Z', exits);
+    return { state: r.state, text: files.get(CIK + '-AAPL.json'), why: JSON.parse(files.get('index.json')).without[0]?.reason, box: S.publish(r.state, day, exits).without[0]?.reason };
+  };
+  const series = await seeded('2026-07-01'), a = await go(null, series, DAY, purchase), kept = clone(series);
+  assert.equal(a.text, L.firmText('AAPL', APPLE));
+  const b = await go(a.state, series, '2026-12-22', exit);
+  assert.deepEqual([b.text, b.why, b.box], [undefined, 'business-left-after-the-report', 'business-left-after-the-report']);
+  const c = await go(a.state, kept, '2026-12-22', exit, () => true);
+  assert.deepEqual([c.text, c.why], [undefined, 'newest-report-not-read-yet'], 'not even for the day on which the run had no time for it');
+  assert.equal((await go(b.state, series, '2026-12-23', purchase)).text, L.firmText('AAPL', APPLE), 'the kept pages are still there');
 });
 
 test('a changed registrant is judged by the filing list of the day, not by the kept series', async () => {

@@ -19,11 +19,13 @@ const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage } = require('../lib/sec-printed-lines.js');
 const { readInstance } = require('../lib/sec-xbrl-instance.js');
 const { guardTerms } = require('../lib/guard-terms.js');
-const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, NOT_READ } = require('../lib/sec-latest-report.js');
+const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
+const { tableMark } = require('../lib/sec-business-exits.js');
 const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES } = require('../lib/sec-quarter-series.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
-/** Raise it when the reader or one of its hand tables changes: every firm is then read again, its old row stands until that. If the old rows are wrong, replace the seed and the cache key too. */
+/** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
+ * every firm is then read again, its old row stands until that. If the old rows are wrong, replace the seed and the cache key too. */
 const READER = 1;
 const STATE = 'sec-latest-report-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
 const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, FORGET_DAYS = 14, MIN_INDEX_ROWS = 200, MAX_LABEL = 2000, REDIRECTS = 3;
@@ -92,13 +94,13 @@ async function printedPages(cik, accn, get, kinds) {
 }
 
 /** Reads one firm: its entry (the stored one when nothing its row depends on has changed) and the filings SEC lists for it. `series` keeps the quarters beside it. */
-async function readFirm(cik, old, asOf, get, series) {
+async function readFirm(cik, old, asOf, get, series, exits) {
   const list = await get('https://data.sec.gov/submissions/' + padded(cik));
   if (!list) throw new Error('no filing list for CIK ' + cik);
-  const subs = JSON.parse(list), sig = signature(subs, asOf), listed = new Set(subs.filings.recent.accessionNumber);
+  const subs = JSON.parse(list), sig = signature(subs, asOf, exits), listed = new Set(subs.filings.recent.accessionNumber);
   const same = old && !old.retry && old.reader === READER && old.sig === sig;
   if (same && (!series || seriesFits(series.firms[cik], sig))) return { next: old, listed };
-  const entry = (r) => ({ listed, next: same ? old : { sig, reader: READER, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(r.reason === NOT_READ && { retry: true }) } });
+  const entry = (r) => ({ listed, next: same ? old : { sig, reader: READER, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(r.unread && { unread: r.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
   // SEC leaves the filings of some firms with co-registrants out of companyfacts, and new ones arrive there late.
@@ -110,8 +112,8 @@ async function readFirm(cik, old, asOf, get, series) {
   }
   const prints = {};
   for (const accn of filingsToRead({ subs, facts, instances, asOf })) if (!(prints[accn] = await printedPages(cik, accn, get, ['income', 'cash', 'balance']))) return entry({ reason: NOT_READ });
-  if (series) await keepSeries(series, cik, { subs, facts, instances, prints, asOf, sig, version: VERSION }, get);
-  return entry(latestReport({ subs, facts, instances, prints, asOf }));
+  if (series) await keepSeries(series, cik, { subs, facts, instances, prints, asOf, sig, version: VERSION, exits }, get);
+  return entry(latestReport({ subs, facts, instances, prints, asOf, exits }));
 }
 
 /** The quarters of the firm just read. An error here never reaches the row of the newest report; the firm then has no quarters and is tried again. */
@@ -128,12 +130,12 @@ async function keepSeries(series, cik, read, get) {
 
 /**
  * Brings the state up to date.
- * @param {object|null} state Last state, changed in place. @param {{asOf: string, universe: (object[]|null), get: function(string): Promise<string|null>, late: function(): boolean}} run
- *   Data day, rows of filter/universum.json (null: the listings of the last run), the fetcher and whether the time budget is used up.
+ * @param {object|null} state Last state, changed in place. @param {{asOf: string, universe: (object[]|null), get: function(string): Promise<string|null>, late: function(): boolean, exits?: Map<string, object[]>}} run
+ *   Data day, rows of filter/universum.json (null: the listings of the last run), the fetcher, whether the time budget is used up and what left which firm.
  * @param {{firms: Object<string, object>}} [series] Kept quarters by CIK, changed in place; without it only the newest reports are read.
  * @returns {Promise<{state: object, stats: object}>} The new state and what was done.
  */
-async function update(state, { asOf, universe, get, late }, series) {
+async function update(state, { asOf, universe, get, late, exits = EXITS }, series) {
   state = state || { schema: STATE, indexedThrough: plus(asOf, -1), gaps: [], pending: {}, tickers: {}, firms: {} };
   if (state.schema !== STATE) throw new Error('state of another format');
   const stats = { indexDays: 0, touched: 0, read: 0, kept: 0, failed: [], left: 0 };
@@ -169,16 +171,18 @@ async function update(state, { asOf, universe, get, late }, series) {
   stats.touched = touched.size;
   const missed = gaps.filter((day) => age(day, asOf) >= GAP_LOOK_DAYS).pop() || '';
   if (series) Object.assign(series, { failed: [], fill: false });
-  const rank = (cik) => { const f = state.firms[cik]; return pending[cik] ? 0 : !f ? 1 : f.retry ? 2 : f.reader !== READER ? 3 : f.seen <= missed || age(f.seen, asOf) >= LOOK_DAYS ? 4 : 5; };
+  const rank = (cik) => { const f = state.firms[cik]; return pending[cik] || (f && f.deals !== tableMark(cik, exits)) ? 0 : !f ? 1 : f.retry ? 2 : f.reader !== READER ? 3 : f.seen <= missed || age(f.seen, asOf) >= LOOK_DAYS ? 4 : 5; };
   const work = [...ours].filter((c) => rank(c) < 5).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
   let failures = 0;
   for (const cik of work) {
     if (late() || failures >= STOP_AFTER) { stats.left++; continue; }
     const old = state.firms[cik];
     try {
-      const { next, listed: there } = await readFirm(cik, old, asOf, get, series);
+      const { next, listed: there } = await readFirm(cik, old, asOf, get, series, exits);
       if (next === old) stats.kept++; else { state.firms[cik] = next; stats.read++; }
       next.seen = asOf;
+      const mark = tableMark(cik, exits);
+      if (mark) next.deals = mark; else delete next.deals;
       const open = Object.entries(pending[cik] || {}).filter(([accn, day]) => !there.has(accn) && age(day, asOf) <= FORGET_DAYS); // SEC takes a filing back now and then
       if (open.length) pending[cik] = Object.fromEntries(open); else delete pending[cik];
       failures = 0;
@@ -199,10 +203,10 @@ async function update(state, { asOf, universe, get, late }, series) {
  * What the quarters still lack, in its own step after the box of the newest report is safe: older reports of a new listing or of a lost state, or
  * a series of an older reader.
  * @param {{firms: Object<string, object>}} series Kept quarters, changed in place. @param {object} state State after update.
- * @param {{asOf: string, get: function(string): Promise<string|null>, late: function(): boolean}} run As in update.
+ * @param {{asOf: string, get: function(string): Promise<string|null>, late: function(): boolean, exits?: Map<string, object[]>}} run As in update.
  * @returns {Promise<{filled: number, left: number, failed: string[]}>} Firms read, firms still open without a reading, and errors.
  */
-async function fillSeries(series, state, { asOf, get, late }) {
+async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   Object.assign(series, { failed: [], fill: true });
   let failures = 0, filled = 0, left = 0;
   for (const cik of Object.keys(series.firms)) if (!state.firms[cik]) delete series.firms[cik];
@@ -210,16 +214,16 @@ async function fillSeries(series, state, { asOf, get, late }) {
     const f = state.firms[cik];
     if (f.retry || state.pending[cik] || seriesFits(series.firms[cik], f.sig)) continue;
     if (late() || failures >= STOP_AFTER) { left++; continue; }
-    try { await readFirm(cik, f, asOf, get, series); filled++; failures = 0; }
+    try { await readFirm(cik, f, asOf, get, series, exits); filled++; failures = 0; }
     catch (e) { series.failed.push(cik + ' ' + e.message); if (e.network) failures++; }
   }
   return { filled, left, failed: series.failed };
 }
 
-/** The folder of the quarters: a firm whose newest filing was not read, or whose series does not belong to its filing list, has none. */
-function publishSeries(series, state, asOf, generatedAt) {
+/** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series does not belong to its filing list, has none. */
+function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
-    const s = series.firms[cik], open = state.pending[cik] || f.retry || !s || s.sig !== f.sig;
+    const s = series.firms[cik], open = state.pending[cik] || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig;
     return [cik, open ? { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
@@ -249,10 +253,19 @@ function writeSeriesState(file, series) {
   writeFileAtomic(file, zlib.gzipSync(seriesStateText(series)));
 }
 
-/** The published view of a state: a firm that filed since it was read has no row, and the file is only as new as the day before its oldest gap. */
-function publish(state, asOf) {
-  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, state.pending[cik] ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
+/** The published view of a state: a firm that filed since it was read, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before its oldest gap. */
+function publish(state, asOf, exits = EXITS) {
+  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, state.pending[cik] || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
   return buildFile({ asOf, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
+}
+
+/**
+ * The firms that stay empty until somebody has read an 8-K about a completed purchase or sale and entered it in configs/sec-business-exits.json.
+ * @param {object} state State after update. @returns {string[]} One line per firm: tickers, CIK and the address of each 8-K.
+ */
+function unreadDeals(state) {
+  const names = (cik) => Object.keys(state.tickers).filter((t) => state.tickers[t] === cik).join(', ');
+  return Object.entries(state.firms).filter(([, f]) => f.unread).map(([cik, f]) => 'deal to read: ' + names(cik) + ' (CIK ' + cik + ') ' + f.unread.map((accn) => folder(cik, accn) + accn + '-index.htm').join(' '));
 }
 
 /** The first state that can be read: the last run's, else the seed. */
@@ -298,10 +311,11 @@ async function main([command, ...argv]) {
   writeFileAtomic(opt.out, JSON.stringify(file) + '\n');
   console.log(JSON.stringify({ indexedThrough: file.indexedThrough, gaps: state.gaps, ...file.counts, ...stats, failed: stats.failed.length }));
   for (const f of stats.failed.slice(0, 10)) console.log('::warning::[sec-latest-report] ' + f);
+  for (const line of unreadDeals(state)) console.log('::warning::[sec-latest-report] ' + line);
   if (stats.left) console.log('::warning::[sec-latest-report] ' + stats.left + ' firms not read in this run');
   if (series) try { writeSeriesState(opt.seriesState, series); } catch (e) { console.log('::warning::[sec-quarter-series] the quarters read today are lost: ' + e.message); }
   return 0;
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error('[sec-latest-report] ' + e.message); process.exitCode = 1; });
-module.exports = { update, publish, publishSeries, fillSeries, secFetcher, readState, readSeriesState, seriesStateText, VERSION, main };
+module.exports = { update, publish, unreadDeals, publishSeries, fillSeries, secFetcher, readState, readSeriesState, seriesStateText, VERSION, main };

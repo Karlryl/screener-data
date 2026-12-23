@@ -2,8 +2,9 @@
 // tests/sec-latest-report.test.js: the newest printed revenue and net income per US listing (W17), on Apple's real 10-Q and 10-K with a made-up SEC server.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const os = require('node:os'), zlib = require('node:zlib');
-const { update, publish, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
+const { update, publish, unreadDeals, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
 const { fileErrors, buildFile } = require('../lib/sec-latest-report.js');
+const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
 const CIK = '0000320193', Q = '0000320193-26-000020', K = '0000320193-26-000026', facts = fixture('sec-official-statements', 'aapl.json');
 const page = (n) => fixture('sec-statement-page', n + '.htm');
@@ -203,6 +204,26 @@ test('a refusal keeps the stored row, five in a row stop the run, an unreadable 
   const no = (error) => ({ get: async (url) => { if (url.includes('/submissions/')) throw error; return sec({ filed: [TEN_Q], index: { '2026-08-05': [] } }).get(url); } });
   assert.equal(file((await run(state, '2026-08-06', no(Object.assign(new Error('503'), { network: true })))).state, '2026-08-06').row.kind, 'quarter');
   assert.equal(file((await run(state, '2026-08-06', no(new Error('odd')))).state, '2026-08-06').why, 'report-not-readable');
+});
+
+test('a business that left after the report, or a deal nobody has read, takes the row away; a purchase and a newer report bring it back', async () => {
+  // Apple stands in for Corteva and Skyworks, whose real filing lists are in tests/sec-business-exits.test.js; the deal is invented.
+  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-06-26', items: '2.01,9.01', accn: '0000320193-26-000095' }, late = () => true, none = new Map();
+  const table = (kind, left) => exitTable({ [CIK]: [{ kind, what: 'x', ...(left && { left }), filing: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000095/a.htm', quote: 'x', reader: 'test', read: '2026-08-05' }] });
+  const go = (state, asOf, filed, exits, more = {}) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec({ filed }).get, late: () => false, exits, ...more });
+  const look = ({ state }, asOf, exits) => { const f = publish(state, asOf, exits); return f.rows.find((x) => x.ticker === 'AAPL')?.kind || f.without.find((x) => x.ticker === 'AAPL').reason; };
+  const purchase = table('purchase'), exit = table('exit', '2026-06-28'), unread = await go(null, '2026-08-05', [DEAL, TEN_Q], none);
+  assert.equal(look(unread, '2026-08-05', none), 'deal-not-read-yet');
+  assert.deepEqual(unreadDeals(unread.state), ['deal to read: AAPL (CIK 0000320193) https://www.sec.gov/Archives/edgar/data/320193/000032019326000095/0000320193-26-000095-index.htm'], 'the run names it');
+  const read = await go(unread.state, '2026-08-06', [DEAL, TEN_Q], purchase);
+  assert.deepEqual([look(read, '2026-08-06', purchase), unreadDeals(read.state)], ['quarter', []], 'the day after it was entered as a purchase, though no index names the firm');
+  // The other way round: a row stands, then the table learns that a business left.
+  const gone = await go(read.state, '2026-08-07', [DEAL, TEN_Q], exit), missed = await go(read.state, '2026-08-07', [DEAL, TEN_Q], exit, { late });
+  assert.deepEqual([look(gone, '2026-08-07', exit), unreadDeals(gone.state)], ['business-left-after-the-report', []]);
+  assert.equal(look(missed, '2026-08-07', exit), 'newest-report-not-read-yet', 'not even for the day on which the run had no time for it');
+  const quiet = await go(gone.state, '2026-08-08', [DEAL, TEN_Q], exit);
+  assert.deepEqual([quiet.stats.read, look(quiet, '2026-08-08', exit)], [0, 'business-left-after-the-report'], 'nothing new, nothing fetched');
+  assert.equal(look(await go(null, '2026-12-19', [TEN_K, DEAL, TEN_Q], exit), '2026-12-19', exit), 'year', 'the next report ends the block');
 });
 
 test('a short ticker list or a shrunken universe stops the run', async () => {
