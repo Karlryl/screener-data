@@ -65,7 +65,9 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     // Third review of 2026-12-23: an income statement without its column of the report's own period, or with its tax row alone, is not read either.
     const sheet = p('sec/face/0000320193/0000320193-26-000026/R2.htm.gz'), page = fs.readFileSync(sheet), html = zlib.gunzipSync(page).toString('utf8');
     const without = (drop) => html.replace(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?defref_([\w-]+)(?:(?!<\/tr>)[\s\S])*<\/tr>/g, (tr, concept) => (drop(concept.replace('us-gaap_', '')) ? '' : tr));
-    const cuts = [html.replaceAll('Sep. 26, 2026', 'Sep. 26, 2020'), without((c) => c !== 'IncomeTaxExpenseBenefit'), without((c) => c === 'NetIncomeLoss'), without((c) => !/^(NetIncomeLoss|EarningsPerShare|WeightedAverage)/.test(c))];
+    const cuts = [html.replaceAll('Sep. 26, 2026', 'Sep. 26, 2020'), without((c) => c !== 'IncomeTaxExpenseBenefit'), without((c) => c === 'NetIncomeLoss'), without((c) => !/^(NetIncomeLoss|EarningsPerShare|WeightedAverage)/.test(c)),
+      // Fourth review: tax, profit and earnings per share are no income statement, and nine months are no year.
+      without((c) => !/^(IncomeTaxExpenseBenefit|NetIncomeLoss|EarningsPerShareBasic)$/.test(c)), html.replaceAll('12 Months Ended', '9 Months Ended')];
     for (const cut of cuts) {
       assert.notEqual(cut, html);
       fs.writeFileSync(sheet, zlib.gzipSync(cut));
