@@ -452,3 +452,7 @@ test('purchases: the total of the operating activities printed twice does not op
   const CAR = [T, [PPE, 'Property and equipment additions', -218], ['x:S', 'Net cash provided by (used in) investing activities exclusive of vehicle programs', -220], ['x:V', 'Investment in vehicles', -10010], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -10230], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash provided by financing activities', 1]];
   assert.deepEqual(['capex', 'investment'].map((l) => own('cash', CAR, l)), [-218, 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'CAR');
 });
+test('debt: on a sheet without current rows the short-term loans are told by name or concept and stay out of the long-term debt', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total Assets', 12296.5], [':AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent', 'Accounts Payable and Accrued Expenses', 217.1], ...rows, [':OtherLiabilities', 'Other Liabilities', 107.5], [':Liabilities', 'Total Liabilities', 9857.6], [':StockholdersEquity', 'Total Equity', 2438.9], [':LiabilitiesAndStockholdersEquity', 'Total', 12296.5]], 'longTermDebtTotal', D);
+  assert.equal(total([':OtherShortTermBorrowings', 'Borrowings under bank credit facilities', 10.4], ['x:R', 'Recourse debt', 8215.3], [':DebtLongtermAndShorttermCombinedAmount', 'Debt, Long-term and Short-term, Combined Amount', 8225.7]), 8215.3, 'GATX, December 2024');
+});
