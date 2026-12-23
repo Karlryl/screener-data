@@ -9,7 +9,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
-const { BOARD_WORDS, boardSector, applyRounding, newestEmpty, newestYearDecides, trackBasis } = require('../lib/official-parts.js');
+const { BOARD_WORDS, boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
 const { indexSicMap } = require('../lib/sic-sector.js');
 const { route } = require('../src/scoring/router.js');
 const { trackOf } = require('../src/scoring/score.js');
@@ -75,21 +75,13 @@ const SNAP = { annual: { annualRev: [{ value: 9 }, { value: 8 }], annualFCF: [nu
 check('an empty newest period with an older figure behind it is found, in every form of a series', () => {
   assert.deepEqual(newestEmpty(SNAP).sort(), ['annual.annualBalance.totalCash', 'annual.annualFCF', 'annual.annualRnD', 'timeseries.revenueQ']);
 });
-check('the proposed rule empties the older years of the level fields only, in a copy', () => {
-  const before = JSON.stringify(SNAP), { snapshot, emptied } = newestYearDecides(SNAP);
-  assert.equal(JSON.stringify(SNAP), before); assert.deepEqual(emptied.sort(), ['annual.annualBalance.totalCash', 'annual.annualFCF']);
-  assert.deepEqual(snapshot.annual.annualFCF, [null, null]); assert.deepEqual(snapshot.annual.annualBalance.map((b) => [b.totalCash, b.totalAssets]), [[null, 7], [null, 7]]);
-  assert.deepEqual([snapshot.annual.annualRnD, snapshot.annual.annualRev, snapshot.annual.annualFCFEnds], [SNAP.annual.annualRnD, SNAP.annual.annualRev, SNAP.annual.annualFCFEnds]);
-});
-check('what the split into tracks rests on is named, and the scoring really reads it there', () => {
+check('what the split into tracks rests on is named', () => {
   const with_ = (o) => ({ ...SNAP, annual: { ...SNAP.annual, ...o } });
-  assert.equal(trackBasis(SNAP, 'FCF'), 'older-year'); assert.equal(trackBasis(with_({ annualFCF: [{ value: 1 }] }), 'FCF'), 'newest');
-  assert.equal(trackBasis(with_({ annualFCF: [] }), 'FCF'), 'operating-cash-flow'); assert.equal(trackBasis(with_({ annualFCF: [], annualOCF: [] }), 'FCF'), 'default');
-  assert.equal(trackBasis(SNAP, 'OpInc'), 'net-income'); assert.equal(trackBasis(with_({ annualNetIncome: [null, { value: 1 }] }), 'OpInc'), 'older-year'); assert.equal(trackBasis(with_({ annualNetIncome: [] }), 'OpInc'), 'default');
+  assert.equal(trackBasis(SNAP, 'FCF'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualFCF: [{ value: 1 }] }), 'FCF'), 'newest');
+  assert.equal(trackBasis(with_({ annualFCF: [] }), 'FCF'), 'only-operating-cash-flow'); assert.equal(trackBasis(with_({ annualFCF: [], annualOCF: [] }), 'FCF'), 'no-figure');
+  assert.equal(trackBasis(with_({ annualOCF: [{ value: -3 }] }), 'FCF'), 'negative-operating-cash-flow');
+  assert.equal(trackBasis(SNAP, 'OpInc'), 'net-income'); assert.equal(trackBasis(with_({ annualNetIncome: [null, { value: 1 }] }), 'OpInc'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualNetIncome: [] }), 'OpInc'), 'no-figure');
   assert.equal(trackBasis(SNAP, 'none'), 'not-used');
-  const fcf = { splitMetric: 'FCF' };
-  assert.equal(trackOf(with_({ annualFCF: [null, { value: -5 }] }), fcf), 'unprofitable'); assert.equal(trackOf(SNAP, fcf), 'profitable'); assert.equal(trackOf(with_({ annualFCF: [], annualOCF: [] }), fcf), 'profitable');
-  assert.equal(trackOf(with_({ annualFCF: [], annualOCF: [{ value: -3 }] }), fcf), 'unprofitable');
 });
 
 check('the reason of an empty newest figure is found, an older one beside it is named', () => {

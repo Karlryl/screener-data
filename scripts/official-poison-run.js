@@ -79,7 +79,8 @@ function poison(raw, ticker, name, donor, reached = {}) {
     out.meta = { ...out.meta, financialDataIssue: { reason: 'poison' }, fundamentalsIncomplete: true, opIncSource: 'computed-margin', ccyAmbiguous: true, fxConversionFailed: true, country: 'China', region: 'CN', exchangeName: 'PNK',
       annualRevNewerYear: { end: '2026-11-30', revenue: 9e12, priorRevenue: 1e9, priorStored: 1e9 } };
     out.marketCap = { ...out.marketCap, missing: true }; out._quality = { ...out._quality, grade: 'D' }; out.poisonBlock = { a: 1 };
-    out.secAnnual = { annualOpInc: [9e9, 8e9, 7e9], annualAssets: [1e9, 1e9, 1e9], annualCurrentLiabilities: [1, 1, 1] };
+    out.officialRecord = 'poison'; out.marketCapLowerBound = { value: 9e12, currency: 'USD', priceDay: '2026-12-18', countDay: '2026-12-01', classes: [] };
+    out.secAnnual = { annualOpInc: [9e9, -8e9, 7e9, -6e9, 5e9, -4e9], annualRev: [9e10, 2e10, 8e10, 1e10, 7e10, 1e10], annualAssets: [1e9, 1e9, 1e9], annualCurrentLiabilities: [1, 1, 1] };
     reached.verdicts = (reached.verdicts || 0) + 1;
   }
   if (name === 'verdicts-deleted') {

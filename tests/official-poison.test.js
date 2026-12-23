@@ -2,7 +2,7 @@
 // Run standalone: node tests/official-poison.test.js (exit 0 green, 1 red).
 // Poison test of W17 plan 4.8, number 2: every value the vendor delivered is falsified except prices and estimates; records and
 // boards have to be the same bytes. The allow list stands in scripts/official-poison-run.js; the field list of the loader is not read.
-// Fixture: 28 real US listings of 2026-12-19, 21 of them admitted. It starts from the list of listings, not from the snapshots.
+// Fixture: 32 real US listings of 2026-12-19, 25 of them admitted. It starts from the list of listings, not from the snapshots.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -56,12 +56,13 @@ function withoutEmptying() {
 (async () => {
   const clean = await run(stored), of = (t) => clean.records.find((r) => r.ticker === t), row = (t) => clean.rows.find((r) => r.ticker === t);
   await check('the control set: filled values, expected gaps and certain listings', () => {
-    assert.equal(clean.records.length, 28); assert.equal(clean.records.filter((r) => r.admitted).length, 21);
+    assert.equal(clean.records.length, 32); assert.equal(clean.records.filter((r) => r.admitted).length, 25);
     assert.equal(of('AAPL').snapshot.annual.annualRev[0].value, 478834000000);
     assert.equal(of('AAPL').snapshot.marketCap.value, 4908389792320);
     assert.equal(of('CP').snapshot.meta.reportingCurrencyOriginal, 'CAD');
     assert.equal(of('ORCL').snapshot.annual.annualFCF[0], null); assert.match(of('ORCL').empty['annual.annualFCF[0]'], /^statements:capex:/);
-    assert.equal(of('GOOGL').snapshot.marketCap.value, null); assert.equal(row('GOOGL').reason, 'data-suspect');
+    assert.equal(of('GOOGL').snapshot.marketCap.value, null); assert.ok(of('GOOGL').snapshot.marketCapLowerBound.value > 1e12); assert.equal(row('GOOGL').reason, 'track-undecided');
+    assert.equal(of('AMD').snapshot.marketCap.value, null); assert.ok(Number.isFinite(row('AMD').score) && Number.isFinite(row('V').score)); // scored with a lower bound of the size
     assert.deepEqual([of('INTC').admitted, of('ATVK').admitted, of('ATVK').cik], [false, false, null]);
     assert.ok(clean.rows.filter((r) => Number.isFinite(r.score)).length >= 15);
     assert.equal(row('AAPL').formulaId, 'tech-hardware');
@@ -98,14 +99,17 @@ function withoutEmptying() {
   });
   await check('a listing the vendor dropped keeps its score', async () => {
     const gone = await run(() => null);
-    assert.equal(gone.records.length, 28); assert.ok(gone.scores === clean.scores);
+    assert.equal(gone.records.length, 32); assert.ok(gone.scores === clean.scores);
   });
 
   // Counter-check: every way back to the vendor opened once, the test has to see it.
-  for (const block of ['annual', 'timeseries', 'metrics', 'marketCap', 'meta', 'external', 'identifier', 'insiderActivity', '_quality', 'secAnnual']) await check('counter-check: ' + block + ' let through is seen', async () => {
+  await check('counter-check: meta let through stops the run, because its evidence marks are not official', async () => {
+    await assert.rejects(run(stored, { load: leak('meta') }), /a figure of another source under the official stamp/);
+  });
+  for (const block of ['annual', 'timeseries', 'metrics', 'marketCap', 'external', 'identifier', 'insiderActivity', '_quality', 'secAnnual', 'marketCapLowerBound']) await check('counter-check: ' + block + ' let through is seen', async () => {
     const load = leak(block), a = await run(stored, { load }), b = await run(falsified('mixed'), { load });
     assert.ok(a.snapshots !== b.snapshots);
-    if (['annual', 'metrics', 'meta', 'secAnnual'].includes(block)) assert.ok(a.scores !== b.scores, 'the scores did not move');
+    if (['annual', 'metrics', 'secAnnual'].includes(block)) assert.ok(a.scores !== b.scores, 'the scores did not move');
     // The size enters no score as an amount, but it stands in every board row.
     if (block === 'marketCap') assert.ok(a.files !== b.files, 'the board files did not move');
   });

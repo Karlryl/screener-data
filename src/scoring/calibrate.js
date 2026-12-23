@@ -35,6 +35,7 @@ function buildCalibMatrix(universe, formulas, opts = {}) {
     // suspect, A3 Issuer-Dedup) -> Perzentil-Verschiebung + Geister-Zeilen. (1) data-suspect skip:
     if (isDataSuspect(s, lamps, 'route')) continue;
     const track = trackOf(s, formula); // liefert nie 'unknown' (Fallback intern -> profitable)
+    if (track === 'undecided') continue; // W17: held back there too (routeEntry in score.js)
     // snapshot:s -> issuerDedupComparator (erwartet e.snapshot/e.ticker) kann direkt sortieren.
     routed.push({ s, snapshot: s, formulaId: r.formulaId, track, formula, ticker: (s.meta && s.meta.ticker) || '?', lamps });
   }

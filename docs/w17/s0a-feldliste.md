@@ -4,11 +4,11 @@ What it is: `configs/snapshot-field-classes.json` gives every single field of a 
 
 | Class | Paths | In no snapshot of 2026-12-19 | Dropped at the cut |
 |---|---|---|---|
-| company | 515 | 74 | 224 |
+| company | 527 | 86 | 224 |
 | market | 21 | 4 | 0 |
 | estimate | 38 | 0 | 0 |
-| technical | 19 | 2 | 0 |
-| all | 593 | 80 | 224 |
+| technical | 20 | 3 | 0 |
+| all | 606 | 93 | 224 |
 
 The day: 16155 snapshots of 2026-12-19, 513 collapsed paths. A snapshot is one listing, not one firm. A path says that a field occurs, not how many listings hold it; that count stands in `tests/fixtures/snapshot-field-paths.json`.
 
@@ -20,7 +20,7 @@ The day: 16155 snapshots of 2026-12-19, 513 collapsed paths. A snapshot is one l
    - `meta.statementPeriods.{series}` (series): One list of period records per statement series, always the same record. The series are named one by one, so a new series is an unknown path.
    - `{cell}.…` (cell): The evidence block of a hand table hangs on any statement cell, on the archived copy of a cell and on a held metric, always with the same keys. The keys of the block are listed one by one.
    - `{cell}.…` (nested): originalVendorRow is a copy of the cell as it stood before; a second correction nests the first one, to any depth.
-3. Paths no snapshot of the day holds (80), by the way they were found:
+3. Paths no snapshot of the day holds (93), by the way they were found:
    - writer in the source: 52, for example `annual`, `annual.annualOpIncYahoo[]`, `marketCap.classSum.legs[].labelDe`
    - shape a hand-table hold gives this cell: 9, for example `annual.annualCapex[].value`, `annual.annualDepreciation[].value`, `annual.annualDividendsPaid[].value`
    - seen when the pull tests ran with a recorder: 6, for example `marketCap.belowFloor`, `marketCap.floorUsd`, `marketCap.usdOrigin.currency`

@@ -73,18 +73,19 @@
   },
   "aufloesung": "Nach dem ersten GRUENEN PLANMAESSIGEN daily-pull mit dem neuen Code (Cron '17 2 * * 2-6', Di-Sa) wird GQS-00@1.2.0 mit eigener Baseline vollversiegelt (scripts/gqs00-freeze.js --initialize + --seal gegen das snapshots-Artefakt genau dieses Laufs) und dieses Verzeichnis entfaellt. Bis dahin gilt fuer die elf gelisteten Dateien der pending-Hash ALS ZWEITE erlaubte Variante neben dem 1.1.0-Siegelhash; jeder dritte Stand bleibt rot. WICHTIG: gqs00-freeze.js liest aus dieser Datei nur status + from + sourceFiles — die uebrigen Felder sind Beleg fuer Menschen, nicht Steuerung.",
   "sourceFiles": {
-    "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+    "src/scoring/snapshot.js": "777c7abf955c9072417de3d889f08ba3ec3923efb5bb3668d4d7c34f044263c9",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
-    "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
-    "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+    "src/scoring/score.js": "4933041fe281c819943bf3afee647af3c25606db2c3ad175b9546e2830be4ef7",
+    "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
+    "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
     "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
     "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
     "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
-    "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
+    "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db",
+    "src/scoring/engine.js": "da17d054e4f283b989fa7454a4b76b43ab9a5724a329d4169abd7e38657676cb"
   },
   "sourceFilesBegruendung": {
     "src/scoring/snapshot.js": "traegt das Gate selbst (histOpInc/opIncSynthetic) — die EINE Stelle, an der 'synthetisch' definiert ist",
@@ -607,7 +608,9 @@
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
-    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602"
+    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
+    "lib/official-record.js": "d495b939bce66d73a1609de8e6f5ac9cb30b88bc3ebc9d07dca109aea28e18e8",
+    "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -855,6 +858,41 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged; no scoring file reads quarterly net income.",
     "evidence": "Replay of the data day 19.12.2026 (16,159 snapshot files, read only, fixed clock, all inputs identical): main 5da6129 and this change write the same 107 output files byte for byte (boards, filter list, excluded list, rule 40, calibration); a third run that gives every snapshot its own net income ends in memory, as new pulls store them, is byte-identical too. The small-cap boards are empty on that day's inputs (no small-cap snapshots stored). Tests: tests/exchange-absent-row-r4.test.js (own ends, other quarters than revenue, rollback) with break-once.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
+    "rollback": "Revert the source change and this registration together."
+  },
+  "w17OfficialRecordRules20261223": {
+    "date": "2026-12-23",
+    "authority": "W17 step 6, second part: plan section 4.3 (lower bound of the size) and the rule that the newest year decides. Build change on a local branch; no court verdict, Karl release or ratification is claimed.",
+    "scope": "Both rules act only on records stamped by lib/official-snapshot.js, which no daily run writes or reads. snapshot.js norm(): an empty newest year empties the older ones of eight annual series. engine.js fcfTrack(): the newest operating cash flow, if negative, decides instead of the sum. score.js: a proven lower bound satisfies the size gate and nothing else (size-not-proven below the floor), a track without a figure of the newest year is undecided and held back (track-undecided), a leg with only a bound comes after one with a market value in the issuer dedup. calibrate.js and smallcap-route.js follow. methods/data-quality.js: the same size proof at its floor. Stamp and evidence marks that disagree stop the run. No axis, weight, threshold or cohort changes.",
+    "files": [
+      "src/scoring/snapshot.js",
+      "src/scoring/engine.js",
+      "src/scoring/score.js",
+      "src/scoring/smallcap-route.js",
+      "src/scoring/calibrate.js"
+    ],
+    "previousPendingSha256LF": {
+      "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+      "src/scoring/engine.js": "sealed f0775dc9c0678bbdb4a28c11bc7f8f887188f63cdf43ff8e900d4de677ba5faf",
+      "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+      "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
+      "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff"
+    },
+    "sourceSha256LF": {
+      "src/scoring/snapshot.js": "777c7abf955c9072417de3d889f08ba3ec3923efb5bb3668d4d7c34f044263c9",
+      "src/scoring/engine.js": "da17d054e4f283b989fa7454a4b76b43ab9a5724a329d4169abd7e38657676cb",
+      "src/scoring/score.js": "4933041fe281c819943bf3afee647af3c25606db2c3ad175b9546e2830be4ef7",
+      "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
+      "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88"
+    },
+    "dependencySha256LF": {
+      "lib/official-record.js": "d495b939bce66d73a1609de8e6f5ac9cb30b88bc3ebc9d07dca109aea28e18e8",
+      "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged (no golden snapshot carries the stamp).",
+    "evidence": "run-screener.js on the 16,159 stored snapshot files of the data day 19.12.2026 with a fixed clock, before (8909c0d) and after: the same 49 output files byte for byte (growth, quality and small-cap boards, calibration). Tests: tests/official-scoring.test.js, each rule broken once.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
     "rollback": "Revert the source change and this registration together."
   }

@@ -8,10 +8,8 @@
  *
  * node scripts/official-snapshot-shadow.js --snapshots <dir> --statements <dir> --dates <dir> --size <dir> --admission <dir>
  *   --ciks <file> --as-of 2026-12-19 --out <dir outside every repository> [--rounding <dir>] [--frozen <calibration.json>]
- *   [--newest-year-decides]
  * --rounding: folder with changes.csv of scripts/filed-precision-report.js, made from the same statements.
  * --frozen: calibration of a run on vendor figures; the growth boards are scored a second time against it, for comparison only.
- * --newest-year-decides: the proposed rule for an empty newest year (docs/w17/s6-zusammensetzen.md), off by default.
  * Exit 0 ok, 1 input unreadable or inconsistent, 2 wrong arguments.
  */
 const fs = require('node:fs');
@@ -23,7 +21,7 @@ const { officialSnapshot } = require('../lib/official-snapshot.js');
 const { fieldClassOf } = require('../lib/snapshot-field-classes.js');
 const { usdPerUnit } = require('../lib/official-fx.js');
 const { indexSicMap } = require('../lib/sic-sector.js');
-const { boardSector, applyRounding, newestEmpty, newestYearDecides, trackBasis } = require('../lib/official-parts.js');
+const { boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
 
 const OPTIONS = { '--snapshots': 'snapshots', '--statements': 'statements', '--dates': 'dates', '--size': 'size', '--admission': 'admission', '--ciks': 'ciks', '--as-of': 'asOf',
   '--out': 'out', '--rounding': 'rounding', '--frozen': 'frozen' };
@@ -138,13 +136,14 @@ function recorded(node, at, seen) {
 function inputsOf(snapshots, { formulas, rawAxisValue, trackOf, route }) {
   const readers = {}, note = (name, snapshot, fn) => {
     const seen = new Set(); fn(recorded(snapshot, '', seen));
-    for (const p of seen) { let c; try { c = fieldClassOf(p).class; } catch { continue; } if (c === 'company') (readers[p] ||= new Set()).add(name); }
+    for (const p of seen) { if (p.endsWith('.basis')) continue; let c; // the evidence mark every series is checked against, no input
+      try { c = fieldClassOf(p).class; } catch { continue; } if (c === 'company') (readers[p] ||= new Set()).add(name); }
   };
   for (const s of snapshots) {
     const r = route(s);
     note('route', s, route);
     if (r.action !== 'route') continue;
-    const formula = formulas[r.formulaId], track = trackOf(s, formula);
+    const formula = formulas[r.formulaId], split = trackOf(s, formula), track = split === 'undecided' ? 'profitable' : split;
     if (formula.splitMetric !== 'none') note('track', s, (x) => trackOf(x, formula));
     for (const ax of formula.axes) note(ax.key, s, (x) => rawAxisValue(x, ax.key, formula, track, null, null));
   }
@@ -217,21 +216,20 @@ function score(records, { asOf, out, frozen }) {
 }
 
 /** Counts of the run in both directions: what came in, what is held back and why, what the scoring still leaves out. */
-function reportOf({ records, input, outside }, scored, held) {
+function reportOf({ records, input, outside }, scored) {
+  const formulas = require('../src/scoring/formulas/index.js'), basisOf = (r) => trackBasis(r.snapshot, formulas[r.board]?.splitMetric);
   const admitted = records.filter((r) => r.admitted), row = new Map(scored.rows.map((r) => [r.ticker, r])), boards = {};
   const of = (b) => (boards[b || 'no official board'] ||= { listings: 0, admitted: 0, heldBack: 0, heldBackPoints: {}, heldBackReasons: {}, scored: 0, notScored: {}, unlikeBoard: 0 });
   for (const r of records) {
     const b = of(r.board); b.listings++;
     if (!r.admitted) { b.heldBack++; for (const p of r.failedPoints) { add(b.heldBackPoints, p.point); for (const why of p.reasons) add(b.heldBackReasons, `${p.point}: ${why}`); } continue; }
     b.admitted++;
-    if (held.has(r.ticker)) { add(b.notScored, 'held-back:' + held.get(r.ticker)); continue; }
     const e = row.get(r.ticker);
-    if (e.action === 'route') { b.scored++; if (e.formulaId !== r.board) b.unlikeBoard++; } else add(b.notScored, e.reason || e.action);
+    if (e.action === 'route') { b.scored++; if (e.formulaId !== r.board) b.unlikeBoard++; } else add(b.notScored, e.reason === 'track-undecided' ? `track-undecided:${basisOf(r)}` : e.reason || e.action);
   }
   for (const b of Object.values(boards)) { b.heldBackPoints = bySize(b.heldBackPoints); b.heldBackReasons = bySize(b.heldBackReasons); b.notScored = bySize(b.notScored); }
   const newest = {}, basis = {};
-  const formulas = require('../src/scoring/formulas/index.js');
-  for (const r of admitted) { for (const p of newestEmpty(r.snapshot)) add(newest, p); const split = formulas[r.board]?.splitMetric; add(basis[split] ||= {}, trackBasis(r.snapshot, split)); }
+  for (const r of admitted) { for (const p of newestEmpty(r.snapshot)) add(newest, p); add(basis[formulas[r.board]?.splitMetric] ||= {}, basisOf(r)); }
   const small = Object.entries(scored.cohorts).filter(([, n]) => n < scored.minCohort);
   return { input, outsideTheAdmission: { listings: outside.length, withCik: outside.filter((r) => r.cik).length, withoutCik: outside.filter((r) => !r.cik).length },
     admitted: admitted.length, heldBack: records.length - admitted.length, scored: scored.rows.filter((r) => r.action === 'route').length, boards,
@@ -242,9 +240,8 @@ function reportOf({ records, input, outside }, scored, held) {
 
 /** Runs the whole step; returns the exit code. */
 async function main(argv) {
-  const opt = { newestYearDecides: false }, usage = 'usage: see the head of scripts/official-snapshot-shadow.js';
+  const opt = {}, usage = 'usage: see the head of scripts/official-snapshot-shadow.js';
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--newest-year-decides') { opt.newestYearDecides = true; continue; }
     const key = OPTIONS[argv[i]], value = argv[++i];
     if (!key || !value || value.startsWith('--')) { console.error(usage); return 2; }
     opt[key] = value;
@@ -255,16 +252,8 @@ async function main(argv) {
   try {
     fs.mkdirSync(opt.out, { recursive: true });
     const mark = path.join(opt.out, 'NOT-CURRENT.txt'); fs.writeFileSync(mark, 'The run that started here has not finished.\n');
-    const built = await assemble(opt), held = new Map(), formulas = require('../src/scoring/formulas/index.js');
-    let toScore = built.records.filter((r) => r.admitted);
-    const rule = { on: opt.newestYearDecides, emptied: {}, heldBack: {} };
-    if (opt.newestYearDecides) toScore = toScore.flatMap((r) => {
-      const basis = trackBasis(r.snapshot, formulas[r.board]?.splitMetric);
-      if (['older-year', 'operating-cash-flow', 'default'].includes(basis)) { held.set(r.ticker, 'track-not-decided:' + basis); add(rule.heldBack, basis); return []; }
-      const { snapshot, emptied } = newestYearDecides(r.snapshot); for (const p of emptied) add(rule.emptied, p);
-      return [{ ...r, snapshot }];
-    });
-    const scored = score(toScore, { asOf: opt.asOf, out: opt.out, frozen: opt.frozen ? readJson(opt.frozen) : null }), report = { asOf: opt.asOf, rule, ...reportOf(built, scored, held) };
+    const built = await assemble(opt);
+    const scored = score(built.records.filter((r) => r.admitted), { asOf: opt.asOf, out: opt.out, frozen: opt.frozen ? readJson(opt.frozen) : null }), report = { asOf: opt.asOf, ...reportOf(built, scored) };
     const gz = zlib.createGzip(), file = fs.createWriteStream(path.join(opt.out, 'records.ndjson.gz')), done = new Promise((ok, no) => { file.on('finish', ok); file.on('error', no); });
     gz.pipe(file); for (const r of built.records) if (!gz.write(JSON.stringify(r) + '\n')) await new Promise((ok) => gz.once('drain', ok)); gz.end(); await done;
     fs.writeFileSync(path.join(opt.out, 'rows.json'), JSON.stringify(scored.rows, null, 0) + '\n'); fs.writeFileSync(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');

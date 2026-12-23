@@ -26,6 +26,7 @@ const { profitStreakOf } = require('./profit-streak.js'); // Task 4.5: belegte G
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
+const { isOfficialRecord, boundProof } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
 
@@ -371,6 +372,8 @@ const axesKey = (e) => { const c = dedupCoverage(e); return c && c.m > 0 ? c.n /
  * 2. the newest period the board can show (G31: newest reported figures first), 3. more covered axes,
  * 4. the evidenced home listing (lib/home-listing.js). Share classes on one home exchange then go by a 10 % market-cap step,
  * other legs by market cap, last the ticker. Near-equal market caps cross daily and their statements agree.
+ * W17: a leg whose size is only a lower bound comes after one with a market value (nurMindestwert), and between two such legs the
+ * ticker decides. The amount of a bound is never compared: it leaves out a share class and says nothing about which leg is larger.
  */
 const DEDUP_KEYS = [
   ['keinRang', (a, b) => rankKey(b) - rankKey(a)],
@@ -379,6 +382,8 @@ const DEDUP_KEYS = [
   ['heimat', (a, b) => homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country)
     - homeListingRank(b.ticker, b.snapshot && b.snapshot.meta && b.snapshot.meta.country)],
 ];
+// 1 for a leg without a market value that carries a lower bound of it, proven or not.
+const boundOnly = (s) => (boundProof(s) === 'none' ? 0 : 1);
 /** The key that decides between two legs of one issuer: {key, d} with d < 0 when a wins. */
 function issuerDedupDecision(a, b) {
   const first = issuerDedupFirstKeys(a, b);
@@ -387,6 +392,9 @@ function issuerDedupDecision(a, b) {
     const d = cmp(a, b);
     if (d) return { key, d };
   }
+  const bounds = boundOnly(a.snapshot) - boundOnly(b.snapshot);
+  if (bounds) return { key: 'nurMindestwert', d: bounds };
+  if (boundOnly(a.snapshot)) return { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) };
   const home = homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country) < NOT_HOME;
   const d = home ? mcapStep(b.snapshot) - mcapStep(a.snapshot) : mcapOf(b.snapshot) - mcapOf(a.snapshot);
   return { key: 'marketCap', d: d || cmpTicker(a.ticker, b.ticker) };
@@ -436,8 +444,12 @@ function isDataSuspect(s, lampsActive, action) {
   if (s?.meta?.financialDataIssue) return true;
   // Fabrikations-Lampen (erfundenes Quartal / annual-currency-Leak) gelten fuer ALLE Tracks.
   if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l))) return true;
+  // W17 (plan 4.3): an official record without a market value may prove the size floor by a lower bound. The amount is read nowhere
+  // else; below the floor the size is unknown, not small.
+  const size = boundProof(s);
+  if (size === 'not-proven') return true;
   // B5: explicit missing-size observations also exclude the Survival track.
-  if (s && s.marketCap && s.marketCap.missing === true &&
+  if (size === 'none' && s && s.marketCap && s.marketCap.missing === true &&
       !Number.isFinite(s.marketCap.value)) return true;
   // audit/fix (Court Fall 6, F39): Grade LIVE neu rechnen statt dem persistierten _quality.grade zu
   // trauen (alle gespeicherten Grades stammen von VOR dem criticalMissing-Floor commit b04e24d3bf
@@ -463,7 +475,7 @@ function isDataSuspect(s, lampsActive, action) {
   // Court R3 C3 (revenueTTM-Envelope-Entkopplung) bleibt erhalten; nur der Sparsity-Arm wird vorgezogen.
   if (g.nanRatio > GRADE_THRESHOLDS.C) return true;
   if (!g.criticalMissing) return true;                                  // D wegen echter Sparsity (nanRatio) -> exclude
-  if (!(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
+  if (size === 'none' && !(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
   // criticalMissing nur wegen fehlendem revenueTTM-Envelope: nur ausschliessen, wenn auch der
   // AKTUELLE Umsatz fehlt (sonst echte Real-Umsatz-Namen, die nur das TTM-Envelope nicht tragen).
   return !hasCurrentRevenue(s);
@@ -764,12 +776,13 @@ function cycleSignal(s, ddThreshold, legacy = false) {
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
 
-// Track-Zuordnung gemaess splitMetric der Branchen-Formel.
+// Track-Zuordnung gemaess splitMetric der Branchen-Formel. 'undecided' (official records only, W17): no figure of the newest year
+// decides, and the firm is held back with that reason instead of counting as profitable (routeEntry, calibrate.js).
 function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
+      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
@@ -804,6 +817,7 @@ function trackOf(s, formula) {
     case 'NetIncome': t = signTrack(norm(s, 'annualNetIncome')); break;
     case 'none': default: t = 'profitable'; // Einzel-Formel-Branchen ohne Split
   }
+  if (t === 'unknown' && isOfficialRecord(s)) return 'undecided';
   return t === 'unknown' ? 'profitable' : t; // konservativer Fallback
 }
 
@@ -906,12 +920,14 @@ function routeEntry(s, formulas, classify = route) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
     const reasonText = s.meta?.financialDataIssue?.reason;
     return { ...base, action: 'exclude', formulaId: null, track: null, score: null,
-      reason: 'data-suspect', ...(reasonText ? { reasonText } : {}) };
+      reason: boundProof(s) === 'not-proven' ? 'size-not-proven' : 'data-suspect', ...(reasonText ? { reasonText } : {}) };
   }
   if (r.action !== 'route') return { ...base, action: r.action, formulaId: null, track: null, score: null, reason: r.reason || r.track };
   const formula = formulas[r.formulaId];
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
-  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track: trackOf(s, formula), formula, score: null };
+  const track = trackOf(s, formula);
+  if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
+  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 
 function scoreUniverse(snapshots, formulas, opts = {}) {
@@ -1392,6 +1408,11 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     e.sector = (meta && typeof meta.sector === 'string' && meta.sector) || null;
     const mc = e.snapshot && e.snapshot.marketCap;
     e.marketCap = (mc && Number.isFinite(mc.value)) ? mc.value : null;
+    // W17: "at least ..." for the display, beside the empty market value; band and class below stay empty with it.
+    if (boundProof(e.snapshot) === 'proven') {
+      const { value, currency, priceDay, countDay } = e.snapshot.marketCapLowerBound;
+      e.marketCapLowerBound = { value, currency, priceDay, countDay };
+    }
     // Filter-Schicht (Karl-Direktive 5): 3 additive deskriptive Felder, SOLANGE der Snapshot lebt.
     e.phase = phaseOf(e.snapshot);
     e.mcapBand = mcapBandOf(e.marketCap, mcapBounds);
@@ -1511,7 +1532,7 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null, lamps: e.lamps, ...rowMeta(e) });
