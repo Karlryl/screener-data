@@ -23,7 +23,7 @@ const CODE = /\.(js|cjs|mjs|ts|py|ya?ml|sh|ps1)$|(^|\/)package(-lock)?\.json$/i;
 const ADDRESS = /nseindia|nsearchives/i;
 const REMOVED = [
   /^\.github\/workflows\/nse[^/]*$/, /^discovery\/nse[^/]*$/, /^lib\/nse[^/]*$/, /^scripts\/[^/]*(nse-quarters|nse-shadow|inannual)[^/]*$/,
-  /^external-data\/exchange-quarters\/in\.json$/, /^tests\/fixtures\/in-nse-/, /^tests\/fixtures\/nse-quarters\//,
+  /^external-data\/exchange-quarters\/in\.json$/, /^external-data\/in-secannual\.json$/, /^tests\/fixtures\/in-nse-/, /^tests\/fixtures\/nse-quarters\//,
 ];
 
 /** Code files (tests excluded, they may name the address) that call the exchange. */
@@ -43,7 +43,7 @@ const invented = { 'scripts/x.js': "fetch('https://www.nseindia.com/api')", '.gi
   'configs/table.json': 'https://nsearchives.nseindia.com/a.pdf' };
 assert.deepEqual(callers(Object.keys(invented), f => invented[f]), ['scripts/x.js', '.github/workflows/y.yml']);
 const back = ['.github/workflows/nse-quarters.yml', 'discovery/nse-in.js', 'lib/nse-quarters.js', 'scripts/fetch-nse-quarters.js', 'scripts/nse-shadow-report.js',
-  'scripts/build-inannual.js', 'external-data/exchange-quarters/in.json', 'tests/fixtures/in-nse-X.xml', 'tests/fixtures/nse-quarters/X.xml'];
+  'scripts/build-inannual.js', 'external-data/exchange-quarters/in.json', 'external-data/in-secannual.json', 'tests/fixtures/in-nse-X.xml', 'tests/fixtures/nse-quarters/X.xml'];
 assert.deepEqual(returned([...back, 'external-data/exchange-quarters/br.json', 'scripts/build-krannual.js', 'lib/dividenden-zwillinge.js']), back);
 
 // The India fill stays off: the exchange-quarter step returns no result for NSE or BSE rows in any mode (moved here from
