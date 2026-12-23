@@ -350,6 +350,20 @@ test('F4: a right old high stays visible without a fetch; no base or no value ne
   assert.equal(run({ ...ENTRY, ath: 104, needsReseed: true }, [], '2026-12-24', { base: BASE }).ath, 104);
 });
 
+test('F3: a row added to the table later takes a high back that the daily update had already raised', () => {
+  const row = { X: [{ date: '2026-12-23', close: 122, before: { date: '2026-12-22', close: 99 }, source: 's' }] };
+  const days = [bar('2026-12-23', 122), bar('2026-12-24', 101)];
+  const raised = run(ENTRY, days, '2026-12-25', { ticker: 'X' });
+  assert.deepEqual([raised.ath, raised.athDate], [122, '2026-12-23']);
+  const back = run(raised, [...days, bar('2026-12-25', 97)], '2026-12-26', { ticker: 'X', refuted: row });
+  assert.deepEqual([back.ath, back.athDate, back.hold], [101, '2026-12-24', undefined]);
+  // Nothing before it is known, or its day is no longer delivered: empty.
+  const { before, ...alone } = raised;
+  assert.equal(run(alone, days, '2026-12-26', { ticker: 'X', refuted: row }).hold, 'basis-unproven');
+  const gone = { X: [{ ...row.X[0], date: '2021-01-04' }] };
+  assert.equal(run({ ...ENTRY, athDate: '2021-01-04' }, days, '2026-12-26', { ticker: 'X', refuted: gone }).hold, 'basis-unproven');
+});
+
 test('the committed base: complete form and the highs of the known cases on the basis of 23.12.2026', () => {
   const { entries } = upd.loadHighBase();
   const list = Object.entries(entries);

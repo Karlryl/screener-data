@@ -13,8 +13,9 @@
  *     früheren Kurse mit einem Faktor. Die Prüftage (anchors) zeigen ihn; das Hoch wird
  *     mit ihm auf die heutige Basis gebracht. Ein Sprung über REF_DRIFT_TOLERANCE (Split)
  *     -> needsReseed:true, Anzeige null, bis der lokale Max-Batch neu seedet (NVDA-10:1-Falle).
- *     Sind die Prüftage nicht geliefert oder uneinig -> hold 'basis-unproven': Anzeige null
- *     für diesen Lauf, der nächste volle Abruf heilt es von selbst.
+ *     Sind die Prüftage nicht geliefert oder uneinig -> hold 'basis-unproven': Anzeige null.
+ *     Fehlende Prüftage heilt der nächste volle Abruf. Uneinig sind sie, wenn der Anbieter nur
+ *     einen Teil der Reihe ändert (etwa eine frühere Dividende); das endet meist erst mit einem Neuabruf.
  *   - gelieferte Schlusskurse ABGESCHLOSSENER Handelstage > ath -> ath/athDate anheben;
  *     ein verdächtiger Ausreißer hebt nicht an, er macht die Anzeige leer (hold 'suspicious-close')
  *   - lastClose/lastDate nachziehen  (Quelle der Abstands-Anzeige im Export; das ist der
@@ -112,10 +113,15 @@ function advanceEntry(entry, series, { runDay, from, ticker = '', refuted = {}, 
   if (Math.abs(factor - 1) > REF_DRIFT_TOLERANCE) return { ...priced, needsReseed: true };
   // The high's own bar, when delivered, is the exact value on today's basis. If the vendor revised it on its own, the high
   // before it is the start and every close since then is read again; without that one the high is no longer known.
-  const closeOn = new Map(bars.map((b) => [b.date, b.close]));
+  // The same when the table has since refuted it (a row can come after the daily update took the close for the high).
+  const closeOn = new Map(bars.map((b) => [b.date, b]));
+  const usable = new Set(rules.withoutRefuted(ticker, bars, refuted));
+  const inTable = new Set((Object.prototype.hasOwnProperty.call(refuted, ticker) ? refuted[ticker] : []).map((x) => x.date));
   const onBasis = ([high, day]) => {
-    const own = closeOn.get(day);
-    if (own === undefined) return [high * factor, day];
+    const bar = closeOn.get(day);
+    if (bar ? !usable.has(bar) : inTable.has(day)) return null;
+    if (!bar) return [high * factor, day];
+    const own = bar.close;
     return Math.abs(own / (high * factor) - 1) <= rules.ANCHOR_AGREE ? [own, day] : null;
   };
   const before = start.before ? onBasis(start.before) : null;
@@ -128,7 +134,6 @@ function advanceEntry(entry, series, { runDay, from, ticker = '', refuted = {}, 
   const out = { ...start, ath, athDate, anchors, ...(before && before !== high && { before }) };
   if (!before || before === high) delete out.before;
   delete out.refDate; delete out.refClose; delete out.hold; delete out.holdDate;
-  const usable = new Set(rules.withoutRefuted(ticker, bars, refuted));
   let top = null;
   for (const b of finished) {
     if (!usable.has(b) || b.close <= ath) continue;
@@ -186,9 +191,9 @@ const ATH_REASON_CODES = Object.freeze(['not-seeded', 'reseed-needed', ...HOLD_C
  * case displayFor() returned null, else null. An ATH needs the full price history (prices-max/, the
  * local batch scripts/backfill-prices-max.js, which nothing runs on a schedule); the 400-day store
  * cannot stand in, a 400-day high is not an ATH. needsReseed has several causes (split re-basing, a damaged
- * entry, a high nothing proves), so its code does not claim a split. The two hold codes end by themselves:
- * basis-unproven = the fetch did not deliver the anchor days or they disagree; suspicious-close = the highest close
- * looks like a data error.
+ * entry, a high nothing proves), so its code does not claim a split. The hold codes: basis-unproven =
+ * the fetch did not deliver the anchor days (the next full fetch ends it) or they disagree because the vendor changed
+ * part of the series (mostly stays until a new full history); suspicious-close = the highest close looks like a data error.
  * @param {object|undefined} entry ath-state entry of the ticker (undefined = never seeded).
  * @returns {string|null}
  */
