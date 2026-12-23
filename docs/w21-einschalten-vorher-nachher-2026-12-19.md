@@ -102,7 +102,7 @@ So wird zurückgeschaltet, alles in einem Commit:
 
 1. `W21_SMALLCAP_SPLIT` in `.github/workflows/daily-pull.yml` auf `'0'`.
 2. Dieselbe Zeile in `.github/workflows/exchange-check-shadow.yml` auf `'0'`, sonst vergleicht der Schattenlauf von Hand weiter getrennte Ränge.
-3. In `data-health/erwartungen/pr246.json` `gueltigBis` beider Erwartungen auf den Vortag.
+3. `data-health/erwartungen/pr246.json` nach `docs/pr246-zurueckgenommen.json` verschieben (`git mv`). Der Datenlauf liest nur den Ordner `erwartungen`, beide Erwartungen enden damit an jedem Tag, auch am ersten. Das Ende auf den Vortag zu setzen geht am ersten Gültigkeitstag nicht: Es läge vor dem Beginn, und die Vorprüfung hielte den nächsten Datenlauf an.
 
 Der nächste Datenlauf liefert wieder ungeteilte Listen, der Prüfschritt folgt dem Schalter von selbst. In findash ist nichts umzustellen: Es richtet sich nach der gelieferten Datei. Die Rangpfeile vergleichen dann wieder die ganze Branche.
 
