@@ -185,6 +185,12 @@ check('Bosch: every price ratio stays empty whatever the vendor sends, until a p
   }
 });
 
+check('the company page gets each reason once, however many fields it holds back', () => {
+  const twice = (s, name) => { const r = F.financialReasons(prepareSnapshot(s)); assert.equal(new Set(r).size, r.length, name); return r; };
+  for (const t of Object.keys(fx.snapshots)) assert.ok(twice(snap(t), t).length > 0, t);
+  for (const t of BOSCH) twice(snap(t, s => inr(s, 3270, 589922000)), t + ' new count');
+});
+
 check('Bosch: quarterly earnings per share stay empty, also restated ones and quarters after the ex-date', () => {
   for (const t of BOSCH) {
     for (const q of [OLD_Q4, OLD_Q4.map(([d, e]) => [d, e / 20]), OLD_Q4.map(([d, e]) => [d, e / 5]), [['2026-12-31', 228.72]], [['2026-12-31', 11], ['2027-03-31', 10]]]) {
