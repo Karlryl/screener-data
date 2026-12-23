@@ -10,13 +10,13 @@
  *
  * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing),
  * <out>/pruefliste.csv (what an independent reader checks against the printed filings).
- * Exit 0 when every firm could be read, 1 when one could not or the printed statements of a newest report are missing, 2 on wrong arguments.
+ * Exit 0 when every firm could be read, 1 when one could not, the printed statements of a newest report are missing, or too many of them lack a filed amount, 2 on wrong arguments.
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
-const { fromPage, printedLines, keyOf } = require('../lib/sec-printed-lines.js');
+const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
@@ -180,25 +180,48 @@ function loadFacts(opt, cik) {
   return instances.length ? withInstances(plain, instances) : plain;
 }
 
+const sheetOf = (s) => (s.kind === 'comprehensive' ? 'income' : s.kind);
+
 /**
- * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement counts only
- * with its column of the report's own period (the year of a 10-K; the quarter of a 10-Q, in its cash flow statement also the months so far), an income
- * statement also with a row of revenue or costs and one for the result after tax; whether a row can be taken is another question.
+ * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement is there with
+ * three amounts in one column that ends on the report's day. No name of a row is asked for here; offPage compares the amounts.
+ * @param {object} newest The firm's newest report as SEC lists it. @param {object} read The newest report with figures: accn, end.
+ * @param {object} prints Printed statements by filing.
+ * @returns {object[]} { accn, lacks } per report, empty when nothing is missing.
  */
 function notRead(newest, read, prints) {
-  const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [];
-  const sheets = prints[read.accn] || [], day = keyOf({ end: read.end }), ask = printedLines(sheets);
-  const of = (months) => day.replace(/\d+$/, months), annual = /^10-K/.test(read.form), own = of(annual ? 12 : 3);
-  const seen = (line, key) => !/^(statement-not-read|period-not-on-statement)$/.test(ask(line, key).reason);
-  // The result goes by many names of the firms' own ("Net Income, Total", a fund's "Net increase in net assets resulting from operations").
-  const result = (r) => /\b(NetIncomeLoss|ProfitLoss|ComprehensiveIncomeNetOfTax)$/.test(r.concept) || /^(consolidated )?net (income|earnings|loss|profit|\(loss|increase|decrease)/i.test(r.label);
-  // A firm that only holds shares prints its part of their profit in the place of sales (AllianceBernstein Holding).
-  const business = (r) => /:(IncomeLossFromEquityMethodInvestments$|Revenue|SalesRevenue|Cost|OperatingExpenses|OperatingIncomeLoss|NoninterestExpense|InterestExpense|Interest(AndDividend)?Income|BenefitsLosses|ResearchAndDevelopment|(Selling)?GeneralAndAdministrative|(Gross|Net)?InvestmentIncome)/.test(r.concept);
-  const printed = (is) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => is(r) && Number.isFinite(r.values[own])));
-  const there = { income: seen('revenue', own) && printed(business) && printed(result), cash: (annual ? [12] : [3, 6, 9]).some((n) => seen('operatingCashFlow', of(n))), balance: seen('assets', day) };
-  const lacks = Object.keys(there).filter((k) => !there[k]);
+  const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [], day = keyOf({ end: read.end });
+  const own = (kind, key) => (kind === 'balance' ? key === day : key !== day && key.split('|')[0] === day.split('|')[0]);
+  const there = (kind) => (prints[read.accn] || []).some((s) => sheetOf(s) === kind
+    && [...new Set(s.rows.flatMap((r) => Object.keys(r.values)))].some((k) => own(kind, k) && s.rows.filter((r) => Number.isFinite(r.values[k])).length > 2));
+  const lacks = ['income', 'cash', 'balance'].filter((k) => !there(k));
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
+
+/** The four lines whose filed amounts must stand on the printed pages, with the names they are filed under. */
+const ON_PAGE = { revenue: [...REVENUE_ORDER, ...OTHER_TOTALS], netIncome: ['NetIncomeLoss', 'ProfitLoss'], operatingCashFlow: ['NetCashProvidedByUsedInOperatingActivities'], assets: ['Assets'] };
+const OFF_PAGE_SHARE = 0.01; // single firms print another total than they file (4 of 1,805 on 2026-12-23); more is a reader that loses rows
+
+/**
+ * Lines of a firm's newest report whose filed amount does not stand on its printed statement in the column of the same period. The filing itself is the
+ * yardstick, so rows the reader lost or put under a wrong length show, whatever the firm calls them. A line the filing does not file is not asked for.
+ * @param {object} read The newest report with figures: accn, form, end. @param {object} prints Printed statements by filing.
+ * @param {object} facts The firm's companyfacts.
+ * @returns {string[]} Names of the lines, empty when every filed one is printed.
+ */
+function offPage(read, prints, facts) {
+  const usual = /^10-K/.test(read.form) ? 12 : 3, far = (f) => (f.start ? Math.abs(Number(keyOf(f).split('|')[1]) - usual) : 0);
+  const printed = (f, line) => (prints[read.accn] || []).some((s) => sheetOf(s) === ({ operatingCashFlow: 'cash', assets: 'balance' }[line] || 'income') && s.rows.some((r) => Number.isFinite(r.values[keyOf(f)]) && Math.abs(Math.abs(r.values[keyOf(f)]) - Math.abs(f.val)) <= (s.tol ?? 0.01)));
+  return Object.entries(ON_PAGE).filter(([line, concepts]) => {
+    const filed = concepts.flatMap((c) => Object.values(facts.facts['us-gaap']?.[c]?.units || {}).flat()).filter((f) => f.accn === read.accn && f.end === read.end);
+    // A cash flow statement prints the months so far, an income statement the quarter or the year.
+    const asked = line === 'operatingCashFlow' ? filed : filed.filter((f) => far(f) === Math.min(...filed.map(far)));
+    return asked.length && !asked.some((f) => printed(f, line));
+  }).map(([line]) => line);
+}
+
+/** Whether so many newest reports lack a filed amount on their pages that the reader is the cause and the run ends red. @param {{lines: string[]}[]} firms offPage of every firm. @returns {boolean} */
+const losesRows = (firms) => firms.filter((x) => x.lines.length).length > OFF_PAGE_SHARE * firms.length;
 
 function processFirm({ cik, listings }, opt) {
   const subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
@@ -211,7 +234,8 @@ function processFirm({ cik, listings }, opt) {
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
-  const unread = facts && official.status === 'ok' ? notRead(official.newest, newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0], basis.prints) : [];
+  const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
+  const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
   const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -240,7 +264,7 @@ function processFirm({ cik, listings }, opt) {
     row.figures = figures(official, subs);
     return row;
   });
-  return { entry, rows, unread };
+  return { entry, rows, unread, off };
 }
 
 /** The figures an independent reader checks against the filing: value or reason, and the filings behind it. */
@@ -338,7 +362,7 @@ function cutOver(official) {
 
 if (!isMainThread) {
   for (const firm of workerData.firms) {
-    try { const { entry, rows, unread } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), rows, unread }); }
+    try { const { entry, rows, unread, off } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), rows, unread, off }); }
     catch (e) { parentPort.postMessage({ cik: firm.cik, error: String(e && e.message || e) }); }
   }
 }
@@ -492,14 +516,15 @@ async function main(argv) {
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
   }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
-  const lines = new Map(), rows = [], errors = [], unread = [];
+  const lines = new Map(), rows = [], errors = [], unread = [], off = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {
     const w = new Worker(__filename, { workerData: { firms: list.filter((_x, i) => i % n === k), opt } });
-    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); } });
+    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); if (m.off) off.push({ cik: m.cik, ...m.off }); } });
     w.on('error', reject); w.on('exit', (code) => (code ? reject(new Error('worker exit ' + code)) : resolve()));
   })));
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort((a, b) => (a.cik < b.cik ? -1 : 1)), ...summarise(rows) };
+  const byCik = (a, b) => (a.cik < b.cik ? -1 : 1), away = off.filter((x) => x.lines.length).sort(byCik), lost = losesRows(off);
+  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
@@ -510,8 +535,9 @@ async function main(argv) {
   console.log(JSON.stringify(report, null, 1));
   if (errors.length) console.error(errors.length + ' firms could not be read');
   if (unread.length) console.error(unread.length + ' newest reports not read in full: figures or printed statements are missing');
-  return errors.length || unread.length ? 1 : 0;
+  if (lost) console.error(away.length + ' of ' + off.length + ' newest reports file an amount that their printed pages lack: the reader loses rows');
+  return errors.length || unread.length || lost ? 1 : 0;
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
