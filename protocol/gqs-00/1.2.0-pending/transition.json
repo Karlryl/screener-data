@@ -901,8 +901,8 @@
       "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785"
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
-    "goldenImpact": "None expected: no golden snapshot carries the stamp and every new branch asks for it. verify() rebuilt the 25 golden traces unchanged at c842c3e; to be repeated for the corrected code.",
-    "evidence": "Measured BEFORE the review corrections of 23.12.2026 (code of c842c3e) and not yet repeated for the hashes below: run-screener.js on the 16,159 stored snapshot files of the data day 19.12.2026 with a fixed clock, before (8909c0d) and after: the same 49 output files byte for byte (growth, quality and small-cap boards, calibration). tests/official-scoring.test.js, each rule broken once. For the corrected code only single readers were probed on stored records; the full test file, the freeze test, the before/after run, the poison run and the breaks are still due.",
+    "goldenImpact": "None expected: no golden snapshot carries the stamp and every new branch asks for it. tests/scoring/gqs00-freeze.test.js is green on the corrected code.",
+    "evidence": "Measured BEFORE the review corrections of 23.12.2026 (code of c842c3e) and not yet repeated for the hashes below: run-screener.js on the 16,159 stored snapshot files of the data day 19.12.2026 with a fixed clock, before (8909c0d) and after: the same 49 output files byte for byte (growth, quality and small-cap boards, calibration). tests/official-scoring.test.js, each rule broken once. For the corrected code tests/official-scoring.test.js, tests/official-poison.test.js, tests/scoring/gqs00-freeze.test.js and the single tests of the changed files are green; the before/after run, the poison run over all listings, the full test suite and the breaks are still due.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
     "rollback": "Revert the source change and this registration together."
   }
