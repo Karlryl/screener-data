@@ -3,6 +3,8 @@
 // Same draw as the baseline measurement of 22.11.2026 (C:\Users\Anwender\.codex\reports\s11-qualitaetsmesser-2026-11-22\,
 // script ziehen.js there): 17 HyperGrowth firms from the visible top 20 of every list, 17 Rule of 40 firms from the top 100,
 // 16 filter firms from all rows, two filled fields each, a firm at most once (counting level: ticker), mulberry32 seed.
+// With the W21 split on, the HyperGrowth part still draws from the engine's undivided top 20 (outputs/hypergrowth), so it
+// covers only a part of the top 20 of the two delivered lists. Decide this with the pre-registration after the switch.
 // The pre-registration of each month (seed, tolerances, rounds) is written and hashed before this runs.
 //
 // Usage: node scripts/qualitaetsmesser-ziehen.js --pages <gh-pages root> --seed <YYYYMMDD> --out <folder> [--datentag YYYY-MM-DD]
@@ -26,6 +28,12 @@ const EXCLUDED_FILES = /index|overview|survival|excluded/;
 const QUOTAS = { hyperGrowth: 34, rule40: 68, filter: 100 }; // cumulative value counts, two per firm
 const FILTER_FIELDS = ['g', 'g3', 'gm', 'fcf', 'roe', 'pe', 'mc', 'dy'];
 
+/** All rows of the Rule of 40. A split export (W21) keeps small caps in a second list with own ranks: they are marked, so
+ * the stratum names the list, and the frame (rank <= 100) then holds up to 200 companies instead of 100. Error rates of the
+ * Rule of 40 stratum are not comparable across that change.
+ * @param {object} file Parsed rule40/overview.json. @returns {object[]} Rows of both lists. */
+const ruleOf40Rows = file => [...file.rows, ...(file.rowsSmallcap || []).map(r => ({ ...r, smallcapList: true }))];
+
 /**
  * Read the four inputs of the draw from a gh-pages root.
  * @param {string} root gh-pages checkout root.
@@ -39,7 +47,7 @@ function readPages(root) {
     hg: json(hgDir).map(f => ({ name: f.slice(0, -5), json: read(path.join(hgDir, f)) })),
     // Period labels from the findash full export v1/full/ (13 sector files), the input of the baseline (pre-registration).
     full: json(path.join(v1, 'full')).map(f => read(path.join(v1, 'full', f))),
-    rule40: read(path.join(v1, 'rule40', 'overview.json')).rows,
+    rule40: ruleOf40Rows(read(path.join(v1, 'rule40', 'overview.json'))),
     filter: read(path.join(v1, 'filter', 'universum.json')).rows,
     generatedAt: read(path.join(v1, 'index.json')).generated_at ?? null,
   };
@@ -108,7 +116,7 @@ function draw(input, seed, datentag) {
     const c = r40Fields(r);
     if (c.length < 2) continue;
     used.add(r.ticker);
-    for (const [f, v, p, x] of sampleK(c, 2)) add('Rule40/rank' + r.rank, r, f, v, p, x);
+    for (const [f, v, p, x] of sampleK(c, 2)) add((r.smallcapList ? 'Rule40/smallcap/rank' : 'Rule40/rank') + r.rank, r, f, v, p, x);
   }
 
   const uni = input.filter;

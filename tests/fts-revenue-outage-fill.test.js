@@ -196,7 +196,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(revenueRow([{ date: '2021-12-31' }, row('2024-12-31', null, null), row('2025-12-31', 110, 110)], [{ date: '2025-06-30' }]).date,
       '2025-12-31', 'a row with neither revenue field is never picked (review #190 L1: TSM 2021-12-31 and 2025-06-30 live)');
     const r = revenueRow(annual, []);
-    assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2026-12-23').level, 'fail', 'the deadline fires on a partial return');
+    assert.equal(revenueCheck('NVDA', r.totalRevenue, r.operatingRevenue, '2027-01-06').level, 'fail', 'the deadline fires on a partial return');
   });
 
   await check('canary (review r3 L2): checkAnchor classifies a quarterly row without totalRevenue (stubbed Yahoo, no network)', async () => {
@@ -215,8 +215,9 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   await check('canary: totalRevenue missing with operatingRevenue warns until ' + REVENUE_OUTAGE_WARN_UNTIL + ', then fails', () => {
     assert.equal(revenueCheck('NVDA', 1, null, '2026-12-08').level, 'ok');
     assert.equal(revenueCheck('NVDA', null, 96221e6, '2026-12-08').level, 'warn');
+    assert.equal(REVENUE_OUTAGE_WARN_UNTIL, '2027-01-05');
     assert.equal(revenueCheck('NVDA', null, 96221e6, REVENUE_OUTAGE_WARN_UNTIL).level, 'warn');
-    const late = revenueCheck('NVDA', null, 96221e6, '2026-12-23');
+    const late = revenueCheck('NVDA', null, 96221e6, '2027-01-06');
     assert.equal(late.level, 'fail');
     assert.match(late.message, /^ALARM an Karl/);
     assert.equal(revenueCheck('NVDA', null, null, '2026-12-08').level, 'fail', 'both missing fails at once');
@@ -321,7 +322,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   }
   const guardLine = '} else if (check.moved.length) {';
   // review r3 L1: a row without totalRevenue is evidence on its own, but only at a stored period (review #190 M1)
-  const storedLine = ' && ctx.stored instanceof Map && ctx.stored.has(_isoDay(r.date))';
+  const storedLine = ' && storedEnds.has(_isoDay(r.date))';
   const evidenceLine = 'rows.some(r => _revenueOutageRow(r)' + storedLine + ')';
   for (const kind of ['a', 'b']) {
     await check(`pullAll (review r1 S1 ${kind}): a merge winner flip is caught, the stored revenue stays, price only`, async () => {
@@ -550,6 +551,202 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     assert.equal(source.split(map).length, 2, 'anchor must hit the quarterly map');
     const broken = await run(source.replace(map, ': new Map() });'));
     assert(broken.q.some(([e, x]) => e === '2026-09-30' && x === 110), 'break-once: without the quarterly map the fill lands');
+  });
+
+  // Review of #232, 6672.TW: quoteSummary answers 0 for a quarter in which operatingRevenue is 100. Without a stored
+  // snapshot nothing anchors the quarter and no guard runs; with the 0 already stored, the guard would keep it.
+  const zeroQs = (newest, y2025) => ({ ...qs(years.slice(0, 4)), incomeStatementHistory: { incomeStatementHistory: [
+    { endDate: '2025-12-31', totalRevenue: y2025, operatingIncome: 0 }, { endDate: '2024-12-31', totalRevenue: 990, operatingIncome: 90 }] },
+    incomeStatementHistoryQuarterly: { incomeStatementHistory: [{ endDate: '2026-06-30', totalRevenue: newest, operatingIncome: 0 },
+      { endDate: '2025-12-31', totalRevenue: 90, operatingIncome: 0 }, { endDate: '2025-09-30', totalRevenue: 80, operatingIncome: 0 }] } });
+  const quarters = out => Object.fromEntries(out.timeseries.revenueQEnds.map((e, i) => [e, v(out.timeseries.revenueQ[i])]));
+  async function zeroPull({ pullSource = source, stored = null, rows = opQuarters, annual = fin(['2024', '2025'].reverse(), false), summary = zeroQs(0, 0) } = {}) {
+    const next = fixture({ snapshots: [stored || { meta: { ticker: 'OLD' }, annual: {}, timeseries: {} }], summaryResponse: summary, quarterlyRows: rows, pullSource,
+      annualResponses: { financials: annual, 'cash-flow': [], 'balance-sheet': [] }, manual: ['OLD'], now: NOW + 86400000 });
+    if (!stored) for (const k of [...next.files.keys()]) if (k.includes('b6-virtual') && k.endsWith('OLD.json')) next.files.delete(k);
+    next.files.delete(path.resolve(cachePath)); next.files.delete(cachePath);
+    const m = await next.run();
+    return { m, status: (m.results[0] || {}).status, out: next.stored('OLD'), logs: next.logs };
+  }
+  const emptyLine = 'if (revenueZeroRule) {\n          for (const [block, field', baselineLine = 'if (baseline !== _parsedSnapshot) {';
+  assert.equal(source.split(baselineLine).length, 2, 'anchor must hit the one baseline swap');
+  await check('pullAll (review #232): without a snapshot a quoteSummary 0 against non-zero operatingRevenue is emptied, not shown', async () => {
+    const { m, out, logs } = await zeroPull();
+    assert.equal(quarters(out)['2026-06-30'], null, 'no revenue of 0 on the board');
+    assert.equal(quarters(out)['2025-12-31'], 90);
+    assert.equal(v(out.annual.annualRev[out.annual.annualRevEnds.indexOf('2025-12-31')]), null, 'the year too');
+    assert.equal(m._silentErrors.revenueOutageDisprovedZero, 2);
+    assert(logs.some(l => l.includes('quoteSummary revenue 0 against non-zero operatingRevenue in 2 period(s)')));
+    assert.equal(source.split(emptyLine).length, 2, 'anchor must hit the one call site');
+    const broken = await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          for (const [block, field') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: the 0 lands (6672.TW, growth -100 %)');
+  });
+  await check('pullAll (review #232): a 0 that operatingRevenue does not contradict stays', async () => {
+    for (const op of [0, null]) {
+      const rows = [opQuarters[0], { ...opQuarters[1], operatingRevenue: op }];
+      const { m, out } = await zeroPull({ rows, summary: zeroQs(0, 1080) });
+      assert.equal(quarters(out)['2026-06-30'], 0, 'operatingRevenue ' + op);
+      assert.equal(m._silentErrors.revenueOutageDisprovedZero, 0);
+    }
+  });
+  await check('pullAll (re-check #232): the probe anchors have totalRevenue back, a firm without it and without a snapshot still shows no 0', async () => {
+    // The probe asks NVDA and TSM through the same fake Yahoo; a source in which the probe answers "off" stands for that day.
+    const probe = 'const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _revenueOutageProbe());';
+    assert.equal(source.split(probe).length, 2, 'anchor must hit the run state');
+    const off = source.replace(probe, 'const _revenueOutageRunState = async () => false;');
+    const { m, out } = await zeroPull({ pullSource: off });
+    assert.deepEqual([quarters(out)['2026-06-30'], m._silentErrors.revenueOutageDisprovedZero], [null, 2]);
+    const rule = 'revenueZeroRule = [';
+    assert.equal(source.split(rule).length, 2, 'anchor must hit the rule');
+    const broken = await zeroPull({ pullSource: off.replace(rule, 'revenueZeroRule = outageRun && [') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: bound to the outage run the 0 lands');
+  });
+  await check('pullAll (review #232): a stored disproved 0 leaves the board and the quarter is filled behind its anchor', async () => {
+    const s = (await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          for (const [block, field') })).out;
+    assert.equal(quarters(s)['2026-06-30'], 0, 'precondition: the 0 is stored');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const rows = [{ date: '2025-09-30', operatingRevenue: 80, netIncome: 7 }, ...opQuarters];
+    const { m, status, out } = await zeroPull({ stored: s, rows });
+    assert.equal(status, 'ok');
+    assert.deepEqual([quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], [100, 90]);
+    assert.equal(out.timeseries.revenueQ[out.timeseries.revenueQEnds.indexOf('2026-06-30')].source, SRC);
+    assert.equal(m._silentErrors.revenueOutageGuardRetained, 0);
+    assert.equal(m._silentErrors.revenueOutageFilled, 1, 'a fill in place of the stored 0 counts');
+    const held = await zeroPull({ stored: s, rows, pullSource: source.replace(baselineLine, 'if (false) {') });
+    assert.deepEqual([held.status, quarters(held.out)['2026-06-30']], ['price-only', 0], 'break-once: the guard keeps the wrong 0');
+  });
+  await check('pullAll (review #232): the history refill does not put a disproved 0 back when no anchor fills the quarter (RAYMOND.NS)', async () => {
+    const s = (await zeroPull({ pullSource: source.replace(emptyLine, 'if (false) {\n          for (const [block, field') })).out;
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const rows = [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]];   // anchor 70 against stored 90: no fill
+    const { status, out } = await zeroPull({ stored: s, rows });
+    assert.deepEqual([status, quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], ['ok', null, 90]);
+    const y2025 = o => v(o.annual.annualRev[o.annual.annualRevEnds.indexOf('2025-12-31')]);
+    assert.deepEqual([y2025(s), y2025(out)], [0, null], 'the stored year of 0 is not refilled either');
+    const broken = await zeroPull({ stored: s, rows, pullSource: source.replace(baselineLine, 'if (false) {') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: with the stored 0 in the baseline it comes back');
+  });
+  // Codex on #232 (22.12.2026): the three combinations its probes found.
+  const storedZero = async (options = {}) => {
+    const s = (await zeroPull({ ...options, pullSource: source.replace(emptyLine, 'if (false) {\n          for (const [block, field') })).out;
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    return s;
+  };
+  await check('pullAll (Codex #232, 1): the only outage row sits on a disproved 0, the anchors are back; other stored revenue stays guarded', async () => {
+    const s = await storedZero({ summary: zeroQs(0, 1080) }), summary = zeroQs(0, 1080);
+    summary.incomeStatementHistoryQuarterly.incomeStatementHistory[1].totalRevenue = 900;   // stored 90
+    const annual = [['2024-12-31', 990], ['2025-12-31', 1080]].map(([date, x]) => ({ date, totalRevenue: x, operatingRevenue: x }));
+    const off = source.replace('const _revenueOutageRunState = () => (_revenueOutageRun = _revenueOutageRun || _revenueOutageProbe());', 'const _revenueOutageRunState = async () => false;');
+    assert.notEqual(off, source);
+    const { m, status, out } = await zeroPull({ stored: s, summary, annual, rows: [opQuarters[1]], pullSource: off });
+    assert.deepEqual([status, m._silentErrors.revenueOutageGuardRetained], ['price-only', 1]);
+    assert.deepEqual([quarters(out)['2026-06-30'], quarters(out)['2025-12-31'], quarters(out)['2025-09-30']], [null, 90, 80]);
+    const evidence = 'storedEnds: new Set([...storedRevenue[series].keys(), ..._disprovedZeroEnds(_parsedSnapshot, series)]),';
+    assert.equal(off.split(evidence).length, 2, 'anchor must hit the evidence map');
+    const broken = await zeroPull({ stored: s, summary, annual, rows: [opQuarters[1]], pullSource: off.replace(evidence, '') });
+    assert.equal(quarters(broken.out)['2025-12-31'], 900, 'break-once: without the evidence the stored 90 moves');
+    // Re-check of Tag 1649: the emptied period is still evidence in the following runs.
+    assert.deepEqual(out.meta.revenueZeroDisproved, { quarterly: ['2026-06-30'] });
+    let again = out;
+    for (const day of [2, 3]) {
+      const next = await zeroPull({ stored: JSON.parse(JSON.stringify(again)), summary, annual, rows: [opQuarters[1]], pullSource: off });
+      assert.deepEqual([next.status, quarters(next.out)['2026-06-30'], quarters(next.out)['2025-12-31']], ['price-only', null, 90], 'run ' + day);
+      again = next.out;
+    }
+    const forgot = JSON.parse(JSON.stringify(out)); delete forgot.meta.revenueZeroDisproved;
+    assert.equal(quarters((await zeroPull({ stored: forgot, summary, annual, rows: [opQuarters[1]], pullSource: off })).out)['2025-12-31'], 900, 'break-once: without the note the 90 moves in run 2');
+  });
+  await check('pullAll (Codex #232, 2): fundamentals retained for another revenue change still lose the disproved 0', async () => {
+    const s = await storedZero(), summary = zeroQs(0, 0);
+    summary.incomeStatementHistory.incomeStatementHistory[1].totalRevenue = 980;   // stored 990
+    const annual = fin(['2024', '2025'].reverse(), false).map(x => (x.date === '2024-12-31' ? { ...x, totalRevenue: 980 } : x));
+    const run = pullSource => zeroPull({ stored: s, summary, annual, rows: [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]], pullSource });
+    const { status, out } = await run(source);
+    assert.deepEqual([status, quarters(out)['2026-06-30'], quarters(out)['2025-12-31']], ['price-only', null, 90]);
+    assert.equal(v(out.annual.annualRev[out.annual.annualRevEnds.indexOf('2024-12-31')]), 990, 'the other change is still held back');
+    assert.equal(quarters((await run(source.replace(baselineLine, 'if (false) {'))).out)['2026-06-30'], 0, 'break-once');
+  });
+  await check('pullAll (Codex #232, 2): a stale-quarter reload loses the newest annual 0 as well', async () => {
+    const summary = zeroQs(0, 0), rows = [opQuarters[0], { ...opQuarters[1], date: '2026-03-31' }];
+    summary.incomeStatementHistoryQuarterly.incomeStatementHistory[0].endDate = '2026-03-31';
+    const s = await storedZero({ summary, rows });
+    s.annual.annualBalance = [{ currentAssets: 100 }]; s.meta.fundamentalsAsOf = '2026-09-28T02:17:00Z';
+    const f = fixture({ snapshots: [s], summaryResponse: summary, quarterlyRows: rows, now: NOW + 86400000,
+      annualResponses: { financials: fin(['2024', '2025'].reverse(), false), 'cash-flow': [], 'balance-sheet': [] } });
+    f.files.delete(path.resolve(cachePath)); f.files.delete(cachePath);
+    const m = await f.run(), out = f.stored('OLD');
+    assert.equal(m.n_stale_quarter_selected, 1, 'precondition: the reload path');
+    assert.deepEqual([v(s.annual.annualRev[0]), v(out.annual.annualRev[0]) ?? null, quarters(out)['2026-03-31'] ?? null], [0, null, null]);
+  });
+  await check('pullAll (Codex #232, 3): a stored 0 written as a plain number is emptied too', async () => {
+    const summary = zeroQs(0, 0);
+    summary.incomeStatementHistoryQuarterly.incomeStatementHistory[2].endDate = '2025-06-30';
+    const s = await storedZero({ summary });
+    s.timeseries.revenueQ[s.timeseries.revenueQEnds.indexOf('2026-06-30')] = 0;
+    const { out } = await zeroPull({ stored: s, summary, rows: [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]] });
+    assert.equal(quarters(out)['2026-06-30'] ?? null, null);
+    assert.notEqual(require('../lib/rev-growth-basis.js').revGrowthLeg(out).pct, -100);
+  });
+  await check('pullAll (re-check of Tag 1649): an emptied newest period does not open the window for the oldest stored one', async () => {
+    const s = await storedZero(), summary = zeroQs(0, 0), rows = [{ ...opQuarters[0], operatingRevenue: 70 }, opQuarters[1]];
+    summary.incomeStatementHistoryQuarterly.incomeStatementHistory.pop();   // 2025-09-30 (80) is gone, no newer quarter came
+    const { m, status, out } = await zeroPull({ stored: s, summary, rows });
+    assert.deepEqual([status, m._silentErrors.revenueOutageGuardRetained], ['price-only', 1]);
+    assert.deepEqual([quarters(out)['2026-06-30'], quarters(out)['2025-12-31'], quarters(out)['2025-09-30']], [null, 90, 80]);
+    const window = ', ..._disprovedZeroEnds(prior, series)].sort()';
+    assert.equal(source.split(window).length, 2, 'anchor must hit the window');
+    const broken = await zeroPull({ stored: s, summary, rows, pullSource: source.replace(window, '].sort()') });
+    assert.equal(quarters(broken.out)['2025-09-30'] ?? null, null, 'break-once: the 80 leaves');
+  });
+  await check('pullAll: a noted period stays empty without a fundamentals answer, and the note goes when a value arrives', async () => {
+    const noted = (await zeroPull()).out;
+    assert.deepEqual(noted.meta.revenueZeroDisproved, { annual: ['2025-12-31'], quarterly: ['2026-06-30'] });
+    noted.meta.fundamentalsTimeseriesFetchedAt = noted.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const silent = await zeroPull({ stored: noted, rows: [], annual: [] });
+    assert.equal(quarters(silent.out)['2026-06-30'] ?? null, null, 'the 0 of quoteSummary does not come back');
+    const init = 'new Set(_disprovedZeroEnds(_parsedSnapshot, series).filter(end => !tabled.has(end)))';
+    assert.equal(source.split(init).length, 2, 'anchor must hit the start of the full pull');
+    const broken = await zeroPull({ stored: noted, rows: [], annual: [], pullSource: source.replace(init, 'new Set()') });
+    assert.equal(quarters(broken.out)['2026-06-30'], 0, 'break-once: without the note it does');
+    // A run in which quoteSummary leaves the period out does not end the note (re-check of Tag 1650).
+    const shorter = zeroQs(0, 0); shorter.incomeStatementHistoryQuarterly.incomeStatementHistory.shift();
+    const gap = await zeroPull({ stored: noted, summary: shorter, rows: [], annual: [] });
+    assert.equal(quarters(gap.out)['2026-06-30'], undefined, 'precondition: the period is not in the series');
+    assert.deepEqual(gap.out.meta.revenueZeroDisproved, noted.meta.revenueZeroDisproved);
+    const total = { ...opQuarters[1], totalRevenue: 100 };
+    const back = await zeroPull({ stored: noted, summary: zeroQs(100, 1080), rows: [{ date: '2025-09-30', totalRevenue: 80, operatingRevenue: 80 }, { ...opQuarters[0], totalRevenue: 90 }, total],
+      annual: [['2024-12-31', 990], ['2025-12-31', 1080]].map(([date, x]) => ({ date, totalRevenue: x, operatingRevenue: x })) });
+    assert.equal(quarters(back.out)['2026-06-30'], 100);
+    assert.equal(back.out.meta.revenueZeroDisproved, undefined);
+  });
+  await check('pullAll (re-check of Tag 1649): the emptied baseline comes from the stored text, not from an object a failed price-only attempt changed', async () => {
+    const s = await storedZero();
+    s.annual.annualBalance = [{ currentAssets: 100 }]; s.meta.asOf = s.meta.fundamentalsAsOf = s.meta.fundamentalsTimeseriesFetchedAt = '2026-09-28T02:17:00Z';
+    s.marketCap.regularMarketTime = '2026-06-01T15:00:00.000Z';
+    const hold = async pullSource => {
+      const f = fixture({ snapshots: [JSON.parse(JSON.stringify(s))], summaryResponse: zeroQs(0, 0), quarterlyRows: opQuarters, pullSource, now: NOW + 86400000, quoteMarketCap: 1e8,
+        annualResponses: { financials: fin(['2024', '2025'].reverse(), false), 'cash-flow': [], 'balance-sheet': [] }, env: { STALE_QUARTER_RELOAD: '0' } });
+      f.files.delete(path.resolve(cachePath)); f.files.delete(cachePath);
+      await f.run(); return f.stored('OLD').meta.stalePriceHold;
+    };
+    assert.equal((await hold(source) || {}).priceDay, '2026-06-01');
+    const text = '_snapshotWithoutDisprovedZeros(JSON.parse(_priorSnapshotText), revenueNonZeroEnds)';
+    assert.equal(source.split(text).length, 2, 'anchor must hit the text');
+    assert.equal(await hold(source.replace(text, 'baseline')), undefined, 'break-once: the old price day is lost');
+  });
+  await check('a 0 the hand table names as the vendor value is left for the table', () => {
+    const zero = require('../configs/financial-known-cases.json').cases.find(c => c.field === 'revenueQ' && c.expectedBadValue === 0 && c.replacementValue);
+    const rows = [{ date: zero.period, operatingRevenue: 5 }, { date: '2001-03-31', operatingRevenue: 5 }];
+    assert.deepEqual([...require('../pull-yahoo.js')._nonZeroOperatingRevenueEnds(rows, zero.ticker, 'revenueQ')], ['2001-03-31']);
+    assert.equal(require('../pull-yahoo.js')._nonZeroOperatingRevenueEnds(rows, 'ZZZ', 'revenueQ').size, 2);
+    const all = require('../configs/financial-known-cases.json').cases, left = (c, t = c.ticker, f = c.field) =>
+      !require('../pull-yahoo.js')._nonZeroOperatingRevenueEnds([{ date: c.period, operatingRevenue: 5 }], t, f).size;
+    assert.equal(left(zero, zero.ticker, 'annualRev'), false, 'only the series the case names');
+    const alias = all.find(c => c.field === 'revenueQ' && c.expectedBadValue === 0 && (c.listingAliases || []).length);
+    if (alias) assert.equal(left(alias, alias.listingAliases[0]), true, 'an alias listing as well');
+    const other = all.find(c => c.field === 'revenueQ' && c.expectedBadValue > 0);
+    assert.equal(left(other), false, 'a case about another vendor value does not keep a 0');
+    for (const call of ["fts.annualFin : [], stock.ticker, 'annualRev')", "fts.quarterlyFin : [], stock.ticker, 'revenueQ')"]) assert.equal(source.split(call).length, 2, call);
   });
 
   await check('manifest: every revenue outage counter is in _silentErrors and merged across shards', () => {

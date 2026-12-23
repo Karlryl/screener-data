@@ -164,19 +164,19 @@ async function shiftedPull(storedYearShift, pullSource = source) {
     assert.equal(m._silentErrors.sharesBalanceFallback, 1);
     assert(logs.some(l => l.includes('fell back to balance-sheet period-end counts') && l.includes('OLD')));
   });
-  await check('canary: shares warn until 2026-12-19 (owner named), hard ALARM afterwards, finite always ok', () => {
+  await check('canary: shares warn until 2027-01-05 (owner named), hard ALARM afterwards, finite always ok', () => {
     const { sharesCheck, SHARES_OUTAGE_WARN_UNTIL, SHARES_OUTAGE_OWNER, berlinDay } = require('./yahoo-schema-canary.js');
-    assert.equal(SHARES_OUTAGE_WARN_UNTIL, '2026-12-19'); assert.equal(SHARES_OUTAGE_OWNER, 'screener-master');
-    assert.equal(sharesCheck('NVDA', 24e9, '2027-01-01').level, 'ok');
-    for (const day of ['2026-12-05', '2026-12-19']) {
+    assert.equal(SHARES_OUTAGE_WARN_UNTIL, '2027-01-05'); assert.equal(SHARES_OUTAGE_OWNER, 'screener-master');
+    assert.equal(sharesCheck('NVDA', 24e9, '2027-02-01').level, 'ok');
+    for (const day of ['2026-12-05', '2026-12-22', '2027-01-05']) {
       const w = sharesCheck('NVDA', null, day);
-      assert.equal(w.level, 'warn'); assert.match(w.message, /until 2026-12-19 \(owner screener-master\)/);
+      assert.equal(w.level, 'warn'); assert.match(w.message, /until 2027-01-05 \(owner screener-master\)/);
     }
-    const f = sharesCheck('TSM', null, '2026-12-20');
+    const f = sharesCheck('TSM', null, '2027-01-06');
     assert.equal(f.level, 'fail'); assert.match(f.message, /^ALARM an Karl: TSM\.FTS\.financials\.shares/);
-    // Berlin calendar day, not UTC: 23:30 UTC on the 19th is already the 20th in Berlin.
-    assert.equal(berlinDay(new Date('2026-12-19T23:30:00Z')), '2026-12-20');
-    assert.equal(sharesCheck('NVDA', null, berlinDay(new Date('2026-12-19T23:30:00Z'))).level, 'fail');
+    // Berlin calendar day, not UTC: 23:30 UTC on the 5th is already the 6th in Berlin.
+    assert.equal(berlinDay(new Date('2027-01-05T23:30:00Z')), '2027-01-06');
+    assert.equal(sharesCheck('NVDA', null, berlinDay(new Date('2027-01-05T23:30:00Z'))).level, 'fail');
   });
   // Codex review 05.12.2026 (P2-1): three pulls around a 3:2 split; an older FTS cache must never
   // top up the post-split snapshot with a pre-split year.

@@ -51,6 +51,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { isDeepStrictEqual } = require('node:util');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -60,6 +61,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
+const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -88,6 +90,7 @@ function resolvePaths(base) {
   const isDefaultBase = base === REPO_ROOT;
   return {
     FULL_DIR: path.join(base, 'outputs', 'hypergrowth', 'full'),
+    FINDASH_EXPORT_DIR: path.join(base, 'outputs', 'findash-export', 'v1'),
     CALIBRATION_FILE: path.join(base, 'outputs', 'calibration.json'),
     MACRO_REGIME_FILE: path.join(base, 'outputs', 'macro-regime.json'),
     // T155/W3: Träger des Universums-Hashes, geschrieben von scripts/write-excluded-list.js.
@@ -927,6 +930,57 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
   };
 }
 
+// W21: only the delivered board knows the displayed class and order. The full cohort remains
+// the measurement source; a broken/missing export omits this display-only block with one warning.
+function listenFromExport(board, vintage) {
+  const warn = (reason) => { console.warn('::warning::[w21 listen] ' + board + ': ' + reason); return null; };
+  const file = path.join(P.FINDASH_EXPORT_DIR, board + '.json');
+  const fullFile = path.join(P.FULL_DIR, board + '.json');
+  let exported;
+  try {
+    if (fs.statSync(file).mtimeMs < fs.statSync(fullFile).mtimeMs) return warn('findash export board is older than its full cohort');
+    exported = JSON.parse(fs.readFileSync(file, 'utf8'));
+  }
+  catch (_) { return warn('findash export board file missing or unreadable'); }
+  if (!exported || exported.branch !== board) return warn('findash export board does not match the sector');
+  const generatedAt = exported.generated_at;
+  if (typeof generatedAt !== 'string' || !Number.isFinite(Date.parse(generatedAt))
+    || !/Z$|[+-]\d\d:\d\d$/.test(generatedAt)
+    || new Date(generatedAt).toISOString().slice(0, 10) !== vintage.date) return warn('findash export board is not bound to the vintage UTC day');
+  const split = exported.smallcapSplit;
+  if (!split || !isDeepStrictEqual(split.classes, SMALL_KLASSEN) || split.belowUsd !== splitKopf().belowUsd) return warn('smallcapSplit missing or contradictory');
+  const cohort = {
+    profitable: new Set(vintage.cohort.profitable.map((r) => r.ticker)),
+    unprofitable: new Set(vintage.cohort.unprofitable.map((r) => r.ticker)),
+  };
+  const orders = { haupt: {}, smallcap: {} };
+  for (const track of ['profitable', 'unprofitable']) {
+    const seen = new Set();
+    for (const [target, field] of [['haupt', track], ['smallcap', track + 'Smallcap']]) {
+      const rows = exported[field];
+      if (!Array.isArray(rows)) return warn(field + ' missing or malformed');
+      const delivery = target === 'haupt' ? exported.cohortDelivery : split.cohortDelivery;
+      const trackDelivery = delivery && delivery[track];
+      if (!trackDelivery || trackDelivery.delivered !== rows.length) return warn(field + ' contradicts or lacks its delivered count');
+      if (split.rowsExpected && split.rowsExpected[field] !== rows.length) return warn(field + ' contradicts rowsExpected');
+      const entries = [];
+      let lastRank = 0;
+      for (const row of rows) {
+        const ticker = row && row.ticker;
+        if (typeof ticker !== 'string' || !ticker || !cohort[track].has(ticker)) return warn(field + ' has a ticker outside the ' + track + ' vintage cohort');
+        if (!Object.hasOwn(row, 'rank') || (row.rank !== null && (!Number.isInteger(row.rank) || row.rank < 1))) return warn(field + ' has a missing or invalid rank for ' + ticker);
+        if (seen.has(ticker)) return warn(field + ' repeats ticker ' + ticker);
+        if (row.rank !== null && row.rank <= lastRank) return warn(field + ' has rank ' + row.rank + ' after rank ' + lastRank);
+        seen.add(ticker);
+        if (row.rank !== null) lastRank = row.rank;
+        entries.push({ ticker, rank: row.rank });
+      }
+      orders[target][track] = entries;
+    }
+  }
+  return { belowUsd: split.belowUsd, classes: split.classes, haupt: orders.haupt, smallcap: orders.smallcap };
+}
+
 // ── Integritäts-Vorrang (Court 02.09.2026, WB-4 — die FTI-Regel) ─────────────
 // Der Zuschlag des Datenschub-Arms deckt BEWEGUNG, niemals VERFALL. Eine Zeile, deren
 // Integrität über den Übergang abbaut, ist NIEMALS gedeckt — was auch immer das Register
@@ -1322,9 +1376,12 @@ function quartalLaneShadow(vintage, priorVintage, gate, gateState, bruch, board,
       n++;
       if (erklaert(p, r, runDate)) raus.add(r.ticker);
     }
-    const ohne = (v) => ({ ...v, cohort: { ...v.cohort,
-      profitable: ((v.cohort && v.cohort.profitable) || []).filter((r) => !raus.has(r.ticker)),
-      unprofitable: ((v.cohort && v.cohort.unprofitable) || []).filter((r) => !raus.has(r.ticker)) } });
+    const ohne = (v) => {
+      const { listen, ...coreVintage } = v; // display order never enters the shadow gate's copy
+      return { ...coreVintage, cohort: { ...v.cohort,
+        profitable: ((v.cohort && v.cohort.profitable) || []).filter((r) => !raus.has(r.ticker)),
+        unprofitable: ((v.cohort && v.cohort.unprofitable) || []).filter((r) => !raus.has(r.ticker)) } };
+    };
     const rest = evaluateGate(ohne(vintage), ohne(priorVintage), gateState, bruch, board, opts);
     const p99Rest = rest.p99Delta;
     // Alle übrigen Gründe (NaN-Bruch, Coverage, Integrität …) sieht die Spur nicht — sie bleiben stehen.
@@ -1907,6 +1964,11 @@ function run(opts) {
       priorDate: prior.date,             // Tag 1396: the date this board was actually compared against
       calibrationSamples: gs.dailyP99Samples.length,
     };
+    // Keep this LAST: all gates, counts and the quarter shadow above read only the full cohort.
+    if (smallcapSplitOn() && board !== 'survival' && !Array.isArray(boardData)) {
+      const listen = listenFromExport(board, vintage);
+      if (listen) vintage.listen = listen;
+    }
     if (structural) anyStructural = true;
     if (!dryRun) {
       fs.mkdirSync(dateDir, { recursive: true });
