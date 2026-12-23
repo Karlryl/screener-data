@@ -31,11 +31,21 @@ One small file per listing, `<cik>-<ticker>.json` (Windows knows no file named C
 Reasons for a whole firm: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `no-periodic-report`, `no-companyfacts`, `several-currencies-in-one-filing`, `withdrawn-by-issuer`, `newest-report-not-read-yet`, `older-report-not-read-yet`, `report-not-readable`, `no-figure-in-any-quarter`, `not-in-sec-ticker-list`, `series-check-failed`.
 Reasons of a cell are those of the reader, plus `period-differs-from-the-quarter`, `currency-differs-from-the-newest-report`, `source-incomplete`, `line-not-built` and `label-names-another-line`: net income is the parent's, so a figure printed under the name of another line (comprehensive income, continuing operations, including minority interest) is empty.
 
+Three reasons are new with the reader after its second review (23.12.2026). Texts proposed for findash:
+
+| Reason | When | Cells today | German text |
+| --- | --- | --- | --- |
+| `later-filing-prints-another-figure` | A later filing prints this quarter, or a period it was calculated from, with another amount that could not be taken over | 10 (CARG 3, GFF 3, CRK, HL, JJSF, MIDD) | Ein späterer Bericht der Firma nennt für diesen Zeitraum eine andere Zahl, deshalb zeigen wir hier keine. |
+| `year-printed-as-a-quarter` | The report filed its whole year under the dates of the last quarter | 4 (LHX 2, NI 2) | Der Bericht führt hier die Zahl des ganzen Jahres unter dem Quartal, deshalb zeigen wir keine Quartalszahl. |
+| `quarter-as-large-as-a-year` | A quarter printed only in an annual report is about as large as a whole year, and the report has no figure for the year | 0 | Die gemeldete Quartalszahl ist fast so groß wie ein ganzes Jahr und deshalb unglaubwürdig, wir zeigen sie nicht. |
+
+L3Harris had 21,865 million as revenue of the quarter to 2026-01-02, which is its year 2025. The cell is now empty.
+
 **Quarters of 16 weeks are empty.** The reader accepts quarters of about 80 to 110 days. Costco's fourth quarter (2026-05-11 to 2026-08-30) stands in the list with `quarter-not-derivable`, and its end is 112 days after the one before. The same goes for AZO, PEP and DPZ (fourth quarter) and KR, ACI, CAVA, FLO and AAP (first quarter). The page has no four quarters in a row for them.
 
 ## Coverage (2,168 US listings of the boards, 2026-12-19)
 1,802 with a file, 366 without: 234 file 20-F, 61 file 40-F, 41 registrant history unclear, 21 no periodic report, 3 no companyfacts, 3 no figure, 2 withdrawn, 1 several currencies.
-Newest four quarters without a gap: revenue 1,527, net income 1,415, revenue and net income 1,286, operating income 1,233, gross profit 691.
+Newest four quarters without a gap: revenue 1,527, net income 1,415, revenue and net income 1,286, operating income 1,235, gross profit 691.
 
 ## Daily step
 `sec-latest` already learns from SEC's daily index who filed and reads companyfacts and the printed pages of the newest report. The kept state holds, per firm, the printed income statements of the last 1,520 days (two years, the fiscal year of the oldest quarter and its comparison year). The new page joins them and **the full reader runs again over all of it**, with that day's companyfacts, filing list, withdrawals and names. So nothing is patched onto an old series: a restatement, a withdrawal or a changed registrant is judged as the full reader judges it.
@@ -44,7 +54,7 @@ Newest four quarters without a gap: revenue 1,527, net income 1,415, revenue and
 - An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole.
 - An error in the quarters of a firm leaves its box as it is.
 - When the reader or a hand table changes, raise `READER`; when a cell of this file changes, raise `SERIES`. Each firm is then read again, with the pages already kept. The kept pages are parsed ones: when the parsing changes (`lib/sec-statement-page.js`, `fromPage`), make a new start state and a new cache key instead. `READER` is still 1: no state of an older reader exists.
-- The start state, `external-data/sec-quarter-series-state.ndjson.gz` (11.8 MB, 2,168 firms as of 2026-12-18), was made with the corrected reader of 23.12.2026. Its 1,772 series equal the full reader. Against the box's own start state (2026-12-21) 55 firms are left to read in the first run: new listings, reports filed since, and reports that were not on disk. Without a start state the first fill would take some 50,000 requests (estimate), several days within the budget. **The reader is still under review; make this file again when it changes, before anything is wired.**
+- The start state, `external-data/sec-quarter-series-state.ndjson.gz` (11.8 MB, 2,168 firms as of 2026-12-18), was made with the reader after its second review (7d6eff12, 23.12.2026). Its 1,772 series equal the full reader. Against the box's own start state (2026-12-21) 55 firms are left to read in the first run: new listings, reports filed since, and reports that were not on disk. Without a start state the first fill would take some 50,000 requests (estimate), several days within the budget. **Make this file again when the reader changes, before anything is wired.**
 
 **How fresh:** the run after SEC's daily index for the filing day is out, plus the deploy. The data run starts at 02:17 UTC from Tuesday to Saturday, so one or two runs after the filing; a report filed on Friday can wait until Tuesday.
 
@@ -54,9 +64,9 @@ Method: start state as of 2026-10-02, then the real `update` and `fillSeries` fo
 | Run (23.12.2026) | State |
 | --- | --- |
 | All 2,168 firms, 55 runs to 2026-12-19. **Reader before the correction, and this step before the fix of the filing day** | Complete. 2,114 firms equal, in series or reason. 55,531 of 55,556 cells equal; the other 25 (7 firms) had the right figure and a wrong filing day in the `basis` of the full variant. That led to the fix. 47 firms differed as a whole: the daily step held them back, 46 because a page or XBRL file was not on disk, one (SBR) without companyfacts |
-| All firms, corrected reader and fixed filing day | **Not complete.** Cut off by a restart of the computer after the run of 2026-11-04 (23 of 55 runs, no error until then). The comparison comes at the end, so it says nothing about equality |
+| Reader 7d6eff12, present code, in ten parts of 217 firms, 56 runs each. **Four parts finished, six open** (stopped for want of disk space) | 868 of 2,168 firms: 22,140 of 22,140 cells equal, 701 of 701 files byte-identical to those of the full reader. 848 firms equal in series or reason; the other 20 were held back by the daily step, each because a page or XBRL file was not on disk |
 
-So the equality of the daily steps with the full reader is **not proven for the present code**. It has to be run again with the final reader.
+The split changes nothing: 30 firms in one run and in two halves gave the same files, reasons, cells and changes per day. The equality is **shown for 40 percent of the firms and open for the rest**.
 
 In the complete run 1,833 firms filed a report. Between two neighbouring runs 0 to 287 firm files changed, appeared or went, median 10; the peak is the run of 2026-11-06.
 

@@ -49,6 +49,11 @@ test('a cell that does not fit is empty with its own reason, never the wrong fig
   for (const label of ['Net income attributable to noncontrolling interests', 'NET INCOME (LOSS) INCLUDING NON-CONTROLLING INTEREST', 'Net income from continuing operations', 'Comprehensive income']) assert.equal(reason((c) => { c.label = label; }), 'label-names-another-line', label);
   assert.equal(reason((c, r) => { r.quarters[1].grossProfit = { value: null, reason: 'not-reported' }; }, 'grossProfit'), 'not-reported');
   assert.equal(reason((c, r) => { delete r.quarters[1].grossProfit; }, 'grossProfit'), 'line-not-built');
+  // The reader's record also carries the other amount; the file does not (L3Harris: the year under the dates of its last quarter).
+  for (const why of ['later-filing-prints-another-figure', 'year-printed-as-a-quarter', 'quarter-as-large-as-a-year']) {
+    const file = one((r) => { r.quarters[1].revenue = { value: null, reason: why, label: 'Revenue', other: [21865000000], accn: '0000000009-26-000001' }; }).firm;
+    assert.deepEqual([file.quarters[1].revenue, L.firmErrors(JSON.parse(L.firmText('AAA', file)))], [{ value: null, reason: why }, []]);
+  }
   assert.equal(one((r) => { r.quarters[1].operatingIncome.value = 0; }).firm.quarters[1].operatingIncome.value, 0, 'a printed zero is a figure');
 });
 
