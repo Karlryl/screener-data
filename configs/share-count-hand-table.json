@@ -8,7 +8,8 @@
     "reviewBy: latest due date of the next periodic filing (10-Q for the quarter ended 2026-09-30: 45 days, next business day). A row cannot see new issuance by itself: once the marketCap data day is past reviewBy, the pull raises ::warning:: every run and still applies the row, until the count is re-verified and reviewBy moved.",
     "P205: withholdUnverified rows require validFrom, a German reason and proven USD quotes. Unknown or overdue values are withheld with a warning on expiry. _holds contains source-backed cases without a reproducible replacement; it also requires reviewBy. lib/market-cap-guard.js applies only these explicitly marked rows before the legacy share-count applier.",
     "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out.",
-    "quoteFrom (23.12.2026): optional ex-date of a split or bonus issue on a withholdUnverified row. Yahoo's own quote time (marketCap.regularMarketTime) must be a real day on or after it, otherwise the market cap is withheld: an older quote pairs the old price with the old count and must not be multiplied. validFrom is compared with the pull time (marketCap.asOf), so it cannot see an old quote."
+    "quoteFrom (23.12.2026): optional ex-date of a split or bonus issue on a withholdUnverified row. Yahoo's own quote time (marketCap.regularMarketTime) must be a real day on or after it, otherwise the market cap is withheld: an older quote pairs the old price with the old count and must not be multiplied. validFrom is compared with the pull time (marketCap.asOf), so it cannot see an old quote.",
+    "maxQuote and withheldReason (23.12.2026), optional beside quoteFrom: maxQuote is the highest believable price per new share in the listing currency until reviewBy; above it the market cap is withheld, because an old price can carry a fresh quote time. withheldReason is the German text of the empty field, where `reason` describes the corrected value."
   ],
   "ABTC": {
     "shares": 72822306,
@@ -2593,12 +2594,14 @@
     "sharesAsOf": "2026-12-23",
     "validFrom": "2026-12-23",
     "quoteFrom": "2026-12-23",
+    "maxQuote": 10000,
     "reviewBy": "2027-01-22",
     "wrongShares": [
       29496100
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap 979,789,224 USD / price 33.217586 USD = 29,496,100 shares, quote time 2026-12-23T09:22:31Z",
     "reason": "Börsenwert aus 589.922.000 Aktien berechnet: Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue, nämlich fünf durch den Aktiensplit und dazu drei Gratisaktien je neuer Aktie. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 29.496.100 Aktien.",
+    "withheldReason": "Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
     "source": {
       "form": "Mitteilung von Bosch Limited an die Börsen vom 27.11.2026 zum Stichtag von Aktiensplit und Gratisaktien",
       "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
@@ -2616,12 +2619,14 @@
     "sharesAsOf": "2026-12-23",
     "validFrom": "2026-12-23",
     "quoteFrom": "2026-12-23",
+    "maxQuote": 10000,
     "reviewBy": "2027-01-22",
     "wrongShares": [
       29496100
     ],
     "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap 975,406,397 USD / price 33.068996 USD = 29,496,100 shares, quote time 2026-12-23T09:09:57Z",
     "reason": "Börsenwert aus 589.922.000 Aktien berechnet: Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue, nämlich fünf durch den Aktiensplit und dazu drei Gratisaktien je neuer Aktie. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 29.496.100 Aktien.",
+    "withheldReason": "Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
     "source": {
       "form": "Mitteilung von Bosch Limited an die Börsen vom 27.11.2026 zum Stichtag von Aktiensplit und Gratisaktien",
       "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",

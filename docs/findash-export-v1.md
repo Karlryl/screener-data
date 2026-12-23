@@ -1640,7 +1640,9 @@ ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, o
 
 **Held metric with its own sentence (23.12.2026):** a metric hold may also withhold the vendor's 52-week high (`d52`) and the forward P/E (`fpe`),
 with a band like `pe`. When the table reason of a hold reads "<field> wird nicht gezeigt, weil …", `aus` carries that sentence
-(Bosch after its split of 23.12.2026: the vendor kept the old high and the old earnings per share; KB Home: gross margin equal to the operating margin).
+(Bosch after its split of 23.12.2026: the vendor kept the old high and the old earnings per share; KB Home: gross margin equal to the operating margin;
+000990.SZ: P/E of 57.6 against about 102 from the filed profit).
+A `pe` explained this way has `peSt` `unbekannt`, never `verlust`: the last year of 000990.SZ was a loss, its last twelve months were not.
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
@@ -1781,6 +1783,11 @@ the reporting currency. The writer shows `q4` only when listing and reporting cu
 currency, which the daily price file carries (`prices/<day>.json`, field `currency`); no currency key is needed. For differing
 currencies the EPS unit is often the other one (SMFG shows 0.50 per ADS where the Tokyo line shows 65.81 JPY; INFY.NS 19.17 is
 INR, not USD), so `q4` is omitted there. Ratios between quarters of one company are scale-free.
+
+**`q4` after a split (23.12.2026):** a row of `epsBaseHolds` in `configs/financial-known-cases.json` omits `q4` while any quarter that ended
+before the ex-date is not proven to be per new share (within 50 % of the company's filed figure divided by the split factor). All or
+nothing: a row never mixes both bases. It returns by itself once the vendor restates (Bosch, one share became 20). `ep`, `cp`, `bp`
+are not affected. The file has no field for the reason; it stands in the table row and in the log of the writer.
 
 **Validation:** `node scripts/write-bewertung-export.js --check` is read-only and exits 1 for a wrong schema, a
 `generated_at` that is not equal to the one in the `index.json` next to the file (or a missing `index.json`), a missing or

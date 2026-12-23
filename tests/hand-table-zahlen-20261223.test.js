@@ -5,7 +5,9 @@
 //   (P/E 3.5, forward P/E 2.9). A quote from before the ex-date must never be multiplied by 20: quoteFrom checks Yahoo's quote time.
 // - Four China A-shares (301263, 301086, 300863, 000990): Yahoo fell back to the share count from before the bonus issue of 2026.
 // - KB Home: vendor gross margin equal to the operating margin; the filed housing gross margin of the year is 15.2 %.
-// Break-once: --prove-red drops the new entries, --prove-red-quote only the ex-date check; both must exit 1.
+//   000990.SZ also has a vendor P/E of 57.6; the filed profit of the twelve months to 30.09.2026 gives about 102.
+// Break-once: --prove-red drops the new entries, --prove-red-quote only the ex-date check, --prove-red-price only the price limit,
+// --prove-red-band narrows the Bosch P/E bands to the first observed value; all must exit 1.
 process.env.RUN_DATE_UTC = '2026-12-23';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -32,6 +34,8 @@ if (process.argv.includes('--prove-red')) {
   F.table.metricHolds = F.table.metricHolds.filter(h => h.revision !== '2026-12-23-zahlen');
 }
 if (process.argv.includes('--prove-red-quote')) for (const t of BOSCH) delete guard.table[t].quoteFrom;
+if (process.argv.includes('--prove-red-price')) for (const t of BOSCH) delete guard.table[t].maxQuote;
+if (process.argv.includes('--prove-red-band')) for (const h of F.table.metricHolds) if (/^boschltdns-(pe|fpe)-/.test(h.caseId)) Object.assign(h, { expectedBadValue: h.metric === 'pe' ? 3.498486 : 2.8877845, band: 0.5 });
 
 const snap = (t, change = () => {}) => { const s = structuredClone(fx.snapshots[t]); change(s); return s; };
 const row = s => {
@@ -76,6 +80,43 @@ check('Bosch: a quote from before the ex-date, or without a date, is never multi
   assert.equal(kept.marketCap.value, old.marketCap.value);
 });
 
+check('Bosch: an old price is withheld even with a fresh quote time; the empty field explains itself without claiming a computed value', () => {
+  // 54,735 INR of an old share x 20 would show 348 bn USD; a price adjusted for one of the two steps only (/4, /5) is old as well.
+  for (const t of BOSCH) {
+    const at = inr => prepareSnapshot(snap(t, s => { const usd = inr * s.meta.tradingFxRateApplied; s.price.regularMarketPrice = usd; s.marketCap.value = usd * 29496100; }));
+    for (const inr of [54735, 54735 / 4, 54735 / 5]) {
+      const out = at(inr);
+      assert.equal(out.marketCap.value, null, `${t} ${inr}`);
+      assert.ok(out.meta.marketCapReason.startsWith('Börsenwert nicht verlässlich: Am 23.12.2026 wurden bei Bosch'), out.meta.marketCapReason);
+      assert.doesNotMatch(out.meta.marketCapReason, /berechnet/);
+    }
+    for (const inr of [2000, 3270, 6000]) assert.equal(at(inr).marketCap.source, 'hand-table:shares', `${t} ${inr}`);
+  }
+});
+
+check('the hand table refuses a broken ex-date or price limit when it is loaded', () => {
+  const file = path.join(ROOT, LIVE[0]), read = fs.readFileSync, id = require.resolve('../lib/market-cap-guard.js'), kept = require.cache[id];
+  const load = (t, change) => {
+    const j = structuredClone(live); Object.assign(j[t] || j._holds[t], change);
+    fs.readFileSync = (p, ...a) => path.resolve(String(p)) === path.resolve(file) ? JSON.stringify(j) : read(p, ...a);
+    delete require.cache[id];
+    try { require(id); } finally { fs.readFileSync = read; require.cache[id] = kept; }
+  };
+  const heldOnly = Object.keys(live._holds)[0];
+  load('BOSCHLTD.NS', {}); // the unchanged table loads
+  for (const quoteFrom of ['2026-02-30', '23.12.2026', '2026-12-23T00:00:00Z', '', null]) assert.throws(() => load('BOSCHLTD.NS', { quoteFrom }), /Invalid market-cap case: BOSCHLTD\.NS/, String(quoteFrom));
+  assert.throws(() => load(heldOnly, { quoteFrom: '2026-12-23' }), /Invalid market-cap case/, 'an ex-date on a row that is always withheld');
+  for (const maxQuote of [0, -1, '10000', null]) assert.throws(() => load('BOSCHLTD.NS', { maxQuote }), /Invalid market-cap case/, String(maxQuote));
+  assert.throws(() => load('301263.SZ', { maxQuote: 100 }), /Invalid market-cap case/, 'a price limit without an ex-date');
+});
+
+check('the deadline report names an unproven ex-date in plain German', () => {
+  const { drift } = require('../lib/handtabellen-fristen.js');
+  const text = change => drift({ tabelle: { 'BOSCHLTD.NS': guard.table['BOSCHLTD.NS'] }, lese: () => snap('BOSCHLTD.NS', change) }).zeilen.join(' ');
+  assert.equal(text(() => {}), '');
+  assert.match(text(s => { s.marketCap.regularMarketTime = '2026-12-22T10:00:00.000Z'; }), /weil nicht belegt ist, dass der Kurs schon nach dem Aktiensplit vom 23\.12\.2026 gilt/);
+});
+
 check('Bosch: once Yahoo carries the new count the value passes unchanged; a half-adjusted count is withheld', () => {
   for (const t of BOSCH) {
     const right = snap(t, s => { s.marketCap.value *= 20; }), out = prepareSnapshot(right);
@@ -103,19 +144,43 @@ check('Bosch: the distance to the 52-week high is empty with one sentence; P/E o
   }
 });
 
-check('Bosch: the figures Yahoo already serves live (P/E 3.5, forward P/E 2.9) are withheld, right figures are shown', () => {
+check('Bosch: P/E and forward P/E stay empty while the vendor earnings are per old share or adjusted for one step only', () => {
   const m = (s, k, v) => { s.metrics[k].value = v; };
-  for (const [t, pe, fpe] of [['BOSCHLTD.NS', 3.498486, 2.8877845], ['BOSCHLTD.BO', 3.3482027, 2.883369]]) {
-    const r = row(snap(t, s => { m(s, 'pe', pe); m(s, 'forwardPE', fpe); }));
-    assert.equal(r.pe, undefined, t); assert.equal(r.peSt, 'unbekannt'); assert.equal(r.fpe, undefined, t);
-    assert.ok(r.aus.includes('pe-implausible'));
-    for (const label of ['P/E', 'Forward P/E']) assert.equal(r.aus.filter(a => a.startsWith(label + ' wird nicht gezeigt, weil ')).length, 1, t + ' ' + label);
-    // 59,350 / 20 INR as high; a high adjusted for the split only (1/5) is still wrong.
-    const right = row(snap(t, s => { m(s, 'pe', pe * 20); m(s, 'forwardPE', fpe * 20); m(s, 'fiftyTwoWeekHigh', 35.2); }));
-    assert.ok(right.pe > 60 && right.fpe > 50 && right.d52 > -10 && right.d52 < 0, t);
-    assert.ok(!right.aus.some(a => / wird nicht gezeigt/.test(a)), t);
-    assert.equal(row(snap(t, s => m(s, 'fiftyTwoWeekHigh', 639.68527975 / 5))).d52, undefined, t);
+  // Vendor earnings per old share on 23.12.2026 in INR, price 3,270 INR. /1 not adjusted, /4 bonus only, /5 split only, /20 right.
+  for (const [t, eps, forward] of [['BOSCHLTD.NS', 934.69, 1132.356], ['BOSCHLTD.BO', 975.15, 1132.356]]) for (const part of [1, 4, 5, 20]) {
+    const r = row(snap(t, s => { m(s, 'pe', 3270 / (eps / part)); m(s, 'forwardPE', 3270 / (forward / part)); m(s, 'fiftyTwoWeekHigh', 35.2); }));
+    const sentences = label => r.aus.filter(a => a.startsWith(label + ' wird nicht gezeigt, weil ')).length;
+    if (part === 20) {
+      assert.ok(r.pe > 60 && r.fpe > 50 && r.d52 > -10 && r.d52 < 0, t);
+      assert.ok(!r.aus.some(a => / wird nicht gezeigt/.test(a)), t);
+      continue;
+    }
+    assert.equal(r.pe, undefined, `${t} EPS/${part}`); assert.equal(r.fpe, undefined, `${t} EPS/${part}`);
+    assert.equal(r.peSt, 'unbekannt'); assert.ok(r.aus.includes('pe-implausible'));
+    assert.deepEqual([sentences('P/E'), sentences('Forward P/E')], [1, 1], `${t} EPS/${part}`);
   }
+  // 59,350 / 20 INR as high is right; a high adjusted for the split only (1/5) is still wrong.
+  for (const t of BOSCH) assert.equal(row(snap(t, s => m(s, 'fiftyTwoWeekHigh', 639.68527975 / 5))).d52, undefined, t);
+});
+
+check('000990.SZ: the vendor P/E of 57.6 is empty with its sentence, the P/E from the filed profit would be shown', () => {
+  const profit = -78142676.41 + 258766098.10 - 103580050.66, right = 4.61 / (profit / 1701332549);
+  assert.ok(right > 101 && right < 103, String(right));
+  const at = pe => row(snap('000990.SZ', s => { s.metrics.pe.value = pe; }));
+  for (const pe of [57.625004, 50, 65]) {
+    assert.equal(at(pe).pe, undefined); assert.equal(at(pe).peSt, 'unbekannt', 'the last year was a loss, the last twelve months were not'); assert.equal(at(pe).aus.filter(a => a.startsWith('P/E wird nicht gezeigt, weil ')).length, 1);
+  }
+  for (const pe of [right, right * 0.8]) assert.ok(Math.abs(at(pe).pe - pe) < 0.01, String(pe));
+  assert.equal(row(snap('000990.SZ')).fpe, 16.46, 'the forward P/E is not touched');
+});
+
+check('only a reason written as a field sentence reaches the row; other metric holds stay a code', () => {
+  const hold = F.table.metricHolds.find(h => h.caseId === 'kbh-grossMargin-20261223'), own = hold.reason;
+  try {
+    hold.reason = 'Bruttomarge fehlt: Ein anderer Grund.';
+    const r = row(snap('KBH'));
+    assert.equal(r.gm, undefined); assert.ok(!r.aus.some(a => /Bruttomarge/.test(a)), r.aus.join(' | '));
+  } finally { hold.reason = own; }
 });
 
 for (const [t, [shares, wrong]] of Object.entries(CHINA)) check(t + ': the count after the bonus issue counts, the old one is corrected', () => {
@@ -148,8 +213,9 @@ check('table rows: sources with page and quote, an ex-date only where it is one,
     const r = live[t];
     assert.ok(r.source.page && r.source.quote && r.source.form && r.withholdUnverified === true, t);
     assert.equal(r.quoteFrom, BOSCH.includes(t) ? '2026-12-23' : undefined, t);
+    assert.equal(r.maxQuote, BOSCH.includes(t) ? 10000 : undefined, t);
   }
-  assert.deepEqual(HOLDS.map(h => h.metric).sort(), ['fiftyTwoWeekHigh', 'forwardPE', 'grossMargin', 'pe']);
+  assert.deepEqual(HOLDS.map(h => h.metric).sort(), ['fiftyTwoWeekHigh', 'forwardPE', 'grossMargin', 'pe', 'pe']);
   for (const h of HOLDS) assert.ok(/^(Abstand zum 52-Wochen-Hoch|P\/E|Forward P\/E|Bruttomarge) wird nicht gezeigt, weil /.test(h.reason), h.caseId);
   // A band stays refused on a metric that does not move with the price.
   const kbh = HOLDS.find(h => h.ticker === 'KBH');

@@ -329,10 +329,11 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
     if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
     // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
-    for (const m of Object.values(snapshot.metrics || {})) {
-      const held = m?.financialMissing;
-      if (held?.reasonCode === 'metric-held' && / wird nicht gezeigt, weil /.test(held.reason)) aus.push(held.reason);
-    }
+    const explained = key => {
+      const held = snapshot.metrics?.[key]?.financialMissing;
+      return held?.reasonCode === 'metric-held' && / wird nicht gezeigt, weil /.test(held.reason) ? held.reason : null;
+    };
+    for (const key of Object.keys(snapshot.metrics || {})) if (explained(key)) aus.push(explained(key));
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;
@@ -386,7 +387,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
       ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,

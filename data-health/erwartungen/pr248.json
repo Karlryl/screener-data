@@ -50,7 +50,7 @@
   "min": 47,
   "max": 85,
   "gruppe": "pr248-BOSCHNS-kgv",
-  "grund": "Am 23.12.2026 stand 58,56 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Richtig ist leer oder ein Wert um 60 bis 70."
+  "grund": "Am 23.12.2026 stand 58,56 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Falsch wären auch rund 14 oder 17 (Gewinn nur zum Teil umgerechnet). Richtig ist leer oder ein Wert um 60 bis 70."
  },
  {
   "id": "pr248-BOSCHNS-kgv-leer",
@@ -62,7 +62,7 @@
   "feld": "pe",
   "op": "null",
   "gruppe": "pr248-BOSCHNS-kgv",
-  "grund": "Am 23.12.2026 stand 58,56 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Richtig ist leer oder ein Wert um 60 bis 70."
+  "grund": "Am 23.12.2026 stand 58,56 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Falsch wären auch rund 14 oder 17 (Gewinn nur zum Teil umgerechnet). Richtig ist leer oder ein Wert um 60 bis 70."
  },
  {
   "id": "pr248-BOSCHNS-kgv-erwartet-spanne",
@@ -141,7 +141,7 @@
   "min": 47,
   "max": 85,
   "gruppe": "pr248-BOSCHBO-kgv",
-  "grund": "Am 23.12.2026 stand 60,77 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Richtig ist leer oder ein Wert um 60 bis 70."
+  "grund": "Am 23.12.2026 stand 60,77 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Falsch wären auch rund 14 oder 17 (Gewinn nur zum Teil umgerechnet). Richtig ist leer oder ein Wert um 60 bis 70."
  },
  {
   "id": "pr248-BOSCHBO-kgv-leer",
@@ -153,7 +153,7 @@
   "feld": "pe",
   "op": "null",
   "gruppe": "pr248-BOSCHBO-kgv",
-  "grund": "Am 23.12.2026 stand 60,77 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Richtig ist leer oder ein Wert um 60 bis 70."
+  "grund": "Am 23.12.2026 stand 60,77 (Abruf von vor dem Aktiensplit). Yahoo nannte am selben Tag im Direktabruf rund 3,5, weil es den Kurs nach dem Split durch den Gewinn je alter Aktie teilt. Falsch wären auch rund 14 oder 17 (Gewinn nur zum Teil umgerechnet). Richtig ist leer oder ein Wert um 60 bis 70."
  },
  {
   "id": "pr248-BOSCHBO-kgv-erwartet-spanne",
@@ -258,5 +258,57 @@
   "min": 909680000,
   "max": 1364520000,
   "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: 1.137 Mio. USD mit der Aktienzahl nach den Gratisaktien von 2026 (vorher 812 Mio. USD mit der alten Zahl). Spanne: plus/minus 20 %, der falsche Wert liegt außerhalb."
+ },
+ {
+  "id": "pr248-BOSCHNS-gewinnrendite",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.NS",
+  "board": "filter/bewertung",
+  "feld": "ep",
+  "op": "between",
+  "min": 1.22,
+  "max": 1.84,
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: Gewinnrendite 1,53 % mit der neuen Aktienzahl (vorher fälschlich 30,51 %). Spanne: plus/minus 20 %. Die Gewinne je Aktie der letzten Quartale fehlen in dieser Zeile mit Absicht, solange die Quelle sie je alter Aktie nennt."
+ },
+ {
+  "id": "pr248-BOSCHBO-gewinnrendite",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "BOSCHLTD.BO",
+  "board": "filter/bewertung",
+  "feld": "ep",
+  "op": "between",
+  "min": 1.23,
+  "max": 1.85,
+  "grund": "Mit den Daten vom 23.12.2026 nachgerechnet: Gewinnrendite 1,54 % mit der neuen Aktienzahl (vorher fälschlich 30,76 %). Spanne: plus/minus 20 %. Die Gewinne je Aktie der letzten Quartale fehlen in dieser Zeile mit Absicht, solange die Quelle sie je alter Aktie nennt."
+ },
+ {
+  "id": "pr248-000990SZ-kgv-spanne",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "pe",
+  "op": "between",
+  "min": 80,
+  "max": 125,
+  "gruppe": "pr248-000990SZ-kgv",
+  "grund": "Am 23.12.2026 stand 57,63. Nach den Berichten der Firma ergibt der Gewinn der zwölf Monate bis 30.09.2026 ein KGV von rund 100. Richtig ist leer oder ein Wert zwischen 80 und 125."
+ },
+ {
+  "id": "pr248-000990SZ-kgv-leer",
+  "pr": 248,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "000990.SZ",
+  "board": "filter/universum",
+  "feld": "pe",
+  "op": "null",
+  "gruppe": "pr248-000990SZ-kgv",
+  "grund": "Am 23.12.2026 stand 57,63. Nach den Berichten der Firma ergibt der Gewinn der zwölf Monate bis 30.09.2026 ein KGV von rund 100. Richtig ist leer oder ein Wert zwischen 80 und 125."
  }
 ]
