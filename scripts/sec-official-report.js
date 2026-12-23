@@ -182,18 +182,20 @@ function loadFacts(opt, cik) {
 
 /**
  * What the run lacks of a firm's newest report: its figures although SEC lists it, or one of its three printed statements. A statement counts only
- * with its column of the report's own period, an income statement also with revenue or costs and a row for the result after tax; whether a row can be
- * taken is another question.
+ * with its column of the report's own period (the year of a 10-K; the quarter of a 10-Q, in its cash flow statement also the months so far), an income
+ * statement also with a row of revenue or costs and one for the result after tax; whether a row can be taken is another question.
  */
 function notRead(newest, read, prints) {
   const out = newest.missing === 'filing-not-in-companyfacts' ? [{ accn: newest.accn, lacks: ['figures'] }] : [];
   const sheets = prints[read.accn] || [], day = keyOf({ end: read.end }), ask = printedLines(sheets);
-  const keys = [...new Set(sheets.flatMap((s) => s.rows.flatMap((r) => Object.keys(r.values))))].filter((k) => k !== day && k.split('|')[0] === day.split('|')[0]);
+  const of = (months) => day.replace(/\d+$/, months), annual = /^10-K/.test(read.form), own = of(annual ? 12 : 3);
   const seen = (line, key) => !/^(statement-not-read|period-not-on-statement)$/.test(ask(line, key).reason);
   // The result goes by many names of the firms' own ("Net Income, Total", a fund's "Net increase in net assets resulting from operations").
   const result = (r) => /\b(NetIncomeLoss|ProfitLoss|ComprehensiveIncomeNetOfTax)$/.test(r.concept) || /^(consolidated )?net (income|earnings|loss|profit|\(loss|increase|decrease)/i.test(r.label);
-  const profit = (key) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => result(r) && Number.isFinite(r.values[key])));
-  const there = { income: keys.some((k) => seen('revenue', k) && profit(k)), cash: keys.some((k) => seen('operatingCashFlow', k)), balance: seen('assets', day) };
+  // A firm that only holds shares prints its part of their profit in the place of sales (AllianceBernstein Holding).
+  const business = (r) => /:(IncomeLossFromEquityMethodInvestments$|Revenue|SalesRevenue|Cost|OperatingExpenses|OperatingIncomeLoss|NoninterestExpense|InterestExpense|Interest(AndDividend)?Income|BenefitsLosses|ResearchAndDevelopment|(Selling)?GeneralAndAdministrative|(Gross|Net)?InvestmentIncome)/.test(r.concept);
+  const printed = (is) => sheets.some((s) => s.kind !== 'cash' && s.kind !== 'balance' && s.rows.some((r) => is(r) && Number.isFinite(r.values[own])));
+  const there = { income: seen('revenue', own) && printed(business) && printed(result), cash: (annual ? [12] : [3, 6, 9]).some((n) => seen('operatingCashFlow', of(n))), balance: seen('assets', day) };
   const lacks = Object.keys(there).filter((k) => !there[k]);
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
