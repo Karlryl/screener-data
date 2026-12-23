@@ -164,6 +164,12 @@ test('a year filed under the dates of its last quarter never answers for the qua
   const rest = [row('IncomeTaxExpenseBenefit', 'Income taxes', null, 326), row('NetIncomeLoss', 'Net income', null, 1606)];
   assert.deepEqual(reads([row('Revenues', 'Revenue', 21865, null), row('CostOfRevenue', 'Cost of revenue', -16240, null), row('OperatingIncomeLoss', 'Operating income', 2110, 2110), ...rest]), ['year-printed-as-a-quarter', 'not-on-statement', 1]);
   assert.deepEqual(reads([row('Revenues', 'Revenue', 5648, 21865), row('CostOfRevenue', 'Cost of revenue', -4100, -16240), row('OperatingIncomeLoss', 'Operating income', 393, 2110), row('ImpairmentOfGoodwill', 'Impairment', -50, -50), ...rest]), [null, null, 1], 'a one-off item of the last quarter is the same in the year');
+  // Third review of 2026-12-23: the first nine months earned nothing in sum, so quarter and year show the same profit beside different sales or costs.
+  const profit = [row('IncomeTaxExpenseBenefit', 'Income taxes', 5, 9), row('OperatingIncomeLoss', 'Operating income', 25, 29), row('NetIncomeLoss', 'Net income', 20, 20)];
+  assert.deepEqual(reads([row('Revenues', 'Revenue', 100, 400), ...profit])[0], null);
+  assert.deepEqual(reads([row('Revenues', 'Revenue', 100, null), row('CostsAndExpenses', 'Costs', 75, 371), ...profit])[0], null);
+  assert.deepEqual(reads([row('Revenues', 'Revenue', 400, 400), ...profit])[0], 'year-printed-as-a-quarter', 'another profit alone does not prove the quarter');
+  assert.deepEqual(reads([row('Revenues', 'Revenue', 100, null), row('OperatingIncomeLoss', 'Operating income', 25, 29), row('ImpairmentOfGoodwill', 'Impairment', -50, -50), ...rest])[0], null, 'only a total raises the suspicion');
 });
 test('a row printed in another currency proves nothing, in the data sets and on a page', () => {
   const doc = { accn: 'a', form: '10-Q', filed: '2026-11-01' }, filed = new Map([['Revenues', [{ start: '2025-01-01', end: '2025-12-31', val: 100 }]]]);
@@ -704,4 +710,10 @@ test('the plant keeps its figure when only the row beside it has the other sign 
   for (const label of ['Net change in operating leases', 'Net decrease (increase) in equipment leased to others under operating leases', 'Disposition (acquisition) of operating lease equipment, net']) assert.equal(inv([PPE, 'Purchases of premises and equipment', -10], ['x:N', label, -5])[1], 'investment-row-cannot-be-split', label);
   // W. R. Berkley 0000011544-25: sales and purchases in one amount are not the purchases.
   assert.equal(inv(['x:PaymentsForProceedsFromRealEstate', 'Real estate disposed (purchased)', -66.6])[2], 'net-of-sales');
+});
+
+test('a figure of several printed rows carries the rounding of all of them', () => {
+  const facts = (kind, sic, ...rows) => { const list = kind === 'cash' ? flow('investing', ...rows) : rows; return lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [statement(kind, Y, list, 0.5)], new Map(list.map(([c, , v]) => [c.replace(/^\w*:/, ''), [{ start: '2025-01-01', end: '2025-12-31', val: Math.abs(v) }]])), [], 'USD', sic).facts; };
+  const cash = facts('cash', 6798, [PPE, 'Capital expenditures', -30], [':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -90], [':PaymentsToAcquireRealEstate', 'Acquisitions of real estate', -200], [':PaymentsToAcquireResidentialRealEstate', 'Acquisitions of single-family properties', -100]);
+  assert.deepEqual([cash.investment[0], cash.propertyPurchases[0], cash.capex[0]].map((f) => [f.val, f.rows, f.tol]), [[120, 2, 1], [300, 2, 1], [30, 1, 0.5]]);
 });
