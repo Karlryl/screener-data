@@ -111,7 +111,7 @@ with 13 of 151 firms beyond 5 %, no such filing with 27 of 1,356; it does not em
 Kept today, official figure below: OPFI 485 m (vendor 820 m), BFS 691 m (970 m, partnership units), INN 752 m (1,036 m) and PRME 757 m
 (928 m) (both sold shares after the count), WLFC 797 m (859 m), off the boards CODQL (0.105 USD a share); as estimates from yearly counts
 ADSE 689 m (857 m), GPRK 390 m (808 m). Kept with an official figure above and a vendor value below: none, and none is possible,
-because the snapshots hold survivors only. 2,375 of 4,317 US listings in the store have no official figure.
+because the snapshots hold survivors only. 2,374 of 4,317 US listings in the store have no official figure.
 
 The manifest gives only the number 1,440. The log of the daily run names all with a value rounded to 10 million; 884 have no suffix (US).
 Official value for 458 (35 of the 67 logged at 700 m or more; of the 166 logged at 100 m or more 159 agree within 5 %), above 800 m for one: BV 842 m, but it bought back 10,000,000 shares on 9 December, so today's 750 m stands.
