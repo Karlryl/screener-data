@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const os = require('node:os'), zlib = require('node:zlib');
 const { update, publish, unreadDeals, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
-const { fileErrors, buildFile } = require('../lib/sec-latest-report.js');
+const { fileErrors, buildFile, latestReport } = require('../lib/sec-latest-report.js');
 const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
 const CIK = '0000320193', Q = '0000320193-26-000020', K = '0000320193-26-000026', facts = fixture('sec-official-statements', 'aapl.json');
@@ -272,6 +272,12 @@ test('once the filing list is read, no failure after it brings the old row back 
   // A row checked under the version before this one is no row while there is no time or no answer.
   const two = structuredClone(state); two.firms[CIK].checked = 2;
   for (const [get, late] of [[sec({ filed: [DEAL, TEN_K, TEN_Q], index }).get, () => true], [async (url) => (url.includes('/submissions/') ? refuse() : sec({ filed: [], index }).get(url)), () => false]]) assert.equal(look(await go(two, '2026-12-19', get, purchase, late), purchase)[0], 0);
+});
+
+test('the reader of the figures keeps the block itself, for a caller that does not ask before', async () => {
+  const DEAL = { form: '8-K', filed: '2026-10-05', end: '2026-10-01', items: '2.01', accn: '0000320193-26-000095' }, subs = JSON.parse(await sec({ filed: [DEAL, TEN_K, TEN_Q] }).get('https://data.sec.gov/submissions/x'));
+  const r = latestReport({ subs, facts: JSON.parse(facts), instances: [], prints: {}, asOf: '2026-12-19', exits: new Map() });
+  assert.deepEqual([r.row || null, r.reason, r.unread], [null, 'deal-not-read-yet', [DEAL.accn]]);
 });
 
 test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {
