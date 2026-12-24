@@ -219,6 +219,13 @@ test('a business that left after the newest report, or a deal nobody has read, t
   assert.deepEqual([b.text, b.why, b.box], [undefined, 'business-left-after-the-report', 'business-left-after-the-report']);
   const c = await go(a.state, kept, '2026-12-22', exit, () => true);
   assert.deepEqual([c.text, c.why], [undefined, 'newest-report-not-read-yet'], 'not even for the day on which the run had no time for it');
+  // Older rules may have let the series stand: not shown under a state never checked under the present ones, and gone at the next look at the firm.
+  const loose = clone(b.state), old = clone(series), stood = { ...old.firms[CIK], firm: APPLE }; delete stood.reason; old.firms[CIK] = stood;
+  delete loose.firms[CIK].checked;
+  assert.equal(S.publishSeries(old, loose, '2026-12-22', '2026-12-22T06:00:00.000Z', exit).get(CIK + '-AAPL.json'), undefined);
+  loose.firms[CIK] = { ...b.state.firms[CIK], seen: '2026-12-10' };
+  const d = await go(loose, old, '2026-12-23', exit);
+  assert.deepEqual([d.text, d.why, old.firms[CIK].firm], [undefined, 'business-left-after-the-report', undefined]);
   assert.equal((await go(b.state, series, '2026-12-23', purchase)).text, L.firmText('AAPL', APPLE), 'the kept pages are still there');
 });
 
