@@ -1,0 +1,54 @@
+# W17 s4e: the proven sign of a free cash flow whose amount is unknown
+
+Status 2026-12-24: draft for the review by the other AI. Nothing of it is live. The rules act only on the official statement store and on records that `lib/official-snapshot.js` builds; no daily run writes or reads those.
+
+## Why
+
+Several boards split their firms into a profitable and an unprofitable group by the free cash flow of the newest fiscal year. One investing row that mixes purchases of plant or rights with takeovers leaves the amount empty, and the firm then stands in no group and gets no score. In the shadow run before this change 89 firms were missing for that reason, five of them among the 69 largest US listings.
+
+## Rules
+
+1. **The sign (method verdict of 2026-12-24, point 3).** Upper end: operating cash flow minus the purchases that are certain. Lower end: the upper end minus every undecided payment in full. Both above zero prove a positive sign. An upper end below zero proves a negative one.
+   - A row that sets receipts off against payments, a row named only by a remainder ("other"), a deposit or release, and a receipt under the name of a payment can hide larger purchases. Such a row gives no lower end, so it never proves a positive sign.
+   - The rounding of the printed rows counts against the proof. Zero proves nothing.
+   - No sign without at least one certain purchase, for rental vehicles, or where print and filed figure differ. Fiscal years only, never quarters or twelve months.
+2. **What the sign does.** `freeCashFlowSign` holds the sign and the end of the year. The scoring takes the group from it when neither the free cash flow nor a negative operating cash flow decides. It is never an amount or a margin, fills no field and moves no axis of the firm. The loader refuses a sign that does not follow from its own two ends or belongs to another year.
+3. **Purchases a name decides.**
+   - "Investment in (capitalized, developed, internal-use) software", "website development" and "intangible assets" are purchases of intangibles.
+   - Purchases and proceeds of securities in one row are no purchase of plant.
+   - A bare "Acquisitions" filed as the purchase of businesses is a takeover, except for mining, oil and gas (SIC 1000 to 1499: fields) and real estate and finance vehicles (6500 to 6799: buildings).
+   - "Intellectual property" in a mixed row takes nothing from the printed purchases of property and equipment.
+
+## Before and after, data day 2026-12-19
+
+Same prices, list of firms, dates and code except for this change (`statements-regeln-g` against `statements-regeln-h`).
+
+| | Before | After |
+|---|---:|---:|
+| Firms admitted | 1,424 | 1,424 |
+| Firms with a score | 1,335 | 1,369 |
+| Without a group | 89 | 55 |
+| Of the 69 largest US listings on a board, with a score | 43 | 48 |
+
+- **Statement store:** 32 firms get the amount of the newest fiscal year, 108 the sign alone (75 positive, 33 negative). No figure that was there before was replaced, none was lost.
+- **Newly scored, 34:** 11 through an amount, 23 through the sign. Large ones: Johnson & Johnson 45.9, Eli Lilly 73.9, Pfizer 50.2, IBM 46.3, Netflix 55.8, Adobe 55.9, Boston Scientific 35.0, Oracle 61.8 in the unprofitable group.
+- **The others:** no firm lost its score or changed its group. 441 scores moved because the new firms joined their comparison group, 41 of them by more than 1 point, almost all in health care, where 25 firms came in. Largest: Ingersoll Rand 36.9 to 40.8, through its own new free cash flow.
+- **Poison run:** twelve kinds of falsified vendor figures changed 0 records.
+- 48 deliberate breaks, none stays unnoticed.
+
+## The 55 that stay without a group
+
+- 15: the mixed row nets receipts or the span crosses zero, among them Microsoft and Alphabet.
+- 15: no fiscal year in the store, among them ExxonMobil, whose years stand under its former registrant number.
+- 11: operating cash flow missing (only continuing operations printed, or the filing is not in companyfacts yet).
+- 14: single cases, listed by reason in the shadow report.
+
+## Sample against the filings
+
+SAMPLE
+
+## Limits
+
+- With a positive sign and no margin the axis rule-of-X ranks the firm by growth alone, as today, until the rule for missing margins (#258) is switched on. **When both meet, a proven negative sign must drop the margin term and must not get the stand-in rank.** That join is not built yet.
+- The sign says nothing about the size of the cash flow. A firm just above zero stands in the same group as one far above it, as it does with a known amount.
+- The reading of a row still rests on its name. A purchase of plant booked under a name of an investment in securities would stay unseen.
