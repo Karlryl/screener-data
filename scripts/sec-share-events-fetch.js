@@ -7,8 +7,8 @@
  *   --step tickers  SEC's own list of tickers by CIK; a firm's single listing is only proven against the whole list.
  *   --step lists   The filing lists of further firms (<cache>/more-ciks.json), into <cache>/subs.
  *   --step receipts  For 20-F and 40-F filers whose filing list is cut off: whether an older page of the list has a form F-6.
- *   --step events  The text of those hits and of 8-Ks with item 2.01, 3.03, 5.01 or 5.03, but only for firms of the list and only
- *                  when filed on or after the date of the firm's share count. The text without markup is cached.
+ *   --step events  The text of those hits, filed up to 120 days before the firm's share count or after it, and of 8-Ks with item 2.01, 3.03, 5.01
+ *                  or 5.03 filed on or after it, for firms of the list. The text without markup is cached. `checked` names every firm and its day.
  *
  *   node scripts/sec-share-events-fetch.js --step <step> --cache <dir of sec-cover-fetch.js> --subs <dirs with <cik>.json.gz, by comma>
  *     --as-of YYYY-MM-DD
@@ -20,20 +20,20 @@ const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { fetchBuffer } = require('../lib/fetch-retry.js');
 const { coverRowsFromInstance, coversOf, newestCover } = require('../lib/sec-official-shares.js');
-const { plainText, splitSentences } = require('../lib/sec-share-events.js');
+const { ANNOUNCED_DAYS, plainText, splitSentences } = require('../lib/sec-share-events.js');
 
 const PAUSE_MS = 400, PAGE = 100, PERIODIC = /^(10-K|10-Q|10-KT|10-QT|20-F|40-F)(\/A)?$/, READ_ITEMS = /\b(2\.01|3\.03|5\.01|5\.03)\b/;
 const SEARCHES = [
-  ['8-K', '"stock split" OR "share split" OR "reverse split" OR "share consolidation" OR "stock dividend" OR "forward split"', '2026-06-01'],
+  ['8-K', '"stock split" OR "share split" OR "reverse split" OR "share consolidation" OR "stock dividend" OR "forward split"', '2026-02-01'],
   ['6-K', '"stock split" OR "share split" OR "reverse split" OR "share consolidation" OR "share subdivision" OR "ADS ratio" OR "bonus issue"', '2025-10-01']];
 const readGz = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
 const writeGz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); writeFileAtomic(file, zlib.gzipSync(JSON.stringify(data))); };
 
-/** Counts failures so that a source that refuses is left alone. */
-function getter(agent) {
+/** Counts failures so that a source that refuses is left alone; a page that is not there is an answer, not a refusal. */
+function getter(agent, load = fetchBuffer) {
   let failed = 0;
   return async (url) => {
-    try { const r = await fetchBuffer(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
+    try { const r = await load(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (/ HTTP 404 /.test(e.message)) { failed = 0; console.error(e.message); return null; } if (++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
   };
 }
 const months = (from, to) => { const out = []; for (let d = from.slice(0, 7); d <= to.slice(0, 7);) { const [y, m] = d.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); out.push([d + '-01', last < to ? last : to]); d = m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); } return out; };
@@ -52,13 +52,13 @@ function filerFiles(dirs) { const out = new Map(); for (const dir of dirs.split(
 const listOf = (subs) => { const r = subs.filings.recent; return r.form.map((form, i) => ({ form, filed: r.filingDate[i], accn: r.accessionNumber[i], items: r.items[i] || '', document: r.primaryDocument[i], reportDate: r.reportDate[i], inline: r.isInlineXBRL[i] })); };
 
 async function late(opt, get) {
-  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), rows = fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [], withoutInstance: [] };
+  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), rows = { ...(fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [] }), withoutInstance: [] }; // what failed before is asked for again
   for (const list of allCovers(opt.cache).values()) for (const c of list) known.add(c.accn);
-  const newest = fs.readdirSync(path.join(opt.cache, 'fsn')).sort().pop().slice(0, 7), done = new Set([...rows.withoutInstance.map((x) => x.accn)]);
+  const newest = fs.readdirSync(path.join(opt.cache, 'fsn')).sort().pop().slice(0, 7);
   for (const [cik, file] of filerFiles(opt.subs)) {
     const subs = readGz(file);
     for (const f of listOf(subs)) {
-      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || done.has(f.accn)) continue;
+      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn)) continue;
       const body = f.inline ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
       if (!body) { rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed }); continue; }
       const read = coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name });
@@ -127,13 +127,15 @@ async function receipts(opt, get) {
 }
 
 async function events(opt, get) {
-  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), found = readGz(path.join(opt.cache, 'search.json.gz')).hits, byCik = new Map(), wanted = [];
+  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), { asOf: searched, hits: found } = readGz(path.join(opt.cache, 'search.json.gz')), byCik = new Map(), wanted = [], checked = {};
+  if (searched !== opt.asOf) throw new Error('the search ends on ' + searched + ', not on ' + opt.asOf);
   for (const h of found) for (const cik of h.ciks) (byCik.get(cik) || byCik.set(cik, []).get(cik)).push(h);
   for (const [cik, file] of filerFiles(opt.subs)) {
     const cover = newestCover(covers.get(cik), opt.asOf);
     if (!cover?.asOf) continue;
-    const seen = new Set();
-    for (const h of byCik.get(cik) || []) if (h.filed >= cover.asOf && !seen.has(h.accn + h.file)) { seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null }); }
+    const seen = new Set(), from = new Date(Date.parse(cover.asOf) - ANNOUNCED_DAYS * 86400000).toISOString().slice(0, 10);
+    checked[cik] = cover.asOf;
+    for (const h of byCik.get(cik) || []) if (h.filed >= from && !seen.has(h.accn + h.file)) { seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null }); }
     for (const f of listOf(readGz(file))) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
   }
   const documents = [], missing = [];
@@ -147,7 +149,7 @@ async function events(opt, get) {
     documents.push({ ...w, ...splitSentences(readGz(file)) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
-  writeGz(target, { asOf: opt.asOf, documents, missing });
+  writeGz(target, { asOf: opt.asOf, checked, documents, missing: missing.map((w) => ({ cik: w.cik, accn: w.accn, form: w.form, filed: w.filed })) });
   console.log(JSON.stringify({ wanted: wanted.length, read: documents.length, missing: missing.length }));
 }
 
@@ -160,4 +162,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { allCovers, months, receiptsOf, filerFiles, listOf };
+module.exports = { PERIODIC, getter, late, events, allCovers, months, receiptsOf, filerFiles, listOf };

@@ -11,13 +11,13 @@
  *     [--print <printed statements by CIK and quarter>] [--faces <rendered statement pages by CIK and filing>]
  *
  * The last two give the wording of the balance sheets; without them a listing called "Class A" gets a value only from tagged zeros.
- * Output: <out>/shares.ndjson.gz (one line per firm), <out>/listings.json, <out>/skipped.json, <out>/report.json, <out>/sample.csv.
+ * Output, in a folder without a finished run: <out>/shares.ndjson.gz (one line per firm), <out>/listings.json, <out>/skipped.json, <out>/sample.csv and last <out>/report.json: without it the run is not complete.
  * Exit 0, 2 on wrong arguments; an unreadable input throws.
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
 const { actionsAfter } = require('../lib/sec-share-events.js');
-const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
+const { PERIODIC, allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
@@ -68,11 +68,12 @@ function drawSample(rows, covers) {
 function load(opt) {
   const covers = allCovers(opt.cache), tickers = JSON.parse(fs.readFileSync(path.join(opt.cache, 'tickers.json'), 'utf8')).ciks, byTicker = new Map();
   for (const [cik, list] of Object.entries(tickers)) for (const t of list) byTicker.set(t, cik);
-  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map();
-  for (const d of readGz(path.join(opt.cache, 'events.json.gz')).documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
+  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map(), store = readGz(path.join(opt.cache, 'events.json.gz'));
+  if (store.asOf !== opt.asOf || !store.checked) throw new Error('the texts of later filings end on ' + store.asOf + ', not on ' + opt.asOf);
+  for (const d of store.documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });
-  return { covers, tickers, byTicker, lists, older, documents, prices, stores: { print: opt.print, faces: opt.faces } };
+  return { covers, tickers, byTicker, lists, older, documents, checked: store.checked, missing: store.missing, prices, stores: { print: opt.print, faces: opt.faces } };
 }
 
 /**
@@ -106,13 +107,27 @@ function balanceSheets(cik, accns, { print, faces }) {
   return out;
 }
 
+/**
+ * What could change the count of a firm and was not read: "nothing found" is only true where everything was looked at.
+ * @param {object} cover Newest cover page. @param {{cik: string, covers: object[], filings: (object[]|null), checked: Object<string, string>, missing: object[], asOf: string}} seen
+ *   Cover pages and filing list of the firm (null: not there), the firms whose later filings were looked through with the day from which, and texts that could not be loaded.
+ * @returns {object[]} { what, form, filed, accn } each, empty when everything was read.
+ */
+function unreadFilings(cover, { cik, covers, filings, checked, missing, asOf }) {
+  const known = new Set(covers.map((c) => c.accn)), named = (what) => ({ form, filed, accn }) => ({ what, form, filed, accn });
+  if (!filings) return [{ what: 'filing-list' }];
+  return [...filings.filter((f) => PERIODIC.test(f.form) && f.filed >= cover.filed && f.filed <= asOf && !known.has(f.accn)).map(named('newer-report')),
+    ...(checked[cik] && checked[cik] <= cover.asOf ? [] : [{ what: 'texts-of-later-filings' }]), ...missing.filter((m) => m.cik === cik && m.filed <= asOf).map(named('text'))];
+}
+
 /** One firm; cached per CIK because all its listings share the value. */
 function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
   const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
-  const input = { covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf }, first = officialMarketValue(input);
+  const unread = cover?.asOf ? unreadFilings(cover, { cik, covers, filings: subs && filings, checked: data.checked, missing: data.missing, asOf }) : [];
+  const input = { covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, unread, events, asOf }, first = officialMarketValue(input);
   const result = first.reason === 'other-classes-not-excluded' ? officialMarketValue({ ...input, sheets: balanceSheets(cik, covers.map((c) => c.accn), data.stores) }) : first;
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
@@ -138,6 +153,7 @@ function main(argv) {
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['cache', 'subs', 'universe', 'snapshots', 'prices', 'asOf'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }
+  if (fs.existsSync(path.join(opt.out, 'report.json'))) { console.error(opt.out + ' holds a finished run; name a new folder'); return 2; }
   const data = load(opt), universe = JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows.filter((r) => !r.t.includes('.')), vendor = new Map();
   for (const r of universe) {
     const file = [r.t, '_' + r.t].map((n) => path.join(opt.snapshots, n + '.json')).find((f) => fs.existsSync(f)), snap = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -176,11 +192,11 @@ function main(argv) {
   writeFileAtomic(path.join(opt.out, 'shares.ndjson.gz'), zlib.gzipSync([...firms.values()].map((f) => JSON.stringify(f)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows) + '\n');
   writeFileAtomic(path.join(opt.out, 'skipped.json'), JSON.stringify(skipped) + '\n');
-  writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   writeFileAtomic(path.join(opt.out, 'sample.csv'), ['group,ticker,name,form,filed,asOf,class,count,symbols,result,document', ...sample.flatMap((r) => (r.classes.length ? r.classes : [{ class: '', value: null, symbols: [] }]).map((c) => [r.group, r.ticker, r.name, r.form, r.filed, c.asOf || r.asOf, c.class, c.value, c.symbols.join(' '), r.reason || 'value', link(r)].map(quote).join(',')))].join('\n') + '\n');
+  writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n'); // last: it says that the others are whole
   console.log(JSON.stringify({ board: { listings: report.board.listings, filled: report.board.filled, empty: report.board.empty, within: report.board.within, outside: report.board.outsideCauses, reasons: report.board.reasons }, floor: [report.floor.officialBelow.length, report.floor.officialAbove.length], skipped: report.skipped && { us: report.skipped.us, official: report.skipped.official, above: report.skipped.above.length } }, null, 1));
   return 0;
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { balanceSheets, skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { main, unreadFilings, balanceSheets, skippedInLog, causeOf, issueSigns, drawSample };

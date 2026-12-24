@@ -39,6 +39,20 @@ test('a merger paid in shares counts, one paid in cash does not', () => {
   assert.deepEqual(actionsAfter(input({ documents: doc('Each option was converted using an exchange ratio equal to the Merger Consideration divided by the average price.') })), [], 'conversion of awards');
   assert.deepEqual(actionsAfter(input({ documents: doc('Each share was converted into the right to receive $167.00 in cash per share, without interest (the "Merger Consideration").') })), []);
 });
+test('a split announced before the count and dated after it counts, one that only repeats an old one does not (invented, review round 1)', () => {
+  const doc = (filed, text) => [{ filed, form: '8-K', accn: 'x', items: '8.01', sentences: splitSentences(text).sentences }], kinds = (documents) => actionsAfter(input({ documents })).map((e) => e.kind);
+  assert.deepEqual(kinds(doc('2026-10-20', 'On October 20, 2026, the Company announced a two-for-one stock split effective November 10, 2026.')), ['split-in-8-K']);
+  assert.deepEqual(kinds(doc('2026-10-20', 'On October 1, 2026, the Company effected a two-for-one stock split.')), [], 'the count contains it');
+  assert.deepEqual(kinds(doc('2026-10-20', 'The Board approved a two-for-one stock split.')), [], 'without a day the count of ten days later is taken to contain it');
+  assert.deepEqual(kinds(doc('2026-11-20', 'The Board approved a two-for-one stock split.')), ['split-in-8-K']);
+  const paid = 'Each share was converted into the right to receive 0.98 validly issued shares of common stock of the buyer.';
+  assert.deepEqual([actionsAfter(input({ documents: doc('2026-10-20', paid).map((d) => ({ ...d, items: '2.01' })) })), actionsAfter(input({ documents: doc('2026-11-20', paid).map((d) => ({ ...d, items: '2.01' })) })).length], [[], 1], 'a merger closed before the count is in it');
+});
+test('no sentence is left out, however many a document has (invented, review round 1)', () => {
+  const text = Array.from({ length: 90 }, (_, i) => 'The instrument ' + i + ' will be adjusted in the event of any stock split.').join(' ') + ' On December 1, 2026, the Company effected a two-for-one stock split.';
+  assert.equal(splitSentences(text).sentences.length, 91);
+  assert.equal(hit(text, '2026-10-30').basis, 'date');
+});
 test('ratio in a report, successor and change in control; nothing before the count or after the data day', () => {
   const split = (day, value = 8, where = '') => [{ filed: '2026-11-05', accn: 'r', splits: [{ day, value, where }] }];
   assert.deepEqual(actionsAfter(input({ covers: split('2026-10-30') })).map((e) => e.kind), ['split-ratio-in-report']);

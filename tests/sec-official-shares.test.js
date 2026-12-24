@@ -147,7 +147,27 @@ test('a count under any member is not the count of the listed class', () => {
 });
 test('a second class with shares blocks, whatever else its row carries', () => {
   const both = (value) => one([titled({ balance: [{ class: 'ClassOfStock=CommonClassA;', value: 49e6, day: '2026-09-30' }, { class: 'ClassOfStock=CommonClassB;EquityComponents=CommonStock;', value, day: '2026-09-30' }] })]);
-  assert.deepEqual([both(0).value, both(3e6).reason], [5e8, OPEN]);
+  assert.deepEqual([both(0).value, both(3e6).reason], [5e8, 'class-missing-on-cover']);
+});
+test('class B never takes the listing of class A, not from the cover and not from the ticker list (invented, review round 1)', () => {
+  const A = 'ClassOfStock=CommonClassA;', B = 'ClassOfStock=CommonClassB;', only = (where, security) => one([cover({ counts: [{ class: where, value: 5e7, asOf: '2026-10-30' }], securities: [{ symbols: ['ABC'], ...security }] })]);
+  for (const s of [{ class: A, title: 'Class A common stock' }, { class: '', title: 'Class A common stock' }, { class: A, title: 'Common stock' }]) assert.deepEqual([only(B, s).value, only(B, s).reason], [null, 'listing-of-class-unclear'], JSON.stringify(s));
+  assert.equal(only(B, { class: '', title: 'Common stock' }).value, 5e8, 'a listing that names no class contradicts nothing');
+  assert.equal(only(A, { class: A, title: 'Class A common stock' }).value, 5e8);
+});
+test('a second axis neither hides a class nor counts one twice (invented, review round 1)', () => {
+  const A = 'ClassOfStock=CommonClassA;', PLAIN = 'EquityComponents=CommonStock;', at = (where, value = 5e7) => ({ class: where, value, asOf: '2026-10-30' }), held = (where, value) => ({ class: where, value, day: '2026-09-30' });
+  const run = (counts, balance = []) => { const r = one([cover({ counts, balance, securities: [{ class: A, symbols: ['ABC'], title: 'Class A common stock' }] })]); return r.value ?? r.reason; };
+  assert.equal(run([at(A), at(A + PLAIN)]), 5e8, 'the same count twice is one count');
+  assert.equal(run([at(A), at(A + PLAIN, 4e7)]), 'contradicting-counts');
+  assert.equal(run([at(A), at(A + 'Holder=Founder;', 1e7)]), 'count-with-a-second-axis');
+  assert.equal(run([at(A), at('ClassOfStock=ClassAOrdinaryShares;')]), 'class-counted-under-two-names');
+  for (const extra of ['', PLAIN, 'RelatedParty=Founder;']) assert.equal(run([at(A)], [held(A, 5e7), held('ClassOfStock=CommonClassB;' + extra, 2e7)]), 'class-missing-on-cover', extra);
+  assert.equal(run([at(A)], [held(A, 5e7), held('ClassOfStock=CommonClassB;LegalEntity=Target;', 2e7)]), 5e8, 'the class B of another firm');
+});
+test('what could change the count and was not read empties the value (invented, review round 1)', () => {
+  const r = one([cover()], { unread: [{ what: 'text', accn: 'x' }], events: [{ kind: 'split-in-8-K' }] });
+  assert.deepEqual([r.value, r.reason, r.unread.length], [null, 'later-filing-not-read', 1]);
 });
 test('the annual report answers only for a silent quarterly report', () => {
   const zero = (day) => [{ class: 'ClassOfStock=CommonClassA;', value: 49e6, day }, { class: 'ClassOfStock=CommonClassB;', value: 0, day }];

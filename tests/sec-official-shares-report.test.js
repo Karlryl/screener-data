@@ -2,8 +2,8 @@
 // The scripts around the official share counts (W17 step 5b): reader of the bulk tables, log of left-out listings, causes, sample.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
-const { months, receiptsOf } = require('../scripts/sec-share-events-fetch.js');
-const { balanceSheets, skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
+const { months, receiptsOf, getter, late, events } = require('../scripts/sec-share-events-fetch.js');
+const { main, unreadFilings, balanceSheets, skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 
@@ -37,6 +37,36 @@ test('balance sheets: the rendered page first, else the store of the data sets, 
     assert.deepEqual(read({}), []);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test('"nothing happened" is only said where everything was read (invented, review round 1)', () => {
+  const cover = { accn: 'a', filed: '2026-11-05', asOf: '2026-10-30' }, f = (form, filed, accn) => ({ form, filed, accn }), all = { cik: '1', covers: [cover], filings: [f('10-Q', '2026-11-05', 'a')], checked: { 1: '2026-10-30' }, missing: [], asOf: '2026-12-19' }, what = (more) => unreadFilings(cover, { ...all, ...more }).map((x) => x.what);
+  assert.deepEqual(what({}), []);
+  assert.deepEqual(what({ filings: null }), ['filing-list']);
+  assert.deepEqual(what({ filings: [...all.filings, f('10-Q', '2026-12-05', 'b')] }), ['newer-report']);
+  assert.deepEqual(what({ filings: [...all.filings, f('10-K/A', '2026-12-05', 'b')] }), ['newer-report']);
+  assert.deepEqual(what({ filings: [...all.filings, f('10-Q', '2026-08-05', 'b'), f('10-Q', '2026-12-20', 'c'), f('8-K', '2026-12-05', 'd')] }), [], 'older, later than the data day, no report');
+  assert.deepEqual([what({ checked: {} }), what({ checked: { 1: '2026-11-10' } }), what({ checked: { 1: '2026-08-01' } })], [['texts-of-later-filings'], ['texts-of-later-filings'], []]);
+  assert.deepEqual([what({ missing: [{ cik: '1', filed: '2026-12-01' }] }), what({ missing: [{ cik: '2', filed: '2026-12-01' }] })], [['text'], []]);
+});
+test('a whole run: unread texts empty the value, an old event store stops it, a finished folder is not written over, the report comes last', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-run-')), at = (...n) => path.join(dir, ...n), put = (name, data) => { fs.mkdirSync(path.dirname(at(name)), { recursive: true }); fs.writeFileSync(at(name), name.endsWith('.gz') ? zlib.gzipSync(JSON.stringify(data)) : JSON.stringify(data)); };
+  const cik = '0000000001', accn = '0000000001-26-000001', day = '2026-12-19', log = console.log, error = console.error, real = fs.renameSync;
+  const go = (store, out) => { put('events.json.gz', store); return main(['--cache', dir, '--subs', at('subs'), '--universe', at('universe.json'), '--snapshots', dir, '--prices', at('prices.json'), '--as-of', day, '--out', at(out)]); }, row = (out) => JSON.parse(fs.readFileSync(at(out, 'listings.json')))[0];
+  try {
+    console.log = console.error = () => {};
+    put('fsn/2026-11.json.gz', { sub: [{ adsh: accn, cik: '1', form: '10-Q', filed: '20261105', period: '20260930' }], num: [{ adsh: accn, tag: 'EntityCommonStockSharesOutstanding', ddate: '20261030', datp: '0', dimh: '0x00000000', coreg: '', uom: 'shares', value: '50000000' }], txt: [{ adsh: accn, tag: 'TradingSymbol', dimh: '0x00000000', value: 'ABC' }, { adsh: accn, tag: 'Security12bTitle', dimh: '0x00000000', value: 'Common Stock' }], dim: [] });
+    put('tickers.json', { ciks: { [cik]: ['ABC'] } }); put('receipts.json', {}); put('prices.json', { ABC: { close: 10, currency: 'USD', asOf: '2026-12-18' } }); put('universe.json', { rows: [{ t: 'ABC', n: 'Invented', b: 'test' }] });
+    put('subs/' + cik + '.json.gz', { name: 'Invented', filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-11-05'], accessionNumber: [accn], items: [''], primaryDocument: ['a.htm'], reportDate: ['2026-09-30'], isInlineXBRL: [1] } } });
+    const store = { asOf: day, checked: { [cik]: '2026-10-30' }, documents: [], missing: [] }, missing = [{ cik, accn: 'x', form: '8-K', filed: '2026-12-01' }];
+    assert.deepEqual([go(store, 'a'), row('a').value], [0, 5e8]);
+    assert.deepEqual([go({ ...store, missing }, 'b'), row('b').value, row('b').reason], [0, null, 'later-filing-not-read']);
+    assert.throws(() => go({ ...store, asOf: '2026-11-10' }, 'c'), /end on 2026-11-10/);
+    assert.throws(() => go({ asOf: day, documents: [], missing: [] }, 'c'), /later filings/, 'a store from before this rule');
+    assert.deepEqual([go({ ...store, missing }, 'a'), row('a').value], [2, 5e8], 'the finished run stays as it was');
+    fs.renameSync = (from, to) => { if (String(to).endsWith('sample.csv')) throw new Error('disk full'); return real(from, to); };
+    assert.throws(() => go(store, 'd'), /disk full/);
+    assert.deepEqual([fs.existsSync(at('d', 'listings.json')), fs.existsSync(at('d', 'report.json'))], [true, false], 'an unfinished run says so');
+  } finally { fs.renameSync = real; console.log = log; console.error = error; fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('causes of a difference', () => {
   assert.equal(causeOf(row({ classes: [{ value: 2e7, symbols: ['ABC'] }] })), 'whole-number-factor:5');
   assert.equal(causeOf(row({ classes: [{ value: 6e7, symbols: ['ABC'] }, { value: 4e7, symbols: ['ABCB'] }] })), 'vendor-values-all-classes-at-one-price');
@@ -57,5 +87,37 @@ test('the sample is the same on every draw and names each firm once', () => {
   assert.deepEqual([drawn.length, new Set(drawn.map((r) => r.cik)).size, drawn.filter((r) => r.group === 'split-since-2025').length], [25, 25, 5]);
 });
 
-console.log('sec-official-shares-report: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+/** The loading steps on an invented firm; the answers of SEC are given by the test. */
+async function loading() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-load-')), at = (...n) => path.join(dir, ...n), put = (name, data) => { fs.mkdirSync(path.dirname(at(name)), { recursive: true }); fs.writeFileSync(at(name), zlib.gzipSync(JSON.stringify(data))); }, get = (name) => JSON.parse(zlib.gunzipSync(fs.readFileSync(at(name))));
+  const cik = '0000014693', old = '0000014693-26-000001', next = '0000014693-26-000002', opt = { cache: dir, subs: at('subs'), asOf: '2026-12-19' }, log = console.log, error = console.error;
+  const list = (rows) => ({ name: 'Invented', filings: { files: [], recent: { form: rows.map((r) => r[0]), filingDate: rows.map((r) => r[1]), accessionNumber: rows.map((r) => r[2]), items: rows.map((r) => r[3] || ''), primaryDocument: rows.map(() => 'a.htm'), reportDate: rows.map(() => '2026-10-31'), isInlineXBRL: rows.map(() => 1) } } });
+  try {
+    console.log = console.error = () => {};
+    put('fsn/2026-11.json.gz', { sub: [{ adsh: old, cik: '14693', form: '10-Q', filed: '20261105', period: '20260930' }], num: [{ adsh: old, tag: 'EntityCommonStockSharesOutstanding', ddate: '20261030', datp: '0', dimh: '0x00000000', coreg: '', uom: 'shares', value: '50000000' }], txt: [], dim: [{ dimhash: '0x00000000', segments: '' }] });
+    put('subs/' + cik + '.json.gz', list([['10-Q', '2026-12-04', next], ['10-Q', '2026-11-05', old]]));
+    await late(opt, async () => null);
+    assert.deepEqual(get('late.json.gz').withoutInstance.map((x) => x.accn), [next]);
+    let asked = 0;
+    await late(opt, async () => { asked++; return fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-shares', 'bfb-instance.xml')); });
+    assert.deepEqual([asked, get('late.json.gz').withoutInstance.length, get('late.json.gz').sub.length], [1, 0, 1], 'what failed once is asked for again and leaves the list');
+    fs.rmSync(at('late.json.gz'));
+    const hit = (filed, accn, file) => ({ ciks: [cik], accn, file, filed, form: '8-K', type: 'EX-99.1' }), text = async () => Buffer.from('<p>The Board declared a two-for-one stock split.</p>');
+    put('search.json.gz', { asOf: '2026-12-10', hits: [] });
+    await assert.rejects(events(opt, text), /search ends on 2026-12-10/);
+    put('search.json.gz', { asOf: opt.asOf, hits: [hit('2026-10-20', 'before', 'x.htm'), hit('2026-05-20', 'long-before', 'y.htm'), hit('2026-12-01', 'gone', 'z.htm')] });
+    await events(opt, async (url) => (/z\.htm$/.test(url) ? null : text()));
+    const store = get('events.json.gz');
+    assert.deepEqual([store.asOf, store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
+    assert.equal(store.documents[0].sentences.length, 1);
+    const fails = (message) => getter('agent', async () => { throw new Error(message); }), three = async (g) => { for (let i = 0; i < 3; i++) await g('u'); };
+    await three(fails('u -> HTTP 404 (kein Retry)'));
+    await assert.rejects(three(fails('u -> nach 3 Versuchen aufgegeben: HTTP 503')), /three failures in a row/);
+    passed++;
+  } catch (e) { failed++; error('FAIL loading steps\n  ' + e.message); } finally { console.log = log; console.error = error; fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+loading().then(() => {
+  console.log('sec-official-shares-report: ' + passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+});
