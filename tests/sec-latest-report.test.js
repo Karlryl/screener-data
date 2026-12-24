@@ -164,8 +164,10 @@ test('a firm the index names has no row until its own list shows that filing', a
   assert.deepEqual([file(lag.state, '2026-11-04').why, lag.state.pending[CIK]], ['newest-report-not-read-yet', { [K]: '2026-11-03' }]);
   const next = await run(lag.state, '2026-11-05', sec({ filed: [TEN_K, TEN_Q], index: { '2026-11-04': [] } }));
   assert.deepEqual([file(next.state, '2026-11-05').row.kind, next.state.pending], ['year', {}]);
-  const never = await run({ ...lag.state, firms: structuredClone(state.firms) }, '2026-11-18', sec({ filed: [TEN_Q], index: Object.fromEntries(['04', '05', '06', '09', '10', '12', '13', '16', '17'].map((d) => ['2026-11-' + d, []])) }));
-  assert.deepEqual(never.state.pending, {}, 'a filing SEC took back is forgotten after two weeks');
+  const server = sec({ filed: [TEN_Q], index: Object.fromEntries(['04', '05', '06', '09', '10', '12', '13', '16', '17'].map((d) => ['2026-11-' + d, []])) });
+  const twoWeeks = async (...pages) => (await run({ ...lag.state, firms: structuredClone(state.firms) }, '2026-11-18', { get: async (url) => (pages.some((a) => url.endsWith(a + '-index.htm')) ? 'its page' : server.get(url)) })).state;
+  assert.deepEqual((await twoWeeks(Q)).pending, {}, 'a filing that is gone at SEC is forgotten after two weeks');
+  for (const pages of [[K, Q], []]) assert.deepEqual([file(await twoWeeks(...pages), '2026-11-18').why, (await twoWeeks(...pages)).pending[CIK]], ['newest-report-not-read-yet', { [K]: '2026-11-03' }], pages.length ? 'it is still there: time alone does not bring the older report back' : 'SEC refuses everything');
 });
 
 test('an index that cannot be read in full is no index', async () => {
@@ -225,7 +227,8 @@ test('a business that left after the report, or a deal nobody has read, takes th
   assert.deepEqual([quiet.stats.read, look(quiet, '2026-08-08', exit)], [0, 'business-left-after-the-report'], 'nothing new, nothing fetched');
   assert.equal(look(await go(null, '2026-12-19', [TEN_K, DEAL, TEN_Q], exit), '2026-12-19', exit), 'business-left-after-the-report', 'the year began before the business left');
   const before = table('exit', '2025-09-01');
-  assert.equal(look(await go(null, '2026-12-19', [TEN_K, TEN_Q], before), '2026-12-19', before), 'year', 'a year that began after it ends the block');
+  const YEAR_BEFORE = { form: '10-K', filed: '2025-10-31', end: '2025-09-27', accn: '0000320193-25-000079' };
+  assert.equal(look(await go(null, '2026-12-19', [TEN_K, TEN_Q, YEAR_BEFORE], before), '2026-12-19', before), 'year', 'a year that began after it ends the block');
 });
 
 test('the run reads the text of a deal itself, once: a purchase and results filed under the wrong item keep the row, a sale does not', async () => {
@@ -243,6 +246,39 @@ test('the run reads the text of a deal itself, once: a purchase and results file
   assert.deepEqual([lost.shown, later.shown], ['deal-not-read-yet', 'quarter'], 'a text out of reach is asked for again');
   const again = await go('<p>never asked for</p>', { ...later.next, firms: { [CIK]: { ...later.next.firms[CIK], seen: '2026-07-20' } } }, '2026-08-07');
   assert.deepEqual([again.shown, again.asked], ['quarter', 0]);
+});
+
+test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {
+  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-08-03', items: '2.01', accn: '0000320193-26-000095' }, { state } = await summer(), none = new Map();
+  delete state.firms[CIK].checked;
+  state.firms[CIK].texts = { [DEAL.accn]: 'purchase' }; // read by older rules
+  assert.equal(file(state, '2026-08-05').why, 'newest-report-not-read-yet');
+  const go = (filed, late = () => false) => update(structuredClone(state), { asOf: '2026-08-06', universe: UNIVERSE, get: sec({ filed, index: { '2026-08-05': [] } }).get, late, exits: none });
+  assert.equal(publish((await go([DEAL, TEN_Q])).state, '2026-08-06', none).without[0].reason, 'deal-not-read-yet', 'though no index names the firm');
+  assert.equal(publish((await go([TEN_Q])).state, '2026-08-06', none).rows.length, 1);
+  assert.equal(publish((await go([TEN_Q], () => true)).state, '2026-08-06', none).rows.length, 0);
+});
+
+test('a corrected row of the hand table is read again even when the reason for the empty row stays the same', async () => {
+  const table = (left) => exitTable({ [CIK]: [{ kind: 'exit', what: 'x', left, filing: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000095/a.htm', quote: 'x', reader: 'test', read: '2026-08-05' }] });
+  const go = (state, asOf, exits) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec({ filed: [TEN_Q], index: { '2026-08-05': [] } }).get, late: () => false, exits });
+  const first = await go(null, '2026-08-05', table('2026-06-28')), next = await go(first.state, '2026-08-06', table('2026-06-20')), quiet = await go(next.state, '2026-08-06', table('2026-06-20'));
+  assert.deepEqual([first.stats.read, next.stats.read, next.stats.kept, quiet.stats.read + quiet.stats.kept], [1, 1, 0, 0]);
+});
+
+test('a firm that fails every day keeps no other firm waiting', async () => {
+  const list = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [i, { ticker: 'X' + i, cik_str: 9000000 + i }])), cik = (i) => String(9000000 + i).padStart(10, '0'), asked = [];
+  const firm = (more) => ({ reader: 1, checked: 1, reason: 'x', seen: '2026-08-05', ...more });
+  for (const network of [false, true]) {
+    let state = { schema: 'sec-latest-report-state/v1', indexedThrough: '2026-08-04', gaps: [], pending: {}, tickers: {}, firms: { [cik(0)]: firm({ retry: true }), [cik(1)]: firm({ reader: 0 }) } };
+    asked.length = 0;
+    for (const day of ['2026-08-06', '2026-08-07']) {
+      let n = 0; // time for one firm a day
+      const get = async (url) => { if (url.endsWith('company_tickers.json')) return JSON.stringify(list); if (url.endsWith('.idx')) return null; asked.push(url.slice(-15, -5)); throw Object.assign(new Error('no'), { network }); };
+      state = (await update(state, { asOf: day, universe: [0, 1].map((i) => ({ t: 'X' + i, b: 'tech' })), get, late: () => n++ > 0 })).state;
+    }
+    assert.deepEqual(asked, [cik(0), cik(1)], network ? 'refused' : 'unreadable');
+  }
 });
 
 test('a short ticker list or a shrunken universe stops the run', async () => {
