@@ -47,6 +47,9 @@ test('a fiscal year stands in only where it is proven, the newest one and not to
   assert.equal(why({ quarter: '2026-12-18' }), 'newer-year-without-figures');
   assert.equal(why({ fcf: 1.2, ocf: 1.3 }), 'year-margin-above-100-percent');
   assert.equal(why({ meta: { fcfMarginTTMSuppressed: true } }), 'trailing-margin-beyond-200-percent');
+  const burn = firm('X', 20, { ttm: null });
+  burn.annual.annualFCF = V([12, -90, 7, 5]); burn.annual.annualOCF = V([14, -80, 9, 7]);
+  assert.equal(yearMargin(burn).reason, 'year-margin-fails-the-sign-guard', 'one good year after a burn: the guard of the trailing margin holds here too');
   const s = firm('X', 20, { ttm: null });
   s.annual.annualFCFEnds = ['2025-09-30', ...ENDS.slice(1)];
   assert.equal(yearMargin(s).reason, 'year-fy-end-mismatch', 'free cash flow and revenue of two different years');
@@ -75,6 +78,7 @@ test('a gap takes the growth rank among firms with a settled margin, and nobody 
 test('a proven negative margin is a settled one, a year margin is not', () => {
   const burn = (i, opm) => firm('N' + i, 6 + i * 4, { ttm: -8, fcf: -0.1, ocf: 0.05, opm });
   const gap = firm('GAP', 47, { ttm: null, fcf: null });
+  assert.equal(axis(score([...universe(16), firm('REFUSED', 60, { ttm: -5 }), gap], true), 'GAP').note.firms, 16, 'a margin that contradicts the years is not settled');
   for (const [opm, reference] of [[0.2, 'track'], [-0.2, 'industry']]) {
     const mixed = axis(score([...universe(8), ...Array.from({ length: 8 }, (_, i) => burn(i, opm)), gap], true), 'GAP');
     assert.deepEqual([mixed.note.reference, mixed.note.firms], [reference, 16]);
@@ -109,8 +113,15 @@ test('the companion figure shows a proven margin or stays empty, never a stand-i
   assert.deepEqual(read({ ttm: null, fcf: -0.1 }), [growth, { margin: 'negative-left-out' }]);
   assert.deepEqual(read({ ttm: null, fcf: null }), [null, { margin: null, reason: 'year-fcf-missing' }]);
   assert.deepEqual(read({ ttm: -5 }), [null, { margin: null, reason: 'trailing-margin-contradicts-the-years' }]);
-  const flat = produceRankings(score(universe(20, firm('GAP', 47, { ttm: null, fcf: null })), true)).overview.find((r) => r.ticker === 'GAP');
+  const none = firm('X', 20, { ttm: null });
+  none.annual.annualRev = V([120, null, null, null]); none.timeseries.revenueQ = V([30]);
+  assert.deepEqual([overviewMetric(none, { marginGap: true })].map((m) => [m.companion, m.companionNote.reason]), [[null, 'no-comparable-growth']]);
+  const out = produceRankings(score(universe(20, firm('GAP', 47, { ttm: null, fcf: null })), true)), flat = out.overview.find((r) => r.ticker === 'GAP');
   assert.deepEqual([flat.overviewCompanion, flat.overviewCompanionNote.margin], [null, null]);
+  const nested = out.full.semiconductors.profitable.find((r) => r.ticker === 'GAP').overview;
+  assert.deepEqual([nested.companion, nested.companionNote.reason], [null, 'year-fcf-missing']);
+  const bio = firm('BIO', 20, { ttm: null, fcf: null });
+  assert.equal(overviewMetric(bio, { marginGap: true, specialTrack: 'biotech' }).companionNote.reason, 'year-fcf-missing', 'every kind carries it');
 });
 
 test('the calibration matrix ranks as the production does', () => {
@@ -128,4 +139,14 @@ test('a frozen calibration keeps the reference of its day; one made without the 
   const old = JSON.parse(JSON.stringify(score(u, false).calibration));
   assert.throws(() => score(u, true, { refCalibration: old }), /settledGrowth/);
   assert.doesNotThrow(() => score(u, false, { refCalibration: old }));
+});
+
+test('the small-cap boards take the rule with their calibration, not by the switch', () => {
+  const { scoreSmallcapUniverse } = require('../../src/scoring/run-screener.js'), smallcap = require('../../src/scoring/formulas/smallcap/index.js'), { smallcapRoute } = require('../../src/scoring/smallcap-route.js');
+  const small = (s) => ({ ...s, marketCap: { value: 5e8 } }), u = universe(20, firm('GAP', 47, { ttm: null, fcf: null })).map(small);
+  const freeze = (marginGap) => ({ calibration: JSON.parse(JSON.stringify(scoreUniverse(structuredClone(u), smallcap, { classify: smallcapRoute, growthBoost: false, marginGap }).calibration)) });
+  const note = (reference) => axis(scoreSmallcapUniverse(structuredClone(u), reference), 'GAP').note;
+  process.env.W17_MARGIN_GAP = '1';
+  try { assert.equal(note(freeze(false)), undefined); } finally { delete process.env.W17_MARGIN_GAP; }
+  assert.equal(note(freeze(true)).standIn, 'growth-rank');
 });

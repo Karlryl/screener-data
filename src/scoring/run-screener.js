@@ -786,13 +786,16 @@ function loadSmallcapReference(file = SMALLCAP_REFERENCE_PATH) {
 }
 
 /**
- * Score a small-cap universe against the fixed calibration; the one option set of the pass and its readers.
+ * Score a small-cap universe against the fixed calibration; the one option set of the pass and its readers. The rule for missing free cash
+ * flow margins (margin-gap.js) needs the reference of its day, so these boards take it with the first calibration frozen with it, not by
+ * the switch: a reference without it would stop the pass and the boards would be gone.
  * @param {object[]} universe Small-cap snapshots.
  * @param {object} reference Result of loadSmallcapReference.
  * @returns {object[]} scoreUniverse rows.
  */
 function scoreSmallcapUniverse(universe, reference) {
-  return scoreUniverse(universe, smallcapFormulas, { classify: smallcapRoute, growthBoost: false, refCalibration: reference.calibration });
+  return scoreUniverse(universe, smallcapFormulas, { classify: smallcapRoute, growthBoost: false, refCalibration: reference.calibration,
+    marginGap: Object.values(reference.calibration.cohortBases || {}).some((c) => Array.isArray(c.settledGrowth)) });
 }
 
 // The one axis the score splits by profit sign, and only for a subCohortByProfit formula: score.js PASS 2 reads it against
