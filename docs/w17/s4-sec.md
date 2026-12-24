@@ -440,16 +440,18 @@ A second check found balance sheets where one kind of loan was shown as the debt
   Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
 - Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
   beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
-- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis), where the
-  printed total of the current assets proves that each row counts once. Where it proves that exactly one row repeats the others, that row
-  stands for them if its name says it is their total and covers their kind (securities hold no deposits). Everything else is
-  `several-rows-of-this-name`. One exception: the rows fall short of the printed total, so the page lacks one (ACM Research, other
-  receivables); then they are added, unless one is named a total or is as large as the others together.
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, Axon, Varonis), where the printed total of
+  the current assets proves that each row counts once: all rows from the cash down to that total have an amount, add up to it, and no other
+  reading adds up too. Where they add up only without one row, that row stands for the others if its name says it is their total and covers
+  their kind (securities hold no deposits). Everything else is `several-rows-of-this-name`, also a page that lacks a row or an amount (ACM
+  Research, other receivables: two amounts that were right are empty since the third review; a sum that falls short proves nothing).
 - "Capital investments in ...": what stands behind it decides. Shares, interests and ventures are no plant; an object the reader does not
   know is `investment-row-not-understood`.
 - Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
-  unsecured"), or the kind the loan names too. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and
-  subordinated, fixed and floating) are never the same loan, even where the amounts are equal.
+  unsecured"), or the kind the loan names too; a word the reader does not know (a currency, a lender) counts as a kind. An equal amount
+  replaces none of that. A total filed under a concept for all loans (GATX), or one that lists several kinds, needs each of its words in one
+  of the rows it adds up. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and subordinated, fixed
+  and floating) are never the same loan. Whatever fails here empties the line; it is never added on top.
 
 These three rules came out of the second review, whose examples were invented. Compared with the rules before them they change no amount and
 no reason: not on the 40,513 filings of SEC's data sets (1,835,690 cells), and not in a full recalculation of all 2,168 firms, which also
