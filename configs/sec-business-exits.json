@@ -2,356 +2,1374 @@
   "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), purchase, other. what: the business. left (exit and discontinued only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here is read by lib/sec-deal-direction.js: a clear purchase stops nothing, anything else empties the firm until a row stands here or a report ends the block. A wrong row stops the run.",
   "entries": {
     "0000004127": [
-      {"kind": "purchase", "what": "Qorvo", "filing": "https://www.sec.gov/Archives/edgar/data/4127/000110465926113538/tm2626934d1_8k.htm", "quote": "with Qorvo surviving the First Merger as a wholly owned subsidiary of Skyworks", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Qorvo",
+        "filing": "https://www.sec.gov/Archives/edgar/data/4127/000110465926113538/tm2626934d1_8k.htm",
+        "quote": "with Qorvo surviving the First Merger as a wholly owned subsidiary of Skyworks",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000006845": [
-      {"kind": "purchase", "what": "GroGlass", "filing": "https://www.sec.gov/Archives/edgar/data/6845/000000684526000093/apog-20260918.htm", "quote": "acquired all of the outstanding equity interests of SIA “Alzette”", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "GroGlass",
+        "filing": "https://www.sec.gov/Archives/edgar/data/6845/000000684526000093/apog-20260918.htm",
+        "quote": "acquired all of the outstanding equity interests of SIA “Alzette”",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000006955": [
-      {"kind": "purchase", "what": "SFE Group", "filing": "https://www.sec.gov/Archives/edgar/data/6955/000114036126041034/ef20084507_8k.htm", "quote": "The Merger was completed on October 28, 2026", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "SFE Group",
+        "filing": "https://www.sec.gov/Archives/edgar/data/6955/000114036126041034/ef20084507_8k.htm",
+        "quote": "The Merger was completed on October 28, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000027996": [
-      {"kind": "purchase", "what": "Celero Commerce", "filing": "https://www.sec.gov/Archives/edgar/data/27996/000110465926089269/tm2621737d1_8k.htm", "quote": "the Company completed the previously announced acquisition of Celero Commerce", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Celero Commerce",
+        "filing": "https://www.sec.gov/Archives/edgar/data/27996/000110465926089269/tm2621737d1_8k.htm",
+        "quote": "the Company completed the previously announced acquisition of Celero Commerce",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000038725": [
-      {"kind": "purchase", "what": "Challenge Pumps", "filing": "https://www.sec.gov/Archives/edgar/data/38725/000003872526000078/fele-20261210.htm", "quote": "it completed the acquisition (the “Transaction”) of Challenge Pumps Holdings Pty Ltd", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Cat Pumps",
+        "filing": "https://www.sec.gov/Archives/edgar/data/38725/000003872526000062/fele-20260904.htm",
+        "quote": "Acquisition Company purchased all of the outstanding capital stock",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "Challenge Pumps",
+        "filing": "https://www.sec.gov/Archives/edgar/data/38725/000003872526000078/fele-20261210.htm",
+        "quote": "it completed the acquisition (the “Transaction”) of Challenge Pumps Holdings Pty Ltd",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000050725": [
-      {"kind": "discontinued", "what": "AMES Australasia", "left": "2026-07-31", "filing": "https://www.sec.gov/Archives/edgar/data/50725/000162828026052181/gff-20260731.htm", "quote": "Griffon closed the sale of its AMES Australasia business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-K to 2026-09-30: the AMES operations \"have been reported as discontinued operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "AMES Australasia",
+        "left": "2026-07-31",
+        "filing": "https://www.sec.gov/Archives/edgar/data/50725/000162828026052181/gff-20260731.htm",
+        "quote": "Griffon closed the sale of its AMES Australasia business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-K to 2026-09-30: the AMES operations \"have been reported as discontinued operations\"."
+      }
     ],
     "0000051434": [
-      {"kind": "exit", "what": "Packaging business in Europe, the Middle East and Africa (DS Smith plc)", "left": "2026-12-07", "filing": "https://www.sec.gov/Archives/edgar/data/51434/000162828026078650/ip-20261207.htm", "quote": "completed the previously announced separation of its Europe, Middle East and Africa Packaging Business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0000051434-26-000154): PS EMEA stands in the disaggregated revenue with 2,280 of 6,197 million USD."}
+      {
+        "kind": "exit",
+        "what": "Packaging business in Europe, the Middle East and Africa (DS Smith plc)",
+        "left": "2026-12-07",
+        "filing": "https://www.sec.gov/Archives/edgar/data/51434/000162828026078650/ip-20261207.htm",
+        "quote": "completed the previously announced separation of its Europe, Middle East and Africa Packaging Business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0000051434-26-000154): PS EMEA stands in the disaggregated revenue with 2,280 of 6,197 million USD."
+      }
     ],
     "0000055785": [
-      {"kind": "purchase", "what": "Kenvue", "filing": "https://www.sec.gov/Archives/edgar/data/55785/000110465926120990/tm2628636d1_8k.htm", "quote": "completed its previously announced acquisition of Kenvue Inc.", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Kenvue",
+        "filing": "https://www.sec.gov/Archives/edgar/data/55785/000110465926120990/tm2628636d1_8k.htm",
+        "quote": "completed its previously announced acquisition of Kenvue Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000064040": [
-      {"kind": "discontinued", "what": "S&P Global Mobility (Mobility Global)", "left": "2026-07-01", "filing": "https://www.sec.gov/Archives/edgar/data/64040/000110465926080005/tm2619099d1_8k.htm", "quote": "completed the previously-announced separation of Mobility Global", "reader": "Claude (AI)", "read": "2026-12-24", "note": "10-Q to 2026-09-30 (0000064040-26-000058): \"presented as discontinued operations and, as such, have been excluded from continuing operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "S&P Global Mobility (Mobility Global)",
+        "left": "2026-07-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/64040/000110465926080005/tm2619099d1_8k.htm",
+        "quote": "completed the previously-announced separation of Mobility Global",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "10-Q to 2026-09-30 (0000064040-26-000058): \"presented as discontinued operations and, as such, have been excluded from continuing operations\"."
+      }
     ],
     "0000067347": [
-      {"kind": "exit", "what": "Performance Technologies business", "left": "2026-10-01", "filing": "https://www.sec.gov/Archives/edgar/data/67347/000110465926112870/tm2626618d1_8k.htm", "quote": "the Company completed the disposition of the Performance Technologies Business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001104659-26-122523): to be reported \"as a discontinued operation starting with the third quarter of fiscal 2027\", so revenue still has it."}
+      {
+        "kind": "exit",
+        "what": "Performance Technologies business",
+        "left": "2026-10-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/67347/000110465926112870/tm2626618d1_8k.htm",
+        "quote": "the Company completed the disposition of the Performance Technologies Business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001104659-26-122523): to be reported \"as a discontinued operation starting with the third quarter of fiscal 2027\", so revenue still has it."
+      }
     ],
     "0000070145": [
-      {"kind": "purchase", "what": "Gas utility in Ohio (from CenterPoint Energy)", "filing": "https://www.sec.gov/Archives/edgar/data/70145/000119312526409787/d132008d8k.htm", "quote": "CenterPoint Ohio became a wholly owned subsidiary of the Company", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Gas utility in Ohio (from CenterPoint Energy)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/70145/000119312526409787/d132008d8k.htm",
+        "quote": "CenterPoint Ohio became a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000070866": [
-      {"kind": "other", "what": "Quarterly results; SEC's list names item 2.01, the text has no such item", "filing": "https://www.sec.gov/Archives/edgar/data/70866/000007086626000038/ncr-20261105.htm", "quote": "announcing its financial results for the quarter ended September 30, 2026", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Quarterly results; SEC's list names item 2.01, the text has no such item",
+        "filing": "https://www.sec.gov/Archives/edgar/data/70866/000007086626000038/ncr-20261105.htm",
+        "quote": "announcing its financial results for the quarter ended September 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000076334": [
-      {"kind": "purchase", "what": "Filtration Group", "filing": "https://www.sec.gov/Archives/edgar/data/76334/000119312526349148/d105152d8k.htm", "quote": "Parker completed the Merger", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Filtration Group",
+        "filing": "https://www.sec.gov/Archives/edgar/data/76334/000119312526349148/d105152d8k.htm",
+        "quote": "Parker completed the Merger",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000096943": [
-      {"kind": "discontinued", "what": "OEM and development services business", "left": "2026-08-03", "filing": "https://www.sec.gov/Archives/edgar/data/96943/000009694326000084/tfx-20260803.htm", "quote": "completed the previously announced sale of its Original Equipment Manufacturing and Development Services business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: \"the financial position and results of operations of both businesses are presented as discontinued operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "OEM and development services business",
+        "left": "2026-08-03",
+        "filing": "https://www.sec.gov/Archives/edgar/data/96943/000009694326000084/tfx-20260803.htm",
+        "quote": "completed the previously announced sale of its Original Equipment Manufacturing and Development Services business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: \"the financial position and results of operations of both businesses are presented as discontinued operations\"."
+      }
     ],
     "0000098222": [
-      {"kind": "purchase", "what": "Wilson, Sons Ultratug Participações", "filing": "https://www.sec.gov/Archives/edgar/data/98222/000110465926103962/tm2624097d1_8k.htm", "quote": "the Company acquired the assets owned by the Target Companies", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Wilson, Sons Ultratug Participações",
+        "filing": "https://www.sec.gov/Archives/edgar/data/98222/000110465926103962/tm2624097d1_8k.htm",
+        "quote": "the Company acquired the assets owned by the Target Companies",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000310354": [
-      {"kind": "purchase", "what": "Remaining 9.9% of Narayan Powertech", "filing": "https://www.sec.gov/Archives/edgar/data/310354/000143774926022576/sxi20260701_8k.htm", "quote": "owns 100% of the outstanding capital stock of Narayan", "reader": "Claude (AI)", "read": "2026-12-24"}
+      {
+        "kind": "purchase",
+        "what": "Remaining 9.9% of Narayan Powertech",
+        "filing": "https://www.sec.gov/Archives/edgar/data/310354/000143774926022576/sxi20260701_8k.htm",
+        "quote": "owns 100% of the outstanding capital stock of Narayan",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0000315293": [
-      {"kind": "purchase", "what": "USI", "filing": "https://www.sec.gov/Archives/edgar/data/315293/000119312526463733/d181018d8k.htm", "quote": "the Company agreed to acquire USI for a total purchase price of $17.0 billion", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "USI",
+        "filing": "https://www.sec.gov/Archives/edgar/data/315293/000119312526463733/d181018d8k.htm",
+        "quote": "the Company agreed to acquire USI for a total purchase price of $17.0 billion",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000730272": [
-      {"kind": "purchase", "what": "BioLife Solutions", "filing": "https://www.sec.gov/Archives/edgar/data/730272/000119312526415015/d240327d8k.htm", "quote": "completed its previously announced acquisition of BioLife Solutions, Inc.", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "BioLife Solutions",
+        "filing": "https://www.sec.gov/Archives/edgar/data/730272/000119312526415015/d240327d8k.htm",
+        "quote": "completed its previously announced acquisition of BioLife Solutions, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000746598": [
-      {"kind": "purchase", "what": "Productivity Solutions and Services business of Honeywell", "filing": "https://www.sec.gov/Archives/edgar/data/746598/000074659826000034/brc-20260803.htm", "quote": "the Purchaser agreed to acquire the Seller’s Productivity Solutions and Services business", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Productivity Solutions and Services business of Honeywell",
+        "filing": "https://www.sec.gov/Archives/edgar/data/746598/000074659826000034/brc-20260803.htm",
+        "quote": "the Purchaser agreed to acquire the Seller’s Productivity Solutions and Services business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000755001": [
-      {"kind": "other", "what": "New notes; SEC's list names item 2.01, the text has no such item", "filing": "https://www.sec.gov/Archives/edgar/data/755001/000075500126000035/utl-20261021.htm", "quote": "issued and sold $40,000,000 of 5.95% Senior Unsecured Notes", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "New notes; SEC's list names item 2.01, the text has no such item",
+        "filing": "https://www.sec.gov/Archives/edgar/data/755001/000075500126000035/utl-20261021.htm",
+        "quote": "issued and sold $40,000,000 of 5.95% Senior Unsecured Notes",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000766829": [
-      {"kind": "purchase", "what": "Quadvest", "filing": "https://www.sec.gov/Archives/edgar/data/766829/000162828026064259/sjw-20261001.htm", "quote": "the Company completed the Transactions for a base purchase price of $540 million", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Quadvest",
+        "filing": "https://www.sec.gov/Archives/edgar/data/766829/000162828026064259/sjw-20261001.htm",
+        "quote": "the Company completed the Transactions for a base purchase price of $540 million",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000769520": [
-      {"kind": "discontinued", "what": "Food processing (Midera)", "left": "2026-07-06", "filing": "https://www.sec.gov/Archives/edgar/data/769520/000119312526295648/d51635d8k.htm", "quote": "completed its spin-off of Midera Food Processing, Inc.", "reader": "Claude (AI)", "read": "2026-12-24", "note": "10-Q to 2026-10-03 (0000769520-26-000059): Midera \"as discontinued operations through the date of deconsolidation\"."}
+      {
+        "kind": "discontinued",
+        "what": "Food processing (Midera)",
+        "left": "2026-07-06",
+        "filing": "https://www.sec.gov/Archives/edgar/data/769520/000119312526295648/d51635d8k.htm",
+        "quote": "completed its spin-off of Midera Food Processing, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "10-Q to 2026-10-03 (0000769520-26-000059): Midera \"as discontinued operations through the date of deconsolidation\"."
+      }
     ],
     "0000798359": [
-      {"kind": "exit", "what": "14 apartment communities", "left": "2026-08-11", "filing": "https://www.sec.gov/Archives/edgar/data/798359/000079835926000084/iret-20260811.htm", "quote": "On August 11, 2026, the Company completed the Bismarck Transaction", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: no discontinued operations; the buildings stand in revenue until the day of each sale (June to August)."}
+      {
+        "kind": "exit",
+        "what": "14 apartment communities",
+        "left": "2026-08-11",
+        "filing": "https://www.sec.gov/Archives/edgar/data/798359/000079835926000084/iret-20260811.htm",
+        "quote": "On August 11, 2026, the Company completed the Bismarck Transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: no discontinued operations; the buildings stand in revenue until the day of each sale (June to August)."
+      }
     ],
     "0000813762": [
-      {"kind": "purchase", "what": "Two refineries, bought by CVR Energy", "filing": "https://www.sec.gov/Archives/edgar/data/813762/000110465926137429/tm2629898d3_8k.htm", "quote": "completed its previously announced acquisition of the St. Paul Park, Minnesota and Mandan, North Dakota refineries", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Two refineries, bought by CVR Energy",
+        "filing": "https://www.sec.gov/Archives/edgar/data/813762/000110465926137429/tm2629898d3_8k.htm",
+        "quote": "completed its previously announced acquisition of the St. Paul Park, Minnesota and Mandan, North Dakota refineries",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000821002": [
-      {"kind": "purchase", "what": "Marc Jacobs operating business", "filing": "https://www.sec.gov/Archives/edgar/data/821002/000095014226002481/eh260826006_8k.htm", "quote": "the Company acquired the Marc Jacobs operating business through its subsidiaries", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Marc Jacobs operating business",
+        "filing": "https://www.sec.gov/Archives/edgar/data/821002/000095014226002481/eh260826006_8k.htm",
+        "quote": "the Company acquired the Marc Jacobs operating business through its subsidiaries",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000821026": [
-      {"kind": "purchase", "what": "HLCP", "filing": "https://www.sec.gov/Archives/edgar/data/821026/000082102626000163/ande-20261211.htm", "quote": "the Company completed its previously announced acquisition of HLCP", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "HLCP",
+        "filing": "https://www.sec.gov/Archives/edgar/data/821026/000082102626000163/ande-20261211.htm",
+        "quote": "the Company completed its previously announced acquisition of HLCP",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0000855658": [
+      {
+        "kind": "purchase",
+        "what": "AMI TopCo (AMI)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/855658/000143774926024519/lscc20260723_8k.htm",
+        "quote": "the Company acquired AMI",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0000866374": [
-      {"kind": "purchase", "what": "EPC Power", "filing": "https://www.sec.gov/Archives/edgar/data/866374/000119312526421058/d147467d8k.htm", "quote": "EPC Power is now a wholly owned subsidiary of the Company", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "EPC Power",
+        "filing": "https://www.sec.gov/Archives/edgar/data/866374/000119312526421058/d147467d8k.htm",
+        "quote": "EPC Power is now a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000866706": [
-      {"kind": "purchase", "what": "Megger", "filing": "https://www.sec.gov/Archives/edgar/data/866706/000110465926113300/tm2626186d1_8k.htm", "quote": "completed its previously announced purchase of the entire issued share capital of Megger Group Limited", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Megger",
+        "filing": "https://www.sec.gov/Archives/edgar/data/866706/000110465926113300/tm2626186d1_8k.htm",
+        "quote": "completed its previously announced purchase of the entire issued share capital of Megger Group Limited",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000876167": [
-      {"kind": "purchase", "what": "Business of Domo, Inc.", "filing": "https://www.sec.gov/Archives/edgar/data/876167/000155278126000497/e26389_prgs-8k.htm", "quote": "completed the previously announced purchase of substantially all of the assets and employees", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Business of Domo, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/876167/000155278126000497/e26389_prgs-8k.htm",
+        "quote": "completed the previously announced purchase of substantially all of the assets and employees",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000897077": [
-      {"kind": "purchase", "what": "Econ", "filing": "https://www.sec.gov/Archives/edgar/data/897077/000089707726000105/alg-20261027.htm", "quote": "to acquire 100% of the equity interests in Econ Engineering Group Limited", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Econ",
+        "filing": "https://www.sec.gov/Archives/edgar/data/897077/000089707726000105/alg-20261027.htm",
+        "quote": "to acquire 100% of the equity interests in Econ Engineering Group Limited",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000900075": [
-      {"kind": "purchase", "what": "ACV", "filing": "https://www.sec.gov/Archives/edgar/data/900075/000119312526423478/d129535d8k.htm", "quote": "Parent completed the acquisition of ACV", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "ACV",
+        "filing": "https://www.sec.gov/Archives/edgar/data/900075/000119312526423478/d129535d8k.htm",
+        "quote": "Parent completed the acquisition of ACV",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000903129": [
-      {"kind": "other", "what": "No deal: quarterly results filed under item 2.01", "filing": "https://www.sec.gov/Archives/edgar/data/903129/000119312526313204/thrm-20260723.htm", "quote": "publicly announced its financial results for the second quarter of 2026", "reader": "Claude (AI)", "read": "2026-12-24"},
-      {"kind": "purchase", "what": "Performance Technologies business of Modine", "filing": "https://www.sec.gov/Archives/edgar/data/903129/000119312526410776/d214921d8k.htm", "quote": "with SpinCo surviving the Merger as a wholly owned subsidiary of Gentherm", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "No deal: quarterly results filed under item 2.01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/903129/000119312526313204/thrm-20260723.htm",
+        "quote": "publicly announced its financial results for the second quarter of 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "Performance Technologies business of Modine",
+        "filing": "https://www.sec.gov/Archives/edgar/data/903129/000119312526410776/d214921d8k.htm",
+        "quote": "with SpinCo surviving the Merger as a wholly owned subsidiary of Gentherm",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0000912593": [
-      {"kind": "discontinued", "what": "Park Holidays (United Kingdom)", "left": "2026-09-22", "filing": "https://www.sec.gov/Archives/edgar/data/912593/000091259326000256/sui-20260922.htm", "quote": "completed the closing of the previously announced sale", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: the UK business is \"reflected as discontinued operations through the final transaction closing date\"."}
+      {
+        "kind": "discontinued",
+        "what": "Park Holidays (United Kingdom)",
+        "left": "2026-09-22",
+        "filing": "https://www.sec.gov/Archives/edgar/data/912593/000091259326000256/sui-20260922.htm",
+        "quote": "completed the closing of the previously announced sale",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: the UK business is \"reflected as discontinued operations through the final transaction closing date\"."
+      }
     ],
     "0000923796": [
-      {"kind": "other", "what": "Northwest detention center, building sold, operation goes on", "filing": "https://www.sec.gov/Archives/edgar/data/923796/000119312526468605/d167150d8k.htm", "quote": "The sale of the Northwest Facility was completed concurrently", "reader": "Claude (AI)", "read": "2026-12-23", "note": "The 8-K names a new 10-year contract for support services at the same place, so the operation stays; only the owner of the building changed."},
-      {"kind": "other", "what": "Adelanto detention centers, buildings sold, operation goes on", "filing": "https://www.sec.gov/Archives/edgar/data/923796/000119312526413085/d212275d8k.htm", "quote": "The sale of the Adelanto Complex was completed concurrently", "reader": "Claude (AI)", "read": "2026-12-23", "note": "The 8-K: the company expects to continue its support services there under the existing contract, so the operation stays; only the owner of the buildings changed."}
+      {
+        "kind": "other",
+        "what": "Northwest detention center, building sold, operation goes on",
+        "filing": "https://www.sec.gov/Archives/edgar/data/923796/000119312526468605/d167150d8k.htm",
+        "quote": "The sale of the Northwest Facility was completed concurrently",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "The 8-K names a new 10-year contract for support services at the same place, so the operation stays; only the owner of the building changed."
+      },
+      {
+        "kind": "other",
+        "what": "Adelanto detention centers, buildings sold, operation goes on",
+        "filing": "https://www.sec.gov/Archives/edgar/data/923796/000119312526413085/d212275d8k.htm",
+        "quote": "The sale of the Adelanto Complex was completed concurrently",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "The 8-K: the company expects to continue its support services there under the existing contract, so the operation stays; only the owner of the buildings changed."
+      }
+    ],
+    "0000933974": [
+      {
+        "kind": "discontinued",
+        "what": "B Medical Systems",
+        "left": "2026-07-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/933974/000162828026047591/azta-20260701.htm",
+        "quote": "completed the sale of the entire issued share capital of B Medical Systems",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "10-K to 2026-09-30 (0001628280-26-075072): \"it is presented as a discontinued operation under generally accepted accounting principles\"."
+      }
     ],
     "0001018164": [
-      {"kind": "purchase", "what": "WNG II Aircraft Leasing and WNG Aircraft Management 3", "filing": "https://www.sec.gov/Archives/edgar/data/1018164/000101816426000072/wlfc-20260824.htm", "quote": "completed the previously announced acquisition of the entire issued share capital of WNG II Aircraft Leasing (Cayman) Ltd.", "reader": "Claude (AI)", "read": "2026-12-24"}
+      {
+        "kind": "purchase",
+        "what": "WNG II Aircraft Leasing and WNG Aircraft Management 3",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1018164/000101816426000072/wlfc-20260824.htm",
+        "quote": "completed the previously announced acquisition of the entire issued share capital of WNG II Aircraft Leasing (Cayman) Ltd.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001031203": [
-      {"kind": "purchase", "what": "Hennessy dealerships", "filing": "https://www.sec.gov/Archives/edgar/data/1031203/000103120326000139/gpi-20261019.htm", "quote": "completed the Hennessy Acquisition", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Hennessy dealerships",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1031203/000103120326000139/gpi-20261019.htm",
+        "quote": "completed the Hennessy Acquisition",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001032220": [
-      {"kind": "purchase", "what": "Agile Defense", "filing": "https://www.sec.gov/Archives/edgar/data/1032220/000103222026000052/mms-20261118.htm", "quote": "Maximus Federal completed the Acquisition for a base purchase price of $660 million", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Agile Defense",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1032220/000103222026000052/mms-20261118.htm",
+        "quote": "Maximus Federal completed the Acquisition for a base purchase price of $660 million",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0001040829": [
+      {
+        "kind": "purchase",
+        "what": "JW Marriott Orlando Grande Lakes and The Ritz-Carlton Orlando, Grande Lakes",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1040829/000110465926104349/tm2624390d1_8k.htm",
+        "quote": "completed the previously announced purchase of the JW Marriott Orlando Grande Lakes Resort",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001041061": [
-      {"kind": "exit", "what": "Pizza Hut in mainland China, then Pizza Hut elsewhere (2026-09-01)", "left": "2026-08-07", "filing": "https://www.sec.gov/Archives/edgar/data/1041061/000110465926092305/tm2622152d1_8k.htm", "quote": "the Company completed the previously announced sale to Yum China of the rights to the Pizza Hut business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: the sale \"did not qualify for presentation as a discontinued operation\"."}
+      {
+        "kind": "exit",
+        "what": "Pizza Hut in mainland China, then Pizza Hut elsewhere (2026-09-01)",
+        "left": "2026-08-07",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1041061/000110465926092305/tm2622152d1_8k.htm",
+        "quote": "the Company completed the previously announced sale to Yum China of the rights to the Pizza Hut business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: the sale \"did not qualify for presentation as a discontinued operation\"."
+      }
     ],
     "0001048268": [
-      {"kind": "purchase", "what": "DBM Global", "filing": "https://www.sec.gov/Archives/edgar/data/1048268/000149315226045939/form8-k.htm", "quote": "completed its previously announced acquisition of approximately 91.21%", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "DBM Global",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1048268/000149315226045939/form8-k.htm",
+        "quote": "completed its previously announced acquisition of approximately 91.21%",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001056696": [
-      {"kind": "other", "what": "Quarterly results; SEC's list names item 2.01, the text has no such item", "filing": "https://www.sec.gov/Archives/edgar/data/1056696/000119312526434178/manh-20261027.htm", "quote": "providing its financial results for the three and nine months ended September 30, 2026", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Quarterly results; SEC's list names item 2.01, the text has no such item",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1056696/000119312526434178/manh-20261027.htm",
+        "quote": "providing its financial results for the three and nine months ended September 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001070985": [
-      {"kind": "other", "what": "Midwest and Prairie detention facilities, buildings sold, operation goes on", "filing": "https://www.sec.gov/Archives/edgar/data/1070985/000119312526335068/d174637d8k.htm", "quote": "The Company currently expects to continue to manage the Midwest Facility under the existing management contract", "reader": "Claude (AI)", "read": "2026-12-23", "note": "Only the owner of the buildings changed, as at GEO; Prairie had been idle since 2010 and has a new management contract."},
-      {"kind": "other", "what": "California City and Otay Mesa detention facilities, buildings sold, operation goes on", "filing": "https://www.sec.gov/Archives/edgar/data/1070985/000119312526295590/d110529d8k.htm", "quote": "The Company currently expects to continue to manage the California City Facility and the Otay Mesa Facility under the existing management contracts", "reader": "Claude (AI)", "read": "2026-12-23", "note": "Only the owner of the buildings changed, as at GEO."}
+      {
+        "kind": "other",
+        "what": "Midwest and Prairie detention facilities, buildings sold, operation goes on",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070985/000119312526335068/d174637d8k.htm",
+        "quote": "The Company currently expects to continue to manage the Midwest Facility under the existing management contract",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "Only the owner of the buildings changed, as at GEO; Prairie had been idle since 2010 and has a new management contract."
+      },
+      {
+        "kind": "other",
+        "what": "California City and Otay Mesa detention facilities, buildings sold, operation goes on",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070985/000119312526295590/d110529d8k.htm",
+        "quote": "The Company currently expects to continue to manage the California City Facility and the Otay Mesa Facility under the existing management contracts",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "Only the owner of the buildings changed, as at GEO."
+      }
     ],
     "0001076930": [
-      {"kind": "purchase", "what": "Business bought from Runway Midco", "filing": "https://www.sec.gov/Archives/edgar/data/1076930/000119312526316947/novt-20260722.htm", "quote": "the closing of the Transaction", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Business bought from Runway Midco",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1076930/000119312526316947/novt-20260722.htm",
+        "quote": "the closing of the Transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001092796": [
-      {"kind": "purchase", "what": "Savage", "filing": "https://www.sec.gov/Archives/edgar/data/1092796/000119312526427316/d166089d8k.htm", "quote": "the Company completed its acquisition of Savage", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Savage",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1092796/000119312526427316/d166089d8k.htm",
+        "quote": "the Company completed its acquisition of Savage",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001126956": [
-      {"kind": "discontinued", "what": "Spire Storage", "left": "2026-06-30", "filing": "https://www.sec.gov/Archives/edgar/data/1126956/000119312526290674/sr-20260630.htm", "quote": "completed the previously announced transaction", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-K to 2026-09-30: Spire Marketing and Spire Storage stand under discontinued operations."},
-      {"kind": "discontinued", "what": "Spire Marketing", "left": "2026-04-30", "filing": "https://www.sec.gov/Archives/edgar/data/1126956/000119312526197505/sr-20260430.htm", "quote": "Spire agreed to sell all of the issued and outstanding membership interests", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-K to 2026-09-30: Spire Marketing and Spire Storage stand under discontinued operations."}
+      {
+        "kind": "discontinued",
+        "what": "Spire Storage",
+        "left": "2026-06-30",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1126956/000119312526290674/sr-20260630.htm",
+        "quote": "completed the previously announced transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-K to 2026-09-30: Spire Marketing and Spire Storage stand under discontinued operations."
+      },
+      {
+        "kind": "discontinued",
+        "what": "Spire Marketing",
+        "left": "2026-04-30",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1126956/000119312526197505/sr-20260430.htm",
+        "quote": "Spire agreed to sell all of the issued and outstanding membership interests",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-K to 2026-09-30: Spire Marketing and Spire Storage stand under discontinued operations."
+      }
     ],
     "0001130310": [
-      {"kind": "exit", "what": "Gas utility in Ohio (Vectren Energy Delivery of Ohio)", "left": "2026-10-01", "filing": "https://www.sec.gov/Archives/edgar/data/1130310/000110465926112565/tm2626684d1_8k.htm", "quote": "completed the previously announced sale of all of the issued and outstanding equity interests in Vectren Energy Delivery of Ohio, LLC", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001130310-26-000048): held for sale, but its income and expenses \"were not reflected as discontinued operations\"."}
+      {
+        "kind": "exit",
+        "what": "Gas utility in Ohio (Vectren Energy Delivery of Ohio)",
+        "left": "2026-10-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1130310/000110465926112565/tm2626684d1_8k.htm",
+        "quote": "completed the previously announced sale of all of the issued and outstanding equity interests in Vectren Energy Delivery of Ohio, LLC",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001130310-26-000048): held for sale, but its income and expenses \"were not reflected as discontinued operations\"."
+      }
     ],
     "0001172358": [
-      {"kind": "purchase", "what": "Mineral and royalty interests in the Williston Basin", "filing": "https://www.sec.gov/Archives/edgar/data/1172358/000143774926034257/dmlp20261029_8k.htm", "quote": "The Partnership completed its acquisition of the Properties of the Contributor", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Mineral and royalty interests in the Williston Basin",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1172358/000143774926034257/dmlp20261029_8k.htm",
+        "quote": "The Partnership completed its acquisition of the Properties of the Contributor",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001217234": [
-      {"kind": "exit", "what": "Laboratory products (CareDx AB)", "left": "2026-06-30", "filing": "https://www.sec.gov/Archives/edgar/data/1217234/000121723426000038/cdna-20260630.htm", "quote": "completed the previously announced sale of the shares of CareDx AB", "reader": "Claude (AI)", "read": "2026-12-24", "note": "The same 8-K reports the purchase of Naveris on 2026-07-01."}
+      {
+        "kind": "exit",
+        "what": "Laboratory products (CareDx AB)",
+        "left": "2026-06-30",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1217234/000121723426000038/cdna-20260630.htm",
+        "quote": "completed the previously announced sale of the shares of CareDx AB",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "The same 8-K reports the purchase of Naveris on 2026-07-01."
+      }
     ],
     "0001235468": [
-      {"kind": "purchase", "what": "Auction Holdings", "filing": "https://www.sec.gov/Archives/edgar/data/1235468/000119312526410662/lqdt-20261001.htm", "quote": "The Company acquired Auction Holdings through the Transaction", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Auction Holdings",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1235468/000119312526410662/lqdt-20261001.htm",
+        "quote": "The Company acquired Auction Holdings through the Transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001278021": [
-      {"kind": "other", "what": "The whole firm, bought by Intercontinental Exchange", "filing": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526502190/d192178d8k.htm", "quote": "with the Company surviving", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "The whole firm, bought by Intercontinental Exchange",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526502190/d192178d8k.htm",
+        "quote": "with the Company surviving",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001286613": [
-      {"kind": "purchase", "what": "Building of its Melrose Park campus", "filing": "https://www.sec.gov/Archives/edgar/data/1286613/000114036126028230/ef20077785_8k.htm", "quote": "completed the previously reported proposed acquisition of the facility", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Building of its Melrose Park campus",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1286613/000114036126028230/ef20077785_8k.htm",
+        "quote": "completed the previously reported proposed acquisition of the facility",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001288847": [
-      {"kind": "purchase", "what": "Level AI", "filing": "https://www.sec.gov/Archives/edgar/data/1288847/000119312526475778/d433495d8k.htm", "quote": "with Level AI surviving the Merger as a wholly owned subsidiary of the Company", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Level AI",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1288847/000119312526475778/d433495d8k.htm",
+        "quote": "with Level AI surviving the Merger as a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001360214": [
-      {"kind": "purchase", "what": "Rights to TYRVAYA", "filing": "https://www.sec.gov/Archives/edgar/data/1360214/000162828026064749/hrow-20261001.htm", "quote": "the Company completed the acquisition of the Acquired Assets", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Rights to TYRVAYA",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1360214/000162828026064749/hrow-20261001.htm",
+        "quote": "the Company completed the acquisition of the Acquired Assets",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001370450": [
-      {"kind": "purchase", "what": "Mantis", "filing": "https://www.sec.gov/Archives/edgar/data/1370450/000110465926123327/wldn-20261030x8k.htm", "quote": "Energy Solutions acquired all the equity interests of Mantis", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Mantis",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1370450/000110465926123327/wldn-20261030x8k.htm",
+        "quote": "Energy Solutions acquired all the equity interests of Mantis",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001370637": [
-      {"kind": "discontinued", "what": "Depop", "left": "2026-07-30", "filing": "https://www.sec.gov/Archives/edgar/data/1370637/000137063726000071/etsy-20260730.htm", "quote": "Etsy completed the previously announced sale of Depop", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: results of Depop \"are presented as discontinued operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "Depop",
+        "left": "2026-07-30",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1370637/000137063726000071/etsy-20260730.htm",
+        "quote": "Etsy completed the previously announced sale of Depop",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: results of Depop \"are presented as discontinued operations\"."
+      }
     ],
     "0001376139": [
-      {"kind": "purchase", "what": "Two refineries of Marathon Petroleum", "filing": "https://www.sec.gov/Archives/edgar/data/1376139/000137613926000054/cvi-20261215.htm", "quote": "The acquisition contemplated by the Purchase Agreement closed on December 15, 2026", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Two refineries of Marathon Petroleum",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1376139/000137613926000054/cvi-20261215.htm",
+        "quote": "The acquisition contemplated by the Purchase Agreement closed on December 15, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0001385849": [
+      {
+        "kind": "purchase",
+        "what": "Australian Strategic Materials",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1385849/000106299326004704/form8k.htm",
+        "quote": "completed the acquisition of all of the ordinary shares of Australian Strategic Materials Limited",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001393311": [
-      {"kind": "purchase", "what": "National Storage Affiliates", "filing": "https://www.sec.gov/Archives/edgar/data/1393311/000119312526312563/d137665d8k.htm", "quote": "announced the completion of its previously announced acquisition of National Storage Affiliates Trust", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "National Storage Affiliates",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1393311/000119312526312563/d137665d8k.htm",
+        "quote": "announced the completion of its previously announced acquisition of National Storage Affiliates Trust",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001451505": [
-      {"kind": "purchase", "what": "Valaris", "filing": "https://www.sec.gov/Archives/edgar/data/1451505/000110465926133435/tm2630816d3_8k.htm", "quote": "was exchanged for 15.235 Transocean Shares", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Valaris",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1451505/000110465926133435/tm2630816d3_8k.htm",
+        "quote": "was exchanged for 15.235 Transocean Shares",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001455863": [
-      {"kind": "exit", "what": "Warehouses given into a joint venture with EQT (30 % kept)", "left": "2026-08-31", "filing": "https://www.sec.gov/Archives/edgar/data/1455863/000119312526377096/d176870d8k.htm", "quote": "On August 31, 2026, the Company closed the JV Transaction", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: no discontinued operations."}
+      {
+        "kind": "exit",
+        "what": "Warehouses given into a joint venture with EQT (30 % kept)",
+        "left": "2026-08-31",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1455863/000119312526377096/d176870d8k.htm",
+        "quote": "On August 31, 2026, the Company closed the JV Transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: no discontinued operations."
+      }
     ],
     "0001507605": [
-      {"kind": "purchase", "what": "MAT 1177 LLC, a site in Texas", "filing": "https://www.sec.gov/Archives/edgar/data/1507605/000095014226002012/eh260804074_8k.htm", "quote": "resulting in the Project Company becoming an indirect subsidiary of MARA", "reader": "Claude (AI)", "read": "2026-12-24"},
-      {"kind": "purchase", "what": "Long Ridge", "filing": "https://www.sec.gov/Archives/edgar/data/1507605/000095014226003169/eh260859260_8k.htm", "quote": "Long Ridge became an indirect wholly owned subsidiary of MARA", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "MAT 1177 LLC, a site in Texas",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1507605/000095014226002012/eh260804074_8k.htm",
+        "quote": "resulting in the Project Company becoming an indirect subsidiary of MARA",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "Long Ridge",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1507605/000095014226003169/eh260859260_8k.htm",
+        "quote": "Long Ridge became an indirect wholly owned subsidiary of MARA",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001515673": [
-      {"kind": "other", "what": "Priority review voucher sold, no business", "filing": "https://www.sec.gov/Archives/edgar/data/1515673/000119312526472306/rare-20261120.htm", "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher", "reader": "Claude (AI)", "read": "2026-12-23"},
-      {"kind": "other", "what": "Priority review voucher sold, no business", "filing": "https://www.sec.gov/Archives/edgar/data/1515673/000119312526445342/rare-20261030.htm", "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Priority review voucher sold, no business",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1515673/000119312526472306/rare-20261120.htm",
+        "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      },
+      {
+        "kind": "other",
+        "what": "Priority review voucher sold, no business",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1515673/000119312526445342/rare-20261030.htm",
+        "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001517228": [
-      {"kind": "discontinued", "what": "RUCKUS", "left": "2026-07-01", "filing": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526298682/visn-20260701.htm", "quote": "completed the previously announced sale of its RUCKUS reporting segment", "reader": "Claude (AI)", "read": "2026-12-24", "note": "Pro forma figures for the sale of 2026-07-01. 10-Q to 2026-09-30 (0001193125-26-448579): \"reclassified to discontinued operations for all periods presented\"."}
+      {
+        "kind": "discontinued",
+        "what": "RUCKUS",
+        "left": "2026-07-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526298682/visn-20260701.htm",
+        "quote": "completed the previously announced sale of its RUCKUS reporting segment",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "Pro forma figures for the sale of 2026-07-01. 10-Q to 2026-09-30 (0001193125-26-448579): \"reclassified to discontinued operations for all periods presented\"."
+      }
     ],
     "0001520006": [
-      {"kind": "purchase", "what": "Paloma Permian", "filing": "https://www.sec.gov/Archives/edgar/data/1520006/000152000626000050/mtdr-20261001.htm", "quote": "consummated the previously disclosed acquisition (the “Acquisition”)", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Paloma Permian",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1520006/000152000626000050/mtdr-20261001.htm",
+        "quote": "consummated the previously disclosed acquisition (the “Acquisition”)",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001526113": [
-      {"kind": "purchase", "what": "Modiv", "filing": "https://www.sec.gov/Archives/edgar/data/1526113/000110465926095323/tm2622741d1_8k.htm", "quote": "consummated the transactions contemplated by that certain Agreement and Plan of Merger", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Modiv",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1526113/000110465926095323/tm2622741d1_8k.htm",
+        "quote": "consummated the transactions contemplated by that certain Agreement and Plan of Merger",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001526520": [
-      {"kind": "discontinued", "what": "TheFork", "left": "2026-11-01", "filing": "https://www.sec.gov/Archives/edgar/data/1526520/000119312526442627/trip-20261101.htm", "quote": "consummated the sale of the legal entities comprising the Company’s online restaurant reservation and management platform in Europe", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001193125-26-448566): \"TheFork business was reclassified as a discontinued operation\", so revenue is without it."}
+      {
+        "kind": "discontinued",
+        "what": "TheFork",
+        "left": "2026-11-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1526520/000119312526442627/trip-20261101.htm",
+        "quote": "consummated the sale of the legal entities comprising the Company’s online restaurant reservation and management platform in Europe",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001193125-26-448566): \"TheFork business was reclassified as a discontinued operation\", so revenue is without it."
+      }
     ],
     "0001561032": [
-      {"kind": "exit", "what": "56 outpatient medical facilities", "left": "2026-12-10", "filing": "https://www.sec.gov/Archives/edgar/data/1561032/000156103226000080/hct-20261210.htm", "quote": "completed the previously announced sale of a portfolio of 56 outpatient medical facilities", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001561032-26-000075): no discontinued operations; the segment OMF stands in revenue with 22.3 of 103.1 million USD."},
-      {"kind": "exit", "what": "40 outpatient medical facilities", "left": "2026-11-20", "filing": "https://www.sec.gov/Archives/edgar/data/1561032/000156103226000077/hct-20261120.htm", "quote": "sale of a portfolio of 40 outpatient medical facilities", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001561032-26-000075): no discontinued operations; the segment OMF stands in revenue with 22.3 of 103.1 million USD."}
+      {
+        "kind": "exit",
+        "what": "56 outpatient medical facilities",
+        "left": "2026-12-10",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1561032/000156103226000080/hct-20261210.htm",
+        "quote": "completed the previously announced sale of a portfolio of 56 outpatient medical facilities",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001561032-26-000075): no discontinued operations; the segment OMF stands in revenue with 22.3 of 103.1 million USD."
+      },
+      {
+        "kind": "exit",
+        "what": "40 outpatient medical facilities",
+        "left": "2026-11-20",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1561032/000156103226000077/hct-20261120.htm",
+        "quote": "sale of a portfolio of 40 outpatient medical facilities",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001561032-26-000075): no discontinued operations; the segment OMF stands in revenue with 22.3 of 103.1 million USD."
+      }
     ],
     "0001571283": [
-      {"kind": "exit", "what": "22 industrial properties", "left": "2026-09-16", "filing": "https://www.sec.gov/Archives/edgar/data/1571283/000157128326000051/rexr-20260916.htm", "quote": "completed the disposition of a portfolio of 22 industrial properties", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: no discontinued operations; the buildings stand in revenue until the day of the sale."}
+      {
+        "kind": "exit",
+        "what": "22 industrial properties",
+        "left": "2026-09-16",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1571283/000157128326000051/rexr-20260916.htm",
+        "quote": "completed the disposition of a portfolio of 22 industrial properties",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: no discontinued operations; the buildings stand in revenue until the day of the sale."
+      }
     ],
     "0001571949": [
-      {"kind": "purchase", "what": "MarketAxess", "filing": "https://www.sec.gov/Archives/edgar/data/1571949/000119312526502195/d130585d8k.htm", "quote": "with MarketAxess continuing as the surviving corporation and as a wholly owned subsidiary of ICE", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "MarketAxess",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1571949/000119312526502195/d130585d8k.htm",
+        "quote": "with MarketAxess continuing as the surviving corporation and as a wholly owned subsidiary of ICE",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001589526": [
-      {"kind": "purchase", "what": "Other half of the Micro Bird joint venture", "filing": "https://www.sec.gov/Archives/edgar/data/1589526/000158952626000017/blbd-20260401.htm", "quote": "Blue Bird completed its acquisition of the remaining 50% of its Micro Bird joint", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Other half of the Micro Bird joint venture",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1589526/000158952626000017/blbd-20260401.htm",
+        "quote": "Blue Bird completed its acquisition of the remaining 50% of its Micro Bird joint",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001590717": [
-      {"kind": "purchase", "what": "Care homes in the United Kingdom", "filing": "https://www.sec.gov/Archives/edgar/data/1590717/000162828026064352/ctre-20260930.htm", "quote": "completed the acquisition of the entire issued share capital of care home property companies", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Care homes in the United Kingdom",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1590717/000162828026064352/ctre-20260930.htm",
+        "quote": "completed the acquisition of the entire issued share capital of care home property companies",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001603923": [
-      {"kind": "other", "what": "New parent company in Delaware", "filing": "https://www.sec.gov/Archives/edgar/data/1603923/000160392326000135/wft-20261113.htm", "quote": "completed its previously announced redomestication from Ireland to Delaware", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "New parent company in Delaware",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1603923/000160392326000135/wft-20261113.htm",
+        "quote": "completed its previously announced redomestication from Ireland to Delaware",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001625297": [
-      {"kind": "purchase", "what": "Supernus (the filer is the former Indivior, which took its name)", "filing": "https://www.sec.gov/Archives/edgar/data/1625297/000110465926121013/tm2628720d1_8k.htm", "quote": "with Supernus continuing as the surviving corporation and becoming a wholly owned subsidiary of Indivior", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Supernus (the filer is the former Indivior, which took its name)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1625297/000110465926121013/tm2628720d1_8k.htm",
+        "quote": "with Supernus continuing as the surviving corporation and becoming a wholly owned subsidiary of Indivior",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001636519": [
-      {"kind": "exit", "what": "New York Rangers business (MSG Rangers Corp.)", "left": "2026-10-26", "filing": "https://www.sec.gov/Archives/edgar/data/1636519/000119312526434274/d178604d8k.htm", "quote": "On October 26, 2026, the Registrant distributed all of the issued and outstanding shares of the common stock of MSG Rangers", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001628280-26-071322): the Rangers become discontinued operations only in the quarter to 2026-12-31."}
+      {
+        "kind": "exit",
+        "what": "New York Rangers business (MSG Rangers Corp.)",
+        "left": "2026-10-26",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1636519/000119312526434274/d178604d8k.htm",
+        "quote": "On October 26, 2026, the Registrant distributed all of the issued and outstanding shares of the common stock of MSG Rangers",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001628280-26-071322): the Rangers become discontinued operations only in the quarter to 2026-12-31."
+      }
     ],
     "0001638833": [
-      {"kind": "exit", "what": "Mountain View Hospital and Idaho Falls Community Hospital", "left": "2026-09-14", "filing": "https://www.sec.gov/Archives/edgar/data/1638833/000163883326000085/sgry-20260914.htm", "quote": "to Intermountain Health", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: listed under disposals, no discontinued operations."}
+      {
+        "kind": "exit",
+        "what": "Mountain View Hospital and Idaho Falls Community Hospital",
+        "left": "2026-09-14",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1638833/000163883326000085/sgry-20260914.htm",
+        "quote": "to Intermountain Health",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: listed under disposals, no discontinued operations."
+      }
     ],
     "0001656472": [
-      {"kind": "purchase", "what": "CanAdelaar", "filing": "https://www.sec.gov/Archives/edgar/data/1656472/000165647226000061/cron-20261015.htm", "quote": "CanAdelaar became a wholly owned subsidiary of the Company", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "CanAdelaar",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1656472/000165647226000061/cron-20261015.htm",
+        "quote": "CanAdelaar became a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001673358": [
-      {"kind": "purchase", "what": "Pizza Hut brand in mainland China", "filing": "https://www.sec.gov/Archives/edgar/data/1673358/000119312526339048/yumc-20260807.htm", "quote": "held the intellectual property and related rights for the Pizza Hut brand", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Pizza Hut brand in mainland China",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1673358/000119312526339048/yumc-20260807.htm",
+        "quote": "held the intellectual property and related rights for the Pizza Hut brand",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001674101": [
-      {"kind": "purchase", "what": "Utility Innovation Holdings", "filing": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026067393/vrt-20261027.htm", "quote": "completed the acquisition (the “Acquisition”) of Utility Innovation Holdings, Inc.", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Utility Innovation Holdings",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026067393/vrt-20261027.htm",
+        "quote": "completed the acquisition (the “Acquisition”) of Utility Innovation Holdings, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001692819": [
-      {"kind": "purchase", "what": "Q-Generation and one more company", "filing": "https://www.sec.gov/Archives/edgar/data/1692819/000114036126042013/ef20084950_8k.htm", "quote": "Buyer acquired from Seller one hundred percent (100%) of the limited liability company interests in Q-Generation, LLC", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Q-Generation and one more company",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1692819/000114036126042013/ef20084950_8k.htm",
+        "quote": "Buyer acquired from Seller one hundred percent (100%) of the limited liability company interests in Q-Generation, LLC",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001693256": [
-      {"kind": "purchase", "what": "Pilot Water", "filing": "https://www.sec.gov/Archives/edgar/data/1693256/000110465926121361/tm2628657d1_8k.htm", "quote": "Select LLC completed the previously announced Pilot Water Acquisition", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Pilot Water",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1693256/000110465926121361/tm2628657d1_8k.htm",
+        "quote": "Select LLC completed the previously announced Pilot Water Acquisition",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0001698990": [
+      {
+        "kind": "purchase",
+        "what": "WildFire Intermediate Holdings",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1698990/000110465926107498/tm2625234d1_8k.htm",
+        "quote": "on September 10, 2026, the Acquisition was completed",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001701605": [
-      {"kind": "purchase", "what": "Chart", "filing": "https://www.sec.gov/Archives/edgar/data/1701605/000119312526305477/d105425d8k.htm", "quote": "Baker Hughes completed its acquisition of Chart", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Chart",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1701605/000119312526305477/d105425d8k.htm",
+        "quote": "Baker Hughes completed its acquisition of Chart",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001710340": [
-      {"kind": "other", "what": "Licence for the U.S. rights to LIBERVANT", "filing": "https://www.sec.gov/Archives/edgar/data/1710340/000143774926032600/eton20261013_8k.htm", "quote": "the Company acquired exclusive U.S. rights to commercialize LIBERVANT", "reader": "Claude (AI)", "read": "2026-12-23"},
-      {"kind": "other", "what": "Licence for a product candidate", "filing": "https://www.sec.gov/Archives/edgar/data/1710340/000143774926025781/eton20260803_8k.htm", "quote": "entered into a license agreement", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Licence for the U.S. rights to LIBERVANT",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1710340/000143774926032600/eton20261013_8k.htm",
+        "quote": "the Company acquired exclusive U.S. rights to commercialize LIBERVANT",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      },
+      {
+        "kind": "other",
+        "what": "Licence for a product candidate",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1710340/000143774926025781/eton20260803_8k.htm",
+        "quote": "entered into a license agreement",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001714899": [
-      {"kind": "other", "what": "Priority review voucher", "filing": "https://www.sec.gov/Archives/edgar/data/1714899/000171489926000086/dnli-20260727.htm", "quote": "sale (the “Sale”) of its Rare Pediatric Disease Priority Review Voucher", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Priority review voucher",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1714899/000171489926000086/dnli-20260727.htm",
+        "quote": "sale (the “Sale”) of its Rare Pediatric Disease Priority Review Voucher",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001717115": [
-      {"kind": "purchase", "what": "Personalis", "filing": "https://www.sec.gov/Archives/edgar/data/1717115/000119312526483808/d165481d8k.htm", "quote": "with Personalis surviving the First Merger as a direct, wholly-owned subsidiary of Tempus", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Personalis",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1717115/000119312526483808/d165481d8k.htm",
+        "quote": "with Personalis surviving the First Merger as a direct, wholly-owned subsidiary of Tempus",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001723128": [
-      {"kind": "purchase", "what": "Kashiv", "filing": "https://www.sec.gov/Archives/edgar/data/1723128/000114036126032014/ef20079825_8k.htm", "quote": "purchased from the Sellers", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Kashiv",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1723128/000114036126032014/ef20079825_8k.htm",
+        "quote": "purchased from the Sellers",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001724965": [
-      {"kind": "purchase", "what": "Interests in the Coulomb field and the Na Kika platform", "filing": "https://www.sec.gov/Archives/edgar/data/1724965/000119312526398060/talo-20260922.htm", "quote": "the Buyers consummated the Acquisition", "reader": "Claude (AI)", "read": "2026-12-24"}
+      {
+        "kind": "purchase",
+        "what": "Interests in the Coulomb field and the Na Kika platform",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1724965/000119312526398060/talo-20260922.htm",
+        "quote": "the Buyers consummated the Acquisition",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001727196": [
-      {"kind": "other", "what": "Priority review voucher sold, no business", "filing": "https://www.sec.gov/Archives/edgar/data/1727196/000119312526496036/srrk-20261214.htm", "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Priority review voucher sold, no business",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1727196/000119312526496036/srrk-20261214.htm",
+        "quote": "completed the previously disclosed sale (the “PRV Sale”) of its Rare Pediatric Disease Priority Review Voucher",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001740332": [
-      {"kind": "discontinued", "what": "ADI Global Distribution", "left": "2026-08-03", "filing": "https://www.sec.gov/Archives/edgar/data/1740332/000121390026084874/ea0300189-8k_resideo.htm", "quote": "The Exchange and the Distribution were completed on August 3, 2026", "reader": "Claude (AI)", "read": "2026-12-24", "note": "10-Q to 2026-10-03 (0001740332-26-000031): \"the criteria for reporting ADIG as a discontinued operation were met upon completion of the ADI Spin-Off\"."}
+      {
+        "kind": "discontinued",
+        "what": "ADI Global Distribution",
+        "left": "2026-08-03",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1740332/000121390026084874/ea0300189-8k_resideo.htm",
+        "quote": "The Exchange and the Distribution were completed on August 3, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "10-Q to 2026-10-03 (0001740332-26-000031): \"the criteria for reporting ADIG as a discontinued operation were met upon completion of the ADI Spin-Off\"."
+      }
     ],
     "0001754301": [
-      {"kind": "purchase", "what": "Roku", "filing": "https://www.sec.gov/Archives/edgar/data/1754301/000119312526451888/d141597d8k.htm", "quote": "becoming a wholly owned subsidiary of the Company", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Roku",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1754301/000119312526451888/d141597d8k.htm",
+        "quote": "becoming a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001755237": [
-      {"kind": "other", "what": "Reverse merger of Korsana and Cyclerion", "filing": "https://www.sec.gov/Archives/edgar/data/1755237/000119312526389318/d178159d8k.htm", "quote": "with Korsana continuing as a wholly owned subsidiary of Cyclerion", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Reverse merger of Korsana and Cyclerion",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1755237/000119312526389318/d178159d8k.htm",
+        "quote": "with Korsana continuing as a wholly owned subsidiary of Cyclerion",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001755672": [
-      {"kind": "exit", "what": "Seed business (Vylor Inc.)", "left": "2026-10-01", "filing": "https://www.sec.gov/Archives/edgar/data/1755672/000119312526414490/ck0001755672-20260929.htm", "quote": "On October 1, 2026, the Company effected the Distribution and completed the separation of its seed operating segment", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001755672-26-000035): the segment Seed stands in net sales with 905 of 2,458 million USD."}
+      {
+        "kind": "exit",
+        "what": "Seed business (Vylor Inc.)",
+        "left": "2026-10-01",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1755672/000119312526414490/ck0001755672-20260929.htm",
+        "quote": "On October 1, 2026, the Company effected the Distribution and completed the separation of its seed operating segment",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001755672-26-000035): the segment Seed stands in net sales with 905 of 2,458 million USD."
+      }
     ],
     "0001757715": [
-      {"kind": "discontinued", "what": "Consumer brands sold to Trademark Global", "left": "2026-07-17", "filing": "https://www.sec.gov/Archives/edgar/data/1757715/000143774926023879/ater20260718_8k.htm", "quote": "the Company completed its previously announced sale of assets to Trademark Global", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30: the divested assets \"are classified as Discontinued Operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "Consumer brands sold to Trademark Global",
+        "left": "2026-07-17",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1757715/000143774926023879/ater20260718_8k.htm",
+        "quote": "the Company completed its previously announced sale of assets to Trademark Global",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30: the divested assets \"are classified as Discontinued Operations\"."
+      }
     ],
     "0001757898": [
-      {"kind": "purchase", "what": "Xodus Medical", "filing": "https://www.sec.gov/Archives/edgar/data/1757898/000119312526492126/d155495d8k.htm", "quote": "the Purchaser completed the Acquisition, acquiring all of the equity interests of Xodus", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Xodus Medical",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1757898/000119312526492126/d155495d8k.htm",
+        "quote": "the Purchaser completed the Acquisition, acquiring all of the equity interests of Xodus",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001760965": [
-      {"kind": "discontinued", "what": "Lee", "left": "2026-11-02", "filing": "https://www.sec.gov/Archives/edgar/data/1760965/000176096526000082/ktb-20261102.htm", "quote": "completed the previously announced sale (the “Transaction”) of all of the outstanding shares of capital stock of The H.D. Lee Company, Inc.", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-10-03 (0001760965-26-000075): income from discontinued operations has its own row, net revenues stand without Lee."}
+      {
+        "kind": "discontinued",
+        "what": "Lee",
+        "left": "2026-11-02",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1760965/000176096526000082/ktb-20261102.htm",
+        "quote": "completed the previously announced sale (the “Transaction”) of all of the outstanding shares of capital stock of The H.D. Lee Company, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-10-03 (0001760965-26-000075): income from discontinued operations has its own row, net revenues stand without Lee."
+      }
     ],
     "0001764046": [
-      {"kind": "discontinued", "what": "Life Sciences and Healthcare", "left": "2026-10-06", "filing": "https://www.sec.gov/Archives/edgar/data/1764046/000176404626000122/clvt-20261006.htm", "quote": "sale of its Life Sciences and Healthcare business was completed on October 6, 2026", "reader": "Claude (AI)", "read": "2026-12-23", "note": "Amendment with pro forma figures for the sale of 0001764046-26-000117."},
-      {"kind": "discontinued", "what": "Life Sciences and Healthcare", "left": "2026-10-06", "filing": "https://www.sec.gov/Archives/edgar/data/1764046/000176404626000117/clvt-20261006.htm", "quote": "completed the previously announced sale of its Life Sciences and Healthcare business", "reader": "Claude (AI)", "read": "2026-12-23", "note": "10-Q to 2026-09-30 (0001764046-26-000126): the segment is \"reported as discontinued operations and excluded from continuing operations\"."}
+      {
+        "kind": "discontinued",
+        "what": "Life Sciences and Healthcare",
+        "left": "2026-10-06",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1764046/000176404626000122/clvt-20261006.htm",
+        "quote": "sale of its Life Sciences and Healthcare business was completed on October 6, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "Amendment with pro forma figures for the sale of 0001764046-26-000117."
+      },
+      {
+        "kind": "discontinued",
+        "what": "Life Sciences and Healthcare",
+        "left": "2026-10-06",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1764046/000176404626000117/clvt-20261006.htm",
+        "quote": "completed the previously announced sale of its Life Sciences and Healthcare business",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "10-Q to 2026-09-30 (0001764046-26-000126): the segment is \"reported as discontinued operations and excluded from continuing operations\"."
+      }
     ],
     "0001792044": [
-      {"kind": "purchase", "what": "Pacira BioSciences", "filing": "https://www.sec.gov/Archives/edgar/data/1792044/000114036126044356/ef20085674_8k.htm", "quote": "Purchaser merged with and into Pacira", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Pacira BioSciences",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1792044/000114036126044356/ef20085674_8k.htm",
+        "quote": "Purchaser merged with and into Pacira",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001802974": [
-      {"kind": "purchase", "what": "Calavo Growers", "filing": "https://www.sec.gov/Archives/edgar/data/1802974/000119312526246175/d227819d8k.htm", "quote": "completed the previously announced mergers pursuant to the Agreement and Plan of Merger", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Calavo Growers",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1802974/000119312526246175/d227819d8k.htm",
+        "quote": "completed the previously announced mergers pursuant to the Agreement and Plan of Merger",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001820144": [
-      {"kind": "other", "what": "Agreement to buy PurposeMed, not closed on that day", "filing": "https://www.sec.gov/Archives/edgar/data/1820144/000182014426000033/grnd-20260930.htm", "quote": "the Buyer will acquire all of the issued and outstanding shares of PurposeMed", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Agreement to buy PurposeMed, not closed on that day",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1820144/000182014426000033/grnd-20260930.htm",
+        "quote": "the Buyer will acquire all of the issued and outstanding shares of PurposeMed",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001821825": [
-      {"kind": "other", "what": "The company itself was bought (Sun Pharma)", "filing": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm", "quote": "completed the previously announced acquisition of Organon & Co.", "reader": "Claude (AI)", "read": "2026-12-23", "note": "No business left the company; its share is no longer listed."}
+      {
+        "kind": "other",
+        "what": "The company itself was bought (Sun Pharma)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm",
+        "quote": "completed the previously announced acquisition of Organon & Co.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "No business left the company; its share is no longer listed."
+      }
     ],
     "0001824502": [
-      {"kind": "purchase", "what": "Wisk Aero, SkyGrid and Insitu", "filing": "https://www.sec.gov/Archives/edgar/data/1824502/000110465926133615/tm2630902d1_8k.htm", "quote": "completed the previously announced acquisition of all of the equity interests of Wisk Aero LLC", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Wisk Aero, SkyGrid and Insitu",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1824502/000110465926133615/tm2630902d1_8k.htm",
+        "quote": "completed the previously announced acquisition of all of the equity interests of Wisk Aero LLC",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001824920": [
-      {"kind": "purchase", "what": "Elisity", "filing": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526449779/ionq-20261103.htm", "quote": "completed its previously announced acquisition (the “ Acquisition ”) of all of the issued and outstanding shares of common stock of Elisity, Inc.", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Elisity",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526449779/ionq-20261103.htm",
+        "quote": "completed its previously announced acquisition (the “ Acquisition ”) of all of the issued and outstanding shares of common stock of Elisity, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001829311": [
-      {"kind": "purchase", "what": "Pier Two", "filing": "https://www.sec.gov/Archives/edgar/data/1829311/000149315226013609/form8-k.htm", "quote": "of all of the issued and outstanding shares of Pier Two", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Pier Two",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1829311/000149315226013609/form8-k.htm",
+        "quote": "of all of the issued and outstanding shares of Pier Two",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001840856": [
-      {"kind": "purchase", "what": "LivePerson", "filing": "https://www.sec.gov/Archives/edgar/data/1840856/000121390026119127/ea0311017-8ka1_sound.htm", "quote": "to report on the completion of the merger with LivePerson, Inc.", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "LivePerson",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1840856/000121390026119127/ea0311017-8ka1_sound.htm",
+        "quote": "to report on the completion of the merger with LivePerson, Inc.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001922446": [
-      {"kind": "purchase", "what": "Birch Permian", "filing": "https://www.sec.gov/Archives/edgar/data/1922446/000114036126045091/ef20085978_8k.htm", "quote": "the Company completed its previously announced acquisition of Birch Permian Holdings, Inc", "reader": "Claude (AI)", "read": "2026-12-23"},
-      {"kind": "purchase", "what": "Oil and gas properties of Camino", "filing": "https://www.sec.gov/Archives/edgar/data/1922446/000192244626000057/dec-20260702.htm", "quote": "for the purchase of (i) certain oil and natural gas", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Birch Permian",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1922446/000114036126045091/ef20085978_8k.htm",
+        "quote": "the Company completed its previously announced acquisition of Birch Permian Holdings, Inc",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      },
+      {
+        "kind": "purchase",
+        "what": "Oil and gas properties of Camino",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1922446/000192244626000057/dec-20260702.htm",
+        "quote": "for the purchase of (i) certain oil and natural gas",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0001937653": [
-      {"kind": "purchase", "what": "Theravance Biopharma", "filing": "https://www.sec.gov/Archives/edgar/data/1937653/000119312526399383/d270232d8k.htm", "quote": "with Theravance surviving the Merger as a wholly owned subsidiary of Zymeworks", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Theravance Biopharma",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1937653/000119312526399383/d270232d8k.htm",
+        "quote": "with Theravance surviving the Merger as a wholly owned subsidiary of Zymeworks",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0001968487": [
+      {
+        "kind": "purchase",
+        "what": "Klöckner & Co",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1968487/000119312526254547/d31520d8k.htm",
+        "quote": "the Company completed the Klöckner Acquisition",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0001970622": [
-      {"kind": "purchase", "what": "SVRE", "filing": "https://www.sec.gov/Archives/edgar/data/1970622/000121390026097399/ea0304001-8k_usarare.htm", "quote": "In connection with the closing of the Merger, Merger Sub assumed", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Texas Mineral Resources",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1970622/000121390026086814/ea0301206-8k_usarare.htm",
+        "quote": "USAR completed the Mergers pursuant to the Merger Agreement",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "SVRE",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1970622/000121390026097399/ea0304001-8k_usarare.htm",
+        "quote": "In connection with the closing of the Merger, Merger Sub assumed",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
+    ],
+    "0002017526": [
+      {
+        "kind": "other",
+        "what": "The firm itself: a shell company became Freenome",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2017526/000114036126029471/ef20078324_8k.htm",
+        "quote": "consummated the previously announced business combination",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0002029118": [
-      {"kind": "other", "what": "New parent company", "filing": "https://www.sec.gov/Archives/edgar/data/2029118/000202911826000145/inr-20261201.htm", "quote": "Old INR implemented the Reorganization", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "New parent company",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2029118/000202911826000145/inr-20261201.htm",
+        "quote": "Old INR implemented the Reorganization",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002041610": [
-      {"kind": "purchase", "what": "Warner Bros. Discovery", "filing": "https://www.sec.gov/Archives/edgar/data/2041610/000110465926113913/tm2626659d7_8k.htm", "quote": "each share of Series A common stock, par value $0.01 per share of WBD", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Warner Bros. Discovery",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2041610/000110465926113913/tm2626659d7_8k.htm",
+        "quote": "each share of Series A common stock, par value $0.01 per share of WBD",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002074973": [
-      {"kind": "other", "what": "Merger with a shell company (CCXI)", "filing": "https://www.sec.gov/Archives/edgar/data/2074973/000121390026116898/ea0311204-8k_churchill11.htm", "quote": "with Legacy Agility continuing as the surviving corporation", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Merger with a shell company (CCXI)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2074973/000121390026116898/ea0311204-8k_churchill11.htm",
+        "quote": "with Legacy Agility continuing as the surviving corporation",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002090312": [
-      {"kind": "other", "what": "The firm itself, separated from S&P Global", "filing": "https://www.sec.gov/Archives/edgar/data/2090312/000110465926080006/tm2619098d1_8k.htm", "quote": "completed the previously-announced separation of Mobility Global", "reader": "Claude (AI)", "read": "2026-12-24"}
+      {
+        "kind": "other",
+        "what": "The firm itself, separated from S&P Global",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2090312/000110465926080006/tm2619098d1_8k.htm",
+        "quote": "completed the previously-announced separation of Mobility Global",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
     ],
     "0002093536": [
-      {"kind": "purchase", "what": "Omnetics Connector", "filing": "https://www.sec.gov/Archives/edgar/data/2093536/000119312526354774/arxs-20260818.htm", "quote": "Omnetics Connector Corporation, a Minnesota corporation", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Omnetics Connector",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093536/000119312526354774/arxs-20260818.htm",
+        "quote": "Omnetics Connector Corporation, a Minnesota corporation",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002094496": [
-      {"kind": "other", "what": "Merger with a shell company (CEPT)", "filing": "https://www.sec.gov/Archives/edgar/data/2094496/000121390026076444/ea0297239-8k_securitize.htm", "quote": "consummated the transactions contemplated by the Business Combination Agreement", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "Merger with a shell company (CEPT)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2094496/000121390026076444/ea0297239-8k_securitize.htm",
+        "quote": "consummated the transactions contemplated by the Business Combination Agreement",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002098430": [
-      {"kind": "purchase", "what": "ebm-papst", "filing": "https://www.sec.gov/Archives/edgar/data/2098430/000162828026080237/mair-20261217.htm", "quote": "completed the ebm-papst Acquisition", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "ebm-papst",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2098430/000162828026080237/mair-20261217.htm",
+        "quote": "completed the ebm-papst Acquisition",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002126198": [
-      {"kind": "other", "what": "New parent company in another country", "filing": "https://www.sec.gov/Archives/edgar/data/2126198/000110465926083106/tm2620278d1_8k12b.htm", "quote": "completed its previously announced redomiciliation transaction", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "other",
+        "what": "New parent company in another country",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2126198/000110465926083106/tm2620278d1_8k12b.htm",
+        "quote": "completed its previously announced redomiciliation transaction",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ],
     "0002128626": [
-      {"kind": "other", "what": "The seed business it was spun off with", "filing": "https://www.sec.gov/Archives/edgar/data/2128626/000119312526417083/d332956d8k.htm", "quote": "completed its previously announced separation into two independent, publicly traded companies", "reader": "Claude (AI)", "read": "2026-12-23", "note": "The company is the business that left Corteva; nothing left it."}
+      {
+        "kind": "other",
+        "what": "The seed business it was spun off with",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2128626/000119312526417083/d332956d8k.htm",
+        "quote": "completed its previously announced separation into two independent, publicly traded companies",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23",
+        "note": "The company is the business that left Corteva; nothing left it."
+      }
     ],
     "0002142855": [
-      {"kind": "purchase", "what": "Royalties of Permian Basin Royalty Trust, land and minerals of Blackbeard", "filing": "https://www.sec.gov/Archives/edgar/data/2142855/000121390026125234/ea0313797-8k12b_pbtland.htm", "quote": "consummated the transactions contemplated by the Combination Agreement", "reader": "Claude (AI)", "read": "2026-12-23"}
+      {
+        "kind": "purchase",
+        "what": "Royalties of Permian Basin Royalty Trust, land and minerals of Blackbeard",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2142855/000121390026125234/ea0313797-8k12b_pbtland.htm",
+        "quote": "consummated the transactions contemplated by the Combination Agreement",
+        "reader": "Claude (AI)",
+        "read": "2026-12-23"
+      }
     ]
   }
 }

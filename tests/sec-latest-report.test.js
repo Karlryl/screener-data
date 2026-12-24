@@ -259,6 +259,25 @@ test('a row whose firm was never checked for deals under the present rules is no
   assert.equal(publish((await go([TEN_Q], () => true)).state, '2026-08-06', none).rows.length, 0);
 });
 
+test('no stored row outlives a block: neither one left by older rules nor one whose report shows discontinued operations of another business', async () => {
+  const DEAL = { form: '8-K', filed: '2026-10-05', end: '2026-10-01', items: '2.01', accn: '0000320193-26-000095' }, none = new Map(), text = '<p>Item 2.01 Completion of Acquisition or Disposition of Assets. The Company completed the sale of its Widgets business.</p>';
+  const other = JSON.parse(facts);
+  other.facts['us-gaap'].IncomeLossFromDiscontinuedOperationsNetOfTax = { units: { USD: [{ start: '2025-09-28', end: TEN_K.end, val: 1000000, accn: K, form: '10-K', filed: TEN_K.filed }] } };
+  const server = sec({ filed: [DEAL, TEN_K, TEN_Q], index: { '2026-12-18': [] }, change: (url, body) => (url.includes('/companyfacts/') ? JSON.stringify(other) : body) });
+  const get = async (url) => (url.includes('/000032019326000095/') ? text : server.get(url));
+  const go = (state, asOf) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get, late: () => false, exits: none }), why = ({ state }, asOf) => publish(state, asOf, none).without.find((x) => x.ticker === 'AAPL')?.reason;
+  const fresh = await go(null, '2026-12-18');
+  assert.equal(why(fresh, '2026-12-18'), 'deal-not-read-yet', 'the amount may belong to another business');
+  // The state the rules before 2026-12-24 left behind: the same lists, the same marks, but a row.
+  const free = sec({ filed: [TEN_K, TEN_Q] }), row = (await update(null, { asOf: '2026-12-18', universe: UNIVERSE, get: free.get, late: () => false, exits: none })).state.firms[CIK].row;
+  assert.equal(row.kind, 'year');
+  for (const mark of [{ checked: undefined }, { seen: '2026-12-10' }]) { // older rules; the present ones, at the next look at the firm's list
+    const old = structuredClone(fresh.state); Object.assign(old.firms[CIK], { row, reason: null, ...mark }); delete old.firms[CIK].unread;
+    const next = await go(old, '2026-12-19');
+    assert.deepEqual([why(next, '2026-12-19'), next.state.firms[CIK].row || null], ['deal-not-read-yet', null], JSON.stringify(mark));
+  }
+});
+
 test('a corrected row of the hand table is read again even when the reason for the empty row stays the same', async () => {
   const table = (left) => exitTable({ [CIK]: [{ kind: 'exit', what: 'x', left, filing: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000095/a.htm', quote: 'x', reader: 'test', read: '2026-08-05' }] });
   const go = (state, asOf, exits) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec({ filed: [TEN_Q], index: { '2026-08-05': [] } }).get, late: () => false, exits });

@@ -80,7 +80,9 @@ async function readFirm(cik, old, asOf, get, table) {
     if (html) deals[accn] = dealKind(html, subs.name);
   }
   const exits = withTexts(table, cik, deals), sig = signature(subs, asOf, exits), texts = { checked: DEALS, ...(Object.keys(deals).length && { texts: deals }) };
-  if (old && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, table)) { delete old.texts; return { next: Object.assign(old, texts), listed }; }
+  // A stored row never outlives a block, whatever rule let it through (review of 2026-12-24).
+  const stands = !old?.row || !businessExit(subs, asOf, exits).reason;
+  if (old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, table)) { delete old.texts; return { next: Object.assign(old, texts), listed }; }
   const entry = (r) => ({ listed, next: { sig, reader: READER, ...texts, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(r.unread && { unread: r.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
