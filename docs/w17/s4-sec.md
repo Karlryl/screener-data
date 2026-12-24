@@ -361,7 +361,7 @@ Within rounding means: half a printed unit for every row of the sum. The data se
 that divides every amount of the statement.
 
 Measured by two full runs of 2026-12-23 over 2,168 firms on the same data day, step 4b against this step: 4,624 cells of 184 firms differ; both
-runs end without a firm whose newest report was not read.
+runs end without a firm whose newest report was not read. Calculated again on 2026-12-24 with step 4b after its fifth review: the same 4,624 cells differ.
 
 Rules 5 to 7: 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
 emptied. 20 of the emptied ones are StoneX: it prints two totals, and more than interest stands between them. Five are older periods of Range
