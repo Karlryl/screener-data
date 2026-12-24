@@ -2430,6 +2430,20 @@ jobs:
           node scripts/sec-latest-report.js check --file outputs/findash-export/v1/sec/latest-report.json --as-of "$RUN_DATE_UTC" ||
             { rm -rf outputs/findash-export/v1/sec; echo "::warning::sec/latest-report.json is missing or did not pass its check; the daily boards are deployed anyway."; }
 
+      # W17 step 2c (display only): the newest eight official quarters per US listing. Behind the check above, which removes all of v1/sec when it
+      # fails. FAIL-SOFT: a missing or bad folder is removed as a whole; no board, score or rank reads it.
+      - name: Download official SEC quarters (fail-soft)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sec-quarter-series
+          path: outputs/findash-export/v1/sec/quarters
+
+      - name: Check official SEC quarters (additive, fail-soft)
+        run: |
+          node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" ||
+            { rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }
+
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards
       # duerfen nie an diesem Feed haengen. Faellt Bau, Pruefung oder Zaehlung durch, geht der
@@ -3202,15 +3216,23 @@ jobs:
           key: sec-latest-report-${{ github.run_id }}
           restore-keys: |
             sec-latest-report-
+      - name: Restore state of the official SEC quarters
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: outputs/sec-latest/quarters-state.ndjson.gz
+          key: sec-quarter-series-${{ github.run_id }}
+          restore-keys: |
+            sec-quarter-series-
       - name: Update newest SEC reports (fail-soft)
         id: update
         continue-on-error: true
-        timeout-minutes: 50
+        timeout-minutes: 38
         run: |
           mkdir -p outputs/sec-latest
           curl -fsSL --retry 3 --max-time 60 -o outputs/sec-latest/universe.json "https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/outputs/findash-export/v1/filter/universum.json" ||
             { rm -f outputs/sec-latest/universe.json; echo "::warning::listing universe not available; the listings of the last run are used."; }
-          node scripts/sec-latest-report.js update --universe outputs/sec-latest/universe.json --state outputs/sec-latest/state.json.gz --seed external-data/sec-latest-report-state.json.gz --out outputs/sec-latest/latest-report.json --as-of "$RUN_DATE_UTC" --budget-min 40
+          node scripts/sec-latest-report.js update --universe outputs/sec-latest/universe.json --state outputs/sec-latest/state.json.gz --seed external-data/sec-latest-report-state.json.gz --out outputs/sec-latest/latest-report.json --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --as-of "$RUN_DATE_UTC" --budget-min 30
       - name: Save state of the newest SEC reports
         if: steps.update.outcome == 'success' && github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -3225,6 +3247,32 @@ jobs:
         with:
           name: sec-latest-report
           path: outputs/sec-latest/latest-report.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+      # The box is safe by now: what fails from here on costs only the quarters.
+      - name: Write official SEC quarters (fail-soft)
+        id: quarters
+        if: steps.update.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          node scripts/sec-latest-report.js quarters --state outputs/sec-latest/state.json.gz --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --series-out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC" --budget-min 10
+          node scripts/write-sec-quarter-series.js check --out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC"
+      - name: Save state of the official SEC quarters
+        if: steps.quarters.outcome == 'success' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: outputs/sec-latest/quarters-state.ndjson.gz
+          key: sec-quarter-series-${{ github.run_id }}
+      - name: Upload official SEC quarters
+        if: steps.quarters.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sec-quarter-series
+          path: outputs/sec-latest/quarters
           if-no-files-found: warn
           retention-days: 7
           overwrite: true
