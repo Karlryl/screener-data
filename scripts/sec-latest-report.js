@@ -24,16 +24,15 @@ const { fromPage } = require('../lib/sec-printed-lines.js');
 const { readInstance } = require('../lib/sec-xbrl-instance.js');
 const { guardTerms } = require('../lib/guard-terms.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
-const { businessExit, withTexts, tableMark } = require('../lib/sec-business-exits.js');
-const { dealKind } = require('../lib/sec-deal-direction.js');
+const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
 const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES } = require('../lib/sec-quarter-series.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
  * every firm is then read again, its old row stands until that. If the old rows are wrong, replace the seed and the cache key too. */
 const READER = 1;
-/** Raise it when lib/sec-business-exits.js or lib/sec-deal-direction.js changes: until a firm's own list was looked at under this version it has no row, and what older rules read in an 8-K is forgotten. */
-const DEALS = 1;
+/** Raise it when lib/sec-business-exits.js changes: until a firm's own list was looked at under this version it has no row. */
+const DEALS = 2;
 const STATE = 'sec-latest-report-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
 const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, MAX_LABEL = 2000, REDIRECTS = 3;
 const NOT_READABLE = 'report-not-readable';
@@ -101,22 +100,16 @@ async function printedPages(cik, accn, get, kinds) {
 }
 
 /** Reads one firm: its entry (the stored one when nothing its row depends on has changed) and the filings SEC lists for it. `series` keeps the quarters beside it. */
-async function readFirm(cik, old, asOf, get, series, table) {
+async function readFirm(cik, old, asOf, get, series, exits) {
   const list = await get('https://data.sec.gov/submissions/' + padded(cik));
   if (!list) throw new Error('no filing list for CIK ' + cik);
-  const subs = JSON.parse(list), recent = subs.filings.recent, listed = new Set(recent.accessionNumber), deals = old?.checked === DEALS ? { ...(old.texts || {}) } : {};
-  // Each 8-K about a deal that would empty the firm is read once; a clear purchase, or no deal at all, stops nothing. One that is out of reach counts as unclear and is asked for again.
-  for (const accn of businessExit(subs, asOf, table).unread) if (!(accn in deals)) {
-    const name = recent.primaryDocument?.[recent.accessionNumber.indexOf(accn)], html = name ? await get(folder(cik, accn) + name) : null;
-    if (html) deals[accn] = dealKind(html, subs.name);
-  }
-  const exits = withTexts(table, cik, deals), sig = signature(subs, asOf, exits), texts = { checked: DEALS, ...(Object.keys(deals).length && { texts: deals }) };
+  const subs = JSON.parse(list), recent = subs.filings.recent, listed = new Set(recent.accessionNumber), sig = signature(subs, asOf, exits);
   // A stored row or series never outlives a block, whatever rule let it through (review of 2026-12-24).
   const blocked = !!businessExit(subs, asOf, exits).reason, stands = !(blocked && old?.row), kept = series?.firms[cik];
-  const same = old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, table);
-  if (same) { delete old.texts; Object.assign(old, texts); }
+  const same = old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, exits);
+  if (same) old.checked = DEALS;
   if (same && (!series || (seriesFits(kept, sig) && !(blocked && kept.firm)))) return { next: old, listed };
-  const entry = (r) => ({ listed, next: same ? old : { sig, reader: READER, ...texts, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(r.unread && { unread: r.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
+  const entry = (r) => ({ listed, next: same ? old : { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(r.unread && { unread: r.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
   // SEC leaves the filings of some firms with co-registrants out of companyfacts, and new ones arrive there late.

@@ -231,21 +231,14 @@ test('a business that left after the report, or a deal nobody has read, takes th
   assert.equal(look(await go(null, '2026-12-19', [TEN_K, TEN_Q, YEAR_BEFORE], before), '2026-12-19', before), 'year', 'a year that began after it ends the block');
 });
 
-test('the run reads the text of a deal itself, once: a purchase and results filed under the wrong item keep the row, a sale does not', async () => {
-  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-08-03', items: '2.01,9.01', accn: '0000320193-26-000095' }, none = new Map(), ITEM = 'Item 2.01 Completion of Acquisition or Disposition of Assets. ';
-  const go = async (text, state = null, asOf = '2026-08-05') => {
-    const server = sec({ filed: [DEAL, TEN_Q] }), mine = (url) => url.includes('/000032019326000095/'), get = async (url) => (mine(url) ? (server.asked.push(url), text) : server.get(url));
-    const { state: next } = await update(state && structuredClone(state), { asOf, universe: UNIVERSE, get, late: () => false, exits: none }), f = publish(next, asOf, none);
-    return { next, asked: server.asked.filter(mine).length, unread: unreadDeals(next).length, shown: f.rows.find((x) => x.ticker === 'AAPL')?.kind || f.without.find((x) => x.ticker === 'AAPL').reason };
-  };
-  const seen = async (text) => { const { asked, unread, shown } = await go(text); return [shown, asked, unread]; };
-  assert.deepEqual(await seen('<p>' + ITEM + 'On August 3, 2026, the Company completed its acquisition of Example Ltd.</p>'), ['quarter', 1, 0]);
-  assert.deepEqual(await seen('<p>Item 2.02 Results of Operations and Financial Condition. The Company issued a press release.</p>'), ['quarter', 1, 0]);
-  assert.deepEqual(await seen('<p>' + ITEM + 'On August 3, 2026, the Company completed the sale of its Example business.</p>'), ['deal-not-read-yet', 1, 1]);
-  const lost = await go(null), later = await go('<p>' + ITEM + 'The Company completed its acquisition of Example Ltd.</p>', { ...lost.next, firms: { [CIK]: { ...lost.next.firms[CIK], seen: '2026-07-20' } } }, '2026-08-06');
-  assert.deepEqual([lost.shown, later.shown], ['deal-not-read-yet', 'quarter'], 'a text out of reach is asked for again');
-  const again = await go('<p>never asked for</p>', { ...later.next, firms: { [CIK]: { ...later.next.firms[CIK], seen: '2026-07-20' } } }, '2026-08-07');
-  assert.deepEqual([again.shown, again.asked], ['quarter', 0]);
+test('no text of an 8-K lifts a block by itself, whatever it says: only a row of the table does', async () => {
+  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-08-03', items: '2.01,9.01', accn: '0000320193-26-000095' }, none = new Map();
+  const text = '<p>Item 2.01 Completion of Acquisition or Disposition of Assets. On August 3, 2026, the Company completed its acquisition of Example Ltd.</p>', { state } = await summer();
+  const before = structuredClone(state), server = sec({ filed: [DEAL, TEN_Q], index: { '2026-08-05': [] } }), asked = [];
+  Object.assign(before.firms[CIK], { checked: 1, texts: { [DEAL.accn]: 'purchase' } }); // what a rule before 2026-12-24 read there does not count either
+  const get = async (url) => (url.includes('/000032019326000095/') ? (asked.push(url), text) : server.get(url));
+  const next = (await update(before, { asOf: '2026-08-06', universe: UNIVERSE, get, late: () => false, exits: none })).state;
+  assert.deepEqual([publish(next, '2026-08-06', none).without[0]?.reason, unreadDeals(next).length, asked.length, next.firms[CIK].texts], ['deal-not-read-yet', 1, 0, undefined]);
 });
 
 test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {

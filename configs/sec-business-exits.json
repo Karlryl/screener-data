@@ -1,5 +1,5 @@
 {
-  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), purchase, other. what: the business. left (exit and discontinued only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here is read by lib/sec-deal-direction.js: a clear purchase stops nothing, anything else empties the firm until a row stands here or a report ends the block. A wrong row stops the run.",
+  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), purchase, other. what: the business. left (exit and discontinued only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here empties the firm until a row stands here or a report ends the block; no rule reads the text. A wrong row stops the run.",
   "entries": {
     "0000004127": [
       {
@@ -12,6 +12,14 @@
       }
     ],
     "0000006845": [
+      {
+        "kind": "purchase",
+        "what": "Keller Companies, Inc. (KCI) with Kalwall Corporation and Structures Unlimited, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/6845/000000684526000068/apog-20260701.htm",
+        "quote": "the Company acquired all of the outstanding equity interests of KCI and its subsidiaries",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
       {
         "kind": "purchase",
         "what": "GroGlass",
@@ -93,6 +101,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0000056679": [
+      {
+        "kind": "purchase",
+        "what": "Auxey Holdco Limited (AMS)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/56679/000119312526378508/d122525d8k.htm",
+        "quote": "AMS became an indirect wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0000064040": [
       {
         "kind": "discontinued",
@@ -128,6 +146,14 @@
       }
     ],
     "0000070866": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026), no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/70866/000007086626000029/ncr-20260805.htm",
+        "quote": "issued a press release announcing its financial results for the quarter ended June 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
       {
         "kind": "other",
         "what": "Quarterly results; SEC's list names item 2.01, the text has no such item",
@@ -187,6 +213,16 @@
         "quote": "the Company agreed to acquire USI for a total purchase price of $17.0 billion",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0000704532": [
+      {
+        "kind": "purchase",
+        "what": "27% of the shares of Rigaku Holdings Corporation (a minority stake, not a whole company)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/704532/000119312526341337/d125405d8k.htm",
+        "quote": "the Company acquired 27% of the issued and outstanding shares of the common stock of Rigaku",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0000730272": [
@@ -323,6 +359,17 @@
         "read": "2026-12-23"
       }
     ],
+    "0000886163": [
+      {
+        "kind": "purchase",
+        "what": "XOMA Royalty Holdings Corporation (HoldCo of XOMA Royalty)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/886163/000119312526302660/d108457d8k.htm",
+        "quote": "with HoldCo surviving the Merger as a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "HoldCo gave 75% of the units of XOMA Royalty LLC to a trust before the merger took effect, so they never belonged to Ligand."
+      }
+    ],
     "0000897077": [
       {
         "kind": "purchase",
@@ -371,6 +418,26 @@
         "reader": "Claude (AI)",
         "read": "2026-12-23",
         "note": "10-Q to 2026-09-30: the UK business is \"reflected as discontinued operations through the final transaction closing date\"."
+      }
+    ],
+    "0000913142": [
+      {
+        "kind": "purchase",
+        "what": "RUCKUS reporting segment of Vistance Networks, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/913142/000091314226000029/bdc-20260701.htm",
+        "quote": "pursuant to which the Company acquired the RUCKUS reporting segment of Vistance",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
+    "0000916076": [
+      {
+        "kind": "purchase",
+        "what": "Lhoist North America, Inc. (LNA)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/916076/000095015726000946/form8-k.htm",
+        "quote": "Martin Marietta acquired all of the outstanding equity interests in LNA in exchange for",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0000923796": [
@@ -435,6 +502,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0001039684": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026) and higher 2026 guidance, no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1039684/000103968426000027/oke-20260803.htm",
+        "quote": "we announced our results of operations for the quarter ended June 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0001040829": [
       {
         "kind": "purchase",
@@ -475,6 +552,16 @@
         "quote": "providing its financial results for the three and nine months ended September 30, 2026",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0001070423": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026), no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070423/000107042326000028/paa-20260807.htm",
+        "quote": "issued a press release reporting its second-quarter 2026 results",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001070985": [
@@ -551,6 +638,17 @@
         "note": "10-Q to 2026-09-30 (0001130310-26-000048): held for sale, but its income and expenses \"were not reflected as discontinued operations\"."
       }
     ],
+    "0001130464": [
+      {
+        "kind": "purchase",
+        "what": "NorthWestern Energy Group, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1130464/000110465926127601/tm2629827d1_8k.htm",
+        "quote": "Sub merged with and into NorthWestern with NorthWestern continuing as the surviving entity and a direct wholly owned subsidiary of the",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24",
+        "note": "All-stock merger of Black Hills with NorthWestern; the filer stays the parent under a new name."
+      }
+    ],
     "0001172358": [
       {
         "kind": "purchase",
@@ -559,6 +657,26 @@
         "quote": "The Partnership completed its acquisition of the Properties of the Contributor",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0001181412": [
+      {
+        "kind": "purchase",
+        "what": "Anysphere, Inc. (Cursor)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026056945/spcx-20260814.htm",
+        "quote": "with Cursor surviving the merger as a wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
+    "0001206264": [
+      {
+        "kind": "purchase",
+        "what": "Leggett & Platt, Incorporated",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1206264/000120626426000121/sgi-20260826.htm",
+        "quote": "with Leggett & Platt surviving and becoming a direct, wholly owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001217234": [
@@ -655,6 +773,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0001384101": [
+      {
+        "kind": "purchase",
+        "what": "Convergent Genomics Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1384101/000138410126000049/vcyt-20260910.htm",
+        "quote": "On September 14, 2026, Veracyte completed its acquisition of Convergent pursuant to the terms of the Merger Agreement.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0001385849": [
       {
         "kind": "purchase",
@@ -695,6 +823,16 @@
         "reader": "Claude (AI)",
         "read": "2026-12-23",
         "note": "10-Q to 2026-09-30: no discontinued operations."
+      }
+    ],
+    "0001482981": [
+      {
+        "kind": "purchase",
+        "what": "Copra Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1482981/000148298126000167/coco-20260722.htm",
+        "quote": "On July 22, 2026, the Company completed its acquisition of Copra.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001507605": [
@@ -821,6 +959,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0001581990": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026), no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1581990/000158199026000023/pagp-20260807.htm",
+        "quote": "issued a press release reporting its second-quarter 2026 results",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0001589526": [
       {
         "kind": "purchase",
@@ -885,6 +1033,32 @@
         "note": "10-Q to 2026-09-30: listed under disposals, no discontinued operations."
       }
     ],
+    "0001646188": [
+      {
+        "kind": "purchase",
+        "what": "Gate Technologies Ltd. and Bron Technologies sp. z.o.o",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1646188/000121390026099531/ea0304980-8k_ondas.htm",
+        "quote": "the Company acquired 100% of the issued and outstanding",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "High Point UAS, LLC",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1646188/000121390026075227/ea0296702-8k_ondas.htm",
+        "quote": "the Company acquired 100% of the issued and outstanding membership",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
+        "what": "Cyberhawk Holdings Limited",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1646188/000119312526341399/onds-20260810.htm",
+        "quote": "completed the previously announced acquisition of Cyberhawk Holdings Limited, a private company limited by shares",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0001656472": [
       {
         "kind": "purchase",
@@ -933,6 +1107,16 @@
         "quote": "Select LLC completed the previously announced Pilot Water Acquisition",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0001697500": [
+      {
+        "kind": "purchase",
+        "what": "Omega Foundation Services LLC (through Omega Foundation Services Holdco, Inc.)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1697500/000119312526385257/d441137d8k.htm",
+        "quote": "the Company indirectly acquired 100% of the equity interests of Omega",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001698990": [
@@ -1033,6 +1217,16 @@
         "reader": "Claude (AI)",
         "read": "2026-12-24",
         "note": "10-Q to 2026-10-03 (0001740332-26-000031): \"the criteria for reporting ADIG as a discontinued operation were met upon completion of the ADI Spin-Off\"."
+      }
+    ],
+    "0001754195": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026) and a corporate presentation, no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1754195/000175419526000067/tcnnf-20260807.htm",
+        "quote": "announced via press release its results for the three and six months ended June 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001754301": [
@@ -1143,6 +1337,26 @@
         "read": "2026-12-23"
       }
     ],
+    "0001819790": [
+      {
+        "kind": "purchase",
+        "what": "Alkeus Pharmaceuticals, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1819790/000181979026000066/tars-20260904.htm",
+        "quote": "with Alkeus surviving the Merger as a wholly-owned subsidiary of the Company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
+    "0001819994": [
+      {
+        "kind": "purchase",
+        "what": "Iridium Communications Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1819994/000175392626002444/g086077_8k.htm",
+        "quote": "of the previously announced acquisition of Iridium Communications Inc. (“Iridium”) by Rocket Lab Corporation",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0001820144": [
       {
         "kind": "other",
@@ -1162,6 +1376,16 @@
         "reader": "Claude (AI)",
         "read": "2026-12-23",
         "note": "No business left the company; its share is no longer listed."
+      }
+    ],
+    "0001822492": [
+      {
+        "kind": "purchase",
+        "what": "Kanebridge, LLC",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1822492/000182249226000144/hlmn-20260828.htm",
+        "quote": "On August 28, 2026, the Company, through a wholly owned subsidiary, completed its previously announced acquisition of Kanebridge pursuant to the Equity Purchase Agreement",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001824502": [
@@ -1197,11 +1421,29 @@
     "0001840856": [
       {
         "kind": "purchase",
+        "what": "LivePerson, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1840856/000121390026097712/ea0304691-8k_sound.htm",
+        "quote": "with LivePerson surviving the First Merger as an indirect wholly owned subsidiary",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      },
+      {
+        "kind": "purchase",
         "what": "LivePerson",
         "filing": "https://www.sec.gov/Archives/edgar/data/1840856/000121390026119127/ea0311017-8ka1_sound.htm",
         "quote": "to report on the completion of the merger with LivePerson, Inc.",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0001841156": [
+      {
+        "kind": "other",
+        "what": "quarterly results (Q2 2026), no transaction",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1841156/000119312526330585/pay-20260803.htm",
+        "quote": "issued a press release reporting its financial results for the three and six months ended June 30, 2026",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001922446": [
@@ -1230,6 +1472,16 @@
         "quote": "with Theravance surviving the Merger as a wholly owned subsidiary of Zymeworks",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0001937926": [
+      {
+        "kind": "purchase",
+        "what": "the remaining 26% interest in Oaktree",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1937926/000110465926089471/tm2619556d1_8k.htm",
+        "quote": "Pursuant to the transaction, Brookfield acquired the 26% interest in Oaktree that it did",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0001968487": [
@@ -1290,6 +1542,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0002064124": [
+      {
+        "kind": "purchase",
+        "what": "Kiavi, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2064124/000149315226040931/form8-k.htm",
+        "quote": "completed its previously announced acquisition of Kiavi,",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
+      }
+    ],
     "0002074973": [
       {
         "kind": "other",
@@ -1328,6 +1590,16 @@
         "quote": "consummated the transactions contemplated by the Business Combination Agreement",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0002096300": [
+      {
+        "kind": "purchase",
+        "what": "Maritime Applied Physics, LLC",
+        "filing": "https://www.sec.gov/Archives/edgar/data/2096300/000119312526385301/d930675d8k.htm",
+        "quote": "completed the previously disclosed acquisition of Maritime Applied Physics, LLC, a District of Columbia limited liability company",
+        "reader": "Claude (AI)",
+        "read": "2026-12-24"
       }
     ],
     "0002098430": [

@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-business-exits.test.js: a report that still covers a business that has left the firm is not shown (W17), on real filing lists and the real table.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { exitTable, businessExit, withTexts, tableMark, LEFT, DEAL_NOT_READ } = require('../lib/sec-business-exits.js');
+const { exitTable, businessExit, tableMark, LEFT, DEAL_NOT_READ } = require('../lib/sec-business-exits.js');
 const { signature, EXITS } = require('../lib/sec-latest-report.js');
 const ENTRIES = require('../configs/sec-business-exits.json').entries, NONE = new Map(), DAY = '2026-12-22';
 /** SEC's filing list of a firm: rows of [form, filed, day on the cover, items, accession number]. */
@@ -57,13 +57,6 @@ test('a guessed first day of a period ends no block (invented lists)', () => {
 test('the day on the cover of an 8-K nobody has read is no day of a sale (invented: cover 2026-06-30, sold on 2026-07-02)', () => {
   const rows = [['10-Q', '2026-11-05', '2026-09-30', '', '0001755672-26-000101'], ['10-Q', '2026-08-05', '2026-06-30', '', '0001755672-26-000102'], ['8-K', '2026-07-06', '2026-06-30', '2.01', '0001755672-26-000090']];
   assert.equal(why(subs(1755672, rows), DAY, NONE), DEAL_NOT_READ);
-});
-
-test('a text that settles that nothing left stops nothing; what a reader entered stands before it', () => {
-  const at = (cik, rows, table, texts) => why(subs(cik, rows), DAY, withTexts(table, String(cik).padStart(10, '0'), texts)), QORVO = '0001104659-26-113538', SEED = '0001193125-26-414490';
-  assert.deepEqual(['purchase', 'no-deal', 'unclear'].map((x) => at(4127, SWKS, NONE, { [QORVO]: x })), [null, null, DEAL_NOT_READ]);
-  assert.equal(at(1755672, CTVA, EXITS, { [SEED]: 'purchase' }), LEFT);
-  assert.equal(withTexts(EXITS, '0000004127', {}), EXITS);
 });
 
 test('a correction of an 8-K in the list is no second deal, and a cover day far back does not hide one', () => {
