@@ -75,13 +75,13 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+    "src/scoring/score.js": "000c37aed99d90fedf78a2d0fb866c37b12d2da8c76036f225565d419c38a4a8",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
-    "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+    "src/scoring/calibrate.js": "00d9c91e5d5681cfbc1baf7da31381eec3f5dfb27b772f5bc5d241587e253b41",
     "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
-    "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+    "src/scoring/run-screener.js": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9",
+    "src/scoring/overview.js": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
@@ -607,7 +607,8 @@
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
-    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602"
+    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
+    "lib/margin-gap.js": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -841,5 +842,34 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
+  },
+  "marginGap20261224": {
+    "date": "2026-12-24",
+    "authority": "W17, step m1 (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 2. Off by default (W17_MARGIN_GAP).",
+    "scope": "Rule for a missing trailing free cash flow margin on the axis ruleOfX and in the overview companion. No weight, axis list or split changes. Without the switch the output of the whole run is byte-identical.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+        "to": "000c37aed99d90fedf78a2d0fb866c37b12d2da8c76036f225565d419c38a4a8"
+      },
+      "src/scoring/calibrate.js": {
+        "from": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+        "to": "00d9c91e5d5681cfbc1baf7da31381eec3f5dfb27b772f5bc5d241587e253b41"
+      },
+      "src/scoring/run-screener.js": {
+        "from": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
+        "to": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9"
+      },
+      "src/scoring/overview.js": {
+        "from": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+        "to": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f"
+      }
+    },
+    "dependency": {
+      "lib/margin-gap.js": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces with the switch off: 0 score and 0 rank mismatches.",
+    "measurement": "docs/fehlende-marge-vorher-nachher-2026-12-24.md"
   }
 }

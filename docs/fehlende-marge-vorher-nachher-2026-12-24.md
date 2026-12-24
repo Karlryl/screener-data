@@ -7,7 +7,7 @@ Switch: `W17_MARGIN_GAP=1`. It is **off**; merged as it is, no board number chan
 The axis `ruleOfX` ranks `alpha * revenue growth + free cash flow margin`. Where the trailing margin was missing, the margin term fell away and
 the firm was ranked by growth alone among firms that carry one, as if its margin were zero. For a firm with a good margin that is too low.
 
-## The rule (`src/scoring/margin-gap.js`)
+## The rule (`lib/margin-gap.js`)
 
 1. The margin of the newest fiscal year stands in where it is proven: free cash flow and revenue of the same twelve months in the same currency,
    not older than the age limit of the trailing margin (450 days), no newer year known, at most 100 percent, with the sign that decides the track.

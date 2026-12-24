@@ -19,7 +19,7 @@ const { evaluateLamps, burnPressFactor, einmalertragPrognose, einmalertragBewert
 const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
-const { marginGapOn, axisInput, growthRank } = require('./margin-gap.js');
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
 const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
 const { profitStreakOf } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im

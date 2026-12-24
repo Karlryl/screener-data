@@ -16,7 +16,7 @@ const { q, signTrack } = require('./engine.js');
 const { norm } = require('./snapshot.js');
 const { evaluateLamps } = require('./lamps.js');
 const { ruleOfX } = require('./axes.js');
-const { marginGapOn, axisInput, growthRank } = require('./margin-gap.js');
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
 const { trackOf, rawAxisValue, learnWinsorBounds, winsorTailBounds, growthYoYComponents, isDataSuspect, issuerDedupComparator, issuerDedupGroups, scoreUniverse, rankBy, MIN_COHORT_N, EINMALERTRAG_BLIND } = require('./score.js');
 
 // Baut pro (formulaId|track) die Perzentil-Matrix: rows[{ticker, pct:{axis:0-100}, lamps}].

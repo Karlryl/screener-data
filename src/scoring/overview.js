@@ -25,7 +25,7 @@
 
 const { norm, firstPresent, periodEnds, jahresFensterAusgerichtet } = require('./snapshot.js');
 const { ruleOfX } = require('./axes.js');
-const { marginGapOn, marginState } = require('./margin-gap.js');
+const { marginGapOn, marginState } = require('../../lib/margin-gap.js');
 const { annualPeriodEnds, _tagesnummer, ANNUAL_PAIR_MIN_DAYS, ANNUAL_PAIR_MAX_DAYS, annualPairGateReason, periodGateReason } = require('../../lib/annual-pairs.js');
 const { quarterCandidate, g31Shadow, currenciesMatch, g31Variant } = require('../../lib/g31-recency.js');
 

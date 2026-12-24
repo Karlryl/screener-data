@@ -1,10 +1,10 @@
 'use strict';
-// The rule for a missing trailing free cash flow margin (src/scoring/margin-gap.js). All firms here are invented.
+// The rule for a missing trailing free cash flow margin (lib/margin-gap.js). All firms here are invented.
 process.env.RUN_DATE_UTC = '2026-12-19';
 delete process.env.W17_MARGIN_GAP;
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { marginGapOn, yearMargin, marginState, growthRank } = require('../../src/scoring/margin-gap.js');
+const { marginGapOn, yearMargin, marginState, growthRank } = require('../../lib/margin-gap.js');
 const { scoreUniverse, produceRankings, MIN_COHORT_N } = require('../../src/scoring/score.js');
 const { buildCalibMatrix } = require('../../src/scoring/calibrate.js');
 const { overviewMetric } = require('../../src/scoring/overview.js');
