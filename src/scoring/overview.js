@@ -25,6 +25,7 @@
 
 const { norm, firstPresent, periodEnds, jahresFensterAusgerichtet } = require('./snapshot.js');
 const { ruleOfX } = require('./axes.js');
+const { marginGapOn, marginState } = require('./margin-gap.js');
 const { annualPeriodEnds, _tagesnummer, ANNUAL_PAIR_MIN_DAYS, ANNUAL_PAIR_MAX_DAYS, annualPairGateReason, periodGateReason } = require('../../lib/annual-pairs.js');
 const { quarterCandidate, g31Shadow, currenciesMatch, g31Variant } = require('../../lib/g31-recency.js');
 
@@ -161,6 +162,23 @@ function ruleOfXCompanion(s, growthBounds) {
   return ruleOfX(s, 2.3, true, growthBounds);
 }
 
+/**
+ * The companion under the rule for missing margins: growth plus a margin that is proven, or empty. A stand-in rank of the score is never
+ * shown as a Rule-of-X figure.
+ * @param {object} s Snapshot.
+ * @param {number[]|null} growthBounds Learned growth bounds.
+ * @returns {{companion:(number|null), companionNote:object}} The note says which margin is in it (trailing, or of a fiscal year with its
+ *   end), that a proven negative one is left out, or why there is no figure.
+ */
+function companionWithNote(s, growthBounds) {
+  const m = marginState(s), growth = ruleOfX(s, 2.3, false, growthBounds);
+  if (growth === null) return { companion: null, companionNote: { margin: null, reason: 'no-comparable-growth' } };
+  if (m.kind === 'counts') return { companion: ruleOfXCompanion(s, growthBounds), companionNote: { margin: 'trailing' } };
+  if (m.kind === 'year') return { companion: growth + m.margin, companionNote: { margin: 'year', periodEnd: m.periodEnd } };
+  if (m.kind === 'negative') return { companion: growth, companionNote: { margin: 'negative-left-out' } };
+  return { companion: null, companionNote: { margin: null, reason: m.reason || 'trailing-margin-contradicts-the-years' } };
+}
+
 /** Export shape of an overview period (P267): basis, both ends and a German reason, always all four keys.
  * @param {object|null|undefined} p Full period of the selected pair, or nothing when no pair exists.
  * @returns {{basis:string, periodEnd:string|null, priorPeriodEnd:string|null, reason:string|null}} Label of the value.
@@ -173,14 +191,20 @@ function overviewPeriodExport(p) {
 /**
  * overviewMetric(s, opts) -> { kind, value, companion, period }
  * opts: { gpClass:'real'|'degenerate'|'none', specialTrack:'reit'|'biotech'|null,
- *         growthBounds:[lo,hi]|null }
+ *         growthBounds:[lo,hi]|null, marginGap:boolean (rule for missing margins, default: its switch) }
+ * With that rule every kind carries companionNote.
  * kind: 'gp' | 'revenue-badge' | 'ffo-badge' | 'runway-badge'
  * Non-adjacent annual pairs additionally carry valuePresent:false and reason.
  * P267: gp and revenue-badge carry the period of exactly this value (overviewPeriodExport) in both arms, so
  * score output and writer move value and label as one object; other kinds carry no period.
  */
 function overviewMetric(s, opts = {}) {
-  const companion = ruleOfXCompanion(s, opts.growthBounds);
+  if (!(opts.marginGap ?? marginGapOn())) return overviewValueMetric(s, opts, ruleOfXCompanion(s, opts.growthBounds));
+  const { companion, companionNote } = companionWithNote(s, opts.growthBounds);
+  return { ...overviewValueMetric(s, opts, companion), companionNote };
+}
+
+function overviewValueMetric(s, opts, companion) {
   if (opts.specialTrack === 'biotech') {
     return { kind: 'runway-badge', value: cashRunwayQuarters(s), companion };
   }
