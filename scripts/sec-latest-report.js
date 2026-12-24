@@ -176,9 +176,9 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
     if (!isDailyIndexText(text)) return false;
     const rows = parseFormIndex(text).map((r) => ({ ...r, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] })), lines = text.split(/\n(?=-{5,})/)[1].split('\n').filter((l) => l.trim()).length - 1;
     if (rows.length < MIN_INDEX_ROWS || rows.length < lines || rows.some((r) => !r.accn)) return false; // rows we cannot read could name a report
-    if (!/^[a-z]/.test(text.trimEnd().split('\n').pop())) return false; // names in small letters come last: without them the index breaks off
     // A firm that filed has no row until its own list shows that filing; the list can lag behind the index.
     for (const r of rows) if (ours.has(r.cik) && TRIGGER.test(r.form)) { touched.add(r.cik); (pending[r.cik] = pending[r.cik] || {})[r.accn] = day; }
+    if (!/^[a-z]/.test(text.trimEnd().split('\n').pop())) return false; // names in small letters come last: without them the index breaks off, and only what it names counts
     stats.indexDays++;
     return true;
   };

@@ -176,7 +176,9 @@ test('an index that cannot be read in full is no index', async () => {
   assert.equal((await whole((b) => b)).state.indexedThrough, '2026-08-05');
   // Cut exactly behind a row, with 200 rows left: the lost part names a report of the firm.
   const cut = await whole((b) => b.split('\n').slice(0, -2).join('\n') + '\n');
-  assert.deepEqual([cut.state.indexedThrough, cut.stats.indexDays], ['2026-08-04', 0], 'it is waited for');
+  assert.deepEqual([cut.state.indexedThrough, cut.stats.indexDays, cut.stats.touched], ['2026-08-04', 0, 0], 'it is waited for');
+  const end = await whole((b) => b.split('\n').slice(0, -1).join('\n'));
+  assert.deepEqual([end.state.indexedThrough, end.stats.touched], ['2026-08-04', 1], 'a firm named before the cut is read at once');
   assert.equal((await run(cut.state, '2026-08-07', sec({ filed: [TEN_Q], index: { ...index, '2026-08-06': [] } }))).stats.touched, 1, 'and read when it is whole');
   for (const [name, f] of Object.entries({ 'no rows': (b) => b.split('\n').slice(0, 2).join('\n'), 'other dates': (b) => b.replaceAll('20261103', '11/03/2026'), 'one odd row': (b) => b.replace('von Some', 'APPLE INC   10-Q/A  ?\nvon Some'), 'cut off': (b) => b.slice(0, 3000), 'no number': (b) => b.replace('0000000001-26-000001.txt', 'x.txt') })) assert.equal((await whole(f)).state.indexedThrough, '2026-08-04', name);
 });
