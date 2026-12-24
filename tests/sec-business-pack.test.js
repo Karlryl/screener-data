@@ -77,12 +77,12 @@ test('the index page names instance and labels; a pack keeps its size', () => {
 const table = (...rows) => '<table>' + rows.map((r) => '<tr>' + r.map((c) => (c === null ? '<td/>' : '<td><div>' + c + '</div></td>')).join('') + '</tr>').join('') + '</table>';
 const lines = (html) => P.htmlToLines(html, { wholeRows: true });
 
-test('income statement: rows up to the first cost, group headings kept, footnote marks are no amounts (American Express, Morgan Stanley 2025)', () => {
-  const html = '<p>Consolidated Statements of Income</p><p>92</p><h2>CONSOLIDATED STATEMENTS OF INCOME</h2>' + table(['Year Ended December 31 (Millions, except per share amounts)'], ['2025', '2024', '2023'],
-    ['Discount revenue', '$', '37,401', '$', '35,192', null], ['Interest income'], ['Interest on loans1', '23,234', '21,095'], ['Deposits with banks', '901', '86'],
-    ['Interest expense'], ['Deposits', '5,425', '5,695'], ['Total revenues net of interest expense', '72,229', '65,949'], ['Provisions for credit losses', '5,000', '4,000'], ['Net income', '10,000', '9,000']);
-  assert.deepEqual(P.incomeRows(lines(html)), { state: 'ok', rows: ['Discount revenue 37,401 | 35,192', '[Interest income] Interest on loans 23,234 | 21,095', 'Deposits with banks 901 | 86',
-    '[Interest expense] Deposits 5,425 | 5,695', 'Total revenues net of interest expense 72,229 | 65,949'] });
+test('income statement: rows up to the first cost, every line with its years and group headings (American Express 2025)', () => {
+  const html = '<p>Consolidated Statements of Income</p><p>92</p><h2>CONSOLIDATED STATEMENTS OF INCOME</h2>' + table(['Year Ended December 31 (Millions, except per share amounts)'], [null, '2025', '2024', '2023'],
+    ['Discount revenue', '$37,401', '$35,192', null], ['Interest income'], ['Interest on loans<sup>1</sup>', '23,234', '21,095'], ['Deposits with banks', '901', '86'],
+    ['Interest expense'], ['Deposits', '5,425', '5,695'], ['Long-term debt and other', '2,809', '2,557'], ['Total revenues net of interest expense', '72,229', '65,949'], ['Provisions for credit losses', '5,000', '4,000'], ['Net income', '10,000', '9,000']);
+  assert.deepEqual(P.incomeRows(lines(html)), { state: 'ok', rows: ['Year Ended December 31 (Millions, except per share amounts)', '· | 2025 | 2024 | 2023', 'Discount revenue | $37,401 | $35,192 | ·', 'Interest income', 'Interest on loans [note 1] | 23,234 | 21,095 | ·',
+    'Deposits with banks | 901 | 86 | ·', 'Interest expense', 'Deposits | 5,425 | 5,695 | ·', 'Long-term debt and other | 2,809 | 2,557 | ·', 'Total revenues net of interest expense | 72,229 | 65,949 | ·'] });
 });
 
 test('income statement: a table of corrections, comprehensive income and a table of contents are not it (CrowdStrike 2026)', () => {
@@ -90,7 +90,7 @@ test('income statement: a table of corrections, comprehensive income and a table
     + '<p>Consolidated Statements of Comprehensive Income</p>' + table(['Net income', '1,010', '900'], ['Fees and other', '12', '13']);
   assert.equal(P.incomeRows(lines(wrong)).state, 'no-revenue-rows-found');
   const right = wrong + '<p>Consolidated Statements of Operations</p>' + table(['Revenue'], ['Subscription', '4,564,683', '3,761,480'], ['Total revenue', '4,812,005', '3,953,624'], ['Cost of revenue'], ['Subscription', '1,015,915', '834,578']);
-  assert.deepEqual(P.incomeRows(lines(right)).rows, ['[Revenue] Subscription 4,564,683 | 3,761,480', 'Total revenue 4,812,005 | 3,953,624']);
+  assert.deepEqual(P.incomeRows(lines(right)).rows, ['Revenue', 'Subscription | 4,564,683 | 3,761,480', 'Total revenue | 4,812,005 | 3,953,624']);
 });
 
 test('a cell with paragraphs stays in its row; an empty <td/> does not swallow the next one', () => {
@@ -99,12 +99,46 @@ test('a cell with paragraphs stays in its row; an empty <td/> does not swallow t
   assert.ok(!P.htmlToLines(html).some((l) => /647/.test(l))); // why the option exists: read as a page number and lost
 });
 
-test('a dash keeps its year, the mark of a note is no amount, and a row with an empty cell says that its years are not clear (invented, review round 1)', () => {
-  const rows = (...r) => P.incomeRows(lines('<h2>CONSOLIDATED STATEMENTS OF INCOME</h2>' + table(['', '2025', '2024', '2023'], ...r, ['Total revenues', '1,200', '1,100', '1,000']))).rows;
-  assert.deepEqual(rows(['Fees', '100', '—', '90'], ['Premiums', '–', '100', '90'], ['Interest income', '$', '(', '5', ')', '$', '7', '8']), ['Fees 100 | —', 'Premiums — | 100', 'Interest income 5 | 7', 'Total revenues 1,200 | 1,100']);
-  assert.deepEqual(rows(['Fees (1)', '200', '100', '50'], ['Other fees', '(1)', '300', '200', '100'], ['Sales2', '4', '900', '800', '—'], ['Loss on sales', '(1,014', ')', '(20)', '3']), ['Fees 200 | 100', 'Other fees 300 | 200', 'Sales 900 | 800', 'Loss on sales (1,014) | (20)', 'Total revenues 1,200 | 1,100']);
-  assert.deepEqual(rows(['Fees', '(1)', '2', '3', '4'], ['Premiums', '90', null, '80']), ['Fees (1) | 2 | 3 | 4 [years not clear]', 'Premiums 90 | 80 [years not clear]', 'Total revenues 1,200 | 1,100 | 1,000 [years not clear]']);
+// Everything a filer printed stays where it was printed; nothing is guessed, joined to another column or dropped (invented, review rounds 1 and 2).
+const HEAD = '<h2>CONSOLIDATED STATEMENTS OF INCOME</h2>', income = (...r) => P.incomeRows(lines(HEAD + table(...r))).rows;
+test('empty cells, dashes, percent columns and shared cells keep their column', () => {
+  assert.deepEqual(income([null, '2025', '2024', '2023'], ['Fees', null, '100', '90'], ['Premiums', '—', '100', '90'], ['Interest income', '5', '200', '100'], ['Total revenues', null, '300', '270']),
+    ['· | 2025 | 2024 | 2023', 'Fees | · | 100 | 90', 'Premiums | — | 100 | 90', 'Interest income | 5 | 200 | 100', 'Total revenues | · | 300 | 270']);
+  assert.deepEqual(income([null, '2025', '%', '2024', '%'], ['Fees', '100', '25%', '90', '30%'], ['Total revenues', '400', '100%', '300', '100%'])[0], '· | 2025 | % | 2024 | %');
+  assert.deepEqual(income([null, '2025', '%', '2024', '%'], ['Fees', '100', '25%', '90', '30%'])[1], 'Fees | 100 | 25% | 90 | 30%');
+  // As filers build it: a year over three cells, "$" and ")" beside the amount, a total whose amount takes two of them, a label over two rows.
+  const cell = (text, span = 1, more = '') => '<td colspan="' + span + '"' + more + '>' + text + '</td>', tr = (...c) => '<tr>' + c.join('') + '</tr>';
+  const html = HEAD + '<table>' + tr(cell(''), cell('Year ended', 6)) + tr(cell(''), cell('2025', 3), cell('2024', 3)) + tr(cell('Fees'), cell('$'), cell('100'), cell(''), cell('$'), cell('(90'), cell(')'))
+    + tr(cell('Premiums'), cell('70', 2), cell(''), cell(''), cell('60'), cell('')) + tr(cell('Sales', 1, ' rowspan="2"'), cell(''), cell('1'), cell(''), cell(''), cell('2'), cell('')) + tr(cell(''), cell('3'), cell(''), cell(''), cell('4'), cell('')) + '</table>';
+  assert.deepEqual(P.incomeRows(lines(html)).rows, ['· | Year ended | ″', '· | 2025 | 2024', 'Fees | $100 | $(90)', 'Premiums | 70 | 60', 'Sales | 1 | 2', '· | 3 | 4']);
 });
+test('raised marks, signs of their own cell and small amounts are not changed into other amounts', () => {
+  assert.deepEqual(income(['Fees', '100<sup>1</sup>', '90'], ['Net sales', '(', '100', ')', '90'], ['Interest income', '100<span style="font-family:\'Arial\';position:relative;top:-2.8pt;vertical-align:baseline">(2)</span>', '7'], ['2<sup>nd</sup> brand', '1', '2']),
+    ['Fees | 100 [note 1] | 90 | ·', 'Net sales | · | (100) | 90', 'Interest income | 100 [note 2] | 7 | ·', '2nd brand | 1 | 2 | ·']);
+  assert.deepEqual(income(['Sales'], ['Fees', '5', '200', '100'], ['Other', '(1)', '300', '200']), ['Sales', 'Fees | 5 | 200 | 100', 'Other | (1) | 300 | 200']);
+});
+test('no row is passed over in silence', () => {
+  assert.deepEqual(income(['1', 'Fees', '100', '90'], ['Level', '1', 'fees', '100', '90'], ['Fees', '2025', '2024'], ['Other fees', '100', 'n/a', '90'], ['Total revenues', '100', '.5', '8']),
+    ['1 | Fees | 100 | 90 | ·', 'Level | 1 | fees | 100 | 90', 'Fees | 2025 | 2024 | · | ·', 'Other fees | 100 | n/a | 90 | ·', 'Total revenues | 100 | .5 | 8 | ·']);
+  const long = income(['Fees', '100', '90'], ['Sales ' + 'of many goods '.repeat(40), '100', '90'], ['Total revenues', '200', '180']);
+  assert.match(long[1], /^\[a row of \d+ characters left out: Sales of many goods/);
+  assert.equal(long.length, 3);
+  const many = income(['Total revenues', '1', '2'], ...Array.from({ length: 40 }, (_, i) => ['Fees ' + String.fromCharCode(65 + i % 26) + i, '100', '90']));
+  assert.deepEqual([many.length, many.at(-1)], [31, '[more rows left out]']);
+  assert.equal(P.incomeRows(lines(HEAD + table(['Revenue recognition', '72'], ['Fees', '73']))).state, 'no-revenue-rows-found', 'one number is a page of the contents');
+  assert.equal(P.incomeRows(lines(HEAD + table(['15', 'Revenue recognition', '72'], ['16', 'Fees', '73']))).state, 'no-revenue-rows-found', 'a number of the note and a page');
+  assert.deepEqual(income(['Total revenues', '100', '90'], ['Of which fees', 'n/a', 'n/a']), ['Total revenues | 100 | 90', 'Of which fees | n/a | n/a'], 'a last row without a number');
+  assert.deepEqual(P.incomeRows(lines(table(['CONSOLIDATED STATEMENTS OF INCOME', '2025', '2024'], ['Total revenues', '100', '90']))).rows, ['CONSOLIDATED STATEMENTS OF INCOME | 2025 | 2024', 'Total revenues | 100 | 90'], 'the years beside the heading');
+});
+test('a table of goods ends at its total, needs three rows and says when it is cut', () => {
+  const goods = (...r) => P.salesTables(lines('<p>Net sales by product category</p>' + table([null, '2025', '2024'], ...r))).tables;
+  assert.deepEqual(goods(['Hardware', '60', '50'], ['Software', '40', '50'], ['Total', '100', '100'], ['Hardware income', '6', '5'], ['Software income', '4', '5'])[0].rows, ['· | 2025 | 2024', 'Hardware | 60 | 50', 'Software | 40 | 50', 'Total | 100 | 100']);
+  assert.equal(goods(['Hardware', '60', '50'], ['Total', '100', '100']), undefined);
+  assert.equal(goods(['Hardware', '60'], ['Software', '40'], ['Total', '100']), undefined, 'a single number without a percent sign can be a page');
+  assert.equal(goods(['Hardware', '60%'], ['Software', '40%'], ['Total', '100%'])[0].rows.length, 4);
+  assert.equal(goods(...Array.from({ length: 20 }, (_, i) => ['Goods ' + i + 'x', '10', '9']))[0].rows.at(-1), '[more rows left out]');
+});
+test('the pack says what its marks mean', () => assert.match(P.detail(['Nothing here']).marks, /^· empty cell; ″ .*\[note 1\]/));
 
 test('goods groups: the title next to the table counts, regions and tax tables do not (Walmart fiscal 2026)', () => {
   const html = '<p>Disaggregated Revenues</p><p>The following tables show our net sales by merchandise category.</p>' + table(['Walmart U.S. net sales by merchandise category', '2026', '2025'], ['Grocery', '$285,482', '$276,003'], ['General merchandise', '115,060', '113,921'], ['Health and wellness', '69,547', '62,092'], ['Total', '$482,975', '$462,415'])
@@ -113,7 +147,7 @@ test('goods groups: the title next to the table counts, regions and tax tables d
   const r = P.salesTables(lines(html));
   assert.equal(r.tables.length, 1);
   assert.match(r.tables[0].title, /^Walmart U\.S\. net sales by merchandise category/);
-  assert.deepEqual(r.tables[0].rows, ['Grocery 285,482 | 276,003', 'General merchandise 115,060 | 113,921', 'Health and wellness 69,547 | 62,092', 'Total 482,975 | 462,415']);
+  assert.deepEqual(r.tables[0].rows, ['Walmart U.S. net sales by merchandise category | 2026 | 2025', 'Grocery | $285,482 | $276,003', 'General merchandise | 115,060 | 113,921', 'Health and wellness | 69,547 | 62,092', 'Total | $482,975 | $462,415']);
   assert.equal(P.salesTables(['Nothing here']).state, 'no-table-by-goods-found');
 });
 

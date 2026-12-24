@@ -47,6 +47,11 @@ test('rows that overlap, or exclusions that are larger together, give no board',
   assert.equal(boardOfReading(say('energy', [['Oil', 0.9, 'energy'], ['Gas', 0.3, 'energy']])).board, 'energy', 'one board on every row');
   assert.equal(boardOfReading(say('energy', [['Oil', 0.56, 'energy'], ['Power', 0.455, 'utilities']])).board, 'energy', 'rounding is no overlap');
   assert.equal(why(say('financials', [['Interest', 0.3, 'bank'], ['Loans', 0.3, 'lender'], ['Fees', 0.4, 'financials']])), 'exclusions-together-larger');
+  // Review round 2 (invented): the rest can be a further exclusion and carry all of them past the board.
+  const fees = (rest) => say('financials', [['Fees', 0.45, 'financials'], ['Network access', 0.2, 'telecom'], ['Net interest', 0.15, 'bank'], ['Unclassified', 0.2, rest]]);
+  assert.equal(why(fees('none')), 'unplaced-revenue-could-change-it');
+  assert.equal(why(fees('telecom')), 'exclusions-together-larger');
+  assert.equal(boardOfReading(fees('financials')).board, 'financials');
 });
 
 test('interest has to be more than all other income together, not only more than the next row', () => {
@@ -104,6 +109,13 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   assert.deepEqual(text.split('\n').map((l) => l.match(/^\| ([a-z ]+) \|/)?.[1]).filter(Boolean).map((x) => x.replace(' ', '-')), [...EXCLUSIONS]);
 });
 
+test('a checked second split holds for its filing and its rows only', () => {
+  const cik = '0001018724', other = (change) => { const f = { ...file, objections: {}, firms: { [cik]: structuredClone(file.firms[cik]) }, secondSplits: { [cik]: { ...file.secondSplits[cik] } } }; change(f.firms[cik], f.secondSplits[cik]); return () => indexReadings(f); };
+  assert.doesNotThrow(other(() => {}));
+  for (const change of [(f) => { f.readers[0].rows[2][1] = 0.377; }, (f) => { f.readers[1].rows[2][2] = 'energy'; }, (f) => { f.readers[1].rows.pop(); }, (f, split) => { delete split.rows; }]) assert.throws(other(change), /checked with another filing or other rows/);
+  assert.throws(other((f) => { f.url = f.url.replace(f.accn.replace(/-/g, ''), '000101872426999999'); f.accn = '0001018724-26-999999'; }), /checked with another filing or other rows/);
+});
+
 test('a key that stands twice is refused wherever it stands and however it is written', () => {
   for (const bad of ['{"a":1,"a":2}', '{"firms":{"0000001800":{"name":"x"},\n  "0000001800": {"name":"y"}}}', '{"a":[{"b":1,"\\u0062":2}]}', '{"a":{"x":"}"},"a":1}']) assert.throws(() => parseReadings(bad), /stands twice/, bad);
   for (const good of ['{"a":{"b":1},"c":{"b":1}}', '[{"a":1},{"a":2}]', '{"a":"a","b":"a\\":","c":["a","a"]}']) assert.deepEqual(parseReadings(good), JSON.parse(good));
@@ -129,7 +141,7 @@ test('a broken entry is refused, never read as a board', () => {
   refused(/copies of the first/, (f) => { f.readers[1] = { ...structuredClone(f.readers[0]), reader: 'b' }; });
   refused(/schema, criteria or reading day/, (f, all) => { all.schema = 'x'; }, (f, all) => { all.criteria = 'docs/none.md'; }, (f, all) => { delete all.readOn; });
   refused(/missing|no firms/, (f, all) => { all.firms = {}; }, (f, all) => { all.firms = []; }, (f, all) => { delete all.objections; });
-  for (const part of ['objections', 'secondSplits']) refused(new RegExp(part), (f, all) => { all[part] = { [other]: 'no such firm' }; }, (f, all) => { all[part] = { [cik]: ' ' }; }, (f, all) => { delete all[part]; });
+  for (const part of ['objections', 'secondSplits']) refused(new RegExp(part), (f, all) => { all[part] = { [other]: 'no such firm' }; }, (f, all) => { all[part] = { [cik]: part === 'secondSplits' ? { rows: 'x', why: ' ' } : ' ' }; }, (f, all) => { delete all[part]; });
 });
 
 test('an objection takes a board away and never gives one', () => {
@@ -154,8 +166,11 @@ test('the admission gate gets the computed board, not the word of the reader', (
 });
 
 test('an exclusion that only one reader saw is an open question for the gate (Schwab, PennyMac)', () => {
-  const gate = forAdmissionGate(file), one = Object.entries(gate).filter(([, g]) => g.openExclusion && !g.readers.some((r) => r.exclusion)).map(([cik]) => file.firms[cik].name);
+  const gate = forAdmissionGate(file), indexed = indexReadings(file), one = Object.entries(gate).filter(([, g]) => g.openExclusion && !g.readers.some((r) => r.exclusion)).map(([cik]) => file.firms[cik].name);
   assert.ok(one.some((n) => /SCHWAB/i.test(n)) && one.some((n) => /PennyMac/i.test(n)), one.join(', '));
+  // Named by a reader whose rows or certainty do not carry it: still a question, not settled (review round 2).
+  assert.deepEqual([gate['0001126328'].openExclusion, gate['0001561894'].openExclusion], ['insurer', 'lender'], 'Principal Financial, HA Sustainable');
+  for (const [cik, g] of Object.entries(gate)) assert.equal(g.openExclusion !== null, indexed.get(cik).state !== 'agreed' && file.firms[cik].readers.some((r) => EXCLUSIONS.includes(r.main)), cik);
 });
 
 test('nothing in scoring, export or the scripts reads it', () => {
