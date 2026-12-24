@@ -348,7 +348,7 @@ check('table rows: sources with page and quote, an ex-date only where it is one,
   assert.deepEqual(REVIEW.map(h => [h.ticker, ...h.listingAliases, h.recheckBy]), [[...BOSCH, '2027-01-22'], ...['000990.SZ', '301263.SZ', '301086.SZ', '300863.SZ'].map(t => [t, '2027-04-30'])]);
   const bosch = REVIEW[0], broken = change => () => F.validateTable({ ...cases, reviewHolds: [{ ...bosch, ...change }] });
   assert.doesNotThrow(broken({}));
-  for (const bad of [{ metrics: [] }, { metrics: ['pe', 'pe'] }, { metrics: ['beta'] }, { recheckBy: '2027-02-30' }, { recheckBy: '2026-12-23' }, { recheckBy: '2028-01-22' }, { recheckBy: undefined },
+  for (const bad of [{ metrics: [], storeFields: undefined }, { metrics: ['pe', 'pe'] }, { metrics: ['beta'] }, { recheckBy: '2027-02-30' }, { recheckBy: '2026-12-23' }, { recheckBy: '2028-01-22' }, { recheckBy: undefined },
     { storeFields: [] }, { storeFields: 'ath' }, { storeFields: ['ath', 'ath'] }, { storeFields: ['price3m'] }, { reason: '' }, { sources: [] }, { ticker: 'PSSA3.SA', listingAliases: [] }, { caseId: KBH.caseId }]) assert.throws(broken(bad), /Invalid review hold/, JSON.stringify(bad));
   assert.throws(() => F.validateTable({ ...cases, reviewHolds: [bosch, { ...bosch, caseId: 'x', ticker: 'BOSCHLTD.BO', listingAliases: [] }] }), /Invalid review hold/, 'one row per listing');
   assert.throws(() => F.validateTable({ ...cases, reviewHolds: {} }), /Invalid review holds/);
