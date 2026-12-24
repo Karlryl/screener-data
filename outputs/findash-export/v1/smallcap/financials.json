@@ -1,6 +1,6 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-23T10:14:07.498Z",
+  "generated_at": "2026-12-24T10:27:41.322Z",
   "branch": "financials",
   "boardStatus": "diagnostic",
   "coverage": {
@@ -8,12 +8,12 @@
     "degraded": false,
     "blocked": false,
     "coverage_pct": 91.3,
-    "generated_at": "2026-12-23T09:51:38.372Z",
-    "honest_coverage_pct": 98.3,
-    "n_addressable": 16251,
-    "n_ok": 15980,
-    "n_total": 17501,
-    "n_failed": 78,
+    "generated_at": "2026-12-24T10:00:46.346Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16295,
+    "n_ok": 15985,
+    "n_total": 17516,
+    "n_failed": 77,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -23,8 +23,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VINP",
-      "score": 76.8,
-      "scoreCycleLegacy": 76.8,
+      "score": 75.2,
+      "scoreCycleLegacy": 75.2,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -40,9 +40,9 @@
       "country": "Brazil",
       "region": "South America",
       "sector": "Financial Services",
-      "marketCap": 575916864,
+      "marketCap": 583869760,
       "phase": "established",
-      "mcapBand": "large",
+      "mcapBand": "mega",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "langfristig-profitabel",
@@ -51,8 +51,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 80.2,
-      "scoreShrunk": 76.8,
+      "scoreBase": 78.3,
+      "scoreShrunk": 75.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -67,7 +67,7 @@
         },
         {
           "key": "revAcceleration",
-          "pct": 93.8,
+          "pct": 87.5,
           "weight": 2.7
         },
         {
@@ -96,7 +96,7 @@
           "weight": 0.9
         }
       ],
-      "revGrowthYoYPct": 29.972691069275136,
+      "revGrowthYoYPct": 29.972691069275115,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -140,7 +140,7 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 29.972691069275136,
+          "pct": 29.972691069275115,
           "basis": "quarter",
           "periodEnd": "2026-09-30"
         }
@@ -159,8 +159,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "NOAH",
-      "score": 63.4,
-      "scoreCycleLegacy": 63.4,
+      "score": 63.8,
+      "scoreCycleLegacy": 63.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -174,9 +174,9 @@
       "country": "Singapore",
       "region": "Asia",
       "sector": "Financial Services",
-      "marketCap": 342676352,
+      "marketCap": 346804992,
       "phase": "established",
-      "mcapBand": "micro",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "mature",
       "profitTier": "langfristig-profitabel",
@@ -185,8 +185,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 65.1,
-      "scoreShrunk": 63.4,
+      "scoreBase": 65.5,
+      "scoreShrunk": 63.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -196,17 +196,17 @@
       "axisBreakdown": [
         {
           "key": "revGrowthLevel",
-          "pct": 43.8,
+          "pct": 46.9,
           "weight": 1
         },
         {
           "key": "revAcceleration",
-          "pct": 81.3,
+          "pct": 84.4,
           "weight": 2.7
         },
         {
           "key": "gpGrowth",
-          "pct": 57.1,
+          "pct": 50,
           "weight": 1.8
         },
         {
@@ -216,7 +216,7 @@
         },
         {
           "key": "marginTrajectory",
-          "pct": 83.3,
+          "pct": 91.7,
           "weight": 0.6
         },
         {
@@ -230,7 +230,7 @@
           "weight": 0.9
         }
       ],
-      "revGrowthYoYPct": -1.5253351464096232,
+      "revGrowthYoYPct": -1.525335146409612,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -277,13 +277,13 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": -1.5253351464096232,
+          "pct": -1.525335146409612,
           "basis": "quarter",
           "periodEnd": "2026-06-30"
         }
       },
       "g31OverviewShadow": {
-        "value": 0.5760127667048214,
+        "value": 0.5760127667048212,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-06-30"
@@ -320,7 +320,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 602074432,
+      "marketCap": 590671424,
       "phase": "inflected",
       "mcapBand": "mega",
       "mcapKlasse": "small",
@@ -384,11 +384,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-19",
-        "fromClose": 12.88,
-        "toDate": "2026-12-21",
-        "toClose": 10.56,
-        "changePct": -18,
+        "fromDate": "2025-12-23",
+        "fromClose": 13.02,
+        "toDate": "2026-12-23",
+        "toClose": 10.32,
+        "changePct": -20.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 1.1,
@@ -457,7 +457,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 498122880,
+      "marketCap": 493054080,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -595,7 +595,7 @@
       "country": "Jersey",
       "region": "Europe",
       "sector": "Financial Services",
-      "marketCap": 403247424,
+      "marketCap": 413789856,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -725,7 +725,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 593072256,
+      "marketCap": 590710976,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "small",
@@ -789,11 +789,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-19",
-        "fromClose": 19.53,
-        "toDate": "2026-12-21",
-        "toClose": 15.07,
-        "changePct": -22.8,
+        "fromDate": "2025-12-23",
+        "fromClose": 19.48,
+        "toDate": "2026-12-23",
+        "toClose": 14.86,
+        "changePct": -23.7,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -861,7 +861,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 389899680,
+      "marketCap": 381178976,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1000,7 +1000,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 561346176,
+      "marketCap": 537751936,
       "phase": "inflected",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -1064,11 +1064,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-19",
-        "fromClose": 52.35,
-        "toDate": "2026-12-21",
-        "toClose": 39.97,
-        "changePct": -23.6,
+        "fromDate": "2025-12-23",
+        "fromClose": 53.13,
+        "toDate": "2026-12-23",
+        "toClose": 36.35,
+        "changePct": -31.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 6.2,
@@ -1123,142 +1123,6 @@
       "rank": 1,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "ALTI",
-      "score": 56.4,
-      "scoreCycleLegacy": 56.4,
-      "track": "unprofitable",
-      "lamps": [
-        "unprofit",
-        "burning",
-        "shortRunway",
-        "lowRoic",
-        "arDivergence",
-        "fcfArtefact",
-        "burnAccelerating",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.195,
-        "companion": 2.7
-      },
-      "name": "AlTi Global, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Financial Services",
-      "marketCap": 359414912,
-      "phase": "unprofitable",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "recent",
-      "profitTier": "kurz-vor-profitabel",
-      "ipoYear": 2021,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 8,
-      "cohortFallback": true,
-      "scoreBase": 70.5,
-      "scoreShrunk": 66.4,
-      "factors": {
-        "burn": 0.849,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 41.7,
-          "weight": 1.2
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 89.1,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 88.5,
-          "weight": 1.7
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 41.7,
-          "weight": 0.4
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 100,
-          "weight": 1.3
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 43.3,
-          "weight": 1.7
-        },
-        {
-          "key": "dilution",
-          "pct": 25,
-          "weight": 0.6
-        }
-      ],
-      "revGrowthYoYPct": 1.1548272126908676,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": null,
-      "price12mReason": "stale-series:2026-12-03",
-      "fcfMarginReason": "untrusted",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 1.1548272126908676,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.1945148213833292,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 2,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "PRAA",
       "score": 50.5,
       "scoreCycleLegacy": 50.5,
@@ -1278,7 +1142,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Financial Services",
-      "marketCap": 419182592,
+      "marketCap": 425208576,
       "phase": "unprofitable",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -1342,11 +1206,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-19",
-        "fromClose": 16.94,
-        "toDate": "2026-12-21",
-        "toClose": 11.13,
-        "changePct": -34.3,
+        "fromDate": "2025-12-23",
+        "fromClose": 17.37,
+        "toDate": "2026-12-23",
+        "toClose": 10.94,
+        "changePct": -37,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -3.8,
@@ -1394,152 +1258,6 @@
         }
       },
       "newerPeriod": null
-    },
-    {
-      "rank": 3,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "MTC",
-      "score": 12.5,
-      "scoreCycleLegacy": 12.5,
-      "track": "unprofitable",
-      "lamps": [
-        "unprofit",
-        "burning",
-        "lowRoic",
-        "arDivergence",
-        "burnAccelerating",
-        "opIncYahooAdjusted",
-        "shareCountDilution"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": -0.886,
-        "companion": -130.6
-      },
-      "name": "MMTec, Inc.",
-      "country": "Hong Kong",
-      "region": "Asia",
-      "sector": "Financial Services",
-      "marketCap": 408310016,
-      "phase": "unprofitable",
-      "mcapBand": "mid",
-      "mcapKlasse": "small",
-      "ipoRecency": "growth",
-      "profitTier": "nicht-profitabel",
-      "ipoYear": 2019,
-      "coverageAxes": "5/7",
-      "coverageWeight": 0.8,
-      "cohortN": 8,
-      "cohortFallback": true,
-      "scoreBase": 14,
-      "scoreShrunk": 27.4,
-      "factors": {
-        "burn": 0.455,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 14.6,
-          "weight": 1.2
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 6.5,
-          "weight": 2.7
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 3.8,
-          "weight": 1.7
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 10.4,
-          "weight": 0.4
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": null,
-          "weight": 1.3
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 36.7,
-          "weight": 1.7
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 0.6
-        }
-      ],
-      "revGrowthYoYPct": -56.77965330591495,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "zuWenigQuartale",
-      "shareDilution": {
-        "ratePct": 18.2,
-        "pctl": 1
-      },
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": null,
-      "price12mReason": "stale-series:2026-12-03",
-      "fcfMarginReason": "none",
-      "qPunkte": 0,
-      "qSpanTage": null,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
-      "revGrowthBasis": "year",
-      "revGrowthPeriodEnd": "2025-12-31",
-      "revGrowthPriorPeriodEnd": "2024-12-31",
-      "revGrowthSourcePeriodEnd": "2025-12-31",
-      "revGrowthSourcePriorPeriodEnd": "2024-12-31",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 0,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": -56.77965330591495,
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.8855925258154401,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-06-30",
-        "evidence": "yahoo",
-        "fields": {
-          "revGrowth": "nur-jahreswerte",
-          "grossProfit": "nur-jahreswerte"
-        },
-        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.06.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil der Anbieter dafür nur Jahreswerte liefert."
-      }
     }
   ]
 }
