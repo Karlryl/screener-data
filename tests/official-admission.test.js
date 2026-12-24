@@ -297,6 +297,7 @@ test('withdrawn: every figure the board figures rest on, and only those', () => 
   for (const [name, f] of [['ttm:revenue', (d) => { d.ttm.revenue = gone; }], ['growthYoY', (d) => { d.growthYoY = gone; }], ['margins:operating', (d) => { d.margins.operating = gone; }], ['dilutedSharesYoY', (d) => { d.dilutedSharesYoY = gone; }],
     ['year:revenueGrowth', (d) => { d.year.revenueGrowth = gone; }], ['year:margins:net', (d) => { d.year.margins.net = gone; }]]) assert.equal(open((s) => f(s.derived)), 'derived:' + name);
   assert.equal(open((s) => { s.halfYears = [{ end: '2026-03-28', revenue: gone }]; }), '2026-03-28:revenue');
+  assert.equal(open((s) => { s.years[1].propertyPurchases = gone; s.quarters[0].propertyPurchases = gone; }), '', 'no board figure rests on finished properties');
   assert.equal(open((s) => { s.years[2].revenue = gone; s.balance[1].cash = gone; s.quarters[5].revenue = gone; }), '', 'older than what a board figure rests on');
 });
 
