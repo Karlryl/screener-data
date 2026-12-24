@@ -36888,6 +36888,141 @@
           "quote": "分红前本公司总股本为188,175,836股，分红后总股本增至261,406,192股。"
         }
       ]
+    },
+    {
+      "caseId": "301031sz-kursbruch-20261224",
+      "ticker": "301031.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei Zhongrong Electric im Juni 2026 aus zehn alten Aktien rund 14,8 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -62.77, price12m -37.6. Yahoo history of 23.12.: close 173.86 CNY on the last bar before 01.06.2026, 113.85 on 01.06. (factor 0.655), no split listed. Converted, the distance to the high is about -47.5.",
+      "reviewByReason": "The old closes leave the 52-week window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202605271822918747_1.pdf",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025, Nr. 2026-055",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Abschnitt 1, Ziffer 2, und Abschnitt 3 (Tag ohne Bezugsrecht 04.06.2026)",
+          "quote": "同时以资本公积金向公司全体股东每10股转增4.8股"
+        }
+      ]
+    },
+    {
+      "caseId": "688625ss-kursbruch-20261224",
+      "ticker": "688625.SS",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei GCH Technology im Juni 2026 aus zehn alten Aktien rund 14 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -73.81, price12m -21.4. Yahoo history of 23.12.: close 105.86 CNY on the last bar before 01.06.2026, 70.00 on 01.06. (factor 0.661), no split listed. Converted, the distance to the high is about -68.3.",
+      "reviewByReason": "The old closes leave the 52-week window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://xinpi.zqrb.cn/pdf/KCB/688625/2026/0515/3ceaf0540a7f8e3694ed91848a832184.pdf",
+          "form": "Unterlagen zur Hauptversammlung 2025 der Firma, Veröffentlichung im amtlichen Meldeportal der Securities Daily",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "8",
+          "quote": "拟向全体股东以资本公积金每10股转增4股，不派发现金红利"
+        }
+      ]
+    },
+    {
+      "caseId": "opajo-kursbruch-20261224",
+      "ticker": "OPA.JO",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-05-20",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil Yahoo bei Optasia die Kurse vor dem 18.05.2026 in Rand und danach in Cent liefert. Das wahre Hoch vom Februar 2026 fehlt dadurch.",
+      "vendorSeen": "Export of 24.12.2026: d52 -19.42, price12m empty (jump). Yahoo history of 23.12.: close 17.00 before 18.05.2026, 1,708 on 18.05.; high of 02.02.2026 is 23.60 (rand), later highs up to 1,804 (cents). In one unit the distance to the high is about -36.2.",
+      "reviewByReason": "The closes in rand leave the 52-week window on 18.05.2027. Then check that the vendor high is in cents and in line with the exchange range, and remove the row.",
+      "sources": [
+        {
+          "url": "https://www.ecofinagency.com/news/1708-58172-fintech-optasia-was-south-africa-s-biggest-listing-in-years-it-has-lost-40-from-its-peak",
+          "form": "Ecofin Agency, 17.08.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "rand per share",
+          "page": "article text",
+          "quote": "The shares peaked at R23.60 on February 2, 2026."
+        }
+      ]
+    },
+    {
+      "caseId": "hegamns-abspaltung-20261224",
+      "ticker": "HEGAM.NS",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-21",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil HEG am 07.09.2026 einen Geschäftsbereich abgespalten hat. Die Aktionäre bekamen dafür eine zweite Aktie. Die Kurse davor enthalten noch beide Teile und zeigen deshalb einen viel zu großen Verlust.",
+      "vendorSeen": "Export of 24.12.2026: d52 -57.12, price12m -41.2. Yahoo history of 23.12.: close 728.25 INR before 07.09.2026, 272.20 on 07.09. (factor 0.374).",
+      "reviewByReason": "A row may stay at most 183 days without a check. The closes before the spin-off leave the 52-week window on 07.09.2027; until then renew the row, then remove it.",
+      "sources": [
+        {
+          "url": "https://www.business-standard.com/markets/news/demerger-record-date-why-are-heg-ltd-shares-showing-a-fall-of-63-in-monday-s-trade-126090700507_1.html",
+          "form": "Business Standard, 07.09.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "article text",
+          "quote": "The sharp fall in the share price is mainly due to the company’s demerger plan"
+        }
+      ]
+    },
+    {
+      "caseId": "vedlns-abspaltung-20261224",
+      "ticker": "VEDL.NS",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-05-03",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil Vedanta am 30.04.2026 vier Geschäftsbereiche abgespalten hat. Die Aktionäre bekamen dafür Aktien der neuen Firmen. Die Kurse davor enthalten noch alle Teile und zeigen deshalb einen viel zu großen Verlust.",
+      "vendorSeen": "Export of 24.12.2026: d52 -72.34, price12m -61.5. Yahoo history of 23.12.: close 758.51 INR before 30.04.2026, 266.25 on 30.04. (factor 0.351).",
+      "reviewByReason": "The closes before the spin-off leave the 52-week window on 30.04.2027. Then check the vendor high and remove the row.",
+      "sources": [
+        {
+          "url": "https://upstox.com/news/market-news/stocks/vedanta-shares-tumble-over-60-in-special-session-on-demerger-ex-date-here-s-why-the-fall-isn-t-what-it-seems/article-192967/",
+          "form": "Upstox, 30.04.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "article text",
+          "quote": "The steep decline is largely technical in nature"
+        }
+      ]
     }
   ]
 }

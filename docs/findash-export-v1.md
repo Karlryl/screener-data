@@ -1646,7 +1646,10 @@ sends, until a person removes the row; after `recheckBy` they stay empty and the
 `po`, `d52` with one sentence, `dySt` `unbekannt`, and `q4` of the valuation file, which has no field for the reason (the sentence names it). 000990.SZ: `ps`, `evs`, `pe`.
 301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. `storeFields` of a row does the same for outputs of the project's own price
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
-not among them: its jump guard withholds every series that mixes old and new Bosch shares (factors 4, 5 and 20).
+not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
+named too (value empty, `price12mReason` `jump`): the guard starts at factor 3 and misses a share split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
+HEGAM.NS, VEDL.NS: `d52` with one sentence, and `price12m`. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
