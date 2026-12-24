@@ -75,7 +75,7 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
     "src/scoring/axes.js": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7",
-    "src/scoring/score.js": "510e898055771aa1866fe2d92e4d72e4923ffc5ea857b650dbe2c40d28861094",
+    "src/scoring/score.js": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff",
     "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
     "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
     "src/scoring/lamps.js": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
@@ -610,7 +610,7 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
+    "lib/official-record.js": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
     "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb"
   },
@@ -927,5 +927,23 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "measurement": "docs/w17/s4d-wachstum-vor-absicherung.md"
+  },
+  "w17ProvenCashSide20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4e (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 3. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js: where no figure of the newest year decides between the profitable and the unprofitable group, the proven sign of the free cash flow decides it. No weight, threshold, margin or amount changes; a record of today carries no such sign.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "510e898055771aa1866fe2d92e4d72e4923ffc5ea857b650dbe2c40d28861094",
+        "to": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff"
+      },
+      "lib/official-record.js": {
+        "from": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
+        "to": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md"
   }
 }

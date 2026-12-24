@@ -26,7 +26,7 @@ const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); 
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
-const { isOfficialRecord, boundProof } = require('../../lib/official-record.js'); // W17: rules that act on official records only
+const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
 
@@ -783,6 +783,7 @@ function trackOf(s, formula) {
   switch (formula.splitMetric) {
     case 'FCF':
       t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
+      if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
