@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-business-exits.test.js: a report that still covers a business that has left the firm is not shown (W17), on real filing lists and the real table.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { exitTable, businessExit, shownAsDiscontinued, withTexts, tableMark, LEFT, DEAL_NOT_READ } = require('../lib/sec-business-exits.js');
+const { exitTable, businessExit, withTexts, tableMark, LEFT, DEAL_NOT_READ } = require('../lib/sec-business-exits.js');
 const { signature, EXITS } = require('../lib/sec-latest-report.js');
 const ENTRIES = require('../configs/sec-business-exits.json').entries, NONE = new Map(), DAY = '2026-12-22';
 /** SEC's filing list of a firm: rows of [form, filed, day on the cover, items, accession number]. */
@@ -16,16 +16,16 @@ const SWKS = [['10-K', '2026-11-10', '2026-10-02', '', '0000004127-26-000055'], 
 const LATER = (form, end) => [form, '2027-02-11', end, '', '0001755672-27-000001'];
 
 test('Corteva: no figure while the newest report still covers the seed business, whatever day stands on the cover of the 8-K', () => {
-  assert.deepEqual(businessExit(subs(1755672, CTVA), DAY, EXITS), { reason: LEFT, unread: [], since: '2026-10-01' });
-  assert.deepEqual(businessExit(subs(1755672, CTVA), DAY, NONE), { reason: DEAL_NOT_READ, unread: ['0001193125-26-414490'], since: '2026-09-29' }, 'before anybody had read it');
+  assert.deepEqual(businessExit(subs(1755672, CTVA), DAY, EXITS), { reason: LEFT, unread: [] });
+  assert.deepEqual(businessExit(subs(1755672, CTVA), DAY, NONE), { reason: DEAL_NOT_READ, unread: ['0001193125-26-414490'] }, 'before anybody had read it');
   assert.equal(why(subs(1755672, CTVA), '2026-10-06'), LEFT, 'the report to June covers it too');
   assert.equal(why(subs(1755672, CTVA), '2026-09-30'), null, 'the day before it left');
 });
 
-test('the block ends with the first report whose period begins on or after the day of the deal, read or not (invented reports)', () => {
+test('the block ends with the first report whose period begins on or after the day of the deal; unread, the day it was reported counts (invented reports)', () => {
   for (const table of [EXITS, NONE]) {
     const at = (rows, day) => why(subs(1755672, [...rows, ...CTVA]), day, table), blocked = table === NONE ? DEAL_NOT_READ : LEFT;
-    assert.equal(at([LATER('10-Q', '2026-12-31')], '2027-02-12'), null, 'the quarter from 1 October');
+    assert.equal(at([LATER('10-Q', '2026-12-31')], '2027-02-12'), table === NONE ? DEAL_NOT_READ : null, 'the quarter from 1 October, reported on 5 October');
     assert.equal(at([LATER('10-Q', '2026-12-31')], '2027-02-10'), blocked, 'not before it is filed');
     assert.equal(at([LATER('10-K', '2026-12-31')], '2027-02-12'), blocked, 'the year holds nine months of the seed business');
     assert.equal(at([['10-Q', '2027-05-04', '2027-03-31', '', '0001755672-27-000002'], LATER('10-K', '2026-12-31')], '2027-05-04'), null);
@@ -39,16 +39,24 @@ test('a business sold within the newest quarter blocks too: the quarter holds it
   assert.deepEqual([why(subs(1041061, YUM)), why(subs(1041061, YUM), DAY, NONE), why(subs(1041061, YUM), '2026-08-06')], [LEFT, DEAL_NOT_READ, null]);
 });
 
-test('a report that shows discontinued operations its predecessor did not ends the block (Resideo, ADI spun off on 2026-07-31)', () => {
+test('discontinued operations in a report end no block by themselves; a reader who saw that they are this business does (Resideo, ADI left on 2026-08-03)', () => {
   const REZI = subs(1740332, [['10-Q', '2026-11-10', '2026-10-03', '', '0001740332-26-000031'], ['10-Q', '2026-08-12', '2026-07-04', '', '0001740332-26-000025'], ['8-K', '2026-08-04', '2026-07-31', '1.01,2.01,3.03,5.02,7.01,8.01,9.01', '0001213900-26-084874'], ['10-Q', '2026-05-12', '2026-04-04', '', '0001740332-26-000018']]);
-  const facts = (...rows) => ({ facts: { 'us-gaap': { IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity: { units: { USD: rows } } } } }), now = { start: '2026-07-05', end: '2026-10-03', val: -9000000, accn: '0001740332-26-000031' };
-  const { reason, since } = businessExit(REZI, DAY, NONE), shown = (f, day = DAY) => shownAsDiscontinued(REZI, f, day, since);
-  assert.deepEqual([reason, since], [DEAL_NOT_READ, '2026-07-31']);
-  assert.equal(shown(facts(now)), true);
-  assert.equal(shown(facts(now), '2026-11-09'), false, 'not before it is filed');
-  assert.equal(shown(facts(now, { start: '2026-01-01', end: '2026-04-04', val: 1, accn: '0001740332-26-000018' })), false, 'the report before the deal had some already (invented): they may belong to another business');
-  assert.equal(shown(facts({ ...now, end: '2025-09-27' })), false, 'a figure of the year before says nothing about this period (invented)');
-  assert.deepEqual([shown(facts()), shown(null), shownAsDiscontinued(REZI, facts(now), DAY, null)], [false, false, false]);
+  assert.deepEqual([why(REZI, DAY, NONE), why(REZI)], [DEAL_NOT_READ, null]);
+});
+
+test('a guessed first day of a period ends no block (invented lists)', () => {
+  const at = (...rows) => why(subs(1755672, rows), '2027-03-01', NONE), deal = (filed) => ['8-K', filed, filed, '2.01', '0001755672-26-000090'];
+  const q = (form, filed, end, n) => [form, filed, end, '', '0001755672-26-00010' + n];
+  assert.equal(at(q('10-Q', '2026-11-05', '2026-09-30', 1), deal('2026-07-02')), DEAL_NOT_READ, 'the first report of a firm: its quarter has 92 days, not 91');
+  assert.equal(at(q('10-Q', '2026-11-05', '2026-09-30', 1), q('10-Q', '2026-08-05', '2026-06-30', 2), deal('2026-07-01')), null, 'with the report before the day is known');
+  assert.equal(at(q('10-K', '2026-11-05', '2026-10-03', 1), deal('2025-09-30')), DEAL_NOT_READ, 'a first year of 53 weeks');
+  assert.equal(at(q('10-K', '2026-11-05', '2026-10-03', 1), q('10-K', '2025-11-05', '2025-09-27', 2), deal('2025-09-28')), null);
+  assert.equal(at(q('10-QT', '2026-11-05', '2026-10-31', 1), q('10-Q', '2026-08-05', '2026-06-30', 2), deal('2026-07-01')), DEAL_NOT_READ, 'a changed fiscal year');
+});
+
+test('the day on the cover of an 8-K nobody has read is no day of a sale (invented: cover 2026-06-30, sold on 2026-07-02)', () => {
+  const rows = [['10-Q', '2026-11-05', '2026-09-30', '', '0001755672-26-000101'], ['10-Q', '2026-08-05', '2026-06-30', '', '0001755672-26-000102'], ['8-K', '2026-07-06', '2026-06-30', '2.01', '0001755672-26-000090']];
+  assert.equal(why(subs(1755672, rows), DAY, NONE), DEAL_NOT_READ);
 });
 
 test('a text that settles that nothing left stops nothing; what a reader entered stands before it', () => {
@@ -69,9 +77,9 @@ test('a purchase and a business already shown as discontinued keep their figures
   assert.deepEqual([why(subs(4127, SWKS)), why(subs(4127, SWKS), DAY, NONE)], [null, DEAL_NOT_READ]);
   assert.deepEqual([why(subs(1764046, CLVT)), why(subs(1764046, CLVT), DAY, NONE)], [null, DEAL_NOT_READ]);
   const next = ['8-K', '2026-12-21', '2026-12-18', '2.01,9.01', '0000004127-26-999999']; // invented: a second deal of a firm the table already knows
-  assert.deepEqual(businessExit(subs(4127, [next, ...SWKS]), DAY, EXITS), { reason: DEAL_NOT_READ, unread: ['0000004127-26-999999'], since: '2026-12-18' });
-  const old = ['8-K', '2025-09-10', '2025-09-08', '2.01,9.01', '0000004127-25-999998']; // invented: before the first day of the year reported
-  assert.equal(why(subs(4127, [...SWKS, old])), null);
+  assert.deepEqual(businessExit(subs(4127, [next, ...SWKS]), DAY, EXITS), { reason: DEAL_NOT_READ, unread: ['0000004127-26-999999'] });
+  const old = ['8-K', '2025-09-10', '2025-09-08', '2.01,9.01', '0000004127-25-999998']; // invented, like the number of the year before: a deal before the first day of the year reported
+  assert.equal(why(subs(4127, [...SWKS, ['10-K', '2025-11-04', '2025-10-03', '', '0000004127-25-999997'], old])), null);
 });
 
 test('the signature of a row changes with the block and with nothing else', () => {

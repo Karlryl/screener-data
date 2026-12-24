@@ -94,6 +94,9 @@ test('protocol: every refused row by name, counts by reason', () => {
 
 // The real path through refresh-universe.js, only Yahoo replaced.
 const { wendeAufnahmeTorAn } = require('../refresh-universe.js');
+// The gate loads pull-yahoo.js on first use, which prints the state of the committed fx-rates.json. Load it before the
+// warnings are recorded: one currency that failed yesterday (RON, 24.12.2026) turned test 9 red and would stop the data run.
+require('../pull-yahoo.js');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
