@@ -455,6 +455,7 @@ test('a high whose day Yahoo no longer sends is not proven', () => {
   assert.deepEqual([lost.hold, lost.ath, upd.displayFor(lost)], ['basis-unproven', 120, null]); // not the lower high before it
   const back = run(lost, [bar('2026-12-23', 120), bar('2026-12-24', 90)], '2026-12-26');
   assert.deepEqual([back.hold, back.ath], [undefined, 120]); // it comes back
+  near(upd.advanceEntry(raised, [...past(0.97), bar('2026-12-24', 90)], { runDay: '2026-12-25', from: FROM }).ath, 120 * 0.97); // a dividend moves it meanwhile
   const above = run(lost, [bar('2026-12-24', 121)], '2026-12-26');
   assert.deepEqual([above.hold, above.ath, above.athDate], [undefined, 121, '2026-12-24']); // a higher close ends the doubt
   assert.equal(run({ ...ENTRY, ath: 100, athDate: '2026-11-08' }, [], '2026-12-23').hold, undefined); // a Riyadh Sunday
