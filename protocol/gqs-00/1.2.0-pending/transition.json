@@ -610,10 +610,10 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67",
+    "lib/official-record.js": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
     "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
-    "lib/margin-gap.js": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3"
+    "lib/margin-gap.js": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -997,5 +997,23 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md"
+  },
+  "w17CashScope20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4g (formula DRAFT for the Codex blind review): no margin from a free cash flow that holds operations the revenue leaves out. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js: the margin of the twelve months and of the newest year stay empty where the filing prints operations sold or given up of one percent of revenue or more. No weight or threshold of the scoring changes.",
+    "fingerprints": {
+      "lib/official-record.js": {
+        "from": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67",
+        "to": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed"
+      },
+      "lib/margin-gap.js": {
+        "from": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3",
+        "to": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4g-geldfluss-verkaufter-teile.md"
   }
 }
