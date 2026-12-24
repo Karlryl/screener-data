@@ -38,16 +38,16 @@ Corteva reported 2,458 million USD for the quarter to 2026-09-30. On 2026-10-01 
 - A wrong row (no link, a day in another format, a CIK without ten digits) throws, so no file is built or passes its check.
 - A sale of buildings whose operation goes on (GEO, CoreCivic), of a voucher (Ultragenyx), of the whole firm (Organon) or a new parent company (Expro) is kind `other` and keeps the row. Buildings that were the business itself (Rexford, Centerspace) are `exit`. There is no lower limit for the size of what left.
 
-**How well the text is read** (2026-12-23). The rule was written on the 64 8-Ks read by hand first: 32 of 43 purchases pass and none of the 21 others passes as a purchase. It was then tried on 80 8-Ks it was not written on, drawn by hash from the 149 of the universe filed from March to August 2026: 25 pass as purchases and 5 as results under the wrong item, all 30 rightly; 50 are unclear, among them purchases. It errs towards an empty field.
+**How well the text is read** (2026-12-23). The rule was written on the 64 8-Ks read by hand first: 31 of 42 purchases pass; of the 22 others only an exclusive licence passes as a purchase (Eton, nothing left the firm). It was then tried on 80 8-Ks it was not written on, drawn by hash from the 149 of the universe filed from March to August 2026: 25 pass as purchases and 5 as results under the wrong item, all 30 rightly; 50 are unclear, among them purchases. It errs towards an empty field.
 
-**How well the table is read.** Two readers who saw neither the table nor each other read the 49 8-Ks entered last (2026-12-23), with the newest report. They agreed with each other on all 49 and with the first reading on 47; the two others (Supernus, PBT) were wrong there and are corrected, without effect on a figure. Their remark that CoreCivic goes on running the prisons it sold corrected two more rows. All 14 days and all statements on discontinued operations agreed. The first 64 rows have had one reading; IP and CNP were checked again in their reports.
+**How well the table is read.** All 113 rows were read a second time by readers who did not see the table, with the newest report. Two of them, apart from each other, read the 49 8-Ks entered last (2026-12-23). They agreed with each other on all 49 and with the first reading on 47; the two others (Supernus, PBT) were wrong there and are corrected, without effect on a figure. Their remark that CoreCivic goes on running the prisons it sold corrected two more rows. All 14 days and all statements on discontinued operations agreed. One reader read the first 64 (2026-12-24) and agreed on 63, with every day and every statement on discontinued operations; the other one (Eton, a licence entered as a purchase) is corrected, again without effect on a figure.
 
 **State on 2026-12-22**, all 2,163 US firms, from the stored filing lists:
 
 | | Firms blocked | With a row today |
 | --- | --- | --- |
 | Nobody reads anything | 70 | 48 |
-| With the table (113 8-Ks of 105 firms: 68 purchases, 12 exits, 11 discontinued, 22 other) | 11 | 8 |
+| With the table (113 8-Ks of 105 firms: 67 purchases, 12 exits, 11 discontinued, 23 other) | 11 | 8 |
 
 The eight: CTVA, IP (packaging in Europe, Middle East and Africa, 2026-12-07) and CNP (gas utility in Ohio, 2026-10-01) sold after the period; YUM (Pizza Hut), SGRY (two hospitals), COLD (warehouses given into a joint venture), REXR (22 properties) and CSR (14 apartment communities) within it. MOD, NHP and MSGK have no row for another reason.
 
