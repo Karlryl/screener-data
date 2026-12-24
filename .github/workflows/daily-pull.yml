@@ -1968,6 +1968,9 @@ jobs:
     # P286, P287: this run day is also the data day of the age rule in lib/annual-pairs.js.
     env:
       RUN_DATE_UTC: ${{ needs.prep.outputs.run_date }}
+      # W21: small caps (below 2 bn USD) in lists of their own. Job level on purpose: engine, findash export, Rule of 40,
+      # comparison list and board history all need the same value. Checked by "Verify small-cap split" below.
+      W21_SMALLCAP_SPLIT: '1'
     # Relayed for the jobs behind scoring, so they read the same frozen day without a second edge to prep.
     outputs:
       run_date: ${{ needs.prep.outputs.run_date }}
@@ -2939,6 +2942,15 @@ jobs:
           done
           echo "::error::board-history publish failed after 3 attempts — findash sieht die Bewegungs-Anzeige nicht."
           exit 1
+
+      # W21: Rule of 40 and comparison list are fail-soft, so only the written files prove that the split reached every step.
+      # After publishing on purpose: a red step is loud, but the boards of the day are never held back by it.
+      # The expected state follows the switch, so switching back to '0' stays green; any other value is refused.
+      - name: Verify small-cap split (all lists or none)
+        if: ${{ !cancelled() && steps.vintage.outcome == 'success' }}
+        env:
+          EXPECT: ${{ env.W21_SMALLCAP_SPLIT == '1' && 'on' || (env.W21_SMALLCAP_SPLIT == '' || env.W21_SMALLCAP_SPLIT == '0') && 'off' || 'invalid switch value' }}
+        run: node scripts/w21-split-check.js --expect "$EXPECT" --history "board-history/${{ steps.vintage.outputs.date }}"
 
       # Tag 1396: the ONE place where a structural gate flag turns the run red. It sits last,
       # so commit, rank-ic and publish have already run with the flagged (committed) day.
