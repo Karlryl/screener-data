@@ -10,7 +10,7 @@ I knew the 40 firms of the first comparison when I wrote this, so those 40 are n
    the registration statement. Never a vendor word, never today's board, never the difference between the two.
 2. **Split:** put every reported revenue line on a board with the table below and add up per board.
 3. **Decision:** the board with the largest sum wins if it leads the second by at least 10 points of total revenue. A smaller lead is `unclear`.
-   Below 50 % the result is marked `plurality`. Lines that cannot be placed count for nobody; if they could change the winner, the firm is `unclear`.
+   Below 50 % the result is marked `plurality`. Lines that cannot be placed count for nobody; if they could change the winner or make a tie, the firm is `unclear`.
 4. **No split reported:** the main product of the description decides, if there is one. Otherwise `unclear`.
 5. **What is sold decides,** not who buys it and not how it is made. The exceptions are named in the table.
 6. **Exclusions come first** and use the same sums. An open exclusion question means no board.
@@ -69,6 +69,19 @@ the firm is `unclear`.
 | Consumer health brands | consumer-staples | 80 % | some products are regulated as drugs |
 | Rented computing capacity | it-services | 65 % | heavy investment, closer to a utility than to consulting |
 | 10 points of lead | as in rule 3 | 65 % | a firm near the line can change its board with one annual report; a change therefore needs two reports in a row or a lead of 20 points |
+
+## Decided on 24.12.2026, not in the table yet (proposals of the AI, judged by the other AI)
+
+They count from the next reading on. The readings in the file were made without them, so no firm changes by this list.
+
+| Question | Decision | Certainty | Firms |
+| --- | --- | --- | --- |
+| Income of an insurer from premiums and from investing them | counts together | 95 % | Corebridge |
+| Measuring instruments built for factories, energy or aircraft | industrials | 75 % | AMETEK; Fortive and Ralliant need a reading of their own |
+| Wholesale to trades (pool, roofing, plumbing) | industrials | 70 % | Pool |
+| Shops that mainly sell cosmetics | consumer-staples | 85 % | Ulta |
+
+Not accepted, so the table stays: filling stations with a shop (85 %), timber trusts by segment profit (90 %), auctions of vehicles and machines (80 %), all laboratory instruments under health-care (85 %).
 
 ## A SEC code without reading
 

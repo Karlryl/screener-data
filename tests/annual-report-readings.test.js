@@ -2,12 +2,12 @@
 // tests/annual-report-readings.test.js: the board of a firm from two readings of its annual report (W17 step 5c, shadow).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const file = require('../configs/annual-report-readings.json');
-const { EXCLUSIONS, boardOfReading, resultOf, indexReadings, forAdmissionGate } = require('../lib/annual-report-readings.js');
+const { EXCLUSIONS, boardOfReading, resultOf, parseReadings, indexReadings, forAdmissionGate } = require('../lib/annual-report-readings.js');
 
 // Invented readings, no real firm.
 const say = (main, rows = [], more = {}) => ({ reader: 'a', main, sure: 80, basis: rows.length ? 'product' : 'description', rows, passage: 'we sell things', why: '', ...more });
 const both = (x, y) => resultOf([x, { ...y, reader: 'b' }]);
-const why = (r) => { const x = boardOfReading(r); assert.equal(x.board ?? x.exclusion, null); return x.why; };
+const why = (r, twice) => { const x = boardOfReading(r, twice); assert.equal(x.board ?? x.exclusion, null); return x.why; };
 
 test('the rows decide, not the word of the reader', () => {
   assert.deepEqual(boardOfReading(say('energy', [['Oil', 0.7, 'energy'], ['Power', 0.3, 'utilities']])), { board: 'energy', exclusion: null, why: 'rows' });
@@ -21,14 +21,15 @@ test('a small lead, unplaced revenue that could turn it, and an unsure reader le
   assert.equal(boardOfReading(say('energy', [['Oil', 0.56, 'energy'], ['Power', 0.44, 'utilities']])).board, 'energy');
   assert.equal(why(say('energy', [['Oil', 0.45, 'energy'], ['Power', 0.25, 'utilities'], ['Other', 0.3, 'none']])), 'unplaced-revenue-could-change-it');
   assert.equal(why(say('energy', [['Oil', 0.45, 'energy'], ['Power', 0.25, 'utilities']])), 'unplaced-revenue-could-change-it', 'rows that do not add up');
-  assert.equal(boardOfReading(say('energy', [['Oil', 0.5, 'energy'], ['Power', 0.3, 'utilities'], ['Other', 0.2, 'none']])).board, 'energy', 'exactly the lead');
+  for (const rest of [[['Other', 0.2, 'none']], []]) assert.equal(why(say('energy', [['Oil', 0.5, 'energy'], ['Power', 0.3, 'utilities'], ...rest])), 'unplaced-revenue-could-change-it', 'a rest as large as the lead could make a tie');
+  assert.equal(boardOfReading(say('energy', [['Oil', 0.501, 'energy'], ['Power', 0.3, 'utilities'], ['Other', 0.199, 'none']])).board, 'energy', 'just below the lead');
   assert.equal(why(say('energy', [], { sure: 59 })), 'reader-below-60-percent');
   assert.equal(boardOfReading(say('energy', [], { sure: 60 })).board, 'energy');
   assert.equal(why(say('unclear')), 'reader-open');
   // The limits themselves, on both sides, and the sums they are taken from.
   assert.equal(boardOfReading(say('energy', [['Oil', 0.555, 'energy'], ['Power', 0.445, 'utilities']])).board, 'energy', '11 points');
   assert.equal(why(say('energy', [['Oil', 0.547, 'energy'], ['Power', 0.453, 'utilities']])), 'lead-below-10-points', '9.4 points');
-  assert.equal(boardOfReading(say('energy', [['Oil', 0.5, 'energy'], ['Power', 0.4, 'utilities'], ['Other', 0.1, 'none']])).board, 'energy', 'exactly 10 points');
+  assert.equal(boardOfReading(say('energy', [['Oil', 0.55, 'energy'], ['Power', 0.45, 'utilities']])).board, 'energy', 'exactly 10 points');
   assert.equal(why(say('energy', [['Oil', 0.3, 'energy'], ['Power', 0.22, 'utilities']])), 'lead-below-10-points', 'points of the whole revenue');
   assert.equal(why(say('energy', [['Oil', 0.6, 'energy'], ['Power', 0.3, 'utilities'], ['Other', 0.35, 'none'], ['Between segments', -0.3, 'none']])), 'unplaced-revenue-could-change-it', 'an elimination hides no unplaced revenue');
 });
@@ -48,21 +49,34 @@ test('rows that overlap, or exclusions that are larger together, give no board',
   assert.equal(why(say('financials', [['Interest', 0.3, 'bank'], ['Loans', 0.3, 'lender'], ['Fees', 0.4, 'financials']])), 'exclusions-together-larger');
 });
 
-test('the same revenue printed a second time by "Product" and "Service" is no open revenue', () => {
+test('interest has to be more than all other income together, not only more than the next row', () => {
+  const rows = (a, b, c) => [['Net interest', a, 'bank'], ['Fees', b, 'financials'], ['Other income', c, 'industrials']];
+  assert.equal(why(say('bank', rows(0.45, 0.3, 0.25))), 'interest-not-above-all-other-income');
+  assert.equal(why(say('bank', rows(0.54, 0.26, 0.2))), 'interest-not-above-all-other-income', 'a lead of 8 points');
+  assert.equal(boardOfReading(say('bank', rows(0.55, 0.25, 0.2))).exclusion, 'bank');
+  assert.equal(why(say('lender', [['Net interest', 0.5, 'lender'], ['Fees', 0.1, 'financials']])), 'interest-not-above-all-other-income', 'revenue that no row names counts as other income');
+  assert.equal(why(say('lender', [['Net interest', 0.6, 'lender'], ['Fees', 0.1, 'financials'], ['Else', 0.6, 'none']])), 'interest-not-above-all-other-income');
+  assert.equal(boardOfReading(say('insurer', [['Premiums', 0.45, 'insurer'], ['Fees', 0.3, 'financials'], ['Other income', 0.25, 'industrials']])).exclusion, 'insurer', 'premiums only have to be the largest');
+});
+
+test('the same revenue printed a second time by "Product" and "Service" is no open revenue where somebody has checked it', () => {
   // Amazon 2025, as both readers wrote it down.
   const amazon = [['Service', 0.587, 'none'], ['Product', 0.413, 'none'], ['Online Stores', 0.376, 'consumer-discretionary'], ['Third-Party Seller Services', 0.24, 'consumer-discretionary'], ['Amazon Web Services', 0.18, 'it-services'],
     ['Advertising', 0.096, 'software-comm-services'], ['Subscription Services', 0.069, 'consumer-discretionary'], ['Physical Stores', 0.031, 'consumer-discretionary'], ['Other Services', 0.008, 'none']];
-  assert.equal(boardOfReading(say('consumer-discretionary', amazon)).board, 'consumer-discretionary');
+  assert.equal(boardOfReading(say('consumer-discretionary', amazon), true).board, 'consumer-discretionary');
+  assert.equal(why(say('consumer-discretionary', amazon)), 'unplaced-revenue-could-change-it', 'the sums alone prove nothing');
+  assert.equal(why(say('energy', [['Oil total', 0.35, 'energy'], ['Oil subset', 0.3, 'energy'], ['Power', 0.35, 'utilities'], ['Unclassified sales', 1, 'none']])), 'unplaced-revenue-could-change-it', 'parts that add up to the whole by chance (review round 1)');
+  assert.ok(Object.keys(file.secondSplits).every((cik) => indexReadings(file).get(cik).state === 'agreed'), 'an entry that changes nothing has no place in the file');
   const rest = [['Product', 0.6, 'none'], ['Service', 0.4, 'none']], oil = (a, b) => [['Oil', a, 'energy'], ['Power', b, 'utilities']];
-  assert.equal(why(say('energy', [...oil(0.6, 0.35), ...rest])), 'unplaced-revenue-could-change-it', 'the placed rows are not the whole revenue');
-  assert.equal(why(say('energy', [...oil(0.7, 0.4), ...rest])), 'unplaced-revenue-could-change-it', 'the placed rows overlap themselves');
-  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Service', 0.4, 'none']])), 'unplaced-revenue-could-change-it', 'the second split is not whole');
-  assert.equal(why(say('energy', [...oil(0.54, 0.46), ...rest])), 'lead-below-10-points', 'the lead is still needed');
+  assert.equal(why(say('energy', [...oil(0.6, 0.35), ...rest]), true), 'unplaced-revenue-could-change-it', 'the placed rows are not the whole revenue');
+  assert.equal(why(say('energy', [...oil(0.7, 0.4), ...rest]), true), 'unplaced-revenue-could-change-it', 'the placed rows overlap themselves');
+  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Service', 0.4, 'none']]), true), 'unplaced-revenue-could-change-it', 'the second split is not whole');
+  assert.equal(why(say('energy', [...oil(0.54, 0.46), ...rest]), true), 'lead-below-10-points', 'the lead is still needed');
   // The limits: 2 % of rounding on either side.
-  assert.equal(boardOfReading(say('energy', [...oil(0.6, 0.38), ...rest])).board, 'energy');
-  assert.equal(why(say('energy', [...oil(0.6, 0.37), ...rest])), 'unplaced-revenue-could-change-it');
-  assert.equal(boardOfReading(say('energy', [...oil(0.62, 0.4), ['Product', 0.98, 'none']])).board, 'energy');
-  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Product', 0.97, 'none']])), 'unplaced-revenue-could-change-it');
+  assert.equal(boardOfReading(say('energy', [...oil(0.6, 0.38), ...rest]), true).board, 'energy');
+  assert.equal(why(say('energy', [...oil(0.6, 0.37), ...rest]), true), 'unplaced-revenue-could-change-it');
+  assert.equal(boardOfReading(say('energy', [...oil(0.62, 0.4), ['Product', 0.98, 'none']]), true).board, 'energy');
+  assert.equal(why(say('energy', [...oil(0.6, 0.4), ['Product', 0.97, 'none']]), true), 'unplaced-revenue-could-change-it');
 });
 
 test('only two readings that agree give a board', () => {
@@ -82,20 +96,22 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   const results = indexReadings(file);
   assert.equal(results.size, Object.keys(file.firms).length);
   const count = (state) => [...results.values()].filter((r) => r.state === state).length;
-  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 812, 21, 114], 'the numbers of docs/w17/annual-report-readings.md');
-  // JSON.parse keeps the last of two equal keys without a word.
-  const raw = fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8').match(/^"\d{10}":\{/gm);
-  assert.equal(raw.length, results.size);
-  assert.equal(new Set(raw).size, results.size);
+  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 810, 21, 116], 'the numbers of docs/w17/annual-report-readings.md');
+  assert.deepEqual(parseReadings(fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8')), file, 'no key twice');
   assert.ok(fs.existsSync(path.join(__dirname, '..', file.criteria)));
   for (const [cik, r] of results) assert.equal(r.board !== null, r.state === 'agreed', cik);
   const text = fs.readFileSync(path.join(__dirname, '..', 'docs', 'w17', 'board-criteria.md'), 'utf8').split('## Exclusions')[1].split('\n## ')[0];
   assert.deepEqual(text.split('\n').map((l) => l.match(/^\| ([a-z ]+) \|/)?.[1]).filter(Boolean).map((x) => x.replace(' ', '-')), [...EXCLUSIONS]);
 });
 
+test('a key that stands twice is refused wherever it stands and however it is written', () => {
+  for (const bad of ['{"a":1,"a":2}', '{"firms":{"0000001800":{"name":"x"},\n  "0000001800": {"name":"y"}}}', '{"a":[{"b":1,"\\u0062":2}]}', '{"a":{"x":"}"},"a":1}']) assert.throws(() => parseReadings(bad), /stands twice/, bad);
+  for (const good of ['{"a":{"b":1},"c":{"b":1}}', '[{"a":1},{"a":2}]', '{"a":"a","b":"a\\":","c":["a","a"]}']) assert.deepEqual(parseReadings(good), JSON.parse(good));
+});
+
 test('a broken entry is refused, never read as a board', () => {
   const cik = '0000001800', other = '0000002488';
-  const broken = (change) => { const f = { ...file, objections: {}, firms: { [cik]: structuredClone(file.firms[cik]) } }; change(f.firms[cik], f); return () => indexReadings(f); };
+  const broken = (change) => { const f = { ...file, objections: {}, secondSplits: {}, firms: { [cik]: structuredClone(file.firms[cik]) } }; change(f.firms[cik], f); return () => indexReadings(f); };
   const refused = (part, ...changes) => changes.forEach((c, i) => assert.throws(broken(c), part, String(part) + ' case ' + (i + 1)));
   assert.doesNotThrow(broken(() => {}));
   refused(/link and filing/, (f) => { f.url = 'https://example.org/x.htm'; }, (f) => { f.accn = '0000000000-26-000001'; }, (f) => { f.accn = f.accn.replace(/-/g, ''); },
@@ -113,7 +129,7 @@ test('a broken entry is refused, never read as a board', () => {
   refused(/copies of the first/, (f) => { f.readers[1] = { ...structuredClone(f.readers[0]), reader: 'b' }; });
   refused(/schema, criteria or reading day/, (f, all) => { all.schema = 'x'; }, (f, all) => { all.criteria = 'docs/none.md'; }, (f, all) => { delete all.readOn; });
   refused(/missing|no firms/, (f, all) => { all.firms = {}; }, (f, all) => { all.firms = []; }, (f, all) => { delete all.objections; });
-  refused(/objection/, (f, all) => { all.objections = { [other]: 'no such firm' }; }, (f, all) => { all.objections = { [cik]: ' ' }; });
+  for (const part of ['objections', 'secondSplits']) refused(new RegExp(part), (f, all) => { all[part] = { [other]: 'no such firm' }; }, (f, all) => { all[part] = { [cik]: ' ' }; }, (f, all) => { delete all[part]; });
 });
 
 test('an objection takes a board away and never gives one', () => {
@@ -125,15 +141,21 @@ test('an objection takes a board away and never gives one', () => {
 
 test('the admission gate gets the computed board, not the word of the reader', () => {
   const gate = forAdmissionGate(file), results = indexReadings(file);
-  assert.equal(gate['0000726958'], undefined);
-  assert.equal(Object.keys(gate).length, results.size - Object.keys(file.objections).length);
+  assert.equal(Object.keys(gate).length, results.size, 'a firm left out would look unread, and its industry code could decide alone');
+  for (const cik of Object.keys(file.objections)) assert.deepEqual(gate[cik].readers.map((r) => [r.board, r.exclusion]), [[null, undefined], [null, undefined]], cik);
   for (const [cik, g] of Object.entries(gate)) {
     const boards = new Set(g.readers.map((r) => r.board)), r = results.get(cik);
     assert.equal(r.state === 'agreed', boards.size === 1 && !boards.has(null), cik);
+    if (r.state === 'open') assert.ok(g.readers.every((x) => x.exclusion === undefined) && (r.reason === 'readers-differ' || g.readers.every((x) => x.board === null)), cik + ': an open reading is no finding');
     if (r.state === 'excluded') assert.deepEqual([g.openExclusion, ...g.readers.map((x) => x.exclusion)], [r.reason, r.reason, r.reason], cik);
     if (r.state === 'agreed') assert.equal(g.openExclusion, null, cik);
     assert.ok(g.readers.every((x) => x.accn === file.firms[cik].accn && x.passage), cik);
   }
+});
+
+test('an exclusion that only one reader saw is an open question for the gate (Schwab, PennyMac)', () => {
+  const gate = forAdmissionGate(file), one = Object.entries(gate).filter(([, g]) => g.openExclusion && !g.readers.some((r) => r.exclusion)).map(([cik]) => file.firms[cik].name);
+  assert.ok(one.some((n) => /SCHWAB/i.test(n)) && one.some((n) => /PennyMac/i.test(n)), one.join(', '));
 });
 
 test('nothing in scoring, export or the scripts reads it', () => {
