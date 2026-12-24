@@ -578,8 +578,10 @@ test('short-term investments: the printed total of the current assets proves whi
   assert.equal(at(150, 'Total short-term equity securities', G, [':OtherShortTermInvestments', 'Short-term corporate debt securities', 40]), MANY, 'printed twice, and equity holds no debt securities');
   assert.equal(at(150, 'Total short-term investments', G, T, ['x:All', 'Total cash and short-term investments', 150]), 100, 'two totals among the rows');
   assert.equal(at(250, 'Total short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'a total, but another row could be the repeated one');
-  assert.equal(at(400, 'Short-term investments', G, T), MANY, 'the current assets do not add up, so nothing is known');
-  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G), 160, 'ACM Research: a row without its amount explains why the sum falls short');
+  assert.equal(at(400, 'Short-term investments', G, T), MANY, 'as large as the others together, and the current assets do not add up');
+  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G), 160, 'ACM Research, 2025: a row without its amount');
+  assert.equal(at(400, 'Short-term investments', G), 160, 'ACM Research, September 2026: SEC prints the page without that row');
+  assert.equal(at(400, 'Total short-term investments', G), MANY, 'a total beside one of its parts, the other part is missing');
   assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G, T), MANY, 'as large as the others together');
   assert.equal(at(180, 'Short-term investments', ['x:O', 'Other receivables', null], G), MANY, 'more than the total: something is printed twice');
   assert.equal(at(250, 'Short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'two rows could be the repeated one');
