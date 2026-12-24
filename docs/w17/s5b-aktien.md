@@ -22,16 +22,17 @@ C 5,579 m), BRK-A/BRK-B, META, BF-A/BF-B, HEI and the sample below.
 
 ## Result on the boards (2,168)
 
-Run of 24 December, after the third review: value 1,505, empty 663. Of the 1,505: within 0.1 % of today 1,344, 1 % 1,412, 5 % 1,465,
-10 % 1,484; beyond 5 % 40. The counts are 3 to 141 days old (median 51, ninth decile 65). Within 1 %: 258 of 274 up to 45 days old,
-1,143 of 1,219 at 46 to 90. The run before the reviews had 1,473 values; 37 firms gained one (rule for "Class A" below), 5 lost
-theirs (BlackBerry and Vita Coco to a class missing on the cover, Southern Copper to its stock dividend, KLA and Sezzle to other dates in a table).
+Run of 24 December, after the fourth review: value 1,503, empty 665. Of the 1,503: within 0.1 % of today 1,343, 1 % 1,410, 5 % 1,463,
+10 % 1,482; beyond 5 % 40. The counts are 3 to 141 days old (median 51, ninth decile 65). Within 1 %: 258 of 274 up to 45 days old,
+1,141 of 1,217 at 46 to 90. The run before the reviews had 1,473 values; 37 firms gained one (rule for "Class A" below), 7 lost
+theirs (BlackBerry and Vita Coco to a class missing on the cover, Southern Copper to its stock dividend, KLA, Sezzle, Amcor and Amphenol to
+other dates beside a split).
 
-Empty: class not listed 269; receipts, ratio not proven 114 and receipts registered 17; count older than 200 days 113 (yearly filers;
-the sum stands in `estimate`); class without a clear listing 27; corporate action after the count 32; no periodic report 24; one count under
+Empty: class not listed 267; receipts, ratio not proven 114 and receipts registered 17; count older than 200 days 110 (yearly filers;
+the sum stands in `estimate`); class without a clear listing 26; corporate action after the count 40; no periodic report 24; one count under
 a "Class A" title 22; class missing on the cover 13; count above the balance sheet 10; others 22.
 
-Every guard also empties values that look right: of the 22 "Class A" cases 14 agree with today within 1 %, of the 32 corporate actions 11, of
+Every guard also empties values that look right: of the 22 "Class A" cases 14 agree with today within 1 %, of the 40 corporate actions 16, of
 the 17 with a class missing on the cover, under two names or under a second axis 10 (BlackBerry and Vita Coco name their only class twice in
 different words).
 
@@ -43,9 +44,13 @@ or when one of their texts could not be loaded. On the boards this is Endeavour 
 
 The texts reach back 120 days before the count, because a split can be announced before and take effect after it. Such a text counts only with a
 date after the count: Southern Copper's stock dividend (0.0106 shares per share, announced 21 October, paid 19 November, count of 29 October) now
-empties the value. A split announced earlier than that, or without a date, is not seen. Sentences are read to their end. Which
-of several dates belongs to the split is not guessed: any date within a year after the count empties the value. A table without full stops is one long
-"sentence", so KLA, Sezzle and Aterian are empty although nothing happened to their shares.
+empties the value. A split announced earlier than that, or without a date, is not seen.
+
+Which of several dates belongs to a split is not guessed. Near the split words any date after the count empties the value, elsewhere in the same
+sentence any within a year, also abbreviated ("Nov. 10"), in figures, or without its day or year. The two sentences that follow count too if they speak of
+shares and of something taking effect. A date in words ("the tenth of November"), a relative one ("in three weeks") or one further down in the text is not
+seen; such a sentence counts only by its ratio, as one without a date. The price: KLA, Sezzle, Amcor and Amphenol on the boards, Aterian and Regencell off
+them are empty although nothing happened to their shares; they name other dates in a table, a following sentence or a plan.
 
 The search has to bring every hit SEC announces, or it stops. The order of the hits can change between two pages: in the first run one hit of August came
 twice and another not at all, which the total alone did not show. The search now repeats such a month, takes
@@ -100,19 +105,19 @@ listings of the second proof the notes were not read, so a class that stands in 
 
 Wrong today by the filings: CSR (16.8 m shares, vendor value for 34.5 m), OPFI (cover: 0 class V), CNH (370 m special voting shares
 counted). Wrong here by later events: PRME, BLKB. A prospectus, own tender offer or unregistered sale after the count goes
-with 13 of 151 firms beyond 5 %, no such filing with 27 of 1,354; it does not empty a value.
+with 13 of 151 firms beyond 5 %, no such filing with 27 of 1,352; it does not empty a value.
 
 ## Unlisted classes
 
-269 firms stay empty because a class has no listing, 13 more because it is missing on the cover. Share of all shares: up to 0.1 % 11,
-1 % 13, 5 % 32, 20 % 94, above 119. The vendor values them at the listed price in 221 cases. Largest: GOOGL (6.7 %), SPCX (39.3 %), V, MA, PLTR.
+267 firms stay empty because a class has no listing, 13 more because it is missing on the cover. Share of all shares: up to 0.1 % 11,
+1 % 13, 5 % 31, 20 % 94, above 118. The vendor values them at the listed price in 220 cases. Largest: GOOGL (6.7 %), SPCX (39.3 %), V, MA, PLTR.
 
 ## The limit of 800 million USD
 
 Kept today, official figure below: OPFI 485 m (vendor 820 m), BFS 691 m (970 m, partnership units), INN 752 m (1,036 m) and PRME 757 m
 (928 m) (both sold shares after the count), WLFC 797 m (859 m), off the boards CODQL (0.105 USD a share); as estimates from yearly counts
 ADSE 689 m (857 m), GPRK 390 m (808 m). Kept with an official figure above and a vendor value below: none, and none is possible,
-because the snapshots hold survivors only. 2,378 of 4,317 US listings in the store have no official figure.
+because the snapshots hold survivors only. 2,384 of 4,317 US listings in the store have no official figure.
 
 The manifest gives only the number 1,440. The log of the daily run names all with a value rounded to 10 million; 884 have no suffix (US).
 Official value for 458 (35 of the 67 logged at 700 m or more; of the 166 logged at 100 m or more 159 agree within 5 %), above 800 m for one: BV 842 m, but it bought back 10,000,000 shares on 9 December, so today's 750 m stands.

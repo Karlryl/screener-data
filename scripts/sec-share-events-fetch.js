@@ -157,7 +157,7 @@ async function events(opt, get) {
     documents.push({ ...w, ...splitSentences(readGz(file)) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
-  writeGz(target, { asOf: opt.asOf, checked, documents, missing: missing.map((w) => ({ cik: w.cik, accn: w.accn, form: w.form, filed: w.filed })) });
+  writeGz(target, { asOf: opt.asOf, following: true, checked, documents, missing: missing.map((w) => ({ cik: w.cik, accn: w.accn, form: w.form, filed: w.filed })) });
   console.log(JSON.stringify({ wanted: wanted.length, read: documents.length, missing: missing.length }));
 }
 

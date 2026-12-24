@@ -56,11 +56,12 @@ test('a whole run: unread texts empty the value, an old event store stops it, a 
     put('fsn/2026-11.json.gz', { sub: [{ adsh: accn, cik: '1', form: '10-Q', filed: '20261105', period: '20260930' }], num: [{ adsh: accn, tag: 'EntityCommonStockSharesOutstanding', ddate: '20261030', datp: '0', dimh: '0x00000000', coreg: '', uom: 'shares', value: '50000000' }], txt: [{ adsh: accn, tag: 'TradingSymbol', dimh: '0x00000000', value: 'ABC' }, { adsh: accn, tag: 'Security12bTitle', dimh: '0x00000000', value: 'Common Stock' }], dim: [] });
     put('tickers.json', { ciks: { [cik]: ['ABC'] } }); put('receipts.json', {}); put('prices.json', { ABC: { close: 10, currency: 'USD', asOf: '2026-12-18' } }); put('universe.json', { rows: [{ t: 'ABC', n: 'Invented', b: 'test' }] });
     put('subs/' + cik + '.json.gz', { name: 'Invented', filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-11-05'], accessionNumber: [accn], items: [''], primaryDocument: ['a.htm'], reportDate: ['2026-09-30'], isInlineXBRL: [1] } } });
-    const store = { asOf: day, checked: { [cik]: '2026-10-30' }, documents: [], missing: [] }, missing = [{ cik, accn: 'x', form: '8-K', filed: '2026-12-01' }];
+    const store = { asOf: day, following: true, checked: { [cik]: '2026-10-30' }, documents: [], missing: [] }, missing = [{ cik, accn: 'x', form: '8-K', filed: '2026-12-01' }];
     assert.deepEqual([go(store, 'a'), row('a').value], [0, 5e8]);
     assert.deepEqual([go({ ...store, missing }, 'b'), row('b').value, row('b').reason], [0, null, 'later-filing-not-read']);
     assert.throws(() => go({ ...store, asOf: '2026-11-10' }, 'c'), /end on 2026-11-10/);
     assert.throws(() => go({ asOf: day, documents: [], missing: [] }, 'c'), /later filings/, 'a store from before this rule');
+    assert.throws(() => go({ ...store, following: undefined }, 'c'), /run the events step again/);
     assert.deepEqual([go({ ...store, missing }, 'a'), row('a').value], [2, 5e8], 'the finished run stays as it was');
     fs.renameSync = (from, to) => { if (String(to).endsWith('sample.csv')) throw new Error('disk full'); return real(from, to); };
     assert.throws(() => go(store, 'd'), /disk full/);
@@ -110,7 +111,7 @@ async function loading() {
     put('search.json.gz', { asOf: opt.asOf, complete: true, hits: [hit('2026-10-20', 'before', 'x.htm'), hit('2026-05-20', 'long-before', 'y.htm'), hit('2026-12-01', 'gone', 'z.htm')] });
     await events(opt, async (url) => (/z\.htm$/.test(url) ? null : text()));
     const store = get('events.json.gz');
-    assert.deepEqual([store.asOf, store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
+    assert.deepEqual([store.asOf, store.following && store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
     assert.equal(store.documents[0].sentences.length, 1);
     // The search service on an invented month: ids as given for each page, the total as announced.
     const service = (total, page) => { const seen = {}; return async (url) => { const u = new URL(url), at = Number(u.searchParams.get('from') || 0), key = u.searchParams.get('forms') + u.searchParams.get('startdt'), first = key === '8-K2026-02-01'; if (!at) seen[key] = (seen[key] || 0) + 1; return Buffer.from(JSON.stringify({ hits: { total: { value: !first ? 0 : typeof total === 'function' ? total(at, seen[key]) : total, relation: 'eq' }, hits: first ? page(at, seen[key]).map((n) => ({ _id: 'a' + n + ':f.htm', _source: { ciks: [cik], adsh: 'a' + n, file_date: '2026-02-02', form: '8-K', file_type: '8-K' } })) : [] } })); }; }, span = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);

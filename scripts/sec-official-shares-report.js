@@ -70,6 +70,7 @@ function load(opt) {
   for (const [cik, list] of Object.entries(tickers)) for (const t of list) byTicker.set(t, cik);
   const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map(), store = readGz(path.join(opt.cache, 'events.json.gz'));
   if (store.asOf !== opt.asOf || !store.checked) throw new Error('the texts of later filings end on ' + store.asOf + ', not on ' + opt.asOf);
+  if (!store.following) throw new Error('the texts were stored without the sentences that follow a split: run the events step again');
   for (const d of store.documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });

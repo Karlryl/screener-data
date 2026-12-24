@@ -74,6 +74,16 @@ test('a long sentence is read to its end, and only what stands near the split wo
   assert.equal(hit(split + words(8) + 'with notes that become payable on August 15, 2031.', '2026-10-30'), null, 'years later (Akamai, November 2026)');
   assert.equal(hit(split + words(8) + 'at a tax rate of 21 % ' + words(3) + 'and at June 30, 2026 as before, with trading to begin on 9 November 2026.', '2026-10-30').basis, 'date');
   assert.equal(hit('The Board approved a two-for-one stock split effective January 5, 2028.', '2026-10-30').basis, 'date', 'near the split words any later date counts');
+  for (const day of ['Nov. 10, 2026', 'Nov 10, 2026', 'NOV. 10, 2026', '10 Nov. 2026', 'the 10th day of November, 2026', 'November 10', 'Jan. 5', '11/10/26', '10.11.2026', '2026-11-10', 'November 2026', '31 Oct. 2026', '10 November'])
+    assert.equal(hit('On October 20, 2026, the Company announced a two-for-one stock split effective ' + day + '.', '2026-10-30')?.basis, 'date', day);
+  for (const text of ['The shares will be distributed on Nov. 10, 2026.', 'It covers all holders. Trading on a split-adjusted basis will begin on November 10, 2026.'])
+    assert.equal(hit('On October 20, 2026 the Board approved a two-for-one stock split. ' + text, '2026-10-30')?.basis, 'date', text);
+  for (const text of ['A conference call takes place on November 10, 2026.', 'It covers all holders. It is final. The shares will be distributed on November 10, 2026.', 'The shares were distributed on October 25, 2026.'])
+    assert.equal(hit('On October 20, 2026 the Board approved a two-for-one stock split. ' + text, '2026-10-30'), null, text);
+  for (const text of ['The stock split: November 10, 2026.', 'A two-for-one split is due on November 10, 2026.', 'The split of its common shares is due on November 10, 2026.'])
+    assert.equal(hit(text, '2026-10-30')?.basis, 'date', text);
+  assert.equal(hit('On October 20, 2025 the Board approved a two-for-one stock split effective 10 Nov. 2025.', '2026-10-30'), null, 'a day with its year is no day of this year');
+  for (const text of ['The Board will discuss a stock split.', 'Press release: two-for-one stock split.']) assert.equal(hit(text, '2026-10-30'), null, 'without a date it takes a ratio and something that is done: ' + text);
   const undated = 'The Board approved a two-for-one stock split ' + words(8), basis = (text) => hit(text, '2026-10-30')?.basis;
   assert.deepEqual([basis(undated + 'as planned on January 5, 2024.'), basis(undated + 'as restated.'), basis('Holders of the stock split shares ' + words(8) + 'as of October 25, 2026. The Board approved a two-for-one stock split.')], ['no-date', 'no-date', 'no-date']);
   const paid = [{ filed: '2026-11-16', form: '8-K', accn: 'x', items: '2.01', sentences: splitSentences('The Company issued 5,000,000 shares to the sellers ' + words(8) + 'and adopted a new award plan.').sentences }];
