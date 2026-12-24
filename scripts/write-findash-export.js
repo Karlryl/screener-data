@@ -314,7 +314,9 @@ function athEntryFor(ticker) {
     if (!_athStateLesbar) console.log('::warning::[card] external-data/ath-state.json missing or unreadable: every row gets athReason "state-unreadable".');
     _athEntries = _athStateLesbar ? st.entries : {};
   }
-  return _athEntries[ticker];
+  // Held until review: the entry counts as needing a reseed, so the value is empty with an existing reason code.
+  const entry = _athEntries[ticker];
+  return entry && storeHeld(ticker, 'ath') ? { ...entry, needsReseed: true } : entry;
 }
 function athFor(ticker) { return displayFor(athEntryFor(ticker)); }
 
@@ -439,7 +441,7 @@ function readFailedMarker(p, label) {
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
-const { financialReasons } = require('../lib/financial-known-cases.js');
+const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
 const { readValueFlags, valueFlagProblems } = require('../lib/value-open-items.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow, homeListingIndex, dupIssuerRankGrund } = require('../lib/dup-issuer-shadow-table.js');
@@ -1381,6 +1383,24 @@ function buildBoard(id, coverage, opts = {}) {
 }
 
 // ---- W21 small-cap split (draft, switch W21_SMALLCAP_SPLIT=1, off by default) -----------------
+// Activation point 10 (19.12.2026): each split head names how many rows each list has after every cap and drop
+// (rowsExpected), so --check and readers can tell a list that is short on purpose from one that lost rows on the way.
+const SPLIT_LISTS = {
+  overview: ['rows', 'rowsSmallcap'],
+  board: ['profitable', 'unprofitable', 'profitableSmallcap', 'unprofitableSmallcap'],
+};
+function rowsExpectedOf(file, lists) {
+  return Object.fromEntries(lists.map(k => [k, file[k].length]));
+}
+// The delivered length of every list must equal its rowsExpected; a missing or partial rowsExpected is refused.
+function checkRowsExpected(mk, lists, label, errs) {
+  const erw = mk.smallcapSplit && mk.smallcapSplit.rowsExpected;
+  if (!erw || typeof erw !== 'object' || Array.isArray(erw)) { errs.push(`${label}: smallcapSplit.rowsExpected missing`); return; }
+  for (const k of lists) {
+    const n = Array.isArray(mk[k]) ? mk[k].length : null;
+    if (!Number.isInteger(erw[k]) || erw[k] !== n) errs.push(`${label}.${k}: ${n} rows delivered, smallcapSplit.rowsExpected.${k}=${JSON.stringify(erw[k])}`);
+  }
+}
 // The size class the export row WILL carry: the mapper nulls marketCap and mcapKlasse when the market cap
 // guard corrected the value or the USD conversion is not proven (ergaenzeWaehrungsbeleg). The same function
 // runs here on a throwaway row; its watchdog counters are restored so the 25 % stop counts real rows only.
@@ -1410,7 +1430,8 @@ function buildSplitBoard(id, coverage, source, rankings) {
   board.profitableSmallcap = klein.profitable;
   board.unprofitableSmallcap = klein.unprofitable;
   board.smallcapSplit = splitKopf({ cohortDelivery: klein.cohortDelivery,
-    ohneKlasse: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track].main.filter(r => exportMcapKlasse(r) === null).length])) });
+    ohneKlasse: Object.fromEntries(COHORT_TRACKS.map(track => [track, teile[track].main.filter(r => exportMcapKlasse(r) === null).length])),
+    rowsExpected: rowsExpectedOf(board, SPLIT_LISTS.board) });
   return board;
 }
 
@@ -1435,10 +1456,11 @@ function buildSplitOverview(coverage, hgDir = HG_DIR) {
   const { main, small } = teileNachGroesse(voll, exportMcapKlasse);
   const liste = (rows, wo) => vergebeRaenge(rows.slice(0, capped.length).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
   const bleibt = (r) => !marketCapVerwerfGrund(r); // totals: cohort before the cap, after the market cap discard
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
-    rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap'),
-    smallcapSplit: splitKopf({ rowsTotal: main.filter(bleibt).length, rowsSmallcapTotal: small.filter(bleibt).length,
-      ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length }) };
+  const out = { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
+    rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap') };
+  out.smallcapSplit = splitKopf({ rowsTotal: main.filter(bleibt).length, rowsSmallcapTotal: small.filter(bleibt).length,
+    ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length, rowsExpected: rowsExpectedOf(out, SPLIT_LISTS.overview) });
+  return out;
 }
 
 // W21 draft: any of the new fields turns the split checks on, and a file carrying only some of them is refused.
@@ -2729,6 +2751,7 @@ function validateFile(mk, kind, errs, opts = {}) {
       const rankingS = tickerSet(small);
       small.forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
       checkSmallcapSplit(mk.rows, small, 'overview', errs); // also rank sequence and score order of the small list
+      checkRowsExpected(mk, SPLIT_LISTS.overview, 'overview', errs);
       for (const [liste, feld] of [[mk.rows, 'rowsTotal'], [small, 'rowsSmallcapTotal']]) {
         const total = mk.smallcapSplit && mk.smallcapSplit[feld];
         if (!Number.isInteger(total) || total < liste.length) errs.push(`overview.smallcapSplit.${feld}=${JSON.stringify(total)} below ${liste.length} delivered rows`);
@@ -2778,6 +2801,7 @@ function validateFile(mk, kind, errs, opts = {}) {
     const eKlein = []; // kind stays the file id (it names full/<id>.json); messages say which list
     validateCohortDelivery(klein, kind, eKlein, { mode: 'topN' });
     errs.push(...eKlein.map(e => 'smallcap list: ' + e));
+    checkRowsExpected(mk, SPLIT_LISTS.board, kind, errs);
     for (const track of COHORT_TRACKS) {
       const rows = klein[track];
       listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(listOrEmpty(rows))));

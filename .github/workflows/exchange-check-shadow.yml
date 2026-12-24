@@ -60,6 +60,7 @@ jobs:
       - name: Score the snapshots (committed mode, readers unchanged)
         env:
           AGE_RULE_OFF: '1'
+          W21_SMALLCAP_SPLIT: '1' # same value as the scoring job of daily-pull.yml, so the ranked lists match that run
         run: |
           node scripts/opinc-source-migrate.js --json reports/opinc-source-diff.json
           node scripts/fcf-ttm-overlay.js apply --json reports/fcf-ttm-apply.json

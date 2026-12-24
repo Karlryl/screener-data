@@ -1,6 +1,7 @@
 {
+  "merge-sec-xbrl.js": { "mode": "exempt", "reason": "extractSecQuarters reads SEC companyfacts only and returns period-keyed SEC rows; it opens no Yahoo snapshot and writes no snapshot cell." },
+  "scripts/board-quarter-lag.js": { "mode": "hook", "hook": "prepareSnapshot(JSON.parse(fs.readFileSync(", "reason": "Read-only daily watcher compares the same prepared quarter cells that scoring and export read; frozen history mode reads immutable PIT only; writes no value." },
   "lib/sec-quarter-store.js": { "mode": "exempt", "reason": "Compacts SEC companyfacts for the separate SEC quarter store; reads no Yahoo snapshot and no snapshot quarterly field (the field names appear only in a comment)." },
-  "scripts/nse-shadow-report.js": { "mode": "exempt", "reason": "Read-only shadow comparison of NSE quarterly revenue against original snapshot revenueQ; writes no value into any snapshot, score or export." },
   "lib/g31-recency.js": { "mode": "upstream", "reason": "P184 production export and scoring callers supply prepared snapshots; additive shadows never change a live value, and scoring variants require an explicit synchronous measurement scope." },
   "lib/stale-period.js": { "mode": "upstream", "reason": "Stufe 4 label (22.11.2026): reads no snapshot file itself (its only file read is earnings-calendar.json, report dates); the three export writers pass the snapshot they already prepared (write-findash-export.js snapAbleitungenFuer and write-rule40-export.js through prepareYahooQ4Snapshot, write-filter-universe.js through prepareSnapshot); it reads quarterly ends and values only to name a newer published period, never a value." },
   "lib/hk-interim.js": { "mode": "upstream", "reason": "sd-halbjahr HK interim pair (12.11.2026): lib/g31-recency.js g31Shadow calls it with prepared snapshots; it imports norm only to read the annual revenue row for its size check and reads no quarterly array." },
@@ -48,6 +49,7 @@
   "scripts/f1-burnverschiebung.js": { "mode": "exempt", "reason": "Archived annual cash-flow counterfactual intentionally shares raw evidence between its arms." },
   "scripts/f1-rekonstruktions-kipppunkte.js": { "mode": "exempt", "reason": "Annual OCF sensitivity research delegates to the raw archived F1 experiment loader." },
   "scripts/f4-quartalsvergleich.js": { "mode": "exempt", "reason": "Controlled raw quarter-position/date counterfactual, not a daily board reader." },
+  "lib/fcf-ttm.js": { "mode": "upstream", "reason": "vendorUnlessCorrected reads revenueQ only to test a vendor TTM revenue against quarters the hand table corrected; its one production caller, scripts/fcf-ttm-overlay.js, passes the snapshot after applyFinancialCases, and no quarterly value is written." },
   "scripts/fcf-ttm-overlay.js": { "mode": "exempt", "reason": "Reads only the newest timeseries.revenueQEnds date as the staleness anchor of the FCF TTM choice (lib/fcf-ttm.js); writes no quarterly value into any snapshot, score or export." },
   "scripts/filter-snapshot-merge.js": { "mode": "exempt", "reason": "Issuer identity fingerprints require identical raw provider series across listing legs; do not publish these values." },
   "scripts/gqs00-freeze.js": { "mode": "exempt", "reason": "Frozen raw-fixture scoring contract must retain the original evidence." },
