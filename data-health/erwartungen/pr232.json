@@ -1,0 +1,40 @@
+[
+ {
+  "id": "pr232-6672TW-wachstum",
+  "pr": 232,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "6672.TW",
+  "board": "filter/universum",
+  "feld": "g",
+  "op": "between",
+  "min": 113,
+  "max": 170,
+  "grund": "Im Probeabruf vom 22.12.2026 gemessen: 141,35 % (Quartal bis 30.09.2026 gegen das Vorjahresquartal). Vorher standen seit dem 19.12.2026 -100 %, weil die zweite Yahoo-Quelle für das Quartal bis 30.06.2026 einen Umsatz von 0 meldete. Spanne: plus/minus 20 %.",
+  "gruppe": "pr232-6672TW"
+ },
+ {
+  "id": "pr232-6672TW-fehlt",
+  "pr": 232,
+  "gueltigAb": "2026-12-23",
+  "gueltigBis": "2026-12-29",
+  "ticker": "6672.TW",
+  "board": "filter/universum",
+  "op": "absent",
+  "gruppe": "pr232-6672TW",
+  "grund": "Am 23.12.2026 lag der Börsenwert von 6672.TW bei 751 Mio. USD und damit unter der Mindestgröße von 800 Mio. USD (_manifest-size-exits.json). Die Zeile fehlt dann zu Recht im Filter. Steht sie wieder dort, gilt die Spanne des Wachstums."
+ },
+ {
+  "id": "pr232-RAYMONDNS-wachstum",
+  "pr": 232,
+  "gueltigAb": "2026-12-22",
+  "gueltigBis": "2026-12-29",
+  "ticker": "RAYMOND.NS",
+  "board": "filter/universum",
+  "feld": "g",
+  "op": "between",
+  "min": 19.3,
+  "max": 29,
+  "grund": "Gegenprobe: Im Probeabruf vom 22.12.2026 gemessen bleibt das Wachstum bei 24,16 % (Quartal bis 30.09.2026), obwohl zwei falsche Nullen (Quartale bis 30.06.2026 und 30.06.2025) geleert werden. Spanne: plus/minus 20 %."
+ }
+]

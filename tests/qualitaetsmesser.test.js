@@ -66,6 +66,23 @@ check('draw: 100 values, 50 firms, 34/34/32 per list, two different fields per f
   if (mc) assert.equal(mc.period.asOf, 'export 2026-11-21 (price of prior trading day)');
 });
 
+check('draw on a split export (W21): small-cap rows are drawn with their own rank and named as such, each list only to rank 100', () => {
+  const split = pages(path.join(tmp, 'split')), file = path.join(split, 'outputs', 'findash-export', 'v1', 'rule40', 'overview.json');
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  data.rowsSmallcap = data.rows.map(r => ({ ...r, ticker: 'sc-' + r.ticker }));
+  fs.writeFileSync(file, JSON.stringify(data));
+  const s = Z.draw(Z.readPages(split), 20261122, '2026-11-21').filter(x => x.stratum.startsWith('Rule40/'));
+  assert.equal(s.length, 34);
+  for (const x of s) {
+    const [, list, rank] = /^Rule40\/(smallcap\/)?rank(\d+)$/.exec(x.stratum);
+    assert.equal(Boolean(list), x.ticker.startsWith('sc-'), x.stratum + ' ' + x.ticker);
+    const row = data[list ? 'rowsSmallcap' : 'rows'].find(r => r.ticker === x.ticker);
+    assert.equal(row.rank, Number(rank));
+    assert.ok(row.rank <= 100, x.stratum);
+  }
+  assert.ok(s.some(x => x.ticker.startsWith('sc-')) && s.some(x => !x.ticker.startsWith('sc-')), 'both lists are drawn');
+});
+
 check('readPages: period labels come from v1/full (the baseline input), never from a top board file', () => {
   const full = Z.readPages(root).full;
   assert.equal(full.length, 1);

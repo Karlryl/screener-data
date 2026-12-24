@@ -7,7 +7,9 @@
     "Admission: issuer filing quote for the count (url, quote, unit shares) and the wrong count read from a stored vendor snapshot. Corrected values below the pull's MIN_MCAP floor leave the universe like any other small line.",
     "reviewBy: latest due date of the next periodic filing (10-Q for the quarter ended 2026-09-30: 45 days, next business day). A row cannot see new issuance by itself: once the marketCap data day is past reviewBy, the pull raises ::warning:: every run and still applies the row, until the count is re-verified and reviewBy moved.",
     "P205: withholdUnverified rows require validFrom, a German reason and proven USD quotes. Unknown or overdue values are withheld with a warning on expiry. _holds contains source-backed cases without a reproducible replacement; it also requires reviewBy. lib/market-cap-guard.js applies only these explicitly marked rows before the legacy share-count applier.",
-    "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out."
+    "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out.",
+    "quoteFrom (23.12.2026): optional ex-date of a split or bonus issue on a withholdUnverified row. Yahoo's own quote time (marketCap.regularMarketTime) must be a real day on or after it, otherwise the market cap is withheld: an older quote pairs the old price with the old count and must not be multiplied. validFrom is compared with the pull time (marketCap.asOf), so it cannot see an old quote.",
+    "maxQuote and withheldReason (23.12.2026), both optional: maxQuote, only beside quoteFrom, is a price per new share in the listing currency above which the market cap is withheld until reviewBy, because an old price can carry a fresh quote time. It is a size check, not a proof of the new basis. withheldReason is the German text of the empty field, where `reason` describes the corrected value; it must be true for every cause of the hold."
   ],
   "ABTC": {
     "shares": 72822306,
@@ -472,6 +474,137 @@
       "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 4,075,310,848 USD at price 10.565 USD implies 385,736,947 shares, equal to the new count (sharesOutstanding 189,140,238, Class A only). The vendor is right again; the row stays as a guard against a relapse to 589,297,344.",
       "reviewByReason": "Next filing with a cover count: 10-K for 2026, due 60 days after 2026-12-31 for a large accelerated filer (2027-03-01)."
     },
+    "withholdUnverified": true
+  },
+  "CSR": {
+    "shares": 16823940,
+    "sharesAsOf": "2026-10-26",
+    "validFrom": "2026-10-26",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      34501025
+    ],
+    "alsoRightShares": [
+      17701940
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 2,011,409,664 USD, price 58.30 USD, 34,501,025 shares implied (meta.sharesOutstanding of the same packet: 16,823,940)",
+    "reason": "Börsenwert aus 16.823.940 Aktien berechnet: laut Deckblatt des Quartalsberichts von Centerspace (Quartal bis 30.09.2026) der Stand vom 26.10.2026. Yahoo rechnete am 19.12.2026 mit 34,5 Mio. Aktien, gut dem Doppelten. Die rund 0,9 Mio. in Aktien tauschbaren Anteile an der Betriebsgesellschaft sind nicht mitgezählt; mit ihnen wäre der Börsenwert rund 5 % höher.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von Centerspace (Formular 10-Q, eingereicht am 02.11.2026) nennt die Aktienzahl.",
+      "url": "https://www.sec.gov/Archives/edgar/data/798359/000079835926000094/csr-20260930.htm",
+      "quote": "The number of common shares of beneficial interest outstanding as of October 26, 2026, was 16,823,940.358",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares of beneficial interest (one class)",
+      "crossCheck": "same filing, Note 4: common shares outstanding as of September 30, 2026 totaled 16.8 million; noncontrolling interests: 878,000 Units of the operating partnership outstanding, exchangeable for common shares. alsoRightShares = both together.",
+      "checkerNote": "Merger agreement with Independence Realty Trust of 2026-09-08; after closing the line ends."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "OPFI": {
+    "shares": 84729541,
+    "sharesAsOf": "2026-11-03",
+    "validFrom": "2026-11-03",
+    "reviewBy": "2027-03-16",
+    "wrongShares": [
+      143367782
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 820,063,680 USD, price 5.72 USD, 143,367,776 shares implied (meta.sharesOutstanding of the same packet: 84,729,541)",
+    "reason": "Börsenwert aus 84.729.541 Aktien berechnet: laut Deckblatt des Quartalsberichts von OppFi (Quartal bis 30.09.2026) der Stand vom 03.11.2026, alle Klasse A. Yahoo rechnete am 19.12.2026 mit 143,4 Mio. Aktien. Seit dem Umbau der Firma 2026 gibt es keine Klasse V mehr, ihre Halter haben Aktien der Klasse A bekommen; vermutlich zählt Yahoo sie weiter doppelt.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von OppFi (Formular 10-Q, eingereicht am 05.11.2026) nennt die Aktienzahl jeder Klasse.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1818502/000181850226000100/opfi-20260930.htm",
+      "quote": "As of November 3, 2026, there were 84,729,541 shares of common stock, including 84,729,541 shares of Class A common stock, par value $0.0001 per share, 0 shares of Class B common stock, par value $0.0001 per share and 0 shares of Class V common stock, par value $0.0001 per share, outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "shares of common stock outstanding (all classes)",
+      "crossCheck": "same filing, notes: as a result of the Corporate Simplification all stockholders hold Class A and OppFi-LLC has no further noncontrolling interest; weighted average Class A shares of the quarter 85,066,885.",
+      "checkerNote": "The bank applications for the BNCCORP acquisition were withdrawn on 2026-11-03 (8-K of that day), so no new shares from it are expected soon; the 8-K of 2026-12-07 only announces a cash dividend. A changed vendor count empties the field until the row is re-verified."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "CNH": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,499,352,576 USD, price 11.52 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "1CNHI.MI": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 20,010,977,303 USD, price 12.4613 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "37C.DE": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,434,768,899 USD, price 11.4798 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
+    "withholdUnverified": true
+  },
+  "CNHI.VI": {
+    "shares": 1235413682,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-09-30",
+    "reviewBy": "2027-03-01",
+    "wrongShares": [
+      1605846468
+    ],
+    "wrongSharesSeen": "snapshot of run 50462063286 (2026-12-19): marketCap 18,469,034,062 USD, price 11.5011 USD, 1,605,846,468 shares implied (meta.sharesOutstanding of the same packet: 1,235,413,682)",
+    "reason": "Börsenwert aus 1.235.413.682 Stammaktien berechnet: laut Deckblatt des Quartalsberichts von CNH (Quartal bis 30.09.2026) der Stand vom 30.09.2026. Yahoo rechnete am 19.12.2026 mit 1.605,8 Mio. Aktien; das ist genau die Summe mit den 370.432.786 Sonderstimmrechtsaktien aus dem Treueprogramm. Diese werden laut Jahresbericht nicht gehandelt und haben kaum wirtschaftliche Rechte.",
+    "source": {
+      "form": "Das Deckblatt des Quartalsberichts von CNH (Formular 10-Q, eingereicht am 09.11.2026) nennt die Stammaktien.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000022/cnhi-20260930.htm",
+      "quote": "As of September 30, 2026, 1,235,413,682 common shares, par value €0.01 per share, of the registrant were outstanding.",
+      "page": "1 (cover page of the 10-Q for the quarter ended 30.09.2026)",
+      "unit": "common shares outstanding",
+      "crossCheck": "https://www.sec.gov/Archives/edgar/data/1567094/000156709426000006/cnhi-20251231.htm (10-K for 2025, filed 2026-02-26): \"Special voting shares have minimal economic entitlements and cannot be traded.\" Balance sheet of the 10-Q: outstanding 1,235,413,682 common shares and 370,432,786 loyalty program special voting shares as of 09/30/2026."
+    },
+    "verifiedAt": "2026-12-22",
     "withholdUnverified": true
   },
   "_holds": {
@@ -2454,6 +2587,148 @@
       "vendorSeen": "Yahoo quote of 2026-12-04: marketCap 2,147,945,216 EUR at price 1.90 EUR implies 1,130,497,482 shares, equal to the new count (sharesOutstanding 1,130,497,513). The vendor is right again; the row stays as a guard against a relapse to 1,035,531,042.",
       "reviewByReason": "Next periodic report that restates the count: annual report 2026, expected by 2027-03-31. No buyback programme is running after the one completed in August 2026."
     },
+    "withholdUnverified": true
+  },
+  "BOSCHLTD.NS": {
+    "shares": 589922000,
+    "sharesAsOf": "2026-12-23",
+    "validFrom": "2026-12-23",
+    "quoteFrom": "2026-12-23",
+    "maxQuote": 5000,
+    "reviewBy": "2027-01-22",
+    "wrongShares": [
+      29496100
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap 979,789,224 USD / price 33.217586 USD = 29,496,100 shares, quote time 2026-12-23T09:22:31Z",
+    "reason": "Börsenwert aus 589.922.000 Aktien berechnet: Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue, nämlich fünf durch den Aktiensplit und dazu drei Gratisaktien je neuer Aktie. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 29.496.100 Aktien.",
+    "withheldReason": "Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Bosch Limited an die Börsen vom 27.11.2026 zum Stichtag von Aktiensplit und Gratisaktien",
+      "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+      "quote": "Bonus issue of 442,441,500 equity shares of face value",
+      "page": "1 (table, record date 23.12.2026)",
+      "unit": "shares; 442,441,500 bonus shares / 3 = 147,480,500 shares after the 1:5 split (= 29,496,100 x 5); 147,480,500 + 442,441,500 = 589,922,000",
+      "crossCheck": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf pages 1 and 2: ex-date 23/12/2026 for both; 'As informed by the company 44,24,41,500 Equity Shares would be allo[tt]ed as on 24th December, 2026'"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Shareholding pattern for the quarter ended 31.12.2026, due 21 days after quarter end (21.01.2027), restates the total count. By then Yahoo should carry the new count; the row is then removed on purpose.",
+    "withholdUnverified": true
+  },
+  "BOSCHLTD.BO": {
+    "shares": 589922000,
+    "sharesAsOf": "2026-12-23",
+    "validFrom": "2026-12-23",
+    "quoteFrom": "2026-12-23",
+    "maxQuote": 5000,
+    "reviewBy": "2027-01-22",
+    "wrongShares": [
+      29496100
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap 975,406,397 USD / price 33.068996 USD = 29,496,100 shares, quote time 2026-12-23T09:09:57Z",
+    "reason": "Börsenwert aus 589.922.000 Aktien berechnet: Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue, nämlich fünf durch den Aktiensplit und dazu drei Gratisaktien je neuer Aktie. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 29.496.100 Aktien.",
+    "withheldReason": "Am 23.12.2026 wurden bei Bosch aus einer alten Aktie 20 neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Bosch Limited an die Börsen vom 27.11.2026 zum Stichtag von Aktiensplit und Gratisaktien",
+      "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+      "quote": "Bonus issue of 442,441,500 equity shares of face value",
+      "page": "1 (table, record date 23.12.2026)",
+      "unit": "shares; 442,441,500 bonus shares / 3 = 147,480,500 shares after the 1:5 split (= 29,496,100 x 5); 147,480,500 + 442,441,500 = 589,922,000",
+      "crossCheck": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf pages 1 and 2: ex-date 23/12/2026 for both; 'As informed by the company 44,24,41,500 Equity Shares would be allo[tt]ed as on 24th December, 2026'"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Shareholding pattern for the quarter ended 31.12.2026, due 21 days after quarter end (21.01.2027), restates the total count. By then Yahoo should carry the new count; the row is then removed on purpose.",
+    "withholdUnverified": true
+  },
+  "301263.SZ": {
+    "shares": 510597000,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-12-23",
+    "reviewBy": "2027-03-31",
+    "wrongShares": [
+      425497500
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 425,497,500 shares, the count before the bonus issue; the run of 2026-12-22 still implied 510,597,000",
+    "reason": "Börsenwert aus 510.597.000 Aktien berechnet: So viele Aktien nennt Taienkang seit der Ausgabe von Gratisaktien am 01.06.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 425.497.500 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Taienkang am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
+    "source": {
+      "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-05-25/1225329501.PDF",
+      "quote": "分红前本公司总股本为 425,497,500 股，分红后总股本增至 510,597,000 股。",
+      "page": "2",
+      "unit": "total shares including treasury shares",
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225626112.PDF page 7: 股本 (share capital, par 1 CNY) 510,597,000.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
+    "withholdUnverified": true
+  },
+  "301086.SZ": {
+    "shares": 125864200,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-12-23",
+    "reviewBy": "2027-03-31",
+    "wrongShares": [
+      90000000
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 90,000,000 shares, the count before the bonus issue; the run of 2026-12-22 still implied 125,864,200",
+    "reason": "Börsenwert aus 125.864.200 Aktien berechnet: So viele Aktien nennt Hongfuhan seit der Ausgabe von Gratisaktien am 29.05.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 90.000.000 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Hongfuhan am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
+    "source": {
+      "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-05-22/1225327139.PDF",
+      "quote": "分红前本公司总股本为90,000,000股，分红后总股本增至125,864,200股。",
+      "page": "3",
+      "unit": "total shares including treasury shares",
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-29/1225633837.PDF page 10: 股本 (share capital, par 1 CNY) 125,864,200.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
+    "withholdUnverified": true
+  },
+  "300863.SZ": {
+    "shares": 261406192,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-12-23",
+    "reviewBy": "2027-03-31",
+    "wrongShares": [
+      188175836
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 188,175,836 shares, the count before the bonus issue; the run of 2026-12-22 still implied 261,406,192",
+    "reason": "Börsenwert aus 261.406.192 Aktien berechnet: So viele Aktien nennt KBE Electrical seit der Ausgabe von Gratisaktien am 29.05.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 188.175.836 Aktien.",
+    "withheldReason": "Yahoo rechnete bei KBE Electrical am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
+    "source": {
+      "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-05-21/1225321591.PDF",
+      "quote": "分红前本公司总股本为188,175,836股，分红后总股本增至261,406,192股。",
+      "page": "2",
+      "unit": "total shares including treasury shares",
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225623749.PDF page 8: 股本 (share capital, par 1 CNY) 261,406,192.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
+    "withholdUnverified": true
+  },
+  "000990.SZ": {
+    "shares": 1701332549,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-12-23",
+    "reviewBy": "2027-03-31",
+    "wrongShares": [
+      1215237535
+    ],
+    "wrongSharesSeen": "snapshot of run 51289911460 (2026-12-23): marketCap / price = 1,215,237,535 shares, the count before the bonus issue; the run of 2026-12-22 still implied 1,701,332,547",
+    "reason": "Börsenwert aus 1.701.332.549 Aktien berechnet: So viele Aktien nennt Chengzhi seit der Ausgabe von Gratisaktien am 30.07.2026, auch in der Bilanz zum 30.09.2026. Yahoo rechnet seit dem 23.12.2026 wieder mit der alten Zahl von 1.215.237.535 Aktien.",
+    "withheldReason": "Yahoo rechnete bei Chengzhi am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien. Ob die Aktienzahl hinter dem heutigen Wert stimmt, ist nicht belegt.",
+    "source": {
+      "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-07-24/1225439279.PDF",
+      "quote": "本次权益分派前公司总股本为 1,215,237,535 股，本次权益分派后总股本增至 1,701,332,549 股。",
+      "page": "1",
+      "unit": "total shares including treasury shares",
+      "crossCheck": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF page 2: 股本 (share capital, par 1 CNY) 1,701,332,549.00 on 2026-09-30. Proven up to that day; no later change of the share capital was found up to 2026-12-23, but the list of announcements was not proven complete"
+    },
+    "verifiedAt": "2026-12-23",
+    "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
     "withholdUnverified": true
   }
 }

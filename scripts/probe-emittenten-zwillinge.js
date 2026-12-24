@@ -86,6 +86,7 @@ function boardTicker(datei) {
   sammle(j.rows);            // overview.json
   sammle(j.profitable);      // Branchen-Board
   sammle(j.unprofitable);
+  for (const k of ['rowsSmallcap', 'profitableSmallcap', 'unprofitableSmallcap']) sammle(j[k]); // W21 split
   return raus;
 }
 const imBoard = boardTicker(boardDatei);

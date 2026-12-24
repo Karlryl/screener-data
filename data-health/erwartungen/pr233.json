@@ -1,0 +1,57 @@
+[
+ {
+  "id": "pr233-MWH-score",
+  "pr": 233,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "MWH",
+  "board": "filter/universum",
+  "feld": "sc",
+  "op": "between",
+  "min": 80,
+  "max": 100,
+  "grund": "Gemessen am festgehaltenen Datentag 19.12.2026: Score 90,5, vorher 59,8. Der Anbieter nannte den Betriebsverlust des Jahres 2022 (82,3 Mio. USD laut Prospekt) als Gewinn; die Reihe schien dadurch zwischen Gewinn und Verlust zu schwanken."
+ },
+ {
+  "id": "pr233-CMFCAT-score",
+  "pr": 233,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "CMFC.AT",
+  "board": "filter/universum",
+  "feld": "sc",
+  "op": "between",
+  "min": 69,
+  "max": 85,
+  "grund": "Gemessen am festgehaltenen Datentag 19.12.2026: Score 75,7 auf dem Board der profitablen Firmen, vorher 62,8 auf dem der unprofitablen. Laut Abschluss 70,8 Mio. USD Betriebsgewinn 2025."
+ },
+ {
+  "id": "pr233-AIAAT-score",
+  "pr": 233,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "AIA.AT",
+  "board": "filter/universum",
+  "feld": "sc",
+  "op": "between",
+  "min": 62,
+  "max": 72,
+  "grund": "Gemessen am festgehaltenen Datentag 19.12.2026: Score 67,4, vorher 73,7. Das Betriebsergebnis sank im zweiten Quartal 2026 laut Abschluss von 100,9 auf 95,5 Mio. EUR; mit vertauschtem Vorzeichen sah das wie eine Verbesserung aus."
+ },
+ {
+  "id": "pr233-LB-rang",
+  "pr": 233,
+  "gueltigAb": "2026-12-24",
+  "gueltigBis": "2026-12-31",
+  "ticker": "LB",
+  "board": "filter/universum",
+  "feld": "rk",
+  "op": "between",
+  "min": 7,
+  "max": 10,
+  "grund": "Gemessen am festgehaltenen Datentag 19.12.2026: Rang 9 im Energie-Board, vorher 11. Drei Quartale trugen ein falsches Betriebsergebnis."
+ },
+  {"id": "pr233-9995HK-wachstum", "pr": 233, "gueltigAb": "2026-12-24", "gueltigBis": "2026-12-31", "ticker": "9995.HK", "board": "filter/universum", "feld": "g", "op": "between", "min": 37.1, "max": 55.7, "grund": "RemeGen (Hongkong) zeigt das Umsatzwachstum des dritten Quartals 2026: 46,41 %, so druckt es die Firma im Quartalsbericht (910,5 gegen 621,9 Mio. CNY). Am 22.12.2026 live gemessen standen -100 %, weil der Anbieter für dieses Quartal einen Umsatz von 0 liefert. Geprüft wird hier nur die Zahl, nicht der Zeitraum. Spanne: plus/minus 20 %."},
+  {"id": "pr233-688331SS-wachstum", "pr": 233, "gueltigAb": "2026-12-24", "gueltigBis": "2026-12-31", "ticker": "688331.SS", "board": "filter/universum", "feld": "g", "op": "between", "min": 37.1, "max": 55.7, "grund": "RemeGen (Shanghai) zeigt das Umsatzwachstum des dritten Quartals 2026: 46,41 %, so druckt es die Firma im Quartalsbericht (910,5 gegen 621,9 Mio. CNY). Am 22.12.2026 live gemessen war das Feld leer (Abweichung zur Börsenmeldung), weil der Anbieter für dieses Quartal einen Umsatz von 0 liefert. Spanne: plus/minus 20 %."},
+  {"id": "pr233-688331SS-zeitraum", "pr": 233, "gueltigAb": "2026-12-24", "gueltigBis": "2026-12-31", "ticker": "688331.SS", "board": "full/health-care", "track": "unprofitable", "feld": "g31Shadow.v1.periodEnd", "op": "eq", "wert": "2026-09-30", "grund": "Das gezeigte Wachstum von RemeGen gehört zum gemeldeten Quartal bis 30.09.2026, nicht zum Geschäftsjahr 2025 (89,55 %)."}
+]

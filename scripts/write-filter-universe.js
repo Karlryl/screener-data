@@ -23,6 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
+const { table: knownCases, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -82,6 +83,8 @@ function growth3(snapshot) {
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
   const status = snapshot.metrics?.dividendStatus?.value;
+  // A yield held by the hand table says nothing about whether the firm pays (23.12.2026).
+  if (snapshot.metrics?.dividendYield?.financialMissing) return { dy: null, dySt: 'unbekannt' };
   if (finite(value) && value > 0 && (status == null || status === 'zahlt')) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
@@ -237,6 +240,44 @@ function withholdFrozen(row, run) {
   row.aus.push(frozenReason(fields, run));
 }
 
+// Listings whose vendor figures belong to another company (Corteva before the separation, 22.12.2026): the hand table marks the hold.
+const FOREIGN_FIGURES = new Set(knownCases.quarantines.filter(q => q.foreignFigures === true).map(q => q.ticker));
+const FOREIGN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d52: 'Abstand zum 52-Wochen-Hoch', ath: 'Abstand zum Allzeithoch',
+  po: 'Ausschüttungsquote', roe: 'Eigenkapitalrendite', gm: 'Bruttomarge', fcf: 'Free-Cash-Flow-Marge' };
+/**
+ * Withhold every shown ratio built on another company's figures, in place, with one German reason. Which field the
+ * vendor already moved to the new firm is not known: trailing figures are the former group's, forward earnings look new, the high
+ * is new at home and old on the European lines (2X0.DE -90.7 % against -47.1 %, 19.12.2026). Price and market cap stay.
+ * The held statements already emptied the growth, so the reason always names it, also when no ratio was left (1CTVA.MI).
+ * @param {object} row Row before its null fields are dropped.
+ * @returns {void}
+ */
+function withholdForeign(row) {
+  if (!FOREIGN_FIGURES.has(row.t)) return;
+  const shown = ['Umsatzwachstum', ...Object.keys(FOREIGN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => FOREIGN_LABELS[key])];
+  for (const key of [...Object.keys(FOREIGN_LABELS), 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
+  Object.assign(row, { peSt: row.peSt === 'waehrung' ? 'waehrung' : 'unbekannt', dySt: 'unbekannt' });
+  row.aus.push(notShown(shown) + ', weil nicht geprüft ist, ob die Zahlen schon zur Firma nach der Aufspaltung gehören.');
+}
+const notShown = shown => (shown.length > 1 ? shown.slice(0, -1).join(', ') + ' und ' + shown.at(-1) + ' werden' : shown[0] + ' wird') + ' nicht gezeigt';
+
+// Firms that withdrew their statements (8-K item 4.02; HUBG, DRVN, GSHD, 22.12.2026): the hand table marks the hold.
+const WITHDRAWN_FIGURES = new Set(knownCases.quarantines.filter(q => q.withdrawnFigures === true).map(q => q.ticker));
+const WITHDRAWN_LABELS = { ps: 'P/S', evs: 'EV/Sales', pe: 'P/E', po: 'Ausschüttungsquote', roe: 'Eigenkapitalrendite', gm: 'Bruttomarge', fcf: 'Free-Cash-Flow-Marge' };
+/**
+ * Withhold every ratio built on withdrawn statements, in place, with one German reason. Price, market cap, distance to a high,
+ * dividend yield do not rest on them; forward P/E rests on analysts' estimates. These stay.
+ * @param {object} row Row before its null fields are dropped.
+ * @returns {void}
+ */
+function withholdWithdrawn(row) {
+  if (!WITHDRAWN_FIGURES.has(row.t)) return;
+  const shown = ['Umsatzwachstum', ...Object.keys(WITHDRAWN_LABELS).filter(key => row[key] !== null && row[key] !== undefined).map(key => WITHDRAWN_LABELS[key])];
+  for (const key of [...Object.keys(WITHDRAWN_LABELS), 'fp', 'fq', 'g', 'g3', 'r40']) row[key] = null;
+  if (row.peSt !== 'waehrung') row.peSt = 'unbekannt';
+  row.aus.push(notShown(shown) + ', weil die Zahlen auf Abschlüssen beruhen, die die Firma zurückgezogen hat.');
+}
+
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
  * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
@@ -287,8 +328,14 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
     const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
-    // 21.12.2026: a P/E the known-cases table withholds (metric hold) stays empty with its reason, like fpe-implausible.
-    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held') aus.push('pe-implausible');
+    // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
+    const explained = key => {
+      const held = snapshot.metrics?.[key]?.financialMissing;
+      return held?.reasonCode === 'metric-held' && / (wird|werden) nicht gezeigt, weil /.test(held.reason) ? held.reason : null;
+    };
+    for (const key of Object.keys(snapshot.metrics || {})) if (explained(key)) aus.push(explained(key));
+    // 21.12.2026: a P/E the known-cases table withholds stays empty with its reason, like fpe-implausible. The code would hide the sentence.
+    if (snapshot.metrics?.pe?.financialMissing?.reasonCode === 'metric-held' && !explained('pe')) aus.push('pe-implausible');
     // Same rule as pe: a zero or negative forward P/E is a forecast loss, not the cheapest stock; it stays missing.
     const forward = ratio('forwardPE', mixed);
     const fpe = finite(forward) && forward > 0 ? round(forward) : null;
@@ -299,7 +346,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highRatio = finite(price) && price > 0 && finite(high) && high > 0 ? price / high : null;
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
-    const ath = board?.ath ?? displayFor(athEntries[ticker]);
+    const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
@@ -342,7 +389,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
       ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,
@@ -361,6 +408,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       row.aus.push(growthReason(growthCheck, row.r40 !== null && row.r40 !== undefined));
       row.g = null; row.r40 = null;
     }
+    withholdForeign(row);
+    withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.

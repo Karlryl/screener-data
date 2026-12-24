@@ -550,8 +550,90 @@ function mergeSecIntoSnapshot(snapshot, sec, opts = {}) {
   return { merged: true, mode, divergences, years: sec.annual._fys.length };
 }
 
+// Quarterly duration facts are never inferred from fp or frame: a 10-Q can
+// carry a three-month value and a year-to-date value on the same end date.
+const quarterDays = x => (Date.parse(x.end) - Date.parse(x.start)) / 86400000;
+const isQuarter = x => x && Number.isFinite(x.val) && x.start && x.end &&
+  Number.isFinite(quarterDays(x)) && quarterDays(x) >= 80 && quarterDays(x) <= 110;
+const isNineMonths = x => x && x.start && x.end && Number.isFinite(x.val) &&
+  quarterDays(x) >= 260 && quarterDays(x) <= 290;
+const laterFiled = (a, b) => !b || (a.filed || '') > (b.filed || '') ||
+  ((a.filed || '') === (b.filed || '') && (a.accn || '') > (b.accn || ''));
+
+/** Extract exact USD three-month SEC facts and strictly derived fiscal Q4 facts.
+ * @param {object} companyfacts Parsed SEC companyfacts response.
+ * @param {string} [asOf] Last permitted filing day, for a frozen data-day replay.
+ * @returns {{revenueQ:Map<string,object>,grossProfitQ:Map<string,object>,opIncQ:Map<string,object>,netIncomeQ:Map<string,object>,restated:Object<string,{end:string,value:(number|null),concept:(string|null)}[]>}} Period-keyed rows with filing provenance, and per field the restated fiscal year ends with their evidence quarter.
+ */
+function extractSecQuarters(companyfacts, asOf = '9999-12-31') {
+  const tax = companyfacts?.facts?.['us-gaap'] || {};
+  const read = concept => usdUnits(tax, concept).filter(x => x.filed && x.filed <= asOf && x.accn && x.start && x.end);
+  const build = concepts => {
+    const out = new Map();
+    // A fourth quarter withheld as restated under one concept is withheld under every concept of the
+    // same line: a lower-ranked tag that still carries the old figure must not stand in (Codex 13.12.).
+    const restatedEnds = new Set();
+    // Evidence only, never filled: the fourth quarter of a restated year from its latest filed annual version and
+    // the nine months of the same filing year, when that year's own versions agree. The gate compares it with the
+    // vendor quarter; when the latest year has no nine months of its filing year there is no evidence.
+    const evidence = new Map();
+    for (const concept of concepts) {
+      const rows = read(concept);
+      const annual = rows.filter(x => ['10-K', '10-K/A'].includes(x.form) && x.fp === 'FY' && isAnnualPoint(x));
+      const nine = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isNineMonths(x));
+      // Frame is intentionally absent: it is neither a decision input nor board provenance.
+      const candidates = rows.filter(x => ['10-Q', '10-Q/A'].includes(x.form) && isQuarter(x))
+        .map(x => ({ ...Object.fromEntries(SEC_QUARTER_FIELDS.filter(k => Object.hasOwn(x, k)).map(k => [k, x[k]])), concept }));
+      for (const a of annual) {
+        const y = nine.filter(x => x.start === a.start && x.end < a.end && x.fy === a.fy &&
+          (Date.parse(a.end) - Date.parse(x.end)) / 86400000 >= 80 &&
+          (Date.parse(a.end) - Date.parse(x.end)) / 86400000 <= 110)
+          .sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
+        // Same reporting basis (PR 197 reviews 13.12.): the year and the nine months are only subtracted
+        // when every filed version of each agrees. After a restatement (10-K/A or 10-Q/A with another value)
+        // the order of the two amendments decides which bases would meet, so no fourth quarter is derived
+        // at all: an empty quarter, never a mixed one (G2).
+        // Codex review 13.12. (P1): versions are matched by economic period (start and end) across filing years;
+        // a comparative restated in the next year's 10-K or 10-Q carries another fy and is still a restatement.
+        const restated = versions => versions.some(v => v.val !== versions[0].val);
+        if (y && (restated(annual.filter(v => v.start === a.start && v.end === a.end)) ||
+          restated(nine.filter(v => v.start === y.start && v.end === y.end)))) {
+          restatedEnds.add(a.end);
+          const latest = annual.filter(v => v.start === a.start && v.end === a.end).sort((x, z) => laterFiled(x, z) ? -1 : 1)[0];
+          const consistent = a === latest && !restated(annual.filter(v => v.start === a.start && v.end === a.end && v.fy === a.fy)) &&
+            !restated(nine.filter(v => v.start === y.start && v.end === y.end && v.fy === y.fy));
+          const prior = evidence.get(a.end);
+          if (consistent && Number.isFinite(a.val - y.val) && (!prior || (prior.concept === concept && laterFiled(a, prior))))
+            evidence.set(a.end, { value: a.val - y.val, concept, filed: a.filed, accn: a.accn });
+          continue;
+        }
+        if (y && Number.isFinite(a.val - y.val)) candidates.push({ val: a.val - y.val,
+          start: new Date(Date.parse(y.end) + 86400000).toISOString().slice(0, 10), end: a.end,
+          accn: a.accn, filed: a.filed, form: a.form, concept, derivedFrom: y.accn, derivedFromFiled: y.filed,
+          // Review 13.12.2026: both operands stay visible, the derived quarter is printed in neither filing.
+          derivation: { annual: { accn: a.accn, start: a.start, end: a.end, value: a.val, form: a.form },
+            nineMonths: { accn: y.accn, start: y.start, end: y.end, value: y.val, form: y.form } } });
+      }
+      for (const x of candidates) if (!out.has(x.end) || (out.get(x.end).concept === concept && laterFiled(x, out.get(x.end))))
+        out.set(x.end, x);
+    }
+    for (const end of restatedEnds) if (out.get(end)?.derivedFrom) out.delete(end);
+    return [out, [...restatedEnds].sort().map(end => ({ end, value: evidence.get(end)?.value ?? null,
+      concept: evidence.get(end)?.concept ?? null }))];
+  };
+  // restated[field]: fiscal year ends whose year or nine months were filed with different values (Codex review
+  // 13.12.), each with the latest consistent fourth quarter as evidence (value null when none). A step that fills
+  // board cells from these quarters must check the vendor quarter at such an end against it and gate the field
+  // without evidence (BDX); the board quarter lag watcher reads only the newest period key and fills nothing.
+  const result = { restated: {} };
+  for (const [field, concepts] of [['revenueQ', REV_CONCEPTS], ['grossProfitQ', [C_GP]], ['opIncQ', [C_OPINC]], ['netIncomeQ', [C_NETINC]]])
+    [result[field], result.restated[field]] = build(concepts);
+  return result;
+}
+
+
 module.exports = {
-  extractSecSeries, mergeSecIntoSnapshot,
+  extractSecSeries, mergeSecIntoSnapshot, extractSecQuarters,
   SEC_QUARTER_CONCEPTS, SEC_QUARTER_FIELDS,
   // fuer Tests / gezielte Wiederverwendung
   buildAnnual, annualConcept, annualRevUnion, overlapDivergence,
