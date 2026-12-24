@@ -105,24 +105,34 @@ async function readFirm(cik, old, asOf, get, series, exits) {
   if (!list) throw new Error('no filing list for CIK ' + cik);
   const subs = JSON.parse(list), recent = subs.filings.recent, listed = new Set(recent.accessionNumber), sig = signature(subs, asOf, exits);
   // A stored row or series never outlives a block, whatever rule let it through (review of 2026-12-24).
-  const left = businessExit(subs, asOf, exits), stands = !(old?.row && left.reason), kept = series?.firms[cik];
-  const same = old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, exits);
-  if (same) old.checked = DEALS;
-  if (same && (!series || (seriesFits(kept, sig) && !(left.reason && kept.firm)))) return { next: old, listed };
-  const entry = (r) => ({ listed, next: same ? old : { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
+  const left = businessExit(subs, asOf, exits), stands = !(old?.row && left.reason);
+  if (left.reason && series) { const { firm, retry, ...kept } = series.firms[cik] || {}; series.firms[cik] = { ...kept, sig, version: VERSION, reason: left.reason }; }
+  // What only the quarters lack waits for fillSeries: a failure on the way must not cost the box a row that stands.
+  if (!series?.fill && old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, exits)) return { next: Object.assign(old, { checked: DEALS }), listed };
+  const entry = (r) => ({ listed, next: { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...([NOT_READ, NOT_READABLE].includes(r.reason) && { retry: true }) } });
+  if (left.reason) return entry(left); // before anything else is fetched: a failure there must not undo what the list says
+  try { return entry(await readFigures(cik, subs, asOf, get, exits, series, sig)); } catch (e) {
+    // The list names filings the stored row does not know. The row is out of date, whatever SEC refuses to send now.
+    if (old && old.sig !== sig) e.next = entry({ reason: e.network ? NOT_READ : NOT_READABLE }).next;
+    throw e;
+  }
+}
+
+/** The newest report of one firm from its figures and printed pages, and its quarters beside it; { reason: NOT_READ } while one of them is out of reach. */
+async function readFigures(cik, subs, asOf, get, exits, series, sig) {
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
   // SEC leaves the filings of some firms with co-registrants out of companyfacts, and new ones arrive there late.
   // Every one of the newest period must be read: a correction that is out of reach would leave the old figure standing as the newest.
   for (const f of newestFilings(subs, asOf)) if (f.xbrl && !known.has(f.accn)) {
     const own = await ownFacts(cik, f, get);
-    if (!own) return entry({ reason: NOT_READ });
+    if (!own) return { reason: NOT_READ };
     if (own.concepts) instances.push({ accn: f.accn, ...own });
   }
   const prints = {};
-  for (const accn of filingsToRead({ subs, facts, instances, asOf })) if (!(prints[accn] = await printedPages(cik, accn, get, ['income', 'cash', 'balance']))) return entry({ reason: NOT_READ });
+  for (const accn of filingsToRead({ subs, facts, instances, asOf })) if (!(prints[accn] = await printedPages(cik, accn, get, ['income', 'cash', 'balance']))) return { reason: NOT_READ };
   if (series) await keepSeries(series, cik, { subs, facts, instances, prints, asOf, sig, version: VERSION, exits }, get);
-  return entry(latestReport({ subs, facts, instances, prints, asOf, exits }));
+  return latestReport({ subs, facts, instances, prints, asOf, exits });
 }
 
 /** The quarters of the firm just read. An error here never reaches the row of the newest report; the firm then has no quarters and is tried again. */
@@ -203,8 +213,10 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
       failures = 0;
     } catch (e) {
       stats.failed.push(cik + ' ' + e.message);
-      if (e.network) failures++; // nothing learned: a stored row stands unless the firm filed
-      else { failures = 0; state.firms[cik] = { reader: READER, checked: DEALS, reason: NOT_READABLE, retry: true, seen: asOf }; }
+      failures = e.network ? failures + 1 : 0;
+      // Without e.next a refusal taught nothing new, and the stored row stands.
+      const next = e.next || (e.network ? null : { reader: READER, checked: DEALS, reason: NOT_READABLE, retry: true });
+      if (next) state.firms[cik] = { ...next, seen: asOf, ...(tableMark(cik, exits) && { deals: tableMark(cik, exits) }) };
     }
   }
   for (const cik of Object.keys(state.firms)) if (!ours.has(cik)) delete state.firms[cik];
@@ -235,11 +247,12 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   return { filled, left, failed: series.failed };
 }
 
-/** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series does not belong to its filing list, has none. */
+/** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series belongs to another filing list or an older reader or is to be tried again, has none. */
 function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
-    const s = series.firms[cik], open = state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig;
-    return [cik, open ? { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
+    const s = series.firms[cik], open = state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
+    if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
+    return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
 }

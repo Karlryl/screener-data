@@ -3200,6 +3200,26 @@ jobs:
     env:
       RUN_DATE_UTC: ${{ needs.prep.outputs.run_date }}
     steps:
+      # A second attempt of the same run shares its artifacts. If it fails before its own upload, scoring would find the files of the
+      # attempt before it, under the same day. The note takes their place first; it does not pass the checks in scoring.
+      - name: Note that this attempt has built nothing yet
+        run: mkdir -p outputs/sec-latest && echo "attempt ${{ github.run_attempt }} has built nothing yet" > outputs/sec-latest/not-built-yet.txt
+      - name: Replace the SEC reports of an earlier attempt
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sec-latest-report
+          path: outputs/sec-latest/not-built-yet.txt
+          retention-days: 7
+          overwrite: true
+      - name: Replace the SEC quarters of an earlier attempt
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sec-quarter-series
+          path: outputs/sec-latest/not-built-yet.txt
+          retention-days: 7
+          overwrite: true
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:

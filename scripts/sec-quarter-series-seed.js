@@ -3,7 +3,8 @@
  * scripts/sec-quarter-series-seed.js: the first kept series of scripts/sec-latest-report.js from raw SEC data on disk (W17 step 2c). Run by hand.
  *
  * Reads what the full reader reads (scripts/sec-official-report.js) and keeps of it what the daily step needs: the printed income statements behind
- * the newest eight quarters. A firm of which a report is not on disk is left waiting; the daily step fetches that report from SEC. No network here.
+ * the newest eight quarters. A firm of which a report or a correction is not on disk is left waiting, also when the correction may be one of the text
+ * alone: only its own XBRL tells. The daily step (fillSeries) fetches it from SEC. No network here.
  *
  *   node scripts/sec-quarter-series-seed.js --sec <dir with facts/, subs/, face/> --print <output of scripts/sec-statement-sets.js> --instances <dir>
  *     --listings <listings.json of the full reader> --as-of YYYY-MM-DD --out external-data/sec-quarter-series-state.ndjson.gz [--only CIK,CIK]
@@ -43,9 +44,7 @@ async function seedFirm(cik, opt) {
     const pages = statementPages(text(path.join(dir(accn), 'FilingSummary.xml.gz')));
     return pages.income.map((name) => fromPage(readPage(text(path.join(dir(accn), name + '.gz'))), 'income'));
   };
-  // A correction that companyfacts does not carry is taken as one of the text alone, as the full reader does; a missing report is waited for.
-  const form = (accn) => day.subs.filings.recent.form[day.subs.filings.recent.accessionNumber.indexOf(accn)];
-  return updateSeries(undefined, { ...day, instances: [], prints: {}, asOf: opt.asOf, sig: signature(day.subs, opt.asOf), version: VERSION, seed: true }, { statements, instance: async (accn) => (form(accn).endsWith('/A') ? {} : null) });
+  return updateSeries(undefined, { ...day, instances: [], prints: {}, asOf: opt.asOf, sig: signature(day.subs, opt.asOf), version: VERSION, seed: true }, { statements, instance: async () => null });
 }
 
 async function main(argv) {
