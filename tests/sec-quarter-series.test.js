@@ -350,19 +350,18 @@ test('the data run: the quarters come after the box, cost nothing but themselves
   for (const s of [restore, write, save, upload]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [save, upload]) assert.ok(s.includes("if: steps.quarters.outcome == 'success'"), 'a folder that did not pass its check is neither kept nor handed on');
   assert.match(save, /github\.ref == 'refs\/heads\/main'/);
-  // A second attempt shares the artifacts of the first: before anything can fail, a note takes the place of both.
-  for (const [n, name] of [['Replace the SEC reports of an earlier attempt', 'sec-latest-report'], ['Replace the SEC quarters of an earlier attempt', 'sec-quarter-series']]) {
-    assert.ok(nth(n) >= 1 && nth(n) < nth('Checkout'), n);
-    assert.match(steps[n], new RegExp('name: ' + name + '\\n {10}path: outputs/sec-latest/not-built-yet\\.txt\\n(.*\\n)*? {10}overwrite: true'));
-    assert.ok(!steps[n].includes('if: '), 'in every attempt');
+  // Two attempts of one run share their artifacts and the day. Only the attempt in both names keeps the second from publishing what the first one built.
+  const scoring = Object.fromEntries(jobs.scoring.split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s]));
+  for (const [up, down, name] of [['Upload newest SEC reports', 'Download newest SEC reports (fail-soft)', 'sec-latest-report'], ['Upload official SEC quarters', 'Download official SEC quarters (fail-soft)', 'sec-quarter-series']]) {
+    for (const s of [steps[up], scoring[down]]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: ' + name + '-${{ github.run_attempt }}'], up);
+    assert.match(scoring[down], /\n {8}continue-on-error: true\n/);
   }
-  for (const n of ['Upload newest SEC reports', 'Upload official SEC quarters']) assert.match(steps[n], /\n {10}overwrite: true/);
   const key = (x) => /key: ([\w-]+-)\$/.exec(x)[1], again = (x) => /restore-keys: \|\n\s+([\w-]+-)/.exec(x)[1], boxes = [steps['Restore state of the newest SEC reports'], steps['Save state of the newest SEC reports']];
   assert.deepEqual([key(restore), again(restore), key(save), key(boxes[0]), again(boxes[0]), key(boxes[1])], [...Array(3).fill('sec-quarter-series-'), ...Array(3).fill('sec-latest-report-')], 'the box and the quarters keep their states apart');
   assert.ok(write.indexOf('sec-latest-report.js quarters') < write.indexOf('write-sec-quarter-series.js check --out outputs/sec-latest/quarters'));
   assert.ok(nth('Restore state of the official SEC quarters') < nth('Update newest SEC reports (fail-soft)') && nth('Upload newest SEC reports') < nth('Write official SEC quarters (fail-soft)'), 'the box is safe before the quarters begin');
   const minutes = [...jobs['sec-latest'].matchAll(/timeout-minutes: (\d+)/g)].map((m) => +m[1]), budgets = [...jobs['sec-latest'].matchAll(/--budget-min (\d+)/g)].map((m) => +m[1]);
   assert.ok(minutes[0] >= minutes[1] + minutes[2] + 5 && budgets.length === 2 && budgets.every((b, i) => b < minutes[i + 1]), 'both steps end before the job is cut off: ' + minutes + ' / ' + budgets);
-  const at = ['rm -rf outputs/findash-export/v1/sec;', 'name: sec-quarter-series\n          path: outputs/findash-export/v1/sec/quarters', 'write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters', 'rm -rf outputs/findash-export/v1/sec/quarters;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
+  const at = ['rm -rf outputs/findash-export/v1/sec;', 'name: sec-quarter-series-${{ github.run_attempt }}\n          path: outputs/findash-export/v1/sec/quarters', 'write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters', 'rm -rf outputs/findash-export/v1/sec/quarters;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
   assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'behind the check of the box, before the guard over the export: ' + at);
 });
