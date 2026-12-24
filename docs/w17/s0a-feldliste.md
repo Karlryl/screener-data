@@ -95,7 +95,6 @@ One row per file or folder. "Readers" are programs of the scoring, export or dat
 | `external-data/jp-secannual.json` | company | Annual statement rows, Japan. | EDINET | `scripts/build-jpannual.js` | `src/scoring/run-screener.js`, `lib/fcf-stmt-shadow.js`, `scripts/opinc-source-migrate.js`, `scripts/write-board-history.js` |
 | `external-data/tw-secannual.json` | company | Annual statement rows, Taiwan. | FinMind, which passes on the exchange figures; not the exchange itself | `scripts/build-twannual.js` | `src/scoring/run-screener.js`, `lib/fcf-stmt-shadow.js`, `scripts/opinc-source-migrate.js`, `scripts/write-board-history.js` |
 | `external-data/cn-secannual.json` | company | Annual statement rows, China. | Eastmoney F10, a vendor and not an official source | `scripts/build-cnannual.js` | none |
-| `external-data/in-secannual.json` | company | Annual statement rows, India. | NSE XBRL filings | `scripts/build-inannual.js` | none |
 | `external-data/my-secannual.json` | company | Annual statement rows, Malaysia. | annual reports | no program | none |
 | `external-data/jp-edinet-index.json` | company | Finding aid: which EDINET document belongs to which firm. | EDINET | `scripts/build-jpannual.js` | `scripts/build-jpannual.js` |
 | `external-data/sec-annual-bulk.jsonl` | company | Annual figures of SEC filers for the profit streak and the return-on-capital check. | SEC company facts | `scripts/fetch-secbulk.js` | `src/scoring/profit-streak.js`, `scripts/roic-reliability.js` |
@@ -104,7 +103,6 @@ One row per file or folder. "Readers" are programs of the scoring, export or dat
 | `external-data/fcf-ttm-vendor.json` | company | Cash-flow margin of the last twelve months, all other firms. | Yahoo | `scripts/fcf-ttm-overlay.js` | `scripts/fcf-ttm-overlay.js` |
 | `external-data/exchange-quarters/cn.json` | company | Quarter figures: China. | Eastmoney | `scripts/fetch-exchange-quarters.js` | `lib/exchange-quarter-check.js` |
 | `external-data/exchange-quarters/tw.json` | company | Quarter figures: Taiwan. | MOPS | `scripts/fetch-exchange-quarters.js` | `lib/exchange-quarter-check.js` |
-| `external-data/exchange-quarters/in.json` | company | Quarter figures: India. | NSE | `scripts/fetch-nse-quarters.js` | none |
 | `external-data/exchange-quarters/br.json` | company | Quarter figures: Brazil. | CVM | `scripts/fetch-exchange-quarters.js` | `scripts/br-shadow-report.js` |
 | `external-data/exchange-quarters/hk.json` | company | Quarter figures: Hong Kong interim reports. | Eastmoney | `scripts/fetch-hk-interims.js` | `lib/hk-interim.js` |
 | `external-data/sec-form4-cache.json` | company | Insider trades. | SEC Form 4 | `scripts/pull-insider-form4-daily.js`, `scripts/pull-insider-form4.js` | `scripts/pull-insider-form4-daily.js` |
@@ -235,7 +233,7 @@ Only in memory, never in a snapshot file, so not in the list: `secAnnual` (put b
 | `scripts/value-spot-check.js`:116, `scripts/value-open-items.js`:126 | market value, hand-table state | through the loader |
 | `scripts/handtabellen-fristen-melden.js`:60 | market value against the hand table | falls away with the hand tables on vendor figures, else through the loader |
 | `scripts/data-quality-report.js`:146 | all snapshots | through the loader |
-| `scripts/exchange-check-report.js`:160, 303, `scripts/br-shadow-report.js`:123, `scripts/cn-printed-shadow-report.js`:175, `scripts/nse-shadow-report.js`:273 | compare the vendor with an exchange | stays raw on purpose: they measure the vendor. Never a source for a board. |
+| `scripts/exchange-check-report.js`:160, 303, `scripts/br-shadow-report.js`:123, `scripts/cn-printed-shadow-report.js`:175 | compare the vendor with an exchange | stays raw on purpose: they measure the vendor. Never a source for a board. |
 | `scripts/verify-freshness.js`:48 | first bytes of each file, only the fetch time | none, technical field |
 | `scripts/mcap-classes-shadow-report.js`:48 | listings of the class registry | through the loader |
 
