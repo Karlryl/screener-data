@@ -10,7 +10,7 @@ const real = (name) => { const c = CASES[name]; return { key: c.key, list: [stat
 /** Amount in millions, or the reason why there is none. */
 const read = (name, line, readings, filed) => { const { key, list } = real(name), a = printedLines(list, readings, filed)(line, key); return a.rows ? Math.round(a.rows.reduce((s, r) => s + r.values[key], 0) / 1e3) / 1e3 : a.reason; };
 const Y = '202512|12', D = '202512|0';
-const own = (kind, rows, line, key = Y) => { const a = printedLines([statement(kind, key, rows, 0.5)])(line, key); return a.rows ? a.rows.reduce((s, r) => s + r.values[key], 0) : a.reason; };
+const own = (kind, rows, line, key = Y, sic = 0) => { const a = printedLines([statement(kind, key, rows, 0.5)], [], undefined, sic)(line, key); return a.rows ? a.rows.reduce((s, r) => s + r.values[key], 0) : a.reason; };
 
 test('revenue is the printed total, not the part that is filed as contract revenue', () => {
   assert.deepEqual(['RSG', 'NI', 'DLTR', 'PACS', 'CLSK', 'WPC', 'ENVA', 'APPS'].map((t) => read(t + ' income', 'revenue')), [16591, 6642.2, 19411.8, 1498.578, 576.534, 468.301, 1009.172, 178.683]);
@@ -29,11 +29,12 @@ test('depreciation and amortisation is what the cash flow statement adds back', 
   const parts = [[':Depreciation', 'Depreciation', 10], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 4], [':AmortizationOfDebtDiscountPremium', 'Amortization of debt discount', 2], [':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 90]];
   assert.equal(own('cash', parts, 'depreciationAmortization'), 14, 'debt discount is no depreciation');
 });
-test('investment: plant, separately paid software and intangibles once; aircraft, rental equipment and real estate are not decided (plan 7a, c)', () => {
+test('investment: plant, separately paid software and intangibles once; aircraft, equipment for rent and work on real estate with them (plan 7a, c; rules 1 to 3)', () => {
   assert.deepEqual(['PPC', 'PLOW', 'AA', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'capex')), [-711.066, -11.133, -618, -24.331, 'part-of-the-purchases', 'only-aircraft-rental-or-real-estate-purchases-on-statement']);
-  assert.deepEqual(['PPC', 'MPWR', 'CLSK', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'investment')), [-711.066, -174.941, 'investment-row-cannot-be-split', ...Array(3).fill('purchases-of-aircraft-rental-or-real-estate-undecided')]);
+  assert.deepEqual(['PPC', 'MPWR', 'CLSK', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'investment')), [-711.066, -174.941, 'investment-row-cannot-be-split', -342.016, -653.366, -347.616], 'deposits on aircraft with SkyWest; the 218 million Kimco paid for finished real estate stand apart');
+  assert.equal(read('KIM cash', 'propertyPurchases'), -218.377);
   const kind = (label, concept = 'x:Own') => investmentKind({ concept, label });
-  assert.deepEqual(['Purchases of property and equipment', 'Capitalized software development costs', 'Purchases of flight equipment', 'Acquisition of businesses, net of cash acquired', 'Purchases of marketable securities', 'Additions to debt', 'Proceeds from sale of property', 'Acquisitions of businesses and intangible assets', 'Capital expenditures excluding equipment leased to others', 'Customer advances related to capital expenditures'].map((l) => kind(l)), ['plant', 'intangible', 'leased', null, null, null, null, 'mixed', 'plant', null]);
+  assert.deepEqual(['Purchases of property and equipment', 'Capitalized software development costs', 'Purchases of flight equipment', 'Acquisition of businesses, net of cash acquired', 'Purchases of marketable securities', 'Additions to debt', 'Proceeds from sale of property', 'Acquisitions of businesses and intangible assets', 'Capital expenditures excluding equipment leased to others', 'Customer advances related to capital expenditures'].map((l) => kind(l)), ['plant', 'intangible', 'fleet', null, null, null, null, 'mixed', 'plant', null]);
   assert.equal(kind('Purchases of intangible assets', 'us-gaap:PaymentsToAcquireEquipmentOnLease'), 'intangible', 'the printed name goes before the tag');
 });
 test('dividends and buybacks: the row of the common shareholders, nothing paid to others beside it', () => {
@@ -51,10 +52,24 @@ test('debt: every row of the balance sheet, and no split where one row holds bot
 test('the meaning of a row counts, but only for the filing a person read (plan 7a, h)', () => {
   const cases = [['CARG', 'operatingIncome', 244.445], ['MTX', 'grossProfit', 518], ['GBX', 'grossProfit', 333.7]];
   for (const [t, line, value] of cases) {
-    const mine = READINGS.filter((r) => r.ticker === t);
-    assert.deepEqual([read(t + ' income', line), read(t + ' income', line, mine), read(t + ' income', line, mine.map((r) => ({ ...r, label: 'Other name' })))], ['label-names-another-line', value, 'label-names-another-line'], t);
+    // Without the printed total of the costs only the reading says what the row means.
+    const mine = READINGS.filter((r) => r.ticker === t), { key, list } = real(t + ' income'), rows = list[0].rows.filter((r) => !/^(cost of|total operating expenses)/i.test(r.label));
+    const ask = (readings) => { const a = printedLines([{ ...list[0], rows }], readings)(line, key); return a.rows ? Math.round(a.rows[0].values[key] / 1e3) / 1e3 : a.reason; };
+    assert.deepEqual([ask([]), ask(mine), ask(mine.map((r) => ({ ...r, label: 'Other name' })))], ['label-names-another-line', value, 'label-names-another-line'], t);
   }
   assert.ok(!READINGS.some((r) => /SPG|CPRI|GFF|MIDD/.test(r.ticker)), 'not read yet');
+});
+test('gross profit and operating income under a name of the firm, proven by the printed rows above (rule 8)', () => {
+  const found = (name, line) => { const { key, list } = real(name), a = printedLines(list)(line, key); return [a.rows && a.rows[0].label, a.rows ? a.rows[0].values[key] / 1e6 : a.reason, a.proof]; };
+  assert.deepEqual([found('MTX income', 'grossProfit'), found('GBX income', 'grossProfit')], [['Production margin', 518, 'revenue-less-cost-of-revenue'], ['Margin', 333.7, 'revenue-less-cost-of-revenue']]);
+  assert.deepEqual(found('CARG income', 'operatingIncome'), ['Income from continuing operations', 244.445, 'gross-profit-less-operating-expenses']);
+  const FCFS = (margin, cost = 'Total cost of revenue') => [[':Revenues', 'Total revenue', 1101.2], ['x:A', 'Cost of retail merchandise sold', 294.3], ['x:B', 'Other cost of revenue', 261.3], [':CostOfRevenue', cost, 555.6], [':GrossProfit', 'Net revenue', margin], [':OperatingCostsAndExpenses', 'Operating expenses', 269.1], [':GeneralAndAdministrativeExpense', 'Administrative expenses', 66.7]];
+  const NO = 'label-names-another-line', gross = (rows) => own('income', rows, 'grossProfit');
+  assert.deepEqual([gross(FCFS(545.6)), gross(FCFS(500)), gross(FCFS(545.6, 'Cost of retail goods only'))], [545.6, NO, NO], 'FCFS; another amount; a cost row that is not the total');
+  assert.equal(gross(FCFS(545.6).filter((r) => r[1] !== 'Other cost of revenue')), NO, 'the total holds a cost that is not printed');
+  assert.equal(gross(FCFS(545.6).slice(0, 5)), NO, 'no operating expenses follow');
+  const OI = (extra, total, last, label = 'Income from continuing operations') => own('income', [[':Revenues', 'Revenue', 1000], [':CostOfRevenue', 'Cost of goods sold', 600], [':GrossProfit', 'Gross profit', 400], [':SellingGeneralAndAdministrativeExpense', 'Selling, general and administrative expenses', 200], ...extra, [':OperatingExpenses', 'Total operating expenses', total], [':OperatingIncomeLoss', label, last]], 'operatingIncome');
+  assert.deepEqual([OI([], 200, 200), OI([], 200, 190), OI([['x:I', 'Interest expense', 30]], 230, 170), OI([], 200, 200, 'Income from continuing operations before income taxes')], [200, NO, NO, NO], 'GFF; other items in the row; interest among the expenses');
 });
 test('net income: before minorities only with proof (plan 7a, i); equity likewise', () => {
   const files = (values) => (concept) => values[concept] ?? null;
@@ -91,6 +106,27 @@ test('a printed profit line with the sign turned against the filing (Starbucks, 
   const differ = 'printed-and-filed-sign-differ', name = 'Net cash provided by operating activities';
   assert.deepEqual([flow(name, 90, 90), flow(name, 90, -90), flow(name, -90, 90)], [90, differ, differ]);
   assert.deepEqual([flow('Net cash used in operating activities', 90, -90), flow('Net cash used in operating activities', -90, -90), flow('Net cash used in operating activities', -90, 90), flow('Net cash used in operating activities', 90, 90), flow('Cash from (used for) operating activities', 90, 90)], [-90, -90, differ, differ, 90], 'Latham 2022: cash used that is filed as cash provided');
+});
+test('cash used that is printed and filed without a minus: the sum of the page proves the sign, or the field stays empty (rule 9)', () => {
+  const OP = ':NetCashProvidedByUsedInOperatingActivities', IN = ':NetCashProvidedByUsedInInvestingActivities', FI = ':NetCashProvidedByUsedInFinancingActivities', FX = ':EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents', CH = ':CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect';
+  const ask = (rows, tol = 0.05, filed = rows.find((r) => r[0] === OP)[2]) => { const o = lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [statement('cash', Y, rows, tol)], new Map([[OP.slice(1), [{ start: '2025-01-01', end: '2025-12-31', val: filed }]]])), f = o.facts.operatingCashFlow?.[0]; return f ? [f.val, f.proof] : o.why('operatingCashFlow', Y).reason; };
+  const PROOF = 'cash-flow-adds-up', DIFFER = 'printed-and-filed-sign-differ';
+  // Brunswick, nine months of 2026 and 2025 (0000014930-26-000136): "used" with a positive amount, "provided" with a negative one.
+  const BC = (op, inv, fin, fx, change) => [[':NetCashProvidedByUsedInOperatingActivitiesContinuingOperations', 'Net Cash used by Operating Activities of Continuing Operations', op + 2.4], [':CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations', 'Net Cash Provided by (Used for) Operating Activities of Discontinued Operations', -2.4], [OP, 'Net Cash used for Operating Activities', op],
+    [IN, 'Net Cash Used for Investing Activities', inv], [FI, 'Net Cash Provided by Financing Activities', fin], ...(fx === null ? [] : [[FX, 'Effect of Exchange Rate Changes', fx]]), [CH, 'Net Increase (Decrease) in Cash and Cash Equivalents and Restricted Cash', change]];
+  assert.deepEqual([ask(BC(436.4, -173.6, -266.5, -2.6, -6.3)), ask(BC(429.2, -97.5, -313.2, 11.2, 29.7))], [[436.4, PROOF], [429.2, PROOF]], 'BC');
+  // Centrus Energy, 2023 to 2025 (0001628280-26-007117): financing and the change in cash carry the same doubt.
+  const LEU = (op, inv, fin, fx, change) => [[OP, 'Net cash used in operating activities', op], [IN, 'Cash Provided by (Used in) Investing Activity, Including Discontinued Operation', inv], [FI, 'Net cash used in financing activities', fin], [FX, 'Effect of Exchange Rate on Cash', fx], [CH, 'Decrease in cash, cash equivalents and restricted cash', change]];
+  assert.deepEqual([ask(LEU(51, -19.7, 1224.9, -0.1, 1256.1)), ask(LEU(37, -4.1, 437.1, 0.2, 470.2)), ask(LEU(9.1, -1.6, 13.9, 0, 21.4))], [[51, PROOF], [37, PROOF], [9.1, PROOF]], 'LEU');
+  // Comfort Systems, six months of 2026 and 2025 (0001104659-26-086258), in thousands; its third quarter is nine months less these six.
+  const FIX = (op, inv, fin, change) => [[OP, 'Net cash used in operating activities', op], [IN, 'Net cash used in investing activities', inv], [FI, 'Net cash used in financing activities', fin], [CH, 'NET INCREASE (DECREASE) IN CASH AND CASH EQUIVALENTS', change]];
+  assert.deepEqual([ask(FIX(1528254, -467464, -187894, 872896), 0.5), ask(FIX(164545, -182988, -199786, -218229), 0.5)], [[1528254, PROOF], [164545, PROOF]], 'FIX');
+  assert.deepEqual(ask(BC(100, -20, 150, 0, 30)), [-100, PROOF], 'a true outflow printed without a minus');
+  assert.equal(ask(BC(436.4, -173.6, -266.5, null, -6.3)), DIFFER, 'no currency row');
+  assert.equal(ask(BC(436.4, -173.6, -266.5, -2.6, -9.9)), DIFFER, 'a restated cash row');
+  assert.equal(ask(BC(0.1, -20, 50, 0, 30)), DIFFER, 'so small that both signs fit within rounding');
+  assert.equal(ask([[OP, 'Net cash used in operating activities', 40], [IN, 'Net cash used in investing activities', 40], [FI, 'Net cash provided by financing activities', 70], [CH, 'Net increase in cash', 70]]), DIFFER, 'two rows in doubt, two combinations');
+  assert.equal(ask(BC(436.4, -173.6, -266.5, -2.6, -6.3), 0.05, 440), 'printed-and-filed-figure-differ', 'the sum never settles another amount');
 });
 test('the filed sign decides which way a payment goes, whatever the data set prints beside it', () => {
   const doc = { accn: 'a', form: '10-K', filed: '2026-02-01' }, PPE = 'PaymentsToAcquirePropertyPlantAndEquipment';
@@ -153,12 +189,45 @@ test('revenue: two totals of one statement and a part of it are never the revenu
   const rev = (...rows) => own('income', [...rows, [':CostsAndExpenses', 'Total expenses', 1]], 'revenue');
   assert.equal(rev([':NoninterestIncome', 'Non-interest revenues', 15122], ['x:I', 'Total interest income', 6858], [':InterestExpenseOperating', 'Total interest expense', 1918], [':RevenuesNetOfInterestExpense', 'Total revenues net of interest expense', 20062]), 20062, 'AXP');
   assert.equal(rev([':NoninterestIncome', 'Total non-interest revenues', 54865], [':NetIncomeLoss', 'Net income', 9]), 'only-part-of-revenue-on-statement');
-  assert.equal(rev([':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15791]), 'two-revenue-totals-on-the-statement', 'RJF');
-  assert.equal(rev([':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', 3404.9], [':ExciseAndSalesTaxes', 'Excise taxes', -478.4], [':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net sales', 2926.5]), 'sales-before-and-after-excise-tax', 'TAP-A');
-  assert.equal(rev([':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net revenue, before excise taxes', 83.9], [':ExciseAndSalesTaxes', 'Excise taxes', -20.5], [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net revenue', 63.4]), 'sales-before-and-after-excise-tax', 'CRON');
+  assert.equal(rev([':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15690]), 'two-revenue-totals-on-the-statement', 'the interest row does not explain the difference');
+  assert.equal(rev([':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', 3404.9], [':ExciseAndSalesTaxes', 'Excise taxes', -478.4], [':RevenueFromContractWithCustomerIncludingAssessedTax', 'Net sales', 2900]), 'sales-before-and-after-excise-tax', 'the tax row does not explain the difference');
   assert.equal(rev([':Revenues', 'Net revenues', 6000], [':CostOfRevenue', 'Cost of sales', 1500], [':ExciseAndSalesTaxes', 'Excise taxes on products', 900]), 6000, 'MO prints excise tax as a cost');
 });
 // The rows below carry the printed names of the firm in brackets; the amounts are rounded.
+const answer = (rows, sic = 0, tol = 0.5) => { const a = printedLines([statement('income', Y, [...rows, [':CostsAndExpenses', 'Total expenses', 1]], tol)], [], undefined, sic)('revenue', Y); return a.rows ? { value: Math.round(a.rows.reduce((s, r) => s + r.values[Y], 0) * 10) / 10, proof: a.proof, beside: (a.beside || []).map((b) => b.value) } : a.reason; };
+test('revenue after excise tax, where both totals and the tax are printed and fit (rule 5)', () => {
+  const after = (value, ...beside) => ({ value, proof: 'after-excise-tax', beside }), OUT = ':RevenueFromContractWithCustomerExcludingAssessedTax', IN = ':RevenueFromContractWithCustomerIncludingAssessedTax', TAX = ':ExciseAndSalesTaxes';
+  assert.deepEqual(answer([[IN, 'Sales', 1301], [TAX, 'Excise taxes', 286], [OUT, 'Net sales', 1015]]), after(1015, 1301, 286), 'BF.B');
+  assert.deepEqual(answer([[OUT, 'Sales', 3404.9], [TAX, 'Excise taxes', -478.4], [IN, 'Net sales', 2926.5]], 2082, 0.05), after(2926.5, 3404.9, -478.4), 'TAP-A files the two concepts the other way round');
+  assert.deepEqual(answer([[IN, 'Sales', 2816.7], [TAX, 'Excise taxes', -183.7], [OUT, 'Net sales', 2633]], 2082, 0.05), after(2633, 2816.7, -183.7), 'STZ');
+  assert.deepEqual(answer([[IN, 'Net revenue, before excise taxes', 83.9], [TAX, 'Excise taxes', -20.5], [OUT, 'Net revenue', 63.4]], 2833, 0.05), after(63.4, 83.9, -20.5), 'CRON');
+});
+test('revenue of banks, lenders and brokers after interest expense, of all other firms before it (rule 6)', () => {
+  const RJF = [[':Revenues', 'Total revenues', 17539], [':InterestExpenseOperating', 'Interest expense', -1748], [':RevenuesNetOfInterestExpense', 'Net revenues', 15791]];
+  assert.deepEqual(answer(RJF, 6211), { value: 15791, proof: 'after-interest-expense', beside: [17539, -1748] }, 'RJF');
+  assert.deepEqual(answer(RJF, 7350), { value: 17539, proof: 'before-interest-expense', beside: [-1748, 15791] }, 'the same rows of a firm that lends nothing');
+  assert.deepEqual(answer([['x:N', 'Net investment income', 908], ['x:F', 'Management and financial advice fees', 4283], [':Revenues', 'Total revenues', 5191], [':InterestExpenseDeposits', 'Banking and deposit interest expense', 74], [':RevenuesNetOfInterestExpense', 'Total net revenues', 5117]], 6282), { value: 5117, proof: 'after-interest-expense', beside: [5191, 74] }, 'AMP');
+  const MS = (net) => [[':InvestmentBankingRevenue', 'Investment banking', 2361], ['x:R', 'Asset management', 14727], [':NoninterestIncome', 'Total non-interest revenues', 17088], [':InterestAndDividendIncomeOperating', 'Interest income', 16188], [':InterestExpenseOperating', 'Interest expense', 12938], [':InterestIncomeExpenseNet', 'Net interest', 3250], [':RevenuesNetOfInterestExpense', 'Net revenues', net]];
+  assert.deepEqual([answer(MS(20338), 6211), answer(MS(20400), 6211)], [{ value: 20338, proof: 'after-interest-expense', beside: [12938] }, 'two-revenue-totals-on-the-statement'], 'MS prints no total before interest');
+  const SNEX = [[':Revenues', 'Total revenues', 162443.3], [':CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization', 'Cost of sales of physical commodities', 156509.8], [':GrossProfit', 'Operating revenues', 5933.5], [':InterestExpenseOperating', 'Interest expense', 1930.9], ['x:C', 'Interest expense on corporate funding', 111.9], [':RevenuesNetOfInterestExpense', 'Net operating revenues', 2928.4]];
+  assert.equal(answer(SNEX, 6200), 'two-revenue-totals-on-the-statement', 'SNEX: goods and fees stand between the totals as well');
+  assert.equal(answer([[':Revenues', 'Total operating revenue', 351.2], [':InterestExpenseOperating', 'Interest expense', -42], [':ProvisionForLoanLossesExpensed', 'Provision for credit losses', -200], [':RevenuesNetOfInterestExpense', 'Net margin', 109.2]], 6141).value, 351.2, 'ATLC: a margin is no second revenue');
+});
+test('a total with other income: only the printed rows of operating revenue, and nothing when one of them is unclear (rule 7)', () => {
+  const total = (value) => [':Revenues', 'Total revenues and other income', value], EQ = ':IncomeLossFromEquityMethodInvestments', rows = (value, ...beside) => ({ value, proof: 'operating-revenue-rows', beside });
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales and other operating revenues', 65237], ['x:E', 'Income (loss) from equity affiliates', 2097], ['x:O', 'Other income (loss)', 464], total(67798)], 2911), rows(65237, 2097, 464), 'CVX');
+  assert.deepEqual(answer([[':Revenues', 'Sales and other operating revenues', 19435], [EQ, 'Equity in earnings of affiliates', 448], ['x:G', 'Gain (loss) on dispositions', 54], ['x:O', 'Other income', 120], total(20057)], 1311), rows(19435, 448, 54, 120), 'COP');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Total Revenues from Contracts with Customers', 784.4], [':DerivativeGainLossOnDerivativeNet', 'Derivative fair value income', 58.1], [':OtherIncome', 'Other income', 0.3], total(842.8)], 1311, 0.05), rows(842.5, 0.3), 'RRC: hedging belongs to the sales');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Operating revenues', 872.2], ['x:I', 'Investment income (loss)', 4.1], total(876.3)], 1381, 0.05), rows(872.2, 4.1), 'NBR');
+  assert.deepEqual(answer([[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenue', 96], ['x:P', 'Patent litigation settlement', 45], [':Revenues', 'Total net revenues and patent litigation settlement', 141]], 3670), rows(96, 45), 'VICR');
+  const OPEN = 'total-includes-other-income', sales = [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net sales', 700];
+  assert.equal(answer([sales, ['x:G', 'Gain on sale of assets and other operating income', 5], total(705)]), OPEN, 'MUR');
+  assert.equal(answer([sales, ['x:O', 'Other operating income', 5], total(705)]), OPEN, 'SM');
+  assert.equal(answer([sales, ['x:S', 'Service charges and other income', 20], [':Revenues', 'Total net sales and other income', 720]]), OPEN, 'DDS');
+  assert.equal(answer([sales, ['x:G', 'Gain on sale of assets', 5], total(730)]), OPEN, 'EXE: a row is missing, they do not add up');
+  const OXY = (label) => [[':Revenues', 'Net sales', 6567], ['x:I', 'Interest, dividends and other income', 171], ['x:G', label, 34], ['x:T', 'Total', 6772]];
+  assert.deepEqual([answer(OXY('Gains on sales of assets and other, net'), 1311).value, answer(OXY('Midstream services'), 1311)], [6567, 'larger-total-on-the-statement'], 'OXY');
+});
 const flow = (section, ...rows) => {
   const of = (kind) => [':NetCashProvidedByUsedIn' + kind + 'Activities', 'Net cash ' + kind.toLowerCase() + ' activities', 1];
   return section === 'operating' ? [...rows, of('Operating'), of('Investing'), of('Financing')] : section === 'investing' ? [of('Operating'), ...rows, of('Investing'), of('Financing')] : [of('Operating'), of('Investing'), ...rows, of('Financing')];
@@ -171,7 +240,7 @@ test('purchases: money that came in and rows of unknown content never count as p
   assert.deepEqual(capex([PPE, 'Capital expenditures', -1349], ['x:Prepaid', 'Prepaid drilling costs', 5]), Array(2).fill('purchases-with-opposite-signs'), 'CRK');
   assert.deepEqual(capex([PPE, 'Additions to property, plant, and equipment', -829], [':PaymentsToAcquireOtherProductiveAssets', 'Additions to other long-term assets', -2]), [-829, 'investment-row-cannot-be-split'], 'PKG');
   assert.deepEqual(capex([PPE, 'Capital expenditures', -43], [':PaymentsToAcquireIntangibleAssets', 'Cash paid for software and intellectual property licenses', -20]), [-43, -63], 'LSCC');
-  assert.deepEqual(capex([':PaymentsToAcquireOtherProductiveAssets', 'Ground property and equipment, including technology', -978], ['x:Fleet', 'Flight equipment, including advance payments', -3000]), ['part-of-the-purchases', 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'DAL');
+  assert.deepEqual(capex([':PaymentsToAcquireOtherProductiveAssets', 'Ground property and equipment, including technology', -978], ['x:Fleet', 'Flight equipment, including advance payments', -3000]), ['part-of-the-purchases', -3978], 'DAL');
   for (const [what, kind] of [['equity securities', null], ['limited partnerships', null], ['a joint venture', null], ['water systems', 'plant']]) assert.equal(investmentKind({ concept: 'x:Own', label: 'Capital investments in ' + what }), kind, what + ' (invented)');
   assert.deepEqual(capex([PPE, 'Purchases of property, plant and equipment', -100], ['x:Own', 'Capital investments in equity securities', -50]), [-100, -100], 'shares are no plant (invented)');
   assert.deepEqual(own('cash', [[':NetCashProvidedByUsedInOperatingActivities', 'Cash from operations', 1], ['x:Debt', 'Additions to debt', 500], [':NetCashProvidedByUsedInFinancingActivities', 'Cash from financing', 1], [PPE, 'Capital expenditures', -40], [':NetCashProvidedByUsedInInvestingActivities', 'Cash from investing', 1]], 'capex'), -40, 'AA prints financing above investing');
@@ -221,6 +290,31 @@ test('a quarter that is printed but refused does not come back as a difference o
   const read = (q3) => officialStatements(facts(q3), { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 238946e3, 238917e3), [SEP]: page('202609|3', '202609|9', q3, 238917e3 + q3) } }).quarters[0].revenue;
   assert.equal(read(40e6).value, 40e6);
   assert.deepEqual([read(-188e3).value, read(-188e3).reason], [null, 'negative-revenue']);
+});
+test('all periods of a firm keep one definition of revenue, and growth never crosses two', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js'), IN = 'RevenueFromContractWithCustomerIncludingAssessedTax', OUT = 'RevenueFromContractWithCustomerExcludingAssessedTax', TAX = 'ExciseAndSalesTaxes';
+  // Fiscal years 2023 to 2026, each filing with its year and the one before; amounts in millions, the tax is a tenth.
+  const sales = { 2022: 900, 2023: 1000, 2024: 1100, 2025: 1200, 2026: 1300 }, both = (y) => [[IN, 'Sales', sales[y]], [TAX, 'Excise taxes', sales[y] / 10], [OUT, 'Net sales', sales[y] * 0.9]], gross = (y) => [[IN, 'Sales', sales[y]]], net = (y) => [[OUT, 'Net revenue', sales[y] * 0.9]];
+  const years = (layouts) => {
+    const gaap = {}, prints = {};
+    for (const [year, rowsOf] of Object.entries(layouts)) {
+      const accn = '0000000001-' + String(year).slice(2) + '-000001', rows = new Map();
+      for (const y of [Number(year), year - 1]) for (const [c, label, v] of [...rowsOf(y), ['CostsAndExpenses', 'Total expenses', 10], ['NetIncomeLoss', 'Net income', 5]]) {
+        ((gaap[c] ||= { units: { USD: [] } }).units.USD).push({ start: y + '-01-01', end: y + '-12-31', val: v * 1e6, accn, form: '10-K', filed: Number(year) + 1 + '-02-10' });
+        (rows.get(c) || rows.set(c, { concept: 'us-gaap:' + c, label, values: {} }).get(c)).values[y + '12|12'] = v * 1e6;
+      }
+      prints[accn] = [{ kind: 'income', tol: 5e5, rows: [...rows.values()] }];
+    }
+    const o = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2027-12-19', prints });
+    return { list: o.years.map((r) => r.revenue.value === null ? r.revenue.reason : r.revenue.value / 1e6), growth: o.derived.year?.revenueGrowth, newest: o.years[0].revenue };
+  };
+  const OTHER = 'printed-only-under-another-definition', all = years({ 2026: both, 2025: both, 2024: both });
+  assert.deepEqual(all.list, [1170, 1080, 990, 900]);
+  assert.deepEqual([all.newest.proof, all.newest.definition, all.newest.beside], ['after-excise-tax', 'after-excise-tax', [{ label: 'Sales', value: 1300e6 }, { label: 'Excise taxes', value: 130e6 }]]);
+  assert.deepEqual(years({ 2026: both, 2024: gross }).list, [1170, 1080, OTHER, OTHER], 'an older filing that prints only the sales before tax');
+  assert.deepEqual(years({ 2026: both, 2025: net, 2024: net }).list, [1170, 1080, 990, 900], 'another name with the same amount for the same year is the same figure');
+  const turned = years({ 2026: (y) => (y === 2026 ? gross(y) : []), 2025: both });
+  assert.deepEqual([turned.list.slice(0, 2), turned.growth.reason], [[1300, OTHER], 'year-ago:' + OTHER], 'the newest filing leads');
 });
 test('a heading that carries the tag of the total does not end a section; loans held for investment are no equipment', () => {
   const NET = ':NetCashProvidedByUsedInOperatingActivities', rows = [[NET, 'Cash flows from operating activities', null], [NET, 'Adjustments to reconcile net income to net cash provided by operating activities', null], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 90],
@@ -409,7 +503,7 @@ test('debt: a row that cannot be read empties only the lines it can belong to', 
 test('purchases: a payment that is not understood is named, a part of the firm is not the firm', () => {
   const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), PPE = [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property and equipment', -36.6];
   assert.equal(inv('investment', PPE, ['x:H', 'Hangar expansion activity, net', -28.8]), -65.4, 'AIR');
-  assert.equal(inv('investment', PPE, ['x:S', 'Payments for the costs of solar energy systems', -1992.9]), 'purchases-of-aircraft-rental-or-real-estate-undecided', 'RUN');
+  assert.equal(inv('investment', PPE, ['x:S', 'Payments for the costs of solar energy systems', -1992.9]), -2029.5, 'RUN');
   assert.equal(inv('investment', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), 'investment-row-not-understood', 'NI');
   assert.equal(inv('capex', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), -36.6);
   assert.equal(inv('investment', PPE, ['x:M', 'Settlement of milestones', 1098.7]), -36.6, 'money that came in');
@@ -499,40 +593,79 @@ test('purchases: what the names of the rows say was bought', () => {
     ['Capitalized interest', ':InterestPaidCapitalized'], ['Capitalized interest paid', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Acquisition of Water Systems', ':PaymentsToAcquireWaterSystems'], ['Acreage purchases']);
   is('intangible', ['Acquisition of capitalized software to be sold', ':PaymentsToAcquireSoftware'], ['Investments in technology', ':PaymentsToAcquireIntangibleAssets'], ['Investment in patent and trademark assets', ':PaymentsToAcquireIntangibleAssets'], ['Costs incurred for purchase of information technology applications, net of refunds'],
     ['Advance payment on intangible assets', ':PaymentsToAcquireOtherInvestments'], ['Purchase of distribution rights'], ['Purchase of product rights'], ['Payments for product rights and other, net', ':PaymentsForProceedsFromOtherInvestingActivities']);
-  is('leased', ['Real estate acquisitions, net', ':PaymentsToAcquireCommercialRealEstate'], ['Additions to real estate investments', ':PaymentsToAcquireCommercialRealEstate'], ['Additions to investments in real estate', ':PaymentsToDevelopRealEstateAssets'], ['Development of real estate investments and other assets, net of reimbursements (including capitalized interest of $1,148 in 2026)'],
-    ['Investment in homesite inventory, net of builder deposits'], ['Investment in vehicles'], ['Acquisitions of finance receivables and operating leases', ':PaymentsToAcquireLoansAndLeasesHeldForInvestment'], ['Pre-delivery deposits for flight equipment, net of refunds'], ['Capital expenditures – leasing, net of sold lease fleet railcars owned one year or less', ':PaymentsToAcquireEquipmentOnLease'], ['Expenditures for assets under operating leases and assets sold under buy-back commitments']);
+  is('vehicles', ['Investment in vehicles'], ['Purchases of property and revenue earning equipment'], ['Purchases of leased vehicles, net'], ['Purchases of operating lease assets']);
+  is('unsplit', ['Investment in real estate assets and capital expenditures']);
+  is('building', ['Purchases of equipment, furniture and fixtures and improvements to real estate']);
+  is('fleet', ['Purchase of rental equipment, property and other equipment'], ['Pre-delivery deposits for flight equipment, net of refunds'], ['Expenditures for assets under operating leases and assets sold under buy-back commitments'], ['Cost of equipment on operating leases acquired'], ['Expenditures for equipment leased to others'], ['Purchases of rental product'], ['Purchases of leased-in assets'],
+    ['Capital expenditures, net of flight equipment purchase deposit returns'], ['Aircraft deposits applied towards acquired aircraft'], ['Purchases of property, equipment and operating lease equipment'], ['Payments for property and equipment, including payments for lease buyouts'], ['Subscriber system asset expenditures'], ['Deposits for acquisition of leasing equipment']);
+  is('building', ['Development of real estate investments and other assets, net of reimbursements (including capitalized interest of $1,148 in 2026)'], ['Capital expenditures – leasing, net of sold lease fleet railcars owned one year or less', ':PaymentsToAcquireEquipmentOnLease'], ['Improvements to operating real estate'], ['Development, redevelopment, expansion and renovation of properties'], ['Cash paid for development activity'],
+    ['Development acquisitions of and additions to real estate under development'], ['Investments in renovations of existing real estate'], ['Investment in property under development including capitalized interest of $5,271, $3,871, and $1,469 in 2025, 2024 and 2023'], ['Expenditures for development and redevelopment properties and undeveloped land'], ['Capital expenditures - non-real estate assets'], ['Improvements to investments in real estate']);
+  is('bought', ['Real estate acquisitions, net', ':PaymentsToAcquireCommercialRealEstate'], ['Real estate acquisitions', ':PaymentsToAcquireRealEstate'], ['Acquisition of property', ':PaymentsToAcquireRealEstate'], ['Cash disbursed for acquisitions, net of cash acquired', ':PaymentsToAcquireOtherRealEstate'], ['Real estate acquired, net of liabilities and cash assumed'], ['Purchase of Manufactured Home Communities, net of mortgages assumed'],
+    ['Investments in acquired real estate and related intangible assets, net of cash acquired', ':PaymentsToAcquireRealEstate'], ['Cash paid for single-family properties', ':PaymentsToAcquireResidentialRealEstate'], ['Acquisitions of real estate and deposits'], ['Acquisition of rental property accounted for using the sales-type method'], ['Expenditures for acquisitions of operating properties (Note 2)']);
+  is('additions', ['Additions to real estate investments', ':PaymentsToAcquireCommercialRealEstate'], ['Additions to investments in real estate', ':PaymentsToDevelopRealEstateAssets'], ['Expenditures for operating properties and other capital assets'], ['Construction in progress and real estate additions'], ['Improvements to and investments in real estate assets']);
+  is('unsplit', ['Investment in homesite inventory, net of builder deposits'], ['Acquisition and development of real estate assets'], ['Acquisition and initial renovations of single-family residential properties', ':PaymentsToAcquireResidentialRealEstate'], ['Investment in real estate, including capital expenditures'], ['Investment in real estate'], ['Purchase of Investment Property and Equipment'], ['Acquisitions of real estate and other'], ['Acquisitions of hotel properties and land'],
+    ['Acquisitions of land and buildings and improvements', ':PaymentsForCapitalImprovements'], ['Net investment in real estate property', ':PaymentsToAcquireRealEstate']);
+  is('lease', ['Leasing commissions'], ['Deferred leasing costs'], ['Improvements to real estate, including leasing costs'], ['Tenant improvements and lease commissions on previously leased space'], ['Payment to acquire operating lease right-of-use assets'], ['Prepayments on financing lease'], ['Payments made before lease commencement'], ['Lease incentives paid']);
+  is(null, ['Investments in and advances to real estate joint ventures'], ['Investments in and advances to other investments', ':PaymentsForProceedsFromOtherRealEstatePartnerships'], ['Investments in real estate debt'], ['Mortgage loans on real estate'], ['Deposits for property acquisitions'], ['Change in escrow deposits for purchase of single-family properties'], ['Net cash assumed in foreclosure of real estate'], ['Lease portfolio sales'], ['Investments in leases - sales-type'], ['Value added taxes paid in connection with acquisition of real estate']);
+  is('mixed', ['Acquisitions of finance receivables and operating leases', ':PaymentsToAcquireLoansAndLeasesHeldForInvestment'], ['Purchase of equipment held for operating lease and for sale'], ['Capital expenditures for developments and purchase of note receivable secured by real estate']);
   is('mixed', ['Portfolio investments and capital additions'], ['Capital additions and other investments, net'], ['Investment in private companies and purchases of licenses'], ['Acquisitions of developed technology and investments', ':PaymentsToAcquireIntangibleAssets'], ['Payments for investments and acquisitions of certain technologies']);
   is('unknown', ['Purchase of intangible assets', ':PaymentsToAcquireBusinessesNetOfCashAcquired'], ['Advances to vendors'], ['Advances to suppliers'], ['Net expenditures from breeding stock transactions'], ['Nuclear fuel expenditures']);
   is(null, ['Payments for Offshore Wind Contingent Liability', ':PaymentForContingentConsiderationLiabilityInvestingActivities'], ['Casualty-related recoveries (charges)'], ['Payments related to sale of non-financial assets'], ['Purchase price settlement from sale of HHI', ':PaymentsForProceedsFromBusinessesAndInterestInAffiliates'], ['Payment to former shareholders of TCC'], ['Resolute Holdings cash deconsoldiated as a result of the Spin-Off'],
     ['Additions to non-real estate investments', ':PaymentsToAcquireInvestments'], ['Purchase of technology investments', ':PaymentsToAcquireEquityMethodInvestments'], ['Investments in technology-related initiatives'], ['Investments in solar energy projects', ':PaymentsToAcquireEquityMethodInvestments'], ['Investment in Falcon Oil & Gas Ltd.', ':PaymentsToAcquireEquityMethodInvestments'],
     ['Repurchase of independent distribution rights'], ['Sales of homesite inventory, net of builder deposit credits'], ['Escrow deposits for potential investments'], ['Repayment of Q-Pipe Transaction deposit'], ['Property and other assets sold', ':ProceedsFromSaleOfProductiveAssets'], ['Purchase of Cobalt Technology Inc., net of cash acquired'], ['Refunds on machinery and equipment'], ['Advances to affiliates']);
 });
-test('purchases: beside undecided building work the plant is a part; beside aircraft or a rental fleet the general row is enough', () => {
-  const ask = (...rows) => ['capex', 'investment'].map((l) => own('cash', flow('investing', ...rows), l)), OPEN = 'purchases-of-aircraft-rental-or-real-estate-undecided';
-  assert.deepEqual(ask(['x:P', 'Property and equipment expenditures', -3.499], ['x:I', 'Operating property improvements', -44.758], ['x:D', 'Property development and redevelopment', -170.959]), ['part-of-the-purchases', OPEN], 'HHH');
-  assert.deepEqual(ask([PPE, 'Capital expenditures', -363.863], ['x:N', 'Net investment in real estate property', -2293.769], [':PaymentsToDevelopRealEstateAssets', 'Development project expenditures', -280.752]), ['part-of-the-purchases', OPEN], 'VTR');
-  assert.deepEqual(ask([':PaymentsToAcquireOtherRealEstate', 'Cash disbursed for acquisitions, net of cash acquired', -9704.995], [':PaymentsForCapitalImprovements', 'Cash disbursed for capital improvements to existing properties', -937.095], [':InterestPaidCapitalized', 'Capitalized interest', -30.024]), ['part-of-the-purchases', OPEN], 'WELL');
-  assert.deepEqual(ask([PPE, 'Purchases of property, plant and equipment', -383.9], [':InterestPaidCapitalized', 'Capitalized interest', -6.1]).map(Math.round), [-390, -390], 'JHX');
+test('purchases: beside building work the plant is a part; beside aircraft or a rental fleet the general row is enough', () => {
+  const ask = (...rows) => ['capex', 'investment'].map((l) => own('cash', flow('investing', ...rows), l)).map((v) => (typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v)), SPLIT = 'real-estate-row-cannot-be-split';
+  assert.deepEqual(ask(['x:P', 'Property and equipment expenditures', -3.499], ['x:I', 'Operating property improvements', -44.758], ['x:D', 'Property development and redevelopment', -170.959]), ['part-of-the-purchases', -219.216], 'HHH');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -363.863], ['x:N', 'Net investment in real estate property', -2293.769], [':PaymentsToDevelopRealEstateAssets', 'Development project expenditures', -280.752]), ['part-of-the-purchases', SPLIT], 'VTR');
+  assert.deepEqual(ask([':PaymentsToAcquireOtherRealEstate', 'Cash disbursed for acquisitions, net of cash acquired', -9704.995], [':PaymentsForCapitalImprovements', 'Cash disbursed for capital improvements to existing properties', -937.095], [':InterestPaidCapitalized', 'Capitalized interest', -30.024]), ['part-of-the-purchases', -967.119], 'WELL: 9,705 million for finished houses are no part of it');
+  assert.deepEqual(ask([PPE, 'Purchases of property, plant and equipment', -383.9], [':InterestPaidCapitalized', 'Capitalized interest', -6.1]), [-390, -390], 'JHX');
   assert.deepEqual(ask([':InterestPaidCapitalized', 'Capitalized interest', -29.869]), Array(2).fill('part-of-the-purchases'), 'SPHR, a column that carries nothing else');
-  assert.deepEqual(ask([PPE, 'Capital expenditures', -1078], ['x:F', 'Pre-delivery deposits for flight equipment', -44]), [-1078, OPEN], 'JBLU');
-  assert.deepEqual(ask([PPE, 'Capital expenditures', -366], ['x:F', 'Acquisition and development of real estate assets', -390]), [-366, OPEN], 'CBRE');
-  assert.deepEqual(ask([PPE, 'Purchases of property and equipment', -175.7], ['x:R', 'Rental equipment expenditures', -1097]), [-175.7, OPEN], 'HRI');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -1078], ['x:F', 'Pre-delivery deposits for flight equipment', -44]), [-1078, -1122], 'JBLU');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -366], ['x:F', 'Acquisition and development of real estate assets', -390]), [-366, SPLIT], 'CBRE');
+  assert.deepEqual(ask([PPE, 'Purchases of property and equipment', -175.7], ['x:R', 'Rental equipment expenditures', -1097]), [-175.7, -1272.7], 'HRI');
+});
+test('purchases of finished properties are named apart and never mixed with work on real estate (rules 3 and 4)', () => {
+  const at = (...rows) => { const get = printedLines([statement('cash', Y, flow('investing', ...rows), 0.05)]), one = (l) => { const a = get(l, Y); return a.rows ? Math.round(a.rows.reduce((s, r) => s + r.values[Y], 0) * 10) / 10 : a.reason; }; return ['investment', 'propertyPurchases'].map(one); }, SPLIT = 'real-estate-row-cannot-be-split';
+  const DEV = [':PaymentsToDevelopRealEstateAssets', 'Real estate development', -100], ADD = ['x:A', 'Additions to real estate', -50], BUY = [':PaymentsToAcquireRealEstate', 'Purchases of real estate', -700];
+  assert.deepEqual([at(DEV, ADD, BUY), at(DEV, ADD, [...BUY.slice(0, 2), 0]), at(DEV, ADD)], [[-150, -700], [-150, 0], [SPLIT, SPLIT]], 'ARE: additions are work only where the purchases have a row of their own');
+  assert.deepEqual(at(BUY, [PPE, 'Capital expenditures', -30]), [-30, -700]);
+  assert.deepEqual(at(BUY), ['only-finished-properties-bought', -700], 'nothing says what was spent on the houses');
+  assert.deepEqual(at(DEV, BUY, ['x:L', 'Leasing costs', -9]), ['payments-for-leases-undecided', -700], 'FRT, MAC');
+  assert.deepEqual(at(DEV, BUY, ['x:I', 'Investment in real estate', -5]), [SPLIT, SPLIT], 'O');
+  assert.deepEqual(at(DEV, BUY, ['x:J', 'Investments in unconsolidated real estate joint ventures', -11], ['x:N', 'Investment in mortgage and other financing receivables', -264]), [-100, -700], 'loans and shares in ventures count nowhere');
+  const get = printedLines([statement('cash', Y, flow('investing', DEV, BUY), 0.05)]), a = get('investment', Y);
+  assert.deepEqual([a.proof, a.beside], ['with-aircraft-rental-equipment-or-building-work', [{ label: 'Purchases of real estate', value: -700 }]]);
+});
+test('a printed total stands once for the aircraft above it, and a mixed row counts only when its parts are printed (rules 1 and 4)', () => {
+  const at = (...rows) => own('cash', flow('investing', ...rows), 'investment'), AIR = ['x:F', 'Aircraft and aircraft purchase deposits', -900], OTHER = ['x:O', 'Other property and equipment', -100], TOTAL = (v) => [PPE, 'Total property and equipment additions', v];
+  assert.deepEqual([at(AIR, OTHER, TOTAL(-1000)), at(AIR, OTHER, TOTAL(-100)), at(AIR, OTHER, TOTAL(-600))], [-1000, -1000, 'total-does-not-fit-its-rows'], 'ALK');
+  assert.equal(at([PPE, 'Capital expenditures', -100], AIR, ['x:H', 'Acquisition of Hawaiian Holdings, Inc., net of cash acquired', -659]), -1000, 'a whole airline is no aircraft');
+  assert.equal(at(AIR, OTHER, ['x:R', 'Deposits returned on aircraft', 40]), -960);
+  const CAPEX = [PPE, 'Capital expenditures', -80], FIRMS = [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisitions of businesses, net of cash acquired', -200], MIX = (v) => ['x:M', 'Acquisitions of businesses and capital equipment, net of cash acquired', v];
+  assert.deepEqual([at(CAPEX, FIRMS, MIX(-280)), at(CAPEX, FIRMS, MIX(-300))], [-80, 'investment-row-cannot-be-split']);
+  // California Resources 0001609253-26-000147: three million beside "Other, net" of three million is chance, no proof.
+  const CRC = (other) => [[PPE, 'Capital investments', -158], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Purchase of a business, net of cash acquired', -68], [':PaymentsToAcquireOtherProductiveAssets', 'Asset acquisitions', -3], [':ProceedsFromEquityMethodInvestmentDividendsOrDistributionsReturnOfCapital', 'Distribution from unconsolidated subsidiary', 0], other];
+  assert.deepEqual([at(...CRC([':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -3])), at(...CRC(['x:V', 'Investment in an unconsolidated venture', -3]))], Array(2).fill('investment-row-cannot-be-split'));
+  const few = [[PPE, 'Capital expenditures', -8], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisitions of businesses, net of cash acquired', -4], MIX(-12)];
+  assert.deepEqual([at(FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -100], CAPEX, MIX(-300)), at(...few), at([PPE, 'Capital expenditures', -80], FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -20], MIX(-300))], Array(3).fill('investment-row-cannot-be-split'));
 });
 test('purchases: the total of the operating activities printed twice does not open the section early', () => {
   const T = [':NetCashProvidedByUsedInOperatingActivities', 'Total net cash provided by operating activities', 700];
   const rows = [T, ['x:A', 'Inventories', -60], T, [PPE, 'Purchase of property and equipment', -120], ['x:F', 'Investment in finance affiliate, net', 5], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used for investing activities', -115], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used for financing activities', -500]];
   assert.deepEqual(['capex', 'investment'].map((l) => own('cash', rows, l)), [-120, -120], 'PII, nine months of 2026');
-  const CAR = [T, [PPE, 'Property and equipment additions', -218], ['x:S', 'Net cash provided by (used in) investing activities exclusive of vehicle programs', -220], ['x:V', 'Investment in vehicles', -10010], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -10230], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash provided by financing activities', 1]];
-  assert.deepEqual(['capex', 'investment'].map((l) => own('cash', CAR, l)), [-218, 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'CAR');
+  const VEHICLES = 'purchases-of-vehicles-for-rent-undecided', CAR = [T, [PPE, 'Property and equipment additions', -218], ['x:S', 'Net cash provided by (used in) investing activities exclusive of vehicle programs', -220], ['x:V', 'Investment in vehicles', -10010], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -10230], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash provided by financing activities', 1]];
+  assert.deepEqual(['capex', 'investment'].map((l) => own('cash', CAR, l)), [-218, VEHICLES], 'CAR');
+  assert.deepEqual([own('cash', flow('investing', [PPE, 'Capital expenditures', -30], [':PaymentsToAcquireEquipmentOnLease', 'Acquisitions of equipment for operating leases', -90]), 'investment', Y, 3523), own('cash', flow('investing', [PPE, 'Capital expenditures', -30], [':PaymentsToAcquireEquipmentOnLease', 'Acquisitions of equipment for operating leases', -90]), 'investment', Y, 3711)], [-120, VEHICLES], 'the equipment Paccar leases out is its trucks');
 });
 test('debt: on a sheet without current rows the short-term loans are told by name or concept and stay out of the long-term debt', () => {
   const total = (...rows) => own('balance', [[':Assets', 'Total Assets', 12296.5], [':AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent', 'Accounts Payable and Accrued Expenses', 217.1], ...rows, [':OtherLiabilities', 'Other Liabilities', 107.5], [':Liabilities', 'Total Liabilities', 9857.6], [':StockholdersEquity', 'Total Equity', 2438.9], [':LiabilitiesAndStockholdersEquity', 'Total', 12296.5]], 'longTermDebtTotal', D);
   assert.equal(total([':OtherShortTermBorrowings', 'Borrowings under bank credit facilities', 10.4], ['x:R', 'Recourse debt', 8215.3], [':DebtLongtermAndShorttermCombinedAmount', 'Debt, Long-term and Short-term, Combined Amount', 8225.7]), 8215.3, 'GATX, December 2024');
 });
 test('rules of the reader that no test held: each is the printed statement of a firm', () => {
-  const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), UNREAD = 'investment-row-not-understood', OPEN = 'purchases-of-aircraft-rental-or-real-estate-undecided';
+  const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), UNREAD = 'investment-row-not-understood';
   assert.deepEqual([inv('investment', ['x:C', 'Purchases of capital assets', -94.5]), inv('investment', ['x:C', 'Return of capital assets', 94.5])], [UNREAD, 'not-on-statement'], 'DLX: without a purchase beside it, money paid out is what may be one');
-  assert.deepEqual([inv('investment', [PPE, 'Purchases of property and equipment', -175.7], ['x:S', 'Subscriber system asset expenditures', -396]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40])], [OPEN, OPEN], 'ADT, CUBE');
+  assert.deepEqual([inv('investment', [PPE, 'Purchases of property and equipment', -175.7], ['x:S', 'Subscriber system asset expenditures', -396]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40], ['x:B', 'Acquisitions of storage properties', -300])], [-571.7, 'real-estate-row-cannot-be-split', -40], 'ADT, CUBE');
   const sti = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
   assert.equal(sti([':MarketableSecuritiesCurrent', 'Marketable securities', 18763], [':AssetsCurrent', 'Total current assets', 147957], [':MarketableSecuritiesNoncurrent', 'Marketable securities', 77723], [':Assets', 'Total assets', 359241]), 18763, 'AAPL: what stands below the current assets is not short-term');
   assert.notEqual(sti([':ShortTermInvestments', 'Short-term investments', 60], [':MarketableSecuritiesCurrent', 'Total marketable securities', 95], [':AssetsCurrent', 'Total current assets', 500], [':Assets', 'Total assets', 900]), 155, 'a printed total is never added to a row beside it');
@@ -563,6 +696,32 @@ test('debt: the total of one kind of loan takes the place of that kind only', ()
   assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
   const L = ['x:L', 'Secured long-term bank loan', 50];
   assert.deepEqual([total(L, ['x:T', 'Total unsecured long-term debt', 100]), total(L, ['x:T', 'Total long-term debt', 100]), total(L, ['x:T', 'Total secured long-term debt', 100])], ['debt-row-not-understood', 100, 100], 'the total of another kind (invented)');
+});
+
+test('the plant keeps its figure when only the row beside it has the other sign or is a finished property (rules 1 to 3)', () => {
+  const inv = (...rows) => ['capex', 'investment', 'propertyPurchases'].map((line) => own('cash', flow('investing', ...rows), line)), SIGNS = 'purchases-with-opposite-signs';
+  // Trinity 0000099780-26-000136 (the page store lost the minus of the lease fleet), FTAI Aviation 0001628280-26-068648 (nine months of 2025).
+  assert.deepEqual(inv([':PaymentsToAcquireEquipmentOnLease', 'Capital expenditures \u2013 lease fleet', 409.5], [PPE, 'Capital expenditures \u2013 operating and administrative', -34.7]), [-34.7, SIGNS, 'not-on-statement']);
+  assert.deepEqual(inv([':PaymentsToAcquireEquipmentOnLease', 'Acquisition of leasing equipment', -489.8], [PPE, 'Acquisition of property, plant and equipment', -17.5], ['x:AcquisitionOfLeaseIntangiblesNet', 'Acquisition of lease intangibles', 2.8]).slice(0, 2), [-17.5, SIGNS]);
+  // Equinix 0001101239-26-000180: "other" names what is no finished property; beside a rental fleet it stays a part.
+  const OTHER = [':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of other property, plant and equipment', -4392];
+  assert.deepEqual(inv([':PaymentsToAcquireRealEstate', 'Real estate acquisitions', -234], OTHER), [-4392, -4392, -234]);
+  assert.equal(inv([':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -234], OTHER)[0], 'part-of-the-purchases');
+  // Willis Lease: engines for lease and for sale in one row; its own plant is printed apart.
+  assert.deepEqual(inv(['x:PaymentsForEquipmentHeldForLeaseAndForSale', 'Purchase of equipment held for operating lease and for sale', -400], [PPE, 'Purchase of property, equipment and furnishings', -31.1]).slice(0, 2), [-31.1, 'investment-row-cannot-be-split']);
+  // Expand Energy buys oil and gas fields; Chiron, a landlord, buys finished houses; a maker's own building stays plant.
+  const land = [['x:L', 'Purchase of land, buildings, and other tangible and intangible assets and liabilities', -147], [':PaymentsForCapitalImprovements', 'Capital expenditures on existing real estate investments', -9]], fields = [[':PaymentsToExploreAndDevelopOilAndGasProperties', 'Capital expenditures', -2736], [':PaymentsToAcquireProductiveAssets', 'Property acquisitions', -195]];
+  assert.deepEqual([own('cash', flow('investing', ...fields), 'investment', Y, 1311), own('cash', flow('investing', ...fields), 'investment', Y, 2834), own('cash', flow('investing', ...land), 'investment', Y, 6798), own('cash', flow('investing', ...land), 'propertyPurchases', Y, 6798)], [-2931, -2736, -9, -147]);
+  // Banks print the purchases of leased equipment less its sales.
+  for (const label of ['Net change in operating leases', 'Net decrease (increase) in equipment leased to others under operating leases', 'Disposition (acquisition) of operating lease equipment, net']) assert.equal(inv([PPE, 'Purchases of premises and equipment', -10], ['x:N', label, -5])[1], 'investment-row-cannot-be-split', label);
+  // W. R. Berkley 0000011544-25: sales and purchases in one amount are not the purchases.
+  assert.equal(inv(['x:PaymentsForProceedsFromRealEstate', 'Real estate disposed (purchased)', -66.6])[2], 'net-of-sales');
+});
+
+test('a figure of several printed rows carries the rounding of all of them', () => {
+  const facts = (kind, sic, ...rows) => { const list = kind === 'cash' ? flow('investing', ...rows) : rows; return lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [statement(kind, Y, list, 0.5)], new Map(list.map(([c, , v]) => [c.replace(/^\w*:/, ''), [{ start: '2025-01-01', end: '2025-12-31', val: Math.abs(v) }]])), [], 'USD', sic).facts; };
+  const cash = facts('cash', 6798, [PPE, 'Capital expenditures', -30], [':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -90], [':PaymentsToAcquireRealEstate', 'Acquisitions of real estate', -200], [':PaymentsToAcquireResidentialRealEstate', 'Acquisitions of single-family properties', -100]);
+  assert.deepEqual([cash.investment[0], cash.propertyPurchases[0], cash.capex[0]].map((f) => [f.val, f.rows, f.tol]), [[120, 2, 1], [300, 2, 1], [30, 1, 0.5]]);
 });
 
 test('short-term investments: the printed total of the current assets proves which row repeats the others (invented, review rounds 1 and 2)', () => {
