@@ -17,7 +17,7 @@ function loadFixture(value) {
 }
 const valid = () => ({ _doku: ['Skipped documentation'], example: structuredClone(table.aerovironment) });
 
-test('real table pins all twenty issuers, all tickers and the recorded choices', () => {
+test('real table pins all twenty-one issuers, all tickers and the recorded choices', () => {
   assert.deepEqual(Object.values(table).map((r) => [r.issuer, r.tickers, r.codeKeeps, r.homeListingProposal]), [
     ['AeroVironment', ['AVAV', 'AVAV.SW'], 'AVAV', 'AVAV'],
     ['GE Aerospace', ['GE', 'GCP.DE', 'GE.VI', '1GE.MI'], 'GE', 'GE'],
@@ -45,14 +45,16 @@ test('real table pins all twenty issuers, all tickers and the recorded choices',
     ['Vinci', ['DG.PA', 'DG.SW', 'DG.VI'], 'DG.PA', 'DG.PA'],
     // Numbers-trust audit 23.10.2026, entered 24.10.: PSKY is the former Nasdaq ticker of SKYD (8-K of 2026-10-06).
     ['Skydance Corporation', ['SKYD', 'PSKY'], 'SKYD', 'SKYD'],
+    // 22.12.2026: the vendor renamed the Nasdaq line, the name-only check let ANT.VI hold a second rank.
+    ['Anthropic, PBC', ['ANT', 'ANT.VI', 'ANT.SW', '1ANT.DE'], 'ANT', 'ANT'],
   ]);
   const tickers = Object.values(table).flatMap((r) => r.tickers);
   assert.equal(new Set(tickers).size, tickers.length);
-  assert.equal(index.size, 29); // 18 before P290, ASML's five other legs, Metlen 2, Orion 2, Metsae Board 1, MTG 1. GE has three secondaries; GE.VI is currently absent.
+  assert.equal(index.size, 32); // Anthropic 3 (22.12.2026); 18 before P290, ASML's five other legs, Metlen 2, Orion 2, Metsae Board 1, MTG 1. GE has three secondaries; GE.VI is currently absent.
   for (const ticker of ['QSR', 'QSP.TO', 'TAP-A', 'TPX.TO']) assert.ok(!tickers.includes(ticker));
   const added = new Set(['circle', 'strategy', 'energy-fuels', 'star-bulk', 'vinci']);
   for (const [id, row] of Object.entries(table)) {
-    const day = id === 'skydance' ? '2026-10-24' : ['asml-holding', 'metlen', 'orion', 'metsa-board', 'mtg'].includes(id) ? '2026-11-01' : null;
+    const day = id === 'anthropic' ? '2026-12-22' : id === 'skydance' ? '2026-10-24' : ['asml-holding', 'metlen', 'orion', 'metsa-board', 'mtg'].includes(id) ? '2026-11-01' : null;
     // Amrize: decided on 2026-10-30 from a re-read source; the row itself dates from 2026-10-06.
     assert.equal(row.sourceCheckedOn, day || (id === 'amrize' ? '2026-10-30' : added.has(id) ? '2026-10-23' : '2026-09-30'));
     assert.equal(row.enteredOn, day || (added.has(id) ? '2026-10-23' : '2026-10-06'));
@@ -70,8 +72,9 @@ test('real table: literal marker per secondary ticker (no other issuer moves)', 
     'DG.VI': 'DG.PA', 'DG.SW': 'DG.PA', PSKY: 'SKYD',
     '1ASML.MI': 'ASML.AS', 'ASME.DE': 'ASML.AS', 'ASML.SW': 'ASML.AS', 'ASML.VI': 'ASML.AS', 'ASML.WA': 'ASML.AS',
     'MTLN.AT': 'MTLN.L', 'X4Z.DE': 'MTLN.L', 'ORNAV.HE': 'ORNBV.HE', '1ORNBV.MI': 'ORNBV.HE', 'METSA.HE': 'METSB.HE', 'MTG-A.ST': 'MTG-B.ST',
+    'ANT.VI': 'ANT', 'ANT.SW': 'ANT', '1ANT.DE': 'ANT',
   });
-  for (const ticker of ['AVAV', 'GE', 'GLXY', 'AAPG', 'AERO', 'AMRZ', 'AXIA3.SA', 'CPLE3.SA', 'KCO.VI', 'CRCL', 'MSTR', 'UUUU', 'SBLK', 'DG.PA', 'SKYD', 'ASML.AS', 'MTLN.L', 'ORNBV.HE', 'METSB.HE', 'MTG-B.ST']) {
+  for (const ticker of ['AVAV', 'GE', 'GLXY', 'AAPG', 'AERO', 'AMRZ', 'AXIA3.SA', 'CPLE3.SA', 'KCO.VI', 'CRCL', 'MSTR', 'UUUU', 'SBLK', 'DG.PA', 'SKYD', 'ASML.AS', 'MTLN.L', 'ORNBV.HE', 'METSB.HE', 'MTG-B.ST', 'ANT']) {
     assert.ok(!index.has(ticker), ticker + ' must stay unmarked');
   }
   const kco = applyDupIssuerShadow({ ticker: 'KCO.DE' }, index);
