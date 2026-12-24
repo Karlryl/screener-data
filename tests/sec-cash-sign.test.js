@@ -70,6 +70,12 @@ test('an investment in software or intangible assets is a purchase of them', () 
   assert.equal(kind('Investment in capitalized software, leasehold improvements and EDP equipment'), 'plant');
   assert.notEqual(kind('Investment in software companies'), 'intangible'); assert.equal(kind('Investments in intangible assets and equity securities'), 'mixed');
 });
+test("a firm's own tag that names a purchase keeps the amount open where the label does not (Wendy's 2025)", () => {
+  const FUND = 'own:PaymentsToAcquireProductiveAssetsFranchiseDevelopmentFund';
+  assert.deepEqual([kind('Franchise development fund', FUND), kind('Franchise development fund'), kind('Investment in properties', 'own:PaymentsForCapitalImprovementsAndDevelopmentsOfRealEstate')], ['unknown', null, 'unknown']);
+  assert.deepEqual([kind('Acquisition of VectivBio Holding AG, net of cash acquired', 'own:PaymentsToAcquireProductiveAssetsNetOfCashAcquired'), kind('Purchase of crypto assets held', 'own:PaymentsToAcquireIndefiniteLivedIntangibleCryptoAssets')], [null, null]);
+  const y = year(345, [CAP(-102), [FUND, 'Franchise development fund', 38]]); assert.deepEqual([y.freeCashFlow.value, y.freeCashFlowSign], [null, undefined], 'printed as a receipt although it is paid');
+});
 test('purchases and sales of securities in one row are no purchase of plant (Pfizer)', () => {
   assert.equal(kind('Net (purchases of)/proceeds from redemptions/sales of short-term investments with original maturities of three months or less'), null);
   assert.equal(kind('Purchases and originations of notes receivable, net of proceeds from repayments'), null);
