@@ -21,6 +21,7 @@ test('the amount: the printed cash flow goes before the result, no row per share
   assert.equal(discontinuedAmount([income], '202412|12'), 0);
   assert.equal(discontinuedAmount([income, cash(row('x:J', 'Loss from discontinued operations', 500))], K), 916, 'the adjustment above the total is no cash flow');
   assert.equal(discontinuedAmount([page('income', row(GONE, 'Result of the business sold', 30))], K), 30, 'told by the tag');
+  assert.equal(discontinuedAmount([page('income', row('us-gaap:DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax', 'Gain on the sale of the unit', 8), row('us-gaap:DisposalGroupNotDiscontinuedOperationGainLossOnDisposal', 'Gain on disposition of Quail Tools', 414))], K), 8, 'Nabors: the tag itself says that it is none');
   assert.equal(discontinuedAmount([page('income', row(GONE + 'PerBasicShare', 'Discontinued operations', 5), row('x:A', 'Discontinued operations, diluted', 5), row('x:B', 'Income from continuing operations before discontinued operations', 900))], K), 0);
   assert.equal(discontinuedAmount([cash(row('x:I', 'Net cash used in investing activities of discontinued operations', -50), row('x:T', 'Operating cash flow including discontinued operations', 700), row('x:F', 'Cash from discontinued financing and operating activities', 3))], K), 0);
   assert.equal(discontinuedAmount([], K), 0);
