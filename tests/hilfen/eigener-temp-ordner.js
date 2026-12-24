@@ -4,7 +4,7 @@
 // THE PROBLEM: the board-history tests created their fixture roots with
 // fs.mkdtempSync(os.tmpdir() + prefix) and never removed them; one full gate left
 // thousands of bh* directories in %TEMP% (P94: ~49,800 test dirs on one day, and
-// tests/in-nse-adapter.test.js then failed with EBUSY in the overfull folder).
+// tests/in-nse-adapter.test.js (removed 23.12.2026) then failed with EBUSY in the overfull folder).
 //
 // THE RULE: a test gets its temp root ONLY from here. The directory is created
 // and its removal registered in the same call, so no test can forget it. Removal
