@@ -34,6 +34,8 @@ const { annualPairRuleEnabled, annualPairPasses, checkAnnualPair,
   checkNewerAnnualPair, checkAnnualAcceleration, annualAccelerationGatePasses, axisPairBlocked, sealedEraSnapshot, staleReason,
   annualPeriodEnds, periodGateReason } = require('../../lib/annual-pairs.js');
 const { resolveSourcedAnnualYear } = require('../../lib/sourced-annual-years.js');
+// W17 s4d: producers' growth is measured before price hedges; without that record growthView returns the snapshot itself.
+const { growthView } = require('../../lib/growth-revenue.js');
 
 // --- kleine Helfer auf normalisierten Serien (luecken-sicher) ---------------
 
@@ -73,6 +75,7 @@ function adjacentTwoPresent(series) {
 // (data-learned p1/p99, score.js) klemmt Mini-Basis-/Stub-Komponenten (JOBY-Muster),
 // KEIN aufgezwungenes Niveau.
 function revAnnualYoY(s) {
+  s = growthView(s);
   const ar = adjacentTwoPresent(norm(s, 'annualRev'));
   if (!ar || !(ar[1] > 0)) return null;
   if (annualPairRuleEnabled('growth') && !annualPairPasses(checkAnnualPair(s, 'annualRev', 0, 1))) return null;
@@ -99,6 +102,7 @@ function revAnnualYoY(s) {
 // dadurch neu -0,994 % statt wie vorher ehrlich auf die Jahresreihe zurueckzufallen
 // (-2,073 %). F-4 aendert ausschliesslich, WELCHES Quartal verglichen wird.
 function revQuartalsYoY(s) {
+  s = growthView(s);
   const v = jahresVergleichIdx(s, 'revenueQ', 0);
   if (v === null) return null;
   const rq = norm(s, 'revenueQ');
@@ -236,6 +240,7 @@ function quarterQoQRates(s, bounds) {
 // F-4: der Jahrespartner je Position kommt aus dem Enddatum (jahresVergleichIdx), nicht
 // mehr aus i+4. Ohne Enden liefert die Auswahl i+4 zurueck -> byte-identisch zu vorher.
 function revAcceleration(s, bounds, onBasis) {
+  s = growthView(s);
   const rq = norm(s, 'revenueQ');
   const yoy = [];
   let newest = null;

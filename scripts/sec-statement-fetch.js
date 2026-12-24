@@ -7,19 +7,25 @@
  * requests a second, one attempt each; stops after three refusals in a row and before the size limit. A cached page is not fetched again.
  *
  *   node scripts/sec-statement-fetch.js --sec <dir with facts/ and subs/> --listings <listings.json> --as-of YYYY-MM-DD
- *     --print <output of sec-statement-sets.js> [--since YYYY-MM-DD] [--instances <dir>] [--only TICKER,TICKER] [--max-mb 400]
+ *     --print <output of sec-statement-sets.js> [--breakdowns yes] [--since YYYY-MM-DD] [--instances <dir>] [--only TICKER,TICKER] [--max-mb 400]
+ *
+ * --breakdowns yes: only the oil and gas producers (lib/sec-hedge-revenue.js) and only the income statement of every report of the last
+ * BREAKDOWN_DAYS, into <sec>/breakdown/<cik>/<accn>/. The data sets leave out the rows a filer tags by product; the page prints them.
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { statementPages } = require('../lib/sec-statement-page.js');
 const { newestReports } = require('../lib/sec-official-statements.js');
+const { isProducer } = require('../lib/sec-hedge-revenue.js');
 const { loadFacts, printedSets } = require('./sec-official-report.js');
 
 const SPACING_MS = 350;
+/** Thirteen quarters and the filing before them, which a fourth quarter may be calculated from. */
+const BREAKDOWN_DAYS = 1500;
 
 async function main(argv) {
-  const opt = { maxMb: '400', since: '0000' }, names = { '--sec': 'sec', '--listings': 'listings', '--as-of': 'asOf', '--print': 'print', '--since': 'since', '--instances': 'instances', '--only': 'only', '--max-mb': 'maxMb' };
+  const opt = { maxMb: '400', since: '0000' }, names = { '--sec': 'sec', '--listings': 'listings', '--as-of': 'asOf', '--print': 'print', '--since': 'since', '--instances': 'instances', '--only': 'only', '--max-mb': 'maxMb', '--breakdowns': 'breakdowns' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   if (!opt.sec || !opt.listings || !opt.asOf || !opt.print) { console.error('missing arguments: --sec, --listings, --as-of and --print are required'); return 2; }
   const agent = assertSecContact(), only = opt.only ? new Set(opt.only.split(',')) : null, firms = new Map();
@@ -43,16 +49,20 @@ async function main(argv) {
   };
   try {
     for (const [cik, ticker] of [...firms].sort()) {
+      const file = path.join(opt.sec, 'subs', cik + '.json.gz');
+      if (opt.breakdowns && !(fs.existsSync(file) && isProducer(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))).sic))) continue;
       const reports = newestReports(loadFacts(opt, cik), { asOf: opt.asOf });
-      const held = new Set(Object.keys(printedSets(opt.print, cik)));
-      for (const { accn } of reports.all.filter((r) => r.filed >= opt.since && !held.has(r.accn))) {
-        const dir = path.join(opt.sec, 'face', cik, accn), base = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/';
+      const held = new Set(opt.breakdowns ? [] : Object.keys(printedSets(opt.print, cik)));
+      const old = opt.breakdowns ? new Date(Date.parse(opt.asOf) - BREAKDOWN_DAYS * 864e5).toISOString().slice(0, 10) : '0000';
+      for (const { accn } of reports.all.filter((r) => r.filed >= opt.since && r.filed >= old && !held.has(r.accn))) {
+        const dir = path.join(opt.sec, opt.breakdowns ? 'breakdown' : 'face', cik, accn), base = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/';
         filings++;
         const summary = await get(dir, base, 'FilingSummary.xml');
         if (!summary) continue;
         const pages = statementPages(summary);
-        for (const kind of ['income', 'cash', 'balance']) if (!pages[kind].length) noPage.push(ticker + ' ' + accn + ' ' + kind);
-        for (const name of [...pages.income, ...pages.cash, ...pages.balance]) await get(dir, base, name);
+        const kinds = opt.breakdowns ? ['income'] : ['income', 'cash', 'balance'];
+        for (const kind of kinds) if (!pages[kind].length) noPage.push(ticker + ' ' + accn + ' ' + kind);
+        for (const name of kinds.flatMap((kind) => pages[kind])) await get(dir, base, name);
       }
     }
   } catch (e) { console.error('stopped: ' + e.message + '; ' + failed.slice(-3).join('; ')); return 1; }

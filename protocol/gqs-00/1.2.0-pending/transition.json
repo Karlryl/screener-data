@@ -74,7 +74,7 @@
   "aufloesung": "Nach dem ersten GRUENEN PLANMAESSIGEN daily-pull mit dem neuen Code (Cron '17 2 * * 2-6', Di-Sa) wird GQS-00@1.2.0 mit eigener Baseline vollversiegelt (scripts/gqs00-freeze.js --initialize + --seal gegen das snapshots-Artefakt genau dieses Laufs) und dieses Verzeichnis entfaellt. Bis dahin gilt fuer die elf gelisteten Dateien der pending-Hash ALS ZWEITE erlaubte Variante neben dem 1.1.0-Siegelhash; jeder dritte Stand bleibt rot. WICHTIG: gqs00-freeze.js liest aus dieser Datei nur status + from + sourceFiles — die uebrigen Felder sind Beleg fuer Menschen, nicht Steuerung.",
   "sourceFiles": {
     "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
-    "src/scoring/axes.js": "358e32f024703da6904368e3f0b231310c3be6fd565ce88e32ef731183c2c859",
+    "src/scoring/axes.js": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7",
     "src/scoring/score.js": "510e898055771aa1866fe2d92e4d72e4923ffc5ea857b650dbe2c40d28861094",
     "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
     "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
@@ -599,7 +599,7 @@
   "dependencyFiles": {
     "configs/home-listing.json": "eac85125840a9d4b78c4f001eec349fdb72d3fa1d7feffb1d479dcae63f3ac6b",
     "lib/home-listing.js": "4a834a29722ab66cafa69f20c2a621502f6f1718c54bf39a2d1146c38c1de000",
-    "lib/g31-recency.js": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
+    "lib/g31-recency.js": "83a4689498143b5569a68fef807d7320e2d336055b7f3a79f6de0e9862a55172",
     "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
@@ -611,7 +611,8 @@
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
     "lib/official-record.js": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
-    "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785"
+    "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
+    "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -905,5 +906,26 @@
     "evidence": "On the corrected code, main (b58f210f) against this branch over the 16,155 stored snapshots of the data day 19.12.2026 that load, fixed clock: route, track, lamps, data grade, valuation row, Rule of 40 check, provenance, listing order, weights matrix size, raw value of every axis, phase, profit tier, profit streak and overview identical; no snapshot carries a stamp or a bound. tests/scoring one file at a time: 101 of 102 green, the other needs node_modules. 48 breaks of the rules, each turns a test red. The full run-screener.js comparison (49 output files byte for byte) was done before the review corrections, 8909c0d against c842c3e, and is still due for the corrected code and with the small-cap lists; so are the poison run over all listings and the full test suite.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
     "rollback": "Revert the source change and this registration together."
+  },
+  "w17GrowthBeforeHedges20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4d (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 1. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js of oil and gas producers (SEC code 1311): revGrowthLevel, revAcceleration, the growth part of ruleOfX and the growth components of the boost read revenue before price hedges. No weight, threshold or cohort changes; a record of today passes through as the same object.",
+    "fingerprints": {
+      "src/scoring/axes.js": {
+        "from": "358e32f024703da6904368e3f0b231310c3be6fd565ce88e32ef731183c2c859",
+        "to": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7"
+      },
+      "lib/g31-recency.js": {
+        "from": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
+        "to": "83a4689498143b5569a68fef807d7320e2d336055b7f3a79f6de0e9862a55172"
+      }
+    },
+    "dependency": {
+      "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4d-wachstum-vor-absicherung.md"
   }
 }
