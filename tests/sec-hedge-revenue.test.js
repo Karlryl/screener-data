@@ -7,7 +7,7 @@ const { growthView, HEDGING_NOT_PROVEN } = require('../lib/growth-revenue.js');
 const { readPage } = require('../lib/sec-statement-page.js');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
 const axes = require('../src/scoring/axes.js');
-const { g31Shadow, withG31Variant } = require('../lib/g31-recency.js');
+const { g31Shadow, g31Hinweis, withG31Variant } = require('../lib/g31-recency.js');
 
 const K = '202609|3', plain = (label, value, concept = 'x:Row') => ({ label, concept, values: [value], member: false });
 const part = (axis, name, value, concept = 'us-gaap:Revenues') => ({ label: 'Total', concept, values: [value], member: true, axis, part: name });
@@ -126,6 +126,17 @@ test('growth reads the revenue before price hedges, everything else the reported
 test('a constant share of hedging changes no growth rate', () => {
   const { snapshot } = producer(() => 0.1);
   close(axes.revGrowthLevel(snapshot), axes.revGrowthLevel(BASE));
+});
+
+test('the row says that hedges are left out and what the reported revenue gives', () => {
+  const hint = g31Hinweis(producer((i) => (i === 0 ? 0.2 : 0)).snapshot), pct = (Math.round(axes.revGrowthLevel(BASE) * 10) / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  assert.deepEqual(hint, { code: 'ohne-preisabsicherung', reason: `Das Umsatzwachstum ist ohne das Ergebnis der Preisabsicherung gerechnet, das diese Firma im Umsatz mitzählt. Mit diesem Ergebnis wären es ${pct} %.` });
+  // Nothing to say where no hedge is in either period, where no growth is shown, and for every other record.
+  assert.deepEqual([g31Hinweis(producer(() => 0).snapshot), g31Hinweis(producer(null).snapshot), g31Hinweis(BASE)], [null, null, null]);
+  // The newest quarter is unproven: the year stands in, and the reported rate of the quarter is not named beside it.
+  const { snapshot } = producer((i) => (i === 0 ? null : 0.1)); snapshot.growthRevenue.annualRev = snapshot.annual.annualRev;
+  assert.equal(g31Shadow(snapshot).v1.basis, 'year');
+  assert.match(g31Hinweis(snapshot).reason, /ohne das Ergebnis der Preisabsicherung/); assert.doesNotMatch(g31Hinweis(snapshot).reason, /wären es/);
 });
 
 test('unproven hedging empties growth and says why; the reported figure never steps in', () => {

@@ -599,7 +599,7 @@
   "dependencyFiles": {
     "configs/home-listing.json": "eac85125840a9d4b78c4f001eec349fdb72d3fa1d7feffb1d479dcae63f3ac6b",
     "lib/home-listing.js": "4a834a29722ab66cafa69f20c2a621502f6f1718c54bf39a2d1146c38c1de000",
-    "lib/g31-recency.js": "83a4689498143b5569a68fef807d7320e2d336055b7f3a79f6de0e9862a55172",
+    "lib/g31-recency.js": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
     "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
@@ -912,13 +912,13 @@
     "authority": "W17 step s4d (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 1. Build change on a local branch; no release or ratification is claimed.",
     "scope": "Acts only on records stamped by lib/official-snapshot.js of oil and gas producers (SEC code 1311): revGrowthLevel, revAcceleration, the growth part of ruleOfX and the growth components of the boost read revenue before price hedges. No weight, threshold or cohort changes; a record of today passes through as the same object.",
     "fingerprints": {
+      "lib/g31-recency.js": {
+        "from": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
+        "to": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054"
+      },
       "src/scoring/axes.js": {
         "from": "358e32f024703da6904368e3f0b231310c3be6fd565ce88e32ef731183c2c859",
         "to": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7"
-      },
-      "lib/g31-recency.js": {
-        "from": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
-        "to": "83a4689498143b5569a68fef807d7320e2d336055b7f3a79f6de0e9862a55172"
       }
     },
     "dependency": {
