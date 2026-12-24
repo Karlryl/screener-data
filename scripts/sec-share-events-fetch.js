@@ -70,23 +70,25 @@ async function late(opt, get) {
 }
 
 async function search(opt, get) {
-  const hits = [], totals = [], ids = new Set();
+  const hits = [], totals = [];
   for (const [form, query, from] of SEARCHES) for (const [start, end] of months(from, opt.asOf)) {
-    const before = ids.size;
-    let total = 1;
-    // The order of the hits can change between two pages: one then comes twice and another not at all. A second round finds it.
-    for (let round = 0; round < 3 && ids.size - before < total; round++) for (let at = 0; at < total && at < 10000; at += PAGE) {
+    let round = 0, total = null, found = null;
+    // The order of the hits can change between two pages: one then comes twice and another not at all. A round counts only if it is
+    // complete by itself under one announced total; what an earlier round found may be gone by now and would hide what is missing.
+    do for (let at = (total = null, found = new Map(), 0); at < (total ?? 1) && at < 10000; at += PAGE) {
       const url = 'https://efts.sec.gov/LATEST/search-index?q=' + encodeURIComponent(query) + '&dateRange=custom&startdt=' + start + '&enddt=' + end + '&forms=' + form + (at ? '&from=' + at : '');
       const body = await get(url);
       if (!body) throw new Error('search incomplete: ' + form + ' ' + start);
       const r = JSON.parse(body.toString('utf8')).hits;
+      if (total !== null && total !== r.total.value) { found.clear(); break; }
       total = r.total.value;
       if (r.total.relation !== 'eq') throw new Error('search total not exact: ' + form + ' ' + start);
-      for (const h of r.hits) if (!ids.has(form + start + h._id) && ids.add(form + start + h._id)) hits.push({ ciks: h._source.ciks, accn: h._source.adsh, file: h._id.split(':')[1], filed: h._source.file_date, form: h._source.form, type: h._source.file_type });
-    }
+      for (const h of r.hits) found.set(h._id, { ciks: h._source.ciks, accn: h._source.adsh, file: h._id.split(':')[1], filed: h._source.file_date, form: h._source.form, type: h._source.file_type });
+    } while (found.size !== total && ++round < 3);
     // SEC gives at most 10,000 hits of one search. What is missing here would later count as looked through.
     totals.push([form, start, total]);
-    if (ids.size - before !== total) throw new Error('search incomplete: ' + form + ' ' + start + ', ' + (ids.size - before) + ' of ' + total);
+    if (found.size !== total) throw new Error('search incomplete: ' + form + ' ' + start + ', ' + found.size + ' of ' + total);
+    hits.push(...found.values());
   }
   const sum = totals.reduce((s, t) => s + t[2], 0);
   writeGz(path.join(opt.cache, 'search.json.gz'), { asOf: opt.asOf, complete: true, totals, hits });

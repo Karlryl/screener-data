@@ -113,10 +113,18 @@ async function loading() {
     assert.deepEqual([store.asOf, store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
     assert.equal(store.documents[0].sentences.length, 1);
     // The search service on an invented month: ids as given for each page, the total as announced.
-    const service = (total, page) => { const seen = {}; return async (url) => { const u = new URL(url), at = Number(u.searchParams.get('from') || 0), key = u.searchParams.get('forms') + u.searchParams.get('startdt'), first = key === '8-K2026-02-01'; if (!at) seen[key] = (seen[key] || 0) + 1; return Buffer.from(JSON.stringify({ hits: { total: { value: first ? total : 0, relation: 'eq' }, hits: first ? page(at, seen[key]).map((n) => ({ _id: 'a' + n + ':f.htm', _source: { ciks: [cik], adsh: 'a' + n, file_date: '2026-02-02', form: '8-K', file_type: '8-K' } })) : [] } })); }; }, span = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
+    const service = (total, page) => { const seen = {}; return async (url) => { const u = new URL(url), at = Number(u.searchParams.get('from') || 0), key = u.searchParams.get('forms') + u.searchParams.get('startdt'), first = key === '8-K2026-02-01'; if (!at) seen[key] = (seen[key] || 0) + 1; return Buffer.from(JSON.stringify({ hits: { total: { value: !first ? 0 : typeof total === 'function' ? total(at, seen[key]) : total, relation: 'eq' }, hits: first ? page(at, seen[key]).map((n) => ({ _id: 'a' + n + ':f.htm', _source: { ciks: [cik], adsh: 'a' + n, file_date: '2026-02-02', form: '8-K', file_type: '8-K' } })) : [] } })); }; }, span = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
     await search(opt, service(150, (at, round) => (at ? (round === 1 ? [99, ...span(101, 150)] : span(100, 150)) : span(0, 100))));
     assert.deepEqual([get('search.json.gz').complete, get('search.json.gz').hits.length, new Set(get('search.json.gz').hits.map((h) => h.accn)).size], [true, 150, 150], 'one hit twice, another missing: found in the second round');
+    // Hit 0 is gone and hit 150 has moved to the page read before: 150 different hits, but not the right ones.
+    const moving = (last) => service((at, round) => (at === 0 && round <= last ? 151 : 150), (at, round) => (at ? span(100, 150) : round <= last ? span(0, 100) : [150, ...span(1, 100)]));
+    await search(opt, moving(1));
+    assert.deepEqual(get('search.json.gz').hits.map((h) => h.accn).filter((a) => /^a(0|150)$/.test(a)), ['a150']);
+    // Both rounds miss hit 150; put together they would hold as many as announced, because hit 0 is gone by the second.
+    await search(opt, service((at, round) => (round === 1 ? 151 : 150), (at, round) => (round === 1 ? (at ? [99, ...span(100, 150)] : span(0, 100)) : round === 2 ? (at ? [100, ...span(101, 150)] : span(1, 101)) : at ? span(101, 151) : span(1, 101))));
+    assert.deepEqual(get('search.json.gz').hits.map((h) => h.accn).filter((a) => /^a(0|150)$/.test(a)), ['a150']);
     fs.rmSync(at('search.json.gz'));
+    await assert.rejects(search(opt, moving(3)), /search incomplete: 8-K 2026-02-01/);
     await assert.rejects(search(opt, service(1, () => [])), /search incomplete: 8-K 2026-02-01, 0 of 1/);
     await assert.rejects(search(opt, service(10001, (at) => span(at, at + 100))), /10000 of 10001/);
     assert.equal(fs.existsSync(at('search.json.gz')), false, 'nothing stored');
