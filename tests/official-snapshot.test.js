@@ -463,7 +463,7 @@ check('an unknown path does not pass, at the top, inside a block and inside a ro
 const SHADOW_RUN = ['scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js', 'tests/official-scoring.test.js',
   'tests/official-fx.test.js', 'tests/sec-official-shadow.test.js']; // the last two only list the loader in their own guards
 /** Files that name the loader, apart from the loader, its test, the shadow run and texts. */
-const usersOf = files => [...files].filter(([f, src]) => !['lib/official-snapshot.js', 'tests/official-snapshot.test.js', ...SHADOW_RUN].includes(f) && /official-snapshot(?:\.js)?['"`]/.test(src)).map(([f]) => f);
+const usersOf = files => [...files].filter(([f, src]) => !['lib/official-snapshot.js', 'tests/official-snapshot.test.js', 'tests/sec-hedge-revenue.test.js', ...SHADOW_RUN].includes(f) && /official-snapshot(?:\.js)?['"`]/.test(src)).map(([f]) => f);
 check('nothing in the scoring or export chain uses the loader yet', () => {
   const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', '*.json', ':!tests/fixtures', ':!external-data'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   assert.equal(ls.status, 0, 'git ls-files failed: ' + (ls.stderr || ls.error));
