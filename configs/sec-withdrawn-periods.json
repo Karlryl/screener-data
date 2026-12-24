@@ -1,0 +1,186 @@
+{
+  "_comment": "Periods that an issuer withdrew with an 8-K of item 4.02 (lib/sec-withdrawn-statements.js), read by a person from the notice. Key: accession of the notice. cik (ten digits) and filed (filing day) must match SEC's list. periods: every fiscal year or quarter the notice names, by period end, with clearedBy = accession of the first later 10-K, 10-K/A, 10-Q or 10-Q/A that carries the corrected period, or null while there is none; figures filed before that report are not used. hold (optional): why the whole firm stays empty although periods are named; remove it, and fill clearedBy, once the corrected report is filed and read. A notice since June 2025 without a complete entry holds the firm by itself.",
+  "entries": {
+    "0001193125-26-460864": {
+      "ticker": "APMD", "cik": "0001745648", "filed": "2026-11-13",
+      "periods": [
+        { "end": "2026-06-30", "kind": "quarter", "clearedBy": "0001193125-26-460871" }
+      ]
+    },
+    "0001726978-26-000072": {
+      "ticker": "GSHD", "cik": "0001726978", "filed": "2026-11-09",
+      "hold": "No corrected report yet; every fiscal year and quarter since 2023 is named.",
+      "periods": [
+        { "end": "2023-12-31", "kind": "year", "clearedBy": null },
+        { "end": "2024-12-31", "kind": "year", "clearedBy": null },
+        { "end": "2025-12-31", "kind": "year", "clearedBy": null },
+        { "end": "2023-03-31", "kind": "quarter", "clearedBy": null },
+        { "end": "2023-06-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2023-09-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2024-03-31", "kind": "quarter", "clearedBy": null },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2024-09-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": null },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": null },
+        { "end": "2026-03-31", "kind": "quarter", "clearedBy": null },
+        { "end": "2026-06-30", "kind": "quarter", "clearedBy": null }
+      ]
+    },
+    "0000824142-26-000083": {
+      "ticker": "AAON", "cik": "0000824142", "filed": "2026-11-09",
+      "periods": [
+        { "end": "2026-03-31", "kind": "quarter", "clearedBy": "0000824142-26-000086" },
+        { "end": "2026-06-30", "kind": "quarter", "clearedBy": "0000824142-26-000087" }
+      ]
+    },
+    "0001628280-26-069090": {
+      "ticker": "DRVN", "cik": "0001804745", "filed": "2026-11-03",
+      "hold": "No corrected report yet; the review is ongoing and the notice says that further errors may be found, so the periods are not final.",
+      "periods": [
+        { "end": "2023-12-30", "kind": "year", "clearedBy": null },
+        { "end": "2024-12-28", "kind": "year", "clearedBy": null },
+        { "end": "2025-12-27", "kind": "year", "clearedBy": null },
+        { "end": "2026-03-28", "kind": "quarter", "clearedBy": null },
+        { "end": "2026-06-27", "kind": "quarter", "clearedBy": null }
+      ]
+    },
+    "0001804745-26-000015": {
+      "ticker": "DRVN", "cik": "0001804745", "filed": "2026-02-25",
+      "periods": [
+        { "end": "2023-12-30", "kind": "year", "clearedBy": "0001804745-26-000048" },
+        { "end": "2024-12-28", "kind": "year", "clearedBy": "0001804745-26-000048" },
+        { "end": "2025-03-29", "kind": "quarter", "clearedBy": "0001804745-26-000048" },
+        { "end": "2025-06-28", "kind": "quarter", "clearedBy": "0001804745-26-000048" },
+        { "end": "2025-09-27", "kind": "quarter", "clearedBy": "0001804745-26-000048" }
+      ]
+    },
+    "0001104659-26-076140": {
+      "ticker": "AVAV", "cik": "0001368622", "filed": "2026-06-22",
+      "periods": [
+        { "end": "2026-01-31", "kind": "quarter", "clearedBy": "0001104659-26-076141" }
+      ]
+    },
+    "0001193125-26-201719": {
+      "ticker": "DCO", "cik": "0000030305", "filed": "2026-05-01",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-26-032536" },
+        { "end": "2025-12-31", "kind": "year", "clearedBy": "0001628280-26-032536" },
+        { "end": "2024-06-29", "kind": "quarter", "clearedBy": "0001628280-26-032536" },
+        { "end": "2024-09-28", "kind": "quarter", "clearedBy": "0001628280-26-032536" },
+        { "end": "2025-03-29", "kind": "quarter", "clearedBy": "0001628280-26-032536" },
+        { "end": "2025-06-28", "kind": "quarter", "clearedBy": "0001628280-26-032536" },
+        { "end": "2025-09-27", "kind": "quarter", "clearedBy": "0001628280-26-032536" }
+      ]
+    },
+    "0001628280-26-028345": {
+      "ticker": "GRBK", "cik": "0001373670", "filed": "2026-04-29",
+      "periods": [
+        { "end": "2023-12-31", "kind": "year", "clearedBy": "0001628280-26-033478" },
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-26-033478" },
+        { "end": "2025-12-31", "kind": "year", "clearedBy": "0001628280-26-033478" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-26-033478" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001628280-26-033478" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001628280-26-033478" }
+      ]
+    },
+    "0001628280-26-013781": {
+      "ticker": "CENX", "cik": "0000949157", "filed": "2026-03-03",
+      "periods": [
+        { "end": "2023-12-31", "kind": "year", "clearedBy": "0001628280-26-013788" },
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-26-013788" },
+        { "end": "2024-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
+        { "end": "2024-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" }
+      ]
+    },
+    "0001628280-26-013214": {
+      "ticker": "CORZ", "cik": "0001839341", "filed": "2026-03-02",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-26-013232" },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013294" },
+        { "end": "2024-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013301" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013286" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013294" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013301" }
+      ]
+    },
+    "0001437749-26-006112": {
+      "ticker": "MPWR", "cik": "0001280452", "filed": "2026-02-27",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001437749-26-006113" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001437749-26-006113" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001437749-26-006113" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001437749-26-006113" }
+      ]
+    },
+    "0001662991-26-000014": {
+      "ticker": "SEZL", "cik": "0001662991", "filed": "2026-02-25",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001662991-26-000016" },
+        { "end": "2024-03-31", "kind": "quarter", "clearedBy": "0001662991-26-000016" },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0001662991-26-000016" },
+        { "end": "2024-09-30", "kind": "quarter", "clearedBy": "0001662991-26-000016" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001662991-26-000016" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001662991-26-000016" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001662991-26-000016" }
+      ]
+    },
+    "0000105418-26-000009": {
+      "ticker": "WMK", "cik": "0000105418", "filed": "2026-02-20",
+      "periods": [
+        { "end": "2022-12-31", "kind": "year", "clearedBy": "0000105418-26-000024" },
+        { "end": "2023-12-30", "kind": "year", "clearedBy": "0000105418-26-000024" },
+        { "end": "2024-12-28", "kind": "year", "clearedBy": "0000105418-26-000024" },
+        { "end": "2025-03-29", "kind": "quarter", "clearedBy": "0000105418-26-000024" },
+        { "end": "2025-06-28", "kind": "quarter", "clearedBy": "0000105418-26-000024" },
+        { "end": "2025-09-27", "kind": "quarter", "clearedBy": "0000105418-26-000024" }
+      ]
+    },
+    "0001692115-26-000004": {
+      "ticker": "SWX", "cik": "0001692115", "filed": "2026-01-09",
+      "periods": [
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001692115-26-000062" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001692115-26-000062" }
+      ]
+    },
+    "0002013745-25-000015": {
+      "ticker": "CLMT", "cik": "0002013745", "filed": "2025-11-07",
+      "periods": [
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0002013745-25-000019" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0002013745-25-000021" }
+      ]
+    },
+    "0001479681-25-000068": {
+      "ticker": "NUTX", "cik": "0001479681", "filed": "2025-08-21",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-25-052895" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-25-052951" }
+      ]
+    },
+    "0001345126-25-000038": {
+      "ticker": "CODI", "cik": "0001345126", "filed": "2025-06-25",
+      "periods": [
+        { "end": "2022-12-31", "kind": "year", "clearedBy": "0001345126-25-000078" },
+        { "end": "2023-12-31", "kind": "year", "clearedBy": "0001345126-25-000078" },
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001345126-25-000078" }
+      ]
+    },
+    "0001345126-25-000021": {
+      "ticker": "CODI", "cik": "0001345126", "filed": "2025-05-07",
+      "periods": [
+        { "end": "2024-12-31", "kind": "year", "clearedBy": "0001345126-25-000078" }
+      ]
+    },
+    "0002001184-25-000031": {
+      "ticker": "PACS", "cik": "0002001184", "filed": "2025-06-16",
+      "periods": [
+        { "end": "2024-03-31", "kind": "quarter", "clearedBy": "0002001184-25-000068" },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0002001184-25-000068" }
+      ]
+    }
+  }
+}
