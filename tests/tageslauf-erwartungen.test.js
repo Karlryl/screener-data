@@ -329,7 +329,7 @@ test('a count with an unknown value is nicht messbar unless the entry names the 
   assert.equal((await run({ exportBase: dir, erwartungen: list })).code, 2, 'optional belongs to a count');
   // The committed count entries over a partly present field carry it, the others do not need it.
   const committed = loadErwartungen(path.join(__dirname, '..', 'data-health', 'erwartungen.json')).filter(x => x.zaehle !== undefined); // main file plus data-health/erwartungen/*.json
-  for (const x of committed) assert.equal(x.optional === true, ['ffoReason.code', 'revGrowthReason', 'ebitdaMarginReason'].includes(x.feld), x.id);
+  for (const x of committed) assert.equal(x.optional === true, ['ffoReason.code', 'revGrowthReason', 'ebitdaMarginReason', 'athReason'].includes(x.feld), x.id);
 });
 
 test('invalid expectation file is exit 2, naming the entry', async () => {

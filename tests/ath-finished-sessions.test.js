@@ -399,7 +399,7 @@ test('a step that fits a split is doubtful, a real fall is not', () => {
   assert.deepEqual(doubts([[62, 9]], split), [['2026-12-21', 1 / 1.5]]); // listed: the turnover does not matter
   assert.deepEqual(doubts([[92, 1]], split), []); // listed and adjusted
   assert.deepEqual(doubts([[62, 1]], [{ date: '2026-10-01', ratio: 1.5 }]), []); // another time
-  assert.deepEqual(doubts([[86, 1]], [{ date: '2026-12-21', ratio: 1.05 }]), []);
+  assert.deepEqual(doubts([[78, 1]], [{ date: '2026-12-21', ratio: 1.15 }]), []); // too small to tell from a normal day
 });
 
 test('a high across a doubtful step is not shown, a real crash is', () => {
@@ -467,6 +467,8 @@ test('F3: a row added to the table later takes a high back that the daily update
   assert.deepEqual([raised.ath, raised.athDate], [122, '2026-12-23']);
   const back = run(raised, [...days, bar('2026-12-25', 97)], '2026-12-26', { ticker: 'X', refuted: row });
   assert.deepEqual([back.ath, back.athDate, back.hold], [101, '2026-12-24', undefined]);
+  const absent = run(raised, [bar('2026-12-24', 99)], '2026-12-26', { ticker: 'X', refuted: row }); // refuted and no longer sent
+  assert.deepEqual([absent.ath, absent.hold], [100, undefined]);
   // Nothing before it is known, or its day is no longer delivered: empty.
   const { before, ...alone } = raised;
   assert.equal(run(alone, days, '2026-12-26', { ticker: 'X', refuted: row }).hold, 'basis-unproven');
@@ -527,6 +529,8 @@ test('the runner takes the first delivered day from the daily price file and the
   assert.deepEqual(runWith(null), full);
   assert.deepEqual(runWith('2026-12-23'), { aths: [100, 100, 100, 100, 100], holds: ['', '', '', '', ''], asOf: '2026-12-22', failed: true }); // started before midnight, no file of that day here
   assert.deepEqual(runWith('2026-12-31'), full); // a later value never moves the day forward
+  fs.writeFileSync(path.join(prices, '2026-12-24.json'), JSON.stringify({ A: { ...daily('2026-12-24', FROM), splitDoubts: [['2026-12-23', 2]] }, B: daily('2026-12-24', FROM) }));
+  assert.deepEqual(runWith(null).holds.slice(0, 2), ['split-basis-unproven', '']); // the doubts of the pull reach the entry
   // A pull that names no first delivered day in any row: nothing moves, the state keeps its old day, the step fails.
   fs.writeFileSync(path.join(prices, '2026-12-24.json'), JSON.stringify(Object.fromEntries(all.map((t) => [t, daily('2026-12-24')]))));
   assert.deepEqual(runWith(null), { aths: [100, 100, 100, 100, 100], holds: ['', '', '', '', ''], asOf: '2026-12-22', failed: true });
