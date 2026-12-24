@@ -239,6 +239,16 @@ test('no text of an 8-K lifts a block by itself, whatever it says: only a row of
   const get = async (url) => (url.includes('/000032019326000095/') ? (asked.push(url), text) : server.get(url));
   const next = (await update(before, { asOf: '2026-08-06', universe: UNIVERSE, get, late: () => false, exits: none })).state;
   assert.deepEqual([publish(next, '2026-08-06', none).without[0]?.reason, unreadDeals(next).length, asked.length, next.firms[CIK].texts], ['deal-not-read-yet', 1, 0, undefined]);
+  const bare = (await update(null, { asOf: '2026-08-06', universe: UNIVERSE, get: async (url) => (/companyfacts|Archives.*000032019326/.test(url) ? null : server.get(url)), late: () => false, exits: none })).state;
+  assert.deepEqual([publish(bare, '2026-08-06', none).without[0]?.reason, unreadDeals(bare).length], ['newest-report-not-read-yet', 1], 'the deal is named although the figures are out of reach');
+});
+
+test('a correction that adds a sale to a purchase that was read before takes the row away (invented, review round 4)', async () => {
+  const DEAL = { form: '8-K', filed: '2026-08-04', end: '2026-08-03', items: '2.01', accn: '0000320193-26-000095' }, FIX = { ...DEAL, form: '8-K/A', filed: '2026-08-06', accn: '0000320193-26-000096' };
+  const read = new Map([[CIK, [{ accn: DEAL.accn, kind: 'purchase', left: null }]]]), go = (state, asOf, filed) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec({ filed, index: { '2026-08-05': [], '2026-08-06': filed.includes(FIX) ? [['8-K/A', CIK, FIX.accn]] : [] } }).get, late: () => false, exits: read });
+  const { state } = await go(null, '2026-08-06', [DEAL, TEN_Q]), next = (await go(state, '2026-08-07', [FIX, DEAL, TEN_Q])).state;
+  assert.equal(publish(state, '2026-08-06', read).rows.length, 1);
+  assert.deepEqual([publish(next, '2026-08-07', read).without[0]?.reason, next.firms[CIK].unread], ['deal-not-read-yet', [FIX.accn]]);
 });
 
 test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {

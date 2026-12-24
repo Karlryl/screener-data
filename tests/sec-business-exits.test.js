@@ -59,9 +59,9 @@ test('the day on the cover of an 8-K nobody has read is no day of a sale (invent
   assert.equal(why(subs(1755672, rows), DAY, NONE), DEAL_NOT_READ);
 });
 
-test('a correction of an 8-K in the list is no second deal, and a cover day far back does not hide one', () => {
+test('a correction has to be read too, whatever its cover says, and a cover day far back does not hide a deal', () => {
   const FIX = ['8-K/A', '2026-12-15', '2026-10-05', '2.01,9.01', '0001104659-26-140000']; // invented: the figures of Qorvo filed later
-  assert.equal(why(subs(4127, [FIX, ...SWKS])), null);
+  assert.deepEqual(businessExit(subs(4127, [FIX, ...SWKS]), DAY, EXITS), { reason: DEAL_NOT_READ, unread: [FIX[4]] }, 'it can add a sale to the purchase that was read (review round 4)');
   assert.equal(why(subs(4127, [FIX, SWKS[0]])), DEAL_NOT_READ, 'without the first one it counts');
   assert.equal(why(subs(4127, [SWKS[0], ['8-K', '2026-10-05', '2024-10-05', '2.01', QORVO_TYPO]]), DAY, NONE), DEAL_NOT_READ, 'a wrong year on the cover');
 });
