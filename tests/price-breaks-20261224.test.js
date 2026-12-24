@@ -1,7 +1,7 @@
 'use strict';
 // 24.12.2026: five known firms whose Yahoo series mixes two price bases inside the last 12 months (share split of about 1.4 not
 // restated, rand and cents, two spin-offs). Their distance to the 52-week high and their 12-month change stay empty until the
-// row in configs/financial-known-cases.json is removed; the jump guard of lib/price12m.js starts at factor 3 and misses four of them.
+// row in configs/financial-known-cases.json is removed; the jump guard of lib/price12m.js sees factor 3 and more or a round split from 2:1 and misses four of them.
 // Break switches: --prove-red-rows (no rows), --prove-red-store (rows without storeFields).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'VEDL.NS'], OTHER = 'KBH';
+const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO'], OTHER = 'KBH';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'price-breaks-'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 process.env.FINDASH_PRICES_DIR = dir;

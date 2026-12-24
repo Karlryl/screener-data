@@ -1647,8 +1647,8 @@ sends, until a person removes the row; after `recheckBy` they stay empty and the
 301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. `storeFields` of a row does the same for outputs of the project's own price
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
 not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
-named too (value empty, `price12mReason` `jump`): the guard starts at factor 3 and misses a share split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
-HEGAM.NS, VEDL.NS: `d52` with one sentence, and `price12m`. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
+HEGAM.NS, VEDL.NS (both with their .BO line): `d52` with one sentence, and `price12m`. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 
 **52-week high plausibility:** with positive finite price and high, a price/high
