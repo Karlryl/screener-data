@@ -1,6 +1,6 @@
 'use strict';
-// 24.12.2026: five known firms whose Yahoo series mixes two price bases inside the last 12 months (share split of about 1.4 not
-// restated, rand and cents, two spin-offs). Their distance to the 52-week high and their 12-month change stay empty until the
+// 24.12.2026: ten known firms (five first, five more the same day) whose Yahoo series mixes two price bases inside the last 12 months (share split of about 1.4 not
+// restated, rand and cents, two spin-offs, one price frozen for a year). Their distance to the 52-week high and their 12-month change stay empty until the
 // row in configs/financial-known-cases.json is removed; the jump guard of lib/price12m.js sees factor 3 and more or a round split from 2:1 and misses four of them.
 // The all-time high of 25 listings stays empty as well: marked in external-data/ath-state.json, with a sentence in the filter.
 // Break switches: --prove-red-rows (no rows), --prove-red-store (rows without storeFields), --prove-red-marks (no marks).
@@ -10,7 +10,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO'], OTHER = 'KBH';
+const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO', '301219.SZ', '002831.SZ', '302132.SZ'], OTHER = 'KBH';
+// Only the 12-month change is wrong: the 52-week high is later than the split.
+const ONLY_12M = ['301607.SZ', '688489.SS'];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'price-breaks-'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 process.env.FINDASH_PRICES_DIR = dir;
@@ -18,7 +20,7 @@ process.env.FINDASH_ATH_STATE = path.join(dir, 'ath.json');
 fs.writeFileSync(process.env.FINDASH_ATH_STATE, '{"entries":{}}');
 
 const F = require('../lib/financial-known-cases.js');
-if (process.argv.includes('--prove-red-rows')) F.table.reviewHolds = F.table.reviewHolds.filter((h) => !FIRMS.includes(h.ticker));
+if (process.argv.includes('--prove-red-rows')) F.table.reviewHolds = F.table.reviewHolds.filter((h) => ![...FIRMS, ...ONLY_12M].includes(h.ticker));
 if (process.argv.includes('--prove-red-store')) for (const h of F.table.reviewHolds) delete h.storeFields;
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
@@ -36,6 +38,7 @@ const row = (ticker, athEntries = {}) => {
 
 test('filter: no distance to the 52-week high, one German sentence says why; another firm keeps its value', () => {
   assert.equal(row(OTHER).d52, -42.73);
+  for (const t of ONLY_12M) assert.equal(row(t).d52, -42.73, t);
   for (const t of FIRMS) {
     const r = row(t);
     assert.equal(r.d52, undefined, t);
@@ -49,10 +52,10 @@ test('boards: the 12-month change is empty with the code jump, although the jump
   const series = days.map((date) => ({ date, close: date < '2026-06-01' ? 173.86 : 113.85 }));
   assert.equal(price12mFor(series, '2026-12-24').price12m.changePct, -34.5);
   const store = require('../lib/price-history-store.js');
-  store.saveAll(dir, Object.fromEntries([...FIRMS, OTHER].map((t) => [t, series])));
+  store.saveAll(dir, Object.fromEntries([...FIRMS, ...ONLY_12M, OTHER].map((t) => [t, series])));
   const { athUndKurs } = require('../scripts/write-findash-export.js');
   assert.equal(athUndKurs(OTHER).price12m?.changePct, -34.5, JSON.stringify(athUndKurs(OTHER)));
-  for (const t of FIRMS) { const r = athUndKurs(t); assert.equal(r.price12m, null, t); assert.equal(r.price12mReason, 'jump', t); }
+  for (const t of [...FIRMS, ...ONLY_12M]) { const r = athUndKurs(t); assert.equal(r.price12m, null, t); assert.equal(r.price12mReason, 'jump', t); }
 });
 
 test('filter: a marked all-time high is empty with one German sentence, an unmarked one is shown without it', () => {
@@ -68,4 +71,14 @@ test('filter: a marked all-time high is empty with one German sentence, an unmar
   assert.equal(free.ath, -20); assert.equal(sentence(free), 0);
   // Bosch is held by its row in the known-cases table and brings that sentence; the general one would be a second.
   assert.equal(sentence(row('BOSCHLTD.NS', { 'BOSCHLTD.NS': { needsReseed: true } })), 0);
+});
+
+test('price step: the first real price after a year of one frozen price gives no step; a hold without any field is refused', () => {
+  const { stepFor } = require('../scripts/write-preisschritt-export.js');
+  const entry = { total: 2, tail: [{ date: '2026-12-23', close: 72.18 }, { date: '2026-12-24', close: 52.8 }] };
+  assert.deepEqual(stepFor('302132.SZ', entry), { skip: 'invalid-close' });
+  assert.equal(stepFor(OTHER, entry).row.c1, 52.8);
+  const bad = structuredClone(F.table), hold = bad.reviewHolds.find((h) => h.ticker === '301607.SZ');
+  F.validateTable(bad); delete hold.storeFields;
+  assert.throws(() => F.validateTable(bad), /Invalid review hold: 301607\.SZ/);
 });
