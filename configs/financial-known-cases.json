@@ -36685,6 +36685,482 @@
           "verifiedAt": "2026-12-21"
         }
       ]
+    },
+    {
+      "caseId": "kbh-grossMargin-20261223",
+      "ticker": "KBH",
+      "listingAliases": [],
+      "metric": "grossMargin",
+      "expectedBadValue": 4.61,
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "Bruttomarge wird nicht gezeigt, weil die Quelle für KB Home 4,6 % nennt und damit dieselbe Zahl wie für die operative Marge. Laut Ergebnismeldung vom 22.12.2026 lag die Bruttomarge im Hausbau im Geschäftsjahr bis 30.11.2026 bei 15,2 %.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): grossMargin 4.61 = operatingMargin 4.61; the day before 17.115 and 5.79. 4.61 % is (homebuilding operating income 200,847 + financial services revenues less expenses 23,516 - 5,954 + equity income 13,454) / 5,029,059.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/795266/000079526626000085/exh991kbh-earningsrelease1.htm",
+          "form": "8-K, exhibit 99.1, year to 30.11.2026",
+          "accession": "0000795266-26-000085",
+          "filed": "2026-12-22",
+          "verifiedAt": "2026-12-23",
+          "unit": "USD thousands",
+          "page": "9 (Adjusted Housing Gross Profit Margin, twelve months 2026)",
+          "quote": "Housing revenues 4,992,603; Housing construction and land costs (4,231,325); Housing gross profits 761,278; Housing gross profit margin 15.2 %"
+        }
+      ]
+    }
+  ],
+  "reviewHolds": [
+    {
+      "caseId": "boschltdns-split-20261223",
+      "ticker": "BOSCHLTD.NS",
+      "listingAliases": [
+        "BOSCHLTD.BO"
+      ],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue",
+        "pe",
+        "forwardPE",
+        "dividendYield",
+        "payoutRatio",
+        "fiftyTwoWeekHigh",
+        "quarterlyEps"
+      ],
+      "storeFields": [
+        "ath",
+        "preisschritt"
+      ],
+      "recheckBy": "2027-01-22",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S, EV/Sales, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote, Abstand zum 52-Wochen-Hoch, Abstand zum Allzeithoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil bei Bosch am 23.12.2026 aus einer alten Aktie 20 neue wurden und noch nicht geprüft ist, ob die Quelle Kurs, Aktienzahl und die Beträge je Aktie einheitlich umgerechnet hat.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): 52-week high 639.69 USD (NS) and 623.24 USD (BO) at a price of 33.22 USD; quarterly earnings 180.43, 192.76 and 197.2599 INR per old share. Live summary of 2026-12-23 11:28 CET: price 3,270 INR, trailingEps 934.69 INR (P/E 3.50), forwardEps 1,132.356 INR (2.89), high 59,350 INR, all per old share; Yahoo lists only the 5:1 split. Price store of the same day: NS restated to new shares (2,736.75 on 22.12.), BO not (55,800 on 22.12., 3,073 on 23.12.).",
+      "reviewByReason": "The shareholding pattern to 31.12.2026 is due on 21.01.2027. Then compare the vendor figures per share with the filed ones divided by 20 (earnings of the quarters to 30.09.2025, 31.12.2025, 31.03.2026, 30.06.2026, 30.09.2026: 187.89, 180.44, 192.76, 237.95, 228.72 INR; dividend 270 INR), check that both series in prices/history/ are per new share throughout, and remove the row.",
+      "sources": [
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/l2serecorddateintimationupdated.pdf",
+          "form": "Letter of Bosch Limited to the exchanges, 27.11.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "1 (table, record date 23.12.2026)",
+          "quote": "Sub-division of 1 (one) equity share of face value of; into 5 (five) equity shares of; Bonus issue of 442,441,500 equity shares of face"
+        },
+        {
+          "url": "https://www.bseindia.com/downloads/UploadDocs/Notices/20261217-57/20261217-57.pdf",
+          "form": "BSE notice 20261217-57, 17.12.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "shares",
+          "page": "2 (table: record date and ex-date 23.12.2026; allotment 24.12.2026 in note iii)",
+          "quote": "BOSCH LTD, has fixed Record Date for the purpose of Sub-Division of the Equity shares and Issue of Bonus Shares of the Company as per details given below"
+        },
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/letter2se06112026.pdf",
+          "form": "Unaudited standalone results, quarter ended 30.09.2026 (Outcome of Board Meeting, 06.11.2026)",
+          "verifiedAt": "2026-12-23",
+          "unit": "INR per old share of 10 INR: quarters to 30.09.2026, 30.06.2026, 30.09.2025; half years to 30.09.2026, 30.09.2025; year to 31.03.2026",
+          "page": "PDF page 6, line 12 (scanned table)",
+          "quote": "Earnings per share (of Rs 10/- each) (weighted average) (not annualised) (a) Basic 228.72 237.95 187.89 466.67 566.08 939.28"
+        },
+        {
+          "url": "https://www.bosch.in/media/our_company/shareholder_information/2026/financialq4fy2025-26.pdf",
+          "form": "Integrated filing, standalone results, quarter ended 31.03.2026",
+          "verifiedAt": "2026-12-23",
+          "unit": "INR per old share of 10 INR; the quarter to 31.12.2025 is derived: 939.28 - 566.08 - 192.76 = 180.44",
+          "page": "PDF page 2, line 23",
+          "quote": "Basic earnings (loss) per share from continuing operations 192.76 939.28"
+        }
+      ]
+    },
+    {
+      "caseId": "000990sz-pe-20261223",
+      "ticker": "000990.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue",
+        "pe"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S, EV/Sales und P/E werden nicht gezeigt, weil noch niemand geprüft hat, ob Yahoo bei Chengzhi mit der richtigen Aktienzahl und dem richtigen Gewinn rechnet. Am 23.12.2026 verwendete Yahoo die alte Aktienzahl von vor der Ausgabe der Gratisaktien. Am 01.12.2026 kam Yahoo auf ein KGV von 57,6; nach den Berichten der Firma verdiente Chengzhi in den zwölf Monaten bis 30.09.2026 rund 77 Mio. CNY, das ergab beim selben Kurs ein KGV von etwa 102.",
+      "vendorSeen": "Full pull of 2026-12-01: trailingPE 57.625004 at a price of 4.61 CNY, so 0.08 CNY per share. Filed: year 2025 -78,142,676 + nine months 2026 258,766,098 - nine months 2025 103,580,051 = 77,043,371 CNY / 1,701,332,549 shares = 0.0453 CNY; 4.61 / 0.0453 = 101.8. How the vendor arrives at 0.08 is not known. Run of 2026-12-23: market cap on 1,215,237,535 shares.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare the vendor earnings per share with the filed profit over 1,701,332,549 shares and its P/S and EV/Sales with a market cap on that count, and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-10-23/1225615106.PDF",
+          "form": "2026 third quarter report",
+          "verifiedAt": "2026-12-23",
+          "unit": "CNY",
+          "page": "1 (key figures, net profit attributable to shareholders, nine months) and 10 (income statement, nine months 2026 and 2025)",
+          "quote": "258,766,098.10 103,580,050.66"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-04-15/1225104933.PDF",
+          "form": "2025 annual report, summary",
+          "verifiedAt": "2026-12-23",
+          "unit": "CNY",
+          "page": "3 (net profit attributable to shareholders, 2025, 2024)",
+          "quote": "-78,142,676.41 230,588,917.51"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-07-24/1225439279.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "1",
+          "quote": "本次权益分派前公司总股本为 1,215,237,535 股，本次权益分派后总股本增至 1,701,332,549 股。"
+        }
+      ]
+    },
+    {
+      "caseId": "301263sz-ps-20261223",
+      "ticker": "301263.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Taienkang am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 425,497,500 shares instead of 510,597,000. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 510,597,000 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-25/1225329501.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "2",
+          "quote": "分红前本公司总股本为 425,497,500 股，分红后总股本增至 510,597,000 股。"
+        }
+      ]
+    },
+    {
+      "caseId": "301086sz-ps-20261223",
+      "ticker": "301086.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Hongfuhan am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 90,000,000 shares instead of 125,864,200. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 125,864,200 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-22/1225327139.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "3",
+          "quote": "分红前本公司总股本为90,000,000股，分红后总股本增至125,864,200股。"
+        }
+      ]
+    },
+    {
+      "caseId": "300863sz-ps-20261223",
+      "ticker": "300863.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-23-zahlen",
+      "verifiedAt": "2026-12-23",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei KBE Electrical am 23.12.2026 mit der alten Aktienzahl von vor der Ausgabe der Gratisaktien rechnete und noch niemand geprüft hat, ob diese beiden Kennzahlen auf der neuen Aktienzahl beruhen.",
+      "vendorSeen": "Snapshot of run 51289911460 (2026-12-23): marketCap / price = 188,175,836 shares instead of 261,406,192. A right market cap does not prove that the separately delivered ratios moved with it.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027. Then compare P/S and EV/Sales with a market cap on 261,406,192 shares over the filed revenue and remove the row.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-05-21/1225321591.PDF",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025 (amtliche Meldeplattform cninfo)",
+          "verifiedAt": "2026-12-23",
+          "unit": "total shares including treasury shares",
+          "page": "2",
+          "quote": "分红前本公司总股本为188,175,836股，分红后总股本增至261,406,192股。"
+        }
+      ]
+    },
+    {
+      "caseId": "301031sz-kursbruch-20261224",
+      "ticker": "301031.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei Xi'an Sinofuse Electric im Juni 2026 aus zehn alten Aktien rund 14,8 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -62.77, price12m -37.6. Yahoo history of 23.12.: close 173.86 CNY on the last bar before 01.06.2026, 113.85 on 01.06. (factor 0.655); it lists the split (1.48:1, 04.06.2026) but did not restate the closes before 01.06. Converted, the distance to the high is about -47.5.",
+      "reviewByReason": "The old closes leave the 52-week window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202605271822918747_1.pdf",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025, Nr. 2026-055",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Abschnitt 1, Ziffer 2, und Abschnitt 3 (Tag ohne Bezugsrecht 04.06.2026)",
+          "quote": "同时以资本公积金向公司全体股东每10股转增4.8股"
+        }
+      ]
+    },
+    {
+      "caseId": "688625ss-kursbruch-20261224",
+      "ticker": "688625.SS",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei GCH Technology im Juni 2026 aus zehn alten Aktien rund 14 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -73.81, price12m -21.4. Yahoo history of 23.12.: close 105.86 CNY on the last bar before 01.06.2026, 70.00 on 01.06. (factor 0.661); it lists the split (1.4:1, 04.06.2026) but did not restate the closes before 01.06. Converted, the distance to the high is about -68.3.",
+      "reviewByReason": "The old closes leave the 52-week window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://xinpi.zqrb.cn/pdf/KCB/688625/2026/0515/3ceaf0540a7f8e3694ed91848a832184.pdf",
+          "form": "Unterlagen zur Hauptversammlung 2025 der Firma, Veröffentlichung im amtlichen Meldeportal der Securities Daily",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "8",
+          "quote": "拟向全体股东以资本公积金每10股转增4股，不派发现金红利"
+        }
+      ]
+    },
+    {
+      "caseId": "opajo-kursbruch-20261224",
+      "ticker": "OPA.JO",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-05-20",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil Yahoo bei Optasia die Kurse vor dem 18.05.2026 in Rand und danach in Cent liefert. Das wahre Hoch vom Februar 2026 fehlt dadurch.",
+      "vendorSeen": "Export of 24.12.2026: d52 -19.42, price12m empty (jump). Yahoo history of 23.12.: close 17.00 before 18.05.2026, 1,708 on 18.05.; high of 02.02.2026 is 23.60 (rand), later highs up to 1,804 (cents). In one unit the distance is about -36 to the highest close (22.46 rand) and -38 to the highest price of the day.",
+      "reviewByReason": "The closes in rand leave the 52-week window on 18.05.2027. Then check that the vendor high is in cents and in line with the exchange range, and remove the row.",
+      "sources": [
+        {
+          "url": "https://www.ecofinagency.com/news/1708-58172-fintech-optasia-was-south-africa-s-biggest-listing-in-years-it-has-lost-40-from-its-peak",
+          "form": "Ecofin Agency, 17.08.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "rand per share",
+          "page": "article text",
+          "quote": "The shares peaked at R23.60 on February 2, 2026."
+        }
+      ]
+    },
+    {
+      "caseId": "hegamns-abspaltung-20261224",
+      "ticker": "HEGAM.NS",
+      "listingAliases": [
+        "HEGAM.BO"
+      ],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-21",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil HEG im September 2026 einen Geschäftsbereich abgespalten hat. Die Aktionäre bekamen dafür eine zweite Aktie. Die Kurse davor enthalten noch beide Teile und zeigen deshalb einen viel zu großen Verlust.",
+      "vendorSeen": "Export of 24.12.2026: d52 -57.12 (NS) and -57.18 (BO), price12m -41.2 (NS). The spin-off took effect on 01.09.2026, the price fell on the record date 07.09. Yahoo history of 23.12.: close 728.25 INR before 07.09.2026, 272.20 on 07.09. (factor 0.374).",
+      "reviewByReason": "A row may stay at most 183 days without a check. The closes before the spin-off leave the 52-week window on 07.09.2027; until then renew the row, then remove it.",
+      "sources": [
+        {
+          "url": "https://www.business-standard.com/markets/news/demerger-record-date-why-are-heg-ltd-shares-showing-a-fall-of-63-in-monday-s-trade-126090700507_1.html",
+          "form": "Business Standard, 07.09.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "article text",
+          "quote": "The sharp fall in the share price is mainly due to the company’s demerger plan"
+        }
+      ]
+    },
+    {
+      "caseId": "vedlns-abspaltung-20261224",
+      "ticker": "VEDL.NS",
+      "listingAliases": [
+        "VEDL.BO"
+      ],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-05-03",
+      "revision": "2026-12-24-kursbrueche",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil Vedanta am 30.04.2026 vier Geschäftsbereiche abgespalten hat. Die Aktionäre bekamen dafür Aktien der neuen Firmen. Die Kurse davor enthalten noch alle Teile und zeigen deshalb einen viel zu großen Verlust.",
+      "vendorSeen": "Export of 24.12.2026: d52 -72.34 (NS and BO), price12m -61.5. Yahoo history of 23.12.: close 758.51 INR before 30.04.2026, 266.25 on 30.04. (factor 0.351).",
+      "reviewByReason": "The closes before the spin-off leave the 52-week window on 30.04.2027. Then check the vendor high and remove the row.",
+      "sources": [
+        {
+          "url": "https://upstox.com/news/market-news/stocks/vedanta-shares-tumble-over-60-in-special-session-on-demerger-ex-date-here-s-why-the-fall-isn-t-what-it-seems/article-192967/",
+          "form": "Upstox, 30.04.2026",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "article text",
+          "quote": "The steep decline is largely technical in nature"
+        }
+      ]
+    },
+    {
+      "caseId": "301607sz-kursbruch-20261224",
+      "ticker": "301607.SZ",
+      "listingAliases": [],
+      "metrics": [],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche-2",
+      "verifiedAt": "2026-12-24",
+      "reason": "Die Kursänderung über 12 Monate wird nicht gezeigt, weil bei Zhejiang EV-Tech im Juni 2026 aus zehn alten Aktien 14 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: price12m -34.5. Yahoo: close 53.50 CNY on 29.05.2026, 37.88 on 01.06. (factor 0.708); the split (1.4:1) stands on 04.06.2026. Converted, the change is about -8.3. The distance to the 52-week high is right (high 62.60 of 10.07.2026, after the split).",
+      "reviewByReason": "The old closes leave the 12-month window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://money.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/301607.phtml",
+          "form": "Sina Finance, Liste der Ausschüttungen der Firma",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Tabelle der Ausschüttungen, Zeile 2026-05-28 (4 neue je zehn Aktien, Tag ohne Bezugsrecht 2026-06-04)",
+          "quote": "2026-05-28 0 4 1.55 实施 2026-06-04 2026-06-03"
+        }
+      ]
+    },
+    {
+      "caseId": "301219sz-kursbruch-20261224",
+      "ticker": "301219.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche-2",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei Ganzhou Tengyuan Cobalt im Juni 2026 aus zehn alten Aktien 13 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -67.49, price12m -52.8. Yahoo: close 77.71 CNY on 29.05.2026, 58.87 on 01.06. (factor 0.758); the split (1.3:1) stands on 04.06.2026. Converted, d52 is about -57.6 and the change about -38.7.",
+      "reviewByReason": "The old closes leave the 12-month window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=301219&id=12359837",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Abschnitte 1 bis 3 (Tag ohne Bezugsrecht 04.06.2026)",
+          "quote": "同时向全体股东以资本公积每10股转增3股"
+        }
+      ]
+    },
+    {
+      "caseId": "002831sz-kursbruch-20261224",
+      "ticker": "002831.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-06-07",
+      "revision": "2026-12-24-kursbrueche-2",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei ShenZhen YUTO im Juni 2026 aus zehn alten Aktien rund 14 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 -46.15, price12m -9.3. Yahoo: close 38.54 CNY on 29.05.2026, 28.03 on 01.06. (factor 0.727); the split (1.401906:1) stands on 04.06.2026. Converted, d52 is about -33.2 and the change about +27.1.",
+      "reviewByReason": "The old closes leave the 12-month window on 04.06.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002831&id=12484053",
+          "form": "Beschluss des Verwaltungsrats, 22. Sitzung der fünften Amtszeit",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Abschnitt zur Änderung der Satzung (Grundkapital)",
+          "quote": "并以资本公积金向全体股东每10股转增4.019063股"
+        }
+      ]
+    },
+    {
+      "caseId": "688489ss-kursbruch-20261224",
+      "ticker": "688489.SS",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m"
+      ],
+      "recheckBy": "2027-01-08",
+      "revision": "2026-12-24-kursbrueche-2",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei Sansec im Mai 2026 aus zehn alten Aktien rund 14,8 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 0, price12m +32.2. Yahoo: close 42.31 CNY on 26.05.2026, 27.57 on 27.05. (factor 0.652), no split listed. Converted, the change is about +95.6. The real high is 59.88 (23.12.2026), so d52 is about -5.1; the stored high dates from the full pull of 01.12.2026 and must be an old, not converted one (probably 50.84 of 15.01.2026), because the shown 0 needs a high below 56.82 and the highest price after the split was 32.35 then.",
+      "reviewByReason": "After the next full pull (about 31.12.2026) the vendor high is above every old price: take fiftyTwoWeekHigh out of the row once it reads 59.88 or more. The old closes leave the 12-month window on 27.05.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "sources": [
+        {
+          "url": "https://stockmc.xueqiu.com/202605/688489_20260521_GFT2.pdf",
+          "form": "Mitteilung der Firma zur Umsetzung der Gewinnverteilung für 2025, Nr. 2026-035",
+          "verifiedAt": "2026-12-24",
+          "unit": "shares",
+          "page": "Seite 1 (Tag ohne Bezugsrecht 27.05.2026)",
+          "quote": "每股转增0.48股"
+        }
+      ]
+    },
+    {
+      "caseId": "302132sz-kursbruch-20261224",
+      "ticker": "302132.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "storeFields": [
+        "price12m",
+        "preisschritt"
+      ],
+      "recheckBy": "2027-01-08",
+      "revision": "2026-12-24-kursbrueche-2",
+      "verifiedAt": "2026-12-24",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil die Tageskurse von Yahoo bei AVIC Chengdu Aircraft bis zum 23.12.2026 über ein Jahr lang auf 72,18 Yuan standen. In Wirklichkeit wurde die Aktie zu anderen Kursen gehandelt.",
+      "vendorSeen": "Export of 24.12.2026: d52 -27.03, price12m -26.5. Yahoo: 72.18 CNY with volume 0 on every day up to 23.12.2026, real trading from 24.12. (52.80). Sohu: 76.36 on 24.12.2025, 51.85 on 23.12.2026, 52.80 on 24.12.2026, high 89.53 in January 2026; so about -31 and -41. The price step 72.18 to 52.80 would be shown as -26.9 instead of +1.8.",
+      "reviewByReason": "The frozen closes leave the 12-month window on 24.12.2027; until then renew the row, or remove it once the store holds the real closes. The hold of the price step is needed only while 23.12.2026 is one of the two days, so from 26.12.2026 on it hides right steps: the early date is there to take it out.",
+      "sources": [
+        {
+          "url": "https://q.stock.sohu.com/hisHq?code=cn_302132&start=20251222&end=20261224&stat=0&order=D&period=d&rt=json",
+          "form": "Sohu, Tageskurse der Aktie",
+          "verifiedAt": "2026-12-24",
+          "unit": "CNY per share",
+          "page": "Zeile 2025-12-24 (Eröffnung, Schluss)",
+          "quote": "\"2025-12-24\",\"75.08\",\"76.36\""
+        }
+      ]
     }
   ]
 }

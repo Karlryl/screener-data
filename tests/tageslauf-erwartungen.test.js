@@ -113,6 +113,21 @@ test('nicht messbar: missing board field is reported, never erfüllt; filter fee
   assert.ok(r.lines.some(l => l.includes('Feld g31Hinweis fehlt')));
 });
 
+test('filter/bewertung drops null keys too: absent = null for a known key, a mistyped key stays nicht messbar', async () => {
+  const root = exportTree(), board = 'filter/bewertung', q4 = [{ q: '2026-09-30', eps: 192.76 }];
+  fs.writeFileSync(path.join(root, 'filter', 'bewertung.json'), JSON.stringify({ schema: 'findash-export/v1', rows: [{ t: 'AAA', ep: 5, q4 }, { t: 'NOQ4', ep: 4 }] }));
+  const emptyOrGone = (ticker, gruppe) => [e({ ticker, board, feld: 'q4', op: 'null', gruppe }), e({ ticker, board, op: 'absent', gruppe })];
+  const r = await verdicts([
+    e({ ticker: 'NOQ4', board, feld: 'q4', op: 'null' }),
+    e({ ticker: 'AAA', board, feld: 'q4', op: 'null' }),
+    e({ ticker: 'NOQ4', board, feld: 'q4Typo', op: 'null' }),
+    e({ ticker: 'NOQ4', board, feld: 'q4.0.eps', op: 'null' }),
+    ...emptyOrGone('NOQ4', 'empty'), ...emptyOrGone('GONE', 'row gone'), ...emptyOrGone('AAA', 'shown'),
+  ], root);
+  assert.deepEqual(r.u, ['erfüllt', 'nicht erfüllt', 'nicht messbar', 'nicht messbar', 'erfüllt', 'erfüllt', 'nicht erfüllt']);
+  assert.equal(r.code, 1);
+});
+
 test('zaehle: a text counts as a fragment of the row text or of any list element, an exact text still counts, numbers stay exact', async () => {
   const root = exportTree();
   const sentence = 'Wert gesperrt, weil der Schlusskurs seit dem 01.12.2026 unverändert ist (5 Handelstage).';

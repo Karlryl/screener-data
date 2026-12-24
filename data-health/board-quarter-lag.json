@@ -1,20 +1,25 @@
 {
-  "dataDay": "2026-12-23",
-  "boardRows": 9113,
+  "dataDay": "2026-12-24",
+  "boardRows": 9120,
   "sources": {
     "sec": {
       "available": true,
       "reason": null,
       "companyFilesMissing": 0,
       "companyFilesUnreadable": 0,
-      "boardTickers": 2235,
-      "withQuarters": 1831,
+      "boardTickers": 2237,
+      "withQuarters": 1834,
       "reference": {
         "days": [
           {
             "day": "2026-12-23",
             "boardTickers": 2235,
             "withQuarters": 1831
+          },
+          {
+            "day": "2026-12-24",
+            "boardTickers": 2237,
+            "withQuarters": 1834
           }
         ]
       }
@@ -23,14 +28,18 @@
       "available": true,
       "reason": null,
       "file": "outputs/earnings-calendar-scoring.json",
-      "boardTickers": 9113,
+      "boardTickers": 9120,
       "withPastReport": 185,
-      "withDate": 4932,
+      "withDate": 4922,
       "reference": {
         "days": [
           {
             "day": "2026-12-23",
             "withDate": 4932
+          },
+          {
+            "day": "2026-12-24",
+            "withDate": 4922
           }
         ]
       }
@@ -39,14 +48,19 @@
       "available": true,
       "reason": null,
       "entriesUnreadable": 0,
-      "boardTickers": 2542,
-      "withQuarters": 2541,
+      "boardTickers": 2561,
+      "withQuarters": 2560,
       "reference": {
         "days": [
           {
             "day": "2026-12-23",
             "boardTickers": 2542,
             "withQuarters": 2541
+          },
+          {
+            "day": "2026-12-24",
+            "boardTickers": 2561,
+            "withQuarters": 2560
           }
         ]
       }
@@ -55,14 +69,19 @@
       "available": true,
       "reason": null,
       "entriesUnreadable": 0,
-      "boardTickers": 265,
-      "withQuarters": 260,
+      "boardTickers": 267,
+      "withQuarters": 262,
       "reference": {
         "days": [
           {
             "day": "2026-12-23",
             "boardTickers": 265,
             "withQuarters": 260
+          },
+          {
+            "day": "2026-12-24",
+            "boardTickers": 267,
+            "withQuarters": 262
           }
         ]
       }
@@ -79,41 +98,35 @@
             "day": "2026-12-23",
             "boardTickers": 62,
             "withQuarters": 62
-          }
-        ]
-      }
-    },
-    "in": {
-      "available": true,
-      "reason": null,
-      "entriesUnreadable": 0,
-      "boardTickers": 182,
-      "withQuarters": 182,
-      "reference": {
-        "days": [
+          },
           {
-            "day": "2026-12-23",
-            "boardTickers": 182,
-            "withQuarters": 182
+            "day": "2026-12-24",
+            "boardTickers": 62,
+            "withQuarters": 62
           }
         ]
       }
     },
     "board": {
       "files": 14,
-      "rows": 9113,
+      "rows": 9120,
       "filesWithoutRows": [],
       "rowsWithoutTicker": 0,
       "rowsUnreadable": 0,
-      "tickers": 9113,
-      "withStoredQuarter": 7880,
-      "withStoredGrossProfit": 7670,
+      "tickers": 9120,
+      "withStoredQuarter": 7875,
+      "withStoredGrossProfit": 7680,
       "reference": {
         "days": [
           {
             "day": "2026-12-23",
             "withStoredQuarter": 7880,
             "withStoredGrossProfit": 7670
+          },
+          {
+            "day": "2026-12-24",
+            "withStoredQuarter": 7875,
+            "withStoredGrossProfit": 7680
           }
         ]
       }
@@ -123,21 +136,21 @@
       "unreadable": 0
     }
   },
-  "tickerCount": 353,
-  "fieldCount": 541,
+  "tickerCount": 374,
+  "fieldCount": 567,
   "byBoard": {
     "consumer-discretionary": {
-      "tickerCount": 46,
+      "tickerCount": 47,
       "bySource": {
         "sec-xbrl": 36,
-        "earnings-calendar": 14,
+        "earnings-calendar": 15,
         "exchange": 6
       }
     },
     "consumer-staples": {
-      "tickerCount": 24,
+      "tickerCount": 23,
       "bySource": {
-        "exchange": 3,
+        "exchange": 2,
         "earnings-calendar": 7,
         "sec-xbrl": 19
       }
@@ -163,7 +176,7 @@
       "bySource": {
         "exchange": 7,
         "sec-xbrl": 19,
-        "earnings-calendar": 1
+        "earnings-calendar": 2
       }
     },
     "industrials": {
@@ -175,57 +188,57 @@
       }
     },
     "it-services": {
-      "tickerCount": 3,
+      "tickerCount": 5,
       "bySource": {
         "sec-xbrl": 2,
-        "exchange": 1
+        "exchange": 3
       }
     },
     "materials": {
-      "tickerCount": 17,
+      "tickerCount": 18,
       "bySource": {
         "sec-xbrl": 6,
-        "exchange": 9,
+        "exchange": 10,
         "earnings-calendar": 2
       }
     },
     "real-estate": {
-      "tickerCount": 4,
+      "tickerCount": 3,
       "bySource": {
-        "exchange": 2,
-        "earnings-calendar": 2
+        "earnings-calendar": 2,
+        "exchange": 1
       }
     },
     "semiconductors": {
-      "tickerCount": 17,
+      "tickerCount": 18,
       "bySource": {
         "sec-xbrl": 12,
-        "exchange": 5,
+        "exchange": 6,
         "earnings-calendar": 1
       }
     },
     "software-comm-services": {
       "tickerCount": 47,
       "bySource": {
-        "earnings-calendar": 6,
+        "earnings-calendar": 7,
         "sec-xbrl": 40,
         "exchange": 4
       }
     },
     "survival": {
-      "tickerCount": 71,
+      "tickerCount": 88,
       "bySource": {
-        "exchange": 51,
-        "sec-xbrl": 18,
+        "exchange": 69,
+        "sec-xbrl": 17,
         "earnings-calendar": 2
       }
     },
     "tech-hardware": {
-      "tickerCount": 12,
+      "tickerCount": 13,
       "bySource": {
         "sec-xbrl": 7,
         "earnings-calendar": 1,
-        "exchange": 5
+        "exchange": 6
       }
     },
     "utilities": {
@@ -237,14 +250,14 @@
     }
   },
   "bySource": {
-    "sec-xbrl": 203,
-    "earnings-calendar": 48,
-    "exchange": 127
+    "sec-xbrl": 202,
+    "earnings-calendar": 51,
+    "exchange": 148
   },
   "tickers": [
-    "000524.SZ",
     "000551.SZ",
     "000552.SZ",
+    "000595.SZ",
     "000688.SZ",
     "000777.SZ",
     "000796.SZ",
@@ -253,20 +266,27 @@
     "001212.SZ",
     "001236.SZ",
     "001246.SZ",
+    "001314.SZ",
+    "001400.SZ",
     "002045.SZ",
+    "002073.SZ",
     "002092.SZ",
+    "002101.SZ",
     "002163.SZ",
     "002197.SZ",
     "002255.SZ",
+    "002421.SZ",
     "002424.SZ",
     "002483.SZ",
     "002520.SZ",
     "002606.SZ",
     "002664.SZ",
+    "002870.SZ",
     "002992.SZ",
+    "003026.SZ",
+    "003036.SZ",
     "003040.SZ",
     "1773.TW",
-    "1808.TW",
     "2388.TW",
     "2645.TW",
     "300258.SZ",
@@ -274,6 +294,7 @@
     "300320.SZ",
     "300403.SZ",
     "300508.SZ",
+    "300525.SZ",
     "300592.SZ",
     "3006.TW",
     "300680.SZ",
@@ -281,18 +302,23 @@
     "300705.SZ",
     "300733.SZ",
     "300809.SZ",
+    "300889.SZ",
+    "300918.SZ",
     "300946.SZ",
     "300986.SZ",
     "3010.TW",
     "301148.SZ",
+    "301162.SZ",
+    "301190.SZ",
     "301303.SZ",
-    "301306.SZ",
     "301368.SZ",
     "301393.SZ",
+    "301398.SZ",
     "301513.SZ",
+    "301580.SZ",
     "301596.SZ",
     "301602.SZ",
-    "301655.SZ",
+    "301628.SZ",
     "301683.SZ",
     "3023.TW",
     "3035.TW",
@@ -323,14 +349,21 @@
     "603173.SS",
     "603197.SS",
     "603262.SS",
+    "603275.SS",
     "603293.SS",
     "603370.SS",
+    "603373.SS",
     "603383.SS",
     "603395.SS",
     "603408.SS",
     "603489.SS",
+    "603580.SS",
+    "603685.SS",
+    "603861.SS",
     "603926.SS",
     "603993.SS",
+    "605005.SS",
+    "605007.SS",
     "605188.SS",
     "605305.SS",
     "605338.SS",
@@ -344,6 +377,7 @@
     "688057.SS",
     "688068.SS",
     "688155.SS",
+    "688179.SS",
     "688180.SS",
     "688290.SS",
     "688305.SS",
@@ -354,6 +388,8 @@
     "688505.SS",
     "688556.SS",
     "688562.SS",
+    "688623.SS",
+    "688631.SS",
     "688796.SS",
     "688827.SS",
     "688835.SS",
@@ -362,7 +398,6 @@
     "6919.TW",
     "7861.TW",
     "A",
-    "ABB.NS",
     "ABM",
     "ACN",
     "ADI",
@@ -415,6 +450,7 @@
     "CASY",
     "CBRL",
     "CBRS",
+    "CEC.DE",
     "CENT",
     "CHWY",
     "CIEN",
@@ -433,7 +469,6 @@
     "CRM",
     "CRWD",
     "CSWC",
-    "CUPID.NS",
     "CXM",
     "DCI",
     "DCO",
@@ -568,7 +603,6 @@
     "TNGX",
     "TOL",
     "TRLN",
-    "TRON",
     "TSHA",
     "TTAN",
     "TTC",
@@ -871,22 +905,6 @@
     },
     {
       "board": "consumer-discretionary",
-      "ticker": "SIG",
-      "field": "revenueQ",
-      "source": "sec-xbrl",
-      "storedPeriod": "2026-07-31",
-      "reportedPeriod": "2026-10-31"
-    },
-    {
-      "board": "consumer-discretionary",
-      "ticker": "SIG",
-      "field": "grossProfitQ",
-      "source": "sec-xbrl",
-      "storedPeriod": "2026-07-31",
-      "reportedPeriod": "2026-10-31"
-    },
-    {
-      "board": "consumer-discretionary",
       "ticker": "BIRK",
       "field": "revenueQ",
       "source": "earnings-calendar",
@@ -900,6 +918,22 @@
       "source": "earnings-calendar",
       "storedPeriod": "2026-06-30",
       "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "consumer-discretionary",
+      "ticker": "SIG",
+      "field": "revenueQ",
+      "source": "sec-xbrl",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "consumer-discretionary",
+      "ticker": "SIG",
+      "field": "grossProfitQ",
+      "source": "sec-xbrl",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
     },
     {
       "board": "consumer-discretionary",
@@ -1020,6 +1054,22 @@
       "source": "sec-xbrl",
       "storedPeriod": "2026-07-31",
       "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "consumer-discretionary",
+      "ticker": "CEC.DE",
+      "field": "revenueQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-06-30",
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "consumer-discretionary",
+      "ticker": "CEC.DE",
+      "field": "grossProfitQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-06-30",
+      "reportedPeriod": "2026-09-30"
     },
     {
       "board": "consumer-discretionary",
@@ -1339,14 +1389,6 @@
       "field": "grossProfitQ",
       "source": "sec-xbrl",
       "storedPeriod": "2025-12-31",
-      "reportedPeriod": "2026-09-30"
-    },
-    {
-      "board": "consumer-staples",
-      "ticker": "CUPID.NS",
-      "field": "revenueQ",
-      "source": "exchange",
-      "storedPeriod": "2026-06-30",
       "reportedPeriod": "2026-09-30"
     },
     {
@@ -2159,6 +2201,22 @@
     },
     {
       "board": "health-care",
+      "ticker": "KMTS",
+      "field": "revenueQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "health-care",
+      "ticker": "KMTS",
+      "field": "grossProfitQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "health-care",
       "ticker": "TSHA",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -2271,14 +2329,6 @@
     },
     {
       "board": "industrials",
-      "ticker": "ABB.NS",
-      "field": "revenueQ",
-      "source": "exchange",
-      "storedPeriod": "2026-06-30",
-      "reportedPeriod": "2026-09-30"
-    },
-    {
-      "board": "industrials",
       "ticker": "FERG",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -2351,6 +2401,22 @@
     },
     {
       "board": "industrials",
+      "ticker": "AGX",
+      "field": "revenueQ",
+      "source": "sec-xbrl",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "industrials",
+      "ticker": "AGX",
+      "field": "grossProfitQ",
+      "source": "sec-xbrl",
+      "storedPeriod": "2026-07-31",
+      "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "industrials",
       "ticker": "BLBD",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -2380,22 +2446,6 @@
       "source": "earnings-calendar",
       "storedPeriod": "2026-06-30",
       "reportedPeriod": "2026-09-30"
-    },
-    {
-      "board": "industrials",
-      "ticker": "AGX",
-      "field": "revenueQ",
-      "source": "sec-xbrl",
-      "storedPeriod": "2026-07-31",
-      "reportedPeriod": "2026-10-31"
-    },
-    {
-      "board": "industrials",
-      "ticker": "AGX",
-      "field": "grossProfitQ",
-      "source": "sec-xbrl",
-      "storedPeriod": "2026-07-31",
-      "reportedPeriod": "2026-10-31"
     },
     {
       "board": "industrials",
@@ -2495,6 +2545,14 @@
     },
     {
       "board": "industrials",
+      "ticker": "002073.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "industrials",
       "ticker": "KFY",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -2543,7 +2601,7 @@
     },
     {
       "board": "industrials",
-      "ticker": "601326.SS",
+      "ticker": "603098.SS",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -2551,7 +2609,7 @@
     },
     {
       "board": "industrials",
-      "ticker": "603098.SS",
+      "ticker": "601326.SS",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -2911,11 +2969,27 @@
     },
     {
       "board": "it-services",
+      "ticker": "688631.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": "2025-09-30",
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "it-services",
       "ticker": "SAIC",
       "field": "revenueQ",
       "source": "sec-xbrl",
       "storedPeriod": "2026-07-31",
       "reportedPeriod": "2026-10-30"
+    },
+    {
+      "board": "it-services",
+      "ticker": "002421.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
     },
     {
       "board": "materials",
@@ -3023,6 +3097,14 @@
     },
     {
       "board": "materials",
+      "ticker": "002101.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": "2014-03-31",
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "materials",
       "ticker": "SMG",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -3112,14 +3194,6 @@
     {
       "board": "materials",
       "ticker": "601992.SS",
-      "field": "revenueQ",
-      "source": "exchange",
-      "storedPeriod": null,
-      "reportedPeriod": "2026-09-30"
-    },
-    {
-      "board": "real-estate",
-      "ticker": "1808.TW",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -3283,6 +3357,14 @@
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": "2026-06-30",
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "semiconductors",
+      "ticker": "003026.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
       "reportedPeriod": "2026-09-30"
     },
     {
@@ -4103,6 +4185,22 @@
     },
     {
       "board": "software-comm-services",
+      "ticker": "ORCL",
+      "field": "revenueQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-08-31",
+      "reportedPeriod": "2026-11-30"
+    },
+    {
+      "board": "software-comm-services",
+      "ticker": "ORCL",
+      "field": "grossProfitQ",
+      "source": "earnings-calendar",
+      "storedPeriod": "2026-08-31",
+      "reportedPeriod": "2026-11-30"
+    },
+    {
+      "board": "software-comm-services",
       "ticker": "LLYVA",
       "field": "revenueQ",
       "source": "sec-xbrl",
@@ -4127,14 +4225,6 @@
     },
     {
       "board": "survival",
-      "ticker": "000524.SZ",
-      "field": "revenueQ",
-      "source": "exchange",
-      "storedPeriod": null,
-      "reportedPeriod": "2026-09-30"
-    },
-    {
-      "board": "survival",
       "ticker": "000948.SZ",
       "field": "revenueQ",
       "source": "exchange",
@@ -4151,6 +4241,14 @@
     },
     {
       "board": "survival",
+      "ticker": "002870.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "002992.SZ",
       "field": "revenueQ",
       "source": "exchange",
@@ -4160,6 +4258,14 @@
     {
       "board": "survival",
       "ticker": "003040.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "300525.SZ",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4191,6 +4297,14 @@
     },
     {
       "board": "survival",
+      "ticker": "300889.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "301148.SZ",
       "field": "revenueQ",
       "source": "exchange",
@@ -4200,6 +4314,14 @@
     {
       "board": "survival",
       "ticker": "301303.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "301580.SZ",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4271,6 +4393,14 @@
     },
     {
       "board": "survival",
+      "ticker": "603275.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "603293.SS",
       "field": "revenueQ",
       "source": "exchange",
@@ -4280,6 +4410,14 @@
     {
       "board": "survival",
       "ticker": "603370.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "603373.SS",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4351,6 +4489,14 @@
     },
     {
       "board": "survival",
+      "ticker": "688179.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "688290.SS",
       "field": "revenueQ",
       "source": "exchange",
@@ -4360,6 +4506,14 @@
     {
       "board": "survival",
       "ticker": "688499.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "688623.SS",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4407,7 +4561,31 @@
     },
     {
       "board": "survival",
+      "ticker": "605005.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "603685.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "300946.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "001400.SZ",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4439,6 +4617,14 @@
     },
     {
       "board": "survival",
+      "ticker": "003036.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "688562.SS",
       "field": "revenueQ",
       "source": "exchange",
@@ -4452,14 +4638,6 @@
       "source": "sec-xbrl",
       "storedPeriod": null,
       "reportedPeriod": "2025-02-28"
-    },
-    {
-      "board": "survival",
-      "ticker": "TRON",
-      "field": "revenueQ",
-      "source": "sec-xbrl",
-      "storedPeriod": null,
-      "reportedPeriod": "2026-09-30"
     },
     {
       "board": "survival",
@@ -4535,6 +4713,14 @@
     },
     {
       "board": "survival",
+      "ticker": "301628.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "605366.SS",
       "field": "revenueQ",
       "source": "exchange",
@@ -4551,7 +4737,31 @@
     },
     {
       "board": "survival",
+      "ticker": "603861.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "603197.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "300918.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "001314.SZ",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4583,7 +4793,7 @@
     },
     {
       "board": "survival",
-      "ticker": "301306.SZ",
+      "ticker": "301398.SZ",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4607,7 +4817,7 @@
     },
     {
       "board": "survival",
-      "ticker": "301655.SZ",
+      "ticker": "603580.SS",
       "field": "revenueQ",
       "source": "exchange",
       "storedPeriod": null,
@@ -4626,6 +4836,14 @@
       "ticker": "OBX",
       "field": "revenueQ",
       "source": "sec-xbrl",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "000595.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
       "storedPeriod": null,
       "reportedPeriod": "2026-09-30"
     },
@@ -4663,9 +4881,25 @@
     },
     {
       "board": "survival",
+      "ticker": "605007.SS",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
       "ticker": "NEXT",
       "field": "revenueQ",
       "source": "sec-xbrl",
+      "storedPeriod": null,
+      "reportedPeriod": "2026-09-30"
+    },
+    {
+      "board": "survival",
+      "ticker": "301190.SZ",
+      "field": "revenueQ",
+      "source": "exchange",
       "storedPeriod": null,
       "reportedPeriod": "2026-09-30"
     },
@@ -4799,18 +5033,18 @@
     },
     {
       "board": "tech-hardware",
-      "ticker": "3010.TW",
+      "ticker": "301162.SZ",
       "field": "revenueQ",
       "source": "exchange",
-      "storedPeriod": null,
+      "storedPeriod": "2025-03-31",
       "reportedPeriod": "2026-09-30"
     },
     {
       "board": "tech-hardware",
-      "ticker": "3023.TW",
+      "ticker": "3010.TW",
       "field": "revenueQ",
       "source": "exchange",
-      "storedPeriod": "2026-06-30",
+      "storedPeriod": null,
       "reportedPeriod": "2026-09-30"
     },
     {
@@ -4828,6 +5062,14 @@
       "source": "sec-xbrl",
       "storedPeriod": "2026-07-31",
       "reportedPeriod": "2026-10-31"
+    },
+    {
+      "board": "tech-hardware",
+      "ticker": "3023.TW",
+      "field": "revenueQ",
+      "source": "exchange",
+      "storedPeriod": "2026-06-30",
+      "reportedPeriod": "2026-09-30"
     },
     {
       "board": "tech-hardware",
@@ -4928,6 +5170,7 @@
   ],
   "pastEarnings": {
     "4716.T": "2026-12-22",
+    "8227.T": "2026-12-24",
     "BCHN.SW": "2026-11-03",
     "BCO": "2026-11-04",
     "BCRX": "2026-11-04",
