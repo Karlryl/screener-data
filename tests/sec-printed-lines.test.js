@@ -424,7 +424,7 @@ test('purchases: a payment that is not understood is named, a part of the firm i
   assert.equal(page([Y], PPE).rows.length, 1);
 });
 test('short-term investments: two printed rows are one line', () => {
-  const st = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':AssetsCurrent', 'Total current assets', 5000], ['x:L', 'Long-term marketable securities', 187], [':Assets', 'Total assets', 9000], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
+  const st = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':AssetsCurrent', 'Total current assets', rows.reduce((a, r) => a + (/^total/i.test(r[1]) ? 0 : r[2]), 9)], ['x:L', 'Long-term marketable securities', 187], [':Assets', 'Total assets', 9000], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
   assert.equal(st([':DepositsAssetsCurrent', 'Short-term time deposits', 370], [':ShortTermInvestments', 'Short-term investments', 67]), 437, 'ACMR');
   assert.equal(st([':OtherShortTermInvestments', 'Short-term investments', 750], [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Marketable securities', 91]), 841, 'SYK');
   assert.equal(st([':ShortTermInvestments', 'Short-term investments', 333.2], [':MarketableSecurities', 'Marketable securities', 198.3]), 531.5, 'AXON');
@@ -565,15 +565,43 @@ test('debt: the total of one kind of loan takes the place of that kind only', ()
   assert.deepEqual([total(L, ['x:T', 'Total unsecured long-term debt', 100]), total(L, ['x:T', 'Total long-term debt', 100]), total(L, ['x:T', 'Total secured long-term debt', 100])], ['debt-row-not-understood', 100, 100], 'the total of another kind (invented)');
 });
 
-test('short-term investments: only a row that says it is the total, and is one in every column, stands for the others (invented)', () => {
-  const at = (names, before) => {
-    const rows = [[':CashAndCashEquivalentsAtCarryingValue', 'Cash and cash equivalents', 50, 40], [':MarketableSecuritiesCurrent', names[0], 100, before], [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 60, 50], [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 40, 30], [':AssetsCurrent', 'Total current assets', 250, 300], [':Assets', 'Total assets', 1000, 900]];
-    const sheet = statement('balance', D, rows, 0.5);
-    sheet.rows.forEach((r, i) => { r.values['202412|0'] = rows[i][3]; });
-    const a = printedLines([sheet])('shortTermInvestments', D);
-    return a.rows ? a.rows.reduce((s, r) => s + r.values[D], 0) : a.reason;
-  };
-  assert.equal(at(['Short-term equity securities'], 90), 200, 'the sum by chance: the year before disproves it');
-  assert.equal(at(['Short-term equity securities'], 80), 'several-rows-of-this-name', 'the sum in both years, but no word of a total');
-  assert.equal(at(['Total short-term investments'], 80), 100);
+test('short-term investments: the printed total of the current assets proves which row repeats the others (invented, review rounds 1 and 2)', () => {
+  const G = [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 60], T = [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 40];
+  const at = (current, label, ...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash and cash equivalents', 50], [':MarketableSecuritiesCurrent', label, 100], ...rows, [':AssetsCurrent', 'Total current assets', current], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D);
+  const MANY = 'several-rows-of-this-name', CD = ['x:CD', 'Short-term certificates of deposit', 0];
+  assert.equal(at(250, 'Short-term equity securities', G, T), 200, 'as large as the others by chance, and counted once');
+  assert.equal(at(250, 'Total short-term equity securities', G, T), 200, 'the total of one kind of securities is not the total of all');
+  assert.equal(at(150, 'Total short-term investments', G, T), 100, 'the total of the others');
+  assert.equal(at(150, 'Short-term investments', G, T, CD), MANY, 'printed twice, and no word of a total');
+  assert.equal(at(150, 'Total short-term equity securities', G, T), MANY, 'printed twice, and the name covers no deposits');
+  assert.equal(at(150, 'Total marketable securities', G, T), MANY, 'securities hold no deposits');
+  assert.equal(at(150, 'Total short-term equity securities', G, [':OtherShortTermInvestments', 'Short-term corporate debt securities', 40]), MANY, 'printed twice, and equity holds no debt securities');
+  assert.equal(at(150, 'Total short-term investments', G, T, ['x:All', 'Total cash and short-term investments', 150]), 100, 'two totals among the rows');
+  assert.equal(at(250, 'Total short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'a total, but another row could be the repeated one');
+  assert.equal(at(400, 'Short-term investments', G, T), MANY, 'the current assets do not add up, so nothing is known');
+  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G), 160, 'ACM Research: a row without its amount explains why the sum falls short');
+  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G, T), MANY, 'as large as the others together');
+  assert.equal(at(180, 'Short-term investments', ['x:O', 'Other receivables', null], G), MANY, 'more than the total: something is printed twice');
+  assert.equal(at(250, 'Short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'two rows could be the repeated one');
+});
+
+test('purchases of plant: what stands behind "capital investments in" decides (invented, review round 2)', () => {
+  const read = (label, line) => own('cash', [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 400], [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property, plant and equipment', -100], ['x:Own', label, -50], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -150]], line, D), capex = (label) => read(label, 'capex');
+  for (const what of ['common shares', 'common stock', 'partnerships', 'ownership interests', 'equity securities', 'a joint venture', 'minority stakes']) assert.deepEqual([capex('Capital investments in ' + what), read('Capital investments in ' + what, 'investment')], [-100, -100], what);
+  for (const what of ['water systems', 'energy assets', 'major maintenance of energy assets', 'buildings']) assert.equal(capex('Capital investments in ' + what), -150, what);
+  for (const what of ['growth initiatives', 'ownership interests in pipelines']) assert.equal(typeof read('Capital investments in ' + what, 'investment'), 'string', what + ': not known, so the whole spending is empty');
+});
+
+test('debt: a total stands only for loans its name covers (invented, review round 2)', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
+  const WHY = 'debt-row-not-understood', L = 'Secured long-term bank loan';
+  for (const [loan, name, v, want] of [
+    [L, 'Total unsecured long-term debt', 50, WHY], ['Recourse long-term debt', 'Total nonrecourse long-term debt', 100, WHY], ['Recourse long-term debt', 'Total non-recourse long-term debt', 50, WHY],
+    [L, 'Total secured and unsecured long-term debt', 100, 100], ['Recourse long-term debt', 'Total recourse and non-recourse debt', 100, 100], [L, 'Total secured long-term debt', 50, 50], [L, 'Total long-term debt, net of unamortized debt issuance costs', 100, 100],
+    ['Fixed-rate long-term debt', 'Total variable-rate long-term debt', 100, WHY], ['Long-term debt to third parties', 'Total long-term debt to related parties', 100, WHY], [L, 'Total wholesale long-term debt', 100, WHY], [L, 'Total wholesale long-term debt', 50, 50],
+  ]) assert.equal(total(['x:L', loan, 50], ['x:T', name, v]), want, `${loan} beside ${name} of ${v}`);
+  assert.equal(total(['x:A', 'Secured bank loan', 50], ['x:B', 'Secured notes', 30], ['x:T', 'Total unsecured long-term debt', 80]), WHY, 'a sum by chance');
+  assert.equal(total(['x:A', 'Bank loan', 50], ['x:B', 'Notes payable', 30], ['x:T', 'Total secured long-term debt', 80]), 80, 'two rows that add up prove the total');
+  assert.equal(total(['x:A', L, 50], ['x:T', 'Total unsecured debt', 50], ['x:B', 'Notes payable', 30], ['x:T2', 'Total debt', 80]), WHY, 'the larger total must not leave the first loan beside it');
+  assert.equal(total(['x:F', 'Federal Home Loan Bank advances', 20250], ['x:W', 'Total wholesale borrowings', 20250], ['x:J', 'Junior subordinated debentures', 579], ['x:S', 'Subordinated notes', 438], [':LongTermDebt', 'Total borrowed funds', 21267]), 21267, 'New York Community, December 2023');
 });

@@ -440,7 +440,19 @@ A second check found balance sheets where one kind of loan was shown as the debt
   Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
 - Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
   beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
-- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis), where the
+  printed total of the current assets proves that each row counts once. Where it proves that exactly one row repeats the others, that row
+  stands for them if its name says it is their total and covers their kind (securities hold no deposits). Everything else is
+  `several-rows-of-this-name`. One exception: a current asset was read without its amount and the sum falls short of the total
+  (ACM Research, other receivables); then the rows are added, unless one is as large as the others together.
+- "Capital investments in ...": what stands behind it decides. Shares, interests and ventures are no plant; an object the reader does not
+  know is `investment-row-not-understood`.
+- Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
+  unsecured"), or the kind the loan names too. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and
+  subordinated, fixed and floating) are never the same loan, even where the amounts are equal.
+
+These three rules came out of the second review, whose examples were invented. On the 40,513 filings with stored pages (1,835,690 cells)
+they change no amount and no reason.
 
 Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
 552 cells of the purchases and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
