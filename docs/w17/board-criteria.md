@@ -1,4 +1,4 @@
-# W17 5c: what belongs on which board (criteria, version 1, 22.12.2026)
+# W17 5c: what belongs on which board (criteria, version 2, 24.12.2026)
 
 Written before the bulk reading, by the AI, not yet reviewed by the other AI. These criteria replace the vendor's sector words once Yahoo is off.
 They describe the 13 boards as `src/scoring/router.js` builds them today and settle the cases it leaves to a vendor label.
@@ -40,11 +40,18 @@ I knew the 40 firms of the first comparison when I wrote this, so those 40 are n
 | Reason | Test on the filing |
 | --- | --- |
 | telecom | access to telephone, internet, cable or satellite networks is the largest revenue |
-| bank | takes deposits and interest is the largest income |
-| lender | interest and gains on own loans are the largest income |
+| bank | takes deposits, and net interest is more than all other income together |
+| lender | net interest and gains or losses on own loans are more than all other income together |
 | insurer | premiums are the largest revenue; health plans are the exception (health-care) |
 | mortgage trust | a trust whose assets are mainly mortgages or mortgage securities |
 | investment vehicle | closed-end fund, business development company, shell or blank-cheque company, holding whose income is the value change of its stakes |
+
+**Bank and lender, version 2 (decided by Codex on 2026-12-24, 90 %).** Net interest is interest income less interest expense, before provisions for credit losses, for the whole group and one full fiscal year;
+the other income rows are added up without counting one twice. Costs of funding are taken off once. Repaid loans and the whole proceeds of loans sold are no income; fees for arranging or servicing loans do not count as interest.
+Rule 3 holds here too: a lead under 10 points of net revenue is `unclear`, and so is a split of the funding costs that decides the case and is not reported. Version 1 left open whether interest counts before or after its expense and what it is compared with.
+Fiscal 2025, USD million, net interest against the rest of net revenue: Morgan Stanley 10,046 against 60,599 and American Express 17,364 against 54,865 (no bank by this test); Goldman Sachs 13,559 against 44,724 (no bank);
+Schwab 11,750 against 12,171, 49 %, so `unclear` where version 1 had `bank`. Off the boards either way. The four figures come from the filings' own tagged amounts. The other firms read under version 1 as bank or lender have not been compared again.
+Strongest counterargument: a firm with a thin margin can carry large credit risks all the same; the test describes the main business, not the balance sheet.
 
 The router keeps its own checks on the figures (no gross profit at lenders, negative revenue at funds). If the reading and those checks disagree,
 the firm is `unclear`.
