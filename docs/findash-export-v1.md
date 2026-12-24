@@ -1648,8 +1648,8 @@ sends, until a person removes the row; after `recheckBy` they stay empty and the
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
 not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
-HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ and 688489.SS: `price12m` alone
-(their high is later than the split, so `d52` is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 688489.SS, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ: `price12m` alone
+(its high is later than the split, so `d52` is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 

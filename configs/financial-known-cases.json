@@ -37111,16 +37111,18 @@
       "caseId": "688489ss-kursbruch-20261224",
       "ticker": "688489.SS",
       "listingAliases": [],
-      "metrics": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
       "storeFields": [
         "price12m"
       ],
-      "recheckBy": "2027-05-31",
+      "recheckBy": "2027-01-08",
       "revision": "2026-12-24-kursbrueche-2",
       "verifiedAt": "2026-12-24",
-      "reason": "Die Kursänderung über 12 Monate wird nicht gezeigt, weil bei Sansec im Mai 2026 aus zehn alten Aktien rund 14,8 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
-      "vendorSeen": "Export of 24.12.2026: price12m +32.2. Yahoo: close 42.31 CNY on 26.05.2026, 27.57 on 27.05. (factor 0.652), no split listed. Converted, the change is about +95.6. The distance to the 52-week high is right (high 59.88 of 23.12.2026, after the split).",
-      "reviewByReason": "The old closes leave the 12-month window on 27.05.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil bei Sansec im Mai 2026 aus zehn alten Aktien rund 14,8 neue wurden und Yahoo die Kurse davor nicht umgerechnet hat. Alte und neue Kurse passen deshalb nicht zusammen.",
+      "vendorSeen": "Export of 24.12.2026: d52 0, price12m +32.2. Yahoo: close 42.31 CNY on 26.05.2026, 27.57 on 27.05. (factor 0.652), no split listed. Converted, the change is about +95.6. The real high is 59.88 (23.12.2026), so d52 is about -5.1; the stored high dates from the full pull of 01.12.2026 and must be an old, not converted one (probably 50.84 of 15.01.2026), because the shown 0 needs a high below 56.82 and the highest price after the split was 32.35 then.",
+      "reviewByReason": "After the next full pull (about 31.12.2026) the vendor high is above every old price: take fiftyTwoWeekHigh out of the row once it reads 59.88 or more. The old closes leave the 12-month window on 27.05.2027. Then check that no close before the ex-date is left in the vendor high and in the price store, and remove the row.",
       "sources": [
         {
           "url": "https://stockmc.xueqiu.com/202605/688489_20260521_GFT2.pdf",
@@ -37143,12 +37145,12 @@
         "price12m",
         "preisschritt"
       ],
-      "recheckBy": "2027-06-21",
+      "recheckBy": "2027-01-08",
       "revision": "2026-12-24-kursbrueche-2",
       "verifiedAt": "2026-12-24",
-      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil Yahoo für AVIC Chengdu Aircraft bis zum 23.12.2026 über ein Jahr lang denselben Kurs von 72,18 Yuan geliefert hat. In Wirklichkeit wurde die Aktie zu anderen Kursen gehandelt.",
+      "reason": "Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil die Tageskurse von Yahoo bei AVIC Chengdu Aircraft bis zum 23.12.2026 über ein Jahr lang auf 72,18 Yuan standen. In Wirklichkeit wurde die Aktie zu anderen Kursen gehandelt.",
       "vendorSeen": "Export of 24.12.2026: d52 -27.03, price12m -26.5. Yahoo: 72.18 CNY with volume 0 on every day up to 23.12.2026, real trading from 24.12. (52.80). Sohu: 76.36 on 24.12.2025, 51.85 on 23.12.2026, 52.80 on 24.12.2026, high 89.53 in January 2026; so about -31 and -41. The price step 72.18 to 52.80 would be shown as -26.9 instead of +1.8.",
-      "reviewByReason": "A row may stay at most 183 days without a check. The frozen closes leave the 12-month window on 24.12.2027; until then renew the row, or remove it once the store holds the real closes. The hold of the price step is needed only while 23.12.2026 is one of the two days; take it out with the next change of this table.",
+      "reviewByReason": "The frozen closes leave the 12-month window on 24.12.2027; until then renew the row, or remove it once the store holds the real closes. The hold of the price step is needed only while 23.12.2026 is one of the two days, so from 26.12.2026 on it hides right steps: the early date is there to take it out.",
       "sources": [
         {
           "url": "https://q.stock.sohu.com/hisHq?code=cn_302132&start=20251222&end=20261224&stat=0&order=D&period=d&rt=json",

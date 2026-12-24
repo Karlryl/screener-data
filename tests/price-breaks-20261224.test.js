@@ -10,9 +10,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO', '301219.SZ', '002831.SZ', '302132.SZ'], OTHER = 'KBH';
+const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO', '301219.SZ', '002831.SZ', '688489.SS', '302132.SZ'], OTHER = 'KBH';
 // Only the 12-month change is wrong: the 52-week high is later than the split.
-const ONLY_12M = ['301607.SZ', '688489.SS'];
+const ONLY_12M = ['301607.SZ'];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'price-breaks-'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 process.env.FINDASH_PRICES_DIR = dir;
