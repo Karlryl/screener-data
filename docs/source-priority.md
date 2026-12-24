@@ -34,7 +34,7 @@ Am 21.11. trugen 15.769 von 15.772 Snapshot-Dateien diese drei Blöcke mit zusam
 1. Für jedes Feld, das eine Firma bei der SEC meldet (10-K, 10-Q, Änderungen gewinnen), gilt die SEC-Zahl.
 2. Meldet sie das Feld nicht oder nicht frisch (Zeitraum endet mehr als ein Quartal vor dem neuesten), gilt je Feld eine festgeschriebene Ersatzquelle mit Zeitraum, sonst bleibt das Feld leer mit Grund.
 3. Felder, die es bei der SEC nicht gibt (Kurs, Börsenwert, Analystenschätzungen), bleiben bei Marktdaten.
-4. Ausländische Firmen nehmen ihre amtliche Heimatquelle, wo das Projekt eine hat (Japan EDINET, Taiwan MOPS, China CNINFO/Eastmoney, Brasilien CVM; im Projekt außerdem Korea OpenDART und Indien NSE), sonst Yahoo.
+4. Ausländische Firmen nehmen ihre amtliche Heimatquelle, wo das Projekt eine hat (Japan EDINET, Taiwan MOPS, China CNINFO/Eastmoney, Brasilien CVM; im Projekt außerdem Korea OpenDART), sonst Yahoo. Für Indien gibt es seit dem 23.12.2026 keine Heimatquelle mehr, weil die Daten der Börse NSE aus dem Projekt genommen wurden; dort bleibt Yahoo.
 5. Jede Zahl trägt Quelle und Zeitraum.
 
 ## Wie ein neues Feld einen Eintrag bekommt
@@ -72,20 +72,20 @@ Anzahl = Snapshot-Dateien vom 21.11.2026, die den Schlüssel tragen (der Schlüs
 | `timeseries.grossProfitQ` | quarter | GrossProfit | CVM | 15.769 |
 | `timeseries.netIncomeQ` | quarter | NetIncomeLoss | CVM | 15.769 |
 | `timeseries.reportedRevenueQEnds` | quarter | Periodenende des SEC-Umsatzquartals | MOPS, CNINFO/Eastmoney, CVM | 3 |
-| `annual.annualRev` | year | RevenueFromContractWithCustomerExcludingAssessedTax, Revenues u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.769 |
-| `annual.annualOpInc` | year | OperatingIncomeLoss | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.769 |
-| `annual.annualNetIncome` | year | NetIncomeLoss | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.769 |
-| `annual.annualGP` | year | GrossProfit | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.769 |
+| `annual.annualRev` | year | RevenueFromContractWithCustomerExcludingAssessedTax, Revenues u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.769 |
+| `annual.annualOpInc` | year | OperatingIncomeLoss | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.769 |
+| `annual.annualNetIncome` | year | NetIncomeLoss | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.769 |
+| `annual.annualGP` | year | GrossProfit | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.769 |
 | `annual.annualCostOfRevenue` | year | CostOfRevenue, CostOfGoodsAndServicesSold | keine | 15.769 |
 | `annual.annualFCF` | year | NetCashProvidedByUsedInOperatingActivities, PaymentsToAcquirePropertyPlantAndEquipment u. a. | keine | 15.769 |
-| `annual.annualOCF` | year | NetCashProvidedByUsedInOperatingActivities | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.769 |
+| `annual.annualOCF` | year | NetCashProvidedByUsedInOperatingActivities | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.769 |
 | `annual.annualCapex` | year | PaymentsToAcquirePropertyPlantAndEquipment, PaymentsToAcquireProductiveAssets u. a. | keine | 15.769 |
-| `annual.annualBalance` | year | CashAndCashEquivalentsAtCarryingValue, LongTermDebtNoncurrent u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE (Vermögen und Eigenkapital, CNINFO/Eastmoney auch kurzfristige Verbindlichkeiten) | 15.769 |
+| `annual.annualBalance` | year | CashAndCashEquivalentsAtCarryingValue, LongTermDebtNoncurrent u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney (Vermögen und Eigenkapital, CNINFO/Eastmoney auch kurzfristige Verbindlichkeiten) | 15.769 |
 | `annual.annualRnD` | year | ResearchAndDevelopmentExpense | keine | 15.769 |
 | `annual.annualSBC` | year | ShareBasedCompensation | keine | 15.769 |
 | `annual.annualSGA` | year | SellingGeneralAndAdministrativeExpense | keine | 14.514 |
 | `annual.annualDepreciation` | year | DepreciationDepletionAndAmortization | keine | 14.707 |
-| `annual.annualShares` | year | dei:EntityCommonStockSharesOutstanding, CommonStockSharesOutstanding u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, NSE, CVM | 15.747 |
+| `annual.annualShares` | year | dei:EntityCommonStockSharesOutstanding, CommonStockSharesOutstanding u. a. | EDINET, OpenDART, MOPS, CNINFO/Eastmoney, CVM | 15.747 |
 | `annual.annualRepurchase` | year | PaymentsForRepurchaseOfCommonStock | keine | 8.691 |
 | `annual.annualDividendsPaid` | year | PaymentsOfDividends, PaymentsOfDividendsCommonStock | keine | 13.079 |
 | `annual.annualNetCommonStockIssuance` | year | ProceedsFromIssuanceOfCommonStock, PaymentsForRepurchaseOfCommonStock | keine | 11.194 |
@@ -94,7 +94,7 @@ Dazu die 19 Periodenende-Geschwister, die ihrer Reihe folgen, je 15.769 Snapshot
 
 Seit dem 22.12.2026 kommt als 20. Geschwister `timeseries.netIncomeQEnds` dazu (in den Snapshots vom 21.11. noch 0). Neue Abrufe schreiben es aus derselben Quellzeile wie den Quartalsgewinn, gleich lang wie die Reihe. Ältere Snapshots ohne das Feld datiert `lib/quarter-ends.js`: Die Umsatzquartale gelten nur, wenn je Umsatzquartal eine Gewinnzelle dasteht, ältere Gewinnzellen darüber hinaus leer sind und die gespeicherten Periodenenden in `meta.statementPeriods.netIncomeQ` übereinstimmen. Sonst ist das Quartal unbekannt und bleibt ohne Datum.
 
-`annual.annualOpInc` stammt bei SEC-Meldern seit dem 29.08.2026 schon aus der SEC (bei japanischen, koreanischen und taiwanischen Firmen aus EDINET, OpenDART und den taiwanischen Jahreszahlen), wo der Umsatzabgleich über das ganze Fenster hält; es steht als `planned`, weil die Schichten für China, Indien und Brasilien nicht angeschlossen sind. Die FCF-Marge (`metrics.fcfMarginTTM`) folgt der Regel seit dem 18.11.2026 (#138) und steht deshalb als `live`; sie liest nur us-gaap-Zahlen in USD, Firmen mit IFRS-Abschluss (20-F) bekommen die Yahoo-Zwölfmonatszeile.
+`annual.annualOpInc` stammt bei SEC-Meldern seit dem 29.08.2026 schon aus der SEC (bei japanischen, koreanischen und taiwanischen Firmen aus EDINET, OpenDART und den taiwanischen Jahreszahlen), wo der Umsatzabgleich über das ganze Fenster hält; es steht als `planned`, weil die Schichten für China und Brasilien nicht angeschlossen sind. Die FCF-Marge (`metrics.fcfMarginTTM`) folgt der Regel seit dem 18.11.2026 (#138) und steht deshalb als `live`; sie liest nur us-gaap-Zahlen in USD, Firmen mit IFRS-Abschluss (20-F) bekommen die Yahoo-Zwölfmonatszeile.
 
 Kennzahlen aus Marktdaten (die 16 Einträge mit `market` im Ziel) tragen den Stand des letzten Vollabrufs: Läufe, die nur den Kurs holen, erneuern Kurs und Börsenwert, aber keine Kennzahl. Am 21.11. war `metrics.pe` im Median 10,6 Tage alt. Die sechs Kennzahlen aus Kurs und gemeldeter Zahl (`priceSales`, `pe`, `dividendYield`, `enterpriseValue`, `enterpriseToRevenue`, `enterpriseToEbitda`) stehen als `planned`: Der Marktteil bleibt bei Marktdaten, der gemeldete Teil soll aus der SEC kommen. Schulden zählen als LongTermDebtNoncurrent plus DebtCurrent; fehlt LongTermDebtNoncurrent, gilt LongTermDebt plus nur ShortTermBorrowings, weil LongTermDebt die kurzfristig fälligen Teile schon enthält.
 
