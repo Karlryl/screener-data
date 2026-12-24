@@ -179,7 +179,7 @@ test('F2: a revised close of a new high falls back to the high before it', () =>
 });
 
 test('F2: fewer than three delivered anchor days prove nothing, a gap in one does', () => {
-  const left = (n) => upd.advanceEntry(ENTRY, past().slice(5 - n), { runDay: '2026-12-24', from: FROM });
+  const left = (n) => upd.advanceEntry(ENTRY, past().slice(5 - n), { runDay: '2026-12-24', from: past()[5 - n].date });
   assert.equal(left(2).hold, 'basis-unproven');
   assert.equal(left(3).hold, undefined);
   assert.equal(Object.keys(left(3).anchors).some((d) => d < '2026-12-01'), false); // the lost ones are replaced
@@ -218,11 +218,12 @@ test('anchor days are weekdays: the daily pull drops weekend bars', () => {
 
 test('F5: a bar from before the seed day counts as soon as a fetch delivers it, a leftover never does', () => {
   const e = { ...ENTRY, athDate: '2026-11-20', ath: 98 };
-  const bars = [bar('2026-11-05', 120), ...past().map((b) => (b.date === '2026-11-02' ? bar(b.date, 97) : b))];
+  const own = bar('2026-11-20', 98);
+  const bars = [bar('2026-11-05', 120), own, ...past().map((b) => (b.date === '2026-11-02' ? bar(b.date, 97) : b))];
   const entry = { ...e, anchors: { ...ANCHORS, '2026-11-02': 97 } };
   assert.deepEqual([upd.advanceEntry(entry, bars, { runDay: '2026-12-24', from: '2026-11-01' })].map((x) => [x.ath, x.athDate])[0], [120, '2026-11-05']);
   // CRWD: 488.76 of June 2025 was never adjusted for the split, it lies before the first delivered day.
-  const left = upd.advanceEntry(entry, [bar('2025-06-03', 180), ...past().map((b) => (b.date === '2026-11-02' ? bar(b.date, 97) : b))], { runDay: '2026-12-24', from: '2025-11-18' });
+  const left = upd.advanceEntry(entry, [bar('2025-06-03', 180), own, ...past().map((b) => (b.date === '2026-11-02' ? bar(b.date, 97) : b))], { runDay: '2026-12-24', from: '2025-11-18' });
   assert.deepEqual([left.ath, left.athDate], [99, '2026-12-22']);
 });
 
@@ -300,7 +301,7 @@ test('F3: the seed holds a suspicious high, and leaves out a refuted one in seed
   const fixed = closes.map((b) => (b === spike ? bar(b.date, 104) : b));
   assert.equal(daily(fixed).ath, 104);
   // As the newest price a refuted close shows nothing.
-  assert.equal(upd.advanceEntry({ ...e, anchors: { [closes[0].date]: closes[0].close, [closes[1].date]: closes[1].close } }, closes.slice(0, 5), { runDay: '2026-12-23', from: closes[0].date, ticker: 'X', refuted }).hold, 'suspicious-close');
+  assert.equal(upd.advanceEntry({ ...e, ath: closes[0].close, athDate: closes[0].date, anchors: { [closes[0].date]: closes[0].close, [closes[1].date]: closes[1].close } }, closes.slice(0, 5), { runDay: '2026-12-23', from: closes[0].date, ticker: 'X', refuted }).hold, 'suspicious-close');
   const cord = { X: [{ date: '2026-12-23', close: 122, before: { date: '2026-12-22', close: 99 }, source: 's' }] }; // too small a step for the spike rule
   assert.equal(run(ENTRY, [bar('2026-12-23', 122)], '2026-12-24', { ticker: 'X', refuted: cord }).hold, 'suspicious-close');
   assert.deepEqual([run(ENTRY, [bar('2026-12-23', 122), bar('2026-12-24', 99)], '2026-12-25', { ticker: 'X', refuted: cord })].map((x) => [x.hold, x.ath])[0], [undefined, 100]);
@@ -389,6 +390,9 @@ test('a step that fits a split is doubtful, a real fall is not', () => {
   for (const [close, k] of [[45, 0.5], [30, 1 / 3], [9, 0.1], [4.5, 0.05], [0.9, 0.01], [180, 2], [9000, 100]]) assert.deepEqual(doubts([[close, 1]]), [['2026-12-21', k]], String(close));
   assert.deepEqual(doubts([[45, null]]), [['2026-12-21', 0.5]]); // no volume: neither can be told
   assert.deepEqual(doubts([[45, 8]]), []); // half the price with eight times the money traded
+  assert.deepEqual(doubts([[180, 20]]), []); // a takeover: ten times the shares
+  assert.deepEqual(doubts([[450, 5]]), [['2026-12-21', 5]]); // five times the money only because the price is five times higher
+  assert.deepEqual(doubts([[9000, 1000]]), [['2026-12-21', 100]]); // rand to cents (OPA.JO), whatever the volume
   assert.deepEqual(doubts([[36, 1]]), []); // 60 % down fits no split
   assert.deepEqual(doubts([[60, 1]]), []); // 3:2 only when Yahoo lists it
   const split = [{ date: '2026-12-23', ratio: 1.5 }];
@@ -438,14 +442,21 @@ test('the full fetch finds a split that the older closes lack, also in the base 
   assert.deepEqual([based('2020-06-01').hold, based('2020-06-01').holdDate], ['split-basis-unproven', '2020-06-01']);
 });
 
+test('fields of older forms leave the state', () => {
+  const old = { ...ENTRY, refDate: '2026-05-13', refClose: 5, beforeFilled: { day: '2026-12-22', ath: 90, athDate: '2026-11-02' } };
+  const e = run(old, [], '2026-12-23');
+  assert.deepEqual([e.ath, 'refDate' in e, 'refClose' in e, 'beforeFilled' in e], [100, false, false, false]);
+});
+
 test('a high whose day Yahoo no longer sends is not proven', () => {
   const raised = run(ENTRY, [bar('2026-12-23', 120)], '2026-12-24');
   assert.equal(raised.ath, 120);
-  const back = run(raised, [bar('2026-12-24', 90)], '2026-12-25');
-  assert.deepEqual([back.ath, back.athDate, back.hold], [100, '2026-11-02', undefined]);
-  assert.equal(run(back, [bar('2026-12-23', 120), bar('2026-12-24', 90)], '2026-12-25').ath, 120); // it comes back
-  const { before, ...alone } = raised;
-  assert.equal(run(alone, [bar('2026-12-24', 90)], '2026-12-25').hold, 'basis-unproven');
+  const lost = run(raised, [bar('2026-12-24', 90)], '2026-12-25');
+  assert.deepEqual([lost.hold, lost.ath, upd.displayFor(lost)], ['basis-unproven', 120, null]); // not the lower high before it
+  const back = run(lost, [bar('2026-12-23', 120), bar('2026-12-24', 90)], '2026-12-26');
+  assert.deepEqual([back.hold, back.ath], [undefined, 120]); // it comes back
+  const above = run(lost, [bar('2026-12-24', 121)], '2026-12-26');
+  assert.deepEqual([above.hold, above.ath, above.athDate], [undefined, 121, '2026-12-24']); // a higher close ends the doubt
   assert.equal(run({ ...ENTRY, ath: 100, athDate: '2026-11-08' }, [], '2026-12-23').hold, undefined); // a Riyadh Sunday
 });
 

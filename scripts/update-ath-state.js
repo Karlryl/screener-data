@@ -121,16 +121,19 @@ function advanceEntry(entry, series, { runDay, from, doubts = [], ticker = '', r
   const closeOn = new Map(bars.map((b) => [b.date, b]));
   const usable = new Set(rules.withoutRefuted(ticker, bars, refuted));
   const inTable = new Set((Object.prototype.hasOwnProperty.call(refuted, ticker) ? refuted[ticker] : []).map((x) => x.date));
+  // A weekday inside the delivered days that Yahoo does not send: its close is not proven, right or wrong.
+  const gone = (day) => day >= from && !rules.isWeekend(day) && !closeOn.has(day);
   const onBasis = ([high, day]) => {
     const bar = closeOn.get(day);
     if (bar ? !usable.has(bar) : inTable.has(day)) return null;
-    // A weekday inside the delivered days that Yahoo no longer sends: its close is no longer proven.
-    if (!bar) return day >= from && !rules.isWeekend(day) ? null : [high * factor, day];
+    if (!bar) return gone(day) ? null : [high * factor, day];
     const own = bar.close;
     return Math.abs(own / (high * factor) - 1) <= rules.ANCHOR_AGREE ? [own, day] : null;
   };
   const before = start.before ? onBasis(start.before) : null;
-  const high = onBasis([start.ath, start.athDate]) || before;
+  // A day that is gone mostly comes back, so the lower high before it does not stand in; only a higher close ends the doubt.
+  const missing = gone(start.athDate) && !inTable.has(start.athDate);
+  const high = missing ? [start.ath * factor, start.athDate] : onBasis([start.ath, start.athDate]) || before;
   if (!high) return held(priced, 'basis-unproven');
   let [ath, athDate] = high;
 
@@ -138,13 +141,14 @@ function advanceEntry(entry, series, { runDay, from, doubts = [], ticker = '', r
   const anchors = factor !== 1 || rules.anchorsAge(start.anchors, finished) ? rules.pickAnchors(finished) : start.anchors;
   const out = { ...start, ath, athDate, anchors, ...(before && before !== high && { before }) };
   if (!before || before === high) delete out.before;
-  delete out.refDate; delete out.refClose; delete out.hold; delete out.holdDate;
+  for (const field of ['refDate', 'refClose', 'beforeFilled', 'hold', 'holdDate']) delete out[field]; // the first three: older forms
   let top = null;
   for (const b of finished) {
     if (!usable.has(b) || b.close <= ath) continue;
     if (b.close > ath * MAX_HIGH_STEP) return held(out, 'suspicious-close', b.date);
     ath = b.close; athDate = b.date; top = b;
   }
+  if (missing && !top) return held(out, 'basis-unproven');
   if (!usable.has(newest) || newest.close > ath * MAX_HIGH_STEP) return held(out, 'suspicious-close', newest.date);
   // Only the highest close matters. A suspicious one leaves the high unknown, it is never replaced by the next lower one.
   for (const b of [top, newest.close > ath ? newest : null]) {
