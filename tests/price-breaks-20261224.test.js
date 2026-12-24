@@ -28,6 +28,7 @@ const { price12mFor } = require('../lib/price12m.js');
 const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'hand-table-zahlen-20261223.json'), 'utf8')).snapshots.KBH;
 const row = (ticker, athEntries = {}) => {
   const s = structuredClone(base); s.meta.ticker = ticker;
+  s.marketCap.regularMarketTime = new Date().toISOString(); // a quote of today, else the stale-price hold empties the row too
   const feed = buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[ticker, ['dup-issuer']]]), athEntries, generatedAt: '2026-12-24T10:27:00.000Z' });
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
@@ -63,7 +64,7 @@ test('filter: a marked all-time high is empty with one German sentence, an unmar
   if (process.argv.includes('--prove-red-marks')) for (const t of MARKED) entries[t].needsReseed = false;
   const sentence = (r) => r.aus.filter((a) => a.startsWith('Abstand zum Allzeithoch wird nicht gezeigt, weil ')).length;
   for (const t of MARKED) { const r = row(t, entries); assert.equal(r.ath, undefined, t); assert.equal(sentence(r), 1, t); }
-  const free = row(OTHER, { [OTHER]: { ath: 100, athDate: '2026-01-05', lastClose: 80, lastDate: '2026-12-24', needsReseed: false } });
+  const free = row(OTHER, { [OTHER]: { ath: 100, athDate: '2026-01-05', lastClose: 80, lastDate: new Date().toISOString().slice(0, 10), needsReseed: false } });
   assert.equal(free.ath, -20); assert.equal(sentence(free), 0);
   // Bosch is held by its row in the known-cases table and brings that sentence; the general one would be a second.
   assert.equal(sentence(row('BOSCHLTD.NS', { 'BOSCHLTD.NS': { needsReseed: true } })), 0);

@@ -40,7 +40,7 @@ const SCHEMA = 'findash-export/v1';
 // DEFAULT_MAX_BYTES of data-layer/http-get.js, so a reader still on that default keeps working (test in
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
-const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil das gespeicherte Hoch und der heutige Kurs nicht zusammenpassen, zum Beispiel nach einem Aktiensplit.';
+const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
