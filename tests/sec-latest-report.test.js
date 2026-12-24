@@ -240,7 +240,7 @@ test('no text of an 8-K lifts a block by itself, whatever it says: only a row of
   const next = (await update(before, { asOf: '2026-08-06', universe: UNIVERSE, get, late: () => false, exits: none })).state;
   assert.deepEqual([publish(next, '2026-08-06', none).without[0]?.reason, unreadDeals(next).length, asked.length, next.firms[CIK].texts], ['deal-not-read-yet', 1, 0, undefined]);
   const bare = (await update(null, { asOf: '2026-08-06', universe: UNIVERSE, get: async (url) => (/companyfacts|Archives.*000032019326/.test(url) ? null : server.get(url)), late: () => false, exits: none })).state;
-  assert.deepEqual([publish(bare, '2026-08-06', none).without[0]?.reason, unreadDeals(bare).length], ['newest-report-not-read-yet', 1], 'the deal is named although the figures are out of reach');
+  assert.deepEqual([publish(bare, '2026-08-06', none).without[0]?.reason, unreadDeals(bare).length], ['deal-not-read-yet', 1], 'the deal is named although the figures are out of reach');
 });
 
 test('a correction that adds a sale to a purchase that was read before takes the row away (invented, review round 4)', async () => {
@@ -249,6 +249,29 @@ test('a correction that adds a sale to a purchase that was read before takes the
   const { state } = await go(null, '2026-08-06', [DEAL, TEN_Q]), next = (await go(state, '2026-08-07', [FIX, DEAL, TEN_Q])).state;
   assert.equal(publish(state, '2026-08-06', read).rows.length, 1);
   assert.deepEqual([publish(next, '2026-08-07', read).without[0]?.reason, next.firms[CIK].unread], ['deal-not-read-yet', [FIX.accn]]);
+});
+
+test('once the filing list is read, no failure after it brings the old row back (invented, review round 5)', async () => {
+  const DEAL = { form: '8-K', filed: '2026-10-05', end: '2026-10-01', items: '2.01', accn: '0000320193-26-000095' }, FIX = { ...DEAL, form: '8-K/A', filed: '2026-12-19', accn: '0000320193-26-000096' };
+  const table = (kind) => new Map([[CIK, [{ accn: DEAL.accn, kind, left: kind === 'exit' ? '2026-10-01' : null }]]]), index = { '2026-12-18': [] };
+  const refuse = () => { throw Object.assign(new Error('503'), { network: true }); }, broken = () => '{', at = (fail, filed) => { const s = sec({ filed, index }); return async (url) => (url.includes('/companyfacts/') ? fail() : s.get(url)); };
+  const go = (state, asOf, get, exits, late = () => false) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get, late, exits });
+  const look = ({ state }, exits) => { const f = publish(state, '2026-12-19', exits), named = unreadDeals(state).length; return [f.rows.length, f.without.find((x) => x.ticker === 'AAPL')?.reason, named]; };
+  const { state } = await go(null, '2026-12-11', sec({ filed: [DEAL, TEN_K, TEN_Q] }).get, table('purchase'));
+  state.indexedThrough = '2026-12-18'; // no index names a filing of the same day yet
+  assert.equal(state.firms[CIK].row.kind, 'year');
+  for (const fail of [refuse, broken]) for (const from of [state, null]) assert.deepEqual(look(await go(from, '2026-12-19', at(fail, [FIX, DEAL, TEN_K, TEN_Q]), table('purchase')), table('purchase')), [0, 'deal-not-read-yet', 1]);
+  assert.deepEqual(look(await go(null, '2026-12-19', at(refuse, [FIX, DEAL, TEN_K, TEN_Q]), table('exit')), table('exit')), [0, 'business-left-after-the-report', 1], 'a correction is named beside a known exit too');
+  // The same for a newer report: the list names it, its figures are refused.
+  const NEW = { ...TEN_K, form: '10-K/A', filed: '2026-12-19', accn: '0000320193-26-000099' }, purchase = table('purchase');
+  const newer = await go(state, '2026-12-19', at(refuse, [NEW, DEAL, TEN_K, TEN_Q]), purchase), odd = await go(state, '2026-12-19', at(broken, [NEW, DEAL, TEN_K, TEN_Q]), purchase);
+  assert.deepEqual([look(newer, purchase), look(odd, purchase)], [[0, 'newest-report-not-read-yet', 0], [0, 'report-not-readable', 0]]);
+  assert.deepEqual([newer.state.firms[CIK].retry, newer.state.firms[CIK].seen, newer.stats.failed.length], [true, '2026-12-19', 1], 'asked again the next day');
+  const old = structuredClone(state); old.firms[CIK].reader = 0;
+  assert.deepEqual(look(await go(old, '2026-12-19', at(refuse, [DEAL, TEN_K, TEN_Q]), purchase), purchase), [1, undefined, 0], 'the list names nothing new: the row stands');
+  // A row checked under the version before this one is no row while there is no time or no answer.
+  const two = structuredClone(state); two.firms[CIK].checked = 2;
+  for (const [get, late] of [[sec({ filed: [DEAL, TEN_K, TEN_Q], index }).get, () => true], [async (url) => (url.includes('/submissions/') ? refuse() : sec({ filed: [], index }).get(url)), () => false]]) assert.equal(look(await go(two, '2026-12-19', get, purchase, late), purchase)[0], 0);
 });
 
 test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {

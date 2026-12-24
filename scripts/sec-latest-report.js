@@ -76,31 +76,41 @@ async function readFirm(cik, old, asOf, get, exits) {
   // A stored row never outlives a block, whatever rule let it through (review of 2026-12-24).
   const left = businessExit(subs, asOf, exits), stands = !(old?.row && left.reason);
   if (old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, exits)) return { next: Object.assign(old, { checked: DEALS }), listed };
-  const entry = (r) => ({ listed, next: { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...(r.reason === NOT_READ && { retry: true }) } });
+  const entry = (r) => ({ listed, next: { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...([NOT_READ, NOT_READABLE].includes(r.reason) && { retry: true }) } });
+  if (left.reason) return entry(left); // before anything else is fetched: a failure there must not undo what the list says
+  try { return entry(await readFigures(cik, subs, asOf, get, exits)); } catch (e) {
+    // The list names filings the stored row does not know. The row is out of date, whatever SEC refuses to send now.
+    if (old && old.sig !== sig) e.next = entry({ reason: e.network ? NOT_READ : NOT_READABLE }).next;
+    throw e;
+  }
+}
+
+/** The newest report of one firm from its figures and printed pages; { reason: NOT_READ } while one of them is out of reach. */
+async function readFigures(cik, subs, asOf, get, exits) {
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
   // SEC leaves the filings of some firms with co-registrants out of companyfacts, and new ones arrive there late.
   // Every one of the newest period must be read: a correction that is out of reach would leave the old figure standing as the newest.
   for (const f of newestFilings(subs, asOf)) if (f.xbrl && !known.has(f.accn)) {
     const xml = f.inline && f.document ? await get(folder(cik, f.accn) + f.document.replace(/\.htm$/, '_htm.xml')) : null;
-    if (!xml) return entry({ reason: NOT_READ });
+    if (!xml) return { reason: NOT_READ };
     try { instances.push({ accn: f.accn, ...readInstance(xml, { cik, ...f }) }); } catch (e) { if (e.code !== 'NO_OWN_FACTS') throw e; } // a correction of the text alone carries no figures
   }
   const prints = {};
   for (const accn of filingsToRead({ subs, facts, instances, asOf })) {
     const summary = await get(folder(cik, accn) + 'FilingSummary.xml');
-    if (!summary) return entry({ reason: NOT_READ });
+    if (!summary) return { reason: NOT_READ };
     const pages = statementPages(summary), read = [];
     for (const kind of ['income', 'cash', 'balance']) for (const name of pages[kind]) {
       const html = await get(folder(cik, accn) + name);
-      if (!html) return entry({ reason: NOT_READ }); // a missing page must not look like a missing line
+      if (!html) return { reason: NOT_READ }; // a missing page must not look like a missing line
       const page = readPage(html);
       for (const row of page.rows) row.label = row.label.slice(0, MAX_LABEL); // the name patterns get slow on endless text
       read.push(fromPage(page, kind));
     }
     prints[accn] = read;
   }
-  return entry(latestReport({ subs, facts, instances, prints, asOf, exits }));
+  return latestReport({ subs, facts, instances, prints, asOf, exits });
 }
 
 /**
@@ -167,8 +177,10 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }) {
       failures = 0;
     } catch (e) {
       stats.failed.push(cik + ' ' + e.message);
-      if (e.network) failures++; // nothing learned: a stored row stands unless the firm filed
-      else { failures = 0; state.firms[cik] = { reader: READER, checked: DEALS, reason: NOT_READABLE, retry: true, seen: asOf }; }
+      failures = e.network ? failures + 1 : 0;
+      // Without e.next a refusal taught nothing new, and the stored row stands.
+      const next = e.next || (e.network ? null : { reader: READER, checked: DEALS, reason: NOT_READABLE, retry: true });
+      if (next) state.firms[cik] = { ...next, seen: asOf, ...(tableMark(cik, exits) && { deals: tableMark(cik, exits) }) };
     }
   }
   for (const cik of Object.keys(state.firms)) if (!ours.has(cik)) delete state.firms[cik];
