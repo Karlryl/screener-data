@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -26,10 +26,11 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const filings = { files: [], recent: { form: ['8-K'], filingDate: ['2026-06-10'], reportDate: ['2026-06-10'], items: ['2.01'], accessionNumber: ['a'] } }, subs = (cik, formerNames) => fs.writeFileSync(p('sec/subs/' + cik + '.json.gz'), zlib.gzipSync(JSON.stringify({ cik, formerNames, filings })));
     subs('0000320193', []); subs('0000000002', []);
     // Printed statements of the newest 10-Q and 10-K, as scripts/sec-statement-fetch.js stores them.
+    const total = JSON.parse(aapl).facts['us-gaap'].Assets.units.USD.find((f) => f.accn === '0000320193-26-000026' && f.end === '2026-09-26').val / 1e6;
     const face = (accn, income, cash) => { const d = p('sec/face/0000320193', accn), page = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', n + '.htm')); fs.mkdirSync(d, { recursive: true });
       fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync(['Statements of Operations', 'Statements of Cash Flows', 'Balance Sheets'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('')));
       fs.writeFileSync(path.join(d, 'R2.htm.gz'), zlib.gzipSync(page(income))); fs.writeFileSync(path.join(d, 'R3.htm.gz'), zlib.gzipSync(page(cash)));
-      fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr><tr><td onclick="\'defref_us-gaap_Assets\'">Total assets</td><td class="nump">1</td></tr></table>')); };
+      fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr>' + ['AssetsCurrent', 'AssetsNoncurrent', 'Assets'].map((c, i) => '<tr><td onclick="\'defref_us-gaap_' + c + '\'">' + c + '</td><td class="nump">' + [total / 2, total / 2, total][i] + '</td></tr>').join('') + '</table>')); };
     face('0000320193-26-000020', 'aapl-10q-income', 'aapl-10q-cash'); face('0000320193-26-000026', 'aapl-10k-income', 'aapl-10k-cash');
     fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { '0000320193': ['AAPL'], '0000000002': ['NOFACTS'] } }));
     fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'AAPL', b: 'tech' }, { t: 'NOFACTS', b: 'tech' }, { t: 'APC.DE', b: 'tech' }, { t: 'UNKNOWN', b: 'tech' }, { t: 'OFF' }] }));
@@ -62,6 +63,22 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     fs.writeFileSync(list, zlib.gzipSync('<Report><HtmlFileName>R3.htm</HtmlFileName><ShortName>Statements of Cash Flows</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
     assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'balance']], []]);
     fs.writeFileSync(list, full);
+    // Third to sixth review of 2026-12-23: the filing's own amounts must stand on the page as read, in the column of the same length.
+    const sheet = p('sec/face/0000320193/0000320193-26-000026/R2.htm.gz'), page = fs.readFileSync(sheet), html = zlib.gunzipSync(page).toString('utf8');
+    const without = (drop) => html.replace(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?defref_([\w-]+)(?:(?!<\/tr>)[\s\S])*<\/tr>/g, (tr, concept) => (drop(concept.replace('us-gaap_', '')) ? '' : tr));
+    const income = [['0000320193-26-000026', 'income']];
+    for (const [cut, lacks, lines] of [
+      [html.replaceAll('Sep. 26, 2026', 'Sep. 26, 2020'), income, ['revenue', 'netIncome']],
+      [without((c) => c !== 'IncomeTaxExpenseBenefit'), income, ['revenue', 'netIncome']],
+      [without((c) => c === 'NetIncomeLoss'), [], ['netIncome']],
+      [without((c) => !/^(IncomeTaxExpenseBenefit|NetIncomeLoss|EarningsPerShareBasic)$/.test(c)), [], ['revenue']],
+      [html.replaceAll('12 Months Ended', '9 Months Ended'), [], ['revenue', 'netIncome']]]) {
+      assert.notEqual(cut, html);
+      fs.writeFileSync(sheet, zlib.gzipSync(cut));
+      assert.deepEqual(red(), [1, lacks, []]);
+      assert.deepEqual(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).newestOffPage, { firms: 1, red: true, list: [{ cik: '0000320193', accn: '0000320193-26-000026', lines }] });
+    }
+    fs.writeFileSync(sheet, page);
     fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-14'], reportDate: ['2026-12-05'], items: [''], accessionNumber: ['0000320193-26-000099'], primaryDocument: ['q1.htm'] } } })));
     assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);
     // The same firm after a change of name next to an acquisition: every figure is out, and the report says what is lost.
@@ -145,4 +162,35 @@ test('the second net lists a firm when at least two older quarters, and half of 
   assert.equal(strong([100, 60, 100]).strong, false, 'one far quarter is not enough');
   assert.equal(strong([100, 76, 76, 76]).strong, false, 'below a quarter apart');
   assert.deepEqual([strong([100, 60]), strong([100, 60, 60], true), seriesDifference(firm(null), null, false)], [null, null, null]);
+});
+
+// Sixth review of 2026-12-23: no name of a row is asked for, only three amounts in a column of the report's day and the amounts the filing files.
+test('the newest report counts as read by its own amounts, whatever the firm calls its rows', () => {
+  const rows = (key, amounts) => amounts.map((v, i) => ({ concept: 'own:Row' + i, label: 'Row ' + i, values: { [key]: v } }));
+  const prints = (key, amounts, kind = 'income') => ({ x: [{ kind, tol: 0.5, rows: rows(key, amounts) }, { kind: 'cash', tol: 0.5, rows: rows(key, [9, 8, 7]) }, { kind: 'balance', tol: 0.5, rows: rows('202609|0', [500, 300, 200]) }] });
+  const read = { accn: 'x', form: '10-K', end: '2026-09-30' }, lacks = (sheets) => notRead({}, read, sheets).flatMap((u) => u.lacks);
+  assert.deepEqual(lacks(prints('202609|12', [100, 20, 80])), []);
+  assert.deepEqual(lacks(prints('202609|12', [100, 20, 80], 'comprehensive')), []);
+  assert.deepEqual(lacks(prints('202609|12', [100, 20])), ['income'], 'two amounts are no statement');
+  assert.deepEqual(lacks(prints('202509|12', [100, 20, 80])), ['income', 'cash'], 'the year before is not this report');
+  assert.deepEqual(lacks({ x: [...prints('202609|12', [1, 2, 3]).x.slice(0, 2), { kind: 'balance', rows: rows('202609|12', [1, 2, 3]) }] }), ['balance'], 'a balance sheet shows a day');
+  assert.deepEqual(notRead({ missing: 'filing-not-in-companyfacts', accn: 'y' }, read, prints('202609|12', [1, 2, 3])), [{ accn: 'y', lacks: ['figures'] }]);
+
+  const fact = (val, start, end = '2026-09-30', accn = 'x') => ({ accn, start, end, val });
+  const facts = (o) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries(o).map(([c, list]) => [c, { units: { USD: list } }])) } });
+  const off = (o, sheets, form = '10-K') => offPage({ ...read, form }, sheets, facts(o)), YEAR = '2025-10-01', HALF = '2026-04-01', LAST = '2026-07-01';
+  assert.deepEqual(off({ Revenues: [fact(100, YEAR)], NetIncomeLoss: [fact(80, YEAR)], Assets: [fact(500)] }, prints('202609|12', [100, 20, -80])), [], 'a loss may be printed without its sign');
+  assert.deepEqual(off({ Revenues: [fact(100.4, YEAR)] }, prints('202609|12', [100, 20, 80])), [], 'within the rounding of the page');
+  assert.deepEqual(off({ Revenues: [fact(101, YEAR)], NetIncomeLoss: [fact(79, YEAR)], ProfitLoss: [fact(80, YEAR)], Assets: [fact(501)] }, prints('202609|12', [100, 20, 80])), ['revenue', 'assets'], 'one of the names is enough');
+  assert.deepEqual(off({ Revenues: [fact(100, YEAR), fact(30, LAST)] }, prints('202609|3', [30, 5, 25])), ['revenue'], 'the last quarter is not the year');
+  assert.deepEqual(off({ Revenues: [fact(100, HALF), fact(30, LAST)] }, prints('202609|6', [100, 20, 80])), [], 'a first year of six months');
+  assert.deepEqual(off({ Revenues: [fact(100, YEAR), fact(30, LAST)] }, prints('202609|12', [100, 20, 80]), '10-Q'), ['revenue'], 'a quarterly report needs its quarter');
+  assert.deepEqual(off({ NetCashProvidedByUsedInOperatingActivities: [fact(3, LAST), fact(9, YEAR)] }, prints('202609|12', [100, 20, 80]), '10-Q'), [], 'cash flows stand for the months so far');
+  assert.deepEqual(off({ NetIncomeLoss: [fact(9, YEAR)], NetCashProvidedByUsedInOperatingActivities: [fact(80, YEAR)] }, prints('202609|12', [100, 20, 80])), ['netIncome', 'operatingCashFlow'], 'each line on its own statement');
+  assert.deepEqual(off({ Revenues: [fact(7, YEAR, '2025-09-30'), fact(7, YEAR, '2026-09-30', 'older')] }, prints('202609|12', [100, 20, 80])), [], 'another period and another filing do not speak');
+});
+
+test('single firms that print another total do not stop the run, many do', () => {
+  const list = (n) => Array.from({ length: n }, () => ({ lines: ['revenue'] })), whole = (n, all) => [...list(n), ...Array.from({ length: all - n }, () => ({ lines: [] }))];
+  assert.deepEqual([losesRows(whole(0, 1)), losesRows(whole(1, 1)), losesRows(whole(4, 1805)), losesRows(whole(18, 1805)), losesRows(whole(19, 1805)), losesRows([])], [false, true, false, false, true, false]);
 });

@@ -306,6 +306,37 @@ printed cash flow statement can prove their sign, which is built in a later step
 are restated by a later filing in a row that no longer counts (CarGurus, Griffon, Middleby, Capri), and three revenues by one with another total
 (Crane 2023, Comstock 2025). J & J Snack Foods' second quarter of 2025 is empty because the later filing misses the thousands.
 
+### After the third blind review (Codex, 2026-12-23)
+
+Not passed with four findings, all made up by the reviewer, all reproduced and fixed. None of the four fixes changes a figure of the 2,168 listings;
+the check they made stricter found two real gaps, whose repair fills 15 cells and brings two balance figures to the newer filing.
+
+- One total with the same amount in the quarter and the year raises a suspicion; revenue, costs or cash flows that differ between the two columns
+  now speak for a true quarter. A year that earns as much as its last quarter no longer empties that quarter.
+- `quarter-as-large-as-a-year` needs an annual report that prints no such line for the year. A year that is printed but could not be taken says
+  nothing against the quarter.
+- A later filing disputes an older quarter as soon as the two printed amounts differ by more than their rounding (before: by more than 0.1 percent).
+- The run ends red when a statement of the newest report lacks the column of its own period, or the income statement lacks revenue or costs, or a
+  row for the result after tax. It found:
+  - Red Rock Resorts' newest quarter was empty, because the column heading carries a unit of the filer ("Casino_Property") that was taken for a part
+    of the firm. It is the only such heading in 9,631 stored pages.
+  - Clarivate's newest balance sheet was empty, because SEC's page sets "9 Months Ended" above its dates (nVent's page too, but its figures come from
+    the data sets). A balance sheet now always shows days. Its receivables and fixed assets of 2025-12-31 now follow that filing (696.8 and 52.0
+    million, before 821.7 and 52.7).
+
+Fourth review, the same day: not passed with two more made-up cases, both fixed, again without effect on a figure. A zero beside another amount counts
+as a difference between quarter and year (a firm that has closed its business).
+
+Fourth to sixth review: the check whether the newest report was read whole asked for names of rows and failed each time on another made-up firm (a
+landlord, a holding), never on a figure. It asks for no name of a row any more, two plain questions remain:
+
+- `newestNotRead`, always red: each of the three statements has three amounts in a column that ends on the report's day.
+- `newestOffPage`: the amounts the filing itself files for revenue, net income, operating cash flow and total assets stand on the statement as read,
+  in the column of the same length. Single firms are only listed, more than 1 % of the firms turn the run red: then the reader loses rows.
+
+On 2026-12-23 no firm of 1,805 fails the first question and four the second, all with revenue: Capital One, Fannie Mae, BKV and Watermark
+Utilities file a revenue that their income statement does not print under that amount.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
@@ -409,7 +440,30 @@ A second check found balance sheets where one kind of loan was shown as the debt
   Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
 - Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
   beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) are undecided.
-- Short-term investments are the sum of their printed rows among the current assets (Stryker, ACM Research, Axon, Varonis).
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, Axon, Varonis), where the printed total of
+  the current assets proves that each row counts once: all rows from the cash down to that total have an amount, add up to it, and no other
+  reading adds up too. The proof starts at the cash also where that is nothing; a page that prints no amount for the cash, or on which only a
+  part of the firm fills a row of current assets, proves nothing. Where the rows add up only without one, that row stands for the others if
+  its name says it is their total and covers their kind (securities hold no deposits, equity securities no "non-equity" ones). Everything else is `several-rows-of-this-name`, also a page that lacks a row or an amount (ACM
+  Research, other receivables: amounts that were right are empty since the third review; a sum that falls short proves nothing).
+- "Capital investments in ...": what stands behind it decides. Shares, interests and ventures are no plant; an object the reader does not
+  know is `investment-row-not-understood`.
+- Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
+  unsecured"), or the kind the loan names too; a word the reader does not know (a currency, a lender) counts as a kind. An equal amount
+  replaces none of that. Names are compared by whole words, brackets included, one form for singular and plural; "non-" belongs to its word.
+  What stands behind "excluding" is a loan that the total does not hold, unless it is a cost, a due part or a lease; it is read before the pairs and the
+  general words ("secured debt other than unsecured debt", "excluding notes payable"). Square brackets are read as well, but for footnotes and the
+  taxonomy's own words. Costs, discounts, dates
+  and a footnote's letter say nothing about the kind. A total filed under a concept for all loans (GATX), or one that lists several kinds, needs each of its words in one
+  of the rows it adds up. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and subordinated, fixed
+  and floating) are never the same loan. Whatever fails here empties the line; it is never added on top.
+
+These three rules came out of the second to fifth review, whose examples were invented. Compared with the rules before the second, on the
+40,513 filings of SEC's data sets (1,835,690 cells), 43 cells of three firms change, all from short-term investments to a gap: ACM Research
+lacks a row, NAPCO (March 2024) and Dave (2022 to 2024) print a row without an amount. No debt cell and no purchase changes. In a full
+recalculation of all 2,168 firms the same three lose 12 amounts: ACM Research six, among them the newest, Dave five and NAPCO one, all older.
+What the fourth and the fifth review added (the cash, whole words, brackets, loans left out, deposits paid) changes none of the 1,835,690 cells and none of the 31,532 on the pages fetched
+one by one (1,858 of 3,659 filings; for the others the page files are not on disk), so the stored statements were not calculated again.
 
 Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
 552 cells of the purchases and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
