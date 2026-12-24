@@ -74,6 +74,8 @@ test("a firm's own tag that names a purchase keeps the amount open where the lab
   const FUND = 'own:PaymentsToAcquireProductiveAssetsFranchiseDevelopmentFund';
   assert.deepEqual([kind('Franchise development fund', FUND), kind('Franchise development fund'), kind('Investment in properties', 'own:PaymentsForCapitalImprovementsAndDevelopmentsOfRealEstate')], ['unknown', null, 'unknown']);
   assert.deepEqual([kind('Acquisition of VectivBio Holding AG, net of cash acquired', 'own:PaymentsToAcquireProductiveAssetsNetOfCashAcquired'), kind('Purchase of crypto assets held', 'own:PaymentsToAcquireIndefiniteLivedIntangibleCryptoAssets')], [null, null]);
+  const SAND = 'own:PaymentsToAcquireIntangibleAssetsSandLogistics'; assert.deepEqual([kind('Sale of equity securities', SAND), kind('Sand logistics', SAND)], [null, 'unknown'], 'Liberty Energy');
+  assert.equal(year(610, [CAP(-595), [SAND, 'Sale of equity securities', 151]]).freeCashFlow.value, 15e6);
   const y = year(345, [CAP(-102), [FUND, 'Franchise development fund', 38]]); assert.deepEqual([y.freeCashFlow.value, y.freeCashFlowSign], [null, undefined], 'printed as a receipt although it is paid');
 });
 test('purchases and sales of securities in one row are no purchase of plant (Pfizer)', () => {
