@@ -276,8 +276,13 @@ test('once the filing list is read, no failure after it brings the old row back 
 
 test('the reader of the figures keeps the block itself, for a caller that does not ask before', async () => {
   const DEAL = { form: '8-K', filed: '2026-10-05', end: '2026-10-01', items: '2.01', accn: '0000320193-26-000095' }, subs = JSON.parse(await sec({ filed: [DEAL, TEN_K, TEN_Q] }).get('https://data.sec.gov/submissions/x'));
-  const r = latestReport({ subs, facts: JSON.parse(facts), instances: [], prints: {}, asOf: '2026-12-19', exits: new Map() });
-  assert.deepEqual([r.row || null, r.reason, r.unread], [null, 'deal-not-read-yet', [DEAL.accn]]);
+  const own = JSON.parse(facts), other = JSON.parse(facts);
+  // Discontinued operations in the report lift nothing: they may belong to another business.
+  other.facts['us-gaap'].IncomeLossFromDiscontinuedOperationsNetOfTax = { units: { USD: [{ start: '2025-09-28', end: TEN_K.end, val: 1000000, accn: K, form: '10-K', filed: TEN_K.filed }] } };
+  for (const f of [own, other]) {
+    const r = latestReport({ subs, facts: f, instances: [], prints: {}, asOf: '2026-12-19', exits: new Map() });
+    assert.deepEqual([r.row || null, r.reason, r.unread], [null, 'deal-not-read-yet', [DEAL.accn]]);
+  }
 });
 
 test('a row whose firm was never checked for deals under the present rules is not shown, and the next run checks it', async () => {
