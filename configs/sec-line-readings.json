@@ -1,0 +1,32 @@
+{
+ "note": "Row names that a person read as a line in the statement of the named filing (plan 7a, h): the meaning in the whole statement counts, not the name. An entry holds for this firm, this concept and this exact name only. SPG, CPRI, GFF and MIDD stay out until each is read.",
+ "entries": [
+  {
+   "cik": "0001494259",
+   "ticker": "CARG",
+   "line": "operatingIncome",
+   "concept": "us-gaap:OperatingIncomeLoss",
+   "label": "Income from continuing operations",
+   "accn": "0001193125-26-059435",
+   "why": "gross profit 841.513 less total operating expenses 597.068 gives 244.445; other income and taxes stand below"
+  },
+  {
+   "cik": "0000891014",
+   "ticker": "MTX",
+   "line": "grossProfit",
+   "concept": "us-gaap:GrossProfit",
+   "label": "Production margin",
+   "accn": "0000891014-26-000067",
+   "why": "net sales less cost of goods sold, before marketing and administrative expenses"
+  },
+  {
+   "cik": "0000923120",
+   "ticker": "GBX",
+   "line": "grossProfit",
+   "concept": "us-gaap:GrossProfit",
+   "label": "Margin",
+   "accn": "0001193125-26-431954",
+   "why": "revenue 2,461.1 less cost of revenue 2,127.4 gives 333.7, before selling and administrative expenses"
+  }
+ ]
+}
