@@ -26,6 +26,9 @@ test('rows below a heading count with the plain rows above the total', () => {
   // EOG tags every product, also the hedges, by product: the page prints them below headings after the statement.
   const rows = [plain('Gains on Asset Dispositions, Net', 242), plain('Total', 8549, 'us-gaap:Revenues'), plain('Lease and Well', 400), part('srt_Product', 'Crude Oil', 6000), part('srt_Product', 'Gains on Mark-to-Market Financial Commodity Derivative Contracts, Net', 105), part('srt_Product', 'Natural Gas', 2202), part('srt_Product', 'Crude Oil', 400, 'us-gaap:CostOfRevenue')];
   assert.deepEqual(inside(rows, 8549e3).hedging, 105e3);
+  // Kimbell, year 2024, printed: the hedge below its heading is not named revenue. Outside revenue the same row changes nothing.
+  const kimbell = (total) => inside([plain('Total revenues', total, 'us-gaap:Revenues'), part('srt_Product', 'Oil, natural gas and NGL revenues', 304606), part('srt_Product', 'Lease bonus and other income', 6046), part('srt_Product', '(Loss) gain on commodity derivative instruments, net', -1345, 'us-gaap:UnrealizedGainLossOnCommodityContracts')], total * 1e3);
+  assert.deepEqual([kimbell(309307).hedging, kimbell(310652).hedging], [-1345e3, 0]);
   // Two headings are two views of the same total, never one sum.
   assert.equal(inside([plain('Total', 100), part('a', 'Oil', 60), part('b', 'Hedging gain', 40)], 100e3).reason, 'revenue-rows-do-not-add-up');
 });
