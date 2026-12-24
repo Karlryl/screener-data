@@ -85,7 +85,7 @@ async function readFirm(cik, old, asOf, get, exits) {
   }
 }
 
-/** The newest report of one firm from its figures and printed pages; { reason: NOT_READ } while one of them is out of reach. */
+/** The newest report of one firm from its figures and printed pages; { reason: NOT_READ } while one of them is out of reach, { reason: NOT_READABLE } while a page or the list of pages breaks off. */
 async function readFigures(cik, subs, asOf, get, exits) {
   const raw = await get('https://data.sec.gov/api/xbrl/companyfacts/' + padded(cik)), facts = raw ? JSON.parse(raw) : null, known = new Set(), instances = [];
   for (const node of Object.values(facts?.facts?.['us-gaap'] || {})) for (const rows of Object.values(node.units || {})) for (const f of rows) known.add(f.accn);
@@ -105,6 +105,7 @@ async function readFigures(cik, subs, asOf, get, exits) {
     for (const kind of ['income', 'cash', 'balance']) for (const name of pages[kind]) {
       const html = await get(folder(cik, accn) + name);
       if (!html) return { reason: NOT_READ }; // a missing page must not look like a missing line
+      if (!/<\/(?:DOCUMENT|html)>\s*$/i.test(html)) return { reason: NOT_READABLE }; // nor one that breaks off
       const page = readPage(html);
       for (const row of page.rows) row.label = row.label.slice(0, MAX_LABEL); // the name patterns get slow on endless text
       read.push(fromPage(page, kind));

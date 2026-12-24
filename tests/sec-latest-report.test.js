@@ -278,11 +278,30 @@ test('a firm whose answers were broken once gets its row on the next day (invent
   const go = (state, asOf, broken) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: async (url) => (broken && url.includes(broken) ? '{' : sec({ filed: [TEN_K, TEN_Q] }).get(url)), late: () => false, exits: new Map() });
   const { state } = await update(null, { asOf: '2026-10-25', universe: UNIVERSE, get: sec({ filed: [TEN_Q] }).get, late: () => false, exits: new Map() });
   state.indexedThrough = '2026-11-03';
-  for (const broken of ['/companyfacts/', 'FilingSummary.xml']) for (const from of [state, null]) {
+  for (const broken of ['/companyfacts/', 'FilingSummary.xml', 'R2.htm']) for (const from of [state, null]) {
     const bad = (await go(from, '2026-11-04', broken)).state, good = (await go(bad, '2026-11-05')).state;
     assert.deepEqual([publish(bad, '2026-11-04', new Map()).rows.length, publish(good, '2026-11-05', new Map()).rows.map((r) => r.kind)], [0, ['year']], broken);
     if (from || broken !== '/companyfacts/') assert.equal(publish(bad, '2026-11-04', new Map()).without.find((x) => x.ticker === 'AAPL').reason, 'report-not-readable', broken);
   }
+});
+
+test('a file of SEC that breaks off is no file without figures (invented, second reading after review round 6)', async () => {
+  const go = (state, asOf, more) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec(more).get, late: () => false, exits: new Map() }), at = (state, day) => { const f = publish(state, day, new Map()); return f.rows[0]?.kind || f.without.find((x) => x.ticker === 'AAPL')?.reason; };
+  const { state } = await go(null, '2026-11-04', { filed: [TEN_K, TEN_Q] });
+  state.indexedThrough = '2026-11-11'; // no index names the correction: the weekly look at the list finds it
+  assert.equal(at(state, '2026-11-04'), 'year');
+  // The list of pages breaks off after its first page, the page of the income statement in its middle.
+  for (const [name, cut] of [['FilingSummary.xml', (s) => s.slice(0, s.indexOf('</Report>') + 9)], ['R2.htm', (s) => s.slice(0, s.length * 0.4)], ['R2.htm', (s) => s.slice(0, s.lastIndexOf('</table>'))]]) {
+    const bad = (await go(null, '2026-11-12', { filed: [TEN_K, TEN_Q], change: (url, body) => (url.endsWith(name) ? cut(body) : body) })).state;
+    assert.equal(at(bad, '2026-11-12'), 'report-not-readable', name);
+    assert.equal(at((await go(bad, '2026-11-13', { filed: [TEN_K, TEN_Q] })).state, '2026-11-13'), 'year', name);
+  }
+  // A correction whose instance ends before its figures is no correction of the text alone.
+  const FIX = { form: '10-K/A', filed: '2026-11-06', end: TEN_K.end, accn: '0000320193-26-000099' }, whole = '<xbrl xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:dei="http://xbrl.sec.gov/dei/2026"><dei:AmendmentFlag contextRef="c">true</dei:AmendmentFlag></xbrl>\n';
+  assert.equal(at((await go(state, '2026-11-12', { filed: [FIX, TEN_K, TEN_Q], instance: whole })).state, '2026-11-12'), 'year', 'text alone');
+  const cut = (await go(state, '2026-11-12', { filed: [FIX, TEN_K, TEN_Q], instance: whole.replace('</xbrl>', '') })).state;
+  assert.equal(at(cut, '2026-11-12'), 'report-not-readable');
+  assert.equal(at((await go(cut, '2026-11-13', { filed: [FIX, TEN_K, TEN_Q], instance: whole })).state, '2026-11-13'), 'year', 'asked again the next day');
 });
 
 test('the reader of the figures keeps the block itself, for a caller that does not ask before', async () => {
