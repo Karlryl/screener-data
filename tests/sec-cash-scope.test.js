@@ -21,7 +21,11 @@ test('the amount: the printed cash flow goes before the result, no row per share
   assert.equal(discontinuedAmount([income], '202412|12'), 0);
   assert.equal(discontinuedAmount([income, cash(row('x:J', 'Loss from discontinued operations', 500))], K), 916, 'the adjustment above the total is no cash flow');
   assert.equal(discontinuedAmount([page('income', row(GONE, 'Result of the business sold', 30))], K), 30, 'told by the tag');
-  assert.equal(discontinuedAmount([page('income', row('us-gaap:DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax', 'Gain on the sale of the unit', 8), row('us-gaap:DisposalGroupNotDiscontinuedOperationGainLossOnDisposal', 'Gain on disposition of Quail Tools', 414))], K), 8, 'Nabors: the tag itself says that it is none');
+  const plant = page('income', row('us-gaap:DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax', 'Gain on the sale of Hawesville', 288), row('us-gaap:DisposalGroupNotDiscontinuedOperationGainLossOnDisposal', 'Gain on disposition of Quail Tools', 414));
+  assert.equal(discontinuedAmount([plant], K), 0, 'Century Aluminum, Nabors: a plant sold by a firm that goes on, whatever the tag');
+  const none = [['Cash, cash equivalents and restricted cash of discontinued operations at September 30', -854], ['Net cash from discontinued operations', 59], ['Net cash used for discontinued operations', -81], ['Income from operations of discontinued operations', 700]].map(([l, v]) => row('x:N' + v, l, v));
+  assert.equal(discontinuedAmount([cash(...none)], K), 0, 'General Electric, SPX, Restaurant Brands');
+  for (const l of ['Cash provided by operations - discontinued operations', 'Operating cash flow from discontinued operations', 'Net cash provided by discontinued operating activities']) assert.equal(discontinuedAmount([income, cash(...none, row('x:O', l, 12))], K), 12, l);
   assert.equal(discontinuedAmount([page('income', row(GONE + 'PerBasicShare', 'Discontinued operations', 5), row('x:A', 'Discontinued operations, diluted', 5), row('x:B', 'Income from continuing operations before discontinued operations', 900))], K), 0);
   assert.equal(discontinuedAmount([cash(row('x:I', 'Net cash used in investing activities of discontinued operations', -50), row('x:T', 'Operating cash flow including discontinued operations', 700), row('x:F', 'Cash from discontinued financing and operating activities', 3))], K), 0);
   assert.equal(discontinuedAmount([], K), 0);
