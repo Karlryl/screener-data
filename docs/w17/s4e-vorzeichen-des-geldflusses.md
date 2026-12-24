@@ -17,11 +17,12 @@ Several boards split their firms into a profitable and an unprofitable group by 
    - "Investment in (capitalized, developed, internal-use) software", "website development" and "intangible assets" are purchases of intangibles.
    - Purchases and proceeds of securities in one row are no purchase of plant.
    - A bare "Acquisitions" filed as the purchase of businesses is a takeover, except for mining, oil and gas (SIC 1000 to 1499: fields) and real estate and finance vehicles (6500 to 6799: buildings).
+   - A firm's own tag that names a purchase of productive assets, capital improvements or intangible assets keeps the amount open where the printed name does not explain the row, also where it is printed as a receipt (Wendy's: "Franchise development fund"). A printed sale stays a sale (Liberty Energy).
    - "Intellectual property" in a mixed row takes nothing from the printed purchases of property and equipment.
 
 ## Before and after, data day 2026-12-19
 
-Same prices, list of firms, dates and code except for this change (`statements-regeln-g` against `statements-regeln-h`).
+Same prices, list of firms, dates and code except for this change (`statements-regeln-g` against `statements-regeln-l`).
 
 | | Before | After |
 |---|---:|---:|
@@ -30,11 +31,11 @@ Same prices, list of firms, dates and code except for this change (`statements-r
 | Without a group | 89 | 55 |
 | Of the 69 largest US listings on a board, with a score | 43 | 48 |
 
-- **Statement store:** 32 firms get the amount of the newest fiscal year, 108 the sign alone (75 positive, 33 negative). No figure that was there before was replaced, none was lost.
+- **Statement store:** 31 firms get the amount of the newest fiscal year, 108 the sign alone (75 positive, 33 negative). No figure was replaced and no firm lost the amount of its newest year. Some older ones became empty: in eight firms (Armstrong, Cummins, Haemonetics, Edwards, Enpro, Vertiv, First Watch, Core Scientific) quarters for which two filings now give two amounts, at Wendy's and Liberty Energy older years and quarters with a row nobody can place.
 - **Newly scored, 34:** 11 through an amount, 23 through the sign. Large ones: Johnson & Johnson 45.9, Eli Lilly 73.9, Pfizer 50.2, IBM 46.3, Netflix 55.8, Adobe 55.9, Boston Scientific 35.0, Oracle 61.8 in the unprofitable group.
-- **The others:** no firm lost its score or changed its group. 441 scores moved because the new firms joined their comparison group, 41 of them by more than 1 point, almost all in health care, where 25 firms came in. Largest: Ingersoll Rand 36.9 to 40.8, through its own new free cash flow.
+- **The others:** no firm lost its score or changed its group. 438 scores moved by 0.05 points or more because the new firms joined their comparison group, 44 of them by more than 1 point, almost all in health care, where 25 firms came in. Largest: Ingersoll Rand 36.9 to 40.8, through its own new free cash flow.
 - **Poison run:** twelve kinds of falsified vendor figures changed 0 records.
-- 48 deliberate breaks, none stays unnoticed.
+- 52 deliberate breaks, none stays unnoticed.
 
 ## The 55 that stay without a group
 
@@ -45,10 +46,11 @@ Same prices, list of firms, dates and code except for this change (`statements-r
 
 ## Sample against the filings
 
-SAMPLE
+An independent reader took 30 cash flow statements from the SEC's own pages, 20 with a sign and 10 with an amount, without seeing our figures. 29 agree. **Wendy's was wrong:** 243 million against 204, because the row "Franchise development fund" is a payment although it is printed without a minus. The rule on a firm's own tag above came from this case; Wendy's now has no amount, and no other firm of the store lost the amount or the sign of its newest year by it. The sample was drawn before that rule and was not repeated.
 
 ## Limits
 
 - With a positive sign and no margin the axis rule-of-X ranks the firm by growth alone, as today, until the rule for missing margins (#258) is switched on. **When both meet, a proven negative sign must drop the margin term and must not get the stand-in rank.** That join is not built yet.
 - The sign says nothing about the size of the cash flow. A firm just above zero stands in the same group as one far above it, as it does with a known amount.
+- A row "other investing, net" is no purchase, in the amount as in the sign. A purchase inside it stays unseen: 7 firms of the sample have such a row that is not zero, in all of them the amount or sign holds at the printed size. Repayments of finance leases are not counted as purchases.
 - The reading of a row still rests on its name. A purchase of plant booked under a name of an investment in securities would stay unseen.
