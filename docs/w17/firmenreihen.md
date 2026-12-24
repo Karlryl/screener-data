@@ -74,15 +74,14 @@ The reader changed once more after this run (lib/ as in 837ee77a). The simulatio
 
 In this run 1,833 firms filed a report. Between two neighbouring runs 0 to 287 firm files changed, appeared or went, median 10; the peak is the run of 2026-11-06.
 
-## Steps for the workflow (not wired yet)
-In `sec-latest`:
-1. A second cache entry for `outputs/sec-latest/quarters-state.ndjson.gz` (own key), restored before and saved after.
-2. The existing update gets `--series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz`.
-3. After the upload of the box, with `continue-on-error: true` and `timeout-minutes: 15`: `node scripts/sec-latest-report.js quarters --state outputs/sec-latest/state.json.gz --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --series-out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC" --budget-min 10`, then the upload as its own artifact. Raise the job from 60 to 75 minutes.
+## Steps in the data run
+In `sec-latest`: the kept series is restored from its own cache entry (`sec-quarter-series-`) and passed to the update of the box
+(`--series-state`, `--series-seed`; 30 minutes at most). The box is saved and uploaded. Only then `quarters` fetches missing older reports
+(10 minutes at most), writes the folder and checks it. A folder that fails its check is neither kept nor handed on.
 
-In `scoring`, **after** the check of the box (which removes all of `v1/sec` when it fails) and before the guard over the public tree: download into `outputs/findash-export/v1/sec/quarters`, then
-`node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" || { rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }`
-Both steps fail-soft. `sec-latest` stays out of the `needs` of `scoring`.
+In `scoring`, behind the check of the box (which removes all of `v1/sec` when it fails) and before the guard over the public tree: the folder is
+fetched and checked again, and removed as a whole when it is missing or bad. All steps are fail-soft, and `sec-latest` stays out of the `needs`
+of `scoring`.
 
 ## What the folder means for the deploy
 1,803 files, 15.7 MB; the largest firm file has 11.7 KB, the index 149 KB. Measured on a Windows desktop on 23.12.2026, not on GitHub:

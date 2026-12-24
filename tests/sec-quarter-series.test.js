@@ -306,3 +306,20 @@ test('the two commands of the job: the box first, then the folder, the contact i
     assert.ok(!all.includes('dummy-contact'));
   } finally { console.log = log; globalThis.fetch = real; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the data run: the quarters come after the box, cost nothing but themselves and are checked before the guard over the export', () => {
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
+  const steps = Object.fromEntries(jobs['sec-latest'].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), names = Object.keys(steps), nth = (n) => names.indexOf(n);
+  const update = steps['Update newest SEC reports (fail-soft)'], write = steps['Write official SEC quarters (fail-soft)'], [restore, save, upload] = ['Restore state of the official SEC quarters', 'Save state of the official SEC quarters', 'Upload official SEC quarters'].map((n) => steps[n]);
+  const KEPT = '--series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz';
+  assert.ok(update.includes(KEPT) && write.includes(KEPT) && fs.existsSync(path.join(__dirname, '..', 'external-data', 'sec-quarter-series-state.ndjson.gz')));
+  for (const s of [restore, write, save, upload]) assert.match(s, /\n {8}continue-on-error: true\n/);
+  for (const s of [save, upload]) assert.ok(s.includes("if: steps.quarters.outcome == 'success'"), 'a folder that did not pass its check is neither kept nor handed on');
+  assert.match(save, /github\.ref == 'refs\/heads\/main'/);
+  assert.ok(write.indexOf('sec-latest-report.js quarters') < write.indexOf('write-sec-quarter-series.js check --out outputs/sec-latest/quarters'));
+  assert.ok(nth('Restore state of the official SEC quarters') < nth('Update newest SEC reports (fail-soft)') && nth('Upload newest SEC reports') < nth('Write official SEC quarters (fail-soft)'), 'the box is safe before the quarters begin');
+  const minutes = [...jobs['sec-latest'].matchAll(/timeout-minutes: (\d+)/g)].map((m) => +m[1]), budgets = [...jobs['sec-latest'].matchAll(/--budget-min (\d+)/g)].map((m) => +m[1]);
+  assert.ok(minutes[0] >= minutes[1] + minutes[2] + 5 && budgets.length === 2 && budgets.every((b, i) => b < minutes[i + 1]), 'both steps end before the job is cut off: ' + minutes + ' / ' + budgets);
+  const at = ['rm -rf outputs/findash-export/v1/sec;', 'name: sec-quarter-series\n          path: outputs/findash-export/v1/sec/quarters', 'write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters', 'rm -rf outputs/findash-export/v1/sec/quarters;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
+  assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'behind the check of the box, before the guard over the export: ' + at);
+});
