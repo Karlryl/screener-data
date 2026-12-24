@@ -172,6 +172,8 @@ test('purchases: money that came in and rows of unknown content never count as p
   assert.deepEqual(capex([PPE, 'Additions to property, plant, and equipment', -829], [':PaymentsToAcquireOtherProductiveAssets', 'Additions to other long-term assets', -2]), [-829, 'investment-row-cannot-be-split'], 'PKG');
   assert.deepEqual(capex([PPE, 'Capital expenditures', -43], [':PaymentsToAcquireIntangibleAssets', 'Cash paid for software and intellectual property licenses', -20]), [-43, -63], 'LSCC');
   assert.deepEqual(capex([':PaymentsToAcquireOtherProductiveAssets', 'Ground property and equipment, including technology', -978], ['x:Fleet', 'Flight equipment, including advance payments', -3000]), ['part-of-the-purchases', 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'DAL');
+  for (const [what, kind] of [['equity securities', null], ['limited partnerships', null], ['a joint venture', null], ['water systems', 'plant']]) assert.equal(investmentKind({ concept: 'x:Own', label: 'Capital investments in ' + what }), kind, what + ' (invented)');
+  assert.deepEqual(capex([PPE, 'Purchases of property, plant and equipment', -100], ['x:Own', 'Capital investments in equity securities', -50]), [-100, -100], 'shares are no plant (invented)');
   assert.deepEqual(own('cash', [[':NetCashProvidedByUsedInOperatingActivities', 'Cash from operations', 1], ['x:Debt', 'Additions to debt', 500], [':NetCashProvidedByUsedInFinancingActivities', 'Cash from financing', 1], [PPE, 'Capital expenditures', -40], [':NetCashProvidedByUsedInInvestingActivities', 'Cash from investing', 1]], 'capex'), -40, 'AA prints financing above investing');
 });
 test('depreciation alone, amortisation mixed with other items and a row printed twice', () => {
@@ -559,4 +561,17 @@ test('debt: the total of one kind of loan takes the place of that kind only', ()
   const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
   const S = ['x:S', 'Senior notes', 100], M = ['x:M', 'Mortgage debt', 50], M2 = ['x:M2', 'Mortgage loans on hotels', 30];
   assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
+});
+
+test('short-term investments: only a row that says it is the total, and is one in every column, stands for the others (invented)', () => {
+  const at = (names, before) => {
+    const rows = [[':CashAndCashEquivalentsAtCarryingValue', 'Cash and cash equivalents', 50, 40], [':MarketableSecuritiesCurrent', names[0], 100, before], [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 60, 50], [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 40, 30], [':AssetsCurrent', 'Total current assets', 250, 300], [':Assets', 'Total assets', 1000, 900]];
+    const sheet = statement('balance', D, rows, 0.5);
+    sheet.rows.forEach((r, i) => { r.values['202412|0'] = rows[i][3]; });
+    const a = printedLines([sheet])('shortTermInvestments', D);
+    return a.rows ? a.rows.reduce((s, r) => s + r.values[D], 0) : a.reason;
+  };
+  assert.equal(at(['Short-term equity securities'], 90), 200, 'the sum by chance: the year before disproves it');
+  assert.equal(at(['Short-term equity securities'], 80), 'several-rows-of-this-name', 'the sum in both years, but no word of a total');
+  assert.equal(at(['Total short-term investments'], 80), 100);
 });
