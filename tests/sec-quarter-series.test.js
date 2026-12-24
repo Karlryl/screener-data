@@ -197,6 +197,16 @@ test('until the new report is read there is no series, also not the old one; a w
   assert.deepEqual([recall.firm, recall.why], [null, 'withdrawn-by-issuer']);
 });
 
+test('a page or a list of pages that breaks off leaves neither the old series nor a hole, and is read again the next day (invented)', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05'));
+  for (const name of ['FilingSummary.xml', 'R2.htm']) {
+    const kept = clone(series), whole = sec(DAY), cut = { asked: whole.asked, get: async (u) => { const b = await whole.get(u); return b && u.endsWith(name) ? b.slice(0, b.length * 0.6) : b; } };
+    const bad = await step(a.state, kept, DAY, cut);
+    assert.deepEqual([bad.firm, bad.why, bad.box.rows.length], [null, 'report-not-readable', 0], name);
+    assert.equal((await step(bad.state, kept, '2026-12-22', sec('2026-12-22'))).text, L.firmText('AAPL', APPLE), name);
+  }
+});
+
 test('a business that left after the newest report, or a deal nobody has read, takes the whole series away; a purchase brings it back', async () => {
   // Apple stands in for Corteva; the deal is invented. The rule itself: tests/sec-business-exits.test.js.
   const deal = ['8-K', '2026-12-01', '2026-11-30', '0000320193-26-000095', '2.01,9.01'], none = new Map();
