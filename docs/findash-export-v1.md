@@ -1650,6 +1650,7 @@ not needed for Bosch: its jump guard withholds every series that mixes old and n
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
 HEGAM.NS, VEDL.NS (both with their .BO line): `d52` with one sentence, and `price12m`. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
+In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.

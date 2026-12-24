@@ -2,7 +2,8 @@
 // 24.12.2026: five known firms whose Yahoo series mixes two price bases inside the last 12 months (share split of about 1.4 not
 // restated, rand and cents, two spin-offs). Their distance to the 52-week high and their 12-month change stay empty until the
 // row in configs/financial-known-cases.json is removed; the jump guard of lib/price12m.js sees factor 3 and more or a round split from 2:1 and misses four of them.
-// Break switches: --prove-red-rows (no rows), --prove-red-store (rows without storeFields).
+// The all-time high of 25 listings stays empty as well: marked in external-data/ath-state.json, with a sentence in the filter.
+// Break switches: --prove-red-rows (no rows), --prove-red-store (rows without storeFields), --prove-red-marks (no marks).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,9 +26,9 @@ const { price12mFor } = require('../lib/price12m.js');
 
 // A real snapshot (KB Home, price 38.70 USD, 52-week high 67.57 USD) under each listing's name.
 const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'hand-table-zahlen-20261223.json'), 'utf8')).snapshots.KBH;
-const row = (ticker) => {
+const row = (ticker, athEntries = {}) => {
   const s = structuredClone(base); s.meta.ticker = ticker;
-  const feed = buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[ticker, ['dup-issuer']]]), athEntries: {}, generatedAt: '2026-12-24T10:27:00.000Z' });
+  const feed = buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[ticker, ['dup-issuer']]]), athEntries, generatedAt: '2026-12-24T10:27:00.000Z' });
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
 };
@@ -51,4 +52,19 @@ test('boards: the 12-month change is empty with the code jump, although the jump
   const { athUndKurs } = require('../scripts/write-findash-export.js');
   assert.equal(athUndKurs(OTHER).price12m?.changePct, -34.5, JSON.stringify(athUndKurs(OTHER)));
   for (const t of FIRMS) { const r = athUndKurs(t); assert.equal(r.price12m, null, t); assert.equal(r.price12mReason, 'jump', t); }
+});
+
+test('filter: a marked all-time high is empty with one German sentence, an unmarked one is shown without it', () => {
+  // The 25 marks of 24.12.2026. 603005.SS is right among them: Yahoo counts 1.2, 1.1 and 1.3 where the firm gave 1.4, 1.2 and 1.6.
+  // A listing leaves this list only together with a checked history.
+  const MARKED = ('KLAC CRWD MLI 6861.T 8174.T 1440.HK 8035.T APH 2382.SR BCG.L 301031.SZ 688625.SS 300624.SZ 688261.SS 603005.SS 300024.SZ '
+    + '002354.SZ OPA.JO 000564.SZ 000166.SZ 2250.SR HEGAM.NS VEDL.NS VIV.PA TMPV.NS').split(' ');
+  const { entries } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'external-data', 'ath-state.json'), 'utf8'));
+  if (process.argv.includes('--prove-red-marks')) for (const t of MARKED) entries[t].needsReseed = false;
+  const sentence = (r) => r.aus.filter((a) => a.startsWith('Abstand zum Allzeithoch wird nicht gezeigt, weil ')).length;
+  for (const t of MARKED) { const r = row(t, entries); assert.equal(r.ath, undefined, t); assert.equal(sentence(r), 1, t); }
+  const free = row(OTHER, { [OTHER]: { ath: 100, athDate: '2026-01-05', lastClose: 80, lastDate: '2026-12-24', needsReseed: false } });
+  assert.equal(free.ath, -20); assert.equal(sentence(free), 0);
+  // Bosch is held by its row in the known-cases table and brings that sentence; the general one would be a second.
+  assert.equal(sentence(row('BOSCHLTD.NS', { 'BOSCHLTD.NS': { needsReseed: true } })), 0);
 });
