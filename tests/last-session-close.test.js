@@ -63,7 +63,7 @@ test('the missing close of the finished session comes from the quote, in the for
   assert.deepEqual(r.arr, [{ date: '2026-12-18', close: 324.3299865722656 }, { date: '2026-12-21', close: 322.4100036621094 },
     { date: '2026-12-22', close: 277.7099914550781 }]); // the value Yahoo's own bars carry for 277.71; not the stored intraday 300, not fulldayPrice
   assert.deepEqual([r.latestDate, r.latestClose], ['2026-12-22', 277.7099914550781]);
-  assert.deepEqual(pull.dailyRow(r, '2026-12-23'), { close: 277.7099914550781, asOf: '2026-12-22', pulledOn: '2026-12-23', currency: 'USD', filledFrom: 'regularMarketPrice' });
+  assert.deepEqual(pull.dailyRow(r, '2026-12-23'), { close: 277.7099914550781, asOf: '2026-12-22', pulledOn: '2026-12-23', currency: 'USD', fetchedFrom: '2026-12-18', filledFrom: 'regularMarketPrice' });
 });
 
 test('an answer with its close is untouched and unmarked', async () => {

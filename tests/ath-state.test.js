@@ -151,6 +151,10 @@ test('runner calibration reaches loader, writer and log while preserving unknown
       trace.push('load');
       return { GOOD: [{ date: '2026-09-01', close: 10 }] };
     },
+    loadDailyRows(dir, runDay) {
+      trace.push('daily');
+      return { GOOD: { close: 10, asOf: '2026-09-01', pulledOn: runDay, currency: 'USD', fetchedFrom: '2026-09-01' } };
+    },
     writeFileAtomic(file, content) {
       trace.push('write');
       written = { file, content };
@@ -158,7 +162,7 @@ test('runner calibration reaches loader, writer and log while preserving unknown
     today() { trace.push('today'); return '2026-09-01'; },
     log() { trace.push('log'); },
   });
-  assert.deepEqual(trace, ['exists', 'read', 'load', 'today', 'write', 'log']);
+  assert.deepEqual(trace, ['exists', 'read', 'load', 'today', 'daily', 'write', 'log']);
   assert.equal(written.file, 'state.json');
   const next = JSON.parse(written.content);
   assert.deepEqual(next.rootExtra, { retained: true });

@@ -266,12 +266,14 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
   if (arr.length > 400) arr.splice(0, arr.length - 400); // Tag 223c: in-place trim
 
   const latest = quotes[quotes.length - 1];
-  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency, session };
+  return { arr, latestClose: latest.close, latestDate: latest.date, minFetched, currency: result.meta && result.meta.currency, session };
 }
 
-// One row of prices/<date>.json. The history store holds only {date, close}, so a filled close is marked here.
+// One row of prices/<date>.json. The history store holds only {date, close}, so what this run fetched is said here:
+// fetchedFrom = first day this answer delivered (older bars of the store are leftovers), filledFrom = close taken from
+// the quote. scripts/update-ath-state.js raises a high only from closes these two prove.
 function dailyRow(merged, today) {
-  const row = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+  const row = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency, fetchedFrom: merged.minFetched };
   if (merged.session.price != null) row.filledFrom = 'regularMarketPrice';
   return row;
 }
