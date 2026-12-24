@@ -138,7 +138,7 @@ test('a table of goods ends at its total, needs three rows and says when it is c
   assert.equal(goods(['Hardware', '60%'], ['Software', '40%'], ['Total', '100%'])[0].rows.length, 4);
   assert.equal(goods(...Array.from({ length: 20 }, (_, i) => ['Goods ' + i + 'x', '10', '9']))[0].rows.at(-1), '[more rows left out]');
 });
-test('the pack says what its marks mean', () => { for (const sign of ['· ', '″ ', '^ ', '¦ ', '[note 1] ', '[… left out] ']) assert.ok(P.detail(['Nothing here']).marks.includes(sign), sign); });
+test('the pack says what its marks mean', () => { for (const sign of ['· ', '″ ', '^ ', '¦ ', '[note 1] ', '[raised] ', '[next table] ', '[… left out] ']) assert.ok(P.detail(['Nothing here']).marks.includes(sign), sign); });
 
 // Review round 3 (invented but for Walmart): each way in which an amount could change, vanish or lose its place.
 test('a raised mark is recognised however the page writes it, and an amount is never taken for one', () => {
@@ -151,6 +151,43 @@ test('a raised mark is recognised however the page writes it, and an amount is n
   for (const cell of ['<span style="position:relative;top:-1pt">1,000</span>', '<span style="vertical-align:super">100</span>', '<span style="padding-bottom:2pt;position:relative;border-bottom:1pt solid">12</span>', '<span style="margin-top:-2pt">12</span>', '<span style="vertical-align:0pt">12</span>', '<span style="bottom:3pt">12</span>'])
     assert.ok(!/note/.test(fees(cell)), cell);
   assert.equal(lines(table(['Fees<sup>as restated</sup>', '100']))[1], 'Feesas restated\u2003100', 'words are no mark');
+});
+// Review round 4 (all invented).
+test('two pieces stay two when the page writes their digits as character references', () => {
+  const fees = (cell) => P.incomeRows(lines(HEAD + '<table><tr><td>Fees</td><td>' + cell + '</td><td>90</td></tr></table>')).rows[0];
+  for (const cell of ['100<span>&#49;</span>', '10&#48;<span>1</span>', '10&#x30;<b><i>&#x31;</i></b>']) assert.equal(fees(cell), 'Fees | 100¦1 | 90', cell);
+  assert.equal(fees('1&#48;0'), 'Fees | 100 | 90', 'one piece');
+});
+test('nothing of a table before its first row of amounts gets into the next one but its words, and the change is named', () => {
+  const next = table([null, '2025', '2024'], ['Sales', '100', '90'], ['Total revenues', '100', '90']), rows = ['· | 2025 | 2024', 'Sales | 100 | 90', 'Total revenues | 100 | 90'], after = (first) => P.incomeRows(lines(HEAD + first + next)).rows;
+  assert.deepEqual(after(table(['Fees', '80'])), ['[next table]', ...rows]);
+  assert.deepEqual(after(table([null, '2023', '2022'])), ['[next table]', ...rows], 'years of another table');
+  assert.deepEqual(after(table(['80'])), ['[next table]', ...rows], 'an amount without a column');
+  assert.deepEqual(after(table(['(In millions)']) + table(['Unaudited'])), ['(In millions)', '[next table]', 'Unaudited', '[next table]', ...rows]);
+  assert.deepEqual(after(table(['Statements of Operations', 'Some Company'], ['(In thousands)', 'and Subsidiaries'], ['Fees', '—'])), ['Statements of Operations | Some Company', '(In thousands) | and Subsidiaries', '[next table]', ...rows], 'words in two columns, as SEI prints them');
+  assert.deepEqual(after(table(['Years ended December 31, 2023'], ['Restated', 'Dec 31, 2023'])), ['Years ended December 31, 2023', '[next table]', ...rows], 'a sentence with a year stays, a year in a column does not');
+  assert.deepEqual(after('<p>(In millions)</p>'), ['(In millions)', ...rows], 'a paragraph is no table');
+  const inside = P.incomeRows(lines(table(['CONSOLIDATED STATEMENTS OF INCOME'], ['Fees', '80']) + next)).rows;
+  assert.deepEqual(inside, ['CONSOLIDATED STATEMENTS OF INCOME', '[next table]', ...rows], 'the heading in a table of its own');
+});
+test('a cell reaches down as far as the page says, and never out of its group of rows', () => {
+  const tr = (...c) => '<tr>' + c.join('') + '</tr>', td = (t, more = '') => '<td' + more + '>' + t + '</td>', rows = (body) => P.incomeRows(lines(HEAD + '<table>' + tr(td(''), td('2025'), td('2024')) + body + '</table>')).rows.slice(1);
+  const fees = (n) => tr(td('Fees'), td('100', ' rowspan="' + n + '"'), td('90')), service = tr(td('Service'), td('80')), sales = tr(td('Sales'), td('50'), td('40'));
+  assert.deepEqual(rows('<tbody>' + fees(0) + service + '</tbody><tbody>' + sales + '</tbody>'), ['Fees | 100 | 90', 'Service | ^ | 80', 'Sales | 50 | 40'], 'to the end of the group');
+  assert.deepEqual(rows('<tbody>' + fees(3) + service + '</tbody><tbody>' + sales + '</tbody>'), ['Fees | 100 | 90', 'Service | ^ | 80', 'Sales | 50 | 40'], 'not into the next group');
+  assert.deepEqual(rows(fees('x') + sales), ['Fees | 100 | 90', 'Sales | 50 | 40']);
+  const long = lines('<table>' + fees(120) + service.repeat(119) + sales + '</table>');
+  assert.deepEqual([long[119], long[120], long[121]], ['Service\u2003^\u200380', 'Service\u2003^\u200380', 'Sales\u200350\u200340'], 'more than a hundred rows');
+});
+test('a mark counts as raised only where the page leaves no doubt', () => {
+  const fees = (cell, css = '') => P.incomeRows(lines('<style>' + css + '</style>' + HEAD + '<table><tr><td>Fees</td><td>' + cell + '</td><td>90</td></tr></table>')).rows[0], up = 'vertical-align:super', base = 'vertical-align:baseline';
+  assert.equal(fees('<span class="n">12</span>', '.n{' + up + '}.n{' + base + '}'), 'Fees | 12 | 90', 'two rules that differ');
+  assert.equal(fees('100<span class="n m">1</span>', '.n{' + up + '}.m{' + base + '}'), 'Fees | 100¦1 | 90', 'kept apart all the same');
+  assert.equal(fees('100<span style="bottom:3pt">1</span>'), 'Fees | 100¦1 | 90', 'without a position the page does not move it');
+  assert.equal(fees('<span class="n" style="' + base + '">12</span>', '.n{' + up + '}'), 'Fees | 12 | 90', 'its own style decides');
+  assert.equal(fees('100<span class="n" style="' + base + ';' + up + '">1</span>', '.n{' + base + '}'), 'Fees | 100 [note 1] | 90', 'the last word of its own style');
+  for (const cell of ['<span style="position:relative;top:-1pt">12</span>', '$<sup>12</sup>', '(<sup>12</sup>)']) assert.match(fees(cell), /^Fees \| [$(]*12 \[raised\]\)? \| 90$/, cell);
+  assert.equal(lines(table(['Fees', '<sup>(1)</sup>', '90']))[1], 'Fees\u2003[note 1]\u200390', 'in brackets it is a note');
 });
 test('a table inside a table: a frame is looked into, beside amounts of its own it is left out and named', () => {
   const inner = '<table><tr><td>Fees</td><td>100</td><td>90</td></tr><tr><td>Total revenues</td><td>300</td><td>270</td></tr></table>', frame = (more) => lines(HEAD + '<table><tr><td>' + inner + '</td>' + more + '</tr></table><p>after</p>');

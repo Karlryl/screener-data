@@ -77,11 +77,12 @@ description: GE, Weyerhaeuser, Cardinal Health, PulteGroup, Illumina, Herc (Herc
 
 A part that is not found says so. Tables are given as the filer prints them, row by row with every column, the years, units and group headings; the script reads
 no amount out of them. `detail.marks` explains every sign it adds: an empty cell, a cell that reaches over several columns or down from the row above, a raised note mark
-(`100 [note 1]`, not 1001), two digits from two pieces of the page (`100¦1`: nothing says whether the second is a note), and rows left out. "$" and brackets that stand in
-cells of their own are put to their amount. Rows never come from two tables; `end` says where they stop: at the first cost, at the end of the table, or before rows that
+(`100 [note 1]`, not 1001), a small number that is raised but alone in its cell (`12 [raised]`: an amount or a note), two digits from two pieces of the page (`100¦1`: nothing
+says whether the second is a note), a table that ended before its first row of amounts (`[next table]`), and rows left out. A mark counts as raised only if no other rule of the page's style sheet contradicts it. "$" and brackets that stand in
+cells of their own are put to their amount. Amounts, and years in columns, never come from two tables; `end` says where they stop: at the first cost, at the end of the table, or before rows that
 are left out. The digits of each copied table are compared with those of the page; if one is missing, or if a table with amounts of its own holds another table, the whole
 table is left out and a line says so. What the comparison does not show: a note mark that is neither raised nor in a piece of its own.
-Tried on 100 annual reports (10-K; drawn from the firms read, 60 of them open): 12,037 tables, none left out, no two-piece amount in an excerpt; income rows found in 91.
+Tried on 100 annual reports (99 10-K, one 10-K/A; drawn from the firms read, 60 of them open): 12,037 tables that are not empty, none left out, no two-piece amount in an excerpt; income rows found in 91.
 Without `--detail` a pack is unchanged, so the readings above stay reproducible. None of the 91 firms was read again yet. How many of them a second reading
 decides is open: where two halves of a firm belong to two boards, a better excerpt does not help.
 
