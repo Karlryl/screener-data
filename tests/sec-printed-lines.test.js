@@ -602,6 +602,8 @@ test('short-term investments: the printed total of the current assets proves whi
   assert.equal(cash(0, 160, S, G), 160, 'no cash, and every row has its amount');
   const page = (...behind) => { const r = (concept, label, v, member) => ({ concept, label, values: [v], member: !!member, ...(member && { axis: 'x_SegmentAxis' }) }), us = (rows) => rows.map(([c, l, v]) => r('us-gaap' + c, l, v)); return printedLines([fromPage({ unit: 1, currency: 'USD', columns: [D], rows: [...us([[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 50], S, G, [':AssetsCurrent', 'Total current assets', 210], [':Assets', 'Total assets', 1000]]), ...behind.map((b) => r(...b))] }, 'balance')])('shortTermInvestments', D); };
   assert.equal(page(['us-gaap:AccountsReceivableNetCurrent', 'Accounts receivable', 60, true]).reason, MANY, 'the receivable of a part stands behind the last total and is missing in the sum');
+  assert.equal(page(['us-gaap:DepositsAssetsCurrent', 'Deposits for equipment', 60, true]).reason, MANY, 'a deposit paid is an asset');
+  assert.equal(page(['us-gaap:DepositsLiabilitiesCurrent', 'Customer deposits', 60, true]).rows.length, 2, 'a deposit received is none');
   assert.equal(page(['us-gaap:AccountsPayableCurrent', 'Accounts payable', 60, true]).rows.length, 2, 'a liability of a part is none of these rows');
   const cash85 = own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 85], [':ShortTermInvestments', 'Short-term investments', 100], G, [T[0], T[1], 25], [':AssetsCurrent', 'Total current assets', 185], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D);
   assert.equal(cash85, MANY, 'the cash above the rows belongs to the sum');
@@ -648,6 +650,10 @@ test('debt: a total stands only for loans its name covers (invented, review roun
     ['Non-mortgage long-term debt', 'Total long-term mortgage debt', 50, WHY], ['Long-term bank loans', 'Total long-term debt excluding bank loans', 50, WHY], ['Long-term bank loans', 'Total long-term debt (other than bank loans)', 100, WHY],
     ['Long-term credit facility', 'Total long-term credit facilities', 100, 100], ['Long-term notes payable, net', 'Total long-term debt, net of original issue discount', 50, 50],
     ['Long-term notes payable', 'Total long-term debt, excluding current portion, net of unamortized discount on debt', 50, 50], ['Long-term notes payable', 'Total long-term debt (a)', 50, 50],
+    // Review round 5: a loan that is left out stays left out, also where its name is one half of a pair or no kind of its own; square brackets are read too.
+    ['Unsecured long-term debt', 'Total secured long-term debt other than unsecured debt', 50, WHY], ['Unsecured long-term debt', 'Total secured long-term debt excluding unsecured debt', 80, WHY], ['Nonrecourse long-term debt', 'Total recourse long-term debt without nonrecourse debt', 50, WHY],
+    ['Long-term notes payable', 'Total long-term debt excluding notes payable', 50, WHY], ['Long-term debt [US dollar-denominated]', 'Total long-term debt [euro-denominated]', 50, WHY], ['Long-term notes payable [Member]', 'Total long-term debt [1], [a]', 50, 50],
+    ['Long-term notes payable', 'Total long-term debt, excluding debt issuance costs', 50, 50], ['Long-term notes payable', 'Total long-term debt, excluding finance leases', 50, 50],
   ]) assert.equal(total(['x:L', loan, 50], ['x:T', name, v]), want, `${loan} beside ${name} of ${v}`);
   assert.equal(total(['x:A', 'Fixed-rate long-term debt', 50], ['x:B', 'Floating-rate long-term debt', 30], ['x:T', 'Total fixed and floating rate long-term debt', 80]), 80);
   assert.equal(total(['x:A', 'Long-term bank loan', 50], ['x:B', 'Long-term notes', 30], ['x:T', 'Long-term debt, excluding finance leases', 80]), 80, 'leases are no loan that is missing');

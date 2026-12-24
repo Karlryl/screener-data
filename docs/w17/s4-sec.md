@@ -451,16 +451,18 @@ A second check found balance sheets where one kind of loan was shown as the debt
 - Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
   unsecured"), or the kind the loan names too; a word the reader does not know (a currency, a lender) counts as a kind. An equal amount
   replaces none of that. Names are compared by whole words, brackets included, one form for singular and plural; "non-" belongs to its word.
-  What stands behind "excluding" is a loan that the total does not hold, unless it is a cost, a due part or a lease. Costs, discounts, dates
+  What stands behind "excluding" is a loan that the total does not hold, unless it is a cost, a due part or a lease; it is read before the pairs and the
+  general words ("secured debt other than unsecured debt", "excluding notes payable"). Square brackets are read as well, but for footnotes and the
+  taxonomy's own words. Costs, discounts, dates
   and a footnote's letter say nothing about the kind. A total filed under a concept for all loans (GATX), or one that lists several kinds, needs each of its words in one
   of the rows it adds up. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and subordinated, fixed
   and floating) are never the same loan. Whatever fails here empties the line; it is never added on top.
 
-These three rules came out of the second to fourth review, whose examples were invented. Compared with the rules before the second, on the
+These three rules came out of the second to fifth review, whose examples were invented. Compared with the rules before the second, on the
 40,513 filings of SEC's data sets (1,835,690 cells), 43 cells of three firms change, all from short-term investments to a gap: ACM Research
 lacks a row, NAPCO (March 2024) and Dave (2022 to 2024) print a row without an amount. No debt cell and no purchase changes. In a full
 recalculation of all 2,168 firms the same three lose 12 amounts: ACM Research six, among them the newest, Dave five and NAPCO one, all older.
-What the fourth review added (the cash, whole words, brackets) changes none of the 1,835,690 cells and none of the 31,532 on the pages fetched
+What the fourth and the fifth review added (the cash, whole words, brackets, loans left out, deposits paid) changes none of the 1,835,690 cells and none of the 31,532 on the pages fetched
 one by one (1,858 of 3,659 filings; for the others the page files are not on disk), so the stored statements were not calculated again.
 
 Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
