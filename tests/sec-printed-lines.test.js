@@ -694,6 +694,8 @@ test('debt: the total of one kind of loan takes the place of that kind only', ()
   const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
   const S = ['x:S', 'Senior notes', 100], M = ['x:M', 'Mortgage debt', 50], M2 = ['x:M2', 'Mortgage loans on hotels', 30];
   assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
+  const L = ['x:L', 'Secured long-term bank loan', 50];
+  assert.deepEqual([total(L, ['x:T', 'Total unsecured long-term debt', 100]), total(L, ['x:T', 'Total long-term debt', 100]), total(L, ['x:T', 'Total secured long-term debt', 100])], ['debt-row-not-understood', 100, 100], 'the total of another kind (invented)');
 });
 
 test('the plant keeps its figure when only the row beside it has the other sign or is a finished property (rules 1 to 3)', () => {
