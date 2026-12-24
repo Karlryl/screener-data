@@ -2,7 +2,7 @@
 // The scripts around the official share counts (W17 step 5b): reader of the bulk tables, log of left-out listings, causes, sample.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
-const { months, receiptsOf, getter, late, events } = require('../scripts/sec-share-events-fetch.js');
+const { months, receiptsOf, getter, late, search, events } = require('../scripts/sec-share-events-fetch.js');
 const { main, unreadFilings, balanceSheets, skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
@@ -103,13 +103,23 @@ async function loading() {
     assert.deepEqual([asked, get('late.json.gz').withoutInstance.length, get('late.json.gz').sub.length], [1, 0, 1], 'what failed once is asked for again and leaves the list');
     fs.rmSync(at('late.json.gz'));
     const hit = (filed, accn, file) => ({ ciks: [cik], accn, file, filed, form: '8-K', type: 'EX-99.1' }), text = async () => Buffer.from('<p>The Board declared a two-for-one stock split.</p>');
-    put('search.json.gz', { asOf: '2026-12-10', hits: [] });
+    put('search.json.gz', { asOf: '2026-12-10', complete: true, hits: [] });
     await assert.rejects(events(opt, text), /search ends on 2026-12-10/);
-    put('search.json.gz', { asOf: opt.asOf, hits: [hit('2026-10-20', 'before', 'x.htm'), hit('2026-05-20', 'long-before', 'y.htm'), hit('2026-12-01', 'gone', 'z.htm')] });
+    put('search.json.gz', { asOf: opt.asOf, hits: [] });
+    await assert.rejects(events(opt, text), /run the search step again/);
+    put('search.json.gz', { asOf: opt.asOf, complete: true, hits: [hit('2026-10-20', 'before', 'x.htm'), hit('2026-05-20', 'long-before', 'y.htm'), hit('2026-12-01', 'gone', 'z.htm')] });
     await events(opt, async (url) => (/z\.htm$/.test(url) ? null : text()));
     const store = get('events.json.gz');
     assert.deepEqual([store.asOf, store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
     assert.equal(store.documents[0].sentences.length, 1);
+    // The search service on an invented month: ids as given for each page, the total as announced.
+    const service = (total, page) => { const seen = {}; return async (url) => { const u = new URL(url), at = Number(u.searchParams.get('from') || 0), key = u.searchParams.get('forms') + u.searchParams.get('startdt'), first = key === '8-K2026-02-01'; if (!at) seen[key] = (seen[key] || 0) + 1; return Buffer.from(JSON.stringify({ hits: { total: { value: first ? total : 0, relation: 'eq' }, hits: first ? page(at, seen[key]).map((n) => ({ _id: 'a' + n + ':f.htm', _source: { ciks: [cik], adsh: 'a' + n, file_date: '2026-02-02', form: '8-K', file_type: '8-K' } })) : [] } })); }; }, span = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
+    await search(opt, service(150, (at, round) => (at ? (round === 1 ? [99, ...span(101, 150)] : span(100, 150)) : span(0, 100))));
+    assert.deepEqual([get('search.json.gz').complete, get('search.json.gz').hits.length, new Set(get('search.json.gz').hits.map((h) => h.accn)).size], [true, 150, 150], 'one hit twice, another missing: found in the second round');
+    fs.rmSync(at('search.json.gz'));
+    await assert.rejects(search(opt, service(1, () => [])), /search incomplete: 8-K 2026-02-01, 0 of 1/);
+    await assert.rejects(search(opt, service(10001, (at) => span(at, at + 100))), /10000 of 10001/);
+    assert.equal(fs.existsSync(at('search.json.gz')), false, 'nothing stored');
     const fails = (message) => getter('agent', async () => { throw new Error(message); }), three = async (g) => { for (let i = 0; i < 3; i++) await g('u'); };
     await three(fails('u -> HTTP 404 (kein Retry)'));
     await assert.rejects(three(fails('u -> nach 3 Versuchen aufgegeben: HTTP 503')), /three failures in a row/);

@@ -64,5 +64,19 @@ test('ratio in a report, successor and change in control; nothing before the cou
   for (const filings of [filing('2026-12-15', '8-K', '2.01,9.01'), filing('2026-12-15', '8-K', '3.02'), filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
 });
 
+test('a long sentence is read to its end, and only what stands near the split words speaks against it', () => {
+  const words = (n) => 'after the completion of the customary settlement procedures '.repeat(n), split = 'On October 20, 2026 the Board approved a two-for-one stock split ';
+  const late = hit(split + words(8) + 'which will become effective on November 10, 2026.', '2026-10-30');
+  assert.deepEqual([late.basis, late.sentence.length <= 540], ['date', true]);
+  assert.equal(hit(split + words(8) + 'which became effective on October 25, 2026.', '2026-10-30'), null);
+  assert.equal(hit(split + words(8) + 'which will become effective on November 10, 2026, in the event of a delay later.', '2026-10-30').basis, 'date');
+  assert.equal(hit(split + words(8) + 'Revenue by quarter 100 200 300 and cost of goods 40 50 60 and gross profit 60 150 240 and all other rows of the table at December 31, 2026 and 2025.', '2026-10-30'), null, 'a table in the same "sentence" (KLA, October 2026)');
+  assert.equal(hit(split + words(8) + 'with notes that become payable on August 15, 2031.', '2026-10-30'), null, 'years later (Akamai, November 2026)');
+  assert.equal(hit(split + words(8) + 'at a tax rate of 21 % ' + words(3) + 'and at June 30, 2026 as before, with trading to begin on 9 November 2026.', '2026-10-30').basis, 'date');
+  const undated = 'The Board approved a two-for-one stock split ' + words(8), basis = (text) => hit(text, '2026-10-30')?.basis;
+  assert.deepEqual([basis(undated + 'as planned on January 5, 2024.'), basis(undated + 'as restated.'), basis('Holders of the stock split shares ' + words(8) + 'as of October 25, 2026. The Board approved a two-for-one stock split.')], ['no-date', 'no-date', 'no-date']);
+  const paid = [{ filed: '2026-11-16', form: '8-K', accn: 'x', items: '2.01', sentences: splitSentences('The Company issued 5,000,000 shares to the sellers ' + words(8) + 'and adopted a new award plan.').sentences }];
+  assert.deepEqual(actionsAfter(input({ documents: paid })).map((e) => e.kind), ['merger-completed-with-shares']);
+});
 console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

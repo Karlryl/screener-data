@@ -39,13 +39,17 @@ different words).
 
 "Nothing happened after the count" is only said where everything was looked at. `later-filing-not-read` empties a firm when its filing list is
 missing, when a newer periodic report is known but was not read, when its later filings were not looked through from the day of the count,
-or when one of their texts could not be loaded. On the boards this is Endeavour Silver (40-F/A of 13 April without figures of its own); off
-the boards Enterprise Financial (an 8-K whose text SEC did not give). The report stops when the texts end on another day than the run.
+or when one of their texts could not be loaded. On the boards this is Endeavour Silver (40-F/A of 13 April without figures of its own). The report stops when the texts end on another day than the run.
 
 The texts reach back 120 days before the count, because a split can be announced before and take effect after it. Such a text counts only with a
 date after the count: Southern Copper's stock dividend (0.0106 shares per share, announced 21 October, paid 19 November, count of 29 October) now
-empties the value. A split announced earlier than that, or without a date, is not seen. The search returned 15,251 of 15,251 hits; 2,491 of 2,493
-texts were read.
+empties the value. A split announced earlier than that, or without a date, is not seen. Sentences are read to their end. A
+date far from the split words counts only behind a word for taking effect and within a year of the count: a table without full stops is one long
+"sentence" (KLA, Akamai).
+
+The search has to bring every hit SEC announces, or it stops. The order of the hits can change between two pages: in the first run one hit of August came
+twice and another not at all, which the total alone did not show. The search now repeats such a month and stores nothing that is incomplete; a stored
+search from before this rule is refused. Repeated on 24 December: 15,251 different hits, all 2,493 texts read. No value on the boards changed.
 
 ## Listings called "Class A" with one class outstanding
 

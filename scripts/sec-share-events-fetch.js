@@ -70,21 +70,26 @@ async function late(opt, get) {
 }
 
 async function search(opt, get) {
-  const hits = [], totals = [];
+  const hits = [], totals = [], ids = new Set();
   for (const [form, query, from] of SEARCHES) for (const [start, end] of months(from, opt.asOf)) {
-    for (let at = 0, total = 1; at < total && at < 10000; at += PAGE) {
+    const before = ids.size;
+    let total = 1;
+    // The order of the hits can change between two pages: one then comes twice and another not at all. A second round finds it.
+    for (let round = 0; round < 3 && ids.size - before < total; round++) for (let at = 0; at < total && at < 10000; at += PAGE) {
       const url = 'https://efts.sec.gov/LATEST/search-index?q=' + encodeURIComponent(query) + '&dateRange=custom&startdt=' + start + '&enddt=' + end + '&forms=' + form + (at ? '&from=' + at : '');
       const body = await get(url);
       if (!body) throw new Error('search incomplete: ' + form + ' ' + start);
       const r = JSON.parse(body.toString('utf8')).hits;
       total = r.total.value;
       if (r.total.relation !== 'eq') throw new Error('search total not exact: ' + form + ' ' + start);
-      if (!at) totals.push([form, start, total]);
-      for (const h of r.hits) hits.push({ ciks: h._source.ciks, accn: h._source.adsh, file: h._id.split(':')[1], filed: h._source.file_date, form: h._source.form, type: h._source.file_type });
+      for (const h of r.hits) if (!ids.has(form + start + h._id) && ids.add(form + start + h._id)) hits.push({ ciks: h._source.ciks, accn: h._source.adsh, file: h._id.split(':')[1], filed: h._source.file_date, form: h._source.form, type: h._source.file_type });
     }
+    // SEC gives at most 10,000 hits of one search. What is missing here would later count as looked through.
+    totals.push([form, start, total]);
+    if (ids.size - before !== total) throw new Error('search incomplete: ' + form + ' ' + start + ', ' + (ids.size - before) + ' of ' + total);
   }
   const sum = totals.reduce((s, t) => s + t[2], 0);
-  writeGz(path.join(opt.cache, 'search.json.gz'), { asOf: opt.asOf, totals, hits });
+  writeGz(path.join(opt.cache, 'search.json.gz'), { asOf: opt.asOf, complete: true, totals, hits });
   console.log(JSON.stringify({ expected: sum, received: hits.length, documents: new Set(hits.map((h) => h.accn + h.file)).size }));
 }
 
@@ -127,8 +132,9 @@ async function receipts(opt, get) {
 }
 
 async function events(opt, get) {
-  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), { asOf: searched, hits: found } = readGz(path.join(opt.cache, 'search.json.gz')), byCik = new Map(), wanted = [], checked = {};
+  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), { asOf: searched, complete, hits: found } = readGz(path.join(opt.cache, 'search.json.gz')), byCik = new Map(), wanted = [], checked = {};
   if (searched !== opt.asOf) throw new Error('the search ends on ' + searched + ', not on ' + opt.asOf);
+  if (!complete) throw new Error('the search is from before its hits were counted: run the search step again');
   for (const h of found) for (const cik of h.ciks) (byCik.get(cik) || byCik.set(cik, []).get(cik)).push(h);
   for (const [cik, file] of filerFiles(opt.subs)) {
     const cover = newestCover(covers.get(cik), opt.asOf);
@@ -162,4 +168,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { PERIODIC, getter, late, events, allCovers, months, receiptsOf, filerFiles, listOf };
+module.exports = { PERIODIC, getter, late, search, events, allCovers, months, receiptsOf, filerFiles, listOf };
