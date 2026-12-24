@@ -8,7 +8,7 @@
  *
  *   node scripts/sec-official-shares-report.js --cache <dir> --subs <dirs, by comma> --universe <filter/universum.json>
  *     --snapshots <dir> --prices <prices/YYYY-MM-DD.json> --as-of YYYY-MM-DD [--run-log <log of the daily pull>] [--out outputs/sec-shares]
- *     [--print <printed statements by CIK and quarter>] [--faces <rendered statement pages by CIK and filing>]
+ *     [--print <printed statements by CIK and quarter>] [--faces <rendered statement pages by CIK and filing>] [--facts <company facts by CIK>]
  *
  * The last two give the wording of the balance sheets; without them a listing called "Class A" gets a value only from tagged zeros.
  * Output, in a folder without a finished run: <out>/shares.ndjson.gz (one line per firm), <out>/listings.json, <out>/skipped.json, <out>/sample.csv and last <out>/report.json: without it the run is not complete.
@@ -74,7 +74,7 @@ function load(opt) {
   for (const d of store.documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });
-  return { covers, tickers, byTicker, lists, older, documents, checked: store.checked, missing: store.missing, prices, stores: { print: opt.print, faces: opt.faces } };
+  return { covers, tickers, byTicker, lists, older, documents, checked: store.checked, missing: store.missing, prices, stores: { print: opt.print, faces: opt.faces, facts: opt.facts } };
 }
 
 /**
@@ -121,12 +121,21 @@ function unreadFilings(cover, { cik, covers, filings, checked, missing, asOf }) 
     ...(checked[cik] && checked[cik] <= cover.asOf ? [] : [{ what: 'texts-of-later-filings' }]), ...missing.filter((m) => m.cik === cik && m.filed <= asOf).map(named('text'))];
 }
 
+/** The counts of a firm's earlier reports from its company facts, one class only; none when the file or the figure is not there. */
+function olderCounts(dir, cik, asOf) {
+  const file = dir && path.join(dir, cik + '.json.gz');
+  if (!file || !fs.existsSync(file)) return [];
+  const byDay = new Map();
+  for (const f of readGz(file).facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares || []) if (f.filed <= asOf && f.val > 0 && !byDay.has(f.end)) byDay.set(f.end, [{ class: '', value: f.val, day: f.end }]);
+  return [...byDay.values()];
+}
+
 /** One firm; cached per CIK because all its listings share the value. */
 function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
-  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
+  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings, older: olderCounts(data.stores.facts, cik, asOf) }) : [];
   const unread = cover?.asOf ? unreadFilings(cover, { cik, covers, filings: subs && filings, checked: data.checked, missing: data.missing, asOf }) : [];
   const input = { covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, unread, events, asOf }, first = officialMarketValue(input);
   const result = first.reason === 'other-classes-not-excluded' ? officialMarketValue({ ...input, sheets: balanceSheets(cik, covers.map((c) => c.accn), data.stores) }) : first;
@@ -150,7 +159,7 @@ function summarise(rows) {
 }
 
 function main(argv) {
-  const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out', '--print': 'print', '--faces': 'faces' };
+  const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out', '--print': 'print', '--faces': 'faces', '--facts': 'facts' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['cache', 'subs', 'universe', 'snapshots', 'prices', 'asOf'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }

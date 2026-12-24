@@ -50,7 +50,7 @@ test('"nothing happened" is only said where everything was read (invented, revie
 test('a whole run: unread texts empty the value, an old event store stops it, a finished folder is not written over, the report comes last', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-run-')), at = (...n) => path.join(dir, ...n), put = (name, data) => { fs.mkdirSync(path.dirname(at(name)), { recursive: true }); fs.writeFileSync(at(name), name.endsWith('.gz') ? zlib.gzipSync(JSON.stringify(data)) : JSON.stringify(data)); };
   const cik = '0000000001', accn = '0000000001-26-000001', day = '2026-12-19', log = console.log, error = console.error, real = fs.renameSync;
-  const go = (store, out) => { put('events.json.gz', store); return main(['--cache', dir, '--subs', at('subs'), '--universe', at('universe.json'), '--snapshots', dir, '--prices', at('prices.json'), '--as-of', day, '--out', at(out)]); }, row = (out) => JSON.parse(fs.readFileSync(at(out, 'listings.json')))[0];
+  const go = (store, out, more = []) => { put('events.json.gz', store); return main(['--cache', dir, '--subs', at('subs'), '--universe', at('universe.json'), '--snapshots', dir, '--prices', at('prices.json'), '--as-of', day, '--out', at(out), ...more]); }, row = (out) => JSON.parse(fs.readFileSync(at(out, 'listings.json')))[0];
   try {
     console.log = console.error = () => {};
     put('fsn/2026-11.json.gz', { sub: [{ adsh: accn, cik: '1', form: '10-Q', filed: '20261105', period: '20260930' }], num: [{ adsh: accn, tag: 'EntityCommonStockSharesOutstanding', ddate: '20261030', datp: '0', dimh: '0x00000000', coreg: '', uom: 'shares', value: '50000000' }], txt: [{ adsh: accn, tag: 'TradingSymbol', dimh: '0x00000000', value: 'ABC' }, { adsh: accn, tag: 'Security12bTitle', dimh: '0x00000000', value: 'Common Stock' }], dim: [] });
@@ -60,6 +60,13 @@ test('a whole run: unread texts empty the value, an old event store stops it, a 
     assert.deepEqual([go(store, 'a'), row('a').value], [0, 5e8]);
     assert.deepEqual([go({ ...store, missing }, 'b'), row('b').value, row('b').reason], [0, null, 'later-filing-not-read']);
     assert.throws(() => go({ ...store, asOf: '2026-11-10' }, 'c'), /end on 2026-11-10/);
+    // A named ratio needs the older counts of --facts: the first run has none, the second sees the count double.
+    const split = { ...store, documents: [{ cik, accn: 's', form: '8-K', filed: '2026-10-20', sentences: ['On October 1, 2026 the Company effected a two-for-one stock split.'] }] }, fact = (end, val, filed) => ({ end, val, filed });
+    put('facts/' + cik + '.json.gz', { facts: { dei: { EntityCommonStockSharesOutstanding: { units: { shares: [fact('2026-07-30', 25e6, '2026-08-05'), fact('2026-10-30', 5e7, '2026-11-05')] } } } } });
+    assert.deepEqual([go(split, 'e'), row('e').value, row('e').reason], [0, null, 'corporate-action-after-count:split-ratio-not-in-count']);
+    assert.deepEqual([go(split, 'f', ['--facts', at('facts')]), row('f').value], [0, 5e8]);
+    put('facts/' + cik + '.json.gz', { facts: { dei: { EntityCommonStockSharesOutstanding: { units: { shares: [fact('2026-07-30', 25e6, '2027-01-05')] } } } } });
+    assert.deepEqual([go(split, 'g', ['--facts', at('facts')]), row('g').value], [0, null], 'filed after the data day');
     assert.throws(() => go({ asOf: day, documents: [], missing: [] }, 'c'), /later filings/, 'a store from before this rule');
     assert.throws(() => go({ ...store, following: undefined }, 'c'), /run the events step again/);
     assert.deepEqual([go({ ...store, missing }, 'a'), row('a').value], [2, 5e8], 'the finished run stays as it was');
