@@ -141,6 +141,7 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }) {
     if (!isDailyIndexText(text)) return false;
     const rows = parseFormIndex(text).map((r) => ({ ...r, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] })), lines = text.split(/\n(?=-{5,})/)[1].split('\n').filter((l) => l.trim()).length - 1;
     if (rows.length < MIN_INDEX_ROWS || rows.length < lines || rows.some((r) => !r.accn)) return false; // rows we cannot read could name a report
+    if (!/^[a-z]/.test(text.trimEnd().split('\n').pop())) return false; // names in small letters come last: without them the index breaks off
     // A firm that filed has no row until its own list shows that filing; the list can lag behind the index.
     for (const r of rows) if (ours.has(r.cik) && TRIGGER.test(r.form)) { touched.add(r.cik); (pending[r.cik] = pending[r.cik] || {})[r.accn] = day; }
     stats.indexDays++;
@@ -172,7 +173,7 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }) {
       if (mark) next.deals = mark; else delete next.deals;
       // Only the firm's own list, or an answer that the filing itself is gone, ends the wait: SEC takes one back now and then, but time alone proves nothing.
       // SEC refuses a busy caller with the same 403, so "gone" counts only while another filing of the firm can be fetched.
-      const at = (accn) => get(folder(cik, accn) + accn + '-index.htm'), gone = async (accn) => there.size > 0 && await at(accn) === null && await at([...there][0]) !== null, open = [];
+      const at = (accn) => get(folder(cik, accn) + accn + '-index.htm'), gone = async (accn) => there.size > 0 && await at(accn) === null && !!await at([...there][0]), open = [];
       for (const [accn, day] of Object.entries(pending[cik] || {})) if (!there.has(accn) && !(age(day, asOf) > LATE_DAYS && await gone(accn))) open.push([accn, day]);
       if (open.length) pending[cik] = Object.fromEntries(open); else delete pending[cik];
       delete state.asked[cik]; // `seen` takes over; what stays here failed
