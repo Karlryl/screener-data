@@ -117,3 +117,10 @@ test('a figure of the newest year goes before the sign, and a record of today mu
   assert.deepEqual([provenCashSide(s), provenCashSide({}), provenCashSide(null), provenCashSide({ officialRecord: STAMP, freeCashFlowSign: { value: 0 } })], ['unprofitable', null, null, null]);
   assert.throws(() => provenCashSide({ meta: { ticker: 'T' }, freeCashFlowSign: { value: 1 } }), /without the stamp/);
 });
+test('the rule for missing margins: a proven negative sign is settled and gets no stand-in, a positive one stays a gap', () => {
+  const { marginState, axisInput } = require('../lib/margin-gap.js'), up = firm({}).snapshot, down = firm({ value: -1, atMost: -5, atLeast: null }).snapshot, none = firm(null).snapshot;
+  assert.deepEqual([up, down, none].map((s) => marginState(s).kind), ['gap', 'negative', 'gap']);
+  assert.deepEqual(marginState(up), marginState(none), 'a positive sign says nothing about the margin');
+  assert.deepEqual(axisInput(down, 40, 40), { raw: 40, growth: 40, settled: true, note: null }); assert.equal(axisInput(up, 40, 40).raw, null);
+  const known = structuredClone(down); known.annual.annualFCF[0] = { value: 7 }; assert.notEqual(marginState(known).kind, 'negative', 'a known amount goes before the sign');
+});

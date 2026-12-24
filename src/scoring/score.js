@@ -19,6 +19,7 @@ const { evaluateLamps, burnPressFactor, einmalertragPrognose, einmalertragBewert
 const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
 const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
 const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im
@@ -1026,6 +1027,7 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
   //      cycleDamper + burnPress bleiben UNBERUEHRT (weiter aktiv).
   const classify = opts.classify || route;
   const growthBoostOn = opts.growthBoost !== false;
+  const marginGap = opts.marginGap ?? marginGapOn(); // a missing free cash flow margin no longer counts as zero (margin-gap.js); off by default
   const results = [];
   // 1. Routing + Track
   for (const s of (Array.isArray(snapshots) ? snapshots : [])) results.push(routeEntry(s, formulas, classify));
@@ -1139,10 +1141,14 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
         ? null
         : rawAxisValue(e.snapshot, ax.key, formula, track, winsorBounds, growthBounds)));
     }
-    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign };
+    const gaps = marginGap && rawByAxis.ruleOfX
+      ? entries.map((e, i) => axisInput(e.snapshot, rawByAxis.ruleOfX[i], axesFns.ruleOfX(e.snapshot, formula.alpha, false, growthBounds))) : null;
+    if (gaps) rawByAxis.ruleOfX = gaps.map((g) => g.raw);
+    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign, gaps };
     // 2.10: n je Kohorte MITfrieren (ref-Modus liest die eingefrorene n fuer die Shrinkage -> ein
     // wachsendes Universum verschiebt den Shrink-Faktor bestehender Namen NICHT = Grown-Universe-Invariante).
-    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length };
+    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length,
+      ...(gaps && { settledGrowth: gaps.filter((g) => g.settled).map((g) => g.growth) }) };
   }
   // 2.10: Eltern-Kohorten-Basis (Branche ueber beide Tracks) fuer eine Achse. refCal gesetzt -> AUSSCHLIESSLICH
   // aus den EINGEFRORENEN Geschwister-Kohorten rekonstruieren (live-neue Geschwister ignorieren), sonst driften
@@ -1163,10 +1169,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     }
     return { vals, signs };
   }
+  // Growth of the firms whose margin is settled: the reference for a firm without one. A frozen calibration made without the rule
+  // has none; a live one in its place would let the scores drift with the universe, so that stops the run.
+  const settledGrowth = (key) => {
+    if (!refCal || !refCal.cohortBases || !refCal.cohortBases[key]) return cohortRaw[key] ? capturedCohortBases[key].settledGrowth || [] : [];
+    if (!Array.isArray(refCal.cohortBases[key].settledGrowth)) throw new Error(`scoreUniverse: refCalibration without settledGrowth for ${key}; the rule for missing margins needs a calibration frozen with it.`);
+    return refCal.cohortBases[key].settledGrowth;
+  };
   // 2.10: PASS 2 — scoren. Basis-Wahl (eigene Kohorte vs. Eltern bei Mindest-n-Unterschreitung), q()-Normierung,
   // EB-Shrinkage Richtung 50 per eigener n, dann C4-Coverage-Shrinkage (unveraendert).
   for (const [cohortKey, cr] of Object.entries(cohortRaw)) {
-    const { formula, track, formulaId, entries, rawByAxis, profitSign } = cr;
+    const { formula, track, formulaId, entries, rawByAxis, profitSign, gaps } = cr;
+    const ownGrowth = gaps && settledGrowth(cohortKey), allGrowth = gaps && ['profitable', 'unprofitable'].flatMap((t) => settledGrowth(formulaId + '|' + t));
     // 2.9 Slice 2: refCal gesetzt + Kohorte im Lineal -> gegen die EINGEFRORENE Verteilung scoren (neue Namen
     // mappen darauf, bestehende behalten ihren Rang exakt); sonst live. Rein neue Kohorte -> live-Fallback.
     const refCoh = (refCal && refCal.cohortBases) ? refCal.cohortBases[cohortKey] : null;
@@ -1195,13 +1209,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
           // die Eltern-Basis beide Tracks mit ggf. null-signBasis -> diesen Pfad dann neu pruefen.
           cohort = cohort.filter((_, j) => signBasis[j] === profitSign[i]);
         }
-        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track] };
+        const gap = ax.key === 'ruleOfX' && gaps && gaps[i].note;
+        if (gap && gap.standIn === 'growth-rank') {
+          const r = growthRank(gaps[i].growth, ownGrowth, allGrowth, MIN_COHORT_N);
+          return { value: r.pct, weight: ax.w[track], note: r.reference ? { ...gap, reference: r.reference, firms: r.firms } : { standIn: null, reason: 'too-few-firms-with-a-settled-margin' } };
+        }
+        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track], ...(gap && { note: gap }) };
       });
       // 2.10: Basis-Score -> EB-Shrinkage Richtung 50 mit EIGENER Kohorten-n (Konfidenz). Der Fallback aendert
       // nur die Perzentil-BASIS, NICHT die Konfidenz -> weiterhin per nCohort geschrumpft (kein Schwellensprung).
       // 2.7 Score-Transparenz: je Achse Perzentil-Beitrag (0..100, null=gedroppt/renorm-on-drop) + Gewicht.
       // Roh erfasst (Rundung im Export). scoreBase == gewichtetes Mittel der present-Achsen (renorm-on-drop).
-      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight }));
+      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight, ...(a.note && { note: a.note }) }));
       const baseScore = weightedScore(axes);
       entries[i]._scoreBase = baseScore;         // 2.11 Stufe A: Basis-Score (vor EB-Shrinkage + C4 + Post-Faktoren)
       entries[i].score = shrinkToNeutral(baseScore, nCohort);
@@ -1392,10 +1411,10 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     if (e.action === 'route') {
       // growthBounds mitgeben: die Begleitspalte ist dieselbe Kennzahl wie die Achse
       // und muss identisch geklemmt sein (R-Gate 2.R, Fund F6-1).
-      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds });
+      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds, marginGap });
     } else if (e.action === 'survival') {
       // Pre-Revenue/Biotech: KEIN Growth-Score, nur Runway-Badge (Plan: nie growth-gescort)
-      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds });
+      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds, marginGap });
     }
     // A2 (Weltweit-Pivot): Land/Region/Sektor/MarketCap aus meta anheften, SOLANGE der
     // Snapshot noch existiert (wird gleich geloescht). produceRankings haengt sie an jede
@@ -1492,7 +1511,7 @@ const roundOverviewValue = (ov) => {
 function breakdown(e) {
   // 2.7: Achsen-Beitrag je Zeile (Perzentil round1 + Gewicht); null-pct = Achse gedroppt (renorm-on-drop).
   const axisBreakdown = Array.isArray(e._axes)
-    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight }))
+    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight, ...(a.note && { note: a.note }) }))
     : null;
   const base = e._scoreBase, pre = e._scorePreFactor;
   if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown };
@@ -1551,7 +1570,7 @@ function produceRankings(results, opts = {}) {
       // audit/fix (Bug 8): skalenbewusst runden. audit/fix (Bug 23): companion (Rule-of-X) durchreichen
       // (Prozent-Skala ~0-300 -> round1). Wird berechnet, ging aber bisher im Datenvertrag verloren.
       // P267 (G31 switch): the period of exactly this value travels with it; null for kinds without a period.
-      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null } : null,
+      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null, ...(e.overview.companionNote && { companionNote: e.overview.companionNote }) } : null,
       ...rowMeta(e), ...breakdown(e), // 2.11 Stufe A: scoreBase + factors{shrink,burn,growth,cycle}
       // audit/fix (D1/D2): rohen Score zum Sortieren behalten, NUR fuer die Anzeige runden.
       // Sortiert man das gerundete Feld, entstehen kuenstliche round1-Ties, die JS-stable-sort
@@ -1565,6 +1584,7 @@ function produceRankings(results, opts = {}) {
       overviewKind: e.overview ? e.overview.kind : null, overviewValue: roundOverviewValue(e.overview),
       overviewCompanion: e.overview ? round1(e.overview.companion) : null,
       overviewPeriod: e.overview ? e.overview.period ?? null : null,
+      ...(e.overview?.companionNote && { overviewCompanionNote: e.overview.companionNote }),
       lamps: e.lamps, ...rowMeta(e), ...breakdown(e), _raw: e.score }); // 2.11 Stufe A: scoreBase + factors
   }
   // audit/fix (D1/D2/D3): roher Score + deterministischer Ticker-Tie-Break VOR dem Slicen,

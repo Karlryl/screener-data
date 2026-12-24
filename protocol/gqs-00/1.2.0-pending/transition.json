@@ -75,13 +75,13 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
     "src/scoring/axes.js": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7",
-    "src/scoring/score.js": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff",
+    "src/scoring/score.js": "093ea2de705dea9837fb2496c9d608af87d22022f4dcc25da1d3c010776d8d87",
     "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
-    "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
+    "src/scoring/calibrate.js": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648",
     "src/scoring/lamps.js": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
-    "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+    "src/scoring/run-screener.js": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9",
+    "src/scoring/overview.js": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "f6c1300457bac80ccf46ca3642db0c7b40887ccd66d1d8e126f9d1131a910ee0",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db",
@@ -612,7 +612,8 @@
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
     "lib/official-record.js": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
-    "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb"
+    "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
+    "lib/margin-gap.js": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -940,6 +941,57 @@
       "lib/official-record.js": {
         "from": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
         "to": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md"
+  },
+  "marginGap20261224": {
+    "date": "2026-12-24",
+    "authority": "W17, step m1 (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 2. Off by default (W17_MARGIN_GAP).",
+    "scope": "Rule for a missing trailing free cash flow margin on the axis ruleOfX and in the overview companion. No weight, axis list or split changes. Without the switch the output of the whole run is byte-identical.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+        "to": "000c37aed99d90fedf78a2d0fb866c37b12d2da8c76036f225565d419c38a4a8"
+      },
+      "src/scoring/calibrate.js": {
+        "from": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+        "to": "00d9c91e5d5681cfbc1baf7da31381eec3f5dfb27b772f5bc5d241587e253b41"
+      },
+      "src/scoring/run-screener.js": {
+        "from": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
+        "to": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9"
+      },
+      "src/scoring/overview.js": {
+        "from": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+        "to": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f"
+      }
+    },
+    "dependency": {
+      "lib/margin-gap.js": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces with the switch off: 0 score and 0 rank mismatches.",
+    "measurement": "docs/fehlende-marge-vorher-nachher-2026-12-24.md"
+  },
+  "w17Joint20261224": {
+    "date": "2026-12-24",
+    "authority": "W17, the margin rule (#258) and the proven sign (s4e) together: a proven negative free cash flow is settled and gets no stand-in rank. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Joins two registered drafts; the switch W17_MARGIN_GAP stays off by default. New is one line in lib/margin-gap.js marginState, reached only by records stamped by lib/official-snapshot.js.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff",
+        "to": "093ea2de705dea9837fb2496c9d608af87d22022f4dcc25da1d3c010776d8d87"
+      },
+      "src/scoring/calibrate.js": {
+        "from": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
+        "to": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648"
+      },
+      "lib/margin-gap.js": {
+        "from": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43",
+        "to": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3"
       }
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
