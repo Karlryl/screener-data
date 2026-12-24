@@ -444,7 +444,7 @@ A second check found balance sheets where one kind of loan was shown as the debt
   the current assets proves that each row counts once: all rows from the cash down to that total have an amount, add up to it, and no other
   reading adds up too. Where they add up only without one row, that row stands for the others if its name says it is their total and covers
   their kind (securities hold no deposits). Everything else is `several-rows-of-this-name`, also a page that lacks a row or an amount (ACM
-  Research, other receivables: two amounts that were right are empty since the third review; a sum that falls short proves nothing).
+  Research, other receivables: amounts that were right are empty since the third review; a sum that falls short proves nothing).
 - "Capital investments in ...": what stands behind it decides. Shares, interests and ventures are no plant; an object the reader does not
   know is `investment-row-not-understood`.
 - Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
@@ -453,9 +453,10 @@ A second check found balance sheets where one kind of loan was shown as the debt
   of the rows it adds up. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and subordinated, fixed
   and floating) are never the same loan. Whatever fails here empties the line; it is never added on top.
 
-These three rules came out of the second review, whose examples were invented. Compared with the rules before them they change no amount and
-no reason: not on the 40,513 filings of SEC's data sets (1,835,690 cells), and not in a full recalculation of all 2,168 firms, which also
-reads the newest filings from SEC's own pages.
+These three rules came out of the second and third review, whose examples were invented. Compared with the rules before the second, on the
+40,513 filings of SEC's data sets (1,835,690 cells), 43 cells of three firms change, all from short-term investments to a gap: ACM Research
+lacks a row, NAPCO (March 2024) and Dave (2022 to 2024) print a row without an amount. No debt cell and no purchase changes. In a full
+recalculation of all 2,168 firms the same three lose 12 amounts: ACM Research six, among them the newest, Dave five and NAPCO one, all older.
 
 Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
 552 cells of the purchases and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
