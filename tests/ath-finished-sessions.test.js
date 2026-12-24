@@ -480,6 +480,11 @@ test('the committed base: complete form and the highs of the known cases on the 
   assert.equal(list.length, 2957);
   assert.deepEqual(list.filter(([, e]) => e[0] === null).map(([t]) => t).sort(), ['4722.T', '8919.T', 'NUVL']);
   for (const [t, [ath, athDate, , anchors]] of list) if (ath !== null) assert.ok(athDate < '2026-12-23' && Object.keys(anchors).length >= 2, t);
+  // Highs across a step that looks like an unadjusted split (measured with volumes on 24.12.2026) start empty.
+  const doubtful = list.filter(([, e]) => e[4]);
+  assert.equal(doubtful.length, 28);
+  for (const [t, day] of [['OPA.JO', '2026-05-18'], ['301031.SZ', '2026-06-01'], ['688625.SS', '2026-06-01'], ['300624.SZ', '2024-06-03'], ['688261.SS', '2024-07-01'],
+    ['603005.SS', '2022-05-20'], ['300024.SZ', '2016-04-12'], ['002354.SZ', '2017-05-12']]) assert.equal(entries[t][4], day, t);
   const known = { '1209.HK': [47.7571, '2026-05-12'], YOU: [61.8003, '2026-05-26'], MLI: [69.806, '2026-05-08'], ADC: [79.6133, '2026-07-17'], KLAC: [300.9143, '2026-06-30'],
     CRWD: [278.86, '2026-10-06'], COST: [1105.04, '2026-12-04'], 'NST.AX': [31.0668, '2026-03-02'], 'KNEBV.HE': [62.1039, '2026-02-27'], 'CORD.L': [126.9763, '2026-09-25'],
     'OCI.L': [576, '2025-10-02'], 'RF.PA': [75.6988, '2024-05-15'], 'INDIAMART.NS': [4591.7549, '2021-02-05'], '300628.SZ': [56.2327, '2021-07-15'], ACCV: [17.95, '2026-09-30'] };
