@@ -151,7 +151,7 @@ test('on disk: unchanged files are not written again, a dropped listing leaves n
 });
 
 // The daily step, with a made-up SEC that serves the real files of Apple.
-const SUMMARY = ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('');
+const SUMMARY = '<FilingSummary>' + ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('') + '</FilingSummary>\n';
 const list = JSON.stringify(Object.fromEntries([['AAPL', 320193], ...Array.from({ length: 5000 }, (_, i) => ['X' + i, 9000000 + i])].map(([ticker, cik_str], i) => [i, { ticker, cik_str }])));
 function sec(day, { more = [], names = [], facts = FACTS, gone = () => false } = {}) {
   const asked = [];

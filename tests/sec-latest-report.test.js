@@ -8,10 +8,10 @@ const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
 const CIK = '0000320193', Q = '0000320193-26-000020', K = '0000320193-26-000026', facts = fixture('sec-official-statements', 'aapl.json');
 const page = (n) => fixture('sec-statement-page', n + '.htm');
-const SUMMARY = ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('');
-/** A daily index: rows of [form, CIK, accession number] after 200 of other firms. */
+const SUMMARY = '<FilingSummary>' + ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('') + '</FilingSummary>\n';
+/** A daily index: rows of [form, CIK, accession number] between 200 of other firms and one whose name starts with a small letter, as every real one ends. */
 const INDEX = (rows) => ['Company Name            Form Type   CIK         Date Filed  File Name', '-'.repeat(90), ...[...Array.from({ length: 200 }, () => ['4', '0000000777']), ...rows].map(([form, cik, accn = '0000000001-26-000001']) =>
-  'SOME INC'.padEnd(24) + form.padEnd(12) + String(Number(cik)).padEnd(12) + '20261103    edgar/data/' + Number(cik) + '/' + accn + '.txt')].join('\n');
+  'SOME INC'.padEnd(24) + form.padEnd(12) + String(Number(cik)).padEnd(12) + '20261103    edgar/data/' + Number(cik) + '/' + accn + '.txt'), 'von Some One'.padEnd(24) + '4'.padEnd(12) + '888'.padEnd(12) + '20261103    edgar/data/888/0000000001-26-000002.txt'].join('\n');
 
 /** A small SEC: `filed` lists the filings SEC names on that day, `index` the daily index rows by day (absent = no index). */
 function sec({ filed, index = {}, gone = [], instance = null, names = [], change = (url, body) => body }) {
@@ -165,16 +165,20 @@ test('a firm the index names has no row until its own list shows that filing', a
   const next = await run(lag.state, '2026-11-05', sec({ filed: [TEN_K, TEN_Q], index: { '2026-11-04': [] } }));
   assert.deepEqual([file(next.state, '2026-11-05').row.kind, next.state.pending], ['year', {}]);
   const server = sec({ filed: [TEN_Q], index: Object.fromEntries(['04', '05', '06', '09', '10', '12', '13', '16', '17'].map((d) => ['2026-11-' + d, []])) });
-  const twoWeeks = async (...pages) => (await run({ ...lag.state, firms: structuredClone(state.firms) }, '2026-11-18', { get: async (url) => (pages.some((a) => url.endsWith(a + '-index.htm')) ? 'its page' : server.get(url)) })).state;
+  const twoWeeks = async (...pages) => (await run({ ...lag.state, firms: structuredClone(state.firms) }, '2026-11-18', { get: async (url) => (pages.some((a) => url.endsWith(a + '-index.htm')) ? 'its page' : pages[0] === 'empty' && url.endsWith('-index.htm') && !url.includes(K.replace(/-/g, '')) ? '' : server.get(url)) })).state;
   assert.deepEqual((await twoWeeks(Q)).pending, {}, 'a filing that is gone at SEC is forgotten after two weeks');
-  for (const pages of [[K, Q], []]) assert.deepEqual([file(await twoWeeks(...pages), '2026-11-18').why, (await twoWeeks(...pages)).pending[CIK]], ['newest-report-not-read-yet', { [K]: '2026-11-03' }], pages.length ? 'it is still there: time alone does not bring the older report back' : 'SEC refuses everything');
+  for (const pages of [[K, Q], [], ['empty']]) assert.deepEqual([file(await twoWeeks(...pages), '2026-11-18').why, (await twoWeeks(...pages)).pending[CIK]], ['newest-report-not-read-yet', { [K]: '2026-11-03' }], ['SEC refuses everything', 'an empty answer', 'it is still there: time alone does not bring the older report back'][pages.length]);
 });
 
 test('an index that cannot be read in full is no index', async () => {
   const { state } = await summer(), index = { '2026-08-05': [['10-Q/A', CIK]] };
   const whole = (change) => run(state, '2026-08-06', sec({ filed: [TEN_Q], index, change: (url, body) => (url.endsWith('.idx') ? change(body) : body) }));
   assert.equal((await whole((b) => b)).state.indexedThrough, '2026-08-05');
-  for (const [name, f] of Object.entries({ 'no rows': (b) => b.split('\n').slice(0, 2).join('\n'), 'other dates': (b) => b.replaceAll('20261103', '11/03/2026'), 'one odd row': (b) => b + '\nAPPLE INC   10-Q/A  ?', 'cut off': (b) => b.slice(0, 3000), 'no number': (b) => b.replace('0000000001-26-000001.txt', 'x.txt') })) assert.equal((await whole(f)).state.indexedThrough, '2026-08-04', name);
+  // Cut exactly behind a row, with 200 rows left: the lost part names a report of the firm.
+  const cut = await whole((b) => b.split('\n').slice(0, -2).join('\n') + '\n');
+  assert.deepEqual([cut.state.indexedThrough, cut.stats.indexDays], ['2026-08-04', 0], 'it is waited for');
+  assert.equal((await run(cut.state, '2026-08-07', sec({ filed: [TEN_Q], index: { ...index, '2026-08-06': [] } }))).stats.touched, 1, 'and read when it is whole');
+  for (const [name, f] of Object.entries({ 'no rows': (b) => b.split('\n').slice(0, 2).join('\n'), 'other dates': (b) => b.replaceAll('20261103', '11/03/2026'), 'one odd row': (b) => b.replace('von Some', 'APPLE INC   10-Q/A  ?\nvon Some'), 'cut off': (b) => b.slice(0, 3000), 'no number': (b) => b.replace('0000000001-26-000001.txt', 'x.txt') })) assert.equal((await whole(f)).state.indexedThrough, '2026-08-04', name);
 });
 
 test('every list is read again after a week, and a gap closes only then', async () => {
@@ -272,6 +276,36 @@ test('once the filing list is read, no failure after it brings the old row back 
   // A row checked under the version before this one is no row while there is no time or no answer.
   const two = structuredClone(state); two.firms[CIK].checked = 2;
   for (const [get, late] of [[sec({ filed: [DEAL, TEN_K, TEN_Q], index }).get, () => true], [async (url) => (url.includes('/submissions/') ? refuse() : sec({ filed: [], index }).get(url)), () => false]]) assert.equal(look(await go(two, '2026-12-19', get, purchase, late), purchase)[0], 0);
+});
+
+test('a firm whose answers were broken once gets its row on the next day (invented, review round 6)', async () => {
+  const go = (state, asOf, broken) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: async (url) => (broken && url.includes(broken) ? '{' : sec({ filed: [TEN_K, TEN_Q] }).get(url)), late: () => false, exits: new Map() });
+  const { state } = await update(null, { asOf: '2026-10-25', universe: UNIVERSE, get: sec({ filed: [TEN_Q] }).get, late: () => false, exits: new Map() });
+  state.indexedThrough = '2026-11-03';
+  for (const broken of ['/companyfacts/', 'FilingSummary.xml', 'R2.htm']) for (const from of [state, null]) {
+    const bad = (await go(from, '2026-11-04', broken)).state, good = (await go(bad, '2026-11-05')).state;
+    assert.deepEqual([publish(bad, '2026-11-04', new Map()).rows.length, publish(good, '2026-11-05', new Map()).rows.map((r) => r.kind)], [0, ['year']], broken);
+    if (from || broken !== '/companyfacts/') assert.equal(publish(bad, '2026-11-04', new Map()).without.find((x) => x.ticker === 'AAPL').reason, 'report-not-readable', broken);
+  }
+});
+
+test('a file of SEC that breaks off is no file without figures (invented, second reading after review round 6)', async () => {
+  const go = (state, asOf, more) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: sec(more).get, late: () => false, exits: new Map() }), at = (state, day) => { const f = publish(state, day, new Map()); return f.rows[0]?.kind || f.without.find((x) => x.ticker === 'AAPL')?.reason; };
+  const { state } = await go(null, '2026-11-04', { filed: [TEN_K, TEN_Q] });
+  state.indexedThrough = '2026-11-11'; // no index names the correction: the weekly look at the list finds it
+  assert.equal(at(state, '2026-11-04'), 'year');
+  // The list of pages breaks off after its first page, the page of the income statement in its middle.
+  for (const [name, cut] of [['FilingSummary.xml', (s) => s.slice(0, s.indexOf('</Report>') + 9)], ['R2.htm', (s) => s.slice(0, s.length * 0.4)], ['R2.htm', (s) => s.slice(0, s.lastIndexOf('</table>'))]]) {
+    const bad = (await go(null, '2026-11-12', { filed: [TEN_K, TEN_Q], change: (url, body) => (url.endsWith(name) ? cut(body) : body) })).state;
+    assert.equal(at(bad, '2026-11-12'), 'report-not-readable', name);
+    assert.equal(at((await go(bad, '2026-11-13', { filed: [TEN_K, TEN_Q] })).state, '2026-11-13'), 'year', name);
+  }
+  // A correction whose instance ends before its figures is no correction of the text alone.
+  const FIX = { form: '10-K/A', filed: '2026-11-06', end: TEN_K.end, accn: '0000320193-26-000099' }, whole = '<xbrl xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:dei="http://xbrl.sec.gov/dei/2026"><dei:AmendmentFlag contextRef="c">true</dei:AmendmentFlag></xbrl>\n';
+  assert.equal(at((await go(state, '2026-11-12', { filed: [FIX, TEN_K, TEN_Q], instance: whole })).state, '2026-11-12'), 'year', 'text alone');
+  const cut = (await go(state, '2026-11-12', { filed: [FIX, TEN_K, TEN_Q], instance: whole.replace('</xbrl>', '') })).state;
+  assert.equal(at(cut, '2026-11-12'), 'report-not-readable');
+  assert.equal(at((await go(cut, '2026-11-13', { filed: [FIX, TEN_K, TEN_Q], instance: whole })).state, '2026-11-13'), 'year', 'asked again the next day');
 });
 
 test('the reader of the figures keeps the block itself, for a caller that does not ask before', async () => {
