@@ -358,6 +358,8 @@ function kursStoreStatus() {
   return _kursStore;
 }
 function price12mAusStore(ticker) {
+  // Held until review: the series has a known break the jump guard does not see, so the value is empty with the guard's own code.
+  if (storeHeld(ticker, 'price12m')) return { price12m: null, price12mReason: 'jump' };
   if (kursStoreStatus().fehler) return { price12m: null, price12mReason: 'store-unreadable' };
   const n = priceStore.shardOf(ticker);
   if (!_kursErgebnis.has(n)) {
