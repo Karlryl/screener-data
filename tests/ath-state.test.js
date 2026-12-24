@@ -157,7 +157,7 @@ test('runner calibration reaches loader, writer and log while preserving unknown
       written = { file, content };
     },
     today() { trace.push('today'); return '2026-09-01'; },
-    loadFetched() { return new Map([['GOOD', '2026-08-27']]); },
+    loadFetched() { return new Map([['GOOD', { from: '2026-08-27', doubts: [] }]]); },
     loadRefuted() { return {}; },
     loadHighBase() { return { day: '2026-08-30', entries: {} }; },
     log() { trace.push('log'); },
@@ -189,7 +189,7 @@ test('runner propagates an atomic-writer failure without a success log', () => {
     },
     writeFileAtomic() { trace.push('write'); throw sentinel; },
     today() { trace.push('today'); return '2026-09-01'; },
-    loadFetched() { return new Map([['GOOD', '2026-08-27']]); },
+    loadFetched() { return new Map([['GOOD', { from: '2026-08-27', doubts: [] }]]); },
     loadRefuted() { return {}; },
     loadHighBase() { return { day: '2026-08-30', entries: {} }; },
     log() { trace.push('log'); },

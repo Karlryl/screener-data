@@ -191,11 +191,11 @@ function allFailed(todoLen, ok, failedLen) {
  * @param {Array<{date:string, close:number}>} bars Full series.
  * @param {string} seededAt Day of the fetch (UTC).
  * @param {(line:string) => void} [report] One line per refuted or suspicious close and per refused seed.
- * @param {{ticker?:string, refuted?:object, lost?:?{date:string, close:number}}} [opts] Yahoo symbol, table of refuted
- *   closes, highest close without a usable adjusted value (fetchMax).
+ * @param {{ticker?:string, refuted?:object, lost?:?{date:string, close:number}, doubts?:Array}} [opts] Yahoo
+ *   symbol, table of refuted closes, highest close without a usable adjusted value and doubtful steps (fetchMax).
  * @returns {?object}
  */
-function seedEntry(bars, seededAt, report = log, { ticker = '', refuted = rules.loadRefuted(), lost = null } = {}) {
+function seedEntry(bars, seededAt, report = log, { ticker = '', refuted = rules.loadRefuted(), lost = null, doubts = [] } = {}) {
   const valid = rules.validBars(bars);
   const clean = rules.withoutRefuted(ticker, valid, refuted);
   const at = new Map(clean.map((b, i) => [b, i]));
@@ -217,10 +217,16 @@ function seedEntry(bars, seededAt, report = log, { ticker = '', refuted = rules.
     if (holdDate === null || lost.date < holdDate) holdDate = lost.date;
   }
   const newest = clean[clean.length - 1];
+  // A step that looks like a split the older closes lack: the high stands only if it is the same either way.
+  let hold = holdDate && 'suspicious-close';
+  if (!hold && doubts.length && Math.abs(rules.highIfSplit([...finished, newest], doubts) / Math.max(high.close, newest.close) - 1) > rules.ANCHOR_AGREE) {
+    hold = 'split-basis-unproven'; holdDate = doubts[0][0];
+    report(`step like a split the older closes lack on ${doubts.map((d) => d[0]).join(', ')}: the high is unknown`);
+  }
   return {
     ath: high.close, athDate: high.date, anchors,
     lastClose: newest.close, lastDate: newest.date,
-    needsReseed: false, seededAt, ...(holdDate && { hold: 'suspicious-close', holdDate }),
+    needsReseed: false, seededAt, ...(hold && { hold, holdDate }),
   };
 }
 
@@ -229,7 +235,7 @@ function seedEntry(bars, seededAt, report = log, { ticker = '', refuted = rules.
  * without a usable one is left out. `lost` is the highest of those, converted with the next usable day (8919.T: dividends
  * in the wrong unit make every adjusted close until March 2017 negative): the high may lie there.
  * @param {string} ticker Yahoo symbol. @param {object} [client] yahoo-finance2 client.
- * @returns {Promise<{bars: Array<{date:string, close:number}>, lost: ?{date:string, close:number}}>}
+ * @returns {Promise<{bars: Array<{date:string, close:number}>, lost: ?{date:string, close:number}, doubts: Array<[string, number]>}>}
  */
 async function fetchMax(ticker, client = yahooFinanceClient()) {
   const result = await client.chart(ticker, { period1: new Date('1950-01-01'), period2: new Date(), interval: '1d' });
@@ -244,11 +250,13 @@ async function fetchMax(ticker, client = yahooFinanceClient()) {
     const date = exchangeLocalDate(q.date, result.meta && result.meta.gmtoffset);
     const close = adjusted ? q.adjclose : q.close;
     if (ok(close)) {
-      bars.push({ date, close });
+      bars.push({ date, close, volume: q.volume });
       if (ok(q.close)) factor = close / q.close;
     } else if (ok(q.close) && (!lost || q.close * factor > lost.close)) lost = { date, close: q.close * factor };
   }
-  return { bars: bars.reverse(), lost };
+  bars.reverse();
+  const doubts = rules.splitDoubts(bars, rules.listedSplits(result.events, (d) => exchangeLocalDate(d, result.meta && result.meta.gmtoffset)));
+  return { bars: bars.map(({ date, close }) => ({ date, close })), lost, doubts };
 }
 
 async function main() {
@@ -282,8 +290,8 @@ async function main() {
     const batch = todo.slice(i, i + BATCH);
     await Promise.all(batch.map(async (t) => {
       try {
-        const { bars, lost } = await fetchMax(t);
-        const entry = seedEntry(bars, seededAt, (line) => log(`${t}: ${line}`), { ticker: t, lost });
+        const { bars, lost, doubts } = await fetchMax(t);
+        const entry = seedEntry(bars, seededAt, (line) => log(`${t}: ${line}`), { ticker: t, lost, doubts });
         if (!entry) { failed.push(t); return; }
         writeFileAtomic(path.join(MAX_DIR, safeSnapshotFilename(t)), JSON.stringify(bars));
         state.entries[t] = entry;

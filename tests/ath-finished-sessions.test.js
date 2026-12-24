@@ -80,14 +80,14 @@ test('a bar after the run day is neither high nor price nor date', () => {
 
 test('the pull reports the first delivered day and the merge step keeps it', async () => {
   const merged = await fetchAndMergeSeries('X', [...past(), bar('2026-12-23', 140)], chart(quote('2026-12-24', 90)));
-  assert.equal(merged.minFetched, '2026-12-24');
+  assert.deepEqual(merged.basis, { fetchedFrom: '2026-12-24' });
   assert.equal(merged.arr.length, 8); // the older bars are carried over
-  const daily = mergeAusschnitte({ 0: { A: { close: 90, pulledOn: '2026-12-24', fetchedFrom: merged.minFetched } }, 1: {} }).merged;
+  const daily = mergeAusschnitte({ 0: { A: { close: 90, pulledOn: '2026-12-24', ...merged.basis } }, 1: {} }).merged;
   assert.equal(daily.A.fetchedFrom, '2026-12-24');
 });
 
 test('a whole pull: every row of the daily file names the first delivered day, and the updater finds it', () => {
-  // Without the key no ticker counts as fetched and every high stands still, with only a warning in the log.
+  // Without the key no ticker counts as fetched and every high stands still.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ath-pull-'));
   try {
     const prices = path.join(dir, 'prices'), root = path.join(__dirname, '..');
@@ -97,8 +97,11 @@ test('a whole pull: every row of the daily file names the first delivered day, a
       let spy = 0;
       class Yahoo { async chart(symbol) {
         if (symbol === 'SPY' && spy++ === 0) throw new Error('first call fails');
-        const quotes = ['2026-12-21', '2026-12-22', '2026-12-23'].map((d) => ({ date: new Date(d + 'T15:00:00Z'), open: 10, high: 10, low: 10, close: 10, adjclose: 10, volume: 1 }));
-        return { meta: { gmtoffset: 0, currency: 'USD', symbol }, quotes };
+        // AAA: a listed 2:1 split that the older closes lack.
+        const last = symbol === 'AAA' ? 5 : 10;
+        const quotes = [['2026-12-21', 10], ['2026-12-22', 10], ['2026-12-23', last]].map(([d, c]) => ({ date: new Date(d + 'T15:00:00Z'), open: c, high: c, low: c, close: c, adjclose: c, volume: 1 }));
+        const splits = symbol === 'AAA' ? [{ date: new Date('2026-12-23T15:00:00Z'), numerator: 2, denominator: 1, splitRatio: '2:1' }] : [];
+        return { meta: { gmtoffset: 0, currency: 'USD', symbol }, quotes, events: { splits } };
       } }
       Module._load = function (name, ...rest) { return name === 'yahoo-finance2' ? { default: Yahoo } : load.call(this, name, ...rest); };`);
     fs.writeFileSync(path.join(dir, 'watchlist.json'), JSON.stringify({ stocks: [{ ticker: 'AAA', yahoo_symbol: 'AAA' }, { ticker: 'BBB.L', yahoo_symbol: 'BBB.L' }] }));
@@ -107,7 +110,7 @@ test('a whole pull: every row of the daily file names the first delivered day, a
     assert.match(pull.stdout, /SPY dedicated pull: 3 history entries/, pull.stdout + pull.stderr);
     // The merge step writes the file and then exits 1 for so few tickers.
     node('scripts/merge-price-shards.js', '--prices', prices, '--date', '2026-12-24', '--expected-shards', '1');
-    const want = ['AAA', 'BBB.L', 'IWM', 'QQQ', 'SPY'].map((t) => [t, '2026-12-21']);
+    const want = ['AAA', 'BBB.L', 'IWM', 'QQQ', 'SPY'].map((t) => [t, { from: '2026-12-21', doubts: t === 'AAA' ? [['2026-12-23', 0.5]] : [] }]);
     assert.deepEqual([...upd.fetchedFrom(prices, '2026-12-24')].sort(), want);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -116,17 +119,17 @@ test('F1: a partial fetch proves nothing by carried-over bars', async () => {
   // The unfinished 140 of 23.12. stays in the store because this fetch only delivers 24.12.
   const day1 = run(ENTRY, [bar('2026-12-23', 140)], '2026-12-23');
   const part = await fetchAndMergeSeries('X', [...past(), bar('2026-12-23', 140)], chart(quote('2026-12-24', 90)));
-  const e = upd.advanceEntry(day1, part.arr, { runDay: '2026-12-25', from: part.minFetched });
+  const e = upd.advanceEntry(day1, part.arr, { runDay: '2026-12-25', from: part.basis.fetchedFrom });
   assert.deepEqual([e.ath, e.needsReseed, e.hold, upd.displayFor(e), upd.athReasonFor(e)], [100, false, 'basis-unproven', null, 'basis-unproven']);
   // The next full fetch heals it without a reseed.
   const full = await fetchAndMergeSeries('X', part.arr, chart(...past().map((b) => quote(b.date, b.close)), quote('2026-12-23', 97), quote('2026-12-24', 90)));
-  const healed = upd.advanceEntry(e, full.arr, { runDay: '2026-12-26', from: full.minFetched });
+  const healed = upd.advanceEntry(e, full.arr, { runDay: '2026-12-26', from: full.basis.fetchedFrom });
   assert.deepEqual([healed.ath, healed.hold, upd.displayFor(healed).distancePct], [100, undefined, -10]);
 });
 
 test('F1: a partial fetch after a split shows nothing, a full one asks for a reseed', async () => {
   const part = await fetchAndMergeSeries('X', past(), chart(quote('2026-12-22', 45), quote('2026-12-23', 45)));
-  const e = upd.advanceEntry(ENTRY, part.arr, { runDay: '2026-12-24', from: part.minFetched });
+  const e = upd.advanceEntry(ENTRY, part.arr, { runDay: '2026-12-24', from: part.basis.fetchedFrom });
   assert.deepEqual([e.needsReseed, e.hold, upd.displayFor(e)], [false, 'basis-unproven', null]);
   const full = upd.advanceEntry(e, [...past(0.5), bar('2026-12-23', 45)], { runDay: '2026-12-24', from: FROM });
   assert.deepEqual([full.needsReseed, full.ath, upd.athReasonFor(full)], [true, 100, 'reseed-needed']);
@@ -374,6 +377,78 @@ test('F4: a right old high stays visible without a fetch; no base or no value ne
   assert.equal(run({ ...ENTRY, ath: 104, needsReseed: true }, [], '2026-12-24', { base: BASE }).ath, 104);
 });
 
+// Twenty quiet days, then the given closes; turnover counts the money traded, in multiples of a quiet day.
+const quiet = (...steps) => {
+  const day = (i) => new Date(Date.parse('2026-12-01T00:00:00Z') + i * 86400000).toISOString().slice(0, 10);
+  return [...Array.from({ length: 20 }, (_, i) => ({ date: day(i), close: 90, volume: 10 })),
+    ...steps.map(([close, turnover], i) => ({ date: day(20 + i), close, volume: turnover === null ? null : (turnover * 900) / close }))];
+};
+
+test('a step that fits a split is doubtful, a real fall is not', () => {
+  const doubts = (steps, splits = []) => rules.splitDoubts(quiet(...steps), splits);
+  for (const [close, k] of [[45, 0.5], [30, 1 / 3], [9, 0.1], [4.5, 0.05], [0.9, 0.01], [180, 2], [9000, 100]]) assert.deepEqual(doubts([[close, 1]]), [['2026-12-21', k]], String(close));
+  assert.deepEqual(doubts([[45, null]]), [['2026-12-21', 0.5]]); // no volume: neither can be told
+  assert.deepEqual(doubts([[45, 8]]), []); // half the price with eight times the money traded
+  assert.deepEqual(doubts([[36, 1]]), []); // 60 % down fits no split
+  assert.deepEqual(doubts([[60, 1]]), []); // 3:2 only when Yahoo lists it
+  const split = [{ date: '2026-12-23', ratio: 1.5 }];
+  assert.deepEqual(doubts([[62, 9]], split), [['2026-12-21', 1 / 1.5]]); // listed: the turnover does not matter
+  assert.deepEqual(doubts([[92, 1]], split), []); // listed and adjusted
+  assert.deepEqual(doubts([[62, 1]], [{ date: '2026-10-01', ratio: 1.5 }]), []); // another time
+  assert.deepEqual(doubts([[86, 1]], [{ date: '2026-12-21', ratio: 1.05 }]), []);
+});
+
+test('a high across a doubtful step is not shown, a real crash is', () => {
+  const at = (close, doubts, runDay = '2026-12-23') => run(ENTRY, [bar('2026-12-23', close)], runDay, { doubts });
+  for (const [close, k] of [[9, 0.1], [45, 0.5], [0.9, 0.01]]) {
+    const e = at(close, [['2026-12-23', k]]);
+    assert.deepEqual([e.hold, e.ath, upd.displayFor(e), upd.athReasonFor(e)], ['split-basis-unproven', 100, null, 'split-basis-unproven']);
+  }
+  assert.equal(upd.displayFor(at(45, [])).distancePct, -55);
+  // A reverse split that reached only the newest bars looks like a price at the high.
+  assert.equal(at(130, [['2026-12-23', 1.5]], '2026-12-24').hold, 'split-basis-unproven');
+  assert.equal(upd.displayFor(at(180, [['2026-12-23', 2]], '2026-12-24')), null); // the spike rule comes first
+  // The doubt does not matter: one bar in another unit that came back, or a real new high after the step.
+  assert.equal(run(ENTRY, [bar('2026-12-23', 0.9), bar('2026-12-24', 90)], '2026-12-28', { doubts: [['2026-12-23', 0.01], ['2026-12-24', 100]] }).hold, undefined);
+  const later = run(ENTRY, [bar('2026-12-23', 50), bar('2026-12-24', 70), bar('2026-12-28', 101)], '2026-12-29', { doubts: [['2026-12-23', 0.5]] });
+  assert.deepEqual([later.hold, later.ath], [undefined, 101]);
+  // Yahoo adjusts the older closes: nothing doubtful, the split watcher asks for a reseed.
+  const open = at(45, [['2026-12-23', 0.5]]);
+  assert.equal(upd.advanceEntry(open, [...past(0.5), bar('2026-12-23', 45)], { runDay: '2026-12-24', from: FROM }).needsReseed, true);
+  assert.equal(run(open, [bar('2026-12-23', 45)], '2026-12-24').hold, undefined); // proven real later
+  // It stays when the day leaves the window, also over a run that proved nothing.
+  const old = { ...open, holdDate: '2025-10-01' };
+  assert.equal(run(old, [bar('2026-12-23', 45)], '2026-12-24').hold, 'split-basis-unproven');
+  const part = upd.advanceEntry(old, [bar('2026-12-23', 45)], { runDay: '2026-12-24', from: '2026-12-23' });
+  assert.deepEqual([part.hold, part.holdDate], ['basis-unproven', '2025-10-01']);
+  assert.equal(upd.displayFor(run(part, [bar('2026-12-23', 45)], '2026-12-24')), null);
+});
+
+test('the full fetch finds a split that the older closes lack, also in the base file', async () => {
+  const quotes = quiet([45, 1], [44, 1]).map((b) => ({ date: new Date(b.date + 'T15:00:00Z'), close: b.close, adjclose: b.close, volume: b.volume }));
+  const { bars, lost, doubts } = await fetchMax('X', { chart: chart(...quotes) });
+  assert.deepEqual(doubts, [['2026-12-21', 0.5]]);
+  assert.deepEqual(Object.keys(bars[0]), ['date', 'close']);
+  const { e } = seedOf(bars, { lost, doubts });
+  assert.deepEqual([e.hold, e.holdDate, e.ath], ['split-basis-unproven', '2026-12-21', 90]);
+  assert.equal(seedOf(bars, { lost }).e.hold, undefined);
+  const { anchors, ...stored } = ENTRY;
+  const based = (...more) => run(stored, [], '2026-12-23', { base: [100, '2026-11-02', '2026-11-23', ANCHORS, ...more] });
+  assert.equal(based().hold, undefined);
+  assert.deepEqual([based('2020-06-01').hold, based('2020-06-01').holdDate], ['split-basis-unproven', '2020-06-01']);
+});
+
+test('a high whose day Yahoo no longer sends is not proven', () => {
+  const raised = run(ENTRY, [bar('2026-12-23', 120)], '2026-12-24');
+  assert.equal(raised.ath, 120);
+  const back = run(raised, [bar('2026-12-24', 90)], '2026-12-25');
+  assert.deepEqual([back.ath, back.athDate, back.hold], [100, '2026-11-02', undefined]);
+  assert.equal(run(back, [bar('2026-12-23', 120), bar('2026-12-24', 90)], '2026-12-25').ath, 120); // it comes back
+  const { before, ...alone } = raised;
+  assert.equal(run(alone, [bar('2026-12-24', 90)], '2026-12-25').hold, 'basis-unproven');
+  assert.equal(run({ ...ENTRY, ath: 100, athDate: '2026-11-08' }, [], '2026-12-23').hold, undefined); // a Riyadh Sunday
+});
+
 test('F3: a row added to the table later takes a high back that the daily update had already raised', () => {
   const row = { X: [{ date: '2026-12-23', close: 122, before: { date: '2026-12-22', close: 99 }, source: 's' }] };
   const days = [bar('2026-12-23', 122), bar('2026-12-24', 101)];
@@ -421,19 +496,24 @@ test('the runner takes the first delivered day from the daily price file and the
   const daily = (pulledOn, from) => ({ pulledOn, ...(from && { fetchedFrom: from }) });
   fs.writeFileSync(path.join(prices, '2026-12-24.json'), JSON.stringify({ A: daily('2026-12-24', FROM), B: daily('2026-12-23', FROM), C: daily('2026-12-24'), D: daily('2026-12-24', '2026-12-23'), E: daily('2026-12-24', 'x') }));
   const runWith = (frozen) => {
-    fs.writeFileSync(stateFile, JSON.stringify({ entries: Object.fromEntries(all.map((t) => [t, ENTRY])) }));
+    fs.writeFileSync(stateFile, JSON.stringify({ asOf: '2026-12-22', entries: Object.fromEntries(all.map((t) => [t, ENTRY])) }));
     const keep = process.env.RUN_DATE_UTC;
     if (frozen) process.env.RUN_DATE_UTC = frozen; else delete process.env.RUN_DATE_UTC;
     const logs = [];
+    let failed = false;
     try { upd.runUpdateAthState(stateFile, prices, { today: () => '2026-12-24', log: (l) => logs.push(l) }); }
+    catch (e) { failed = /no first delivered day/.test(e.message) && logs.some((l) => l.startsWith('::error::')); if (!failed) throw e; }
     finally { if (keep === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = keep; }
-    const { entries } = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-    return { aths: all.map((t) => entries[t].ath), holds: all.map((t) => entries[t].hold || ''), warned: logs.some((l) => l.startsWith('::warning::')) };
+    const { asOf, entries } = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    return { aths: all.map((t) => entries[t].ath), holds: all.map((t) => entries[t].hold || ''), asOf, failed };
   };
-  const full = { aths: [103, 100, 100, 100, 100], holds: ['', '', '', 'basis-unproven', ''], warned: false };
+  const full = { aths: [103, 100, 100, 100, 100], holds: ['', '', '', 'basis-unproven', ''], asOf: '2026-12-24', failed: false };
   assert.deepEqual(runWith(null), full);
-  assert.deepEqual(runWith('2026-12-23'), { aths: [100, 100, 100, 100, 100], holds: ['', '', '', '', ''], warned: true }); // started before midnight, no file of that day here
+  assert.deepEqual(runWith('2026-12-23'), { aths: [100, 100, 100, 100, 100], holds: ['', '', '', '', ''], asOf: '2026-12-22', failed: true }); // started before midnight, no file of that day here
   assert.deepEqual(runWith('2026-12-31'), full); // a later value never moves the day forward
+  // A pull that names no first delivered day in any row: nothing moves, the state keeps its old day, the step fails.
+  fs.writeFileSync(path.join(prices, '2026-12-24.json'), JSON.stringify(Object.fromEntries(all.map((t) => [t, daily('2026-12-24')]))));
+  assert.deepEqual(runWith(null), { aths: [100, 100, 100, 100, 100], holds: ['', '', '', '', ''], asOf: '2026-12-22', failed: true });
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -444,7 +524,7 @@ test('the local batch fetches held entries again', () => {
 });
 
 test('every hold code is a reason code of the export', () => {
-  for (const hold of ['basis-unproven', 'suspicious-close']) {
+  for (const hold of ['basis-unproven', 'split-basis-unproven', 'suspicious-close']) {
     assert.ok(upd.ATH_REASON_CODES.includes(hold));
     assert.equal(upd.athReasonFor({ ...ENTRY, hold }), hold);
   }
