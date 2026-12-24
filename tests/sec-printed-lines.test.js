@@ -575,6 +575,8 @@ test('short-term investments: the printed total of the current assets proves whi
   assert.equal(at(150, 'Short-term investments', G, T, CD), MANY, 'printed twice, and no word of a total');
   assert.equal(at(150, 'Total short-term equity securities', G, T), MANY, 'printed twice, and the name covers no deposits');
   assert.equal(at(150, 'Total marketable securities', G, T), MANY, 'securities hold no deposits');
+  assert.equal(at(150, 'Total short-term equity securities', [':AvailableForSaleSecuritiesCurrent', 'Short-term non-equity securities', 60], [':OtherShortTermInvestments', 'Other short-term non-equity securities', 40]), MANY, 'non-equity is another word');
+  assert.equal(at(150, 'Total short-term investments (excluding deposits)', G, T), MANY, 'the brackets count');
   assert.equal(at(150, 'Total short-term equity securities', G, [':OtherShortTermInvestments', 'Short-term corporate debt securities', 40]), MANY, 'printed twice, and equity holds no debt securities');
   assert.equal(at(150, 'Total short-term investments', G, T, ['x:All', 'Total cash and short-term investments', 150]), 100, 'two totals among the rows');
   assert.equal(at(250, 'Total short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'a total, but another row could be the repeated one');
@@ -592,6 +594,15 @@ test('short-term investments: the printed total of the current assets proves whi
   const ONE = [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 1], TWO = [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 1];
   assert.equal(small(52, [':ShortTermInvestments', 'Total short-term investments', 2], ONE, TWO), MANY, 'rounding allows two readings');
   assert.equal(small(151, G, T, ['x:R', 'Accounts receivable', 1]), 100, 'a row below the rounding does not make the others doubtful');
+  assert.equal(small(52, [':ShortTermInvestments', 'Short-term investments', 2], ONE, TWO), MANY, 'the same without the word total');
+  // Review round 4: the proof starts at the cash, whatever its amount, and sees the rows that fromPage puts behind the last total.
+  const cash = (v, current, ...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', v], ...rows, [':AssetsCurrent', 'Total current assets', current], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D), S = [':ShortTermInvestments', 'Short-term investments', 100];
+  assert.equal(cash(null, 160, S, G), MANY, 'the cash has no amount: it can be the 60 that the investment repeats');
+  assert.equal(cash(0, 160, ['x:R', 'Accounts receivable', null], S, G), MANY, 'no cash, and the row below it has no amount');
+  assert.equal(cash(0, 160, S, G), 160, 'no cash, and every row has its amount');
+  const page = (...behind) => { const r = (concept, label, v, member) => ({ concept, label, values: [v], member: !!member, ...(member && { axis: 'x_SegmentAxis' }) }), us = (rows) => rows.map(([c, l, v]) => r('us-gaap' + c, l, v)); return printedLines([fromPage({ unit: 1, currency: 'USD', columns: [D], rows: [...us([[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 50], S, G, [':AssetsCurrent', 'Total current assets', 210], [':Assets', 'Total assets', 1000]]), ...behind.map((b) => r(...b))] }, 'balance')])('shortTermInvestments', D); };
+  assert.equal(page(['us-gaap:AccountsReceivableNetCurrent', 'Accounts receivable', 60, true]).reason, MANY, 'the receivable of a part stands behind the last total and is missing in the sum');
+  assert.equal(page(['us-gaap:AccountsPayableCurrent', 'Accounts payable', 60, true]).rows.length, 2, 'a liability of a part is none of these rows');
   const cash85 = own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 85], [':ShortTermInvestments', 'Short-term investments', 100], G, [T[0], T[1], 25], [':AssetsCurrent', 'Total current assets', 185], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D);
   assert.equal(cash85, MANY, 'the cash above the rows belongs to the sum');
   assert.equal(at(400, 'Total short-term investments', G), MANY, 'a total beside one of its parts, the other part is missing');
@@ -630,4 +641,16 @@ test('debt: a total stands only for loans its name covers (invented, review roun
   assert.equal(total(['x:A', 'Long-term mortgage loan', 50], ['x:B', 'Recourse debt', 30], ['x:C', 'Bank credit facilities', 80]), WHY, 'a row not named a total: its sum may be chance, so neither reading is taken');
   assert.equal(total(['x:A', L, 50], ['x:T', 'Total unsecured debt', 50], ['x:B', 'Notes payable', 30], ['x:T2', 'Total debt', 80]), WHY, 'the larger total must not leave the first loan beside it');
   assert.equal(total(['x:F', 'Federal Home Loan Bank advances', 20250], ['x:W', 'Total wholesale borrowings', 20250], ['x:J', 'Junior subordinated debentures', 579], ['x:S', 'Subordinated notes', 438], [':LongTermDebt', 'Total borrowed funds', 21267]), 21267, 'New York Community, December 2023');
+  // Review round 4: whole words on both sides, brackets and what a total leaves out.
+  for (const [loan, name, v, want] of [
+    ['Long-term debt (US dollar-denominated)', 'Total long-term debt (euro-denominated)', 50, WHY], ['Australian dollar-denominated long-term debt', 'Total US dollar-denominated long-term debt', 50, WHY],
+    ['Australian dollar-denominated long-term debt', 'Total U.S. dollar-denominated long-term debt', 50, WHY], ['U.S. dollar-denominated long-term debt', 'Total US dollar-denominated long-term debt', 50, 50],
+    ['Non-mortgage long-term debt', 'Total long-term mortgage debt', 50, WHY], ['Long-term bank loans', 'Total long-term debt excluding bank loans', 50, WHY], ['Long-term bank loans', 'Total long-term debt (other than bank loans)', 100, WHY],
+    ['Long-term credit facility', 'Total long-term credit facilities', 100, 100], ['Long-term notes payable, net', 'Total long-term debt, net of original issue discount', 50, 50],
+    ['Long-term notes payable', 'Total long-term debt, excluding current portion, net of unamortized discount on debt', 50, 50], ['Long-term notes payable', 'Total long-term debt (a)', 50, 50],
+  ]) assert.equal(total(['x:L', loan, 50], ['x:T', name, v]), want, `${loan} beside ${name} of ${v}`);
+  assert.equal(total(['x:A', 'Fixed-rate long-term debt', 50], ['x:B', 'Floating-rate long-term debt', 30], ['x:T', 'Total fixed and floating rate long-term debt', 80]), 80);
+  assert.equal(total(['x:A', 'Long-term bank loan', 50], ['x:B', 'Long-term notes', 30], ['x:T', 'Long-term debt, excluding finance leases', 80]), 80, 'leases are no loan that is missing');
+  assert.equal(total(['x:A', 'Long-term credit facility A', 50], ['x:B', 'Long-term credit facility B', 30], ['x:T', 'Total long-term credit facilities', 80]), 80);
+  assert.equal(total(['x:A', 'Australian mortgage loan', 50], ['x:B', 'Bank loan', 30], [':LongTermDebt', 'Total US mortgage and bank loans', 80]), WHY, 'also where each word may stand in one row only');
 });
