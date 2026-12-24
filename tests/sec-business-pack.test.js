@@ -73,6 +73,60 @@ test('the index page names instance and labels; a pack keeps its size', () => {
   assert.ok(fit.revenue.product.rowsLeftOut > 0);
 });
 
+// --- Detail of a second reading. Figures as printed in the annual reports named in each test, USD million. ---
+const table = (...rows) => '<table>' + rows.map((r) => '<tr>' + r.map((c) => (c === null ? '<td/>' : '<td><div>' + c + '</div></td>')).join('') + '</tr>').join('') + '</table>';
+const lines = (html) => P.htmlToLines(html, { wholeRows: true });
+
+test('income statement: rows up to the first cost, group headings kept, footnote marks are no amounts (American Express, Morgan Stanley 2025)', () => {
+  const html = '<p>Consolidated Statements of Income</p><p>92</p><h2>CONSOLIDATED STATEMENTS OF INCOME</h2>' + table(['Year Ended December 31 (Millions, except per share amounts)'], ['2025', '2024', '2023'],
+    ['Discount revenue', '$', '37,401', '$', '35,192', null], ['Interest income'], ['Interest on loans1', '23,234', '21,095'], ['Deposits with banks', '901', '86'],
+    ['Interest expense'], ['Deposits', '5,425', '5,695'], ['Total revenues net of interest expense', '72,229', '65,949'], ['Provisions for credit losses', '5,000', '4,000'], ['Net income', '10,000', '9,000']);
+  assert.deepEqual(P.incomeRows(lines(html)), { state: 'ok', rows: ['Discount revenue 37,401 | 35,192', '[Interest income] Interest on loans 23,234 | 21,095', 'Deposits with banks 901 | 86',
+    '[Interest expense] Deposits 5,425 | 5,695', 'Total revenues net of interest expense 72,229 | 65,949'] });
+});
+
+test('income statement: a table of corrections, comprehensive income and a table of contents are not it (CrowdStrike 2026)', () => {
+  const wrong = '<p>Consolidated Statements of Operations</p>' + table(['As previously reported', 'Adjustments', 'As revised'], ['Subscription cost of revenue', '242,374', '(1,014)', '241,360'])
+    + '<p>Consolidated Statements of Comprehensive Income</p>' + table(['Net income', '1,010', '900'], ['Fees and other', '12', '13']);
+  assert.equal(P.incomeRows(lines(wrong)).state, 'no-revenue-rows-found');
+  const right = wrong + '<p>Consolidated Statements of Operations</p>' + table(['Revenue'], ['Subscription', '4,564,683', '3,761,480'], ['Total revenue', '4,812,005', '3,953,624'], ['Cost of revenue'], ['Subscription', '1,015,915', '834,578']);
+  assert.deepEqual(P.incomeRows(lines(right)).rows, ['[Revenue] Subscription 4,564,683 | 3,761,480', 'Total revenue 4,812,005 | 3,953,624']);
+});
+
+test('a cell with paragraphs stays in its row; an empty <td/> does not swallow the next one', () => {
+  const html = '<p>before</p>' + table(['Other revenue', null, '647', '423']) + '<p>after</p>';
+  assert.deepEqual(lines(html), ['before', 'Other revenue 647 423', 'after']);
+  assert.ok(!P.htmlToLines(html).some((l) => /647/.test(l))); // why the option exists: read as a page number and lost
+});
+
+test('goods groups: the title next to the table counts, regions and tax tables do not (Walmart fiscal 2026)', () => {
+  const html = '<p>Disaggregated Revenues</p><p>The following tables show our net sales by merchandise category.</p>' + table(['Walmart U.S. net sales by merchandise category', '2026', '2025'], ['Grocery', '$285,482', '$276,003'], ['General merchandise', '115,060', '113,921'], ['Health and wellness', '69,547', '62,092'], ['Total', '$482,975', '$462,415'])
+    + '<p>Net sales by geographic region and product</p>' + table(['Europe', '1,000', '900'], ['Asia', '1,000', '900'], ['Total', '2,000', '1,800'])
+    + '<p>Taxes on sales by type</p>' + table(['Federal', '1,000', '900'], ['State', '1,000', '900'], ['Total', '2,000', '1,800']);
+  const r = P.salesTables(lines(html));
+  assert.equal(r.tables.length, 1);
+  assert.match(r.tables[0].title, /^Walmart U\.S\. net sales by merchandise category/);
+  assert.deepEqual(r.tables[0].rows, ['Grocery 285,482 | 276,003', 'General merchandise 115,060 | 113,921', 'Health and wellness 69,547 | 62,092', 'Total 482,975 | 462,415']);
+  assert.equal(P.salesTables(['Nothing here']).state, 'no-table-by-goods-found');
+});
+
+test('nature of the business: what the company is or does, never how a section is to be read (McDonald\'s, Intel 2025)', () => {
+  const says = 'The Company franchises and operates McDonald’s restaurants in the global restaurant industry. All restaurants are either owned and operated by the Company or by franchisees.';
+  assert.deepEqual(P.natureOfBusiness(['NATURE OF BUSINESS', says, 'Consolidation']), { state: 'ok', text: says });
+  assert.match(P.natureOfBusiness(['Overview', 'We are a global designer and manufacturer of semiconductor products. The CPUs that we design are used in computing.']).text, /^We are a global designer/);
+  for (const other of ['This discussion should be read in conjunction with our Consolidated Financial Statements and the accompanying notes that we provide.', 'Throughout this Item 7, we discuss segment operating income, comparable store sales and other measures that we use.',
+    'The Company competes primarily on the basis of technology innovation, product quality, price, customer service and delivery time.']) assert.equal(P.natureOfBusiness(['Overview', other, 'Next']).state, 'no-such-heading-found', other);
+});
+
+test('the detail is an option: without it the script asks for the same pack and the same size as before', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'sic-reading-packs.js'), 'utf8');
+  assert.match(src, /withDetail \? \{ detail: /);
+  assert.match(src, /withDetail \? 8000 : 5000/);
+  const fit = P.fitPack({ description: { text: 'We sell. '.repeat(900) }, detail: { income: { state: 'ok', rows: ['Net sales 1 | 2'] } } }, 3000);
+  assert.deepEqual(fit.detail.income.rows, ['Net sales 1 | 2']);
+  assert.equal(fit.description.cut, true);
+});
+
 test('a pack carries no vendor word: the script reads only the SEC title of the code map', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'sic-reading-packs.js'), 'utf8');
   assert.doesNotMatch(src, /snapshot|meta\.(sector|industry)|\bu\.(s|b)\b(?! &&)/);

@@ -58,6 +58,21 @@ without the readings, 1,411 with them (counted before the two objections of 23.1
 criteria do not name batteries), Opendoor (buys and resells homes), Cryoport (lead of 11 points), Chewy (no split), and the six firms without a readable
 description: GE, Weyerhaeuser, Cardinal Health, PulteGroup, Illumina, Herc (Herc is open).
 
+## Second excerpt for the firms the first one left open (23.12.2026, written, not run over all firms yet)
+
+91 listings miss only the board because the excerpt did not carry the deciding fact (87 of them beside American Express, Intel, McDonald's and Walmart).
+`scripts/sic-reading-packs.js --detail --only <CIK,...> --out <new dir>` gives a second reading three more parts, straight from the report:
+
+| Part | Example of what was missing |
+| --- | --- |
+| `detail.income`: revenue rows of the printed income statement, up to the first cost, with the heading of their group | American Express 2025: discount revenue 37,401, interest income 25,598 of 72,229 (USD million) |
+| `detail.sales`: tables that split sales by goods and carry no segment or product axis | Walmart U.S. fiscal 2026: grocery 285,482 of 482,975 |
+| `detail.nature`: the note on the nature of the business, or an overview, outside item 1 | McDonald's and Intel print only page references under item 1 |
+
+A part that is not found says so. Amounts are the first two columns as the filer prints them. Without `--detail` a pack is unchanged, so the readings above
+stay reproducible. Looked at by hand for eight reports (AXP, WMT, INTC, MCD, MS, MU, CRWD, APH); none of the 91 firms was read again yet. How many of them a second reading
+decides is open: where two halves of a firm belong to two boards, a better excerpt does not help.
+
 ## What this does not show
 
 - Both readers are Claude models with the same excerpt. An error they share, or one that the excerpt causes, is not visible in their agreement.
