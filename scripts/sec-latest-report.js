@@ -100,6 +100,7 @@ async function readFigures(cik, subs, asOf, get, exits) {
   for (const accn of filingsToRead({ subs, facts, instances, asOf })) {
     const summary = await get(folder(cik, accn) + 'FilingSummary.xml');
     if (!summary) return { reason: NOT_READ };
+    if (!/<\/FilingSummary>\s*$/.test(summary)) return { reason: NOT_READABLE }; // a broken list must not look like a filing without statements
     const pages = statementPages(summary), read = [];
     for (const kind of ['income', 'cash', 'balance']) for (const name of pages[kind]) {
       const html = await get(folder(cik, accn) + name);

@@ -8,7 +8,7 @@ const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
 const CIK = '0000320193', Q = '0000320193-26-000020', K = '0000320193-26-000026', facts = fixture('sec-official-statements', 'aapl.json');
 const page = (n) => fixture('sec-statement-page', n + '.htm');
-const SUMMARY = ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('');
+const SUMMARY = '<FilingSummary>' + ['Statements of Operations', 'Statements of Cash Flows'].map((n, i) => '<Report><HtmlFileName>R' + (i + 2) + '.htm</HtmlFileName><ShortName>' + n + '</ShortName><MenuCategory>Statements</MenuCategory></Report>').join('') + '</FilingSummary>\n';
 /** A daily index: rows of [form, CIK, accession number] after 200 of other firms. */
 const INDEX = (rows) => ['Company Name            Form Type   CIK         Date Filed  File Name', '-'.repeat(90), ...[...Array.from({ length: 200 }, () => ['4', '0000000777']), ...rows].map(([form, cik, accn = '0000000001-26-000001']) =>
   'SOME INC'.padEnd(24) + form.padEnd(12) + String(Number(cik)).padEnd(12) + '20261103    edgar/data/' + Number(cik) + '/' + accn + '.txt')].join('\n');
@@ -272,6 +272,17 @@ test('once the filing list is read, no failure after it brings the old row back 
   // A row checked under the version before this one is no row while there is no time or no answer.
   const two = structuredClone(state); two.firms[CIK].checked = 2;
   for (const [get, late] of [[sec({ filed: [DEAL, TEN_K, TEN_Q], index }).get, () => true], [async (url) => (url.includes('/submissions/') ? refuse() : sec({ filed: [], index }).get(url)), () => false]]) assert.equal(look(await go(two, '2026-12-19', get, purchase, late), purchase)[0], 0);
+});
+
+test('a firm whose answers were broken once gets its row on the next day (invented, review round 6)', async () => {
+  const go = (state, asOf, broken) => update(state && structuredClone(state), { asOf, universe: UNIVERSE, get: async (url) => (broken && url.includes(broken) ? '{' : sec({ filed: [TEN_K, TEN_Q] }).get(url)), late: () => false, exits: new Map() });
+  const { state } = await update(null, { asOf: '2026-10-25', universe: UNIVERSE, get: sec({ filed: [TEN_Q] }).get, late: () => false, exits: new Map() });
+  state.indexedThrough = '2026-11-03';
+  for (const broken of ['/companyfacts/', 'FilingSummary.xml']) for (const from of [state, null]) {
+    const bad = (await go(from, '2026-11-04', broken)).state, good = (await go(bad, '2026-11-05')).state;
+    assert.deepEqual([publish(bad, '2026-11-04', new Map()).rows.length, publish(good, '2026-11-05', new Map()).rows.map((r) => r.kind)], [0, ['year']], broken);
+    if (from || broken !== '/companyfacts/') assert.equal(publish(bad, '2026-11-04', new Map()).without.find((x) => x.ticker === 'AAPL').reason, 'report-not-readable', broken);
+  }
 });
 
 test('the reader of the figures keeps the block itself, for a caller that does not ask before', async () => {
