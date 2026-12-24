@@ -50,7 +50,9 @@ I knew the 40 firms of the first comparison when I wrote this, so those 40 are n
 the other income rows are added up without counting one twice. Costs of funding are taken off once. Repaid loans and the whole proceeds of loans sold are no income; fees for arranging or servicing loans do not count as interest.
 Rule 3 holds here too: a lead under 10 points of net revenue is `unclear`, and so is a split of the funding costs that decides the case and is not reported. Version 1 left open whether interest counts before or after its expense and what it is compared with.
 Fiscal 2025, USD million, net interest against the rest of net revenue: Morgan Stanley 10,046 against 60,599 and American Express 17,364 against 54,865 (no bank by this test); Goldman Sachs 13,559 against 44,724 (no bank);
-Schwab 11,750 against 12,171, 49 %, so `unclear` where version 1 had `bank`. Off the boards either way. The four figures come from the filings' own tagged amounts. The other firms read under version 1 as bank or lender have not been compared again.
+Schwab 11,750 against 12,171, 49 %, so `unclear` where version 1 had `bank`. Off the boards either way. The four figures come from the filings' own tagged amounts. Eleven more firms were called bank or lender by a reader under version 1. Clear under version 2: Ally (6,176 against 1,738), SoFi (2,219 against 1,394), Rocket (3,932 with gains on loans sold, against 2,763), Credit Acceptance (1,679 against 175),
+Enova (2,771 against 42) stay excluded. PennyMac (1,036 against 1,011) and HA Sustainable (59 against 49, gains on assets sold counted in full) are `unclear`. Not settled by these rows: Encore and Jefferson (bought debts), Dave (one revenue row) and Hercules (excluded anyway, as a vehicle or a lender).
+None of the eleven gets a board by the change.
 Strongest counterargument: a firm with a thin margin can carry large credit risks all the same; the test describes the main business, not the balance sheet.
 
 The router keeps its own checks on the figures (no gross profit at lenders, negative revenue at funds). If the reading and those checks disagree,
