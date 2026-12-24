@@ -101,7 +101,7 @@ test('a cell with paragraphs stays in its row; an empty <td/> does not swallow t
 
 test('a dash keeps its year, the mark of a note is no amount, and a row with an empty cell says that its years are not clear (invented, review round 1)', () => {
   const rows = (...r) => P.incomeRows(lines('<h2>CONSOLIDATED STATEMENTS OF INCOME</h2>' + table(['', '2025', '2024', '2023'], ...r, ['Total revenues', '1,200', '1,100', '1,000']))).rows;
-  assert.deepEqual(rows(['Fees', '100', '—', '90'], ['Premiums', '—', '100', '90'], ['Interest income', '$', '(', '5', ')', '$', '7', '8']), ['Fees 100 | —', 'Premiums — | 100', 'Interest income 5 | 7', 'Total revenues 1,200 | 1,100']);
+  assert.deepEqual(rows(['Fees', '100', '—', '90'], ['Premiums', '–', '100', '90'], ['Interest income', '$', '(', '5', ')', '$', '7', '8']), ['Fees 100 | —', 'Premiums — | 100', 'Interest income 5 | 7', 'Total revenues 1,200 | 1,100']);
   assert.deepEqual(rows(['Fees (1)', '200', '100', '50'], ['Other fees', '(1)', '300', '200', '100'], ['Sales2', '4', '900', '800', '—'], ['Loss on sales', '(1,014', ')', '(20)', '3']), ['Fees 200 | 100', 'Other fees 300 | 200', 'Sales 900 | 800', 'Loss on sales (1,014) | (20)', 'Total revenues 1,200 | 1,100']);
   assert.deepEqual(rows(['Fees', '(1)', '2', '3', '4'], ['Premiums', '90', null, '80']), ['Fees (1) | 2 | 3 | 4 [years not clear]', 'Premiums 90 | 80 [years not clear]', 'Total revenues 1,200 | 1,100 | 1,000 [years not clear]']);
 });
