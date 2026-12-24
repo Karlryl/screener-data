@@ -31,6 +31,7 @@ test('a pure payment bounds the purchases: both ends on one side of zero prove t
 test('the rounding of the printed rows is no proof', () => {
   assert.deepEqual(short(year(100, [CAP(-30), IPRD(-69)])), ['investment-row-cannot-be-split'], 'one million left, three rows printed to the million');
   assert.deepEqual(short(year(100, [CAP(-30), IPRD(-68)])), [1, 2, 70]);
+  assert.deepEqual(short(year(100, [CAP(-20), ['x:S', 'Purchases of software', -10], IPRD(-68)])), ['investment-row-cannot-be-split'], 'four rows');
   assert.deepEqual(short(year(100, [CAP(-101), IPRD(-9)])), ['investment-row-cannot-be-split']);
   assert.deepEqual(short(year(100, [CAP(-102), IPRD(-9)])), [-1, -11, -2]);
 });
@@ -48,11 +49,14 @@ test('no sign beside an amount, without a certain purchase, for vehicles for ren
   const plain = year(100, [CAP(-30)]); assert.deepEqual([plain.freeCashFlow.value, plain.freeCashFlowSign], [70e6, undefined]);
   assert.equal(year(100, [IPRD(-30)]).freeCashFlowSign, undefined, 'no row says what was bought for certain');
   assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], IPRD(-5)], { sic: 7510 }).freeCashFlowSign, undefined);
+  assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], ['x:E', 'Acquisition and development of real estate assets', -5]]).freeCashFlowSign, undefined);
   assert.equal(year(100, [CAP(-30), IPRD(-5)], { edit: (g, f) => { g.PaymentsToAcquirePropertyPlantAndEquipment.units.USD = [f(45e6)]; } }).freeCashFlowSign, undefined);
   assert.equal(year(100, [CAP(-30), [':PaymentsToAcquireInProcessResearchAndDevelopment', 'Purchases of in-process research and development', -5]], { edit: (g, f) => { g.PaymentsToAcquireInProcessResearchAndDevelopment.units.USD = [f(95e6)]; } }).freeCashFlowSign, undefined);
 });
 test('every kind of undecided payment counts into the lower end', () => {
   assert.deepEqual(short(year(500, [CAP(-100), ['x:L', 'Payments of initial direct lease costs', -20], IPRD(-30), ['x:N', 'Nuclear fuel expenditures', -40]])), [1, 310, 400]);
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:E', 'Acquisition and development of real estate assets', -60], IPRD(-30)])), [1, 310, 400], 'CBRE');
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:F', 'Purchases of rental equipment', -200], IPRD(-30)])), [1, 170, 200], 'a fleet is a certain purchase');
   assert.deepEqual(short(year(500, [CAP(-100), ['x:S', 'Purchases of software', -50], IPRD(-30)])), [1, 320, 350], 'software is a certain purchase');
 });
 test('intellectual property in a mixed row takes nothing from the printed purchases of plant (Intuitive Surgical)', () => {
@@ -69,7 +73,7 @@ test('an investment in software or intangible assets is a purchase of them', () 
 test('purchases and sales of securities in one row are no purchase of plant (Pfizer)', () => {
   assert.equal(kind('Net (purchases of)/proceeds from redemptions/sales of short-term investments with original maturities of three months or less'), null);
   assert.equal(kind('Purchases and originations of notes receivable, net of proceeds from repayments'), null);
-  for (const l of ['(Purchases of) proceeds from investments and other', 'Purchases of property and equipment and proceeds from sale property and equipment', 'Purchases of investments and other assets, net of proceeds', 'Purchases of securities and software, net of proceeds']) assert.equal(kind(l), 'mixed', l);
+  for (const l of ['(Purchases of) proceeds from investments and other', 'Purchases of property and equipment and proceeds from sale property and equipment', 'Purchases of investments and other assets, net of proceeds', 'Purchases of securities and software, net of proceeds', 'Purchases of securities and equipment, net of proceeds', 'Purchases of widgets, net of proceeds']) assert.equal(kind(l), 'mixed', l);
 });
 test('"Acquisitions" and no more, filed as the purchase of businesses, is a takeover; other names, tags and trades stay open', () => {
   const at = (label, concept = FIRMS, sic = 7841) => { const y = year(1000, [CAP(-100), [concept, label, -50]], { sic }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason : y.freeCashFlow.value / 1e6; }, OPEN = 'capex:investment-row-cannot-be-split';
