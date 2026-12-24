@@ -19,7 +19,6 @@ const OFFLINE_LANES = Object.freeze({
   intake: Object.freeze([
     'tests/cn-jahresreihen.test.js',
     'tests/exit-event-resolver.test.js',
-    'tests/in-nse-adapter.test.js',
     'tests/jp-konzern-einzel.test.js',
     'tests/kr-sjdiv-eindeutigkeit.test.js',
     'tests/tag229a-spiegel-produktionsgleich.test.js',

@@ -2,7 +2,7 @@
 /**
  * mcap-prefilter.js — Marktkap-Vorpruefung bei der Entdeckung (Karl-Sizing-Fix 2026-07-03).
  * ==========================================================================================
- * PROBLEM: Die neuen Auslands-Vollregister (JP/KR/TW/CN/HK/DE/Nordics/UK/CA/AU/IN, ~25k) kommen
+ * PROBLEM: Die neuen Auslands-Vollregister (JP/KR/TW/CN/HK/DE/Nordics/UK/CA/AU, ~22k) kommen
  * mit marketCap:null. Sie ALLE in den teuren Fundamental-Pull zu schicken (Yahoo ~2s/Ticker =
  * viele Stunden) waere 10x Verschwendung — die allermeisten sind winzige Klitschen < $2B, die
  * der Screener gar nicht will. Statt den aufgeblaehten Pull zu STAFFELN (behandelt das Symptom),

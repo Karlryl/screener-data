@@ -66,9 +66,10 @@ const DEFAULT_EXPORT = 'https://raw.githubusercontent.com/Karlryl/screener-data/
 const DEFAULT_ERWARTUNGEN = path.join(__dirname, '..', 'data-health', 'erwartungen.json');
 const OPS = ['between', 'eq', 'null', 'notNull', 'absent', 'present', 'contains'];
 const ROW_OPS = ['absent', 'present'];
-// filter/universum.json omits null-valued keys by contract (docs/findash-export-v1.md, "an absent key means
-// null"); there a key that some row carries is null where it is absent. Everywhere else absent = nicht messbar.
-const NULL_DROPPED = new Set(['filter/universum']);
+// filter/universum.json and filter/bewertung.json omit null-valued keys by contract (docs/findash-export-v1.md 17 "an
+// absent key means null", 17.1 "Absent means unknown"; both validators refuse a null value); there a key that some row
+// carries is null where it is absent. Everywhere else absent = nicht messbar.
+const NULL_DROPPED = new Set(['filter/universum', 'filter/bewertung']);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MISSING = Symbol('missing');
 const ERFUELLT = 'erfüllt', NICHT = 'nicht erfüllt', NM = 'nicht messbar', ABGELAUFEN = 'abgelaufen';

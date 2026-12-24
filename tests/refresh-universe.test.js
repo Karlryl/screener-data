@@ -556,7 +556,7 @@ test('T562-L1 Gegenprobe: ein zweiter "Run Yahoo Pull"-Schritt fliegt auf (find(
 //   - Tag 510 misst nicht-leere BUCKETS, also Abgeholtes, nicht Behaltenes,
 //   - die 0-Quotes-Warnung des Exchange-Kanals prueft totalQuotes (das ist > 0!),
 //   - MIN_DISCOVERY_CANDIDATES kennt die beiden Yahoo-Kanaele gar nicht —
-//     DISCOVERY_SOURCE_NAMES listet nur die 20 Adapter.
+//     DISCOVERY_SOURCE_NAMES listet nur die 19 Adapter.
 // Ergebnis: volle Buckets, 0 Kandidaten, Lauf gruen. Seit Tag 566 ist der Predefined-Kanal
 // wieder scharf, die Lage ist also nicht mehr theoretisch.
 const { toUsd } = require('../discovery/mcap-prefilter.js');

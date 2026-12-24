@@ -13,6 +13,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const store = require('../lib/price-history-store.js');
+const { storeHeld } = require('../lib/financial-known-cases.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCHEMA = 'findash-export/v1';
@@ -66,6 +67,8 @@ function stepFor(ticker, entry) {
   if (!goodClose(a.close) || !goodClose(b.close)) return { skip: 'invalid-close' };
   if (!(d1 > d0)) return { skip: 'dates-not-increasing' };
   if (entry.notRefreshed) return { skip: 'not-refreshed-at-stamp' };
+  // Held until a person has checked that both closes are per new share (Bosch, 23.12.2026); no new reason, consumers know this list.
+  if (storeHeld(ticker, 'preisschritt')) return { skip: 'invalid-close' };
   return { row: { t: ticker, d0, c0: a.close, d1, c1: b.close } };
 }
 

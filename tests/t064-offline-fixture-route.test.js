@@ -13,13 +13,13 @@ const GUARD_OPTION_PATH = path.resolve(runner.GUARD_PATH).replace(/\\/g, '/');
 const GUARD_REQUIRE_OPTION = `--require=${JSON.stringify(GUARD_OPTION_PATH)}`;
 const GUARD_PATH_DECOY = `--conditions=${JSON.stringify(GUARD_OPTION_PATH)}`;
 
-// Die sieben Urgesteine der Intake-Bahn. Sie duerfen nie still aus dem Netz
+// Die sechs verbliebenen Urgesteine der Intake-Bahn (das siebte pruefte den am
+// 23.12.2026 entfernten Abruf der indischen Boerse). Sie duerfen nie still aus dem Netz
 // fallen; die VOLLSTAENDIGE Bahnen-Tabelle (intake/preis/earnings) nagelt
 // tests/offline-vertragsnetz-lanes.test.js mit Sabotage-Gegenproben fest.
 const EXPECTED_INTAKE_FILES = [
   'tests/cn-jahresreihen.test.js',
   'tests/exit-event-resolver.test.js',
-  'tests/in-nse-adapter.test.js',
   'tests/jp-konzern-einzel.test.js',
   'tests/kr-sjdiv-eindeutigkeit.test.js',
   'tests/tag229a-spiegel-produktionsgleich.test.js',

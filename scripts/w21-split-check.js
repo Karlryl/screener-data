@@ -10,9 +10,9 @@
  *
  *   node scripts/w21-split-check.js --expect on|off [--v1 <export dir>] [--history <board-history/<day> dir>]
  *
- * --history is required with --expect on. Exit 0: consistent. Exit 1: problems, one ::error:: line each. A fail-soft
- * step without any output is a ::warning:: only: the lists are missing, not mixed, and its own step reports that. So are
- * single companies without a size class.
+ * --history is required with --expect on. Exit 0: consistent. Exit 1: problems, one ::error:: line each. With
+ * --expect on a fail-soft step without output is a problem too: without its file the split is not proven. Single
+ * companies without a size class are a ::warning:: only.
  * Exit 2: wrong arguments or index.json not readable.
  */
 const fs = require('node:fs');
@@ -102,7 +102,7 @@ function checkLists(file, label, pairs, errs, order) {
  * @param {string} v1 Export directory.
  * @param {string} history Vintage directory board-history/<day>.
  * @param {{branches: string[], counts: object, generated_at: string}} index Parsed index.json.
- * @returns {{errs: string[], notes: string[], stand: object}} Problems, outputs that are absent, and the counted rows.
+ * @returns {{errs: string[], notes: string[], stand: object}} Problems, warnings, and the counted rows.
  */
 function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt }) {
   const errs = [], notes = [], stand = { boards: 0, mainRows: 0, smallRows: 0, overviewShort: 0, ohneKlasse: 0 };
@@ -157,7 +157,7 @@ function checkOn(v1, history, { branches, counts = {}, generated_at: generatedAt
   }
   const softRead = (rel, failed) => {
     const file = path.join(v1, rel + '.json');
-    if (failed || !fs.existsSync(file)) { notes.push(`${rel}: ${failed ? 'marked as failed (_failed)' : 'no output'}, split not checked`); return null; }
+    if (failed || !fs.existsSync(file)) { errs.push(`${rel}: ${failed ? 'marked as failed (_failed)' : 'no output'}, split not checked`); return null; }
     return read(file, errs, rel);
   };
   const r40 = softRead('rule40/overview', fs.existsSync(path.join(v1, 'rule40', '_failed')));

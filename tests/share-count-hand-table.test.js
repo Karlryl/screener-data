@@ -85,6 +85,12 @@ const WRONG = {
   "37C.DE": { px: 11.479782667999999, vendorShares: 1605846468, mcap: 18434768899.25243, issuer: 1235413682 },
   "CNHI.VI": { px: 11.501120553999998, vendorShares: 1605846468, mcap: 18469034061.82543, issuer: 1235413682 },
   "CIFR": { px: 7.29, vendorShares: 415030722, mcap: 3025573888, issuer: 456365113 },
+  'BOSCHLTD.NS': { px: 33.217586335, vendorShares: 29496100, mcap: 979789223.9613543, issuer: 589922000 }, // 23.12.2026: 1:5 split and 3:1 bonus issue, new price with the old count
+  'BOSCHLTD.BO': { px: 33.0689955112, vendorShares: 29496100, mcap: 975406396.602835, issuer: 589922000 },
+  '301263.SZ': { px: 2.4823964672, vendorShares: 425497500, mcap: 1056253433.5163597, issuer: 510597000 }, // 23.12.2026: count from before the bonus issue of 2026, also the next three
+  '301086.SZ': { px: 13.398078528800001, vendorShares: 90000000, mcap: 1205827062.8181608, issuer: 125864200 },
+  '300863.SZ': { px: 5.18409118, vendorShares: 188175836, mcap: 975520706.4657921, issuer: 261406192 },
+  '000990.SZ': { px: 0.6683375104000001, vendorShares: 1215237535, mcap: 812188795.7470413, issuer: 1701332549 },
 };
 const TABLE = loadShareCountTable();
 const unveraendert = (snap, ticker, table = TABLE) => {

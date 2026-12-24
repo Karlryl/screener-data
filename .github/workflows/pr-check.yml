@@ -45,7 +45,9 @@ concurrency:
 jobs:
   test-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 25 -> 35 on 23.12.2026: on slow runners the three steps together took 24:53, 25:02 and 25:15 with every finished
+    # step green, so the job was cut off without a finding. A hang is still stopped here.
+    timeout-minutes: 35
     steps:
       # actions/checkout@v4 = Konvention der LESENDEN Workflows (weekly-guard.yml).
       # Die SHA-Pins in daily-pull.yml existieren nur wegen contents: write.

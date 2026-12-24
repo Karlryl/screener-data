@@ -377,7 +377,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     const exDir = path.join(ROOT, 'external-data', 'exchange-quarters');
     // Live fixture boards below read their stored series from these snapshots (empty series: every reported quarter lags).
     fs.mkdirSync(path.join(dir, 'snaps'));
-    for (const t of ['GMAT3.SA', 'CUPID.NS', 'ABEV3.SA', '6919.TW']) fs.writeFileSync(path.join(dir, 'snaps', require('../lib/snapshot-fs.js').safeSnapshotFilename(t)),
+    for (const t of ['GMAT3.SA', 'ABEV3.SA', '6919.TW']) fs.writeFileSync(path.join(dir, 'snaps', require('../lib/snapshot-fs.js').safeSnapshotFilename(t)),
       JSON.stringify({ meta: { ticker: t }, timeseries: { revenueQEnds: [], revenueQ: [], grossProfitQEnds: [], grossProfitQ: [] } }));
     // 1. A SEC company file listed in the manifest that is corrupt or missing is counted and warned, the run goes on.
     const secDir = path.join(dir, 'sec');
@@ -392,7 +392,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.equal(rep1.sources.sec.companyFilesUnreadable, 1, 'the corrupt company file is counted');
     assert.equal(rep1.sources.sec.companyFilesMissing, 1, 'the company file listed but missing is counted');
     assert.match(r1.stdout, /::warning::.*SEC company file/, 'and warned');
-    for (const key of ['cn', 'tw', 'br', 'in', 'calendar']) assert.equal(rep1.sources[key]?.available, true, key + ' read');
+    for (const key of ['cn', 'tw', 'br', 'calendar']) assert.equal(rep1.sources[key]?.available, true, key + ' read');
 
     // 2. Missing exchange stores are named in the report and warned, not dropped silently.
     const emptyEx = path.join(dir, 'empty-ex');
@@ -401,27 +401,30 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     const r2 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: emptyEx, BOARD_QUARTER_LAG_OUT: out2 });
     assert.equal(r2.status, 0);
     const rep2 = JSON.parse(fs.readFileSync(out2, 'utf8'));
-    for (const key of ['cn', 'tw', 'br', 'in']) {
+    for (const key of ['cn', 'tw', 'br']) {
       assert.equal(rep2.sources[key]?.available, false, key + ' missing is reported');
       assert.match(r2.stdout, new RegExp('::warning::.*' + key.toUpperCase() + ' '), key + ' missing is warned');
     }
-    // A corrupt BR or IN store is reported the same way and does not stop the run.
+    // A corrupt BR store is reported the same way and does not stop the run.
     const badEx = path.join(dir, 'bad-ex');
     fs.mkdirSync(badEx);
     for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(badEx, f));
     fs.writeFileSync(path.join(badEx, 'br.json'), '{broken');
-    fs.writeFileSync(path.join(badEx, 'in.json'), JSON.stringify({ version: 2 }));
     const out3 = path.join(dir, 'o3.json');
     const r3 = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: badEx, BOARD_QUARTER_LAG_OUT: out3 });
     assert.equal(r3.status, 0, 'a corrupt BR store does not stop the watcher');
     const rep3 = JSON.parse(fs.readFileSync(out3, 'utf8'));
     assert.match(rep3.sources.br.reason, /unreadable/);
-    assert.match(rep3.sources.in.reason, /unexpected shape/);
+    // The same store readable but in another shape (a new schema version) is named too, not read as empty.
+    fs.writeFileSync(path.join(badEx, 'br.json'), JSON.stringify({ schemaVersion: 2 }));
+    const r3s = run(['--history', '2026-12-12'], { SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: badEx, BOARD_QUARTER_LAG_OUT: out3 });
+    assert.equal(r3s.status, 0, 'a BR store in another shape does not stop the watcher');
+    assert.match(JSON.parse(fs.readFileSync(out3, 'utf8')).sources.br.reason, /unexpected shape/);
 
     // 3. A history day reads BR as known then: a later re-filing of GMAT3.SA (received 20.12.) leaves 12.12. unchanged.
     const brLater = path.join(dir, 'br-later');
     fs.mkdirSync(brLater);
-    for (const f of ['cn.json', 'tw.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(brLater, f));
+    for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(brLater, f));
     const br = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
     const gmat = br.companies[br.tickers['GMAT3.SA'].cnpj];
     for (const list of Object.values(gmat.docs)) {
@@ -443,7 +446,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     // A re-filing without a receipt date was not known on the history day either (Opus r1 on e6bd430f).
     const brNoDate = path.join(dir, 'br-nodate');
     fs.mkdirSync(brNoDate);
-    for (const f of ['cn.json', 'tw.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(brNoDate, f));
+    for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(brNoDate, f));
     const brN = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
     for (const list of Object.values(brN.companies[brN.tickers['GMAT3.SA'].cnpj].docs)) {
       const later = structuredClone(list.at(-1));
@@ -562,29 +565,24 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).dataDay, '2026-12-12');
     assert.equal(JSON.parse(fs.readFileSync(liveOut, 'utf8')).sources.snapshots.missing, 1, 'a board ticker without snapshot is counted');
 
-    // 6. Opus r1 on e6bd430f (P2): one broken entry in the BR or IN store skips that firm, counted and warned; the run goes on.
+    // 6. Opus r1 on e6bd430f (P2): one broken entry in the BR store skips that firm, counted and warned; the run goes on.
     const nullEx = path.join(dir, 'null-ex');
     fs.mkdirSync(nullEx);
     for (const f of ['cn.json', 'tw.json']) fs.copyFileSync(path.join(exDir, f), path.join(nullEx, f));
     const brNull = JSON.parse(fs.readFileSync(path.join(exDir, 'br.json'), 'utf8'));
     Object.values(brNull.companies[brNull.tickers['GMAT3.SA'].cnpj].docs)[0].push(null);
     fs.writeFileSync(path.join(nullEx, 'br.json'), JSON.stringify(brNull));
-    const inNull = JSON.parse(fs.readFileSync(path.join(exDir, 'in.json'), 'utf8'));
-    Object.values(inNull.companies[inNull.aliases['CUPID.NS']].quarterly)[0].push(null);
-    fs.writeFileSync(path.join(nullEx, 'in.json'), JSON.stringify(inNull));
     const nullBoard = path.join(dir, 'null-board');
     fs.mkdirSync(nullBoard);
     fs.writeFileSync(path.join(nullBoard, 'growth.json'), JSON.stringify({ cohort: { profitable:
-      [{ ticker: 'GMAT3.SA' }, { ticker: 'CUPID.NS' }, { ticker: 'ABEV3.SA' }], unprofitable: [] } }));
+      [{ ticker: 'GMAT3.SA' }, { ticker: 'ABEV3.SA' }], unprofitable: [] } }));
     const out6 = path.join(dir, 'o6.json');
     const r6 = run([], { RUN_DATE_UTC: '2026-12-12', BOARD_QUARTER_LAG_BOARD_DIR: nullBoard, FINDASH_SNAPSHOTS_DIR: path.join(dir, 'snaps'),
       SEC_QUARTERS_CACHE_DIR: path.join(dir, 'no-sec'), EXCHANGE_QUARTERS_DIR: nullEx, BOARD_QUARTER_LAG_OUT: out6 });
-    assert.equal(r6.status, 0, 'a broken BR or IN entry does not stop the watcher: ' + (r6.stderr || '').slice(-300));
+    assert.equal(r6.status, 0, 'a broken BR entry does not stop the watcher: ' + (r6.stderr || '').slice(-300));
     const rep6 = JSON.parse(fs.readFileSync(out6, 'utf8'));
     assert.equal(rep6.sources.br.entriesUnreadable, 1, 'the broken BR entry is counted');
-    assert.equal(rep6.sources.in.entriesUnreadable, 1, 'the broken IN entry is counted');
     assert.match(r6.stdout, /::warning::.*BR entry of GMAT3\.SA unreadable/);
-    assert.match(r6.stdout, /::warning::.*IN entry of CUPID\.NS unreadable/);
     assert.ok(rep6.rows.some(x => x.ticker === 'ABEV3.SA' && x.source === 'exchange'), 'the other BR firms are still checked');
     // A history day keeps only BR documents with a receipt date on or before that day.
     const out6h = path.join(dir, 'o6h.json');
@@ -622,11 +620,11 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.equal(JSON.parse(fs.readFileSync(out8l, 'utf8')).sources.calendar.stagedMissing, true);
     assert.match(require('../scripts/board-quarter-lag-check.js').checkLagReport({ outcome: 'success', file: out8l, runDate: '2026-12-12' }).reason, /calendar of this run missing/);
 
-    // 9. Opus r2 on 18c3027d (P2): a broken CN or TW entry is counted and warned like BR and IN, never dropped silently
+    // 9. Opus r2 on 18c3027d (P2): a broken CN or TW entry is counted and warned like BR, never dropped silently
     // and never a crash. History: one CN source run with a number as fetch time; live: a TW confirmation the same way.
     const cnBadEx = path.join(dir, 'cn-bad-ex');
     fs.mkdirSync(cnBadEx);
-    for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnBadEx, f));
+    for (const f of ['tw.json', 'br.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnBadEx, f));
     const cnBad = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
     const firstRun = Object.keys(cnBad.sources).sort()[0];
     cnBad.sources[firstRun].fetchedAt = 20261002;
@@ -639,7 +637,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
     assert.match(r9.stdout, /::warning::.*CN entry of \S+ unreadable/);
     const twBadEx = path.join(dir, 'tw-bad-ex');
     fs.mkdirSync(twBadEx);
-    for (const f of ['cn.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(twBadEx, f));
+    for (const f of ['cn.json', 'br.json']) fs.copyFileSync(path.join(exDir, f), path.join(twBadEx, f));
     const twBad = JSON.parse(fs.readFileSync(path.join(exDir, 'tw.json'), 'utf8'));
     for (const list of Object.values(twBad.companies['6919.TW'].seasons)) for (const o of list) for (const c of o.confirmedBy || []) c.fetchedAt = 20261108;
     fs.writeFileSync(path.join(twBadEx, 'tw.json'), JSON.stringify(twBad));
@@ -661,7 +659,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       const { checkLagReport } = require('../scripts/board-quarter-lag-check.js');
       const fmtEx = path.join(dir, 'fmt-ex');
       fs.mkdirSync(fmtEx);
-      for (const f of ['br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(fmtEx, f));
+      fs.copyFileSync(path.join(exDir, 'br.json'), path.join(fmtEx, 'br.json'));
       const cnFmt = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
       const cnTicker = Object.keys(cnFmt.companies).filter(t => /\.(SS|SZ)$/.test(t) && Object.keys(cnFmt.companies[t].ytd || {}).length).sort()[0];
       for (const list of Object.values(cnFmt.companies[cnTicker].ytd)) for (const o of list) o.table = 'RENAMED';
@@ -690,7 +688,7 @@ console.log('board-quarter-lag: lag counted, missing or corrupt SEC store tolera
       assert.match(vFmt.reason, /1 tw entries unreadable/);
       const renamedEx = path.join(dir, 'renamed-ex');
       fs.mkdirSync(renamedEx);
-      for (const f of ['br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(renamedEx, f));
+      fs.copyFileSync(path.join(exDir, 'br.json'), path.join(renamedEx, 'br.json'));
       const cnRenamed = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
       cnRenamed.companies[cnTicker].renamedYtd = cnRenamed.companies[cnTicker].ytd;
       delete cnRenamed.companies[cnTicker].ytd;
@@ -804,7 +802,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     // Q1: a store that suddenly yields no quarter at all for many board tickers (format change) is named, not quiet.
     const cnFlatEx = path.join(dir, 'cn-flat-ex');
     fs.mkdirSync(cnFlatEx);
-    for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnFlatEx, f));
+    for (const f of ['tw.json', 'br.json']) fs.copyFileSync(path.join(exDir, f), path.join(cnFlatEx, f));
     const cnFlat = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8'));
     const cnTickers = Object.keys(cnFlat.companies).filter(t => /\.(SS|SZ)$/.test(t)).slice(0, 6);
     for (const t of cnTickers) for (const list of Object.values(cnFlat.companies[t].ytd || {})) for (const o of list) o.table = 'RENAMED';
@@ -852,7 +850,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     const exVariant = (name, edit) => {
       const d = path.join(dir, name);
       fs.mkdirSync(d);
-      for (const f of ['tw.json', 'br.json', 'in.json']) fs.copyFileSync(path.join(exDir, f), path.join(d, f));
+      for (const f of ['tw.json', 'br.json']) fs.copyFileSync(path.join(exDir, f), path.join(d, f));
       if (edit) { const cn = JSON.parse(fs.readFileSync(path.join(exDir, 'cn.json'), 'utf8')); edit(cn); fs.writeFileSync(path.join(d, 'cn.json'), JSON.stringify(cn)); }
       return d;
     };
@@ -997,7 +995,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     const good = dataDay => ({ dataDay, boardRows: 3, rows: [], sources: { board: { files: 1, rows: 3, filesWithoutRows: [], rowsWithoutTicker: 0, rowsUnreadable: 0 },
       snapshots: { missing: 0, unreadable: 0 }, sec: { available: true, reason: null, companyFilesMissing: 0, companyFilesUnreadable: 0, boardTickers: 3, withQuarters: 3 },
       calendar: { available: true, reason: null, boardTickers: 3, withPastReport: 3 },
-      ...Object.fromEntries(['cn', 'tw', 'br', 'in'].map(k => [k, { available: true, reason: null, entriesUnreadable: 0, boardTickers: 0, withQuarters: 0 }])) } });
+      ...Object.fromEntries(['cn', 'tw', 'br'].map(k => [k, { available: true, reason: null, entriesUnreadable: 0, boardTickers: 0, withQuarters: 0 }])) } });
     write(good('2026-12-15'));
     assert.equal(checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' }).ok, true, 'today\'s report is ok');
     assert.equal(checkLagReport({ outcome: 'success', file, runDate: '2026-12-15' }).kind, 'ok');
@@ -1011,7 +1009,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
       ['unreadable SEC manifest', secOut('manifest-unreadable: x')], ['no TW source', r => { delete r.sources.tw; }],
       ['TW not read', r => { r.sources.tw.available = false; r.sources.tw.reason = 'missing'; }], ['broken BR entry', r => { r.sources.br.entriesUnreadable = 1; }],
       ['missing SEC company file', r => { r.sources.sec.companyFilesMissing = 1; }], ['unreadable SEC company file', r => { r.sources.sec.companyFilesUnreadable = 1; }],
-      ['collapsed IN', r => { r.sources.in.collapsed = true; }], ['zero board rows', r => { r.boardRows = 0; }], ['unreadable board row', r => { r.sources.board.rowsUnreadable = 1; }],
+      ['collapsed BR', r => { r.sources.br.collapsed = true; }], ['zero board rows', r => { r.boardRows = 0; }], ['unreadable board row', r => { r.sources.board.rowsUnreadable = 1; }],
       ['no snapshots part', r => { delete r.sources.snapshots; }], ['staged calendar missing', r => { r.sources.calendar.stagedMissing = true; }],
       ['CN fell', r => { r.sources.cn.dropped = [{ metric: 'withQuarters', reference: 100, referenceDay: '2026-12-14', today: 2 }]; }]]) assert.equal(bad(patch).length, 1, what + ' is one problem');
     const incomplete = good('2026-12-15'); incomplete.sources.br.entriesUnreadable = 1; write(incomplete);
