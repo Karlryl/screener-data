@@ -122,5 +122,5 @@ test('the rule for missing margins: a proven negative sign is settled and gets n
   assert.deepEqual([up, down, none].map((s) => marginState(s).kind), ['gap', 'negative', 'gap']);
   assert.deepEqual(marginState(up), marginState(none), 'a positive sign says nothing about the margin');
   assert.deepEqual(axisInput(down, 40, 40), { raw: 40, growth: 40, settled: true, note: null }); assert.equal(axisInput(up, 40, 40).raw, null);
-  const known = structuredClone(down); known.annual.annualFCF[0] = { value: 7 }; assert.notEqual(marginState(known).kind, 'negative', 'a known amount goes before the sign');
+  const known = structuredClone(down); known.annual.annualFCF[0] = { value: 7 }; known.meta.statementPeriods.annualFCF[0] = known.meta.statementPeriods.annualOCF[0]; assert.notEqual(marginState(known).kind, 'negative', 'a known amount goes before the sign');
 });
