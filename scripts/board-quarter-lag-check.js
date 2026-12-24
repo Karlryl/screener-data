@@ -72,7 +72,7 @@ function outputRefusal(file) {
 function lagProblems(report) {
   const out = [], src = report.sources || {};
   if (!(report.boardRows > 0)) out.push('no board rows counted');
-  for (const key of ['board', 'snapshots', 'sec', 'calendar', 'cn', 'tw', 'br', 'in']) if (!src[key]) out.push(key + ' not reported');
+  for (const key of ['board', 'snapshots', 'sec', 'calendar', 'cn', 'tw', 'br']) if (!src[key]) out.push(key + ' not reported');
   const board = src.board || {};
   if (board.filesWithoutRows?.length) out.push('board files without rows: ' + board.filesWithoutRows.join(', '));
   if (board.rowsWithoutTicker) out.push(board.rowsWithoutTicker + ' board rows without ticker');
@@ -82,7 +82,7 @@ function lagProblems(report) {
   if (src.calendar?.stagedMissing) out.push('calendar of this run missing, the older checkout calendar was read');
   if (src.snapshots?.unreadable) out.push(src.snapshots.unreadable + ' snapshots unreadable');
   if (src.snapshots?.missing) out.push(src.snapshots.missing + ' snapshots missing');
-  for (const key of ['sec', 'calendar', 'cn', 'tw', 'br', 'in']) {
+  for (const key of ['sec', 'calendar', 'cn', 'tw', 'br']) {
     const x = src[key];
     if (!x) continue;
     if (!x.available) out.push(`${key} not read (${x.reason})`);

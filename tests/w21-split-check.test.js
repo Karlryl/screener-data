@@ -187,22 +187,18 @@ test('on, a board whose pool is too small for a comparison list has none', t => 
   assert.deepEqual(f.check('on'), []);
 });
 
-test('on, a fail-soft step without output is a note, not a split problem; its own step reports it', t => {
+test('on, a fail-soft step without output is a problem: without its file the split is not proven', t => {
   const f = fixture(t, true);
   fs.rmSync(path.join(f.v1, 'vergleich'), { recursive: true });
   fs.rmSync(path.join(f.v1, 'rule40'), { recursive: true });
-  const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
-  assert.deepEqual(errs, []);
-  assert.deepEqual(notes.filter(n => !/size class/.test(n)), ['rule40/overview: no output, split not checked', 'vergleich/umsatzwachstum: no output, split not checked']);
+  assert.deepEqual(f.check('on'), ['rule40/overview: no output, split not checked', 'vergleich/umsatzwachstum: no output, split not checked']);
 });
 
-test('on, Rule of 40 marked as failed: its files are not judged', t => {
+test('on, Rule of 40 marked as failed is one problem; its old files are not judged', t => {
   const f = fixture(t, true);
   f.edit('v1/rule40/overview.json', d => { delete d.smallcapSplit; });
   fs.writeFileSync(path.join(f.v1, 'rule40', '_failed'), '');
-  const { errs, notes } = run({ expect: 'on', v1: f.v1, history: f.history });
-  assert.deepEqual(errs, []);
-  assert.deepEqual(notes.filter(n => !/size class/.test(n)), ['rule40/overview: marked as failed (_failed), split not checked']);
+  assert.deepEqual(f.check('on'), ['rule40/overview: marked as failed (_failed), split not checked']);
 });
 
 test('on, a fail-soft output that exists but is broken stays a problem', t => {
