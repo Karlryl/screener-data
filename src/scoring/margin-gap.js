@@ -3,8 +3,8 @@
  * What the axis ruleOfX (alpha * revenue growth + free cash flow margin) does when a firm has no trailing free cash flow margin.
  *
  * Until now the margin term just fell away and the firm was ranked by growth alone among firms that carry one, as if its margin were
- * zero. Hidden margins of 623 firms showed what that costs: 1.2 points of score on average, always downwards. The rule (method verdict
- * of 2026-12-24, docs/w17/fehlende-marge.md):
+ * zero. Hiding the known margins of 4,015 firms showed what that costs: 1.0 point of score on average, downwards. The rule (method verdict
+ * of 2026-12-24, docs/fehlende-marge-vorher-nachher-2026-12-24.md):
  *   1. The margin of the newest fiscal year stands in where it is proven: free cash flow and revenue of the same twelve months in the
  *      same currency, not older than the age limit of the trailing margin, at most MAX_FCF_MARGIN_PCT, and with the sign that decides the track.
  *   2. Otherwise the growth rank of the firm stands in for its rank on the axis, among firms of the same industry whose margin is settled
