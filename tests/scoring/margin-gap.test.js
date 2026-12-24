@@ -122,6 +122,9 @@ test('the companion figure shows a proven margin or stays empty, never a stand-i
   assert.deepEqual([nested.companion, nested.companionNote.reason], [null, 'year-fcf-missing']);
   const bio = firm('BIO', 20, { ttm: null, fcf: null });
   assert.equal(overviewMetric(bio, { marginGap: true, specialTrack: 'biotech' }).companionNote.reason, 'year-fcf-missing', 'every kind carries it');
+  Object.assign(bio.meta, { sector: 'Healthcare', industry: 'Biotechnology' }); bio.metrics = {}; bio.annual.annualRev = V([0, 0, 0, 0]); bio.timeseries.revenueQ = V([0, 0, 0, 0, 0, 0, 0, 0]);
+  const waits = score(universe(20, bio), true).find((e) => e.ticker === 'BIO');
+  assert.deepEqual([waits.action, waits.overview.kind, waits.overview.companionNote.reason], ['survival', 'runway-badge', 'no-comparable-growth'], 'also without a score');
 });
 
 test('the calibration matrix ranks as the production does', () => {
