@@ -21,7 +21,16 @@ The rule for missing margins (#258, switch `W17_MARGIN_GAP`, off) gives a firm a
 
 ## Before and after, data day 2026-12-19
 
-FIGURES
+Same prices, list of firms, dates and code except for this change. Store `statements-regeln-l` against `statements-regeln-m`.
+
+- **Store:** 45 firms carry the note for their newest year. 29 of them had a year margin and lose it; 8 firms lose the margin of the last twelve months. No amount and no other figure changed. All firms reached were listed with the row that decided and read once: each is the operating cash flow or the result of operations sold or given up.
+- **Boards, switch of #258 off** (`lauf-l` against `lauf-m0`): 1,369 firms scored in both, no change of group. 64 scores move by 0.05 points or more, 2 by more than 1: Carrier 47.7 to 45.5, Standard Motor Products 54.7 to 53.5.
+- **Boards, switch on** (`lauf-l1` against `lauf-m1`): 305 scores move by 0.05 or more, 8 by more than 1. Largest: Crown Castle 49.7 to 35.6, Global Net Lease 49.3 to 41.9, Ingevity 30.4 to 27.4, Martin Marietta 67.1 to 65.1.
+- **What the switch itself does** on the official records (`lauf-m0` against `lauf-m1`): no firm gained or lost, 201 scores move by more than 1 point, 10 by more than 5, mostly landlords, whose margin of the twelve months is unknown.
+- **Poison run:** twelve kinds of falsified vendor figures changed 0 records.
+- 24 deliberate breaks of s4g and 4 of s4f, none stays unnoticed.
+
+Rows that look alike and do not count: a gain on a plant or house sold by a firm that goes on (Century Aluminum, Nabors, NextEra), the cash balance of sold operations (General Electric), the money from the sale (SPX), one row for all three sections (Restaurant Brands; there the result decides).
 
 ## Limits
 
