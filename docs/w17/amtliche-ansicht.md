@@ -115,11 +115,18 @@ Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %)
 
 ## Corrections after the blind reading of #241, #256, #260 and #262, 2026-12-25
 Both programs read the same kept pages and filed facts of 2,132 firms, once with the rules before and once with the ones after. The old rules gave the kept state again for all but eight firms, whose business had left by the newer table. The new rules change 155 firms. What matters for the list:
-- **Seven firms enter, two leave the list.** In: APPS, JHX, RSG, BXP (the newest filing prints the quarter itself; that it misses older filings by a rounding disputes those, not this one), AMRC, BALL and CURB (net income proven on the page). Out: LGND (its total holds other income), OGN (the firm was bought). Every figure that entered is the printed or calculated one of its newest filing.
-- **162 older cells are now empty** because a later filing of the same firm contradicts them; the reasons and examples are in `docs/w17/firmenreihen.md`. Seven firms lose their growth, for the two revenues are too small for the unit they are printed in: RCUS, AUR, FRVO, NAMS, PLSE, QUBT, UROY.
+- **Seven firms enter, two leave the list.** In: APPS, JHX, RSG, BXP, AMRC (the newest filing prints the quarter itself; that it misses older filings by a rounding disputes those, not this one), BALL and CURB (net income proven on the page). Out: LGND (its total holds other income), OGN (the firm was bought). Every figure that entered is the printed or calculated one of its newest filing.
+- **162 cells carry one of the new reasons**: 136 of them held a figure before, 26 were empty already for another reason. All but one are older quarters; at Post it is the newest one (fourth quarter 2026, the annual report itself files another amount). The reasons and examples are in `docs/w17/firmenreihen.md`. Seven firms lose their growth, for the two revenues are too small for the unit they are printed in: RCUS, AUR, FRVO, NAMS, PLSE, QUBT, UROY.
 - **One figure changed:** Southern Copper's net income of the quarter to 2025-06-30, 973.4 instead of 973.5 million USD. The printed quarter now stands before the calculated one.
 - **Reasons that were untrue are named rightly:** a printed zero or negative revenue, a quarter of sixteen weeks, a quarter no filing ends with, a firm that went from 20-F to 40-F (AEM, GFL, GFR), a firm that was bought (MKTX, OGN).
 - `report-too-old`: a newest quarter that ended more than 200 days ago leaves the list. No firm today.
 - Seven 8-Ks were read on 2026-12-25 and entered in `configs/sec-business-exits.json` (CMC, EPC, SR, TTC, SANM). **One reader only.**
 
-The list then has 1,514 rows, 1,491 with growth. As before: if this arrives after the first run of the job, both caches need a new key.
+The list then has 1,514 rows, 1,491 with growth. As before: if this arrives after the first run of the job, both caches need a new key. On 2026-12-25 GitHub held no cache of either state, so no key was changed.
+
+**Second blind reading, 2026-12-25 (42,322 figures checked against the filed page or fact, none wrong in amount, period or name; not released because of the first point).** Corrected since:
+- Three quarters of operating income stood although a later filing contradicts them, because an empty quarter beside them ended the check: OPKO 2026-03-31, AnaptysBio 2025-03-31 and 2026-03-31. They are empty now.
+- Four right figures had been emptied and are back: revenue of Ensign (2025-03-31 and 2024-12-31), net income of Bel Fuse (2025-03-31) and Thermo Fisher (2024-12-31). No other cell changed: the 521 firms the changed rules can touch were read again. None of the seven is a newest quarter or the one a year before it, so the list stays the same.
+- Four firms had an outdated reason in the start state of the box (AEM, GFL, GFR, AR).
+- Three more cells may be right and stay empty, for nothing filed proves it: net income of Zimmer Biomet (2025-12-31), Dentsply Sirona (2024-12-31) and Jones Lang LaSalle (2024-12-31), all `parts-on-two-bases`.
+- Not changed: the rule for overlapping quarters stops at the eighth quarter (no firm today); a withdrawn filing that still counts as a contradiction is covered by no test.

@@ -308,7 +308,7 @@ test('net income of the shareholders: a minority row named after comprehensive i
   const net = (...rows) => own('income', [...sales, ...rows], 'netIncome');
   assert.equal(net(all(100e6), less(8e6, 'Less: net income and comprehensive income attributable to noncontrolling interests'), parent(92e6)), 92e6);
   assert.deepEqual([net(all(-94e6), less(null), parent(-94e6)), net(all(-94e6), less(null), parent(-93e6)), net(all(-94e6), parent(-94e6))], [-94e6, no, no], 'blank and equal; blank and unequal; no such row at all');
-  assert.equal(net(all(-94e6), less(null), parent(-94e6, 'Net loss available to common shareholders')), no);
+  assert.deepEqual(['Net loss available to common shareholders', 'Net loss attributable to common shareholders', 'Net loss of the group'].map((l) => net(all(-94e6), less(null), parent(-94e6, l))), [no, no, no]);
   assert.equal(net(all(-94e6), less(null), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 5e6], parent(-94e6)), no);
   assert.equal(net(all(976.7e6), less(3.2e6), parent(973.4e6)), 973.4e6, 'printed in tenths of a million: 973.5 by the sum, 973.4 on the page');
   assert.equal(net(all(976.7e6), less(3.2e6), parent(973.3e6)), no, 'two units are no rounding');
@@ -322,6 +322,9 @@ test('net income of the shareholders: each word that keeps a row out, the filed 
   for (const name of ['ordinary shareholders', 'participating securities', 'unitholders', 'unit holders', 'common stockholders', 'the company, after preferred dividends', 'the company per share']) assert.equal(net(all, less(8e6), parent(92e6, 'Net income attributable to ' + name)), no, name);
   assert.equal(read([all, less(8e6), parent(92e6)]).proof, 'profit-less-minorities');
   assert.equal(net(all, less(0), parent(100e6)), 'taken', 'no minorities in this quarter: the profit of all');
+  // Thermo Fisher, third quarter 2024: 1,629, others 0 by rounding, the parent 1,630.
+  const tmo = (own, label) => read([all, less(0), parent(own, label)]).rows?.[0].values[Y];
+  assert.deepEqual([tmo(101e6), tmo(100e6), tmo(80e6), tmo(101e6, 'Net income available to common stockholders')], [101e6, 100e6, 100e6, 100e6], 'the parent\'s own row, but only one printed unit beside the profit of all');
   assert.equal(net(all, less(8e6, 'Accretion of redeemable noncontrolling interests to redemption value'), parent(92e6)), no, 'a redemption value named after the minorities');
   assert.equal(net(all, less(8e6), parent(91.5e6)), no, 'half a percent beside it');
   const filed = read([all, [':NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to Alliant', 92e6]], (c) => (c === 'NetIncomeLoss' ? 92e6 : null));
