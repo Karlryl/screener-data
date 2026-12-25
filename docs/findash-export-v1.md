@@ -1643,7 +1643,8 @@ ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, o
 CHF, HKD against USD), and there the vendor EV itself can be wrong (BTI 19.95 against 5.04 for BATS.L; NGG, RELX, WPP, SRAD, ONON; why is not known). On these rows `evs` stays only
 when the vendor EV lies within 25 % of market cap + debt - cash (USD, newest annual balance; without total debt the vendor's debt-to-equity times equity), otherwise `evs-implausible`.
 When market cap, debt or cash is missing, `evs` is absent too and `aus` carries the sentence "EV/Sales wird nicht gezeigt, weil …".
-`evsSt: "geprueft"` stands on rows with `mischwaehrung` whose shown `evs` passes this check with the figures of the day; the word has no other value. A `mischwaehrung` row that shows
+`evsSt: "geprueft"` stands on rows with `mischwaehrung` whose shown `evs` passes this check with the figures of the day; the word has no other value. It is written only with `EVS_MARK: '1'` in
+`daily-pull.yml` (`'0'` until findash#302 knows the field). A `mischwaehrung` row that shows
 `evs` without it fails the check or cannot be checked: pence or cent lines of one currency (GBp/GBP, ZAc/ZAR), or a far factor whose reading fitted at the pull and no longer does.
 The mark confirms the enterprise value, not the vendor's revenue. On rows without `mischwaehrung` it is always absent and says nothing.
 The limit on 19.12.2026: of 615 US firms with one currency and official figures 61 would fail it, 38 of them with a right vendor ratio (minority interests, preferred shares, leases),

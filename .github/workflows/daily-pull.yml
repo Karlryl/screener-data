@@ -2422,6 +2422,8 @@ jobs:
       # GANZE Ordner weg (auch liegengebliebene .tmp oder Fremddateien), findash sieht dann
       # "heute kein Filter-Stand" statt einer ungeprueften Datei.
       - name: Build and check filter universe (additive, fail-soft)
+        env:
+          EVS_MARK: '0' # '1' once findash#302 is live: the filter rows then carry evsSt (25.12.2026)
         run: |
           set -o pipefail
           {

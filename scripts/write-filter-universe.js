@@ -430,7 +430,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       fcfMargin: row.fp ?? null }));
     // Mark "EV/Sales confirmed" for rows with two currencies, after the holds, by today's figures only (a reading accepted at the pull can have
     // drifted: TONPF, ZSICY, MAAS). Absent never means wrong on a one-currency row.
-    row.evsSt = mixed && row.evs !== null && row.evs !== undefined && evProof(snapshot) === 'fits' ? 'geprueft' : null;
+    // Switch EVS_MARK (daily-pull.yml): findash shows an alert above the filter for a field it does not know, so the mark waits for findash#302.
+    row.evsSt = process.env.EVS_MARK === '1' && mixed && row.evs !== null && row.evs !== undefined && evProof(snapshot) === 'fits' ? 'geprueft' : null;
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
   return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };

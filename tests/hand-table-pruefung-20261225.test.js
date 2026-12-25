@@ -52,6 +52,10 @@ test('filter: eight listings with a refuted enterprise value show no EV/Sales, t
     assert.deepEqual([r.evs, r.ps, r.pe], [undefined, free.ps, free.pe], t);
     assert.equal(r.aus.filter((a) => /^EV\/Sales wird nicht gezeigt, weil Yahoo /.test(a)).length, 1, t);
   }
+  // The field never comes back by itself; a clearly moved vendor value is reported in the log.
+  const moved = (ticker, value) => { const s = structuredClone(base); s.meta.ticker = ticker; s.metrics.enterpriseToRevenue = { ...s.metrics.enterpriseToRevenue, value };
+    const r = F.applyFinancialCases(s); assert.equal(r.snapshot.metrics.enterpriseToRevenue.value, null); return r.events.filter((e) => e.reasonCode === 'metric-value-changed').length; };
+  assert.deepEqual([moved('BP', 2.14), moved('BP', 2.6), moved('BP', 0.7), moved('0013.HK', 2.2), moved('PEXIP.OL', 1)], [0, 0, 1, 1, 0]);
   for (const t of ['ABBN.SW', 'BP.L', 'GFI.JO', 'MT.AS', 'PRU.L', 'SN.L', 'TEN.MI', 'HCM']) assert.equal(row(t).evs, free.evs, t);
 });
 

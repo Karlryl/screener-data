@@ -584,7 +584,7 @@ test('EV/S of a factor < 1 listing whose balance fits mcap + (debt - cash) * fac
   assert.deepEqual(f2.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
 });
 
-test('EV/S of two currencies inside 1/e..e is shown and marked only where market cap, debt and cash confirm it (stored rows of 19.12.2026)', () => {
+test('EV/S of two currencies inside 1/e..e is shown and marked only where market cap, debt and cash confirm it (stored rows of 19.12.2026)', t => {
   const line = ({ evs, ev, mcap, revenue, factor, balance, debtToEquity, reporting = 'GBP', reading }) => {
     const s = withMetrics({ priceSales: 3.7, enterpriseToRevenue: evs, enterpriseValue: ev, revenueTTM: revenue, ...(debtToEquity === undefined ? {} : { debtToEquity }) }, 'ADR');
     Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: reporting, tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor, evCurrencyReading: reading });
@@ -600,6 +600,8 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
   assert.equal(wrong.ps, 3.7, 'P/S does not rest on the enterprise value');
   assert.deepEqual(reasons(wrong), ['evs-implausible']);
   // Other direction: the London line's enterprise value fits, so the ratio stays and carries the mark.
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439 }).evsSt, undefined, 'no mark without the switch EVS_MARK=1');
+  process.env.EVS_MARK = '1'; t.after(() => { delete process.env.EVS_MARK; });
   const right = line({ ...bti, evs: 5.04, ev: 165725770439 });
   assert.deepEqual([right.evs, right.evsSt], [5.04, 'geprueft']);
   assert.deepEqual(reasons(right), []);
