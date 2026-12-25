@@ -1394,7 +1394,7 @@ Sie liegen deshalb beim 0,8339fachen (2026), 0,9088fachen (2025) und 0,9173fache
 Gesperrt statt korrigiert aus demselben Grund wie bei EBOS: Die ganze Jahresrechnung ist betroffen. Wachstum und Dreijahreswachstum werden leer; P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, sie beruhen auf den letzten zwölf Monaten.
 Die Sperre hebt sich nicht von selbst auf. Entfernt wird die Zeile, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 2.753,1 und 2.102,7 Mio. NZD übereinstimmt; spätestens nachprüfen im Februar 2027. Gefunden bei der Zählung der Währungszeichen (nächster Abschnitt).
 
-## 25.12.2026: Beträge in der falschen Währung gelesen, acht weitere Firmen
+## 25.12.2026: Beträge in der falschen Währung gelesen, neun weitere Firmen
 
 Der Anbieter schreibt an jede Jahreszeile eine Währung (`currencyCode`), der Abruf verliert dieses Zeichen. Bei der Zählung über alle Board-Notierungen wurden die Zeichen mit der gespeicherten Berichtswährung verglichen und die Abweichungen am Firmenbericht geprüft. Korrigiert ist nur, was ein Bericht belegt.
 
