@@ -75,6 +75,7 @@ jobs:
       # The open data serves only the newest period: a day missed is made good by the next one, a season missed is not.
       - name: Fetch Taiwan open data
         if: ${{ !cancelled() }}
+        timeout-minutes: 12  # about two minutes in practice; a hanging server must not run into the job's limit and cost the commit below
         run: |
           if [ "$VEROEFFENTLICHEN" = "true" ]; then
             node scripts/fetch-tw-openapi.js
