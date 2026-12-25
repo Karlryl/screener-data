@@ -11,9 +11,11 @@
  *      growth, calculated again from the two figures of the record at the ends the row names; three-year growth and the figures of
  *      bewertung.json (calculated again); EV/sales, dividend yield, payout ratio,
  *      return on equity and quarterly earnings per share have no official figure yet and must be empty;
- *   4. a text or source that names the vendor outside prices, targets and estimates.
+ *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today;
+ *   5. a text or source that names the vendor outside prices, targets and estimates.
  *
- * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1]      Exit 0 clean, 1 refused, 2 usage.
+ * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth]
+ * Exit 0 clean, 1 refused, 2 usage.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -97,9 +99,10 @@ function differences(row, record) {
  * Checks a finished export.
  * @param {string} v1 Folder of the export.
  * @param {string} corpus Folder of the official records.
+ * @param {{scoring?: boolean}} [opt] scoring: the folder is outputs/hypergrowth, whose top files are published too, without the marks.
  * @returns {{errors: string[], files: number, rows: number, compared: number}} No error means it may be published.
  */
-function checkExport(v1, corpus) {
+function checkExport(v1, corpus, { scoring = false } = {}) {
   const errors = [], records = new Map();
   let files = 0, rows = 0, compared = 0;
   for (const f of fs.readdirSync(corpus)) {
@@ -119,6 +122,7 @@ function checkExport(v1, corpus) {
     if (ticker && mode === 'rows' && !NAMES_ONLY.test(at)) {
       rows++;
       const record = records.get(ticker);
+      if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
       if (!record) errors.push(`${at}: ${ticker} has no official record`);
       else for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
       if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'g', 'ep', 'cp', 'bp', 'nd', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
@@ -128,7 +132,7 @@ function checkExport(v1, corpus) {
   const walk = (dir, prefix) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const name = prefix + e.name;
-      if (e.isDirectory()) { walk(path.join(dir, e.name), name + '/'); continue; }
+      if (e.isDirectory()) { if (!scoring) walk(path.join(dir, e.name), name + '/'); continue; }
       const known = FILES.find(([re]) => re.test(name));
       if (!known) { errors.push(`${name}: a file nobody has classed`); continue; }
       files++;
@@ -144,16 +148,19 @@ function checkExport(v1, corpus) {
 
 /** Command line. @param {string[]} argv Arguments. @returns {number} Exit code. */
 function main(argv) {
-  const names = { '--v1': 'v1', '--corpus': 'corpus' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
+  const names = { '--v1': 'v1', '--corpus': 'corpus', '--scoring': 'scoring' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
   for (let i = 0; i < argv.length; i += 2) {
-    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>]'); return 2; }
+    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>]'); return 2; }
     opt[names[argv[i]]] = argv[i + 1];
   }
-  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>]'); return 2; }
-  const r = checkExport(opt.v1, opt.corpus);
-  for (const e of r.errors.slice(0, 40)) console.error('::error::[official-export] ' + e);
-  console.log(`[official-export] ${r.files} files, ${r.rows} rows, ${r.compared} with a figure compared, ${r.errors.length} refused`);
-  return r.errors.length ? 1 : 0;
+  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>]'); return 2; }
+  const runs = [['export', checkExport(opt.v1, opt.corpus)]];
+  if (opt.scoring) runs.push(['scoring', checkExport(opt.scoring, opt.corpus, { scoring: true })]);
+  for (const [name, r] of runs) {
+    for (const e of r.errors.slice(0, 40)) console.error(`::error::[official-${name}] ${e}`);
+    console.log(`[official-${name}] ${r.files} files, ${r.rows} rows, ${r.compared} with a figure compared, ${r.errors.length} refused`);
+  }
+  return runs.some(([, r]) => r.errors.length) ? 1 : 0;
 }
 
 module.exports = { checkExport, differences, main };

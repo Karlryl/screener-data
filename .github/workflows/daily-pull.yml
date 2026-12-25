@@ -2259,6 +2259,26 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # W17: a measurement in findash started before the switch copies three files a day and must go on with the same sources (decision of
+      # 25.12.2026). They are built as before, published in a folder of their own and shown nowhere. Fail-soft: a gap there, never a stale day.
+      - name: Files of today's sources for a running measurement (W17, off unless W17_SWITCH is 1)
+        if: env.W17_SWITCH == '1'
+        run: |
+          set -o pipefail
+          feed="$RUNNER_TEMP/bisherige-quellen"; store="$RUNNER_TEMP/bisherige-quellen-prices"
+          {
+            mkdir -p "$store" &&
+            git fetch --no-tags origin main &&
+            git archive FETCH_HEAD prices/history ':(glob)prices/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' | tar -x -C "$store" &&
+            node src/scoring/run-screener.js &&
+            node scripts/write-findash-export.js &&
+            node scripts/write-filter-universe.js &&
+            node scripts/write-bewertung-export.js &&
+            node scripts/write-preisschritt-export.js --prices-dir "$store/prices" &&
+            cp -r outputs/findash-export/v1/filter "$feed"
+          } || { rm -rf "$feed"; echo "::warning::The files of the running measurement could not be built; its copy of today stays empty."; }
+          rm -rf outputs/hypergrowth outputs/quality outputs/smallcap outputs/findash-export
+
       # W17 (docs/w17/s7-schalter.md): from here on snapshots/ holds official records and nothing else; the vendor's snapshots stay in the
       # artifact, the caches and RUNNER_TEMP. Any failure stops the job before the deploy, so yesterday's boards stay.
       - name: Official figures only (W17, off unless W17_SWITCH is 1)
@@ -2569,7 +2589,7 @@ jobs:
       # W17: reads the finished export and refuses every figure that is not in the official records. Not fail-soft: red means no deploy.
       - name: Barrier, official company figures only (W17)
         if: env.W17_OFFICIAL_ONLY == '1'
-        run: node scripts/official-export-check.js --corpus snapshots
+        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth
 
       - name: Deploy Scoring Output to GitHub Pages
         if: success()
@@ -2636,6 +2656,9 @@ jobs:
             rm -rf outputs/findash-export/v1
             mkdir -p outputs/findash-export/v1
             cp -r ../outputs/findash-export/v1/. outputs/findash-export/v1/
+            # W17: only while the switch is on; without the files of today the folder goes, so nobody copies a stale day.
+            rm -rf outputs/findash-export/bisherige-quellen
+            if [ -d "$RUNNER_TEMP/bisherige-quellen" ]; then cp -r "$RUNNER_TEMP/bisherige-quellen" outputs/findash-export/bisherige-quellen; fi
             git add -A
             # Siehe die gleichlautende Stelle im merge-Deploy: ab Versuch 2 bedeutet
             # "kein Diff" einen eigenen, noch nicht gepushten Commit — nicht "nichts zu tun".

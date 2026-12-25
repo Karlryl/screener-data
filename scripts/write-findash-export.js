@@ -442,7 +442,7 @@ function readFailedMarker(p, label) {
 // gesetzt statt ausgeliefert — eine fehlende Groesse ist harmlos, eine falsche nicht.
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
-const { officialOnly, vendorStore, sourceText } = require('../lib/official-only.js');
+const { officialOnly, vendorStore, sourceText, fileMark, rowMark } = require('../lib/official-only.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
@@ -1254,6 +1254,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
     rankGrund: null,       // ueberschreibt beides, wenn das Belegbarkeits-Gate greift
     rankGrundShadow: rankGrundShadowFor(r.ticker), // SHADOW only; never used by the ranking gate.
     ticker: r.ticker,
+    ...rowMark(),
     score: gedeckelt(r.score),        // round1 display score (sort determinism was internal _raw)
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     track: r.track,        // 'profitable' | 'unprofitable'
@@ -1286,6 +1287,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     ticker: r.ticker,
     formulaId: r.formulaId,     // branch id — only present in the flat overview feed
     track: r.track,
+    ...rowMark(),
     score: gedeckelt(r.score),
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     overviewKind: r.overviewKind,           // FLAT here, NOT nested (mirrors engine)
@@ -1372,7 +1374,7 @@ function buildBoard(id, coverage, opts = {}) {
   const rangOpts = opts.rangOpts;
   const b = opts.sourceBoard || readJSON(path.join(srcDir, id + '.json'));
   const board = {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: id,
     boardStatus: boardStatusOf(id),                 // 'core' (Court-PASSED) | 'diagnostic' (unbewiesen, 2.1)
@@ -1461,7 +1463,7 @@ function buildSplitOverview(coverage, hgDir = HG_DIR) {
   const { main, small } = teileNachGroesse(voll, exportMcapKlasse);
   const liste = (rows, wo) => vergebeRaenge(rows.slice(0, capped.length).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
   const bleibt = (r) => !marketCapVerwerfGrund(r); // totals: cohort before the cap, after the market cap discard
-  const out = { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
+  const out = { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
     rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap') };
   out.smallcapSplit = splitKopf({ rowsTotal: main.filter(bleibt).length, rowsSmallcapTotal: small.filter(bleibt).length,
     ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length, rowsExpected: rowsExpectedOf(out, SPLIT_LISTS.overview) });
@@ -1583,18 +1585,18 @@ function buildFullBoards(coverage, opts = {}) {
 function buildOverview(coverage) {
   if (smallcapSplitOn()) return buildSplitOverview(coverage); // W21 draft, off by default
   const o = readJSON(path.join(HG_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(), rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), 'overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(), rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), 'overview') };
 }
 
 function buildSurvival(coverage) {
   const s = readJSON(path.join(HG_DIR, 'survival.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: s.map(mapSurvivalRow).filter(Boolean).map((row, i) => ({ ...row, rank: i + 1 })) };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: s.map(mapSurvivalRow).filter(Boolean).map((row, i) => ({ ...row, rank: i + 1 })) };
 }
 
 function buildIndex(coverage, sourceIndex) {
   const idx = sourceIndex || readJSON(path.join(HG_DIR, 'index.json'));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     coverage,                                        // banner marker for the dashboard
     generatedFromSnapshots: idx.generatedFromSnapshots,
@@ -1623,7 +1625,7 @@ function buildQualityBoard(file, coverage, qualityDir) {
   const stem = qualityStem(file);
   const b = readJSON(path.join(qualityDir || QUALITY_DIR, file));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: stem,                                   // = filename stem (prefix dropped)
     boardStatus: boardStatusOf('quality-' + stem),  // always 'diagnostic' by construction (board-status.js)
@@ -1635,13 +1637,13 @@ function buildQualityBoard(file, coverage, qualityDir) {
 
 function buildQualityOverview(coverage, qualityDir) {
   const o = readJSON(path.join(qualityDir || QUALITY_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean), 'quality/overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean), 'quality/overview') };
 }
 
 function buildQualityIndex(coverage, qualityDir) {
   const idx = readJSON(path.join(qualityDir || QUALITY_DIR, 'index.json'));
   return {
-    schema: SCHEMA,                                  // pinned to the export contract, not quality/diagnostic-v1
+    schema: SCHEMA, ...fileMark(),                                  // pinned to the export contract, not quality/diagnostic-v1
     generated_at: new Date().toISOString(),
     coverage,
     generatedFromSnapshots: idx.generatedFromSnapshots,
@@ -1779,7 +1781,7 @@ function buildSmallcapBoard(file, coverage, smallcapDir) {
   const stem = smallcapStem(file);
   const b = readJSON(path.join(smallcapDir || SMALLCAP_DIR, file));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: stem,
     boardStatus: boardStatusOf('smallcap-' + stem), // always 'diagnostic' by construction (board-status.js)
@@ -1791,7 +1793,7 @@ function buildSmallcapBoard(file, coverage, smallcapDir) {
 
 function buildSmallcapOverview(coverage, smallcapDir) {
   const o = readJSON(path.join(smallcapDir || SMALLCAP_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map((r, i) => mapOverviewRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean), 'smallcap/overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map((r, i) => mapOverviewRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean), 'smallcap/overview') };
 }
 
 // Named firms and reasons behind index.excluded: under the floor, above the band, no fresh value, or thin coverage
@@ -1831,7 +1833,7 @@ function smallcapNamedReasons(coverageFloor) {
 function buildSmallcapIndex(coverage, smallcapDir) {
   const idx = readJSON(path.join(smallcapDir || SMALLCAP_DIR, 'index.json'));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     coverage,
     generatedFromSnapshots: idx.generatedFromSnapshots,
