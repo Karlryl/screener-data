@@ -8,7 +8,7 @@
  * they come from the stored snapshot, because they say who a firm is and nothing about its figures.
  *
  * node scripts/official-corpus.js --records <records.ndjson.gz> --raw <stored snapshots> --out <new folder> --day YYYY-MM-DD
- *   --as-of YYYY-MM-DD [--max-age 5] [--min 1000]
+ *   --as-of YYYY-MM-DD --eps <eps.json of scripts/official-eps-report.js> [--max-age 5] [--min 1000]
  *
  * Fails (exit 1, no usable folder) when the official figures are older than --max-age days on the run day, when a record does not carry
  * the stamp of the loader, or when fewer than --min firms are left: the run then stops and yesterday's boards stay.
@@ -18,6 +18,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const zlib = require('node:zlib');
 const { isOfficialRecord } = require('../lib/official-record.js');
+const { setRatios } = require('../lib/official-ratios.js');
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 
 const IDENTITY = ['name', 'country', 'exchange', 'exchangeName', 'fullExchangeName', 'quoteType'];
@@ -33,17 +34,19 @@ function storedSnapshot(dir, ticker) {
 
 /**
  * Writes the folder.
- * @param {{records: string, raw: string, out: string, day: string, asOf: string, maxAge: number, min: number}} opt See the header.
+ * @param {{records: string, raw: string, out: string, eps: string, day: string, asOf: string, maxAge: number, min: number}} opt See the header.
  * @returns {Promise<object>} The manifest that was written.
  */
-async function writeCorpus({ records, raw, out, day, asOf, maxAge = 5, min = 1000 }) {
+async function writeCorpus({ records, raw, out, eps, day, asOf, maxAge = 5, min = 1000 }) {
   const age = daysBetween(asOf, day);
   if (age < 0) throw new Error(`the official figures are of ${asOf}, after the run day ${day}`);
   if (age > maxAge) throw new Error(`the official figures are of ${asOf}, ${age} days before the run day ${day} (at most ${maxAge})`);
   if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty; a file left there would be scored`);
   if (fs.readdirSync(raw).filter((f) => f.endsWith('.json') && !isMetadataSnapshot(f)).length === 0) throw new Error(`${raw} holds no snapshot`);
   fs.mkdirSync(out, { recursive: true });
-  const seen = new Set(), withoutIdentity = [];
+  const earnings = JSON.parse(fs.readFileSync(eps, 'utf8'));
+  if (earnings.asOf !== asOf) throw new Error(`the earnings per share are of ${earnings.asOf}, the other figures of ${asOf}`);
+  const seen = new Set(), withoutIdentity = [], ratios = { ps: 0, pe: 0 };
   let read = 0;
   for await (const line of readline.createInterface({ input: fs.createReadStream(records).pipe(zlib.createGunzip()), crlfDelay: Infinity })) {
     if (!line.trim()) continue;
@@ -62,11 +65,13 @@ async function writeCorpus({ records, raw, out, day, asOf, maxAge = 5, min = 100
       if (!/^SEC 10-[KQ]/.test(margin.source || '')) throw new Error(`${r.ticker}: free cash flow margin from "${margin.source}"`);
       margin.source = 'sec-ttm';
     }
+    const { ps, pe } = setRatios(r.snapshot, earnings.firms[r.ticker]);
+    ratios.ps += ps.value !== null; ratios.pe += pe.value !== null;
     fs.writeFileSync(path.join(out, safeSnapshotFilename(r.ticker)), JSON.stringify(r.snapshot));
     seen.add(r.ticker);
   }
   if (seen.size < min) throw new Error(`only ${seen.size} admitted firms of ${read} records (at least ${min})`);
-  const manifest = { basis: 'official-statements', asOf, day, n_eingang_snapshots: seen.size, records: read, withoutIdentity };
+  const manifest = { basis: 'official-statements', asOf, day, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity };
   // Last, so that a folder without it is an unfinished one.
   fs.writeFileSync(path.join(out, '_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   return manifest;
@@ -74,18 +79,18 @@ async function writeCorpus({ records, raw, out, day, asOf, maxAge = 5, min = 100
 
 /** Command line. @param {string[]} argv Arguments. @returns {Promise<number>} Exit code. */
 async function main(argv) {
-  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min' }, opt = {};
+  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--eps': 'eps', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min' }, opt = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]], value = argv[i + 1];
     if (!key || !value || value.startsWith('--')) { console.error('usage: see the head of scripts/official-corpus.js'); return 2; }
     opt[key] = key === 'maxAge' || key === 'min' ? Number(value) : value;
   }
-  if (!opt.records || !opt.raw || !opt.out || !isDay(opt.day) || !isDay(opt.asOf) || [opt.maxAge, opt.min].some((n) => n !== undefined && !(Number.isInteger(n) && n >= 0))) {
+  if (!opt.records || !opt.raw || !opt.out || !opt.eps || !isDay(opt.day) || !isDay(opt.asOf) || [opt.maxAge, opt.min].some((n) => n !== undefined && !(Number.isInteger(n) && n >= 0))) {
     console.error('usage: see the head of scripts/official-corpus.js'); return 2;
   }
   try {
     const m = await writeCorpus(opt);
-    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; ${m.withoutIdentity.length} without a name`);
+    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; P/S ${m.ratios.ps}, P/E ${m.ratios.pe}; ${m.withoutIdentity.length} without a name`);
     return 0;
   } catch (e) { console.error('::error::[official-corpus] ' + e.message); return 1; }
 }

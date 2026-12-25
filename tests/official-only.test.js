@@ -20,6 +20,7 @@ const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path
 put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('admission/listings.json', F.admission); put('admission/report.json', { asOf: F.asOf });
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
+const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000 } } });
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
 let failed = 0, folders = 0;
@@ -35,7 +36,7 @@ const child = (on, code) => {
 (async () => {
   const { records } = await assemble(INPUT);
   const pack = (list) => put(`records-${folders++}.ndjson.gz`, zlib.gzipSync(list.map((r) => JSON.stringify(r)).join('\n')));
-  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
+  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, eps: EPS, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
   const good = await corpus(records), read = (t) => JSON.parse(fs.readFileSync(path.join(good.out, safeSnapshotFilename(t)), 'utf8'));
 
   await check('corpus: the admitted firms and nobody else, with a name and one known label of the margin source', () => {
@@ -44,6 +45,7 @@ const child = (on, code) => {
     assert.equal(good.manifest.n_eingang_snapshots, 25);
     assert.deepEqual(good.manifest.withoutIdentity, []);
     assert.equal(read('AAPL').meta.name, F.raw.AAPL.meta.name);
+    assert.ok(Math.abs(read('AAPL').metrics.pe.value - F.raw.AAPL.price.regularMarketPrice / 8.98) < 1e-9); assert.ok(read('AAPL').metrics.priceSales.value > 5);
     const margins = files.map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')).metrics.fcfMarginTTM).filter((m) => Number.isFinite(m?.value));
     assert.ok(margins.length > 5); assert.ok(margins.every((m) => m.source === 'sec-ttm'));
   });
@@ -57,6 +59,7 @@ const child = (on, code) => {
     await assert.rejects(corpus(bent((a) => { delete a[3].snapshot.officialRecord; })), /without the stamp/);
     await assert.rejects(corpus([...records, records.find((r) => r.admitted)]), /twice in the records/);
     await assert.rejects(corpus(records, { out: good.out }), /is not empty/);
+    await assert.rejects(corpus(records, { eps: put('eps-old.json', { asOf: '2026-12-18', firms: {} }) }), /earnings per share are of 2026-12-18/);
     const half = path.join(TMP, 'corpus-half');
     await assert.rejects(corpus(records, { min: 26, out: half }));
     assert.equal(fs.existsSync(path.join(half, '_manifest.json')), false, 'a refused folder carries no manifest');
@@ -95,6 +98,9 @@ const child = (on, code) => {
     'a growth that does not follow from the record': [(b) => { b.profitable[2].revGrowthYoYPct += 0.1; }, /growth/],
     'a growth against a period the record does not have': [(b) => { b.profitable[2].revGrowthSourcePriorPeriodEnd = '2020-01-01'; }, /growth/],
     'a free cash flow margin of another source': [(b) => { b.profitable[0].fcfMarginPct = 99; }, /free cash flow margin/],
+    'a P/S on another market value': [(b) => { b.profitable[0].ps = 99; }, /P\/S 99/],
+    'a P/E the record does not carry': [(b) => { b.profitable[0].pe = 12.5; }, /P\/E 12.5/],
+    'a dividend yield, which has no official figure yet': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1.2, which has no official figure/],
     'a reason that names the vendor': [(b) => { b.profitable[0].g31Hinweis = { reason: 'Die Firma hat laut Yahoo schon Zahlen' }; }, /names the vendor/],
     'a stored market value of a firm that left': [(b, x) => { x.sizeExits.push({ ticker: '000048.SZ', marketCapUsd: 799185237 }); }, /000048\.SZ has no official record/],
   };

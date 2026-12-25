@@ -7,8 +7,9 @@
  * finished export as published and the folder of official records (scripts/official-corpus.js), and refuses
  *   1. a file nobody has classed: a new writer could carry vendor figures into the tree;
  *   2. a row of a listing without an official record;
- *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, and the growth, which is calculated
- *      again from the two figures of the record at the ends the row names;
+ *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, P/E, P/S (calculated again), and the
+ *      growth, calculated again from the two figures of the record at the ends the row names; EV/sales, dividend yield, payout ratio and
+ *      return on equity have no official figure yet and must be empty;
  *   4. a text or source that names the vendor outside prices, targets and estimates.
  *
  * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1]      Exit 0 clean, 1 refused, 2 usage.
@@ -57,6 +58,10 @@ function differences(row, record) {
   if (Number.isFinite(shownMargin) && (margin === null || !near(shownMargin, margin, 0.06))) out.push(`free cash flow margin ${shownMargin}, in the record ${margin}`);
   const gross = figure(record.metrics?.grossMargin);
   if (Number.isFinite(row.gm) && (gross === null || !near(row.gm, gross, 0.06))) out.push(`gross margin ${row.gm}, in the record ${gross}`);
+  const sales = cap / figure(record.metrics?.revenueTTM), earnings = figure(record.metrics?.pe);
+  if (Number.isFinite(row.ps) && !near(row.ps, sales, 0.006)) out.push(`P/S ${row.ps}, from the record ${sales}`);
+  if (Number.isFinite(row.pe) && (earnings === null || !near(row.pe, earnings, 0.006))) out.push(`P/E ${row.pe}, in the record ${earnings}`);
+  for (const key of ['evs', 'dy', 'po', 'roe', 'd52']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
   if (Number.isFinite(row.revGrowthYoYPct) && row.revGrowthSourcePeriodEnd !== undefined) {
     const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd);
     if (now === null || !(before > 0) || !near(row.revGrowthYoYPct, (now / before - 1) * 100, 0.06)) {
