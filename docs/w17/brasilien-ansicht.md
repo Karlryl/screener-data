@@ -1,5 +1,7 @@
 # W17, Brazil: listings with official figures only (`br-official-view/v1`)
 
+> **PARKED, 2026-12-25, not released.** Order of the leader: figures for the USA come first. The amounts are right (a second blind reader recalculated 180 of 180 from the raw files), the choice of companies is not settled. Nothing here may be shown before the points in "Second blind reading" at the end are decided.
+
 Status 2026-12-25: draft on top of 337ae877. A blind review of commit a9cff22 did not release it; this state answers its findings and has not been reviewed itself. Not reviewed by the other AI, not merged, not live, no step in the data run. No board reads the files. Same strict rule as the US list (`amtliche-ansicht.md`): a company appears only if every company figure shown comes from an official report. All amounts are in Brazilian reais, the currency of the forms; nothing is converted and no quarter is calculated.
 
 ## The source and its terms
@@ -167,3 +169,18 @@ As `sec-official-view/v1`, with these differences: `code`, `exchange` (B3), `cnp
 - For a new download: day and sha256 into the script, new names under 3.01 into `PARTS`, **the papers of every company read again and the number of the new form put into `READ` and into the test**; until then the list is empty and is not written. A company in `INSIDE` stays out until its entry is removed by hand.
 - PRIO3: with the form of the fourth quarter or later both columns stand on the new basis.
 - The register of 2027 is a new file; the script names 2026.
+
+## Second blind reading, 2026-12-25 (59cdcd1): not released
+Taken over as reported, not corrected in the code, except where a line says so. "Remark" means a sentence beside the figure.
+
+1. **RENT3 and CEGR3 stand in `READ` although nobody read their papers.** By the rule of this branch both have to go. Then 34 of 69 listings are left and `write` refuses; the half limit needs another basis, for example a comparison with the last list.
+2. **Government grants inside the revenue:** SMTO3 (51.9 in six months), ABEV3 (1,291.8 in nine months, 2.0 %; note 17 has a grants row of its own in other operating income, overlap open). VALE3, EGIE3 and VBBR3 are out for about 0.1 %, so the rule is uneven.
+3. **ASAI3 and RADL3:** products left the prepaid sales tax in the state of Sao Paulo, so the tax moved from the cost to a deduction from sales. ASAI3 says its base of 2025 "does not fully reflect these effects" (page 20): gross +2.7 %, list +0.2 %. RADL3 (page 96): gross +16.0 %, list +7.8 %. The table above says "nothing" for both, which is not true. It is the question of PRIO3.
+4. **DIRR3:** a provision for cancelled sales of 50.9 in the quarter, none a year before; growth 0.1 % printed, about 4.4 % without it.
+5. **Hedge results** stay in (SMTO3, CBAV3, USIM3), fair value takes VALE3 and VBBR3 out. SMTO3: 7.7 % printed, about 14.7 % without.
+6. **ISAE3:** minus 8.8 % printed, +4.9 % without the return on the concession asset; the release also names a changed accounting of a sector charge from August 2025.
+7. **"Outras Receitas"** is decided by where the name is printed. ISAE3's own row ends in "e outras liquidas" and passes, B3SA3 is out.
+8. **`check` has no clock:** an old list stays good for ever, and the 200 days run from the day of the store. A smaller list of listings gives fewer rows without a warning.
+9. Corrections to the text above: ECOR3's other row has no room in the third quarter of 2025 either (202.7 of 203.6 is a reversal of an impairment), which makes its exclusion stronger. Not mentioned above: ORVR3's receivable of 772.8 from rebalancing (pages 34, 36), CYRE3's present value adjustment (page 36).
+
+**Rule proposed by the reader:** judge by what the item is, not by its name or size. Money from customers stays, also under "Outras"; grants, compensation and fair value go; an unexplained collective row above 1 % goes until it is explained; known special items get a remark. That leaves 29 to 32 rows.
