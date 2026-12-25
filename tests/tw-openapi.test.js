@@ -356,6 +356,13 @@ test('no workflow fetches Taiwan from MOPS; the open data is fetched and committ
   const yml = fs.readFileSync(path.join(dir, 'exchange-quarters.yml'), 'utf8');
   assert.match(yml, /\n\s+node scripts\/fetch-tw-openapi\.js\n/);
   assert.match(yml, /git add [^\n]*external-data\/tw-openapi\//);
+  // Neither China nor Brazil may fall out with Taiwan, on main and in a branch run.
+  assert.deepStrictEqual([...yml.matchAll(EXCHANGE_CALL)].map((m) => m[1].trim()), ['--market=cn,br', '--market=cn,br --dry-run --force-cn']);
+  // The Taiwan step runs after a red step before it, turns the run red itself, and writes into the real store on main only.
+  const step = /\n {6}- name: Fetch Taiwan open data\n([\s\S]*?)(?=\n {6}(?:- |#)|$)/.exec(yml)[1];
+  assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m);
+  assert.doesNotMatch(step, /continue-on-error|\|\| true/);
+  assert.match(step, /= "true" \]; then\n\s+node scripts\/fetch-tw-openapi\.js\n\s+else\n\s+cp -r external-data\/tw-openapi "\$RUNNER_TEMP\/tw-openapi"\n\s+node scripts\/fetch-tw-openapi\.js --out "\$RUNNER_TEMP\/tw-openapi"\n/);
 });
 
 (async () => {
