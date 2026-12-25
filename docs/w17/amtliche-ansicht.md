@@ -82,3 +82,33 @@ It read 144 income statements (20 at random, 20 of 20 the same row) and passed o
 A further blind reading of this rule on 2026-12-25 passed it (117,982 answers, no right figure emptied). It found the same gap left open elsewhere: Vicor's quarter to 2025-06-30 (141.0, of which 45 a patent settlement), X-Energy's grants, BKV's tax credits (0.7 %), and firms whose "Total revenues" openly holds gains on sold assets (IEP, WLFC, HASI). Those are the next step, not this one.
 
 Left as they are, open for a decision: StoneX (gross sales of commodities, 37.5 billion, beside "Operating revenues" of 1.5 billion), OppFi (after fair value losses, Enova before them), X-Energy (grants are 22 % of the total).
+
+## Net income under the concept of the common shareholders, and three firms that wait for a decision, 2026-12-25
+**Net income.** Some firms file the parent's profit under `NetIncomeLossAvailableToCommonStockholdersBasic`. The reader now takes that row where the statement proves it: the printed profit before minorities less the printed minorities gives the row, nothing else but zeros (or the same row for diluted shares) stands in between, no preferred shares take part, and its name does not speak of common shareholders. SiteOne shows why: in the quarter to 2025-09-30 a redemption value is taken off too, so that row stays out.
+
+Measured over all kept statements of 2,168 firms, without network: 32 firms gain older or newer columns, 91 quarters of net income are new, no figure turns into another one. Checked against two other statements of the same filings: wherever the firm also files `NetIncomeLoss`, the two are equal, or that concept holds the profit before minorities (Olin, Moelis, Curbline, Estee Lauder, some years of Thermo Fisher, Ondas). Cleveland-Cliffs filed 2025 again with other amounts (486 instead of 483 million loss in the second quarter); its four quarters of 2025 are therefore empty now, by the rule for two versions of one period.
+
+Twelve firms enter the list. Each amount was read on the printed page (million USD):
+
+| Ticker | Quarter to | Net income | Row | Source |
+|---|---|---|---|---|
+| AKR | 2026-09-30 | -3.594 | Net (loss) income attributable to Acadia shareholders | [filing](https://www.sec.gov/Archives/edgar/data/899629/000119312526443763/0001193125-26-443763-index.htm) |
+| CAT | 2026-09-30 | 3,287 | Profit | [filing](https://www.sec.gov/Archives/edgar/data/18230/000001823026000057/0000018230-26-000057-index.htm) |
+| CMI | 2026-09-30 | 1,140 | NET INCOME ATTRIBUTABLE TO CUMMINS INC. | [filing](https://www.sec.gov/Archives/edgar/data/26172/000002617226000037/0000026172-26-000037-index.htm) |
+| CUBE | 2026-09-30 | 94.355 | NET INCOME ATTRIBUTABLE TO THE COMPANY | [filing](https://www.sec.gov/Archives/edgar/data/1298675/000129867526000050/0001298675-26-000050-index.htm) |
+| FLUT | 2026-09-30 | -862 | Net loss attributable to Flutter shareholders | [filing](https://www.sec.gov/Archives/edgar/data/1635327/000163532726000059/0001635327-26-000059-index.htm) |
+| FOXA | 2026-09-30 | 943 | Net income attributable to Fox Corporation stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1754301/000162828026068670/0001628280-26-068670-index.htm) |
+| IRM | 2026-09-30 | 124.14 | Net Income (Loss) Attributable to Iron Mountain Incorporated | [filing](https://www.sec.gov/Archives/edgar/data/1020569/000102056926000084/0001020569-26-000084-index.htm) |
+| MC | 2026-09-30 | 58.656 | Net income (loss) attributable to Moelis & Company | [filing](https://www.sec.gov/Archives/edgar/data/1596967/000119312526450261/0001193125-26-450261-index.htm) |
+| SCCO | 2026-09-30 | 1,801.8 | Net income attributable to SCC | [filing](https://www.sec.gov/Archives/edgar/data/1001838/000110465926120639/0001104659-26-120639-index.htm) |
+| SEB | 2026-10-03 | 28 | Net earnings attributable to Seaboard | [filing](https://www.sec.gov/Archives/edgar/data/88121/000008812126000067/0000088121-26-000067-index.htm) |
+| TTEK | 2026-09-27 | 131.723 | Net income attributable to Tetra Tech | [filing](https://www.sec.gov/Archives/edgar/data/831641/000083164126000024/0000831641-26-000024-index.htm) |
+| TXRH | 2026-09-29 | 89.361 | Net income attributable to Texas Roadhouse, Inc. and subsidiaries | [filing](https://www.sec.gov/Archives/edgar/data/1289460/000162828026071362/0001628280-26-071362-index.htm) |
+
+**Empty until decided.** StoneX (`two-revenue-totals-on-the-statement`: 37.5 billion with the gross sales of commodities, "Net operating revenues" further down, like the brokers already left out), OppFi (`revenue-after-credit-losses`: fair value losses on its loans are taken off above the total, other lenders print them as a cost), X-Energy (`total-includes-other-income`: 14.8 of 66.3 million are grants). The same words also empty Vicor's quarter to 2025-06-30 (45 of 141 million are a patent settlement) and one older quarter of National HealthCare.
+
+The list then has 1,509 rows, 1,493 with growth.
+
+**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. Do not raise `READER` for it: that takes all files of the quarters away until the firms are read again.
+
+Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI), and the reason of Exxon Mobil's two quarters of 2025 (`no-filing-for-this-quarter`, although they were refused for other income).
