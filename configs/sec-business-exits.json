@@ -1,5 +1,5 @@
 {
-  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), purchase, other. what: the business. left (exit and discontinued only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here empties the firm until a row stands here or a report ends the block; no rule reads the text. A wrong row stops the run.",
+  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), bought (the firm itself was bought and its share is gone; no report ends this), purchase, other. what: the business. left (exit, discontinued and bought only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here empties the firm until a row stands here or a report ends the block; no rule reads the text. A wrong row stops the run.",
   "entries": {
     "0000004127": [
       {
@@ -37,6 +37,24 @@
         "quote": "The Merger was completed on October 28, 2026",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0000022444": [
+      {
+        "kind": "purchase",
+        "what": "Foley Companies (precast concrete)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/22444/000119312525319261/d42342d8k.htm",
+        "quote": "the Company purchased all of the issued and outstanding equity securities of Holdco and Oaktree Blocker",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
+      },
+      {
+        "kind": "purchase",
+        "what": "Concrete Pipe & Precast, LLC",
+        "filing": "https://www.sec.gov/Archives/edgar/data/22444/000119312525303930/d77048d8k.htm",
+        "quote": "the Company acquired all of the issued and outstanding equity securities of CP&P",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
       }
     ],
     "0000027996": [
@@ -235,6 +253,16 @@
         "read": "2026-12-23"
       }
     ],
+    "0000737758": [
+      {
+        "kind": "purchase",
+        "what": "Tornado Infrastructure Equipment Ltd.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/737758/000162828025056159/ttc-20251208.htm",
+        "quote": "completed its previously announced acquisition of all of the issued and outstanding securities of Tornado Infrastructure Equipment Ltd.",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
+      }
+    ],
     "0000746598": [
       {
         "kind": "purchase",
@@ -386,6 +414,24 @@
         "quote": "to acquire 100% of the equity interests in Econ Engineering Group Limited",
         "reader": "Claude (AI)",
         "read": "2026-12-23"
+      }
+    ],
+    "0000897723": [
+      {
+        "kind": "purchase",
+        "what": "ZT Group Int'l, Inc.",
+        "filing": "https://www.sec.gov/Archives/edgar/data/897723/000110465925104927/tm2529655d1_8k.htm",
+        "quote": "Sanmina completed the acquisition of all of the issued and outstanding equity interests of ZT Group Int’l",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
+      },
+      {
+        "kind": "purchase",
+        "what": "ZT Group Int'l, Inc. (statements of the bought firm added)",
+        "filing": "https://www.sec.gov/Archives/edgar/data/897723/000089772326000004/sanm-20251027.htm",
+        "quote": "Sanmina purchased all of the shares of common stock of ZT held by the Seller",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
       }
     ],
     "0000900075": [
@@ -612,6 +658,18 @@
         "read": "2026-12-23"
       }
     ],
+    "0001096752": [
+      {
+        "kind": "discontinued",
+        "what": "Feminine Care segment",
+        "left": "2026-02-02",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1096752/000162828026006076/epc-20260202.htm",
+        "quote": "completed the previously announced sale of its Feminine Care segment",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25",
+        "note": "10-K to 2026-09-30: the statement of earnings shows income from discontinued operations, net sales are those of continuing operations."
+      }
+    ],
     "0001126956": [
       {
         "kind": "discontinued",
@@ -632,6 +690,14 @@
         "reader": "Claude (AI)",
         "read": "2026-12-23",
         "note": "10-K to 2026-09-30: Spire Marketing and Spire Storage stand under discontinued operations."
+      },
+      {
+        "kind": "purchase",
+        "what": "Tennessee gas distribution business of Piedmont",
+        "filing": "https://www.sec.gov/Archives/edgar/data/1126956/000119312526134715/sr-20260326.htm",
+        "quote": "Spire completed the Transaction for $2.48 billion in cash",
+        "reader": "Claude (AI)",
+        "read": "2026-12-25"
       }
     ],
     "0001130310": [
@@ -719,8 +785,9 @@
     ],
     "0001278021": [
       {
-        "kind": "other",
+        "kind": "bought",
         "what": "The whole firm, bought by Intercontinental Exchange",
+        "left": "2026-12-18",
         "filing": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526502190/d192178d8k.htm",
         "quote": "with the Company surviving",
         "reader": "Claude (AI)",
@@ -1385,8 +1452,9 @@
     ],
     "0001821825": [
       {
-        "kind": "other",
+        "kind": "bought",
         "what": "The company itself was bought (Sun Pharma)",
+        "left": "2026-12-11",
         "filing": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm",
         "quote": "completed the previously announced acquisition of Organon & Co.",
         "reader": "Claude (AI)",

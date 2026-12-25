@@ -14,7 +14,7 @@ function firm() {
 }
 /** The printed statements: September, June and March 2026 (the quarter and the year to date, both years), the year 2025, September 2025. */
 function prints(edit = () => {}) {
-  const page = (cols) => [{ kind: 'income', tol: 0.5, rows: Object.keys(DIV).map((n) => ({ concept: 'us-gaap:' + n, label: NAME[n], values: Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, v / DIV[n]])) })) }];
+  const page = (cols) => [{ kind: 'income', rows: [...Object.keys(DIV).map((n) => ({ concept: 'us-gaap:' + n, label: NAME[n], values: Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, v / DIV[n]])) })), { concept: 'us-gaap:InterestExpense', label: 'Interest', values: { '200001|3': 7 } }] }];
   const p = { [accn(0)]: page({ '202609|3': 1100, '202509|3': 1000, '202609|9': sum(0, 3), '202509|9': sum(4, 7) }), [accn(1)]: page({ '202606|3': 1090, '202506|3': 990, '202606|6': sum(1, 3), '202506|6': sum(5, 7) }), [accn(2)]: page({ '202603|3': 1080, '202503|3': 980 }), [accn(3)]: page({ '202512|12': sum(3, 7), '202412|12': 3700 }), [accn(4)]: page({ '202509|3': 1000, '202409|3': 900, '202509|9': sum(4, 7), '202409|9': 2730 }), [accn(5)]: page({ '202506|3': 990 }), [accn(6)]: page({ '202503|3': 980 }) };
   edit(p);
   return p;
@@ -42,8 +42,10 @@ test('at the end of a fiscal year the printed year counts, not the sum of the qu
   f.quarters.slice(0, 4).forEach((q) => { q.revenue.uncertainty = 1; });
   assert.equal(revenue(f, p), 4043, 'within the rounding of the four quarters');
   f.quarters.slice(0, 4).forEach((q) => { delete q.revenue.uncertainty; });
-  for (const pages of Object.values(p)) delete pages[0].tol;
-  assert.deepEqual([4041, 4042].map((v) => { set(p, 3, 'revenue', '202512|12', v); return revenue(f, p); }), [4041, 'quarters-do-not-add-up-to-the-year'], 'where the digits of the page are not kept, one unit');
+  assert.deepEqual([4042, 4043].map((v) => { set(p, 3, 'revenue', '202512|12', v); return revenue(f, p); }), [4042, 'quarters-do-not-add-up-to-the-year'], 'four times half a unit');
+  f.quarters[0].revenue.form = '10-K/A';
+  set(p, 3, 'revenue', '202512|12', 4040);
+  assert.deepEqual(twelveMonthsOf(f.quarters, 'revenue', p), { value: 4040, unit: 'USD', derivation: 'printed-year', uncertainty: 0 }, 'a corrected annual report is one');
   set(p, 3, 'revenue', '202512|12', null);
   assert.equal(revenue(f, p), 'no-annual-report-among-the-four');
 });
@@ -70,8 +72,8 @@ test('one, two and three quarters into the year: the sum takes the right part of
 const large = (edit = () => {}) => { const f = firm(), p = prints(); for (const q of f.quarters) for (const n of Object.keys(DIV)) q[n].value *= 1000; for (const pages of Object.values(p)) for (const r of pages[0].rows) for (const k of Object.keys(r.values)) r.values[k] *= 1000; edit(p, f.quarters); return revenue(f, p); };
 test('the borders: a tenth of a percent, or one last digit of the page, and a year of 357 to 378 days', () => {
   for (const [key, was, why] of [['202509|9', 2970000, 'year-before-restated'], ['202609|9', 3270000, 'quarters-of-this-year-restated']]) assert.deepEqual([4340, 4341].map((d) => large((p) => set(p, 0, 'revenue', key, was + d))), [4340000, why]);
-  const coarse = (d) => (p) => { p[accn(0)][0].tol = 5000; set(p, 0, 'revenue', '202509|9', 2970000 + d); };
-  assert.deepEqual([10000, 10001].map((d) => large(coarse(d))), [4340000, 'year-before-restated'], 'a page in ten thousands: one last digit (American Airlines 520 and 521 million)');
+  const coarse = (d) => (p) => { p[accn(0)][0].rows = p[accn(0)][0].rows.filter((r) => r.label === 'Net sales'); set(p, 0, 'revenue', '202509|9', 2970000 + d); };
+  assert.deepEqual([10000, 20000].map((d) => large(coarse(d))), [4340000, 'year-before-restated'], 'a page in ten thousands: one last digit (American Airlines 520 and 521 million)');
   assert.deepEqual([['2025-10-09'], ['2025-10-10'], ['2025-09-18'], ['2025-09-17']].map(([d]) => changed((q) => { q[3].start = d; })), [4340, 'quarters-do-not-adjoin', 4340, 'quarters-do-not-adjoin']);
   assert.deepEqual(['2026-07-08', '2026-07-09', '2026-06-24', '2026-06-23'].map((d) => changed((q) => { q[0].start = d; })), [4340, 'quarters-do-not-adjoin', 4340, 'quarters-do-not-adjoin']);
 });
@@ -81,6 +83,20 @@ test('a page read in millions gives amounts a hair beside the whole number, and 
   const twin = (p) => p[accn(0)][0].rows.unshift({ concept: 'own:Other', label: 'Net sales', values: { '202609|3': 1100, '202509|3': 1000, '202609|9': 3000, '202509|9': 2970 } });
   assert.equal(changed(() => {}, twin), 4340, 'the first row does not fit, the second does (Ford, Owens Corning)');
   assert.equal(changed(() => {}, (p) => { twin(p); for (const r of p[accn(0)][0].rows) if (r.label === 'Net sales') r.values['202609|9'] = null; }), 'year-to-date-not-printed-in-the-row');
+});
+
+test('the last printed digit is read off the amounts of money, not off shares and earnings per share', () => {
+  const of = (rows) => twelveMonthsOf(firm().quarters.map((q) => ({ ...q, revenue: { ...q.revenue, value: q.revenue.value * 1e6 } })), 'revenue', prints((p) => { for (const [page] of Object.values(p)) { for (const r of page.rows) for (const k of Object.keys(r.values)) r.values[k] *= 1e6; page.rows.push(...rows); } })).uncertainty;
+  const row = (concept, label, v) => ({ concept, label, values: { '202609|3': v } });
+  assert.equal(of([]), 2e6, 'four quarters in whole millions');
+  assert.equal(of([row('us-gaap:EarningsPerShareBasic', 'Basic', 2.51), row('us-gaap:WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 40123456), row('own:X', 'Dividends per share', 0.35), row('us-gaap:Other', 'Other', 0), row('us-gaap:Other', 'Other', null)]), 2e6);
+  assert.equal(of([row('us-gaap:Other', 'Other', 16399999.999999998)]), 2e5, 'one amount in tenths of a million');
+  assert.equal(of([row('us-gaap:Other', 'Other', 1234000)]), 2e3);
+});
+
+test('a row name cut at 200 letters is found by its beginning, a short one only as a whole', () => {
+  const long = 'N'.repeat(200), named = (label, printed) => { const f = firm(); for (const q of f.quarters) q.revenue.label = label; return revenue(f, prints((p) => { for (const [page] of Object.values(p)) page.rows[0].label = printed; })); };
+  assert.deepEqual([named(long, long + ' and more'), named('Net sales', 'Net sales and more'), named('Net sales', 'Net sales (Note 2)')], [4340, 'no-annual-report-among-the-four', 4340]);
 });
 
 test('older quarters that come from later reports are no witness: the printed year has to give the sum too', () => {
@@ -148,6 +164,7 @@ test('a sold business inside net income is named, and then there is no net margi
   for (const c of [D + 'PerBasicShare', D + 'PerDilutedShare', D + 'AttributableToNoncontrollingInterest', 'us-gaap:DiscontinuedOperationTaxEffectOfDiscontinuedOperation', 'us-gaap:DisposalGroupNotDiscontinuedOperationGainLossOnDisposal', 'us-gaap:IncomeLossFromContinuingOperations']) assert.deepEqual(of(sold(0, c, { '202609|3': 7 })), [false, false], c);
   assert.deepEqual(of(sold(0, 'own:X', { '202609|3': 7 }, 'Income before discontinued operations')), [false, false]);
   const late = firm(); late.quarters[0].netIncome.derivation = 'YTD-minus-YTD';
+  { const f = firm(); f.quarters[0].grossProfit.accn = accn(9); assert.deepEqual(Object.values(soldBusiness(f.quarters, { ...prints(), [accn(9)]: sold(0, D, { '202609|3': 7 })[accn(0)] })), [true, true], 'the pages of all four lines count, not only that of net income'); }
   assert.deepEqual(Object.values(soldBusiness(late.quarters, sold(0, D, { '202609|9': 7 }))), [true, true], 'a calculated quarter prints no column of its own: in doubt it is named');
   const t = twelveMonths(firm(), sold(0, D, { '202609|3': 7 }));
   assert.deepEqual([t.netIncome.value, t.netIncomeHoldsSoldBusiness], [434, { newestQuarter: true, twelveMonths: true }]);
@@ -169,6 +186,8 @@ test('the check of the file refuses a block that the quarters beside it do not g
   assert.equal(bad(() => {}), null);
   for (const change of [(t) => { t.revenue.value++; }, (t) => { t.end = '2026-06-30'; }, (t) => { t.start = null; }, (t) => { delete t.netIncome; }, (t) => { t.extra = 1; }, (t) => { delete t.netIncomeHoldsSoldBusiness; }, (t) => { t.netIncomeHoldsSoldBusiness.newestQuarter = true; }, (t) => { t.netIncomeHoldsSoldBusiness.twelveMonths = 1; }, (t) => { t.revenue.unit = 'CAD'; }, (t) => { t.revenue.derivation = 'guess'; }, (t) => { t.revenue.uncertainty = -1; }, (t) => { t.revenue.uncertainty = Infinity; }, (t) => { t.revenue.uncertainty = 5e6; }, (t) => { t.revenue.derivation = 'printed-year'; t.revenue.uncertainty = 0; }, (t) => { t.revenue = { value: null, reason: 'not-a-known-reason' }; }, (t) => { t.revenue.note = 'x'; },
     (t) => { t.revenue = { value: null }; }, (t) => { t.revenue = { value: null, reason: 'Not good' }; }, (t) => { t.revenue.derivation = 'printed-year'; t.revenue.value = 4345; }]) assert.notEqual(bad(change), null, String(change));
+  { const t = twelveMonths(firm(), prints()), x = firm().quarters; t.revenue.value += 0.5; x[0].revenue.value += 0.5; assert.equal(twelveMonthsError(t, x, 'USD'), 'revenue: fields', 'whole units only'); }
+  { const f = firm(), p = prints(); f.quarters.splice(0, 3); f.quarters[0].revenue.form = '10-K/A'; assert.equal(twelveMonthsError({ ...twelveMonths(f, p) }, f.quarters, 'USD'), null, 'a corrected annual report'); }
   const wrongYear = (change) => { const t = twelveMonths(firm(), prints()), x = firm().quarters; change(x, t); return twelveMonthsError(t, x, 'USD'); };
   assert.equal(wrongYear((x) => { x[1].end = '2026-05-31'; }), 'revenue: no year', 'a hole between two quarters');
   assert.equal(wrongYear((x, t) => { x[3].start = t.start = '2025-08-20'; }), 'revenue: no year', '407 days');
