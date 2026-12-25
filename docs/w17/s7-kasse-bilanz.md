@@ -7,6 +7,8 @@ Data day 2026-12-19. Nothing in the daily run, the export or the boards reads th
 | `lib/official-cash-balance.js` | One row per listing from the finished official parts; pure |
 | `scripts/official-cash-balance.js` | Reads the parts, writes `official-cash-balance.json` beside `official-view.json` |
 | `configs/official-debt-held.json` | Six firms whose total debt stays empty, see below |
+| `lib/official-dividends.js`, `configs/official-special-dividends.json` | Dividend per share of four quarters; special dividends a filing marks as such |
+| `tests/official-dividends.test.js` | Its rules |
 | `tests/official-cash-balance.test.js` | Rules, bounds held equal to the Rule of 40 board, command line |
 
 ## Format `sec-official-cash-balance/v1`
@@ -20,12 +22,18 @@ Joined to the list by `ticker`, `cik` and `end`. A cell is `{value, unit, ...evi
 - Rule of 40 as on the board: growth of the newest quarter against the same quarter a year before, plus that margin. Empty for the industry codes 6000 to 6799 and when the quarter a year before is under a quarter of the average quarter. **Difference to the board:** growth is not clamped to the 1st and 99th percentile of all firms, and the board's data-suspicion marks, which read vendor fields, are not applied.
 - Three-year growth: newest printed year against the year three years before, both from annual reports, a yearly rate. The older year mostly stands only in an older report; both reports have to share a year whose revenue differs by at most 1 %, otherwise a sold or restated business lies between them.
 - Share count: sum of all classes on the cover on its day. Any doubt about the count itself (split or merger after it, class missing) empties it. `everyClassPriced` says whether a market value may be formed; a class without a listing or shares issued after the count forbid it.
+- `netDebt`: total debt minus cash minus short-term securities of the newest report day; negative = more cash than debt. No row of short-term securities on the sheet: nothing to take off, and the cell says so. Restricted cash and long-term securities are not taken off. Preferred stock and minorities are not in it, so an enterprise value from it is too low for firms that have them.
+- `dividends`, dollars per common share, last four fiscal quarters: `declaredTtm` (board decision in the quarter) and `paidTtm` are two figures and never replace each other. A quarter is printed or the difference of cumulative figures that adjoin; one missing quarter empties the sum. Two amounts for one period, a sum that does not add up, or a jump of the average shares by more than 18 % (split) empty it too.
+- `regularTtm` is given only when no amount is followed by a lower one and the newest quarter rises by at most 25 %, or when a filing marks the special dividend (`specialTtm`). Otherwise both are empty with `special-not-excluded` and the total stays. For a yield use `regularTtm`.
 
 ## Result
-Of 1,602 listings: operating cash flow 1,432, free cash flow 997, cash 1,531, total debt 948, equity 1,475, share count 1,513 (every class priced 1,276), free cash flow margin 876, Rule of 40 787, three-year growth 1,437.
+Of 1,602 listings: operating cash flow 1,432, free cash flow 997, cash 1,531, total debt 948, equity 1,475, share count 1,513 (every class priced 1,276), free cash flow margin 876, Rule of 40 787, three-year growth 1,437, net debt 902, declared dividend 437, regular dividend 407, paid dividend 163, marked special dividend 1.
 Main gaps: investment rows that cannot be split 122, only long-term debt on the sheet 261, no debt row 205, basis changed between reports 36 (three-year growth), sign rule of the margin 64.
 
 ## Known limits
+- 766 listings have no declared dividend in companyfacts. That is not proof of a dividend of 0: some tag only the paid amount or an own word.
+- A firm may declare two dividends in one quarter and none in the next; the four quarters can then hold three or five payments (RTX).
+- The marks come from the quarterly SEC data sets up to 2026q3; newer reports are not in them.
 - Six firms (GOLD, CDW, PARR, NSIT, VST, VSTM) print a financing liability that the store leaves out of total debt; held empty by firm. Found by a word search over the printed sheets of all firms with a total debt; unusual wording can be missed. The rule belongs into the store.
 - `no-debt-on-statement` is not 0. Whether a sheet without any debt row proves 0 is open.
 - The sign rule of the margin was made for vendor data. With official figures a real turn from one year to the next twelve months is emptied too.

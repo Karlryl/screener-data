@@ -1,0 +1,81 @@
+'use strict';
+// W17 step 7: dividend per share of four quarters. Reads the config, writes nothing.
+const assert = require('node:assert/strict');
+const { dividendsOf, noRoomForSpecial } = require('../lib/official-dividends.js');
+const MARKS = require('../configs/official-special-dividends.json');
+
+let passed = 0, failed = 0;
+const test = (name, fn) => { try { fn(); passed++; } catch (error) { failed++; console.error('FAIL ' + name + '\n  ' + error.message.split('\n').slice(0, 8).join('\n  ')); } };
+
+// Fiscal year = calendar year; newest quarter 2026-Q3.
+const Q = { a: ['2025-10-01', '2025-12-31'], b: ['2026-01-01', '2026-03-31'], c: ['2026-04-01', '2026-06-30'], d: ['2026-07-01', '2026-09-30'], a1: ['2025-01-01', '2025-03-31'], a2: ['2025-04-01', '2025-06-30'], a3: ['2025-07-01', '2025-09-30'], nine25: ['2025-01-01', '2025-09-30'], year25: ['2025-01-01', '2025-12-31'], half26: ['2026-01-01', '2026-06-30'], nine26: ['2026-01-01', '2026-09-30'] };
+const quarters = ['d', 'c', 'b', 'a', 'a3'].map((k) => ({ end: Q[k][1], revenue: { start: Q[k][0], end: Q[k][1], value: 1 }, dilutedShares: { value: 100 } }));
+const fact = (k, val, more) => ({ start: Q[k][0], end: Q[k][1], val, form: k === 'year25' ? '10-K' : '10-Q', filed: k.includes('25') || /^a/.test(k) ? '2026-02-20' : '2026-11-01', accn: 'acc-' + k, ...more });
+const facts = (rows, concept = 'CommonStockDividendsPerShareDeclared', unit = 'USD/shares') => ({ facts: { 'us-gaap': { [concept]: { units: { [unit]: rows } } } } });
+const plain = () => [fact('year25', 1), fact('nine25', 0.75), fact('b', 0.26), fact('c', 0.26), fact('d', 0.26), fact('nine26', 0.78)];
+const run = (rows, more) => dividendsOf({ facts: facts(rows), quarters, currency: 'USD', listing: {}, asOf: '2026-12-19', ...more });
+const reason = (cell, code) => { assert.equal(cell.value, null); assert.equal(cell.reason, code); };
+
+test('printed quarters and the fourth quarter as year minus nine months', () => {
+  const d = run(plain());
+  assert.deepEqual([d.declaredTtm.value, d.declaredTtm.start, d.declaredTtm.end, d.regularTtm.value], [1.03, '2025-10-01', '2026-09-30', 1.03]);
+  assert.deepEqual(d.declaredTtm.quarters.map((q) => q.derivation), ['reported-3M', 'reported-3M', 'reported-3M', 'cumulative-difference']);
+  reason(d.specialTtm, 'none-marked-and-quarters-even');
+  reason(d.paidTtm, 'not-in-companyfacts');
+});
+test('the fourth quarter also comes from the year minus three single quarters', () => assert.equal(run([...plain().filter((r) => r.accn !== 'acc-nine25'), fact('a1', 0.25), fact('a2', 0.25), fact('a3', 0.25)]).declaredTtm.value, 1.03));
+test('a missing quarter leaves the sum empty, never smaller', () => {
+  reason(run(plain().filter((r) => !['acc-c', 'acc-nine26'].includes(r.accn))).declaredTtm, 'quarter-2:quarter-missing');
+  reason(run(plain().filter((r) => r.accn !== 'acc-year25')).declaredTtm, 'quarter-4:quarter-missing');
+  reason(run(plain().filter((r) => r.accn !== 'acc-year25')).regularTtm, 'declared:quarter-4:quarter-missing');
+  reason(run([]).declaredTtm, 'not-in-companyfacts');
+});
+test('two amounts for one period, and quarters that do not add up, are empty', () => {
+  reason(run([...plain(), fact('c', 0.13, { filed: '2026-11-02' })]).declaredTtm, 'quarter-2:two-amounts-for-one-period');
+  reason(run(plain().map((r) => (r.accn === 'acc-nine26' ? { ...r, val: 0.9 } : r))).declaredTtm, 'quarter-1:quarters-do-not-add-up');
+  reason(run(plain().map((r) => (r.accn === 'acc-nine25' ? { ...r, val: 1.2 } : r))).declaredTtm, 'quarter-4:negative');
+  reason(run(plain().map((r) => (r.accn === 'acc-nine25' ? { ...r, val: 0.9996 } : r))).declaredTtm, 'quarter-4:remainder-too-small');
+});
+test('a report filed after the data day, another form and another currency are not used', () => {
+  reason(run(plain().map((r) => (/-(d|nine26)$/.test(r.accn) ? { ...r, filed: '2026-12-20' } : r))).declaredTtm, 'quarter-1:quarter-missing');
+  reason(run(plain().map((r) => ({ ...r, form: '8-K' }))).declaredTtm, 'not-in-companyfacts');
+  reason(run(plain(), { currency: 'CAD' }).declaredTtm, 'not-in-companyfacts');
+});
+test('a split in or after the four quarters empties everything', () => {
+  const split = quarters.map((q, i) => ({ ...q, dilutedShares: { value: i < 2 ? 200 : 100 } }));
+  reason(run(plain(), { quarters: split }).declaredTtm, 'shares-split-or-count-jumped');
+  reason(run(plain(), { listing: { reason: 'corporate-action-after-count:split-in-8-K' } }).regularTtm, 'declared:shares-split-or-count-jumped');
+});
+test('a quarter without figures begins after the one before it; a gap stops the sum', () => {
+  const bare = quarters.map((q, i) => (i === 1 ? { end: q.end } : q));
+  assert.equal(run(plain(), { quarters: bare }).declaredTtm.value, 1.03);
+  reason(run(plain(), { quarters: [quarters[0], quarters[2], quarters[3], quarters[4]] }).declaredTtm, 'quarters-do-not-adjoin');
+  reason(run(plain(), { quarters: quarters.slice(0, 3) }).declaredTtm, 'fewer-than-four-quarters');
+});
+test('paid is its own figure and never stands in for declared', () => {
+  const d = run([], { facts: facts(plain(), 'CommonStockDividendsPerShareCashPaid') });
+  assert.equal(d.paidTtm.value, 1.03);
+  reason(d.declaredTtm, 'not-in-companyfacts'); reason(d.regularTtm, 'declared:not-in-companyfacts');
+});
+test('amounts that leave room for a special dividend', () => {
+  for (const even of [[1, 1, 1, 1], [1.1, 1, 1, 1], [4, 4, 3, 3], [0.9, 0.8, 0.7, 0.6].map((x) => x + 1), [0.5, 1, 1, 1], [0, 0, 0, 0]]) assert.equal(noRoomForSpecial(even), true, even.join());
+  // newest far higher; peak in the middle; oldest higher; fall after a rise; a quarter without a dividend
+  for (const odd of [[1.4, 1, 1, 1], [1, 1, 5, 1], [1, 1, 1, 5], [1, 1.5, 1, 1], [1, 0, 1, 0], [0, 0, 1, 0]]) assert.equal(noRoomForSpecial(odd), false, odd.join());
+});
+test('uneven quarters keep the total and leave the regular dividend empty', () => {
+  const d = run(plain().map((r) => (r.accn === 'acc-b' ? { ...r, val: 2.06 } : r.accn === 'acc-nine26' ? { ...r, val: 2.58 } : r)));
+  assert.equal(d.declaredTtm.value, 2.83); reason(d.regularTtm, 'special-not-excluded'); reason(d.specialTtm, 'special-not-excluded');
+  const mark = { amount: 1.8, declaredBy: '2026-03-31', accn: 'acc-b' };
+  const m = run(plain().map((r) => (r.accn === 'acc-b' ? { ...r, val: 2.06 } : r.accn === 'acc-nine26' ? { ...r, val: 2.58 } : r)), { marks: [mark] });
+  assert.deepEqual([m.specialTtm.value, m.regularTtm.value], [1.8, 1.03]);
+  reason(run(plain(), { marks: [{ ...mark, amount: 0.26 }] }).regularTtm, 'mark-does-not-fit-the-quarters');
+  reason(run(plain(), { marks: [{ ...mark, amount: 5 }] }).regularTtm, 'mark-does-not-fit-the-quarters');
+  assert.equal(run(plain(), { marks: [{ ...mark, declaredBy: '2025-06-30' }] }).regularTtm.value, 1.03);
+});
+test('a firm whose whole dividend is marked as special is not trusted', () => reason(run(plain(), { marks: ['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'].map((declaredBy, i) => ({ amount: i ? 0.26 : 0.25, declaredBy, accn: 'x' })) }).regularTtm, 'mark-does-not-fit-the-quarters'));
+test('the list of marked special dividends is complete and dated', () => {
+  for (const [cik, list] of Object.entries(MARKS.entries)) for (const m of list) { assert.match(cik, /^\d{10}$/); assert.ok(m.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(m.declaredBy) && /^\d{10}-\d{2}-\d{6}$/.test(m.accn) && m.source, cik); }
+});
+
+console.log(`official-dividends: ${passed} passed, ${failed} failed`);
+process.exitCode = failed ? 1 : 0;

@@ -100,6 +100,16 @@ test('debt of a held firm is empty, the rest of its balance sheet stays', () => 
   reason(row.balance.totalDebt, 'financing-row-not-counted');
   assert.equal(row.balance.assets.value, 900);
 });
+test('net debt: borrowings minus cash and securities of the same day, and empty when a part is unknown', () => {
+  const net = (change) => rowOf(change).row.netDebt, st = (p) => p.record.balance[0];
+  assert.deepEqual([net((p) => { st(p).shortTermInvestments = day(30); }).value, net((p) => { st(p).shortTermInvestments = day(30); }).end], [-10, END]);
+  const without = net();
+  assert.deepEqual([without.value, without.shortTermInvestments], [20, 'none-on-the-statement']);
+  reason(net((p) => { st(p).shortTermInvestments = { value: null, reason: 'several-rows-of-this-name' }; }), 'shortTermInvestments:several-rows-of-this-name');
+  reason(net((p) => { st(p).totalDebt = { value: null, reason: 'no-debt-on-statement' }; }), 'totalDebt:no-debt-on-statement');
+  reason(net((p) => { st(p).cash = { value: null, reason: 'not-on-statement' }; }), 'cash:not-on-statement');
+  reason(net((p) => { p.held = true; }), 'totalDebt:financing-row-not-counted');
+});
 test('a balance sheet of another day is not used', () => reason(rowOf((p) => { p.record.balance[0].end = '2026-06-30'; }).row.balance.cash, 'no-balance-sheet-of-this-day'));
 test('another firm, period or currency gives no row', () => {
   assert.equal(rowOf((p) => { p.record = undefined; }).without, 'not-in-the-statement-store');
@@ -158,6 +168,11 @@ test('command line: writes the file, and writes nothing when an input is broken'
     fs.writeFileSync(at('st/report.json'), JSON.stringify({ asOf: '2026-12-19' })); assert.equal(main(args('2026-12-19')), 0); assert.equal(JSON.parse(fs.readFileSync(at('out/x.json'), 'utf8')).rows.length, 1);
     assert.equal(main(['--view']), 2); assert.equal(main([]), 2);
   } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the row carries the dividend block, and a firm without companyfacts has none', () => {
+  const { row } = rowOf();
+  for (const k of ['declaredTtm', 'paidTtm', 'specialTtm', 'regularTtm']) reason(row.dividends[k], 'no-companyfacts');
 });
 
 console.log(`official-cash-balance: ${passed} passed, ${failed} failed`);

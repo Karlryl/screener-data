@@ -53,7 +53,7 @@ function printedInFacts(facts) {
 }
 
 /** Builds the file from inputs already read. `factsOf(cik)` gives the companyfacts of a firm or null. */
-function build({ view, records, rounding, shares, size, held, factsOf, asOf, generatedAt }) {
+function build({ view, records, rounding, shares, size, held, marks = {}, factsOf, asOf, generatedAt }) {
   if (view.schema !== 'sec-official-view/v1') throw new Error('official list: unknown schema ' + view.schema);
   if (view.asOf !== asOf) throw new Error(`official list is of ${view.asOf}, not of ${asOf}`);
   const listed = byTicker(view.rows, 'official list'), listings = byTicker(shares, 'share report'), sizes = byTicker(size, 'size report');
@@ -61,10 +61,11 @@ function build({ view, records, rounding, shares, size, held, factsOf, asOf, gen
   const rows = [], without = [], filled = {}, reasons = {};
   for (const [ticker, row] of [...listed].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const record = records.get(row.cik), statements = record && applyRounding(record, rounding.get(ticker)).statements;
-    const made = cashBalanceRow({ view: row, record: statements, listing: listings.get(ticker), size: sizes.get(ticker)?.evidence?.marketCap, held: Object.hasOwn(held, row.cik), printedIn: printedInFacts(record ? factsOf(row.cik) : null), asOf });
+    const facts = record ? factsOf(row.cik) : null;
+    const made = cashBalanceRow({ view: row, record: statements, listing: listings.get(ticker), size: sizes.get(ticker)?.evidence?.marketCap, held: Object.hasOwn(held, row.cik), printedIn: printedInFacts(facts), asOf, facts, marks: marks[row.cik] });
     if (made.without) { without.push({ ticker, reason: made.without }); continue; }
     rows.push(made.row);
-    const cells = { ...made.row.cash, ...made.row.balance, shareCount: { value: made.row.shares.count, reason: made.row.shares.reason }, freeCashFlowMargin: made.row.margins.freeCashFlow, ruleOf40: made.row.ruleOf40, revenueGrowth3y: made.row.revenueGrowth3y };
+    const cells = { ...made.row.cash, ...made.row.balance, netDebt: made.row.netDebt, ...made.row.dividends, shareCount: { value: made.row.shares.count, reason: made.row.shares.reason }, freeCashFlowMargin: made.row.margins.freeCashFlow, ruleOf40: made.row.ruleOf40, revenueGrowth3y: made.row.revenueGrowth3y };
     for (const [k, c] of Object.entries(cells)) { filled[k] ??= 0; if (c.value === null) count(reasons[k] ??= {}, c.reason.replace(/^quarter-\d+:/, '')); else filled[k]++; }
   }
   const everyClassPriced = rows.filter((r) => r.shares.everyClassPriced).length, whyWithout = {};
@@ -84,7 +85,7 @@ function main(argv) {
     if (report.asOf !== opt.asOf) throw new Error(`statements are of ${report.asOf}, not of ${opt.asOf}`);
     const factsOf = (cik) => { const f = path.join(opt.facts, cik + '.json.gz'); return fs.existsSync(f) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8')) : null; };
     const { file, reasons } = build({ view: readJson(opt.view), records, rounding: readRounding(fs.readFileSync(path.join(opt.rounding, 'changes.csv'), 'utf8')), shares: readJson(path.join(opt.shares, 'listings.json')), size: readJson(path.join(opt.size, 'listings.json')),
-      held: readJson(path.join(__dirname, '..', 'configs', 'official-debt-held.json')).entries, factsOf, asOf: opt.asOf, generatedAt: new Date().toISOString() });
+      held: readJson(path.join(__dirname, '..', 'configs', 'official-debt-held.json')).entries, marks: readJson(path.join(__dirname, '..', 'configs', 'official-special-dividends.json')).entries, factsOf, asOf: opt.asOf, generatedAt: new Date().toISOString() });
     if (!file.rows.length) throw new Error('no firm of the official list has a row');
     fs.mkdirSync(path.dirname(path.resolve(opt.out)), { recursive: true });
     writeFileAtomic(opt.out, JSON.stringify(file) + '\n');
