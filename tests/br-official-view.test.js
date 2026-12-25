@@ -177,6 +177,8 @@ test('a company whose own papers show such an item is out, though its form print
 
 test('a form nobody has read is out, also a newer form or version of a company that was read', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(V.READ)), Object.fromEntries(Object.values(IN_LIST).map(([cnpj, id]) => [cnpj, id])));
+  const [alos] = IN_LIST.ALOS3;
+  assert.ok(V.listingOf(store.companies[alos], alos).row);
   assert.deepEqual(firm({ read: null }).out, ['form-not-read-by-hand', 'ITR ' + END + ', number 200'], 'the table of the code is the default');
   assert.deepEqual(firm({ index: [form({ ID_DOC: '201' })] }).out, ['form-not-read-by-hand', 'ITR ' + END + ', number 201']);
   assert.equal(firm({ read: { constructor: '200' } }).out[0], 'form-not-read-by-hand');
@@ -196,7 +198,8 @@ test('the names under the revenue row that are no revenue', () => {
 
 test('every cell from the right column: what does not fit leaves the listing out', () => {
   const q = (from, to) => [SPANS[0], ['PENÚLTIMO', from, to, 2], SPANS[2]], extra = (rows) => firm({ con: [...rowsOf(DRE), ...rows] });
-  assert.equal(firm({ con: rowsOf(DRE, {}, q('2025-04-01', '2025-06-30')) }).out[0], 'no-quarter-a-year-before', 'another quarter of the year before');
+  const quarter = firm({ con: rowsOf(DRE, {}, q('2025-04-01', '2025-06-30')) });
+  assert.deepEqual([quarter.out[0], quarter.company.endYearBefore], ['no-quarter-a-year-before', undefined], 'another quarter of the year before is not even stored');
   assert.equal(firm({ con: rowsOf(DRE, {}, q('2025-01-01', '2025-09-30')) }).out[0], 'no-quarter-a-year-before', 'nine months of the year before');
   assert.equal(extra(rowsOf({ '3.01': [B.SALES, 1, 1, 1] }, {}, [SPANS[1]])).out[0], 'a-row-twice', 'also in the column a year before');
   assert.equal(extra(rowsOf({ '3.12': DRE['3.11'] })).out[0], 'a-row-twice', 'one name, two rows');
@@ -239,7 +242,7 @@ test('a listing counts only if the register prints its very code', () => {
   assert.ok(firm({ register: unit('1 TEST3 + 4 TEST4') }).row, 'named in what the unit consists of');
   assert.deepEqual(firm({ register: unit('1 ON e 2 PN') }).out, ['code-not-in-the-register', 'the register has TEST11']);
   assert.deepEqual(firm({ ticker: 'TEST4.SA' }).out, ['code-not-in-the-register', 'the register has TEST3']);
-  assert.equal(firm({ register: [share({ Codigo_Negociacao: '25585' })] }).out[0], 'code-not-in-the-register');
+  assert.deepEqual(B.readRegister([share({ Codigo_Negociacao: '25585' })]), {}, 'not a trading code');
   assert.equal(firm({ register: [share({ Data_Fim_Negociacao: '2026-03-01' })] }).out[0], 'code-not-in-the-register', 'no longer traded');
   assert.equal(firm({ register: [share({ Data_Fim_Listagem: '2026-03-01' })] }).out[0], 'code-not-in-the-register', 'no longer listed');
   assert.ok(firm({ register: [share({ Valor_Mobiliario: 'Ações Preferenciais' })] }).row, 'preferred shares are shares');
