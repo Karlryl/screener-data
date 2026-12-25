@@ -19,13 +19,15 @@ const { evaluateLamps, burnPressFactor, einmalertragPrognose, einmalertragBewert
 const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
 const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
-const { profitStreakOf } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
+const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im
 // data-suspect-Gate. Der persistierte _quality.grade ist stale (alle aus der Zeit VOR dem
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
+const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
 
@@ -371,6 +373,8 @@ const axesKey = (e) => { const c = dedupCoverage(e); return c && c.m > 0 ? c.n /
  * 2. the newest period the board can show (G31: newest reported figures first), 3. more covered axes,
  * 4. the evidenced home listing (lib/home-listing.js). Share classes on one home exchange then go by a 10 % market-cap step,
  * other legs by market cap, last the ticker. Near-equal market caps cross daily and their statements agree.
+ * W17: a leg whose size is only a lower bound comes after one with a market value (nurMindestwert), and between two such legs the
+ * ticker decides. The amount of a bound is never compared: it leaves out a share class and says nothing about which leg is larger.
  */
 const DEDUP_KEYS = [
   ['keinRang', (a, b) => rankKey(b) - rankKey(a)],
@@ -379,6 +383,8 @@ const DEDUP_KEYS = [
   ['heimat', (a, b) => homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country)
     - homeListingRank(b.ticker, b.snapshot && b.snapshot.meta && b.snapshot.meta.country)],
 ];
+// 1 for a leg without a market value that carries a lower bound of it, proven or not.
+const boundOnly = (s) => (boundProof(s) === 'none' ? 0 : 1);
 /** The key that decides between two legs of one issuer: {key, d} with d < 0 when a wins. */
 function issuerDedupDecision(a, b) {
   const first = issuerDedupFirstKeys(a, b);
@@ -387,6 +393,9 @@ function issuerDedupDecision(a, b) {
     const d = cmp(a, b);
     if (d) return { key, d };
   }
+  const bounds = boundOnly(a.snapshot) - boundOnly(b.snapshot);
+  if (bounds) return { key: 'nurMindestwert', d: bounds };
+  if (boundOnly(a.snapshot)) return { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) };
   const home = homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country) < NOT_HOME;
   const d = home ? mcapStep(b.snapshot) - mcapStep(a.snapshot) : mcapOf(b.snapshot) - mcapOf(a.snapshot);
   return { key: 'marketCap', d: d || cmpTicker(a.ticker, b.ticker) };
@@ -436,8 +445,12 @@ function isDataSuspect(s, lampsActive, action) {
   if (s?.meta?.financialDataIssue) return true;
   // Fabrikations-Lampen (erfundenes Quartal / annual-currency-Leak) gelten fuer ALLE Tracks.
   if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l))) return true;
+  // W17 (plan 4.3): an official record without a market value may prove the size floor by a lower bound. The amount is read nowhere
+  // else; below the floor the size is unknown, not small.
+  const size = boundProof(s);
+  if (size === 'not-proven') return true;
   // B5: explicit missing-size observations also exclude the Survival track.
-  if (s && s.marketCap && s.marketCap.missing === true &&
+  if (size === 'none' && s && s.marketCap && s.marketCap.missing === true &&
       !Number.isFinite(s.marketCap.value)) return true;
   // audit/fix (Court Fall 6, F39): Grade LIVE neu rechnen statt dem persistierten _quality.grade zu
   // trauen (alle gespeicherten Grades stammen von VOR dem criticalMissing-Floor commit b04e24d3bf
@@ -463,7 +476,7 @@ function isDataSuspect(s, lampsActive, action) {
   // Court R3 C3 (revenueTTM-Envelope-Entkopplung) bleibt erhalten; nur der Sparsity-Arm wird vorgezogen.
   if (g.nanRatio > GRADE_THRESHOLDS.C) return true;
   if (!g.criticalMissing) return true;                                  // D wegen echter Sparsity (nanRatio) -> exclude
-  if (!(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
+  if (size === 'none' && !(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
   // criticalMissing nur wegen fehlendem revenueTTM-Envelope: nur ausschliessen, wenn auch der
   // AKTUELLE Umsatz fehlt (sonst echte Real-Umsatz-Namen, die nur das TTM-Envelope nicht tragen).
   return !hasCurrentRevenue(s);
@@ -764,12 +777,14 @@ function cycleSignal(s, ddThreshold, legacy = false) {
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
 
-// Track-Zuordnung gemaess splitMetric der Branchen-Formel.
+// Track-Zuordnung gemaess splitMetric der Branchen-Formel. 'undecided' (official records only, W17): no figure of the newest year
+// decides, and the firm is held back with that reason instead of counting as profitable (routeEntry, calibrate.js).
 function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
+      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
+      if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
@@ -804,6 +819,7 @@ function trackOf(s, formula) {
     case 'NetIncome': t = signTrack(norm(s, 'annualNetIncome')); break;
     case 'none': default: t = 'profitable'; // Einzel-Formel-Branchen ohne Split
   }
+  if (t === 'unknown' && isOfficialRecord(s)) return 'undecided';
   return t === 'unknown' ? 'profitable' : t; // konservativer Fallback
 }
 
@@ -906,12 +922,14 @@ function routeEntry(s, formulas, classify = route) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
     const reasonText = s.meta?.financialDataIssue?.reason;
     return { ...base, action: 'exclude', formulaId: null, track: null, score: null,
-      reason: 'data-suspect', ...(reasonText ? { reasonText } : {}) };
+      reason: boundProof(s) === 'not-proven' ? 'size-not-proven' : 'data-suspect', ...(reasonText ? { reasonText } : {}) };
   }
   if (r.action !== 'route') return { ...base, action: r.action, formulaId: null, track: null, score: null, reason: r.reason || r.track };
   const formula = formulas[r.formulaId];
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
-  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track: trackOf(s, formula), formula, score: null };
+  const track = trackOf(s, formula);
+  if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
+  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 
 function scoreUniverse(snapshots, formulas, opts = {}) {
@@ -1009,6 +1027,7 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
   //      cycleDamper + burnPress bleiben UNBERUEHRT (weiter aktiv).
   const classify = opts.classify || route;
   const growthBoostOn = opts.growthBoost !== false;
+  const marginGap = opts.marginGap ?? marginGapOn(); // a missing free cash flow margin no longer counts as zero (margin-gap.js); off by default
   const results = [];
   // 1. Routing + Track
   for (const s of (Array.isArray(snapshots) ? snapshots : [])) results.push(routeEntry(s, formulas, classify));
@@ -1122,10 +1141,14 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
         ? null
         : rawAxisValue(e.snapshot, ax.key, formula, track, winsorBounds, growthBounds)));
     }
-    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign };
+    const gaps = marginGap && rawByAxis.ruleOfX
+      ? entries.map((e, i) => axisInput(e.snapshot, rawByAxis.ruleOfX[i], axesFns.ruleOfX(e.snapshot, formula.alpha, false, growthBounds))) : null;
+    if (gaps) rawByAxis.ruleOfX = gaps.map((g) => g.raw);
+    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign, gaps };
     // 2.10: n je Kohorte MITfrieren (ref-Modus liest die eingefrorene n fuer die Shrinkage -> ein
     // wachsendes Universum verschiebt den Shrink-Faktor bestehender Namen NICHT = Grown-Universe-Invariante).
-    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length };
+    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length,
+      ...(gaps && { settledGrowth: gaps.filter((g) => g.settled).map((g) => g.growth) }) };
   }
   // 2.10: Eltern-Kohorten-Basis (Branche ueber beide Tracks) fuer eine Achse. refCal gesetzt -> AUSSCHLIESSLICH
   // aus den EINGEFRORENEN Geschwister-Kohorten rekonstruieren (live-neue Geschwister ignorieren), sonst driften
@@ -1146,10 +1169,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     }
     return { vals, signs };
   }
+  // Growth of the firms whose margin is settled: the reference for a firm without one. A frozen calibration made without the rule
+  // has none; a live one in its place would let the scores drift with the universe, so that stops the run.
+  const settledGrowth = (key) => {
+    if (!refCal || !refCal.cohortBases || !refCal.cohortBases[key]) return cohortRaw[key] ? capturedCohortBases[key].settledGrowth || [] : [];
+    if (!Array.isArray(refCal.cohortBases[key].settledGrowth)) throw new Error(`scoreUniverse: refCalibration without settledGrowth for ${key}; the rule for missing margins needs a calibration frozen with it.`);
+    return refCal.cohortBases[key].settledGrowth;
+  };
   // 2.10: PASS 2 — scoren. Basis-Wahl (eigene Kohorte vs. Eltern bei Mindest-n-Unterschreitung), q()-Normierung,
   // EB-Shrinkage Richtung 50 per eigener n, dann C4-Coverage-Shrinkage (unveraendert).
   for (const [cohortKey, cr] of Object.entries(cohortRaw)) {
-    const { formula, track, formulaId, entries, rawByAxis, profitSign } = cr;
+    const { formula, track, formulaId, entries, rawByAxis, profitSign, gaps } = cr;
+    const ownGrowth = gaps && settledGrowth(cohortKey), allGrowth = gaps && ['profitable', 'unprofitable'].flatMap((t) => settledGrowth(formulaId + '|' + t));
     // 2.9 Slice 2: refCal gesetzt + Kohorte im Lineal -> gegen die EINGEFRORENE Verteilung scoren (neue Namen
     // mappen darauf, bestehende behalten ihren Rang exakt); sonst live. Rein neue Kohorte -> live-Fallback.
     const refCoh = (refCal && refCal.cohortBases) ? refCal.cohortBases[cohortKey] : null;
@@ -1178,13 +1209,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
           // die Eltern-Basis beide Tracks mit ggf. null-signBasis -> diesen Pfad dann neu pruefen.
           cohort = cohort.filter((_, j) => signBasis[j] === profitSign[i]);
         }
-        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track] };
+        const gap = ax.key === 'ruleOfX' && gaps && gaps[i].note;
+        if (gap && gap.standIn === 'growth-rank') {
+          const r = growthRank(gaps[i].growth, ownGrowth, allGrowth, MIN_COHORT_N);
+          return { value: r.pct, weight: ax.w[track], note: r.reference ? { ...gap, reference: r.reference, firms: r.firms } : { standIn: null, reason: 'too-few-firms-with-a-settled-margin' } };
+        }
+        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track], ...(gap && { note: gap }) };
       });
       // 2.10: Basis-Score -> EB-Shrinkage Richtung 50 mit EIGENER Kohorten-n (Konfidenz). Der Fallback aendert
       // nur die Perzentil-BASIS, NICHT die Konfidenz -> weiterhin per nCohort geschrumpft (kein Schwellensprung).
       // 2.7 Score-Transparenz: je Achse Perzentil-Beitrag (0..100, null=gedroppt/renorm-on-drop) + Gewicht.
       // Roh erfasst (Rundung im Export). scoreBase == gewichtetes Mittel der present-Achsen (renorm-on-drop).
-      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight }));
+      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight, ...(a.note && { note: a.note }) }));
       const baseScore = weightedScore(axes);
       entries[i]._scoreBase = baseScore;         // 2.11 Stufe A: Basis-Score (vor EB-Shrinkage + C4 + Post-Faktoren)
       entries[i].score = shrinkToNeutral(baseScore, nCohort);
@@ -1375,10 +1411,10 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     if (e.action === 'route') {
       // growthBounds mitgeben: die Begleitspalte ist dieselbe Kennzahl wie die Achse
       // und muss identisch geklemmt sein (R-Gate 2.R, Fund F6-1).
-      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds });
+      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds, marginGap });
     } else if (e.action === 'survival') {
       // Pre-Revenue/Biotech: KEIN Growth-Score, nur Runway-Badge (Plan: nie growth-gescort)
-      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds });
+      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds, marginGap });
     }
     // A2 (Weltweit-Pivot): Land/Region/Sektor/MarketCap aus meta anheften, SOLANGE der
     // Snapshot noch existiert (wird gleich geloescht). produceRankings haengt sie an jede
@@ -1392,6 +1428,11 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     e.sector = (meta && typeof meta.sector === 'string' && meta.sector) || null;
     const mc = e.snapshot && e.snapshot.marketCap;
     e.marketCap = (mc && Number.isFinite(mc.value)) ? mc.value : null;
+    // W17: "at least ..." for the display, beside the empty market value; band and class below stay empty with it.
+    if (boundProof(e.snapshot) === 'proven') {
+      const { value, currency, priceDay, countDay } = e.snapshot.marketCapLowerBound;
+      e.marketCapLowerBound = { value, currency, priceDay, countDay };
+    }
     // Filter-Schicht (Karl-Direktive 5): 3 additive deskriptive Felder, SOLANGE der Snapshot lebt.
     e.phase = phaseOf(e.snapshot);
     e.mcapBand = mcapBandOf(e.marketCap, mcapBounds);
@@ -1404,7 +1445,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     // obwohl die Serie binnen acht Jahren abreisst (American Airlines, Autodesk).
     // Rein ADDITIV daneben, ohne die Stufe anzufassen: die belegte Serienlaenge. Fehlt die
     // Langhistorie (Fixtures, Nicht-US) -> null, keine Verhaltensaenderung.
-    e.profitStreak = profitStreakOf(meta && meta.ticker);
+    // W17: an official record is counted from its own years, never from the store and the hand table keyed by the ticker.
+    e.profitStreak = isOfficialRecord(e.snapshot) ? officialProfitStreak(e.snapshot) : profitStreakOf(meta && meta.ticker);
     // Beide aus DEMSELBEN Jahr — sonst koennten Jahr und Einstufung auseinanderlaufen.
     // _gruppeErstnotiz setzt der Dedup bei Doppelnotierungen (Begruendung dort).
     e.ipoYear = ipoYearEffektiv(meta, e._gruppeErstnotiz);
@@ -1469,7 +1511,7 @@ const roundOverviewValue = (ov) => {
 function breakdown(e) {
   // 2.7: Achsen-Beitrag je Zeile (Perzentil round1 + Gewicht); null-pct = Achse gedroppt (renorm-on-drop).
   const axisBreakdown = Array.isArray(e._axes)
-    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight }))
+    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight, ...(a.note && { note: a.note }) }))
     : null;
   const base = e._scoreBase, pre = e._scorePreFactor;
   if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown };
@@ -1511,7 +1553,7 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null, lamps: e.lamps, ...rowMeta(e) });
@@ -1528,7 +1570,7 @@ function produceRankings(results, opts = {}) {
       // audit/fix (Bug 8): skalenbewusst runden. audit/fix (Bug 23): companion (Rule-of-X) durchreichen
       // (Prozent-Skala ~0-300 -> round1). Wird berechnet, ging aber bisher im Datenvertrag verloren.
       // P267 (G31 switch): the period of exactly this value travels with it; null for kinds without a period.
-      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null } : null,
+      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null, ...(e.overview.companionNote && { companionNote: e.overview.companionNote }) } : null,
       ...rowMeta(e), ...breakdown(e), // 2.11 Stufe A: scoreBase + factors{shrink,burn,growth,cycle}
       // audit/fix (D1/D2): rohen Score zum Sortieren behalten, NUR fuer die Anzeige runden.
       // Sortiert man das gerundete Feld, entstehen kuenstliche round1-Ties, die JS-stable-sort
@@ -1542,6 +1584,7 @@ function produceRankings(results, opts = {}) {
       overviewKind: e.overview ? e.overview.kind : null, overviewValue: roundOverviewValue(e.overview),
       overviewCompanion: e.overview ? round1(e.overview.companion) : null,
       overviewPeriod: e.overview ? e.overview.period ?? null : null,
+      ...(e.overview?.companionNote && { overviewCompanionNote: e.overview.companionNote }),
       lamps: e.lamps, ...rowMeta(e), ...breakdown(e), _raw: e.score }); // 2.11 Stufe A: scoreBase + factors
   }
   // audit/fix (D1/D2/D3): roher Score + deterministischer Ticker-Tie-Break VOR dem Slicen,

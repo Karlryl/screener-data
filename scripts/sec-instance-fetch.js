@@ -8,6 +8,7 @@
  *
  *   node scripts/sec-instance-fetch.js --sec <dir with facts/ and subs/> --listings <listings.json> --out <cache dir>
  *     [--from 2022-06-01] [--as-of YYYY-MM-DD] [--only TICKER,TICKER] [--max-mb 150]
+ *   node scripts/sec-instance-fetch.js --sec <dir with subs/> --filings <missing-filings.json of filed-precision-report.js> --out <cache dir>
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
@@ -28,17 +29,34 @@ function missingFilings(facts, subs, from, asOf) {
   return out;
 }
 
+/**
+ * Named filings with the document the SEC filing list gives for each.
+ * @param {Array<{cik: string, accn: string}>} wanted Filings. @param {function(string): object} subsOf CIK -> submissions.
+ * @returns {{found: Map<string, object[]>, notListed: string[]}} CIK -> filings as missingFilings gives them; those without an inline instance in the list.
+ */
+function namedFilings(wanted, subsOf) {
+  const found = new Map(), notListed = [];
+  for (const { cik, accn } of wanted) {
+    const r = subsOf(cik).filings.recent, i = r.accessionNumber.indexOf(accn);
+    if (i < 0 || !r.isInlineXBRL[i]) { notListed.push(accn); continue; }
+    (found.get(cik) || found.set(cik, []).get(cik)).push({ accn, form: r.form[i], filed: r.filingDate[i], reportDate: r.reportDate[i], document: r.primaryDocument[i] });
+  }
+  return { found, notListed };
+}
+
 async function main(argv) {
-  const opt = { from: '2022-06-01', maxMb: '150', asOf: new Date().toISOString().slice(0, 10) }, names = { '--sec': 'sec', '--listings': 'listings', '--out': 'out', '--from': 'from', '--as-of': 'asOf', '--only': 'only', '--max-mb': 'maxMb' };
+  const opt = { from: '2022-06-01', maxMb: '150', asOf: new Date().toISOString().slice(0, 10) }, names = { '--sec': 'sec', '--listings': 'listings', '--out': 'out', '--from': 'from', '--as-of': 'asOf', '--only': 'only', '--max-mb': 'maxMb', '--filings': 'filings' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
-  if (!opt.sec || !opt.listings || !opt.out) { console.error('missing arguments: --sec, --listings and --out are required'); return 2; }
+  if (!opt.sec || !opt.out || !opt.listings === !opt.filings) { console.error('missing arguments: --sec, --out and one of --listings and --filings are required'); return 2; }
+  if (opt.only && opt.filings) { console.error('--only names firms of --listings and cannot go with --filings'); return 2; }
   const agent = assertSecContact(), only = opt.only ? new Set(opt.only.split(',')) : null;
-  const firms = new Map(JSON.parse(fs.readFileSync(opt.listings, 'utf8')).filter((r) => (r.missingAtSource || r.fields.revenue.reason === 'filing-not-in-companyfacts') && (!only || only.has(r.ticker))).map((r) => [r.cik, r.ticker]));
+  const named = opt.filings ? namedFilings(JSON.parse(fs.readFileSync(opt.filings, 'utf8')), (cik) => readGz(path.join(opt.sec, 'subs', cik + '.json.gz'))) : null;
+  const firms = named ? new Map([...named.found.keys()].map((cik) => [cik, 'CIK ' + Number(cik)])) : new Map(JSON.parse(fs.readFileSync(opt.listings, 'utf8')).filter((r) => (r.missingAtSource || r.fields.revenue.reason === 'filing-not-in-companyfacts') && (!only || only.has(r.ticker))).map((r) => [r.cik, r.ticker]));
   let bytes = 0, fetched = 0, refused = 0, cached = 0;
-  const failed = [];
+  const failed = named ? named.notListed.map((accn) => accn + ' not in the filing list') : [];
   for (const [cik, ticker] of [...firms].sort()) {
     const file = (d) => path.join(opt.sec, d, cik + '.json.gz');
-    for (const f of missingFilings(fs.existsSync(file('facts')) ? readGz(file('facts')) : null, readGz(file('subs')), opt.from, opt.asOf)) {
+    for (const f of named ? named.found.get(cik) : missingFilings(fs.existsSync(file('facts')) ? readGz(file('facts')) : null, readGz(file('subs')), opt.from, opt.asOf)) {
       const target = path.join(opt.out, cik, f.accn + '.xml.gz');
       if (fs.existsSync(target)) { cached++; bytes += fs.statSync(target).size; continue; }
       if (bytes > Number(opt.maxMb) * 1e6) { console.error('size limit reached before ' + ticker + ' ' + f.accn); return 1; }
@@ -59,4 +77,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { missingFilings };
+module.exports = { missingFilings, namedFilings };

@@ -283,9 +283,10 @@ test('a parents profit proven on the page stands, although the filing gives the 
   assert.deepEqual([read({}), read({ NetIncomeLoss: [{ accn: 'q', form: '10-Q', filed: '2025-11-03', start: '2025-01-01', end: '2025-09-30', val: 300 }] })], [92, 92]);
 });
 test('a quarter no filing on disk ends with: the row beside the next year says why it is empty (Exxon Mobil)', () => {
-  const now = '202609|3', before = '202509|3', page = (heading) => ({ q: { filed: '2026-11-03', end: '2026-09-30', rows: [['RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', { [now]: 880, [before]: 700 }], ['IncomeLossFromEquityMethodInvestments', 'Income from equity affiliates', { [now]: 20, [before]: 30 }], ['Revenues', heading, { [now]: 900, [before]: 730 }], ['CostsAndExpenses', 'Costs and expenses', { [now]: 700, [before]: 600 }], ['NetIncomeLoss', 'Net income', { [now]: 100, [before]: 90 }]] } });
-  const o = withPages(page('Total revenues and other income'), { NetIncomeLoss: [] }), q = row(o, '2025-09-30');
-  assert.deepEqual([row(o, '2026-09-30').revenue.reason, q?.revenue.reason], ['total-includes-other-income', 'total-includes-other-income']);
+  const now = '202609|3', before = '202509|3', page = (sales) => ({ q: { filed: '2026-11-03', end: '2026-09-30', rows: [['RevenueFromContractWithCustomerExcludingAssessedTax', sales, { [now]: 880, [before]: 700 }], ['IncomeLossFromEquityMethodInvestments', 'Income from equity affiliates', { [now]: 20, [before]: 30 }], ['Revenues', 'Total revenues and other income', { [now]: 900, [before]: 730 }], ['CostsAndExpenses', 'Costs and expenses', { [now]: 700, [before]: 600 }], ['NetIncomeLoss', 'Net income', { [now]: 100, [before]: 90 }]] } });
+  const both = (sales) => { const o = withPages(page(sales), { NetIncomeLoss: [] }); return ['2026-09-30', '2025-09-30'].map((d) => row(o, d)?.revenue).map((c) => c?.value ?? c?.reason); };
+  assert.deepEqual(both('Sales and other operating income'), ['total-includes-other-income', 'total-includes-other-income']);
+  assert.deepEqual(both('Sales'), [880, 700], 'the printed sales row speaks for itself (rule 7)');
 });
 test('a quarter of sixteen weeks is named as such, not as missing from the filed facts (Kroger)', () => {
   const rows = (start) => { const at = '202505|3'; return withPages({ q: { filed: '2025-06-20', end: '2025-05-24', rows: [['Revenues', 'Sales', { [at]: 45118 }, false], ['CostsAndExpenses', 'Costs', { [at]: 44000 }, false], ['NetIncomeLoss', 'Net income', { [at]: 866 }, false]] } }, Object.fromEntries([['Revenues', 45118], ['CostsAndExpenses', 44000], ['NetIncomeLoss', 866]].map(([c, val]) => [c, [{ accn: 'q', form: '10-Q', filed: '2025-06-20', start, end: '2025-05-24', val }]]))); };

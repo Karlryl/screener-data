@@ -96,6 +96,7 @@ Zusaetzlich zur Huelle (§2):
 | `overview.kind` | `"gp"`\|`"revenue-badge"`\|`"ffo-badge"`\|`"runway-badge"` (Enum) | wenn overview≠null | ja (Enum gegen die 4 Werte) | In Boards nur `gp`/`revenue-badge`/`ffo-badge` beobachtet; `runway-badge` schema-erlaubt. |
 | `overview.value` | number \| null | wenn overview≠null | ja (finite\|null) | **KANN NEGATIV sein** (z.B. `-0.055`, `-1.17` = YoY-Schrumpfung). Seit 08.10.2026 (P158) auch `null`, wenn die zwei jüngsten vorhandenen Jahreswerte nicht benachbart sind (aufeinanderfolgende gespeicherte Positionen und, sofern beide gültig, Periodenenden 334 bis 397 Tage auseinander); Grund und Präsenzmarker werden nicht exportiert, das Schema bleibt `findash-export/v1`. |
 | `overview.companion` | number (round1) \| null | wenn overview≠null | ja (finite\|null) | Rule-of-X-Companion, z.B. `195.3`; kann `null`. |
+| `overview.companionNote` | Objekt | OPTIONAL (additiv) | nein | Nur bei eingeschalteter Regel `W17_MARGIN_GAP`: `margin` sagt, welche FCF-Marge in der Begleitzahl steckt (oder `null`), `reason` und `periodEnd` nennen Grund und Jahresende. Siehe `docs/fehlende-marge-vorher-nachher-2026-12-24.md`. |
 | `country` | string \| null | Pflicht (nullable) | ja (Praesenz + string\|null) | z.B. `"United States"`, `"Taiwan"`. |
 | `region` | string \| null | Pflicht (nullable) | ja (Praesenz + string\|null) | z.B. `"North America"`, `"Asia"`, `"Europe"`. |
 | `sector` | string \| null | Pflicht (nullable) | ja (Praesenz + string\|null) | Yahoo-Sektor (≠ formulaId-Branche!), z.B. `"Technology"`. |
@@ -308,6 +309,7 @@ Huelle (§2) + `rows: Array<OverviewRow>`. Cross-Branch, score-desc, ~200 Zeilen
 | `overviewKind` | `"gp"`\|`"revenue-badge"`\|`"ffo-badge"`\|`"runway-badge"` \| null | Pflicht (nullable) | ja (Praesenz + Enum\|null) | Wie board `overview.kind`, aber FLACH. |
 | `overviewValue` | number \| null | Pflicht (nullable) | ja (Praesenz + finite\|null) | KANN NEGATIV. Seit 08.10.2026 (P158) auch `null`, wenn die zwei jüngsten vorhandenen Jahreswerte nicht benachbart sind (aufeinanderfolgende gespeicherte Positionen und, sofern beide gültig, Periodenenden 334 bis 397 Tage auseinander); Grund und Präsenzmarker werden nicht exportiert, das Schema bleibt `findash-export/v1`. |
 | `overviewCompanion` | number \| null | Pflicht (nullable) | ja (Praesenz + finite\|null) | |
+| `overviewCompanionNote` | Objekt | OPTIONAL (additiv) | nein | Nur bei eingeschalteter Regel `W17_MARGIN_GAP`: `margin` sagt, welche FCF-Marge in der Begleitzahl steckt (oder `null`), `reason` und `periodEnd` nennen Grund und Jahresende. Siehe `docs/fehlende-marge-vorher-nachher-2026-12-24.md`. |
 | `lamps` | string[] | Pflicht | ja (Array) | Kann `[]`. |
 | `country/region/sector/marketCap/phase/mcapBand/ipoRecency/profitTier/ipoYear` | wie BoardRow §3 | Pflicht (nullable) | ja (jedes einzeln, Praesenz + Typ/Enum\|null) | Volle geo-Felder (inkl. 1.2 `profitTier`+`ipoYear`). |
 | `qPunkte` / `qSpanTage` | wie BoardRow §3 | **OPTIONAL (additiv)** | FORM ja, wenn present | Belegpunkte zur `coverageAxes`-Behauptung, identische Semantik und identische Quelle wie in §3 — derselbe Mapper-Zweig; fuer `qSpanTage` gilt hier ebenso die Einschraenkung aus §3b (keine Kadenz ableitbar). `survival.json` traegt die Felder bewusst NICHT: Survival-Zeilen sind nie gescort und tragen kein `coverageAxes`, haben also keine Beleg-Behauptung zu stuetzen. |
@@ -1461,6 +1463,8 @@ den Firmenbericht geprüft ist.
 
 **`g31Hinweis` code `gehaltene-notierung-neuer` (PR #79, 04.11.2026).** A full-board row of the main store whose issuer has a sibling listing held by the stale-price gate with a newer growth period gets this hint: it names the held listing and its period end and the shown listing and its period end. Which listing is shown does not change (home-listing work, PR #89). Existing hints keep their code; the sentence is appended to their reason. Issuer grouping is the production one (`issuerDedupGroups`). Text only, no score or rank reads it.
 
+**`g31Hinweis` code `ohne-preisabsicherung` (W17 s4d, 24.12.2026).** Only rows built from official records (not live yet) of oil and gas producers: the shown growth compares revenue without the result of price hedges that the firm counts in its revenue. The sentence says so and names the rate the reported revenue gives for the same periods. Revenue, margins and profit of the row stay as reported. An existing hint keeps its code and gets the sentence appended. Growth stays empty when the hedging row is not proven in either period.
+
 **`g31Hinweis` code `neuerer-bericht` (lane sd-halbjahr, 12.11.2026, G31 with G2).** A main-store row (not survival, not small cap) whose company has reported a later period than the shown growth period gets this hint: the later of Yahoo's `meta.mostRecentQuarter` and the newest stored quarter with a value lies more than 45 days after `revGrowthPeriodEnd` (fiscal quarter ends drift by a few days). The sentence names both dates and says that the data hold no checked year-ago comparison for the later period, so the board keeps the older figure; it never guesses the newer one. Existing hints keep their code and get the sentence appended, except where the row already says it: next to `gehaltene-notierung-neuer` (the held sibling's newer figures are named) and wherever the reason already carries the older-quarter-pair sentence of `lib/g31-recency.js g31Hinweis()` (whatever its code). Export of 11.11.2026 replayed: 462 of 1,947 rows on the 13 boards (other 102, Hong Kong 99, China A 86, USA 75, Europe 75, India 25), no repeated sentence, no contradiction. Text only, no value, score or rank reads it. Source `scripts/write-findash-export.js newerReportHint()`; guard `tests/export-hinweis-neuerer-bericht.test.js`.
 
 Seit 31.10.2026 gibt es einen dritten Code, `abgrenzung`, aus `configs/g31-hinweise.json`, Schlüssel
@@ -1646,7 +1650,11 @@ sends, until a person removes the row; after `recheckBy` they stay empty and the
 `po`, `d52` with one sentence, `dySt` `unbekannt`, and `q4` of the valuation file, which has no field for the reason (the sentence names it). 000990.SZ: `ps`, `evs`, `pe`.
 301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. `storeFields` of a row does the same for outputs of the project's own price
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
-not among them: its jump guard withholds every series that mixes old and new Bosch shares (factors 4, 5 and 20).
+not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
+named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
+HEGAM.NS, VEDL.NS (both with their .BO line): `d52` with one sentence, and `price12m`. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
+In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.

@@ -40,6 +40,7 @@ const SCHEMA = 'findash-export/v1';
 // DEFAULT_MAX_BYTES of data-layer/http-get.js, so a reader still on that default keeps working (test in
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
+const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
@@ -347,6 +348,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
     const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
+    // 24.12.2026: a high held as needsReseed says so; a storeFields hold brings its own sentence.
+    if (!ath && !storeHeld(ticker, 'ath') && athEntries[ticker]?.needsReseed) aus.push(ATH_RESEED);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
