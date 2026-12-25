@@ -170,6 +170,16 @@ test('command line: writes the file, and writes nothing when an input is broken'
   } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+const OWN = ['lib/official-cash-balance.js', 'lib/official-dividends.js', 'scripts/official-cash-balance.js', 'tests/official-cash-balance.test.js', 'tests/official-dividends.test.js', 'tests/official-parts.test.js', 'tests/sec-official-shadow.test.js'];
+const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:cash-balance|dividends)/.test(src)).map(([f]) => f);
+test('nothing in scoring, export or the daily run uses this shadow', () => {
+  const root = path.join(__dirname, '..'), ls = require('node:child_process').spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.py', '*.yml', '*.yaml', '*.ps1', '*.sh', 'package.json'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  assert.equal(ls.status, 0);
+  const files = new Map(ls.stdout.split('\0').filter((f) => f && fs.existsSync(path.join(root, f))).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
+  for (const f of ['src/scoring/run-screener.js', 'pull-yahoo.js', '.github/workflows/daily-pull.yml']) assert.ok(files.has(f), f);
+  assert.deepEqual(usersOf(files), []);
+  assert.deepEqual(usersOf(new Map([['src/a.js', "require('../lib/official-dividends.js')"], ['.github/workflows/b.yml', 'run: node scripts/official-cash-balance.js']])), ['src/a.js', '.github/workflows/b.yml']);
+});
 test('the row carries the dividend block, and a firm without companyfacts has none', () => {
   const { row } = rowOf();
   for (const k of ['declaredTtm', 'paidTtm', 'specialTtm', 'regularTtm']) reason(row.dividends[k], 'no-companyfacts');
