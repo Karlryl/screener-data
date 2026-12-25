@@ -80,7 +80,7 @@ test('the meaning of a row counts, but only for the filing a person read (plan 7
 test('net income: before minorities only with proof (plan 7a, i); equity likewise', () => {
   const files = (values) => (concept) => values[concept] ?? null;
   assert.deepEqual([read('SHAK income', 'netIncome'), read('SHAK income', 'netIncome', [], files({ NetIncomeLoss: 45725000 }))], [45.725, 45.725], 'the statement proves it, with or without the filed amount');
-  assert.deepEqual([read('LSTR income', 'netIncome'), read('LSTR income', 'netIncome', [], files({ NetIncomeLoss: 1 }))], Array(2).fill('only-profit-before-minorities-on-statement'));
+  assert.deepEqual([read('LSTR income', 'netIncome'), read('LSTR income', 'netIncome', [], files({ NetIncomeLoss: 1 }))], [115.007, 'only-profit-before-minorities-on-statement'], 'Landstar prints one profit, and it is that of its earnings per share; another filed amount speaks against it');
   const all = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest';
   assert.deepEqual([read('LII balance', 'equity'), read('LII balance', 'equity', [], files({ StockholdersEquity: 1316.9e6, [all]: 1316.9e6 }))], ['only-equity-with-minorities-on-statement', 1316.9]);
 });
@@ -93,7 +93,7 @@ test('net income: the parent\'s profit under the concept of the common sharehold
   assert.equal(net(all, less(8), parent(80)), no, 'the step is not the minorities');
   assert.equal(net(all, parent(92)), no, 'no minorities printed');
   assert.equal(net(all, parent(100), less(8)), no, 'the minorities are not taken off between the two rows');
-  assert.equal(net(all, less(8), parent(92, 'Net income available to common shareholders')), no, 'the name says common shareholders');
+  assert.equal(net(all, less(8), parent(92, 'Net income available to common shareholders')), 92, 'nothing goes to preferred shares: the same amount');
   assert.equal(net(all, less(8), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 0], parent(92)), 92);
   assert.equal(net(all, less(8), parent(92), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 5]), no, 'preferred shares take part');
   // SiteOne: a redemption value is taken off as well, so the row is no longer the parent's profit.
@@ -102,6 +102,48 @@ test('net income: the parent\'s profit under the concept of the common sharehold
   const diluted = (v, label = 'Net income attributable to the company') => [':NetIncomeLossAvailableToCommonStockholdersDiluted', label, v];
   assert.deepEqual([net(all, less(8), diluted(92), parent(92)), net(all, less(8), diluted(91), parent(92)), net(all, less(8), diluted(92, 'Diluted income'), parent(92))], [92, no, no], 'Tetra Tech prints the same row twice');
   assert.equal(net(all, less(8), [':IncomeLossFromDiscontinuedOperationsNetOfTax', 'Discontinued operations', 8], parent(92)), no, 'another amount stands in between');
+});
+test('net income: a statement with one profit, or with the row of the common shareholders alone, proves it by its own sums (ITW, AEP, FTAI)', () => {
+  const no = 'only-profit-before-minorities-on-statement', U = 1e6, sales = [[':Revenues', 'Total sales', 900 * U], [':IncomeTaxExpenseBenefit', 'Taxes', 9 * U]], total = (v = 100, label = 'Net income') => [':ProfitLoss', label, v * U];
+  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? a.rows[0].values[key] / U + ' ' + a.proof : a.reason; };
+  const eps = (v) => [':EarningsPerShareBasic', 'Basic (in dollars per share)', v], shares = (v, label = 'Basic (in shares)') => [':WeightedAverageNumberOfSharesOutstandingBasic', label, v], yes = '100 earnings-per-share';
+  const others = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v * U], common = (v, label = 'Net income available to common stockholders') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v * U], preferred = (v, label = 'Preferred stock dividends') => [':PreferredStockDividendsIncomeStatementImpact', label, v * U];
+  // c. one profit and its earnings per share, kept in the scale of the page or not
+  assert.deepEqual([page([total(), eps(2.5e6), shares(40e6)]), page([total(), eps(2.5), shares(40e12)]), page([total(), eps(2.5), shares(40)]), page([total(), eps(2.5e6)], { '#sharesWeightedAverageNumberOfSharesOutstandingBasic': 40e6 })], Array(4).fill(yes));
+  const part = (v, w) => [[':IncomeLossFromContinuingOperationsPerBasicShare', 'Continuing', v], [':IncomeLossFromDiscontinuedOperationsNetOfTaxPerBasicShare', 'Discontinued', w]];
+  assert.deepEqual([page([total(), ...part(2.51e6, -1e4), shares(40e6)]), page([total(), ...part(2.6e6, -1e4), shares(40e6)])], [yes, no], 'without a total the two parts are added (Advanced Energy)');
+  assert.equal(page([total(110.1), eps(2.75e6), shares(40e6)]), '110.1 earnings-per-share', 'a page in millions with one decimal');
+  assert.equal(page([total(), eps(2.47e6), shares(40e6)]), no, 'the earnings per share stand for less than this profit');
+  assert.equal(page([total(), eps(-2.5e6), shares(40e6)]), no, 'a profit beside a loss per share');
+  assert.equal(page([total(), eps(2.5e6)]), no, 'no number of shares');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(0.1)]), no, 'minorities further down');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(1).with(2, null)]), no, 'a row of minorities with an empty cell');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), preferred(0.1)]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6)], { NetIncomeLossAttributableToNoncontrollingInterest: 5e4 }), no, 'the filing files minorities it does not print');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6)], { NetIncomeLoss: 90 * U }), no, 'another amount filed as the profit of the parent');
+  assert.equal(page([total(100, 'Net income including noncontrolling interests'), eps(2.5e6), shares(40e6)]), no);
+  assert.equal(page([total(100, 'Income from continuing operations'), eps(2.5e6), shares(40e6)]), no);
+  assert.equal(page([total(), total(99), eps(2.5e6), shares(40e6)]), no, 'two profits');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(0.1, 'Noncontrolling interests')]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(1, 'Noncontrolling interests').with(2, null)]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), common(99, 'Net income to common stock')]), no, 'another profit of the common shareholders');
+  assert.equal(page([total(), part(0, 2.5e6)[1], shares(40e6)]), no, 'only the earnings per share of what was sold');
+  // a. the row of the common shareholders after the minorities alone
+  assert.deepEqual([page([total(), others(8), common(92)]), page([total(), others(-8), common(92)]), page([total(100, 'Net income including noncontrolling interests'), common(100, 'Net income attributable to Antero Resources Corporation')])], ['92 profit-less-minorities', '92 profit-less-minorities', '100 profit-less-minorities']);
+  assert.equal(page([total(), others(8), common(92)], { NetIncomeLoss: 100 * U }), '92 profit-less-minorities', 'LKQ files the profit before minorities under that concept');
+  assert.equal(page([total(), others(8), preferred(3), common(89)]), no, "the parent's profit is not printed");
+  assert.equal(page([total(), others(8), common(92), preferred(3)]), no);
+  assert.equal(page([[':InterestAndDividendIncomeSecurities', 'Interest on loans and preferred equity investments', 3 * U], total(), others(8), common(92)]), '92 profit-less-minorities', 'income from preferred shares of others');
+  assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), common(92)]), no, 'an adjustment is no share of the profit (SiteOne)');
+  assert.equal(page([total(), others(8), common(90)]), no);
+  assert.deepEqual([page([total(), others(8), common(92), total(), [':OtherComprehensiveIncome', 'Currency', 5 * U]]), page([[':OtherIncome', 'Gain', 5 * U], total(), [':OtherIncome', 'Gain', 5 * U], total(), others(8), common(92)])], Array(2).fill('92 profit-less-minorities'), 'the profit printed twice (Realty Income)');
+  assert.equal(page([total(), others(8), [':NetIncomeLossAvailableToCommonStockholdersDiluted', 'Net income for diluted shares', 90 * U], common(92)]), no, 'something else stands in between');
+  assert.equal(page([total(), [':OtherIncome', 'Income of the trust', 8 * U], common(92)]), no, 'taken off, but not for minorities');
+  assert.equal(page([total(), others(3, 'Units of the Operating Partnership'), others(5, 'Interests in consolidated property partnerships'), others(8, 'Total net income attributable to noncontrolling interests'), common(92)]), '92 profit-less-minorities', 'the total of the minorities stands for its parts (Kilroy)');
+  // b. preferred dividends alone lead to the row of the common shareholders
+  assert.deepEqual([page([total(), preferred(3), common(97)]), page([total(), preferred(-3), common(97)])], Array(2).fill('100 profit-less-preferred-dividends'));
+  assert.equal(page([total(), preferred(3), common(95)]), no);
+  assert.equal(page([total(), preferred(3, 'Preferred stock dividends of subsidiary'), common(97)]), no, 'they go to others than the shareholders');
 });
 test('revenue that waits for a decision stays empty: grants, a settlement, losses on loans, gross commodity sales (X-Energy, Vicor, OppFi, StoneX)', () => {
   const costs = [[':CostOfRevenue', 'Cost of sales', 50], [':OperatingIncomeLoss', 'Operating income', 10]], other = 'total-includes-other-income', sales = (v, label = 'Services revenue') => [':RevenueFromContractWithCustomerExcludingAssessedTax', label, v];
