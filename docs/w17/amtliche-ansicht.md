@@ -75,3 +75,8 @@ The count of 2026-12-24 (1,525) came from another store, which had read some rep
 - The steps below have not run on GitHub.
 - Names are spelled as at SEC (`3M CO`).
 - A firm that has only one share class on the boards has one row. Two listings of one firm would give two rows; `counts.firms` counts firms.
+
+## Blind reading by a second Claude, 2026-12-25
+It read 144 income statements (20 at random, 20 of 20 the same row) and passed over all 1,502 rows. One wrong row: Exxon Mobil's revenue held income from affiliates and other income (113,164 instead of 110,503 million USD). EOG's total holds gains on sold assets (242 of 8,549 million). Both break the rule for totals with other income, because only the heading above the row says so. The reader now looks at that heading, and at a sale of assets above a row named just "Total". Before and after over 29,013 kept income statements of 2,168 firms: only these two change, both to an empty revenue with the reason `total-includes-other-income`. The list then has 1,500 rows. The start states of the box and of the quarters hold the two firms accordingly, so `READER` stays at 1. **If #241 or #256 has run on `main` before this change, raise `READER` instead: the kept state would go on showing the old figure.**
+
+Left as they are, open for a decision: StoneX (gross sales of commodities, 37.5 billion, beside "Operating revenues" of 1.5 billion), OppFi (after fair value losses, Enova before them), X-Energy (grants are 22 % of the total).
