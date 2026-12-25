@@ -117,9 +117,9 @@ const build = (tickers, s = store) => V.buildBrazilView({ tickers, store: s, asO
 test('stored data: figures as printed in the reports of the companies, and why the known cases are out', () => {
   const view = build(['ALOS3.SA', 'FLRY3.SA', 'SMFT3.SA', 'RAIL3.SA', 'PASS3.SA', 'CYRE3.SA', 'ISAE3.SA', 'ALOS3.SA', 'ENEV3.SA', 'KLBN3.SA', 'SLCE3.SA', 'ITUB3.SA', 'TIMS3.SA', 'BRAP3.SA', 'BPAC3.SA', 'ALUP3.SA', 'RDOR3.SA']);
   const got = Object.fromEntries(view.rows.map((r) => [r.code, [r.revenue.value, r.revenueYearBefore.value, r.netIncome.value].map((v) => v / 1000)]));
-  assert.deepEqual(got, { ALOS3: [731114, 678318, 291260], FLRY3: [2485008, 2190979, 264307], SMFT3: [2348717, 1824155, 212038], RAIL3: [3953907, 3819265, 429461], PASS3: [4128045, 4261229, 548135], CYRE3: [2381626, 2128446, 481452], ISAE3: [2333689, 2558971, 913850] });
+  assert.deepEqual(got, { ALOS3: [731114, 678318, 291260], FLRY3: [2485008, 2190979, 264307], SMFT3: [2348717, 1824155, 212038], RAIL3: [3953907, 3819265, 429461], CYRE3: [2381626, 2128446, 481452], ISAE3: [2333689, 2558971, 913850] });
   assert.deepEqual(Object.fromEntries(view.without.map((w) => [w.ticker, w.reason])), { 'ALUP3.SA': 'code-not-in-the-register', 'BPAC3.SA': 'code-not-in-the-register', 'BRAP3.SA': 'no-revenue-in-the-newest-quarter', 'ENEV3.SA': 'no-net-income-in-the-newest-quarter',
-    'ITUB3.SA': 'industry-form-not-read', 'KLBN3.SA': 'no-net-income-in-the-newest-quarter', 'RDOR3.SA': 'industry-form-not-read', 'SLCE3.SA': 'revenue-includes-fair-value-changes', 'TIMS3.SA': 'no-revenue-a-year-before' });
+    'ITUB3.SA': 'industry-form-not-read', 'KLBN3.SA': 'no-net-income-in-the-newest-quarter', 'PASS3.SA': 'revenue-may-include-other-items', 'RDOR3.SA': 'industry-form-not-read', 'SLCE3.SA': 'revenue-includes-fair-value-changes', 'TIMS3.SA': 'no-revenue-a-year-before' });
   assert.equal(view.counts.listings, 16, 'none disappears, none stands twice');
   assert.match(view.attribution, /https:\/\/dados\.cvm\.gov\.br\/.*https:\/\/opendatacommons\.org\/licenses\/odbl\/1-0\//, 'the licence demands database and licence');
   assert.match(view.licence.name, /ODbL/);

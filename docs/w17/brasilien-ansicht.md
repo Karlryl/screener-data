@@ -32,7 +32,7 @@ Publisher: Comissão de Valores Mobiliários (CVM), the securities regulator. Co
 - **Revenue:** row 3.01, only in the layout of ordinary companies ("Receita de Venda de Bens e/ou Serviços").
 - **Net income:** found by its printed name, never by code. The parent's share plus the minorities must give the printed total (one thousand off is rounding). A zero beside a total, or minorities of zero beside minority equity in the balance sheet, takes the listing out. The total never stands in.
 - **Zero is not a figure.** Revenue filed as 0 is no revenue of zero.
-- **What is inside the revenue:** every name printed under row 3.01 is in the table `PARTS`, read by hand; a name that is not there takes the listing out until somebody has read it. The parts must add up to the revenue. `INSIDE` holds the companies whose own papers show the same thing without such a row (below).
+- **What is inside the revenue:** every name printed under row 3.01 is in the table `PARTS`, read by hand; a name that is not there takes the listing out until somebody has read it. The parts must add up to the revenue. `INSIDE` holds the companies whose own papers show such an item although no row under 3.01 does (below).
 - **Operating income** is "Resultado Antes do Resultado Financeiro e dos Tributos". It includes the share in the results of affiliates and other operating items (Itaúsa: 5,068 million on 2,336 million of revenue). `notes` says so; a page should too.
 - **Gross profit** is empty where no cost is printed or the columns do not add up.
 
@@ -42,8 +42,9 @@ All forms end on 2026-09-30.
 | | Listings |
 | --- | --- |
 | Brazilian listings on the boards (non-empty `b`) | 69 |
-| **in the list, all with growth** | **46** |
-| `revenue-includes-fair-value-changes`: CEEB3, CLSC3, CPLE3, EGIE3, ENMT3, EQMA3B, EQTL3, REDE3, SLCE3, VBBR3 | 10 |
+| **in the list, all with growth** | **40** |
+| `revenue-may-include-other-items`: AURE3, CEEB3, CGAS3, CPFE3, CPLE3, CSAN3, EGIE3, ENMT3, PASS3, REDE3, TTEN3 | 11 |
+| `revenue-includes-fair-value-changes`: CLSC3, EQMA3B, EQTL3, SLCE3, VBBR3 | 5 |
 | `code-not-in-the-register`: ALUP3, BPAC3, CMIN3, EQPA3, MBRF3 | 5 |
 | `no-net-income-in-the-newest-quarter`: GMAT3, KLBN3, TAEE3 (parent's share filed as zero), ENEV3, FRAS3 (does not fit the total) | 5 |
 | `industry-form-not-read`: RDOR3, SAUD3 (insurance revenue) | 2 |
@@ -51,30 +52,37 @@ All forms end on 2026-09-30.
 
 Each stands in `without` with `reason` and `detail`. The study before (`schluss.json`) counted all 95 listings of the universe; 26 of them are on no board.
 
-### Revenue that holds something else although no row says so
-Four listings show it in the rows under 3.01 (CLSC3, SLCE3, VBBR3, and SAUD3 for insurance). For eight more it was found in the companies' own papers:
+### Items in the revenue that no row under it names
+Four listings show the item in the rows under 3.01 (CLSC3, SLCE3, VBBR3, and SAUD3 for insurance). For the others it was found in the companies' own papers. Amounts in million reais.
 
-| Listing | What | Size | Shown where |
+**Shown in the revenue:** EQTL3 and EQMA3B, "Atualização ativo financeiro" (VNR, replacement value of the concession asset) in the table of gross operating revenue, [release 3T26](https://investidor10.com.br/acoes/link_comunicado/EQTL3/53115/), page 22. EQTL3: 10, a year before 42. EQMA3B: 1, a year before **minus 64 of 1,777**, so its printed growth of 10.6 % would mislead. RDOR3 has "Receitas de operações com seguros" of 25,677 (gross, nine months) in its value added statement, beside a net revenue of 44,242.
+
+**In the revenue or in the cost, place not printed** (`revenue-may-include-other-items`). The form lists the item in another statement, and the rows for other operating income and financial income have no room for it: too small in nine months or in the quarter, or broken down without it. That is a conclusion, not a printed fact, and for TTEN3 and AURE3 the cost is as likely.
+
+| Listing | Item | Nine months, beside revenue | Why no other row |
 | --- | --- | --- | --- |
-| EQTL3 | update of the concession asset to replacement value (VNR) | 10 million; 42 a year before | table of gross operating revenue, [release 3T26](https://investidor10.com.br/acoes/link_comunicado/EQTL3/53115/), page 22 |
-| EQMA3B | the same | 1 million; **minus 64 a year before, of 1,777**, so its growth of 10.6 % would mislead | same page, column MA |
-| CEEB3 | "Valor de Reposição Estimado da Concessão" | 636 of 14,279 million in nine months | cash flow of the form |
-| ENMT3 | "Valor justo do ativo financeiro indenizável da concessão" | 228 of 7,476 in nine months | cash flow |
-| REDE3 | the same | 343 of 15,448 in nine months | cash flow |
-| CPLE3 | "Valor justo do ativo indenizável da concessão" | 317 of 20,939 in nine months | value added statement, among receipts |
-| EGIE3 | "Ganhos não realizados em operações de trading" | 13 of 10,590 in nine months | value added statement, among receipts |
-| RDOR3 | "Receitas de operações com seguros" | 25,677 million gross in nine months, beside a net revenue of 44,242 | value added statement, among receipts |
+| CEEB3 | "Valor de Reposição Estimado da Concessão", cash flow | 636 of 14,279 | no row for other income |
+| ENMT3 | "Valor justo do ativo financeiro indenizável da concessão", cash flow | 228 of 7,476 | other income 8; financial income broken down |
+| REDE3 | the same | 343 of 15,448 | other income 17; financial income broken down |
+| CPLE3 | "Valor justo do ativo indenizável da concessão", receipts of the value added statement | 317 of 20,939 | other income 190 |
+| EGIE3 | "Ganhos não realizados em operações de trading", receipts of the value added statement | 13 of 10,590 | other income fully explained by other items |
+| PASS3 | "Ativo financeiro indenizável", cash flow | 184 of 11,227 | notes 23 and 24 of its [quarterly report](https://filemanager-cdn.mziq.com/published/17eafccb-2e4b-40d4-8da2-1ba38e6d4676/3642a325-fde7-4845-9e06-89175f087add) break both rows down without it; page 24 puts 33.7 of the same kind into the gross profit of the year-before quarter |
+| CGAS3 | "Atualização do ativo financeiro da concessão", cash flow | 38 of 7,246 | subsidiary of PASS3: the same notes |
+| CSAN3 | the item of PASS3 | as PASS3 | consolidates PASS3 (the same sector assets of 422 stand in both balance sheets) |
+| CPFE3 | "Ativo financeiro da concessão", balance sheet, 31,532 | update not named; "Outros" of 919 in the cash flow | the value added statement shows no other receipts but construction |
+| TTEN3 | "Ajuste a valor justo de commodities", cash flow | 322 of 14,762; about 213 in the third quarter | in the quarter other income 7, financial income 112. The cost is as likely |
+| AURE3 | "Efeito da compensação por restrição de geração de energia (curtailment)", cash flow | 364 of 9,433, all in the third quarter | in the quarter other operating items minus 44, financial income 57. The cost is as likely |
 
-For the two Equatorial companies the place is printed. For CEEB3, ENMT3, REDE3, CPLE3 and EGIE3 it is a conclusion: the rows for other income (and, where broken down, for financial income) are too small or already explained, so the gain can only be in the revenue or, less likely, taken off the cost.
+**Kept, because another row has room for the item** (which does not prove that it stands there): SMTO3 and ITSA3 (biological assets, 45 and 99 in nine months; other operating income 92 and 262, financial income 422 and 1,862), CBAV3 (energy futures 41; financial income), CSMG3 and SAPR3 (concession assets, 182 and 120; financial income 215 and 226 in the quarter alone), ECOR3 (12; financial income).
 
 ## Checks
-- **Second calculation:** an own script in Python, with its own parser, straight from the zip files: 230 amounts in 46 rows, 0 differences; growth, days, version, day of receipt, name and number of the form the same; the same reasons for the listings out (the eight of the table above are a reading, not a calculation).
-- **Printed reports on disk:** of the ten drawn for the study, seven are in the list (ALOS3, CYRE3, FLRY3, ISAE3, PASS3, RAIL3, SMFT3). Revenue, revenue a year before and net income agree in all seven, within the rounding of tables in millions. Gross profit agrees in all seven, operating income in six on the page; for PASS3 the page has no such row (its EBITDA less depreciation gives it). EQTL3 is now out, EMBJ3 and SANB3 are on no board.
-- **Scale:** four times the quarter against the vendor's sales of a year, 45 of 46 listings: no factor of a thousand anywhere. The vendor's figure served only for this.
+- **Second calculation:** an own script in Python, with its own parser, straight from the zip files: 200 amounts in 40 rows, 0 differences; growth, days, version, day of receipt, name and number of the form the same; the same reasons for the listings out (the 14 out by reading the papers are a reading, not a calculation).
+- **Printed reports on disk:** of the ten drawn for the study, six are in the list (ALOS3, CYRE3, FLRY3, ISAE3, RAIL3, SMFT3). Revenue, net income, operating income and gross profit agree in all six, within the rounding of tables in millions; revenue a year before too. PASS3 (now out) agreed as well. EQTL3 is out, EMBJ3 and SANB3 are on no board.
+- **Scale:** four times the quarter against the vendor's sales of a year, 39 of 40 listings: no factor of a thousand anywhere. The vendor's figure served only for this.
 - **Breaks:** 34 deliberate breaks of code and store, each turns a test red.
 
 ## Open questions of rule
-1. **Fair value in the revenue of electricity companies.** By the rule as given it takes eight of them out (CEEB3, CLSC3, CPLE3, EGIE3, ENMT3, EQMA3B, EQTL3, REDE3). The amounts are 0.1 to 4.5 percent of the revenue, and other companies of the branch may hold the same without showing it. If they may stay with a note, up to eight come back. VBBR3 (0.1 percent) is the same question for a fuel seller; SLCE3 (24 percent) is not.
+1. **Fair value in the revenue of electricity companies.** The strict reading takes 12 electricity and gas listings out (CEEB3, CGAS3, CLSC3, CPFE3, CPLE3, CSAN3, EGIE3, ENMT3, EQMA3B, EQTL3, PASS3, REDE3), most for 0.1 to 4.5 percent of the revenue. If they may stay with a note, up to 12 come back. TTEN3 and AURE3 need their notes read first. VBBR3 (0.1 percent) is the same question for a fuel seller; SLCE3 (24 percent) is not.
 2. **Insurance revenue** in the ordinary layout (RDOR3, SAUD3).
 3. **"Outras Receitas"** of the exchange operator B3SA3: read as other income; it may be plain other revenue.
 4. **Kept as revenue, open to another view:** return on the concession asset of power lines (ISAE3), sector assets of distributors, construction revenue of concessions, the credit business of a retailer (LREN3).
@@ -82,9 +90,9 @@ For the two Equatorial companies the place is printed. For CEEB3, ENMT3, REDE3, 
 6. **Codes:** ALUP3 (the register has only the unit ALUP11, "1 ON E 2 PN") and EQPA3 (the register still has the old code CELP3) would pass the other checks. In the whole register no first four letters belong to two companies (352 looked at), which would carry ALUP3, not EQPA3. BPAC3 is a bank in any case, CMIN3 has no parent's share, MBRF3 is listed under its former name.
 
 ## Not proven
-- What stands inside the revenue of the companies that print no rows under it. A search over their cash flow and value added statements found nothing that must be in the revenue, but it is no proof. Most likely to hold fair value: CPFE3 (distributor), CGAS3 ("Atualização do ativo financeiro da concessão", 38 million in nine months, place not shown), AURE3 (energy futures), TTEN3 (commodities), SMTO3 and ITSA3 (biological assets).
+- What stands inside the revenue of the companies that print no rows under it. Cash flow, value added statement and balance sheet were searched for names that speak of fair value, indemnity or futures; an item under a general name ("Outros") is not found that way.
 - The rows of listings on no board were not read this way. ENGI3 or CMIG3 on a board would come in unread.
-- 39 of the 46 rows were not held against a printed report.
+- 34 of the 40 rows were not held against a printed report.
 - The page address `newestUrl` follows a pattern tried on one form; it asks people for a captcha. The store also keeps CVM's own link.
 - Large growth stands as printed: ORVR3 +288 %, PRIO3 +135 %, JHSF3 +66 %. The causes were not looked at. MOTV3's profit of 3,424 million includes discontinued business.
 
