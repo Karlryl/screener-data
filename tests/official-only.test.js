@@ -170,13 +170,14 @@ const child = (on, code) => {
     assert.match(exported((b) => { b.profitable = []; }).errors.join(), /no figure of any row was compared/);
   });
 
-  await check('barrier: one folder may keep the sources of before, with its three files and unmarked', () => {
+  await check('barrier: one folder may keep the sources of before, with its four files of one run and unmarked', () => {
     const dir = path.join(TMP, SIDE.name);
     assert.deepEqual(sideErrors(dir), [], 'a day without the files is no error');
-    for (const f of SIDE.files) put(SIDE.name + '/' + f, { rows: [{ t: 'SAP.DE', mc: 2e11 }] });
+    for (const f of SIDE.files) put(SIDE.name + '/' + f, { generated_at: 'x', rows: [{ t: 'SAP.DE', mc: 2e11 }] });
     assert.deepEqual(sideErrors(dir), []);
     assert.match(sideErrors(path.join(TMP, 'raw')).join(), /only a folder bisherige-quellen/);
     put(SIDE.name + '/overview.json', {}); assert.match(sideErrors(dir).join(), /overview\.json: only/); fs.rmSync(path.join(dir, 'overview.json'));
+    put(SIDE.name + '/index.json', { generated_at: 'y' }); assert.match(sideErrors(dir).join(), /files of different runs/); fs.rmSync(path.join(dir, 'index.json')); assert.match(sideErrors(dir).join(), /index\.json missing/);
     put(SIDE.name + '/universum.json', { figuresSource: 'official', rows: [] }); assert.match(sideErrors(dir).join(), /universum\.json: marked as official/);
   });
 

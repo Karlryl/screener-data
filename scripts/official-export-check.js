@@ -15,7 +15,7 @@
  *      without figuresSource "official" and the day of the figures;
  *   5. a text or source that names the vendor outside prices, targets and estimates.
  * One folder is published beside the export with the sources of before (SIDE, for a running measurement in findash): --side names it. It may
- * hold its three files and nothing else, none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
+ * hold its four files and nothing else, all of one run and none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
  *
  * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth] [--side <folder>]
  * Exit 0 clean, 1 refused, 2 usage.
@@ -69,17 +69,23 @@ function isGrowthOf(record, shown) {
 const OTHERS = { 'filter/universum.json': ['t', 'n', 'c', 'rg', 's', 'd52', 'ath', 'asOf', 'aus', 'peSt', 'dySt'], 'filter/preisschritt.json': ['t', 'd0', 'c0', 'd1', 'c1'] };
 
 /** The only published folder with company figures of the vendor, and the files it may hold. */
-const SIDE = { name: 'bisherige-quellen', files: ['bewertung.json', 'preisschritt.json', 'universum.json'] };
+const SIDE = { name: 'bisherige-quellen', files: ['bewertung.json', 'index.json', 'preisschritt.json', 'universum.json'] };
 
 /** Checks the one folder that keeps the sources of before. @param {string} dir The folder; it may be missing. @returns {string[]} What is refused. */
 function sideErrors(dir) {
   if (path.basename(dir) !== SIDE.name) return [`${dir}: only a folder ${SIDE.name} may keep the sources of before`];
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const runs = new Set();
+  const errors = fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     if (!e.isFile() || !SIDE.files.includes(e.name)) return [`${SIDE.name}/${e.name}: only ${SIDE.files.join(', ')} may keep the sources of before`];
     const content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8'));
+    runs.add(content.generated_at);
     return content.figuresSource === undefined && !(content.rows || []).some?.((r) => r.scoreSource !== undefined) ? [] : [`${SIDE.name}/${e.name}: marked as official`];
   });
+  const missing = SIDE.files.filter((f) => !fs.existsSync(path.join(dir, f)));
+  if (missing.length) errors.push(`${SIDE.name}: ${missing.join(', ')} missing`);
+  if (runs.size > 1) errors.push(`${SIDE.name}: files of different runs`); // findash copies a day only when all four carry one generated_at
+  return errors;
 }
 
 /** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */

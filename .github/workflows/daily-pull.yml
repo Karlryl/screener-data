@@ -2259,7 +2259,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # W17: a measurement in findash started before the switch copies three files a day and must go on with the same sources (decision of
+      # W17: a measurement in findash started before the switch copies four files a day and must go on with the same sources (decision of
       # 25.12.2026). They are built as before, published in a folder of their own and shown nowhere. Fail-soft: a gap there, never a stale day.
       - name: Files of the old sources for a running measurement (W17, off unless W17_SWITCH is 1)
         if: env.W17_SWITCH == '1'
@@ -2275,7 +2275,8 @@ jobs:
             node scripts/write-filter-universe.js &&
             node scripts/write-bewertung-export.js &&
             node scripts/write-preisschritt-export.js --prices-dir "$store/prices" &&
-            cp -r outputs/findash-export/v1/filter "$feed"
+            cp -r outputs/findash-export/v1/filter "$feed" &&
+            cp outputs/findash-export/v1/index.json "$feed/index.json"
           } || { rm -rf "$feed"; echo "::warning::The files of the running measurement could not be built; its copy of today stays empty."; }
           rm -rf outputs/hypergrowth outputs/quality outputs/smallcap outputs/findash-export
 
