@@ -11,6 +11,7 @@
  *      growth, calculated again from the two figures of the record at the ends the row names; three-year growth and the figures of
  *      bewertung.json (calculated again); payout ratio,
  *      return on equity and quarterly earnings per share have no official figure yet and must be empty;
+ *      In a row of the filter also the ends of the periods: twelve months (zb), three years (g3b), dividends (dyb);
  *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today, or a file with such rows
  *      without figuresSource "official" and the day of the figures;
  *   5. a text or source that names the vendor outside prices, targets and estimates.
@@ -111,6 +112,11 @@ function differences(row, record) {
   for (const [key, field] of [['evs', 'enterpriseToRevenue'], ['dy', 'dividendYield']]) {
     const official = figure(record.metrics?.[field]);
     if (Number.isFinite(row[key]) && (official === null || !near(row[key], official, 0.006))) out.push(`${key} ${row[key]}, in the record ${official}`);
+  }
+  const newest = record.meta?.mostRecentQuarter?.slice(0, 10), year = record.annual?.annualRevEnds?.[0]?.slice(0, 10), paid = record.metrics?.dividendYield?.periodEnd;
+  if (row.t) for (const [keys, end, right] of [[['ps', 'evs', 'pe', 'gm', 'r40', 'fcf'], 'zb', newest], [['g3'], 'g3b', year], [['dy'], 'dyb', paid]]) {
+    const shown = keys.filter((k) => Number.isFinite(row[k]));
+    if (shown.length ? !right || row[end] !== right : row[end] !== undefined) out.push(`${end} ${row[end]} beside ${shown.join(', ') || 'no figure'}, in the record ${right}`);
   }
   const price = record.price?.regularMarketPrice, high = figure(record.metrics?.fiftyTwoWeekHigh);
   if (Number.isFinite(row.d52) && !near(row.d52, Math.min(0, (price / (high ?? NaN) - 1) * 100), 0.006)) out.push(`d52 ${row.d52}, from the record's price ${price} and high ${high}`);

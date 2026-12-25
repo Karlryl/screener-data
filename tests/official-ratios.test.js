@@ -53,15 +53,16 @@ check('earnings per share of continuing operations count only when nothing is so
   assert.equal(reason(facts({ concept, sold: [1e6, 0, 0] })), 'net-income-holds-a-sold-business');
 });
 
-const record = (more = {}) => ({ meta: { ticker: 'MRVL', tradingCurrency: 'USD' }, price: { regularMarketPrice: 175.2, currencyUnit: 'USD' }, marketCap: { value: 175.2 * 878e6, asOf: '2026-12-18' }, metrics: { revenueTTM: { value: 10.53e9 } }, ...more });
+const record = (more = {}) => ({ meta: { ticker: 'MRVL', tradingCurrency: 'USD', mostRecentQuarter: AT.end + 'T00:00:00.000Z' }, price: { regularMarketPrice: 175.2, currencyUnit: 'USD' }, marketCap: { value: 175.2 * 878e6, asOf: '2026-12-18' }, metrics: { revenueTTM: { value: 10.53e9 } }, ...more });
 const eps = epsTwelveMonths(facts(), AT);
 check('both ratios of a clean record', () => {
   const s = record(); setRatios(s, eps);
   assert.ok(Math.abs(s.metrics.pe.value - 109.5) < 1e-9); assert.ok(Math.abs(s.metrics.priceSales.value - 14.608) < 0.001);
+  assert.equal(s.metrics.pe.periodEnd, AT.end); assert.equal(s.metrics.priceSales.periodEnd, AT.end);
   assert.equal(s.metrics.pe.asOf, '2026-12-18'); assert.match(s.metrics.pe.source, /^SEC/);
 });
 check('a loss has no P/E and no sentence, an unproven figure has a sentence', () => {
-  const s = record(); setRatios(s, { value: -1.2, shares: 878e6 });
+  const s = record(); setRatios(s, { value: -1.2, shares: 878e6, end: AT.end });
   assert.equal(s.metrics.pe.value, null); assert.equal(s.metrics.pe.financialMissing, undefined);
   setRatios(s, { value: null, reason: 'number-of-shares-moved' });
   assert.match(s.metrics.pe.financialMissing.reason, /^P\/E wird nicht gezeigt, weil /);
@@ -69,6 +70,7 @@ check('a loss has no P/E and no sentence, an unproven figure has a sentence', ()
 });
 check('price and earnings of different shares, no market value, other currency, revenue below zero', () => {
   assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps).reason, 'price-and-earnings-per-share-of-different-shares');
+  assert.equal(priceEarnings(record(), { ...eps, end: '2026-06-30' }).reason, 'earnings-end-on-another-day');
   assert.equal(priceEarnings(record({ marketCap: null }), eps).reason, 'no-market-value');
   assert.equal(priceSales(record({ marketCap: null })).reason, 'no-market-value');
   assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps).reason, 'no-price-in-the-currency-of-the-report');
@@ -116,6 +118,7 @@ check('a market value of an earlier day follows the price, a step like a split w
 });
 check('setRatios writes all four fields, the empty ones with a sentence', () => {
   const s = firm(); setRatios(s, { ...eps, claims: otherClaims(sheet(), DAY) }, cash());
+  assert.equal(s.metrics.dividendYield.periodEnd, cash().dividends.regularTtm.end); assert.equal(s.metrics.enterpriseToRevenue.periodEnd, DAY.end);
   assert.ok(s.metrics.enterpriseToRevenue.value > 20); assert.ok(s.metrics.dividendYield.value > 0.1);
   setRatios(s, eps, null);
   assert.match(s.metrics.enterpriseToRevenue.financialMissing.reason, /^EV\/Sales wird nicht gezeigt/); assert.match(s.metrics.dividendYield.financialMissing.reason, /^Dividendenrendite wird nicht gezeigt/);

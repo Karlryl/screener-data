@@ -21,7 +21,7 @@ const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path
 put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('admission/listings.json', F.admission); put('admission/report.json', { asOf: F.asOf });
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
-const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
+const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
 const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
@@ -154,6 +154,12 @@ const child = (on, code) => {
     assert.deepEqual(exported(undefined, { 'filter/universum.json': { rows: [other] } }).errors, []);
     for (const more of [{ mc: 2e11 }, { g: 9.9 }, { sc: 80 }, { fpe: 20 }]) assert.match(exported(undefined, { 'filter/universum.json': { rows: [{ ...other, ...more }] } }).errors.join(), /SAP\.DE has no official record, but shows/);
     assert.match(exported(undefined, { 'filter/bewertung.json': { rows: [other] } }).errors.join(), /SAP\.DE has no official record/);
+  });
+  await check('barrier: a filter row names the ends of its periods, the ones of the record and only beside a figure', () => {
+    const { differences } = require('../scripts/official-export-check.js');
+    const s = firms.find((f) => Number.isFinite(f.metrics.priceSales?.value)), end = s.meta.mostRecentQuarter.slice(0, 10), ps = s.metrics.priceSales.value, t = s.meta.ticker;
+    assert.deepEqual(differences({ t, ps, zb: end }, s), []);
+    for (const row of [{ t, ps }, { t, ps, zb: '2026-01-31' }, { t, zb: end }, { t, dy: s.metrics.dividendYield?.value ?? 1, zb: end }]) assert.ok(differences(row, s).some((d) => /beside/.test(d)), JSON.stringify(row));
   });
   await check('names only: no company figure of the vendor is taken', () => {
     const { namesOnly } = require('../lib/official-only.js');

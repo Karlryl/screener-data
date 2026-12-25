@@ -42,9 +42,10 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np zb g3b dyb'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
-const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
+const STRING_KEYS = 'n b c rg s asOf fp fq zb g3b dyb'.split(' ');
+const TWELVE_MONTHS = ['ps', 'evs', 'pe', 'gm', 'r40', 'fcf'];
 const finite = Number.isFinite;
 const round = v => {
   if (!finite(v)) return null;
@@ -80,6 +81,17 @@ function growth3(snapshot) {
   if (!ends[0] || !ends[3] || Math.abs(days - 3 * 365) > 30) return null;
   if (staleReason('year', ends[0])) return null; // P286: same limit as the shown annual figure
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
+}
+
+/**
+ * The period behind the figures of a row, only in a run on official figures: zb the end of the twelve months of TWELVE_MONTHS, g3b the end
+ * of the newest year in the three-year growth, dyb the end of the twelve months of dividends. Called last, when every hold has acted.
+ */
+function periodsOf(row, snapshot) {
+  if (!officialOnly()) return {};
+  const shown = (k) => row[k] !== null && row[k] !== undefined, day = (d) => (typeof d === 'string' ? d.slice(0, 10) : null);
+  return { zb: TWELVE_MONTHS.some(shown) ? day(snapshot.meta?.mostRecentQuarter) : null, g3b: shown('g3') ? day(annualPeriodEnds(snapshot, 'annualRev')[0]) : null,
+    dyb: shown('dy') ? day(snapshot.metrics?.dividendYield?.periodEnd) : null };
 }
 
 // Why a firm with official figures has no rank; both reasons come only from a run on official figures.
@@ -427,6 +439,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
       revGrowth: row.g === null || row.g === undefined ? null : board ? board.revGrowthPeriodEnd : revGrowthLeg(snapshot).periodEnd,
       fcfMargin: row.fp ?? null }));
+    Object.assign(row, periodsOf(row, snapshot));
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
   return { schema: SCHEMA, ...fileMark(), generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
@@ -490,6 +503,7 @@ function validateUniverse(feed, bytes) {
     if (row.r40 != null && (row.g == null || row.fcf == null)) errors.push(where + ': incomplete rule of 40');
     // S11 Stufe 4: a frozen-close reason names exactly fields the row no longer carries.
     if (row.aus.some(a => frozenFields(a).some(k => row[k] != null))) errors.push(where + ': price value beside a frozen-close hold');
+    if (['zb', 'g3b', 'dyb'].some(k => row[k] != null && !/^\d{4}-\d{2}-\d{2}$/.test(row[k]))) errors.push(where + ': invalid period end');
     const np = row.np == null ? null : decodeNewerPeriod(row.np);
     if (row.np != null && (!np || (np.fields.revGrowth && row.g == null) || (np.fields.fcfMargin && row.fp == null))) errors.push(where + ': invalid np');
   }
