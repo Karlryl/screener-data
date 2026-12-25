@@ -38,6 +38,9 @@ function viewErrors(text, tickers, data, today, terms = guardTerms()) {
   return out;
 }
 
+/** A list without any growth is allowed, but it must not look like a good one: prints that no longer fit give the same picture. @param {{rows: object[], counts: object}} view The list. @returns {string[]} Lines for the log. */
+const noGrowth = (view) => (view.rows.length && !view.counts.withGrowth ? ['::warning::[tw-official-view] none of the ' + view.rows.length + ' rows has a growth: no print of a newest report fits'] : []);
+
 function main([command, ...argv]) {
   const arg = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; }, universe = arg('--universe'), dir = arg('--data') || path.join(__dirname, '..', 'external-data'), today = arg('--today') || taipeiDate(new Date());
   if (command === 'write' && universe && /^\d{4}-\d\d-\d\d$/.test(arg('--as-of') || '') && arg('--out')) {
@@ -46,6 +49,7 @@ function main([command, ...argv]) {
     for (const e of errors) console.error('[tw-official-view] not written: ' + e);
     if (errors.length) return 1;
     writeFileAtomic(arg('--out'), text);
+    for (const w of noGrowth(view)) console.log(w);
     if (!guardTerms().length) console.log(UNGUARDED);
     console.log(JSON.stringify(view.counts));
     return 0;
@@ -59,4 +63,4 @@ function main([command, ...argv]) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { main, load, viewErrors, boardListings };
+module.exports = { main, load, viewErrors, noGrowth, boardListings };
