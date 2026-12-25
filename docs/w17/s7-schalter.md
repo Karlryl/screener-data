@@ -16,6 +16,8 @@ The owner wants company figures from official sources only. Prices, price target
 ## Before and after, data day 2026-12-19
 Same prices, same day, each run calibrated on its own firms. A = today's figures, all firms. B = today's figures, only the 1,424 firms with official figures. C = official figures. A to B is the effect of the smaller group, B to C the effect of the source.
 
+The first 20 are those of the profitable list.
+
 | Board | A | B | C | first 20 of A still in C | first 20 of B also first 20 of C |
 |---|---:|---:|---:|---:|---:|
 | consumer-discretionary | 1,100 | 192 | 176 | 0 | 7 |
@@ -31,7 +33,7 @@ Same prices, same day, each run calibrated on its own firms. A = today's figures
 | software-comm-services | 612 | 160 | 144 | 4 | 8 |
 | tech-hardware | 635 | 65 | 64 | 0 | 16 |
 | utilities | 332 | 51 | 48 | 1 | 17 |
-| all | 8,966 | 1,422 | 1,369 | 40 | 152 |
+| all | 8,966 | 1,422 | 1,369 | 21 | 152 |
 
 - HyperGrowth shows 200 firms in each run. 19 of today's 200 are still among the 200 of C; 115 of the 200 of B are.
 - Score, A to B: median change 2.5 points, 90 % below 6.8, largest 21.9. B to C: median 6.5, 90 % below 19.1, largest 62.7 (PAYS, which also changes the board).
@@ -40,7 +42,7 @@ Same prices, same day, each run calibrated on its own firms. A = today's figures
 
 Fill of the filter, 1,424 firms, B / C: market value 1,424 / 1,229; growth 1,391 / 1,401; three-year growth 1,332 / 1,323; P/S 1,420 / 1,108; P/E 1,131 / 773 (164 more show a loss); free cash flow margin 1,189 / 740; Rule of 40 1,030 / 664; gross margin 1,399 / 593; EV/sales 1,414 / 0; dividend yield 771 / 0.
 
-P/S and P/E against the vendor (check only, never a source): median distance 3.8 % and 3.5 %, mostly the older price of the vendor's ratio. The largest P/E distances that were looked at (MRVL, HRL, HL, PANW, UTI, KEYS, JBL, PRGS) are the vendor's older quarters; the printed figures add up to C.
+P/S and P/E against the vendor (check only, never a source): median distance 3.8 % and 3.5 %, mostly the older price of the vendor's ratio. The largest P/E distances that were looked at (MRVL, HRL, HL, PANW, UTI, KEYS, JBL, PRGS) add up to C from the printed figures; the vendor's ratios seem to rest on older quarters (not proven).
 
 ## Open before it can be switched on
 1. The store (statements, report dates, share counts, admission, rounding, earnings per share; about 22 MB) exists on one computer only. A job has to build it for every data day and publish it as release `official-store`. Older than 5 days: the run stops.
