@@ -339,8 +339,8 @@ Utilities file a revenue that their income statement does not print under that a
 
 ## Questions about rules (the fields stay empty until decided)
 
-1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
-   NBR NRP PGY PSX RRC SM WES). May the printed sales row, or the sum of the rows without other income, count?
+1. Total with other income (since 2026-12-25 also XOM and EOG, where only the heading or a gain above a bare "Total" says so): 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
+   NBR NRP PGY PSX RRC SM WES). BKV is not empty: only a hedging gain stands above its total, the tax credits inside (3.3 of 478.4 million) are printed for a segment alone. May the printed sales row, or the sum of the rows without other income, count?
 2. Sales with and without excise tax: BF-A CRON SAM STZ TAP-A print both. Total before and after interest expense: AMP EVR LAZ PIPR RJF SF. Which one is revenue?
 3. Purchases of aircraft, rental or leased equipment and real estate: list above. 134 other years are empty because one row mixes plant with
    things that do not count or cannot be told apart.
