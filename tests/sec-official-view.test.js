@@ -1,0 +1,124 @@
+'use strict';
+// tests/sec-official-view.test.js: the list of firms with official figures only (W17 step 2d), on firm files in the shape of v1/sec/quarters/.
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
+const V = require('../lib/sec-official-view.js'), { buildFolder, folderErrors } = require('../lib/sec-quarter-series.js'), W = require('../scripts/write-sec-official-view.js'), { update } = require('../scripts/sec-latest-report.js');
+const DAY = '2026-12-19', CIK = (n) => String(n).padStart(10, '0'), url = (cik, accn) => 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/' + accn + '-index.htm';
+
+/** A firm with five printed quarters: revenue 110, 109, 108, 107, 100 million. */
+function firm(n, change = () => {}) {
+  const cik = CIK(n), spans = [['2026-07-01', '2026-09-30'], ['2026-04-01', '2026-06-30'], ['2026-01-01', '2026-03-31'], ['2025-10-01', '2025-12-31'], ['2025-07-01', '2025-09-30']], filed = ['2026-10-30', '2026-07-30', '2026-04-30', '2026-02-20', '2025-10-30'];
+  const accn = (i) => cik + '-26-00000' + i, cell = (value, label, i) => ({ value, unit: 'USD', label, derivation: 'reported-3M', form: '10-Q', filed: filed[i], accn: accn(i), url: url(cik, accn(i)) });
+  const f = { cik, currency: 'USD', newestFiled: filed[0], newestUrl: url(cik, accn(0)), quarters: spans.map(([start, end], i) => ({ start, end,
+    revenue: cell([110, 109, 108, 107, 100][i] * 1e6, 'Net sales', i), grossProfit: cell(50e6, 'Gross profit', i), operatingIncome: cell(20e6, 'Operating income', i), netIncome: cell(10e6, 'Net income', i) })) };
+  change(f);
+  return f;
+}
+const empty = (reason) => ({ value: null, reason });
+/** A folder of listings: ticker -> firm or a reason. */
+function folder(list) {
+  const tickers = {}, firms = {};
+  Object.entries(list).forEach(([t, f], i) => { const cik = f.cik || CIK(900 + i); tickers[t] = cik; firms[cik] = typeof f === 'string' ? { firm: null, reason: f } : { firm: f, reason: null }; });
+  return buildFolder({ asOf: DAY, generatedAt: DAY + 'T06:00:00.000Z', indexedThrough: '2026-12-18', tickers, firms });
+}
+const NAMES = { [CIK(1)]: 'Zeta Corp', [CIK(2)]: 'alpha Inc.', [CIK(3)]: 'Mid Co' };
+const why = (change) => V.rowOf(firm(1, change));
+
+test('a row carries the cells of the quarters unchanged, the growth of revenue and nothing else', () => {
+  const f = firm(1), files = folder({ ZZZ: f }), view = V.buildView(files, NAMES), [r] = view.rows;
+  assert.deepEqual(folderErrors(files, DAY).filter((e) => !/^only/.test(e)), [], 'the made-up folder is one the real check accepts');
+  assert.deepEqual(Object.keys(r), ['ticker', 'name', 'file', 'cik', 'currency', 'start', 'end', 'startYearBefore', 'endYearBefore', 'newestFiled', 'newestUrl', 'revenue', 'revenueYearBefore', 'revenueGrowth', 'netIncome', 'operatingIncome', 'grossProfit']);
+  assert.deepEqual([r.revenue, r.revenueYearBefore, r.netIncome, r.operatingIncome, r.grossProfit], [f.quarters[0].revenue, f.quarters[4].revenue, f.quarters[0].netIncome, f.quarters[0].operatingIncome, f.quarters[0].grossProfit]);
+  assert.deepEqual([r.start, r.end, r.startYearBefore, r.endYearBefore, r.revenueGrowth], ['2026-07-01', '2026-09-30', '2025-07-01', '2025-09-30', { value: 10, unit: 'percent' }]);
+});
+
+test('every company figure of a row has a filing or a reason', () => {
+  const [r] = V.buildView(folder({ ZZZ: firm(1, (f) => { f.quarters[0].grossProfit = empty('not-on-statement'); }) }), NAMES).rows;
+  for (const n of ['revenue', 'revenueYearBefore', 'netIncome', 'operatingIncome', 'grossProfit']) assert.ok(r[n].value === null ? r[n].reason : /^https:\/\/www\.sec\.gov\//.test(r[n].url), n);
+  assert.deepEqual(r.grossProfit, empty('not-on-statement'), 'an empty gross profit keeps the firm in the view, with its reason');
+});
+
+test('a firm without one of the three needed figures is out, with the reason of the empty cell', () => {
+  assert.deepEqual(why((f) => { f.quarters[0].revenue = empty('zero-revenue'); }), { reason: 'no-revenue-in-the-newest-quarter', detail: 'zero-revenue' });
+  assert.deepEqual(why((f) => { f.quarters[0].netIncome = empty('label-names-another-line'); }), { reason: 'no-net-income-in-the-newest-quarter', detail: 'label-names-another-line' });
+  assert.deepEqual(why((f) => { f.quarters[4].revenue = empty('not-on-statement'); }), { reason: 'no-revenue-a-year-before', detail: 'not-on-statement' });
+  assert.deepEqual(why((f) => { f.quarters.pop(); }), { reason: 'no-quarter-a-year-before' }, 'the quarter nine months before is not taken instead');
+  assert.deepEqual(why((f) => { f.quarters.splice(0, 1); }), { reason: 'no-quarter-a-year-before' }, 'nor one fifteen months before the newest');
+  assert.deepEqual(why((f) => { Object.assign(f.quarters[4], { start: '2025-04-01', end: '2025-06-30' }); }), { reason: 'no-quarter-a-year-before' }, 'nor the one before that when the right one is missing');
+});
+
+test('nobody is dropped silently: blocked, foreign, unnamed and incomplete firms stand in without', () => {
+  const view = V.buildView(folder({ AAA: 'business-left-after-the-report', BBB: firm(2), CCC: firm(3, (f) => { f.quarters[0].revenue = empty('zero-revenue'); }), DDD: firm(4), EEE: 'files-20-F', ZZZ: firm(1) }), NAMES);
+  assert.deepEqual(view.rows.map((r) => r.name), ['alpha Inc.', 'Zeta Corp'], 'by name, small letters are no group of their own');
+  assert.deepEqual(view.without, [{ ticker: 'AAA', reason: 'business-left-after-the-report' }, { ticker: 'CCC', reason: 'no-revenue-in-the-newest-quarter', detail: 'zero-revenue' }, { ticker: 'DDD', reason: 'no-name-in-the-sec-list' }, { ticker: 'EEE', reason: 'files-20-F' }]);
+  assert.deepEqual(view.counts, { listings: 6, rows: 2, firms: 2, withGrowth: 2, without: { 'business-left-after-the-report': 1, 'no-revenue-in-the-newest-quarter': 1, 'no-name-in-the-sec-list': 1, 'files-20-F': 1 } });
+});
+
+test('growth: one decimal, negative too; empty between 13 and 14 weeks and where rounding decides', () => {
+  const g = (a, b, more = {}) => V.growthOf({ start: '2026-07-01', end: '2026-09-30', revenue: { value: a, uncertainty: more.off } }, { start: more.start || '2025-07-01', end: more.end || '2025-09-30', revenue: { value: b, uncertainty: more.off } });
+  assert.deepEqual([g(1234, 1000).value, g(900, 1000).value, g(1000.4, 1000).value], [23.4, -10, 0]);
+  assert.deepEqual(g(110, 100, { start: '2025-06-28', end: '2025-10-03' }), { value: null, reason: 'quarters-of-different-length' }, '92 against 98 days');
+  assert.equal(g(110, 100, { start: '2025-07-02', end: '2025-09-28' }).value, 10, 'three days are the calendar');
+  assert.deepEqual(g(30, 20, { off: 1 }), { value: null, reason: 'rounding-uncertainty-too-large' });
+  assert.deepEqual(g(3, 1, { off: 1 }), { value: null, reason: 'rounding-uncertainty-too-large' }, 'a base inside its own rounding');
+  assert.equal(g(110000, 100000, { off: 1 }).value, 10);
+  const longer = V.buildView(folder({ BBB: firm(2, (f) => { f.quarters[4].start = '2025-06-24'; }), ZZZ: firm(1) }), NAMES);
+  assert.deepEqual([longer.counts.rows, longer.counts.withGrowth, longer.rows[0].revenueGrowth.reason], [2, 1, 'quarters-of-different-length'], 'such a firm stays, without a growth figure');
+});
+
+test('the check refuses a view that differs from the quarters in any figure, reason or row', () => {
+  const files = folder({ AAA: 'files-20-F', BBB: firm(2), CCC: firm(3), ZZZ: firm(1) }), good = V.buildView(files, NAMES), broken = (f) => { const v = structuredClone(good); f(v); return V.viewErrors(JSON.stringify(v), files); };
+  assert.deepEqual(broken(() => {}), []);
+  for (const f of [(v) => { v.rows[0].revenue.value += 1; }, (v) => { v.rows[0].revenueGrowth.value = 11; }, (v) => { v.rows[0].netIncome.url = v.rows[1].netIncome.url; }, (v) => { v.without = []; }, (v) => { v.rows.pop(); }, (v) => { v.rows[0].score = 80; },
+    (v) => { v.asOf = '2026-12-18'; }, (v) => { v.counts.rows = 9; }, (v) => { v.rows.reverse(); }]) assert.deepEqual(broken(f), ['the view is not what the quarters give']);
+  assert.match(broken((v) => { v.rows[0].name = '<b>x</b>'; })[0], /name/);
+  assert.match(broken((v) => { v.rows[0].name = ' '; })[0], /name/);
+  assert.deepEqual([V.viewErrors('{', files), V.viewErrors('{}', files)], [['no JSON'], ['schema']]);
+  const mostly = folder({ AAA: 'files-20-F', BBB: 'files-20-F', ZZZ: firm(1) });
+  assert.match(V.viewErrors(JSON.stringify(V.buildView(mostly, NAMES)), mostly).join(), /only 1 listings/);
+  assert.match(V.viewErrors(JSON.stringify(V.buildView(files, { [CIK(1)]: 'Zeta Corp', [CIK(2)]: 'alpha Inc.' })), files).join(), /1 firms without a name/);
+});
+
+test('the script writes a file its own check accepts, and refuses it after a change', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'official-view-')), q = path.join(dir, 'quarters'), names = path.join(dir, 'names.json'), out = path.join(dir, 'official-view.json'), quiet = [console.log, console.error];
+  console.log = console.error = () => {};
+  try {
+    fs.mkdirSync(q);
+    for (const [n, t] of folder({ AAA: 'files-20-F', BBB: firm(2), ZZZ: firm(1) })) fs.writeFileSync(path.join(q, n), t);
+    fs.writeFileSync(names, JSON.stringify(NAMES));
+    assert.equal(W.main(['write', '--quarters', q, '--names', names, '--out', out]), 0);
+    assert.equal(W.main(['check', '--quarters', q, '--file', out]), 0);
+    fs.writeFileSync(out, fs.readFileSync(out, 'utf8').replace('"value":110000000', '"value":111000000'));
+    assert.equal(W.main(['check', '--quarters', q, '--file', out]), 1);
+    assert.equal(W.main(['check', '--quarters', q]), 2);
+    fs.writeFileSync(path.join(dir, 'state'), zlib.gzipSync(JSON.stringify({ names: NAMES })));
+    assert.equal(W.main(['write', '--quarters', q, '--state', path.join(dir, 'state'), '--out', out]), 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')).rows.map((r) => r.name), ['alpha Inc.', 'Zeta Corp'], 'the names from the state of the box');
+    assert.equal(W.main(['write', '--quarters', q, '--out', out]), 2);
+    assert.equal(W.main(['write', '--quarters', q, '--names', names, '--state', path.join(dir, 'state'), '--out', out]), 2, 'one source of the names, not two');
+    assert.equal(W.main(['check', '--quarters', path.join(dir, 'gone'), '--file', out]), 1, 'no list without the quarters');
+    assert.equal(W.main(['check', '--quarters', q, '--file', path.join(dir, 'gone')]), 1);
+  } finally { [console.log, console.error] = quiet; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a name nobody could print keeps its firm out of the rows, not the whole list away', () => {
+  for (const bad of [null, '', ' ', '<b>x</b>', 'x'.repeat(201), 7]) assert.deepEqual(V.buildView(folder({ ZZZ: firm(1) }), { [CIK(1)]: bad }).without, [{ ticker: 'ZZZ', reason: 'no-name-in-the-sec-list' }]);
+});
+
+test('update keeps the names of our firms from the ticker list of SEC', async () => {
+  const list = Object.fromEntries([['AAA', 1, 'Alpha Corp'], ['BBB', 2, 'Beta Inc'], ...Array.from({ length: 5000 }, (_, i) => ['X' + i, 1000 + i, 'Other'])].map(([ticker, cik_str, title], i) => [i, { ticker, cik_str, title }]));
+  const { state } = await update(null, { asOf: DAY, universe: [{ t: 'AAA', b: 'x' }, { t: 'NEW', b: 'x' }], late: () => true, get: async (url) => (url.endsWith('company_tickers.json') ? JSON.stringify(list) : null) });
+  assert.deepEqual([state.tickers, state.names], [{ AAA: CIK(1), NEW: null }, { [CIK(1)]: 'Alpha Corp' }]);
+});
+
+test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
+  const stepsOf = (job) => Object.fromEntries(jobs[job].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), a = stepsOf('sec-latest'), b = stepsOf('scoring'), before = (s, ...names) => { const at = names.map((n) => Object.keys(s).indexOf(n)); return at.every((x, i) => x > (i ? at[i - 1] : -1)); };
+  const write = a['Write list of official figures (fail-soft)'], up = a['Upload list of official figures'], down = b['Download list of official figures (fail-soft)'], check = b['Check list of official figures (additive, fail-soft)'];
+  assert.ok(before(a, 'Upload official SEC quarters', 'Write list of official figures (fail-soft)', 'Upload list of official figures') && before(b, 'Check official SEC quarters (additive, fail-soft)', 'Download list of official figures (fail-soft)', 'Check list of official figures (additive, fail-soft)'));
+  assert.ok(write.includes("if: steps.quarters.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success'"));
+  assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
+  for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
+  for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
+  assert.ok(down.includes('path: outputs/findash-export/v1/sec') && check.includes('view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||') && check.includes('rm -f outputs/findash-export/v1/sec/official-view.json;'));
+  assert.ok(jobs.scoring.indexOf('view.js check') < jobs.scoring.lastIndexOf('kein-signal-im-oeffentlichen-baum.test.js\n'), 'before the guard over the export');
+});

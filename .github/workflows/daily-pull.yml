@@ -2446,6 +2446,20 @@ jobs:
           node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" ||
             { rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }
 
+      # W17 step 2d (display only): the list of firms whose figures all come from filings. It must be exactly what the folder above gives, so
+      # without that folder there is no list either. FAIL-SOFT; no board, score or rank reads it.
+      - name: Download list of official figures (fail-soft)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sec-official-view-${{ github.run_attempt }}
+          path: outputs/findash-export/v1/sec
+
+      - name: Check list of official figures (additive, fail-soft)
+        run: |
+          node scripts/write-sec-official-view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||
+            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json is missing or did not pass its check; the daily boards are deployed anyway."; }
+
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards
       # duerfen nie an diesem Feed haengen. Faellt Bau, Pruefung oder Zaehlung durch, geht der
@@ -3275,6 +3289,23 @@ jobs:
         with:
           name: sec-quarter-series-${{ github.run_attempt }}
           path: outputs/sec-latest/quarters
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+      - name: Write list of official figures (fail-soft)
+        id: view
+        if: steps.quarters.outcome == 'success'
+        continue-on-error: true
+        run: |
+          node scripts/write-sec-official-view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz --out outputs/sec-latest/official-view.json
+          node scripts/write-sec-official-view.js check --quarters outputs/sec-latest/quarters --file outputs/sec-latest/official-view.json
+      - name: Upload list of official figures
+        if: steps.view.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sec-official-view-${{ github.run_attempt }}
+          path: outputs/sec-latest/official-view.json
           if-no-files-found: warn
           retention-days: 7
           overwrite: true
