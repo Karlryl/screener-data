@@ -164,6 +164,7 @@ test('on disk: unchanged files are not written again, a dropped listing leaves n
     process.env.FONDS_GUARD_TERMS = 'NET SALES';
     assert.match(W.checkFolder(dir, DAY).join(), /a guarded term/);
     assert.deepEqual(W.checkFolder(path.join(dir, 'none'), DAY), ['no folder']);
+    assert.deepEqual([W.main(['check', '--out', path.join(dir, 'none'), '--as-of', DAY]), W.main(['check', '--out', dir, '--as-of', DAY])], [1, 3], 'nothing arrived is no word against the content');
   } finally { if (saved === undefined) delete process.env.FONDS_GUARD_TERMS; else process.env.FONDS_GUARD_TERMS = saved; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

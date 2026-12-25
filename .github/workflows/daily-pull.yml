@@ -2444,12 +2444,12 @@ jobs:
       - name: Check official SEC quarters (additive, fail-soft)
         run: |
           node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" ||
-            { [ ! -f outputs/findash-export/v1/sec/quarters/index.json ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }
+            { [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }
 
       # W17 step 2d (display only): the list of firms whose figures all come from filings. It must be exactly what the folder above gives, so
-      # without that folder there is no list either. A list that is refused here, or whose quarters were, is replaced by a withdrawal
-      # ({"withdrawn":true}), at which findash empties its copy; a list that never came is missing, and findash keeps the last good one
-      # with a warning. FAIL-SOFT; no board, score or rank reads it.
+      # without that folder there is no list either. When the content of the list or of its quarters is refused, here or already in
+      # sec-latest, a withdrawal ({"withdrawn":true}) is published, at which findash empties its copy; a list that never came, is too small or
+      # too old is missing, and findash keeps the last good one with a warning. FAIL-SOFT; no board, score or rank reads it.
       - name: Download list of official figures (fail-soft)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -2459,7 +2459,7 @@ jobs:
 
       - name: Check list of official figures (additive, fail-soft)
         run: |
-          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --refused "$RUNNER_TEMP/sec-quarters-refused" --as-of "$RUN_DATE_UTC" ||
+          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" ||
             { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."; }
 
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
@@ -3328,8 +3328,15 @@ jobs:
         run: |
           node scripts/write-sec-official-view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz --out outputs/sec-latest/official-view.json
           node scripts/write-sec-official-view.js check --quarters outputs/sec-latest/quarters --file outputs/sec-latest/official-view.json
+      # A refused folder or list is not handed on. If its content was refused, the list published before could carry the same wrong figures: a
+      # withdrawal is handed on in its place. If there was only too little or too old, nothing is.
+      - name: Withdraw list of official figures when its content was refused (fail-soft)
+        id: withdrawal
+        if: steps.quarters.outcome == 'success' && steps.view.outcome != 'success'
+        continue-on-error: true
+        run: node scripts/write-sec-official-view.js settle --quarters outputs/sec-latest/quarters --file outputs/sec-latest/official-view.json --as-of "$RUN_DATE_UTC"
       - name: Upload list of official figures
-        if: steps.view.outcome == 'success'
+        if: steps.view.outcome == 'success' || steps.withdrawal.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

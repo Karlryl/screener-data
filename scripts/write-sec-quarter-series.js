@@ -3,7 +3,8 @@
  * scripts/write-sec-quarter-series.js: writes v1/sec/quarters/, the newest eight official quarters of each US listing (W17 step 2c).
  *
  * write: from the store of scripts/sec-official-report.js (statements.ndjson.gz and listings.json) into the folder given. The daily files come
- * from the same functions through scripts/sec-latest-report.js. check: exit 1 when the folder must not be published. Format: docs/w17/firmenreihen.md.
+ * from the same functions through scripts/sec-latest-report.js. check: not 0 when the folder must not be published, 3 when an error speaks against its
+ * content, 1 when nothing or too little arrived. Format: docs/w17/firmenreihen.md.
  *
  *   node scripts/write-sec-quarter-series.js write --store <dir> --facts <dir of companyfacts, CIK.json.gz> --out <folder> --as-of YYYY-MM-DD --indexed-through YYYY-MM-DD
  *   node scripts/write-sec-quarter-series.js check --out <folder> [--as-of YYYY-MM-DD]
@@ -11,7 +12,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { guardTerms } = require('../lib/guard-terms.js');
-const { firmSeries, buildFolder, folderErrors } = require('../lib/sec-quarter-series.js');
+const { firmSeries, buildFolder, folderErrors, speaksAgainst } = require('../lib/sec-quarter-series.js');
 
 const FIRM_FILE = /^\d{10}-[A-Z0-9-]+\.json$/;
 
@@ -55,6 +56,7 @@ function fromStore(dir, factsDir) {
  */
 function checkFolder(dir, today) {
   if (!fs.existsSync(dir)) return ['no folder'];
+  if (!fs.existsSync(path.join(dir, 'index.json'))) return ['no index'];
   const files = readFolder(dir), errors = folderErrors(files, today), terms = guardTerms();
   // The guard over the whole export would stop the boards, so such a folder stays away (the term itself is never printed).
   for (const [name, text] of terms.length ? files : []) if (terms.some((t) => (name + text).toLowerCase().includes(t))) errors.push(name + ': a guarded term');
@@ -74,7 +76,7 @@ function main([command, ...argv]) {
   for (const e of errors.slice(0, 20)) console.error('[sec-quarter-series] ' + e);
   if (errors.length > 20) console.error('[sec-quarter-series] and ' + (errors.length - 20) + ' more');
   if (!errors.length) console.log('[sec-quarter-series] folder is good');
-  return errors.length ? 1 : 0;
+  return speaksAgainst(errors) ? 3 : errors.length ? 1 : 0;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

@@ -120,7 +120,7 @@ test('the script writes a file its own check accepts, and refuses it after a cha
     assert.equal(W.main(['write', '--quarters', q, '--names', names, '--out', out]), 0);
     assert.equal(W.main(['check', '--quarters', q, '--file', out]), 0);
     fs.writeFileSync(out, fs.readFileSync(out, 'utf8').replace('"value":110000000', '"value":111000000'));
-    assert.equal(W.main(['check', '--quarters', q, '--file', out]), 1);
+    assert.equal(W.main(['check', '--quarters', q, '--file', out]), 3);
     assert.equal(W.main(['check', '--quarters', q]), 2);
     fs.writeFileSync(path.join(dir, 'state'), zlib.gzipSync(JSON.stringify({ names: NAMES })));
     assert.equal(W.main(['write', '--quarters', q, '--state', path.join(dir, 'state'), '--out', out]), 0);
@@ -150,23 +150,42 @@ test('update keeps the names of our firms from the ticker list of SEC', async ()
 test('before the deploy: a refused list is withdrawn, one that never came is missing, a good one stays (findash empties its copy only at a withdrawal)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-settle-')), at = (...n) => path.join(dir, ...n), log = console.log, err = console.error, out = [];
   const files = folder({ AAA: firm(1), BBB: firm(2), CCC: firm(3) }), good = JSON.stringify(V.buildView(files, NAMES)) + '\n', gone = JSON.stringify({ schema: 'sec-official-view/v1', withdrawn: true, asOf: DAY }) + '\n';
-  const run = ({ list, quarters = true, refused = false, asOf = DAY }) => {
-    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(at('quarters'), { recursive: true });
-    if (quarters) for (const [n, t] of files) fs.writeFileSync(at('quarters', n), t);
+  const run = ({ list, quarters = files, refused = false, asOf = DAY }) => {
+    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    if (quarters) { fs.mkdirSync(at('quarters')); for (const [n, t] of quarters) fs.writeFileSync(at('quarters', n), t); }
     if (list !== undefined) fs.writeFileSync(at('list'), list);
     if (refused) fs.writeFileSync(at('mark'), '');
-    const code = W.main(['settle', '--quarters', at('quarters'), '--file', at('list'), '--refused', at('mark'), '--as-of', asOf]);
+    const code = W.main(['settle', '--quarters', at('quarters'), '--file', at('list'), '--as-of', asOf, '--refused', at('mark')]);
     return [code, fs.existsSync(at('list')) ? fs.readFileSync(at('list'), 'utf8') : null];
   };
+  const named = (name, change) => { const m = new Map(files), x = JSON.parse(m.get(name)); change(x); return m.set(name, JSON.stringify(x)); }, one = [...files.keys()].find((n) => /AAA/.test(n));
   try {
     console.log = (x) => out.push(x); console.error = () => {};
     assert.deepEqual(run({ list: good }), [0, good]);
     assert.ok(!out.some((x) => /::warning::/.test(x)));
     for (const list of [good.replace('"rows"', '"rowz"'), 'cut off {', '']) assert.deepEqual(run({ list }), [0, gone], list.slice(0, 20));
     assert.match(out.at(-1), /^::warning::.*withdrawn/);
-    assert.deepEqual([run({ list: good, quarters: false, refused: true }), run({ quarters: false, refused: true })], [[0, gone], [0, gone]], 'its quarters were refused');
-    assert.deepEqual([run({ list: good, quarters: false }), run({}), run({ quarters: false })], [[0, null], [0, null], [0, null]], 'something never came: nothing is said about the figures');
-    assert.match(out.at(-1), /^::warning::.*missing/);
+    // In sec-latest the refused folder still lies there and no list was written.
+    const wrong = named(one, (f) => { f.quarters[0].revenue.unit = 'EUR'; });
+    assert.deepEqual([run({ quarters: wrong }), run({ quarters: wrong, list: good }), run({ quarters: new Map([...files].filter(([n]) => n !== one)) })], Array(3).fill([0, gone]), 'an error against a figure or a file');
+    assert.deepEqual(run({ quarters: wrong, list: JSON.stringify(V.buildView(wrong, NAMES)) + '\n' }), [0, gone], 'the list repeats the refused folder faithfully');
+    // In scoring it is gone and has left a mark, or the withdrawal of sec-latest arrives.
+    assert.deepEqual([run({ list: good, quarters: null, refused: true }), run({ quarters: null, refused: true }), run({ list: gone, quarters: null }), run({ list: gone })], Array(4).fill([0, gone]));
+    assert.deepEqual([run({ list: good, quarters: null }), run({}), run({ quarters: null }), run({ list: good, quarters: new Map() })], Array(4).fill([0, null]), 'something never came: nothing is said about the figures');
+    // Too little or too old, with the real messages of the check.
+    const list = Object.fromEntries(['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG'].map((t, i) => [t, i ? 'older-report-not-read-yet' : firm(1)])), small = folder(list);
+    const blank = folder({ AAA: firm(1, (f) => { f.quarters[0].revenue = empty('not-reported'); f.quarters[0].netIncome = empty('not-reported'); }) });
+    for (const [quarters, asOf, message] of [[small, DAY, /^only 1 of 7 listings/], [blank, DAY, /^only 0 of 1 firms have/], [files, '2027-02-01', /filing days behind SEC$/], [files, '2026-12-20', /^index built for/]]) {
+      assert.ok(folderErrors(quarters, asOf).some((e) => message.test(e)), String(message));
+      assert.deepEqual(run({ quarters, asOf }), [0, null], String(message));
+    }
+    const thin = folder({ AAA: firm(1), BBB: firm(2, (f) => { f.quarters[4].revenue = empty('not-reported'); }), CCC: firm(3, (f) => { f.quarters[4].revenue = empty('not-reported'); }) });
+    for (const [quarters, names, message] of [[thin, NAMES, /^only 1 listings in the view$/], [files, { [CIK(1)]: 'Zeta Corp', [CIK(2)]: 'alpha Inc.' }, /^1 firms without a name$/]]) {
+      const list = JSON.stringify(V.buildView(quarters, names)) + '\n', errors = V.viewErrors(list, quarters);
+      assert.ok(errors.length === 1 && message.test(errors[0]), errors.join());
+      assert.deepEqual(run({ quarters, list }), [0, null], errors[0]);
+    }
+    assert.match(out.at(-1), /^::warning::.*too small or too old/);
     assert.equal(run({ list: good, asOf: '' })[0], 2);
   } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -174,7 +193,7 @@ test('before the deploy: a refused list is withdrawn, one that never came is mis
 const CHECK_STEP = [
   'name: Check list of official figures (additive, fail-soft)',
   '        run: |',
-  '          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --refused "$RUNNER_TEMP/sec-quarters-refused" --as-of "$RUN_DATE_UTC" ||',
+  '          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" ||',
   '            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."; }',
 ].join('\n');
 test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
@@ -182,12 +201,16 @@ test('the data run: the list comes after the quarters, passes only when checked,
   const stepsOf = (job) => Object.fromEntries(jobs[job].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), a = stepsOf('sec-latest'), b = stepsOf('scoring'), before = (s, ...names) => { const at = names.map((n) => Object.keys(s).indexOf(n)); return at.every((x, i) => x > (i ? at[i - 1] : -1)); };
   const write = a['Write list of official figures (fail-soft)'], up = a['Upload list of official figures'], down = b['Download list of official figures (fail-soft)'], check = b['Check list of official figures (additive, fail-soft)'];
   assert.ok(before(a, 'Upload official SEC quarters', 'Write list of official figures (fail-soft)', 'Upload list of official figures') && before(b, 'Check official SEC quarters (additive, fail-soft)', 'Download list of official figures (fail-soft)', 'Check list of official figures (additive, fail-soft)'));
-  assert.ok(write.includes("if: steps.folder.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success'"));
+  assert.ok(write.includes("if: steps.folder.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success' || steps.withdrawal.outcome == 'success'\n"));
+  // The same check refuses the folder first in sec-latest: without this step a refused list would only be missing, and findash would keep the one before.
+  const back = a['Withdraw list of official figures when its content was refused (fail-soft)'];
+  assert.ok(before(a, 'Write list of official figures (fail-soft)', 'Withdraw list of official figures when its content was refused (fail-soft)', 'Upload list of official figures'));
+  assert.match(back, /\n {8}id: withdrawal\n {8}if: steps\.quarters\.outcome == 'success' && steps\.view\.outcome != 'success'\n {8}continue-on-error: true\n {8}run: node scripts\/write-sec-official-view\.js settle --quarters outputs\/sec-latest\/quarters --file outputs\/sec-latest\/official-view\.json --as-of "\$RUN_DATE_UTC"$/);
   assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
   for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
   assert.ok(down.includes('path: outputs/findash-export/v1/sec'));
-  assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('{ [ ! -f outputs/findash-export/v1/sec/quarters/index.json ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters;'), 'quarters that came and were refused leave a mark, before they are removed');
+  assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('{ [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters;'), 'quarters that came and were refused leave a mark, before they are removed');
   // The whole step, word for word: a condition, an early exit or a swallowed result would let an unchecked list into the export.
   assert.equal(check.split('\n\n')[0], CHECK_STEP);
   assert.doesNotMatch(write, /\|\| true|exit 0/);
