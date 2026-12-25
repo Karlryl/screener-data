@@ -46,6 +46,21 @@ test('a firm without one of the three needed figures is out, with the reason of 
   assert.deepEqual(why((f) => { Object.assign(f.quarters[4], { start: '2025-04-01', end: '2025-06-30' }); }), { reason: 'no-quarter-a-year-before' }, 'nor the one before that when the right one is missing');
 });
 
+test('the quarter a year before ends 357 to 378 days earlier; growth compares quarters up to three days apart and needs less than a point of rounding', () => {
+  const row = (end) => why((f) => { f.quarters[4].end = end; f.quarters[4].start = new Date(Date.parse(end) - 91 * 864e5).toISOString().slice(0, 10); }).reason || 'row';
+  assert.deepEqual([row('2025-10-08'), row('2025-10-09'), row('2025-09-17'), row('2025-09-16')], ['row', 'no-quarter-a-year-before', 'row', 'no-quarter-a-year-before']);
+  const g = (days, offNow, offBefore) => V.growthOf({ start: '2026-07-01', end: '2026-09-30', revenue: { value: 150, uncertainty: offNow } }, { start: new Date(Date.parse('2025-09-30') - (days - 1) * 864e5).toISOString().slice(0, 10), end: '2025-09-30', revenue: { value: 100, uncertainty: offBefore } });
+  assert.deepEqual([g(89, 0, 0).value, g(88, 0, 0).reason], [50, 'quarters-of-different-length']);
+  assert.deepEqual([g(92, 0.99, 0).value, g(92, 1.01, 0).value, g(92, 0, 0.6).value, g(92, 0, 0.7).value], [50, null, 50, null], 'either side alone');
+});
+
+test('two listings of one firm are two rows and one firm; the filing day is that of the report, not of a cell', () => {
+  const f = firm(1), files = buildFolder({ asOf: DAY, generatedAt: DAY + 'T06:00:00.000Z', indexedThrough: '2026-12-18', tickers: { AAA: f.cik, AAB: f.cik }, firms: { [f.cik]: { firm: f, reason: null } } }), view = V.buildView(files, NAMES);
+  assert.deepEqual([view.counts.listings, view.counts.rows, view.counts.firms], [2, 2, 1]);
+  const late = firm(1, (x) => { x.newestFiled = '2026-11-15'; });
+  assert.equal(V.rowOf(late, DAY).row.newestFiled, '2026-11-15');
+});
+
 test('nobody is dropped silently: blocked, foreign, unnamed and incomplete firms stand in without', () => {
   const view = V.buildView(folder({ AAA: 'business-left-after-the-report', BBB: firm(2), CCC: firm(3, (f) => { f.quarters[0].revenue = empty('zero-revenue'); }), DDD: firm(4), EEE: 'files-20-F', ZZZ: firm(1) }), NAMES);
   assert.deepEqual(view.rows.map((r) => r.name), ['alpha Inc.', 'Zeta Corp'], 'by name, small letters are no group of their own');
@@ -73,7 +88,7 @@ test('growth of printed amounts: half the unit of each filing counts, as for cal
   assert.equal(g([300e6, -20e6], [200e6, 7e6]).value, 50, '0.4 points');
   assert.deepEqual(g([300e6, -20e6], [100e6, 7e6]), { value: null, reason: 'rounding-uncertainty-too-large' }, '2 points');
   const other = quarter('2026-07-01', '2026-09-30', 'a', 3e6); other.netIncome = { value: 1234, accn: 'c' };
-  assert.equal(V.growthOf(other, quarter('2025-07-01', '2025-09-30', 'b', 1e6)).value, null, 'a line from another filing says nothing about the unit');
+  assert.equal(V.growthOf(other, quarter('2025-07-01', '2025-09-30', 'b', 2000001)).value, null, 'a line from another filing says nothing about the unit');
 });
 
 test('a report older than 200 days shows nothing, whatever the figures say (Super Micro 2024)', () => {
@@ -121,12 +136,23 @@ test('a name nobody could print keeps its firm out of the rows, not the whole li
   for (const bad of [null, '', ' ', '<b>x</b>', 'x'.repeat(201), 7]) assert.deepEqual(V.buildView(folder({ ZZZ: firm(1) }), { [CIK(1)]: bad }).without, [{ ticker: 'ZZZ', reason: 'no-name-in-the-sec-list' }]);
 });
 
+test('a name with a control character is no name; a guarded term keeps the file away', () => {
+  assert.equal(V.buildView(folder({ ZZZ: firm(1) }), { [CIK(1)]: 'Zeta\u0007Corp' }).without[0].reason, 'no-name-in-the-sec-list');
+  assert.match(fs.readFileSync(require.resolve('../scripts/write-sec-official-view.js'), 'utf8'), /if \(guardTerms\(\)\.some\(\(t\) => text\.toLowerCase\(\)\.includes\(t\)\)\) errors\.push/);
+});
+
 test('update keeps the names of our firms from the ticker list of SEC', async () => {
-  const list = Object.fromEntries([['AAA', 1, 'Alpha Corp'], ['BBB', 2, 'Beta Inc'], ...Array.from({ length: 5000 }, (_, i) => ['X' + i, 1000 + i, 'Other'])].map(([ticker, cik_str, title], i) => [i, { ticker, cik_str, title }]));
+  const list = Object.fromEntries([['AAA', 1, 'Alpha Corp'], ['BBB', 2, 'Beta Inc'], ['AAA', 1, 'Alpha Corp'], ...Array.from({ length: 5000 }, (_, i) => ['X' + i, 1000 + i, 'Other'])].map(([ticker, cik_str, title], i) => [i, { ticker, cik_str, title }]));
   const { state } = await update(null, { asOf: DAY, universe: [{ t: 'AAA', b: 'x' }, { t: 'NEW', b: 'x' }], late: () => true, get: async (url) => (url.endsWith('company_tickers.json') ? JSON.stringify(list) : null) });
   assert.deepEqual([state.tickers, state.names], [{ AAA: CIK(1), NEW: null }, { [CIK(1)]: 'Alpha Corp' }]);
 });
 
+const CHECK_STEP = [
+  'name: Check list of official figures (additive, fail-soft)',
+  '        run: |',
+  '          node scripts/write-sec-official-view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||',
+  '            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json is missing or did not pass its check; the daily boards are deployed anyway."; }',
+].join('\n');
 test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
   const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
   const stepsOf = (job) => Object.fromEntries(jobs[job].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), a = stepsOf('sec-latest'), b = stepsOf('scoring'), before = (s, ...names) => { const at = names.map((n) => Object.keys(s).indexOf(n)); return at.every((x, i) => x > (i ? at[i - 1] : -1)); };
@@ -137,5 +163,8 @@ test('the data run: the list comes after the quarters, passes only when checked,
   for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
   assert.ok(down.includes('path: outputs/findash-export/v1/sec') && check.includes('view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||') && check.includes('rm -f outputs/findash-export/v1/sec/official-view.json;'));
+  // The whole step, word for word: a condition, an early exit or a swallowed result would let an unchecked list into the export.
+  assert.equal(check.split('\n\n')[0], CHECK_STEP);
+  assert.doesNotMatch(write, /\|\| true|exit 0/);
   assert.ok(jobs.scoring.indexOf('view.js check') < jobs.scoring.lastIndexOf('kein-signal-im-oeffentlichen-baum.test.js\n'), 'before the guard over the export');
 });

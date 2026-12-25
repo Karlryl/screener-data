@@ -194,6 +194,26 @@ test('a kept series plus the filings since then equals the full reader, and asks
   assert.ok(!Object.keys(series.firms[CIK].prints).some((x) => !FILINGS.some((f) => f[3] === x)));
 });
 
+test('a quarter the annual report files with another amount is empty in the series, the others stand (rule of lib/sec-later-filings.js)', () => {
+  const facts = JSON.parse(FACTS), rows = facts.facts['us-gaap'].NetIncomeLoss.units.USD, spring = rows.find((x) => x.end === '2026-03-28' && Date.parse(x.end) - Date.parse(x.start) < 100 * 864e5);
+  rows.push({ ...spring, accn: K, form: '10-K', filed: '2026-10-30', val: spring.val + 1e9 });
+  const at = (f, end) => f.quarters.find((q) => q.end === end).netIncome, now = full(DAY, { facts }).firm;
+  assert.deepEqual([at(APPLE, '2026-03-28').value, at(now, '2026-03-28')], [spring.val, { value: null, reason: 'later-filing-gives-another-figure' }]);
+  assert.deepEqual(at(now, '2026-06-27'), at(APPLE, '2026-06-27'));
+});
+
+test('the second step keeps the series of a listed firm the run did not reach, and drops only one that is no longer listed', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05'));
+  Object.assign(series.firms, { '0000000007': { reason: 'x' }, '0000000008': { reason: 'x' } }); a.state.tickers.LATER = '0000000007';
+  await S.fillSeries(series, a.state, { asOf: '2026-08-05', get: async () => null, late: () => true });
+  assert.deepEqual(Object.keys(series.firms).sort(), ['0000000007', CIK]);
+});
+
+test('a day whose index never came keeps the series away until the list of the firm was read after it', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05')), why = (seen) => { const s = clone(a.state); s.gaps = ['2026-07-10']; s.firms[CIK].seen = seen; return JSON.parse(S.publishSeries(series, s, '2026-08-05', '2026-08-05T06:00:00.000Z').get('index.json')).without[0]?.reason; };
+  assert.deepEqual([why('2026-07-10'), why('2026-07-11')], ['newest-report-not-read-yet', undefined]);
+});
+
 test('until the new report is read there is no series, also not the old one; a withdrawal takes it away', async () => {
   const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05')), kept = clone(series);
   const page = await step(a.state, series, DAY, sec(DAY, { gone: (u) => u.endsWith('R2.htm') }));

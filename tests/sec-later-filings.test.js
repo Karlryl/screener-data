@@ -66,6 +66,19 @@ test('only the last filing on a period counts: older quarters fit to the correct
   assert.deepEqual([after(cells, facts(...own, ['Revenues', 'b3', 'nh', -150 * M])), withoutContradicted({ status: 'ok', currency: 'USD', quarters: cells.map((c) => ({ end: c.end, revenue: c })) }, facts(...own, ['Revenues', 'b3', 'nh', -150 * M], ['Revenues', 'c', 'nh', -99 * M]), first, ['revenue']).quarters.map((q) => q.revenue.value)], [[SUM, SUM], [-30 * M, -69 * M]]);
 });
 
+test('what does not count against a quarter: rounding below a thousandth, one filing with a period twice, an outdated sum, a sum with a hole; a newer version of a part does', () => {
+  const own = ['Revenues', 'b1', 'n1', 1000123 * K];
+  assert.deepEqual(after([printed('n1', 'b1', 1000123 * K)], facts(own, ['Revenues', 'b3', 'n1', 1000523 * K])), [1000123 * K]);
+  const q4 = derived('q4', 227 * M, [['k', 'year', 1096 * M], ['a3', 'm9', 869 * M]], M), parts = [['Revenues', 'k', 'year', 1096 * M], ['Revenues', 'a3', 'm9', 869 * M]];
+  assert.deepEqual(after([q4], facts(...parts, ['Revenues', 'a3', 'm9', 850 * M])), [227 * M], 'its own second version of the period');
+  assert.deepEqual(after([q4], facts(...parts, ['Revenues', 'b3', 'm9', 850 * M])), [LATER], 'a newer filing gives the nine months anew');
+  assert.deepEqual(after([printed('n2', 'b3', 250 * M), printed('n1', 'b3', 150 * M)], facts(['Revenues', 'b3', 'n2', 250 * M], ['Revenues', 'b3', 'n1', 150 * M], ['Revenues', 'b2', 'nh', 500 * M])), [250 * M, 150 * M], 'the half year is older than both quarters');
+  const three = [['Revenues', 'b1', 'n1', 200 * M], ['Revenues', 'b2', 'n2', 300 * M], ['Revenues', 'b3', 'n3', 100 * M], ['Revenues', 'b3', 'n9', 600 * M]];
+  assert.deepEqual(after([printed('n3', 'b3', 100 * M), printed('n2', 'b2', 300 * M)], facts(...three)), [100 * M, 300 * M], 'the first quarter is missing');
+  assert.deepEqual(after([printed('n1', 'b1', 200 * M)], facts(...three, ['Revenues', 'b3', 'n2', 300 * M])), [200 * M], 'only the newest quarter is taken off the nine months, not the second');
+  assert.deepEqual(after([printed('q3', 'a3', 100 * M), printed('q2', 'a2', 300 * M), printed('q1', 'a1', 200 * M)], facts(['Revenues', 'a1', 'q1', 200 * M], ['Revenues', 'a2', 'q2', 300 * M], ['Revenues', 'a3', 'q3', 100 * M], ['Revenues', 'a3', 'm9', 600 * M], ['Revenues', 'b3', 'q3', 50 * M])), [LATER, 300 * M, 200 * M], 'and only as the same filing gives it');
+});
+
 test('a quarter the newer filing gives again unchanged is not the one that moved', () => {
   const [q2, q1] = [printed('n2', 'b2', 300 * M), printed('n1', 'b1', 200 * M)], f = [['Revenues', 'b2', 'n2', 300 * M], ['Revenues', 'b1', 'n1', 200 * M], ['Revenues', 'b3', 'n3', 100 * M], ['Revenues', 'b3', 'n9', 550 * M]];
   assert.deepEqual(after([q2, q1], facts(...f, ['Revenues', 'b3', 'n1', 200 * M])), [SUM, 200 * M]);
@@ -77,6 +90,7 @@ test('a fourth quarter from the profit of all less nine months of the shareholde
   assert.deepEqual(after([q4], facts(...own, ['ProfitLoss', 'k', 'year', 527 * M], ['ProfitLoss', 'a3', 'm9', 430 * M]), 'netIncome'), [TWO_BASES]);
   assert.deepEqual(after([q4], facts(...own, ['ProfitLoss', 'k', 'year', 532 * M], ['ProfitLoss', 'a3', 'm9', 430 * M]), 'netIncome'), [101 * M], 'both after the share of others');
   assert.deepEqual(after([q4], facts(...own, ['ProfitLoss', 'k', 'year', 527 * M], ['ProfitLoss', 'a3', 'm9', 426 * M]), 'netIncome'), [101 * M], 'nobody else holds a share');
+  assert.deepEqual(after([q4], facts(...own, ['ProfitLoss', 'k', 'year', 527 * M], ['ProfitLoss', 'a3', 'm9', 427 * M]), 'netIncome'), [101 * M], 'a share within the rounding (Astec, Owens Corning)');
 });
 
 test('a record without figures, without quarters or without a contradiction is given back as it is', () => {
