@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-business-exits.test.js: a report that still covers a business that has left the firm is not shown (W17), on real filing lists and the real table.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { exitTable, businessExit, tableMark, LEFT, DEAL_NOT_READ } = require('../lib/sec-business-exits.js');
+const { exitTable, businessExit, tableMark, LEFT, DEAL_NOT_READ, BOUGHT } = require('../lib/sec-business-exits.js');
 const { signature, EXITS } = require('../lib/sec-latest-report.js');
 const ENTRIES = require('../configs/sec-business-exits.json').entries, NONE = new Map(), DAY = '2026-12-22';
 /** SEC's filing list of a firm: rows of [form, filed, day on the cover, items, accession number]. */
@@ -22,6 +22,11 @@ test('Corteva: no figure while the newest report still covers the seed business,
   assert.equal(why(subs(1755672, CTVA), '2026-09-30'), null, 'the day before it left');
 });
 
+test('a report whose first day is not known still ends what lies more than a long year before its end (Greif: new fiscal year, deals of 2019)', () => {
+  const at = (filed) => why(subs(43920, [['10-K', '2026-11-20', '2026-09-30', '', '0000043920-26-000050'], ['8-K', filed, filed, '2.01', '0000043920-19-000014']]), DAY, NONE);
+  assert.deepEqual([at('2019-02-13'), at('2025-09-15'), at('2025-09-16')], [null, null, DEAL_NOT_READ]);
+});
+
 test('the block ends with the first report whose period begins on or after the day of the deal; unread, the day it was reported counts (invented reports)', () => {
   for (const table of [EXITS, NONE]) {
     const at = (rows, day) => why(subs(1755672, [...rows, ...CTVA]), day, table), blocked = table === NONE ? DEAL_NOT_READ : LEFT;
@@ -29,9 +34,22 @@ test('the block ends with the first report whose period begins on or after the d
     assert.equal(at([LATER('10-Q', '2026-12-31')], '2027-02-10'), blocked, 'not before it is filed');
     assert.equal(at([LATER('10-K', '2026-12-31')], '2027-02-12'), blocked, 'the year holds nine months of the seed business');
     assert.equal(at([['10-Q', '2027-05-04', '2027-03-31', '', '0001755672-27-000002'], LATER('10-K', '2026-12-31')], '2027-05-04'), null);
-    assert.equal(at([['10-K', '2028-02-10', '2027-12-31', '', '0001755672-28-000001'], ['10-Q', '2027-05-04', '2027-03-31', '', '0001755672-27-000002'], LATER('10-K', '2026-12-31')], '2028-02-10'), null, 'and it does not come back');
+    assert.equal(at([['10-K', '2028-02-10', '2027-12-31', '', '0001755672-28-000001'], ['10-Q', '2027-05-04', '2027-03-31', '', '0001755672-27-000002'], LATER('10-K', '2026-12-31')], '2028-02-10'), null, 'and the year that begins after it is free');
     assert.equal(at([LATER('10-Q/A', '2026-12-31')], '2027-02-12'), blocked, 'a correction with another day on its cover is no newer report');
   }
+});
+
+test('the annual report brings the block back: its year holds half a year of the business the last quarter was free of (CareDx, invented reports)', () => {
+  const rows = [['10-Q', '2026-11-05', '2026-09-30', '', '0001755672-26-000101'], ['10-Q', '2026-08-05', '2026-06-30', '', '0001755672-26-000102'], ['8-K', '2026-06-30', '2026-06-30', '2.01', '0001755672-26-000090'], ['10-K', '2026-02-20', '2025-12-31', '', '0001755672-26-000103']];
+  assert.equal(why(subs(1755672, rows), DAY, NONE), null, 'the quarter from 1 July');
+  assert.equal(why(subs(1755672, [['10-K', '2027-02-20', '2026-12-31', '', '0001755672-27-000104'], ...rows]), '2027-02-21', NONE), DEAL_NOT_READ);
+});
+
+test('a firm that was bought itself stays out until the table says otherwise: no report ends that (Organon, MarketAxess)', () => {
+  const OGN = [['8-K', '2026-12-11', '2026-12-11', '2.01,3.01,5.01', '0001193125-26-493929'], ['10-Q', '2026-11-05', '2026-09-30', '', '0001821825-26-000101'], ['10-Q', '2026-08-05', '2026-06-30', '', '0001821825-26-000102']];
+  assert.deepEqual([businessExit(subs(1821825, OGN), DAY, EXITS), why(subs(1821825, OGN), '2026-12-10')], [{ reason: BOUGHT, unread: [] }, null]);
+  assert.equal(why(subs(1821825, [['10-Q', '2027-05-05', '2027-03-31', '', '0001821825-27-000103'], ['10-K', '2027-02-05', '2026-12-31', '', '0001821825-27-000104'], ...OGN]), '2027-05-06'), BOUGHT);
+  assert.ok(ENTRIES['0001278021'].some((r) => r.kind === 'bought'));
 });
 
 test('a business sold within the newest quarter blocks too: the quarter holds it for a part of its days (Yum, Pizza Hut)', () => {
