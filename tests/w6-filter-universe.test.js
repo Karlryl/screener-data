@@ -601,6 +601,7 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
   assert.deepEqual(reasons(wrong), ['evs-implausible']);
   // Other direction: the London line's enterprise value fits, so the ratio stays and carries the mark.
   assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439 }).evsSt, undefined, 'no mark without the switch EVS_MARK=1');
+  process.env.EVS_MARK = '0'; assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439 }).evsSt, undefined, 'the value 0 of the workflow is off');
   process.env.EVS_MARK = '1'; t.after(() => { delete process.env.EVS_MARK; });
   const right = line({ ...bti, evs: 5.04, ev: 165725770439 });
   assert.deepEqual([right.evs, right.evsSt], [5.04, 'geprueft']);
