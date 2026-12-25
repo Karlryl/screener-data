@@ -639,10 +639,10 @@ check('(h) verzerrtes Misch-Verhältnis wird genullt, korrigiertes bleibt stehen
   // A: Divergenz OHNE Korrektur-Vermerk → genullt.
   writeJson(path.join(base, 'snapshots', 'ABC.json'),
     snapMitWaehrung('ABC', { reportingCurrencyOriginal: 'CNY', tradingCurrencyOriginal: 'HKD' }));
-  // B: dieselbe Divergenz MIT Vermerk → unverändert.
-  writeJson(path.join(base, 'snapshots', 'DEF.json'),
-    snapMitWaehrung('DEF', { reportingCurrencyOriginal: 'CNY', tradingCurrencyOriginal: 'HKD',
-      mischVerhaeltnisFaktor: 0.857566 }));
+  // B: dieselbe Divergenz MIT Vermerk → unverändert (seit 25.12.2026 nur, wenn der Unternehmenswert zu den eigenen Zahlen passt).
+  const def = snapMitWaehrung('DEF', { reportingCurrencyOriginal: 'CNY', tradingCurrencyOriginal: 'HKD', mischVerhaeltnisFaktor: 0.857566 });
+  def.marketCap = { value: 1e9 }; def.metrics.enterpriseValue = { value: 1.2e9 }; def.annual = { ...def.annual, annualBalance: [{ totalDebt: 3e8, totalCash: 1e8 }] };
+  writeJson(path.join(base, 'snapshots', 'DEF.json'), def);
   // C: Inlandsnotierung (keine Divergenz) → unverändert, auch ohne Vermerk.
   writeJson(path.join(base, 'snapshots', 'GHI.json'),
     snapMitWaehrung('GHI', { reportingCurrencyOriginal: 'HKD', tradingCurrencyOriginal: 'HKD' }));
@@ -675,6 +675,25 @@ check('(h2) EV reading withheld at pull: evSales null with a gap note, price/sal
   assert.strictEqual(v.cohort.profitable[0].pit.evSales, null);
   assert.strictEqual(v.cohort.profitable[0].pit.priceSales, 10.0);
   assert.ok(v.pitGaps.includes('evsales-lesart-zurueckgehalten'));
+});
+
+check('(h3) vendor enterprise value that the own figures do not confirm: evSales null with a gap note, a confirmed one stays', () => {
+  const base = mkBase();
+  const firm = (ticker, ev, factor, balance = { totalDebt: 44619697665, totalCash: 4510928585 }) => {
+    const s = snapMitWaehrung(ticker, { reportingCurrencyOriginal: 'GBP', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor });
+    s.marketCap = { value: 121552e6 }; s.metrics.enterpriseValue = { value: ev }; s.annual = { ...s.annual, annualBalance: [balance] };
+    writeJson(path.join(base, 'snapshots', ticker + '.json'), s);
+  };
+  firm('BTI', 664276500480, 0.7741); firm('FITS', 165725770439, 0.7741); firm('OPEN', 165725770439, 0.7741, { totalDebt: null, totalCash: null });
+  firm('ONE', 664276500480, 1);
+  writeJson(path.join(base, 'outputs', 'calibration.json'), { schema: 'calibration/v4', generated_at: 'x' });
+  writeBoard(base, 'semiconductors', [row('BTI', 90), row('FITS', 80), row('OPEN', 70), row('ONE', 60)]);
+  W.run({ baseDir: base, date: '2026-07-13' });
+  const v = readVintage(base, '2026-07-13', 'semiconductors');
+  const pit = Object.fromEntries(v.cohort.profitable.map(r => [r.ticker, r.pit]));
+  assert.deepStrictEqual([pit.BTI.evSales, pit.FITS.evSales, pit.OPEN.evSales, pit.ONE.evSales], [null, 8.2, null, 8.2]);
+  assert.strictEqual(pit.BTI.priceSales, 10.0);
+  assert.ok(v.pitGaps.includes('evsales-unternehmenswert-ungeprueft'));
 });
 
 console.log(fail ? ('\nFAIL: ' + fail + ' Test(s)') : '\nAlle board-history-Tests grün');

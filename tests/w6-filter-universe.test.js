@@ -6,7 +6,8 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildUniverse, evImplausible, evUnprovable, EV_UNPROVABLE, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
+const { evProof, evUntested } = require('../lib/ev-proof.js');
+const { buildUniverse, evImplausible, EV_UNPROVABLE, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
 const { mischVal, mischVerhaeltnisUnkorrigiert } = require('../scripts/write-board-history.js');
 const { MAX_FCF_MARGIN_PCT } = require('../scripts/write-rule40-export.js');
 const snapshots = require('./fixtures/w6/snapshots.json');
@@ -381,8 +382,10 @@ test('scan every row for missing source values becoming zero', () => {
     const negativeRevenue = (Number.isFinite(revenue) && revenue < 0) || (rawPs !== null && rawPs <= 0);
     for (const [key, sourceKey] of [['ps', 'priceSales'], ['evs', 'enterpriseToRevenue']]) {
       const value = mischVal(source.metrics?.[sourceKey], withheld);
-      if (key === 'evs' && value > 0 && !negativeRevenue && !row.aus.includes('evs-waehrung')) assert.equal(row.aus.includes('evs-implausible'), evImplausible(source), row.t + '.evs implausible reason');
-      if (key === 'evs' && value > 0 && !negativeRevenue && !row.aus.includes('evs-waehrung')) assert.equal(row.aus.includes(EV_UNPROVABLE), evUnprovable(source), row.t + '.evs without proof');
+      if (key === 'evs' && value > 0 && !negativeRevenue && !row.aus.includes('evs-waehrung')) {
+        assert.equal(row.aus.includes('evs-implausible'), evUntested(source) ? evProof(source) === 'off' : evImplausible(source), row.t + '.evs implausible reason');
+        assert.equal(row.aus.includes(EV_UNPROVABLE), evUntested(source) && evProof(source) === 'open', row.t + '.evs without proof');
+      }
       if (value === null || value <= 0 || negativeRevenue || (key === 'evs' && (row.aus.includes('evs-waehrung') || row.aus.includes('evs-implausible') || row.aus.includes(EV_UNPROVABLE)))) assert.equal(row[key], undefined, row.t + '.' + key + ' PIT/sign/currency guard');
       else {
         const rounded = Math.round(value * 100) / 100;
@@ -551,7 +554,7 @@ test('EV/S fitting neither reading is withheld as implausible (KAJMF); the EV fa
   const ok3 = shaped(158, 3 * check);
   assert.equal(ok3.evs, 18.68);
   assert.ok(!ok3.aus.some(a => a.startsWith('evs-')));
-  // Factor 2.5 (inside 1/e..e) with ev = check * factor: never a currency verdict; since 25.12.2026 the limit there is 1.75 -> implausible.
+  // Factor 2.5 (inside 1/e..e) with ev = check * factor: never a currency verdict; since 25.12.2026 the limit there is 25 % -> implausible.
   const f25 = shaped(2.5, 2.5 * check);
   assert.equal(f25.evs, undefined);
   assert.deepEqual(f25.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
@@ -581,38 +584,50 @@ test('EV/S of a factor < 1 listing whose balance fits mcap + (debt - cash) * fac
   assert.deepEqual(f2.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
 });
 
-test('EV/S of two currencies inside 1/e..e is shown only where market cap, debt and cash confirm it (stored rows of 19.12.2026)', () => {
-  const line = ({ evs, ev, mcap, revenue, factor, balance, debtToEquity }) => {
+test('EV/S of two currencies inside 1/e..e is shown and marked only where market cap, debt and cash confirm it (stored rows of 19.12.2026)', () => {
+  const line = ({ evs, ev, mcap, revenue, factor, balance, debtToEquity, reporting = 'GBP', reading }) => {
     const s = withMetrics({ priceSales: 3.7, enterpriseToRevenue: evs, enterpriseValue: ev, revenueTTM: revenue, ...(debtToEquity === undefined ? {} : { debtToEquity }) }, 'ADR');
-    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: 'GBP', tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor });
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: reporting, tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor, evCurrencyReading: reading });
     s.marketCap = { value: mcap };
     s.annual.annualBalance = balance ? [balance] : [];
     return rowOf(s);
   };
   const reasons = row => row.aus.filter(a => a.startsWith('evs-') || a === EV_UNPROVABLE);
+  const feedOf = row => ({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [row] });
   const bti = { evs: 19.95, ev: 664276500480, mcap: 121552e6, revenue: 33297e6, factor: 0.7741, balance: { totalDebt: 44619697665, totalCash: 4510928585, totalEquity: 61910298784 } };
   const wrong = line(bti);
-  assert.equal(wrong.evs, undefined);
+  assert.deepEqual([wrong.evs, wrong.evp], [undefined, undefined]);
   assert.equal(wrong.ps, 3.7, 'P/S does not rest on the enterprise value');
   assert.deepEqual(reasons(wrong), ['evs-implausible']);
-  // Other direction: the London line's enterprise value fits, so the ratio stays; the same row in one currency keeps the old limit.
+  // Other direction: the London line's enterprise value fits, so the ratio stays and carries the mark.
   const right = line({ ...bti, evs: 5.04, ev: 165725770439 });
-  assert.equal(right.evs, 5.04);
+  assert.deepEqual([right.evs, right.evp], [5.04, 1]);
   assert.deepEqual(reasons(right), []);
-  assert.equal(line({ ...bti, factor: 1 }).evs, 19.95, 'one currency is not part of this rule');
+  assert.deepEqual(validateUniverse(feedOf(right), 1000), []);
+  // The limit is 25 % on both sides of the own figure (161.66 bn).
+  const own = 121552e6 + 44619697665 - 4510928585;
+  for (const [share, kept] of [[1.24, true], [1.26, false], [1 / 1.24, true], [1 / 1.26, false]]) assert.equal(line({ ...bti, evs: 5, ev: own * share }).evs !== undefined, kept, String(share));
+  // One currency is not part of the rule and never marked; a reading the pull confirmed is marked.
+  const one = line({ ...bti, factor: 1, reporting: 'USD' });
+  assert.deepEqual([one.evs, one.evp], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed' }).evp, 1);
+  // Pence and pounds (factor 1): shown as before, marked only when it fits.
+  assert.deepEqual([line({ ...bti, factor: 1 }).evs, line({ ...bti, factor: 1 }).evp], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 1 }).evp, 1);
   // No total debt in the balance: the vendor's debt-to-equity times equity stands in (ONON, 1.99 times too high).
   const onon = { evs: 4.6, ev: 17921916928, mcap: 9534e6, revenue: 3892e6, factor: 0.8626, debtToEquity: 33.669, balance: { totalDebt: null, totalCash: 1181298576, totalEquity: 1892396266 } };
   assert.deepEqual(reasons(line(onon)), ['evs-implausible']);
   assert.equal(line({ ...onon, evs: 2.31, ev: 8990e6 }).evs, 2.31);
   // Nothing to check against: empty with its sentence, never shown unproven (3DA.AX 10.45 beside P/S 388); one currency stays.
-  for (const gap of [{ balance: null, debtToEquity: undefined }, { debtToEquity: undefined }, { balance: { ...onon.balance, totalCash: null } }]) {
+  for (const gap of [{ balance: null }, { debtToEquity: undefined }, { balance: { ...onon.balance, totalCash: null } }]) {
     const open = line({ ...onon, ...gap });
-    assert.equal(open.evs, undefined);
+    assert.deepEqual([open.evs, open.evp], [undefined, undefined]);
     assert.deepEqual(reasons(open), [EV_UNPROVABLE]);
     assert.equal(line({ ...onon, ...gap, factor: 1 }).evs, 4.6);
-    assert.deepEqual(validateUniverse({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [open] }, 1000), []);
-    assert.ok(validateUniverse({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [{ ...open, evs: 4.6 }] }, 1000).length, 'the validator refuses a value beside its reason');
+    assert.deepEqual(validateUniverse(feedOf(open), 1000), []);
+    assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
+  for (const bad of [{ ...right, evp: 0 }, { ...wrong, evp: 1 }, { ...one, evp: 1 }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
 });
 
 test('validator rejects every outlier ceiling and every reason without its empty field (both directions)', () => {

@@ -41,7 +41,8 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
+const { evProof, evUntested, evConfirmed } = require('../lib/ev-proof.js');
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evp'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
 const finite = Number.isFinite;
@@ -62,10 +63,7 @@ const FPE_MIN = 1.5;
 const EV_FACTOR_MIN = Math.E; // with EV_MARGIN 1.0 a factor inside 1/e..e can never win the balance comparison
 const EV_MARGIN = 1.0;        // one reading must beat the other by a factor e (ln distance 1.0)
 const EV_IMPLAUSIBLE_LN = 1.5; // EV is mcap + debt - cash by definition; beyond a factor e^1.5 it is impossible
-// 25.12.2026: rows with two currencies whose factor lies inside 1/e..e. The pull tests no reading there (pull-yahoo.js _evLesart), and
-// the vendor EV itself can be 2 to 5 times too high (BTI 19.95 against 5.04 in London, NGG, RELX, WPP, SRAD, ONON 1.99 times).
-const EV_TWO_CURRENCY_LN = Math.log(1.75);
-const EV_UNPROVABLE = 'EV/Sales wird nicht gezeigt, weil die Firma in einer anderen Währung berichtet, als ihre Aktie gehandelt wird, und Schulden oder Kasse zum Nachprüfen fehlen.';
+const EV_UNPROVABLE = 'EV/Sales wird nicht gezeigt, weil die Firma in einer anderen Währung berichtet, als ihre Aktie gehandelt wird, und Angaben zum Nachprüfen fehlen (Börsenwert, Schulden oder Kasse).';
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const snapshotFiles = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).sort();
 
@@ -127,47 +125,21 @@ function evInReportingCurrency(snapshot) {
   return (q < 0.1 || q > 10) && q / factor >= 0.1 && q / factor <= 10;
 }
 
-/** @returns {boolean} True for two currencies with a factor inside 1/e..e, where the pull compares no EV reading with the balance. */
-function evUntested(snapshot) {
-  const factor = snapshot.meta?.mischVerhaeltnisFaktor;
-  return factor > 1 / EV_FACTOR_MIN && factor < EV_FACTOR_MIN && factor !== 1;
-}
-
-/** Total debt of the newest annual balance; on untested rows without one, the vendor's debt-to-equity (percent) times equity (ONON, SRAD, LKFT). */
-function evDebt(snapshot, untested) {
-  const debt = norm(snapshot, 'annualBalance', 'totalDebt')[0];
-  if (finite(debt) || !untested) return debt;
-  const ratio = metricVal(snapshot, 'debtToEquity'), equity = norm(snapshot, 'annualBalance', 'totalEquity')[0];
-  return finite(ratio) && ratio >= 0 && equity > 0 ? ratio / 100 * equity : null;
-}
-
-/**
- * An EV/S of an untested two-currency row that nothing can confirm (3DA.AX 10.45 beside P/S 388): the pull empties the same case
- * outside 1/e..e as "no-balance".
- * @param {object} snapshot Prepared snapshot.
- * @returns {boolean} True when market cap, EV, debt or cash is missing.
- */
-function evUnprovable(snapshot) {
-  return evUntested(snapshot) && !(snapshot.marketCap?.value > 0 && metricVal(snapshot, 'enterpriseValue') > 0
-    && finite(evDebt(snapshot, true)) && finite(norm(snapshot, 'annualBalance', 'totalCash')[0]));
-}
-
 /**
  * Detect an enterprise value that fits no reading (KAJMF EV/mcap 23): with balance data the vendor EV must lie within a
  * factor e^1.5 of mcap + debt - cash, or, for factor < 1 (HCLTECH.NS: balance in INR, EV in USD), of
  * mcap + (debt - cash) * factor. Checked only after evInReportingCurrency did not fire.
- * Two currencies with a factor inside 1/e..e: the limit is a factor 1.75 (EV_TWO_CURRENCY_LN) and only the first reading counts.
  * @param {object} snapshot Prepared snapshot.
  * @returns {boolean} True when the EV/S must be withheld as implausible.
  */
 function evImplausible(snapshot) {
   const mcap = snapshot.marketCap?.value, ev = metricVal(snapshot, 'enterpriseValue');
-  const untested = evUntested(snapshot), debt = evDebt(snapshot, untested), cash = norm(snapshot, 'annualBalance', 'totalCash')[0];
+  const debt = norm(snapshot, 'annualBalance', 'totalDebt')[0], cash = norm(snapshot, 'annualBalance', 'totalCash')[0];
   if (!(mcap > 0) || !(ev > 0) || !finite(debt) || !finite(cash)) return false;
-  const far = check => Math.abs(Math.log(ev / Math.max(check, 0.1 * mcap))) > (untested ? EV_TWO_CURRENCY_LN : EV_IMPLAUSIBLE_LN);
+  const far = check => Math.abs(Math.log(ev / Math.max(check, 0.1 * mcap))) > EV_IMPLAUSIBLE_LN;
   const factor = snapshot.meta?.mischVerhaeltnisFaktor;
   // ponytail: with factor >= 1 a check3 fit can be USD mcap plus reporting-currency net debt (KAJMF); real fix is EV scaling in pull-yahoo.js.
-  return far(mcap + debt - cash) && !(!untested && factor > 0 && factor < 1 && !far(mcap + (debt - cash) * factor));
+  return far(mcap + debt - cash) && !(factor > 0 && factor < 1 && !far(mcap + (debt - cash) * factor));
 }
 
 /**
@@ -355,10 +327,11 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (sales.reason) aus.push(sales.reason);
     const evsCurrency = sales.evs !== null && evInReportingCurrency(snapshot);
     if (evsCurrency) aus.push('evs-waehrung');
-    const evsBad = sales.evs !== null && !evsCurrency && evImplausible(snapshot);
+    // 25.12.2026 (lib/ev-proof.js): two close currencies, where the pull tests no reading: confirmed by the firm's own figures or empty.
+    const evsProof = sales.evs !== null && !evsCurrency && evUntested(snapshot) ? evProof(snapshot) : null;
+    const evsBad = evsProof === 'off' || (evsProof === null && sales.evs !== null && !evsCurrency && evImplausible(snapshot));
     if (evsBad) aus.push('evs-implausible');
-    const evsOpen = sales.evs !== null && !evsCurrency && evUnprovable(snapshot);
-    if (evsOpen) aus.push(EV_UNPROVABLE);
+    if (evsProof === 'open') aus.push(EV_UNPROVABLE);
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
@@ -427,7 +400,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
         : (beurteileWaehrungsbeleg(meta).ok ? round(snapshot.marketCap?.value) : null),
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
-      ps: sales.ps, evs: evsCurrency || evsBad || evsOpen ? null : sales.evs,
+      ps: sales.ps, evs: evsCurrency || evsBad || evsProof === 'open' ? null : sales.evs,
       ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
@@ -455,6 +428,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
       revGrowth: row.g === null || row.g === undefined ? null : board ? board.revGrowthPeriodEnd : revGrowthLeg(snapshot).periodEnd,
       fcfMargin: row.fp ?? null }));
+    // Mark "EV/Sales confirmed" for rows with two currencies, also after the holds; absent never means wrong on a one-currency row.
+    row.evp = mixed && row.evs !== null && row.evs !== undefined && evConfirmed(snapshot) ? 1 : null;
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
   return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
@@ -508,6 +483,7 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('evs-waehrung') && row.evs != null) errors.push(where + ': inconsistent ev currency reason');
     if (row.aus.includes('evs-implausible') && (row.evs != null || row.aus.includes('evs-waehrung'))) errors.push(where + ': inconsistent ev implausible reason');
     if (row.aus.includes(EV_UNPROVABLE) && row.evs != null) errors.push(where + ': EV/S shown beside its missing proof');
+    if (row.evp !== undefined && (row.evp !== 1 || row.evs == null || !row.aus.includes('mischwaehrung'))) errors.push(where + ': EV/S mark without its value or on one currency');
     if (['ps', 'evs'].some(k => row[k] != null && row[k] <= 0)) errors.push(where + ': non-positive sales multiple');
     if (row.aus.includes('umsatz-negativ') && (row.ps != null || row.evs != null)) errors.push(where + ': sales multiple on negative revenue');
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');
@@ -610,4 +586,4 @@ function main(argv) {
 
 // Codex R22 (04.11.2026): the data day first, before any snapshot is read and outside every catch.
 if (require.main === module) { if (!process.argv.includes('--check')) require('../lib/annual-pairs.js').requireDataDay(); process.exitCode = main(process.argv.slice(2)); }
-module.exports = { evInReportingCurrency, evImplausible, evUnprovable, EV_UNPROVABLE, GM_MAX_ABS_PCT, DY_MAX_PCT, PO_MAX_PCT, FPE_MIN, buildUniverse, growth3, salesMultiples, validateUniverse, build, main, ROW_KEYS, NUMBER_KEYS, MAX_BYTES, fcfLabel, fcfLeerGrund, withholdFrozen, growthReason };
+module.exports = { evInReportingCurrency, evImplausible, EV_UNPROVABLE, GM_MAX_ABS_PCT, DY_MAX_PCT, PO_MAX_PCT, FPE_MIN, buildUniverse, growth3, salesMultiples, validateUniverse, build, main, ROW_KEYS, NUMBER_KEYS, MAX_BYTES, fcfLabel, fcfLeerGrund, withholdFrozen, growthReason };
