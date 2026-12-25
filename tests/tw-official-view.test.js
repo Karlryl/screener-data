@@ -73,10 +73,22 @@ test('a second or third quarter counts only once the earlier states were compare
   for (const t of ['3711.TW', '6126.TWO', '8421.TWO']) assert.ok(marked.includes(t), t);
 });
 
-test('each figure names the day of its state, what came through the copy and how far it may be off', () => {
-  const { row: r } = firm((d) => { d.periods['2026Q2'].copy = true; });
+/** The half year of a listed firm as the short official file gives it. */
+const short = (p) => { for (const k of ['grossProfit', 'netIncomeParent']) { delete p.v[k]; (p.gaps ||= {})[k] = 'half year not in an official file'; } };
+test('a listed firm keeps its row; gross profit and the parent\'s share are empty while no official file of its half year holds them', () => {
+  const { row: r } = firm((d) => short(d.periods['2026Q2'])), none = { value: null, reason: 'half-year-not-in-an-official-file' };
+  assert.deepEqual([r.revenue.value, r.operatingIncome.value, r.netIncome, r.grossProfit], [1.1e9, 1.8e8, none, none]);
+  assert.deepEqual(r.revenue.basis.map((b) => b.url), ['https://data.gov.tw/dataset/91998', 'https://data.gov.tw/dataset/20756']);
+  const whole = firm((d) => { short(d.periods['2026Q2']); delete d.periods['2026Q3'].v.netIncomeParent; d.periods['2026Q3'].gaps = { netIncomeParent: 'not printed' }; }).row;
+  assert.deepEqual([whole.netIncome.value, whole.netIncome.label], [1.3e8, '本期淨利（淨損）'], 'nine months without any split: the total is the parent\'s');
+  assert.equal(firm((d) => { short(d.periods['2026Q2']); short(d.periods['2026Q3']); }).row.netIncome.value, null, 'a newest state without the split says nothing');
+  assert.equal(firm((d) => { short(d.periods['2026Q2']); delete d.periods['2026Q2'].v.netIncome; delete d.periods['2026Q3'].v.netIncomeParent; d.periods['2026Q3'].gaps = { netIncomeParent: 'not printed' }; }).row.netIncome.value, null);
+});
+
+test('each figure names the day of its state and how far it may be off', () => {
+  const { row: r } = firm();
   assert.deepEqual([r.sourceDate, r.revenue.sourceDate, r.revenue.uncertainty, r.revenueYearBefore.sourceDate, r.revenueYearBefore.uncertainty], ['2026-12-21', '2026-12-21', 1000, '2026-10-17', 500000]);
-  assert.deepEqual(r.netIncome.basis.map((b) => [b.sourceDate, b.copy]), [['2026-12-21', undefined], ['2026-09-10', true]]);
+  assert.deepEqual(r.netIncome.basis.map((b) => b.sourceDate), ['2026-12-21', '2026-09-10']);
   assert.equal(firm((d) => { d.months['2026-07'] = [35000000, 225000000, 30000000, 210000000]; d.months['2026-09'] = [40000000, 300000000, 36000000, 280000000]; d.printed = print(110000000, 100000000); for (const p of Object.values(d.periods)) p.v.revenue *= 100; }).row.revenueYearBefore.uncertainty, 5e7, '0.05 percent, as far as the guard lets it differ');
 });
 
@@ -90,10 +102,11 @@ test("a firm without minorities prints no split: the total is the parent's; a mi
   const none = (p) => { delete p.v.netIncomeParent; p.gaps = { netIncomeParent: 'not printed' }; };
   const { row } = firm((d) => { none(d.periods['2026Q2']); none(d.periods['2026Q3']); });
   assert.deepEqual([row.netIncome.value, row.netIncome.label], [1.3e8, '本期淨利（淨損）']);
-  assert.deepEqual(firm((d) => none(d.periods['2026Q2'])), { reason: 'no-net-income-in-the-newest-quarter', detail: 'not-in-the-earlier-state' });
-  const lone = firm((d) => { for (const p of Object.values(d.periods)) { none(p); p.gaps.netIncomeParent = 'only the minorities printed'; } });
-  assert.deepEqual(lone, { reason: 'no-net-income-in-the-newest-quarter', detail: 'only-the-minorities-printed' });
-  assert.deepEqual(firm((d) => none(d.periods['2026Q3'])), { reason: 'no-net-income-in-the-newest-quarter', detail: 'not-in-the-open-data' });
+  const net = (f) => firm(f).row.netIncome, gone = (reason) => ({ value: null, reason });
+  assert.deepEqual(net((d) => none(d.periods['2026Q2'])), gone('not-in-the-earlier-state'), 'the row stays, the cell says why');
+  const lone = net((d) => { for (const p of Object.values(d.periods)) { none(p); p.gaps.netIncomeParent = 'only the minorities printed'; } });
+  assert.deepEqual(lone, gone('only-the-minorities-printed'));
+  assert.deepEqual(net((d) => none(d.periods['2026Q3'])), gone('not-in-the-open-data'));
 });
 
 test('other industry forms, empty profits and unnamed firms have a reason', () => {
@@ -112,10 +125,12 @@ test('stored data: TSMC as printed, no listing disappears', () => {
   const view = build(['2330.TW', '4576.TW', '2885.TW', '1312A.TW', '9999.TW', '2330.TW']);
   assert.deepEqual([view.counts.listings, view.rows.map((r) => r.ticker), view.without.map((w) => w.ticker)], [5, ['2330.TW'], ['1312A.TW', '2885.TW', '4576.TW', '9999.TW']]);
   const [r] = view.rows;
-  assert.deepEqual([r.name, r.nameLocal, r.revenue.value, r.netIncome.value, r.revenueYearBefore.value, r.revenueGrowth.value], ['TSMC', '台積電', 1494243284e3, 763064422e3, 989918318e3, 50.9]);
+  assert.deepEqual([view.schema, view.country, view.licence.url, view.allowedHosts], ['country-official-view/v1', 'tw', 'https://data.gov.tw/license', ['data.gov.tw']]);
+  assert.doesNotMatch(JSON.stringify(view) + fs.readFileSync(path.join(ROOT, 'external-data/tw-openapi/half-year.json'), 'utf8'), /copy|github/i, 'nothing comes through a private copy');
+  assert.deepEqual([r.name, r.nameLocal, r.revenue.value, r.netIncome.reason, r.revenueYearBefore.value, r.revenueGrowth.value], ['TSMC', '台積電', 1494243284e3, 'half-year-not-in-an-official-file', 989918318e3, 50.9]);
   assert.equal(view.without.find((w) => w.ticker === '4576.TW').detail, 'monthly-reports-differ-from-the-statement', 'its monthly reports measure another revenue');
   assert.match(view.attribution, /^金融監督管理委員會證券期貨局 2026 上市公司綜合損益表\(一般業\)、.*此開放資料依政府資料開放授權條款 \(Open Government Data License\) 進行公眾釋出.*https:\/\/data\.gov\.tw\/license$/, 'the licence demands this form');
-  assert.deepEqual([r.revenue.sourceDate, r.revenue.basis[1].sourceDate, r.revenue.basis[1].copy, r.revenueYearBefore.sourceDate], ['2026-12-22', '2026-09-17', true, '2026-10-17']);
+  assert.deepEqual([r.revenue.sourceDate, r.revenue.basis[1].sourceDate, r.revenueYearBefore.sourceDate], ['2026-12-22', '2026-09-17', '2026-10-17']);
   assert.equal(build(['3711.TW']).without[0].detail, 'earlier-state-restated-since');
 });
 
@@ -125,7 +140,7 @@ test('the day of a state is the day it was first read, not that of the newest ta
   const [m, t] = build(['2330.TW', '2454.TW'], data).rows.sort((a, b) => (a.code > b.code ? -1 : 1));
   assert.deepEqual([t.sourceDate, m.sourceDate, m.nameLocal], ['2026-12-22', '2026-12-29', null]);
   const otc = build(['3105.TWO']).rows[0];
-  assert.deepEqual([otc.exchange, otc.revenue.url, otc.revenueYearBefore.url, otc.revenueYearBefore.sourceDate, otc.revenue.basis[1].copy], ['TPEx', 'https://data.gov.tw/dataset/94853', 'https://data.gov.tw/dataset/56510', '2026-10-17', undefined]);
+  assert.deepEqual([otc.exchange, otc.revenue.url, otc.revenueYearBefore.url, otc.revenueYearBefore.sourceDate, otc.revenue.basis[1].url], ['TPEx', 'https://data.gov.tw/dataset/94853', 'https://data.gov.tw/dataset/56510', '2026-10-17', 'https://data.gov.tw/dataset/94853']);
 });
 
 test('write replaces the last good file only with a good one', () => {
@@ -149,23 +164,19 @@ test('the check builds the list again and refuses any other file', () => {
   assert.deepEqual(W.boardListings({ rows: [{ t: '2330.TW', b: 'x' }, { t: '3081.TWO', b: 'x' }, { t: '1101.TW' }, { t: 'TWO', b: 'x' }, { t: '7203.T', b: 'x' }] }), ['2330.TW', '3081.TWO']);
 });
 
-test('kept half year: a copy counts only if both figures equal the archived file', () => {
-  const full = (rev, net, op = 30) => ({ '營業毛利（毛損）淨額': 50, 營業費用: 50 - op, '營業利益（損失）': op, 年度: 115, 季別: 2, 公司代號: 1234, 公司名稱: 'x', 營業收入: rev, 營業成本: rev - 50, '營業毛利（毛損）': 50, '本期淨利（淨損）': net, '淨利（淨損）歸屬於母公司業主': net });
-  const short = [{ 出表日期: '1150917', 年度: '115', 季別: '2', 公司代號: '1234', 營業收入: '200.00', 營業利益: '30.00', 稅後淨利: '20.00' }], read = (id) => (id === 'twse:short' ? short : []);
-  const made = (row) => buildArchive(read, () => row, '2026-12-25');
-  assert.equal(made(full(200, 20)).store.companies['1234.TW'].periods['2026Q2'].v.revenue, 200);
-  assert.deepEqual([made(full(200, 21)).refused, made(full(200, 21)).store.companies], [['1234.TW copy differs from the archived file'], {}]);
-  assert.deepEqual([made(full(200, 20, 29)).refused.length, made({ ...full(200, 20), 季別: 1 }).refused], [1, ['1234.TW other period 2026Q1']]);
-  assert.deepEqual([made(full(200, 20)).store.companies['1234.TW'].periods['2026Q2'].copy, made(full(201, 20)).refused.length], [true, 1]);
-  assert.deepEqual(made(null).store.companies, {});
-  const alone = { ...full(200, 20), '淨利（淨損）歸屬於母公司業主': '', '淨利（淨損）歸屬於非控制權益': 20 };
-  assert.deepEqual(made(alone).store.companies['1234.TW'].periods['2026Q2'].gaps, { netIncomeParent: 'only the minorities printed' }, 'then the total is not the profit of the parent');
+test('kept half year of a listed firm: three lines of the short official file, whole or not at all', () => {
+  const made = (over = {}, form = 'ci', code = '1234') => buildArchive((id) => (id === 'twse:short' ? [{ 出表日期: '1150917', 年度: '115', 季別: '2', 公司代號: code, 營業收入: '200.00', 營業利益: '30.00', 稅後淨利: '20.00', ...over }] : []), () => form, '2026-12-25');
+  const gap = 'half year not in an official file';
+  assert.deepEqual(made().store.companies['1234.TW'].periods['2026Q2'], { form: 'ci', basis: 'ytd', start: '2026-01-01', end: '2026-06-30', v: { revenue: 200, operatingIncome: 30, netIncome: 20 }, gaps: { grossProfit: gap, netIncomeParent: gap }, sourceDate: '2026-09-17' });
+  assert.deepEqual([made({ 稅後淨利: '' }).refused, made({ 季別: '1' }).refused, made({}, 'ci', '6534').refused], [['1234.TW an empty cell in the short file'], ['1234.TW other period'], ['6534.TW not compared with the prints']]);
+  for (const form of ['fh', null]) assert.deepEqual(made({}, form), { ...made({}, form), refused: [] }, 'another form is not refused, only not read');
+  assert.deepEqual(made({}, 'fh').store.companies, {});
+  assert.equal(made({}, 'ci', '3711').store.companies['3711.TW'].periods['2026Q2'].restated, true);
 });
 
 test('the archive is built only from the checked files, and a month only from its own report', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-raw-')); fs.writeFileSync(path.join(dir, 'twse_14_20260917.json'), '[]');
-  assert.throws(() => A.main(['--raw', dir, '--copy', dir, '--out', path.join(dir, 'x.json')]), /twse_14_20260917\.json is not the file that was checked/);
-  assert.throws(() => A.checkedCopy(dir), /the copy is not the one that was checked/);
+  assert.throws(() => A.main(['--raw', dir, '--out', path.join(dir, 'x.json')]), /twse_14_20260917\.json is not the file that was checked/);
   const month = [{ 出表日期: '1150827', 資料年月: '11506', 公司代號: '1234', '營業收入-當月營收': '1', '營業收入-去年當月營收': '2', '累計營業收入-當月累計營收': '3', '累計營業收入-去年累計營收': '4' }];
   const { store, refused } = buildArchive((id) => (id === 'twse:2026-07' ? month : []), () => null, '2026-12-25');
   assert.deepEqual([store.companies, refused], [{}, ['1234.TW other month 2026-06']]);
