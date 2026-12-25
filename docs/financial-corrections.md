@@ -1376,11 +1376,12 @@ Die Füllung gilt nur, solange alles dazu passt, und das wird bei jedem Lauf neu
 
 ## 25.12.2026: EBOS, Jahreszahlen in falscher Währung
 
-EBOS (EBO.AX, EBO.NZ, EBOSF, EBOSY) berichtet in australischen Dollar. Die Jahreszahlen des Anbieters tragen das Kennzeichen AUD, liegen aber um 1,2165 (2026), 1,0768 (2025) und 1,0926 (2024) über den gedruckten.
-Das passt zu einer Umrechnung in neuseeländische Dollar zum Bilanzstichtag, belegt ist die Ursache nicht. Gezeigt wurden 24,2 Prozent Umsatzwachstum, laut Geschäftsbericht sind es 9,9 Prozent.
+EBOS (EBO.AX, EBO.NZ, EBOSF, EBOSY) berichtet in australischen Dollar. Der Anbieter liefert die Jahreszahlen in neuseeländischen Dollar und schreibt das auch dazu (`currencyCode: NZD`, abgerufen am 25.12.2026).
+Unser Abruf verliert dieses Kennzeichen und liest sie als australische Dollar; sie liegen deshalb um 1,2165 (2026), 1,0768 (2025) und 1,0926 (2024) über den gedruckten. Gezeigt wurden 24,2 Prozent Umsatzwachstum, laut Geschäftsbericht sind es 9,9 Prozent.
 
 Warum eine Sperre und keine Korrektur: Der Fehler betrifft die ganze Jahresrechnung samt Bilanz und Cashflow. Nur den Umsatz zu ersetzen, würde Margen und Kapitalrendite aus zwei Währungen mischen. Vorbild ist Wisdom Marine (2637.TW).
-P/S, EV/Sales, KGV, Bruttomarge und Eigenkapitalrendite bleiben, weil sie nicht auf den Jahreszahlen beruhen oder Verhältnisse innerhalb einer Währung sind.
+P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, weil sie nicht auf den Jahreszahlen beruhen oder Verhältnisse innerhalb einer Währung sind. Gewinn- und Buchwertrendite im Bewertungs-Export fallen weg, sie beruhen auf denselben Jahreszahlen.
+Offen: KGV (15,98 gezeigt, aus dem gedruckten Gewinn je Aktie rund 17,0) und Ausschüttungsquote von EBO.AX passen nicht zum Geschäftsbericht. Beide kommen fertig vom Anbieter, die Ursache ist ungeklärt; diese Sperre ändert sie nicht.
 
-Grenze: Der Fingerabdruck besteht aus Name und Berichtswährung, weil die gespeicherten Beträge täglich mit dem Kurs umgerechnet werden. Er meldet deshalb nicht, wenn der Anbieter die Zahlen berichtigt.
-Nachprüfen nach dem Halbjahresbericht im Februar 2027: Stimmt der Jahresumsatz mit 13.486,7 und 12.266,9 Mio. AUD überein, werden die vier Zeilen entfernt.
+Grenze: Der Fingerabdruck besteht aus Name und Berichtswährung, weil die gespeicherten Beträge täglich mit dem Kurs umgerechnet werden. Er meldet deshalb nicht, wenn die Zahlen wieder stimmen.
+Entfernt werden die vier Zeilen, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 13.486,7 und 12.266,9 Mio. AUD übereinstimmt; spätestens nachprüfen im Februar 2027. Eine gespeicherte Sperre verschwindet erst mit dem nächsten vollen Abruf der Notierung.
