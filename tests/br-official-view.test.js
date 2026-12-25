@@ -29,6 +29,7 @@ test('the printed three-month columns of one form, in whole reais; nine months n
   assert.deepEqual([r.version, r.newestFiled, r.statement, r.exchange, 'cik' in r, 'olderQuarter' in r], [2, '2026-11-05', 'consolidated', 'B3', false, false]);
   assert.match(r.newestUrl, /NumeroSequencialDocumento=200$/);
   assert.deepEqual(firm({ con: rowsOf(DRE, {}, SPANS.slice(2)) }).out, ['no-three-month-column', 'ITR ' + END]);
+  assert.equal(firm({ con: rowsOf(DRE, {}, [['ÚLTIMO', '2026-04-01', '2026-06-30', 1], ...SPANS.slice(1)]) }).out[0], 'no-three-month-column', 'three months that end before the form does are not the newest quarter');
   assert.equal(firm({ con: rowsOf(DRE, { ESCALA_MOEDA: 'UNIDADE' }) }).row.revenue.value, 1100, 'the scale is read');
   assert.equal(firm({ con: rowsOf(DRE, { ESCALA_MOEDA: 'MILHAO' }) }).out[0], 'other-scale');
   assert.equal(firm({ con: rowsOf(DRE, { MOEDA: 'DOLAR' }) }).out[0], 'other-currency');
