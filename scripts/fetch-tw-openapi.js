@@ -22,6 +22,8 @@ const PAUSE_MS = 1500;
 // listed 1071 income / 1081 register rows, OTC 903 / 903.
 const FIRST_MIN = { twse: 950, tpex: 800 };
 const SHRINK_FLOOR = 0.9;
+// The register is dated daily, the statements almost daily, the monthly reports once a month.
+const STANDS_STILL_DAYS = 40;
 const fileName = (ds) => ds.id.replace(/:/g, '_') + '.json';
 
 /** The sources date their answers in Taiwan time (UTC+8, no summer time).
@@ -40,7 +42,6 @@ async function run({ outDir, today, load }) {
     stores[g] = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {
       schemaVersion: 1, group: g,
       unit: g === 'company' ? 'shares; paidInCapitalTwd in TWD' : 'thousand TWD',
-      attribution: T.ATTRIBUTION,
       datasets: {}, companies: {},
     };
   }
@@ -84,6 +85,8 @@ async function run({ outDir, today, load }) {
     }
   }
 
+  for (const { ds, records } of parsed) problems.push(...T.blankFields(stores[ds.group], ds, records, SHRINK_FLOOR).map((x) => ds.id + ': ' + x));
+
   const of = (group, exchange, form) => parsed.filter((p) => p.ds.group === group && p.ds.exchange === exchange && (!form || p.ds.form === form)).flatMap((p) => p.records);
   for (const ex of ['twse', 'tpex']) {
     const share = T.checkShareCapitalUnit(of('balance', ex, 'ci'), of('company', ex));
@@ -92,6 +95,10 @@ async function run({ outDir, today, load }) {
     if (monthly.median !== null && !(monthly.median > 0.5 && monthly.median < 2)) problems.push(ex + ': monthly revenue unit check, median ratio ' + monthly.median);
   }
   if (problems.length) throw new Error('nothing written:\n  ' + problems.join('\n  '));
+
+  for (const { ds, sourceDate } of parsed) {
+    if (sourceDate && (Date.parse(today) - Date.parse(sourceDate)) / 86400000 > STANDS_STILL_DAYS) console.log('::warning::[tw-openapi] ' + ds.id + ' still carries the table of ' + sourceDate);
+  }
 
   const result = {};
   for (const g of GROUPS) {
@@ -106,7 +113,9 @@ async function run({ outDir, today, load }) {
       for (const r of records) periods[r.period] = Math.max(periods[r.period] || 0, records.filter((x) => x.period === r.period).length);
       store.datasets[ds.id] = { periods, sourceDate: sourceDate || known.sourceDate || null };
     }
-    if (total.added || total.revised || !fs.existsSync(path.join(outDir, g + '.json'))) {
+    const attribution = T.attributionOf(g, today.slice(0, 4)), renamed = store.attribution !== attribution;
+    store.attribution = attribution;
+    if (total.added || total.revised || renamed || !fs.existsSync(path.join(outDir, g + '.json'))) {
       fs.mkdirSync(outDir, { recursive: true });
       writeFileAtomic(path.join(outDir, g + '.json'), T.serialiseStore(store));
       total.written = true;
