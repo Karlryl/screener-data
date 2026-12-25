@@ -101,7 +101,7 @@ function regressionInputs(ticker) {
   const summaryRows = series => series.slice().reverse().map(({ date, ...r }) => ({ ...r, endDate: date }));
   const summary = {
     price: { currency: 'USD', regularMarketPrice: regression.conventions.synthetic.quotePrice.value, marketCap: next.marketCap.value },
-    summaryDetail: { marketCap: next.marketCap.value }, financialData: { financialCurrency: 'USD' },
+    summaryDetail: { marketCap: next.marketCap.value, trailingPE: 21 }, financialData: { financialCurrency: 'USD' },
     defaultKeyStatistics: { mostRecentQuarter: c.supplierConfirmation.summaryMostRecentQuarter },
     quoteType: { quoteType: regression.conventions.synthetic.quoteType.value },
     incomeStatementHistory: { incomeStatementHistory: summaryRows(income) },
@@ -140,6 +140,7 @@ function assertRetained(f, m, ticker, shown = null) {
   assert.equal(out.price.regularMarketPrice, regression.conventions.synthetic.quotePrice.value);
   assert.equal(out.marketCap.value, regression.cases[ticker].candidate.marketCap.value);
   assert.equal(out.marketCap.source, 'yahoo_quoteSummary');
+  assert.equal(out.meta.quotePe.value, 21, "the answer's P/E goes with its price");
   assert.equal(out.meta.asOf, new Date(regressionNow).toISOString());
   assert.equal(out.meta.fundamentalsRetainedReason, reason);
   assert(f.files.get(f.cp).equals(f.before.cache));
@@ -170,7 +171,7 @@ function changedLeaves(a, b, prefix = '') {
   return Object.is(a, b) ? [] : [prefix];
 }
 // Named whitelist for quote/FX provenance, price-only markers, quality metadata and the reason.
-const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|meta\.(?:asOf|quotePe(?:\.(?:value|price|at))?|splitStep|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
+const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|meta\.(?:asOf|quotePe(?:\.(?:value|price|at|pullPrice))?|splitStep|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
 function financialChanges(a, b) { return changedLeaves(a, b).filter(p => !retainedLeafWhitelist.test(p)); }
 function assertNoRefresh(f, m) {
   assert(f.files.get(f.sp).equals(f.before.snapshot)); assert(f.files.get(f.cp).equals(f.before.cache));

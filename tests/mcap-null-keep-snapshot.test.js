@@ -229,6 +229,8 @@ const reviewCases = {
     now += day; cap = 6e9; quoteExtra = { regularMarketPrice: 144, trailingPE: 24 }; await pullAll({ stocks: [stock] }, out, 0);
     s = read(snapPath); assert.equal(s._pullMode, 'price-only', 'the second run must take the price-only path');
     assert.deepEqual([s.metrics.priceSales.value, s.metrics.pe.value], [4, 20], 'metrics stay as pulled'); assert.deepEqual(shown(), [4.8, 24]); assert.deepEqual([s.meta.quotePe.price, s.meta.quotePe.pullPrice], [144, 120]);
+    const calm = files.get(snapPath); now += day; quoteExtra = { regularMarketPrice: 96, trailingPE: 16 }; await pullAll({ stocks: [stock] }, out, 0);
+    assert.equal(read(snapPath).meta.splitStep, true, 'a price step at an unchanged market cap is marked'); files.set(snapPath, calm); now -= day;
     now += day; cap = 3e9; quoteExtra = { regularMarketPrice: 72, trailingPE: 12 }; await pullAll({ stocks: [stock] }, out, 0);
     s = read(snapPath); assert.equal(s.meta.splitStep, true, 'a halved market cap is marked'); assert.deepEqual(shown(), [null, null]);
     now += day; cap = 6e9; quoteExtra = { regularMarketPrice: 72, trailingPE: 24 }; await pullAll({ stocks: [stock] }, out, 0);
