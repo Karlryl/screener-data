@@ -7,7 +7,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { evProof, evUntested } = require('../lib/ev-proof.js');
-const { buildUniverse, evImplausible, EV_UNPROVABLE, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
+const { buildUniverse, evImplausible, EV_UNPROVABLE, SALES_NZD, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
 const { mischVal, mischVerhaeltnisUnkorrigiert } = require('../scripts/write-board-history.js');
 const { MAX_FCF_MARGIN_PCT } = require('../scripts/write-rule40-export.js');
 const snapshots = require('./fixtures/w6/snapshots.json');
@@ -635,6 +635,27 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
     assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
   for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
+});
+
+test('P/S and EV/S of a New Zealand line with Australian reports are empty while the trailing revenue misses the last year (stored rows of 19.12.2026)', () => {
+  const line = (trading, reporting, ttm, year) => {
+    const s = withMetrics({ priceSales: 0.38, enterpriseToRevenue: 0.48, enterpriseValue: 3.25e9, revenueTTM: ttm }, 'VNT.NZ');
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: reporting, tradingCurrency: 'USD', tradingCurrencyOriginal: trading, mischVerhaeltnisFaktor: 0.833 });
+    s.marketCap = { value: 2.66e9 }; s.annual.annualRev = year === null ? [] : [year]; s.annual.annualBalance = [{ totalDebt: 0.7e9, totalCash: 0.2e9 }];
+    return rowOf(s);
+  };
+  for (const [ttm, year] of [[6.774e9, 3.956e9] /* VNT.NZ */, [15.232e9, 10.569e9] /* EBO.NZ */, [6.774e9, null]]) {
+    const wrong = line('NZD', 'AUD', ttm, year);
+    assert.deepEqual([wrong.ps, wrong.evs, wrong.evsSt], [undefined, undefined, undefined]);
+    assert.equal(wrong.aus.filter(a => a === SALES_NZD).length, 1);
+    const feed = row => ({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [row] });
+    assert.deepEqual(validateUniverse(feed(wrong), 1000), []);
+    assert.ok(validateUniverse(feed({ ...wrong, ps: 0.38 }), 1000).length, 'the validator refuses a value beside its reason');
+  }
+  // Other direction: a fitting figure comes back by itself, and no other line is touched.
+  for (const right of [line('NZD', 'AUD', 3.863e9, 3.956e9), line('AUD', 'AUD', 6.774e9, 3.956e9), line('NZD', 'NZD', 6.774e9, 3.956e9)]) {
+    assert.equal(right.ps, 0.38); assert.ok(!right.aus.includes(SALES_NZD));
+  }
 });
 
 test('EV/S far above market cap plus the whole balance sum is empty for every firm, also without a debt figure (stored rows of 19.12.2026)', () => {

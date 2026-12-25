@@ -1639,6 +1639,9 @@ the EV ratios with market cap + debt - cash (USD, newest annual balance) within 
 `mixed` (factor above 1 only) takes the vendor EV as market cap plus net debt as a reporting-currency number and computes EV = market cap + (EV - market cap) / factor,
 ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, or a market cap more than 25 % from the stored one leaves the EV ratios empty
 (`withheld`, with `meta.evWithheldReason`), and `aus` gets `evs-waehrung`. Rows from before the change keep the two detectors above until their next full pull.
+**Trailing revenue of New Zealand lines (25.12.2026):** when the line trades in NZD, the firm reports in AUD and the vendor's trailing revenue is more than 1.3 times the last fiscal
+year, `ps` and `evs` are absent and `aus` carries the sentence "P/S und EV/Sales werden nicht gezeigt, weil …". The vendor's figure is 1.753 times that of the Australian line on all four
+such lines (VNT, EBO, ANZ, WBC); why is not known. The value comes back by itself once it fits.
 **EV of two close currencies and the mark `evsSt` (25.12.2026, `lib/ev-proof.js`):** the pull tests no reading when the trading/reporting factor lies inside 1/e to e (GBP, EUR,
 CHF, HKD against USD), and there the vendor EV itself can be wrong (BTI 19.95 against 5.04 for BATS.L; NGG, RELX, WPP, SRAD, ONON; why is not known). On these rows `evs` stays only
 when the vendor EV lies within 25 % of market cap + debt - cash (USD, newest annual balance; without total debt the vendor's debt-to-equity times equity), otherwise `evs-implausible`.
