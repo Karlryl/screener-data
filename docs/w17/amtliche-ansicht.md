@@ -185,19 +185,20 @@ The start state holds 87 changed series: 344 empty cells are filled, none is los
 A blind reading on 2026-12-25 found no wrong figure in the first version. It found the stated limit of the third proof too low, the way back over longer periods, and a remainder in the arithmetic that kept Fortune Brands out; all three are corrected here. The correction itself was not read by anyone else yet.
 
 ## Two filings give the year before differently, 2026-12-25 (proposal, stands on the section above)
-50 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
+52 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
 
-**Rule.** For the growth of revenue the newest report's own comparison column counts, as the firm itself compares. The same reader runs over that one filing alone (its facts, its page), so no second version can get in. All of this has to hold, else the firm stays outside:
+**Rule.** For the growth of revenue the newest report's own comparison column counts, as the firm itself compares. The same reader runs over that one filing alone (its facts, its page), so no older version can get in. All of this has to hold, else the firm stays outside:
 - the newest quarter is printed as three months, and the filing alone gives the same quarter, the same amount and the same row as the series;
-- the year before is printed as three months, in the same row of the same statement, with the same last day as the empty quarter of the series;
+- the year before is printed as three months, under the same row name in the same filing, with the same last day as the empty quarter of the series;
+- no other quarterly or annual report and no correction of one was received on the day of that report or since: it may have changed the same quarter once more, and then the older column would come back;
 - the cell of the series is empty with `restatement-conflict:...`, not for any other reason. A figure of the series is never replaced.
 
 The figure stands in the firm file as `comparison`, behind the quarters, and in the view as `revenueYearBefore` with the newest report as its source.
 
-**Result, same data day.** 1,554 to **1,600 rows**, 1,584 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 50 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter), CSGP, HLIT (one of the conditions fails; which one was not looked into).
-**Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 44 of the 46 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure.
+**Result, same data day.** 1,554 to **1,602 rows**, 1,586 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 52 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter).
+**Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 46 of the 48 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure.
 
-**Where the two versions come from.** In about half of the firms the quarter itself is unchanged or only rounded anew, and another period of that year differs. In the others a business was sold or regrouped (DuPont, Aptiv, IFF, Trimas, Teleflex, Kontoor): the newest report leaves it out in both columns. Growth then compares like with like, but it is not the growth the older report would give. In million:
+**Where the two versions come from.** In 18 of the first 46 firms the quarter itself is unchanged or only rounded anew, and another period of that year differs. In most others a business was sold or regrouped (DuPont, Aptiv, IFF, Trimas, Teleflex, Kontoor, Harmonic): the newest report leaves it out in both columns. In six the newest figure is higher than an earlier one (GPN, HPK, NDAQ, PAG, RKT, ZTS); why was not looked into. Growth then compares like with like, but it is not the growth the older report would give. In million:
 
 | Ticker | Newest quarter | Year before, newest report | Year before, earlier reports | Growth | Source |
 |---|---|---|---|---|---|
@@ -211,6 +212,7 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 | COMP | 3897 | 1846 | 1846 | 111.1 % | [report](https://www.sec.gov/Archives/edgar/data/1563190/000156319026000181/0001563190-26-000181-index.htm) |
 | CRBG | 6164 | 5416 | 5416 | 13.8 % | [report](https://www.sec.gov/Archives/edgar/data/1889539/000188953926000159/0001889539-26-000159-index.htm) |
 | CRWV | 3661 | 1365 | 1364.676 | 168.2 % | [report](https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/0001769628-26-000465-index.htm) |
+| CSGP | 952 | 834 | 833.6 | 14.1 % | [report](https://www.sec.gov/Archives/edgar/data/1057352/000105735226000083/0001057352-26-000083-index.htm) |
 | DD | 1868 | 1795 | 3072 / 1795 | 4.1 % | [report](https://www.sec.gov/Archives/edgar/data/1666700/000166670026000060/0001666700-26-000060-index.htm) |
 | ECVT | 308.636 | 204.907 | 204.907 | 50.6 % | [report](https://www.sec.gov/Archives/edgar/data/1708035/000170803526000108/0001708035-26-000108-index.htm) |
 | ETSY | 692.469 | 624.153 | 678.026 | 10.9 % | [report](https://www.sec.gov/Archives/edgar/data/1370637/000137063726000092/0001370637-26-000092-index.htm) |
@@ -220,6 +222,7 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 | GPN | 3306.284 | 2019.509 | 2007.637 | 63.7 % | [report](https://www.sec.gov/Archives/edgar/data/1123360/000112336026000093/0001123360-26-000093-index.htm) |
 | HL | 394.82 | 315.998 | 409.542 | 24.9 % | [report](https://www.sec.gov/Archives/edgar/data/719413/000119312526445748/0001193125-26-445748-index.htm) |
 | HLI | 692 | 660 | 659.452 | 4.8 % | [report](https://www.sec.gov/Archives/edgar/data/1302215/000130221526000074/0001302215-26-000074-index.htm) |
+| HLIT | 148.838 | 90.492 | 142.382 | 64.5 % | [report](https://www.sec.gov/Archives/edgar/data/851310/000119312526451855/0001193125-26-451855-index.htm) |
 | HPK | 256.82 | 208.737 | 188.862 | 23 % | [report](https://www.sec.gov/Archives/edgar/data/1792849/000143774926035881/0001437749-26-035881-index.htm) |
 | IFF | 1942 | 1869 | 2694 | 3.9 % | [report](https://www.sec.gov/Archives/edgar/data/51253/000005125326000041/0000051253-26-000041-index.htm) |
 | IREN | 228 | 240 | not filed under this name | -5 % | [report](https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/0001878848-26-000066-index.htm) |
@@ -248,5 +251,11 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 | ZD | 289.326 | 306.532 | 363.711 | -5.6 % | [report](https://www.sec.gov/Archives/edgar/data/1084048/000108404826000052/0001084048-26-000052-index.htm) |
 | ZTS | 2391 | 2422 | 2400 | -1.3 % | [report](https://www.sec.gov/Archives/edgar/data/1555280/000155528026000050/0001555280-26-000050-index.htm) |
 
+**Net income can hold a sold business.** In 15 of the new rows, and in 73 of the whole list, revenue is that of the business kept, while net income is the whole profit of the parent: Teleflex shows 567.8 million of revenue and 927.4 of net income, of which 54.3 come from the business kept; also CERT, DD, ECVT, ETSY, GPN, IFF, LKQ, MYE, NGVT, PPLI, PRG, TRIP, TRS, VYX. Both figures are the printed ones; a page that shows them side by side should say so.
+
+**If this arrives after the first run of the job, both caches need a new key**, as in the sections above; else a kept firm has no `comparison` until its next report.
+
 **To know.** BKV's total holds gains on derivatives (85 and 169 of its 478 and 456 million); the plan allows that (7a, a), its label says "Total revenues and other operating income". RHLD, CRWV, COMP, RKT, FRHC and GPN grew this much by purchases or by themselves; the figure is as reported and the cause was not looked into.
-**Tests.** Four new ones on Apple's real report with an invented older version, one on the view. 28 deliberate breaks: 26 turn a test red, two are covered by a second condition (an empty cell has no filing; a calculated cell without its parts fails the cell check).
+**Tests.** Five new ones on Apple's real report with an invented older version, one on the view. 33 deliberate breaks: 31 turn a test red, two are covered by a second condition (an empty cell has no filing; a calculated cell without its parts fails the cell check).
+
+A blind reading on 2026-12-25 found the 50 figures of the first version right, and one gap: a correction filed after the newest report could have let the old column back in. That is closed (the fourth condition above; none of the 52 firms has such a filing). It was found on NCR Atleos in 2025 (1,080 against the corrected 1,078 million). The correction itself was not read by anyone else yet.
