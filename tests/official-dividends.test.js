@@ -36,6 +36,28 @@ test('two amounts for one period, and quarters that do not add up, are empty', (
   reason(run(plain().map((r) => (r.accn === 'acc-nine25' ? { ...r, val: 1.2 } : r))).declaredTtm, 'quarter-4:negative');
   reason(run(plain().map((r) => (r.accn === 'acc-nine25' ? { ...r, val: 0.9996 } : r))).declaredTtm, 'quarter-4:remainder-too-small');
 });
+test('a cumulative period that only repeats the rate of one quarter is not read as a sum', () => {
+  // Helmerich & Payne: 0.25 for three, six, nine and twelve months. That is not one payment and three quarters of zero.
+  const h = [fact('year25', 0.25), fact('nine25', 0.25), fact('b', 0.25), fact('half26', 0.25), fact('nine26', 0.25)];
+  reason(run(h).declaredTtm, 'quarter-1:cumulative-figure-did-not-grow');
+  // Granite: single quarters are printed as well, the nine months repeat the last one; the year is a sum.
+  const g = [fact('year25', 0.52), fact('nine25', 0.13), fact('a1', 0.13), fact('a2', 0.13), fact('a3', 0.13), fact('b', 0.13), fact('c', 0.13), fact('half26', 0.13), fact('d', 0.13), fact('nine26', 0.13)];
+  assert.equal(run(g).declaredTtm.value, 0.52);
+  // Without the first quarters of the year before, the fourth one is unknown and not 0.39.
+  reason(run(g.filter((r) => r.accn !== 'acc-a1')).declaredTtm, 'quarter-4:quarter-missing');
+});
+test('a remainder far below the quarters on both sides of it is not trusted', () => {
+  // La-Z-Boy: the tagged year holds less than its quarters, the remainder is 0.08 between two quarters of 0.24.
+  const l = [fact('year25', 0.76), fact('nine25', 0.68), fact('a3', 0.24), fact('b', 0.24), fact('c', 0.24), fact('d', 0.24)];
+  reason(run(l).declaredTtm, 'quarter-4:remainder-below-both-neighbours');
+  // A firm that raised its dividend from 0.08 has a low quarter before it as well.
+  assert.equal(run(l.map((r) => (r.accn === 'acc-a3' ? { ...r, val: 0.08 } : r))).declaredTtm.value, 0.8);
+});
+test('a quarter without a dividend is 0 when it is printed, or when the sum before it is more than one payment', () => {
+  const n = [fact('year25', 1.12), fact('nine25', 1.12), fact('a3', 0.28), fact('b', 0.6), fact('c', 0.3), fact('d', 0.3), fact('nine26', 1.2)];
+  assert.deepEqual([run(n).declaredTtm.value, run(n).declaredTtm.quarters[3].value], [1.2, 0]);
+  assert.equal(run([fact('year25', 0), fact('nine25', 0), fact('b', 0), fact('c', 0), fact('d', 0)]).declaredTtm.value, 0);
+});
 test('a report filed after the data day, another form and another currency are not used', () => {
   reason(run(plain().map((r) => (/-(d|nine26)$/.test(r.accn) ? { ...r, filed: '2026-12-20' } : r))).declaredTtm, 'quarter-1:quarter-missing');
   reason(run(plain().map((r) => ({ ...r, form: '8-K' }))).declaredTtm, 'not-in-companyfacts');
