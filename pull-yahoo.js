@@ -46,6 +46,7 @@ const ADS_HAND_TABLE = loadAdsHandTable();
 const SHARE_COUNT_TABLE = loadShareCountTable();
 const { applyMarketCapGuard, marketCapFloor, tradingRate, retainStalePriceHold, table: STRICT_SHARE_COUNT_TABLE } = require('./lib/market-cap-guard.js');
 const { sizeExitRunDay } = require('./lib/size-exits.js');
+const { quotePe, splitStep } = require('./lib/carried-multiples.js');
 const { loadStatementCurrencyTable, statementFactor, statementRowPending, holdStatementSeries } = require('./lib/statement-currency-hand-table.js');
 const STATEMENT_CCY_TABLE = loadStatementCurrencyTable();
 const { loadReportingCurrencyTable, reportingCurrencyFill, applyReportingRowHold, reportingRowPending, keepHoldClock, holdRow, heldCounters } = require('./lib/reporting-currency-hand-table.js');
@@ -2709,7 +2710,9 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
       // longBusinessSummary — at 200-1000 chars × ~19k stocks it would bloat
       // snapshots by 4-20MB on disk; UI tooltip can re-fetch on demand.
       country:                  _y(ap, 'country'),
-      fullTimeEmployees:        _y(ap, 'fullTimeEmployees')
+      fullTimeEmployees:        _y(ap, 'fullTimeEmployees'),
+      // 25.12.2026: P/E and native price of this answer; the price-only run renews them (lib/carried-multiples.js, display only).
+      quotePe:                  quotePe(_y(sd, 'trailingPE'), _y(pr, 'regularMarketPrice'), asOf)
     },
     // Tag 134: marketCap stored in reportingCurrency at mapper level;
     // _convertSnapshotToUSD applies FX conversion uniformly across all currency-denominated fields.
@@ -4799,6 +4802,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       writeFloorExitCarrier(outputDir, stock, existing.marketCap, MIN_MCAP, newAsOf, { time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap });
       throw new Error('price-only floor: mcap=' + (mcapNow/1e9).toFixed(2) + 'B < $' + formatSizeFloor(MIN_MCAP) + 'B — snapshot removed');
     }
+    // 25.12.2026: today's P/E of the quote and a mark for a half-booked split, both display only (lib/carried-multiples.js).
+    const pe = quotePe(q.trailingPE, q.regularMarketPrice, newAsOf);
+    if (splitStep({ cap: existing.marketCap, capBefore: previousQuote.marketCap, pe, peBefore: existing.meta.quotePe, marked: existing.meta.splitStep })) existing.meta.splitStep = true;
+    existing.meta.quotePe = pe;
     // Mark mode for downstream visibility
     existing._pullMode = 'price-only';
     existing._pullModeAt = newAsOf;
@@ -6183,7 +6190,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             prior.meta.fundamentalsRetainedReason = shownRegression ? fullShownReasonDe : fullPeriodReasonDe;
             const r = await _priceOnlyUpdate(stock, outputDir, prior, {
               regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
-              marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
+              marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'), trailingPE: _y(yahoo.summaryDetail, 'trailingPE'),
               regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
             });
             event.priceUpdated = true;
@@ -6217,7 +6224,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           prior.meta.fundamentalsRetainedReason = revenueGuardReasonDe;
           const r = await _priceOnlyUpdate(stock, outputDir, prior, {
             regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
-            marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
+            marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'), trailingPE: _y(yahoo.summaryDetail, 'trailingPE'),
             regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
           });
           results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });

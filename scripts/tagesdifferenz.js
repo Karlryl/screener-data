@@ -17,7 +17,7 @@ const sha = x => crypto.createHash('sha256').update(x).digest('hex');
 const parse = x => JSON.parse(String(x).replace(/^\uFEFF/, ''));
 const read = p => parse(fs.readFileSync(p));
 const volatile = new Set(['asOf', 'fetchedAt', 'computedAt', '_pullModeAt', 'lastCheckedAt']);
-const marketFields = /^(marketCap|price|meta\.(tradingFxRateApplied|fxRateSourceTrading|tradingCurrencyOriginal|priceCurrency|sharesOutstanding|impliedSharesOutstanding|floatShares)|metrics\.(priceSales|forwardPE|pe|fiftyTwoWeekHigh|enterpriseValue|enterpriseToEbitda|enterpriseToRevenue|beta|targetMeanPrice|targetMedianPrice|dividendYield|payoutRatio))$/;
+const marketFields = /^(marketCap|price|meta\.(tradingFxRateApplied|quotePe|splitStep|fxRateSourceTrading|tradingCurrencyOriginal|priceCurrency|sharesOutstanding|impliedSharesOutstanding|floatShares)|metrics\.(priceSales|forwardPE|pe|fiftyTwoWeekHigh|enterpriseValue|enterpriseToEbitda|enterpriseToRevenue|beta|targetMeanPrice|targetMedianPrice|dividendYield|payoutRatio))$/;
 const germanBoards = { 'consumer-discretionary': 'Zyklischer Konsum', 'consumer-staples': 'Basiskonsum', energy: 'Energie', financials: 'Finanzen', 'health-care': 'Gesundheit', industrials: 'Industrie', 'it-services': 'IT-Dienste', materials: 'Rohstoffe', 'real-estate': 'Immobilien', semiconductors: 'Halbleiter', 'software-comm-services': 'Software und Kommunikation', survival: 'Überleben', 'tech-hardware': 'Technische Hardware', utilities: 'Versorger' };
 
 function clean(x) {

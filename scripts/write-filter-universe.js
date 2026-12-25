@@ -7,6 +7,7 @@ const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { carriedPs, carriedPe } = require('../lib/carried-multiples.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { annualPeriodEnds, staleReason, _tagesnummer, dataDay } = require('../lib/annual-pairs.js');
@@ -189,7 +190,9 @@ function salesMultiples(snapshot, withheld) {
   const revenue = metricVal(snapshot, 'revenueTTM');
   // ponytail: revenue exactly 0 is treated as a placeholder (T2), only a negative divisor proves the sign.
   if ((revenue !== null && revenue < 0) || (ps !== null && ps <= 0)) return { ps: null, evs: null, reason: 'umsatz-negativ' };
-  return { ps: round(ps), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null };
+  // 25.12.2026: P/S on today's market cap (lib/carried-multiples.js); EV/sales still stands on the last full pull.
+  const today = carriedPs(snapshot, ps);
+  return { ps: round(today.value), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null, hint: today.reason };
 }
 
 function usableRule40(snapshot, generatedAt) {
@@ -323,14 +326,16 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const ratio = (name, withheld) => mischVal(snapshot.metrics?.[name], withheld);
     const sales = salesMultiples(snapshot, salesMixed);
     if (sales.reason) aus.push(sales.reason);
+    if (sales.hint) aus.push(sales.hint);
     const evsCurrency = sales.evs !== null && evInReportingCurrency(snapshot);
     if (evsCurrency) aus.push('evs-waehrung');
     const evsBad = sales.evs !== null && !evsCurrency && evImplausible(snapshot);
     if (evsBad) aus.push('evs-implausible');
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
-    const trailing = ratio('pe', mixed);
-    const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
+    const trailing = ratio('pe', mixed), peToday = carriedPe(snapshot, trailing);
+    const pe = finite(peToday.value) && peToday.value > 0 ? round(peToday.value) : null;
+    if (peToday.reason) aus.push(peToday.reason);
     // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
     const explained = key => {
       const held = snapshot.metrics?.[key]?.financialMissing;
