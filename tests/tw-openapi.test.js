@@ -5,6 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const T = require('../lib/tw-openapi.js');
 const { run, taipeiDate } = require('../scripts/fetch-tw-openapi.js');
 const { drawSample, vendorYtd, mopsYtd } = require('../scripts/tw-openapi-shadow-report.js');
@@ -201,8 +202,8 @@ test('fetcher: first run writes, a failed or shrunken source leaves the store un
     const before = snapshot(dir);
     const shrunk = (await answers({ firms: 800 })({ id: '', group: 'income', form: 'ci' }));
     for (const [override, says] of [
-      [{ 'tpex:company': () => { throw new Error('HTTP 500'); } }, /^Error: not written: company; kept: income, balance, monthly\n {2}tpex:company: HTTP 500\n {2}newest stored table: company 2026-12-21$/],
-      [{ 'twse:income:ci': () => shrunk }, /^Error: not written: income; kept: balance, monthly, company\n {2}twse:income:ci: 2026Q3 shrank/],
+      [{ 'tpex:company': () => { throw new Error('HTTP 500'); } }, /^Error: not written: company; kept: monthly twse, monthly tpex, income, balance\n {2}tpex:company: HTTP 500\n {2}newest stored table: company 2026-12-21$/],
+      [{ 'twse:income:ci': () => shrunk }, /^Error: not written: income; kept: monthly twse, monthly tpex, balance, company\n {2}twse:income:ci: 2026Q3 shrank/],
       [{ 'twse:income:ci': () => [] }, /^Error: not written: income; kept/],
     ]) {
       await assert.rejects(run({ outDir: dir, today: '2026-12-23', load: answers({ override }) }), says);
@@ -221,7 +222,7 @@ test('fetcher: implausibly small first answer and a unit change are refused', as
     const load = async (ds) => (ds.group === 'balance' && ds.form === 'ci'
       ? (await inTwd(ds)).map((r) => ({ ...r, 股本: '259323649700.00' })) : inTwd(ds));
     assert.strictEqual(fs.readdirSync(dir).length, 0);
-    await assert.rejects(run({ outDir: dir, today: TODAY, load }), /not written: balance, company; kept: income, monthly[\s\S]*unit check/);
+    await assert.rejects(run({ outDir: dir, today: TODAY, load }), /not written: balance, company; kept: monthly twse, monthly tpex, income[\s\S]*unit check/);
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['income.json', 'monthly.json'], 'either of the two compared tables may be the wrong one');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -244,12 +245,23 @@ test('fetcher: after a failed download nothing more is asked, but the monthly re
   try {
     await run({ outDir: dir, today: TODAY, load: answers() });
     const load = async (ds) => { asked.push(ds.id); if (ds.id === 'twse:income:ci') throw new Error('HTTP 403'); return ds.group === 'monthly' ? december(ds) : answers()(ds); };
-    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load }), /not written: income, balance, company; kept: monthly\n {2}twse:income:ci: HTTP 403\n[\s\S]*not asked/);
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load }), /not written: income, balance, company; kept: monthly twse, monthly tpex\n {2}twse:income:ci: HTTP 403\n[\s\S]*not asked/);
     assert.deepStrictEqual(asked, ['twse:monthly', 'tpex:monthly', 'twse:income:ci']);
     assert.match(file('monthly'), /"2026-12"/);
     const inTwd = async (ds) => (ds.group === 'monthly' ? (await december(ds)).map((r) => ({ ...r, '累計營業收入-當月累計營收': '4765000000000' })) : load(ds)), before = snapshot(dir);
-    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: inTwd }), /nothing written[\s\S]*monthly revenue unit check/);
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: inTwd }), /nothing written[\s\S]*twse:monthly: other unit[\s\S]*tpex:monthly: other unit/);
     assert.strictEqual(snapshot(dir), before);
+    // One exchange out of reach: the report of the other one is kept, and nothing but the monthly reports is asked any more.
+    for (const [down, kept] of [['tpex', 'twse'], ['twse', 'tpex']]) {
+      const d = tmp(), seen = [];
+      try {
+        await run({ outDir: d, today: TODAY, load: answers() });
+        await assert.rejects(run({ outDir: d, today: '2027-01-11', load: async (ds) => { seen.push(ds.id); if (ds.exchange === down) throw new Error('HTTP 503'); return december(ds); } }), new RegExp('kept: monthly ' + kept + '\\n'));
+        assert.deepStrictEqual(seen, ['twse:monthly', 'tpex:monthly']);
+        const c = JSON.parse(fs.readFileSync(path.join(d, 'monthly.json'), 'utf8')).companies;
+        assert.deepStrictEqual(['1000.TW', '1000.TWO'].map((t) => !!c[t]['2026-12']), [kept === 'twse', kept === 'tpex']);
+      } finally { fs.rmSync(d, { recursive: true, force: true }); }
+    }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -262,16 +274,16 @@ test('fetcher: a table in another unit is refused though its partner is empty, b
     await run({ outDir: dir, today: TODAY, load: answers() });
     const before = snapshot(dir);
     for (const [name, override, kept] of [
-      ['monthly, income empty', { 'twse:monthly': bigMonth, 'twse:income:ci': none }, 'balance, company'],
-      ['monthly, income blank', { 'twse:monthly': bigMonth, 'twse:income:ci': blank('income', '營業收入', '營業毛利（毛損）') }, 'balance, company'],
-      ['monthly, income unreadable', { 'twse:monthly': bigMonth, 'twse:income:ci': renamed('income', '營業收入') }, 'balance, company'],
-      ['income, monthly empty', { 'twse:income:ci': bigIncome, 'twse:monthly': none }, 'balance, company'],
-      ['register, balance empty', { 'twse:company': bigPaid, 'twse:balance:ci': none }, 'income, monthly'],
-      ['register, balance unreadable', { 'twse:company': bigPaid, 'twse:balance:ci': renamed('balance', '資產總計') }, 'income, monthly'],
-      ['balance, register empty', { 'twse:balance:ci': bigCapital, 'twse:company': none }, 'income, monthly'],
-      ['balance, register unreadable', { 'twse:balance:ci': bigCapital, 'twse:company': renamed('company', '實收資本額') }, 'income, monthly'],
+      ['monthly, income empty', { 'twse:monthly': bigMonth, 'twse:income:ci': none }, 'monthly tpex, balance, company'],
+      ['monthly, income blank', { 'twse:monthly': bigMonth, 'twse:income:ci': blank('income', '營業收入', '營業毛利（毛損）') }, 'monthly tpex, balance, company'],
+      ['monthly, income unreadable', { 'twse:monthly': bigMonth, 'twse:income:ci': renamed('income', '營業收入') }, 'monthly tpex, balance, company'],
+      ['income, monthly empty', { 'twse:income:ci': bigIncome, 'twse:monthly': none }, 'monthly tpex, balance, company'],
+      ['register, balance empty', { 'twse:company': bigPaid, 'twse:balance:ci': none }, 'monthly twse, monthly tpex, income'],
+      ['register, balance unreadable', { 'twse:company': bigPaid, 'twse:balance:ci': renamed('balance', '資產總計') }, 'monthly twse, monthly tpex, income'],
+      ['balance, register empty', { 'twse:balance:ci': bigCapital, 'twse:company': none }, 'monthly twse, monthly tpex, income'],
+      ['balance, register unreadable', { 'twse:balance:ci': bigCapital, 'twse:company': renamed('company', '實收資本額') }, 'monthly twse, monthly tpex, income'],
     ]) {
-      await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override }) }), new RegExp('kept: ' + kept + '\\n[\\s\\S]*unit check'), name);
+      await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override }) }), new RegExp('kept: ' + kept + '\\n[\\s\\S]*(other unit|unit check)'), name);
       assert.strictEqual(snapshot(dir), before, name);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -311,14 +323,14 @@ test('nothing stored is ever lost: every earlier state stands in the new store, 
 });
 
 test('fetcher: a group that would lose a stored state is not written, the others are', async () => {
-  const dir = tmp(), merge = T.mergeRecords, restated = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r) => ({ ...r, '營業收入-當月營收': '7' }));
+  const dir = tmp(), merge = T.mergeRecords, restated = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r) => ({ ...r, '營業收入-當月營收': '500000000' }));
   const more = async () => (await answers()({ id: '', group: 'balance', form: 'ci' })).map((r) => ({ ...r, 出表日期: '1160515', 年度: '116', 季別: '1' }));
   try {
     await run({ outDir: dir, today: TODAY, load: answers() });
     const file = (g) => fs.readFileSync(path.join(dir, g + '.json'), 'utf8'), before = file('monthly'), load = answers({ override: { 'twse:monthly': restated, 'twse:balance:ci': more } });
     T.mergeRecords = (store, records, day) => { const c = merge(store, records, day); for (const p of Object.values(store.companies)) for (const x of Object.values(p)) delete x.revisions; return c; };
-    await assert.rejects(run({ outDir: dir, today: '2027-05-20', load }), /not written: monthly; kept: income, balance, company\n {2}monthly: 1000 stored states would be lost, e\.g\. 1000\.TW 2026-11/);
-    assert.strictEqual(file('monthly'), before);
+    await assert.rejects(run({ outDir: dir, today: '2027-05-20', load }), /not written: monthly twse; kept: monthly tpex, income, balance, company\n {2}monthly: 1000 stored states would be lost, e\.g\. 1000\.TW 2026-11/);
+    assert.deepStrictEqual(JSON.parse(file('monthly')).companies, JSON.parse(before).companies);
     assert.match(file('balance'), /"2027Q1"/);
     T.mergeRecords = merge;
     await run({ outDir: dir, today: '2027-05-20', load });
@@ -330,7 +342,7 @@ test('fetcher: a group that would lose a stored state is not written, the others
 
 test('fetcher: many unreadable rows refuse their group', async () => {
   const dir = tmp(), bad = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r, i) => (i < 11 ? { ...r, 資料年月: '11599' } : r));
-  try { await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:monthly': bad } }) }), /not written: monthly;[\s\S]*11 rows rejected/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  try { await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:monthly': bad } }) }), /not written: monthly twse;[\s\S]*11 rows rejected/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('a column the list needs that got another name stops the run, for every form', () => {
@@ -393,6 +405,21 @@ test('blank lines of a new quarter are measured against the quarter before it, f
   assert.strictEqual(T.blankFields(store, ds, now(400, 199), 0.9).length, 1, 'firms of another form print other lines');
 });
 
+test('fetcher: tables that drift apart by less than the own-unit limit are still refused by the check between them', async () => {
+  const dir = tmp(), four = (g, f) => async () => (await answers()({ id: '', group: g, form: g === 'monthly' || g === 'company' ? null : 'ci' })).map((r) => ({ ...r, ...f }));
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const before = snapshot(dir), say = (override, text) => assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override }) }), text);
+    for (const ex of ['twse', 'tpex']) {
+      const other = ex === 'twse' ? 'tpex' : 'twse';
+      await say({ [ex + ':monthly']: four('monthly', { '累計營業收入-當月累計營收': '19060000000' }) }, new RegExp('not written: monthly ' + ex + '; kept: monthly ' + other + ', income, balance, company\\n {2}' + ex + ': monthly revenue unit check'));
+      await say({ [ex + ':income:ci']: four('income', { 營業收入: '15594907900.00', 營業成本: '12990923134.00' }) }, new RegExp('not written: income; kept: monthly twse, monthly tpex, balance, company\\n {2}' + ex + ': monthly revenue unit check'));
+      await say({ [ex + ':balance:ci']: four('balance', { 股本: '1037294600.00' }) }, new RegExp('not written: balance, company; kept: monthly twse, monthly tpex, income\\n {2}' + ex + ': share capital unit check'));
+      assert.strictEqual(snapshot(dir), before);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('fetcher: a season that begins with a few firms does not switch the check off', async () => {
   const dir = tmp(), OWNERS = ['淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於共同控制下前手權益', '淨利（淨損）歸屬於非控制權益'], none = Object.fromEntries(OWNERS.map((c) => [c, '']));
   const spring = (firms, over = {}) => ({ 'twse:income:ci': async () => (await answers()({ id: '', group: 'income', form: 'ci' })).slice(0, firms)
@@ -412,9 +439,9 @@ test('fetcher: a refused statement does not cost the monthly report, and the uni
     await run({ outDir: dir, today: TODAY, load: answers() });
     const file = (g) => fs.readFileSync(path.join(dir, g + '.json'), 'utf8'), before = file('income');
     const inTwd = async () => (await december(sets)).map((r) => ({ ...r, '累計營業收入-當月累計營收': '4765000000000' }));
-    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: answers({ override: { 'twse:income:ci': renamed, 'twse:monthly': inTwd } }) }), /not written: income, monthly; kept: balance, company[\s\S]*required column missing[\s\S]*monthly revenue unit check/);
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: answers({ override: { 'twse:income:ci': renamed, 'twse:monthly': inTwd } }) }), /not written: monthly twse, income; kept: monthly tpex, balance, company[\s\S]*twse:monthly: other unit[\s\S]*required column missing/);
     assert.ok(!/2026-12"/.test(file('monthly')));
-    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: answers({ override: { 'twse:income:ci': renamed, 'twse:monthly': () => december(sets) } }) }), /not written: income; kept: balance, monthly, company/);
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: answers({ override: { 'twse:income:ci': renamed, 'twse:monthly': () => december(sets) } }) }), /not written: income; kept: monthly twse, monthly tpex, balance, company/);
     assert.strictEqual(file('income'), before);
     assert.strictEqual(Object.values(JSON.parse(file('monthly')).companies).filter((c) => c['2026-12']).length, 1000);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -424,7 +451,9 @@ test('fetcher: monthly revenue in another unit is refused; a table that stands s
   const dir = tmp(), log = console.log, said = [];
   try {
     const inTwd = async (ds) => (ds.group === 'monthly' ? (await answers()(ds)).map((r) => ({ ...r, '累計營業收入-當月累計營收': '4765000000000' })) : answers()(ds));
-    await assert.rejects(run({ outDir: dir, today: TODAY, load: inTwd }), /monthly revenue unit check/);
+    const never = tmp();
+    await assert.rejects(run({ outDir: never, today: TODAY, load: inTwd }), /not written: monthly twse, monthly tpex, income; kept: balance, company\n {2}twse: monthly revenue unit check[\s\S]*tpex: monthly revenue unit check/, 'the very first run');
+    assert.deepStrictEqual(fs.readdirSync(never).sort(), ['balance.json', 'company.json']); fs.rmSync(never, { recursive: true, force: true });
     console.log = (x) => said.push(x);
     await run({ outDir: dir, today: '2027-02-05', load: answers() });
     assert.ok(said.some((x) => /::warning::.*twse:income:ci.*2026-12-2/.test(x)), said.join());
@@ -432,6 +461,95 @@ test('fetcher: monthly revenue in another unit is refused; a table that stands s
     await run({ outDir: tmp(), today: '2027-01-02', load: answers() });
     assert.deepStrictEqual(said, []);
   } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: a table in another unit than its own stored state is refused, also with its partner and in an industry form', async () => {
+  const dir = tmp(), forms = ['basi', 'fh', 'bd', 'ins', 'mim'], real = async (ds) => (ds.form && ds.form !== 'ci' && FX['twse:' + ds.group + ':' + ds.form] ? clone(FX['twse:' + ds.group + ':' + ds.form]) : (await answers()(ds)).filter((r) => r.公司代號 !== '1409')); // the fixture's firm of the form mim
+  const thousand = (rows) => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, /^(公司代號|SecuritiesCompanyCode|出表日期|Date|年度|Year|季別|Season|資料年月|產業別)$/.test(k) || !/^-?\d+(\.\d+)?$/.test(v) ? v : String(Number(v) * 1000)])));
+  try {
+    await run({ outDir: dir, today: TODAY, load: real });
+    const before = snapshot(dir), big = (...ids) => run({ outDir: dir, today: TODAY, load: async (ds) => (ids.includes(ds.id) ? thousand(await real(ds)) : real(ds)) });
+    for (const ex of ['twse', 'tpex']) {
+      await assert.rejects(big(ex + ':income:ci', ex + ':monthly'), new RegExp(ex + ':monthly: other unit[\\s\\S]*' + ex + ':income:ci: other unit'));
+      await assert.rejects(big(ex + ':balance:ci', ex + ':company'), new RegExp(ex + ':balance:ci: other unit[\\s\\S]*' + ex + ':company: other unit'));
+    }
+    let tried = 0;
+    for (const f of forms) for (const g of ['income', 'balance']) if (FX['twse:' + g + ':' + f]) { tried++; await assert.rejects(big('twse:' + g + ':' + f), new RegExp('twse:' + g + ':' + f + ': other unit')); }
+    assert.ok(tried >= 5, 'forms tried: ' + tried);
+    assert.strictEqual(snapshot(dir), before);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('own unit: per month of the period, field by field from 100 firms on, a line that is no amount in thousands says nothing', () => {
+  const ds = { exchange: 'twse', group: 'income', form: 'ci' }, held = (v, period = '2026Q3') => ({ companies: Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + '.TW', { '2025Q4': { form: 'ci', v: { revenue: 1 } }, [period]: { form: 'ci', v }, '2026Q4': { form: 'fh', v: { revenue: 1 } } }])) });
+  const now = (v, n = 100) => Array.from({ length: n }, (_, i) => ({ ticker: i + '.TW', period: '2027Q1', v })), off = (a, b, n) => T.ownUnit(held(a), ds, now(b, n)).length;
+  assert.strictEqual(off({ revenue: 900 }, { revenue: 300 }), 0, 'three months of nine');
+  assert.strictEqual(off({ revenue: 900 }, { revenue: 62 }), 0); assert.strictEqual(off({ revenue: 900 }, { revenue: 58 }), 1, 'below a fifth');
+  assert.strictEqual(off({ revenue: 900 }, { revenue: 1490 }), 0); assert.strictEqual(off({ revenue: 900 }, { revenue: 1510 }), 1, 'above five times');
+  assert.strictEqual(off({ revenue: 900, netIncome: -900 }, { revenue: 300, netIncome: 300000 }), 1, 'one column alone');
+  assert.strictEqual(off({ revenue: 900 }, { revenue: 300000 }, 4), 0, 'four amounts say nothing'); assert.strictEqual(off({ revenue: 900 }, { revenue: 300000 }, 5), 1);
+  const month = { exchange: 'twse', group: 'monthly', form: null }, store = { companies: Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + '.TW', { '2026-12': { v: { revenue: 100, revenueYtd: 1200 } } }])) };
+  assert.deepStrictEqual(T.ownUnit(store, month, Array.from({ length: 100 }, (_, i) => ({ ticker: i + '.TW', period: '2027-01', v: { revenue: 100, revenueYtd: 100 } }))), [], 'January after December');
+});
+
+test('the remark of a monthly report is kept: it is where a firm says that it restated its totals', async () => {
+  const rows = clone(FX['twse:monthly']); rows[0].備註 = ' 重編去年營收 ';
+  const r = parse('twse:monthly', rows).records[0], store = { companies: {} };
+  assert.strictEqual(r.remark, '重編去年營收');
+  for (const none of ['', '-']) { rows[0].備註 = none; assert.ok(!('remark' in parse('twse:monthly', rows).records[0]), none); }
+  T.mergeRecords(store, [r], TODAY); assert.strictEqual(T.mergeRecords(store, [r], TODAY).unchanged, 1);
+  assert.strictEqual(T.mergeRecords(store, [{ ...r, remark: 'x' }], '2026-12-23').revised, 1, 'another remark is another state');
+  const dir = tmp(), log = console.log, said = [];
+  try {
+    console.log = (x) => said.push(x);
+    await run({ outDir: dir, today: TODAY, load: answers({ override: { 'tpex:monthly': async () => (await answers()({ id: '', group: 'monthly', form: null })).map(({ 備註, ...x }) => x) } }) });
+    assert.deepStrictEqual(said, ['::warning::[tw-openapi] tpex:monthly has no column of remarks any more']);
+  } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: the run ends by itself at its time limit, with the monthly report written', async () => {
+  const dir = tmp(), asked = [];
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const load = async (ds) => { asked.push(ds.id); if (ds.id === 'tpex:monthly') return new Promise(() => {}); return (await answers()(ds)).map((r) => (ds.group === 'monthly' ? { ...r, 出表日期: '1160110', 資料年月: '11512' } : r)); };
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load, limitMs: 1500 }), /kept: monthly twse\n {2}tpex:monthly: time limit of the run/);
+    assert.deepStrictEqual(asked, ['twse:monthly', 'tpex:monthly']);
+    assert.match(fs.readFileSync(path.join(dir, 'monthly.json'), 'utf8'), /"2026-12"/);
+    asked.length = 0;
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: (ds) => { asked.push(ds.id); return new Promise(() => {}); }, limitMs: 50 }), /nothing written/);
+    assert.deepStrictEqual(asked, ['twse:monthly'], 'nothing is asked once the time is up');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: a store that is gone or damaged is named and costs only its own group', async () => {
+  const dir = tmp(), file = path.join(dir, 'balance.json'), kept = /not written: balance; kept: monthly twse, monthly tpex, income, company\n {2}balance: /;
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const good = JSON.parse(fs.readFileSync(file, 'utf8')), first = Object.keys(good.companies)[0];
+    fs.rmSync(file);
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers() }), kept); assert.ok(!fs.existsSync(file), 'no fresh store in its place');
+    for (const [name, change] of [['no v', (e) => { delete e.v; }], ['revisions null', (e) => { e.revisions = null; }], ['revision without v', (e) => { e.revisions = [{ form: 'ci' }]; }]]) {
+      const bad = clone(good); change(bad.companies[first]['2026Q3']); const text = JSON.stringify(bad); fs.writeFileSync(file, text);
+      await assert.rejects(run({ outDir: dir, today: TODAY, load: answers() }), kept, name); assert.strictEqual(fs.readFileSync(file, 'utf8'), text, name);
+    }
+    for (const text of ['{"companies":', '{}']) { fs.writeFileSync(file, text); await assert.rejects(run({ outDir: dir, today: TODAY, load: answers() }), kept); assert.strictEqual(fs.readFileSync(file, 'utf8'), text); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the program ends with 1 when something was refused, and with 0 when all was read', async () => {
+  const dir = tmp(), raw = tmp(), go = () => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'fetch-tw-openapi.js'), '--raw', raw, '--out', dir, '--today', TODAY], { encoding: 'utf8', windowsHide: true });
+  try {
+    const none = go(); assert.strictEqual(none.status, 1); assert.match(none.stderr, /^::error::\[tw-openapi\] nothing written/);
+    for (const ds of T.datasetList()) fs.writeFileSync(path.join(raw, ds.id.replace(/:/g, '_') + '.json'), JSON.stringify(await answers()(ds)));
+    const all = go(); assert.strictEqual(all.status, 0, all.stderr);
+  } finally { for (const d of [dir, raw]) fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test('the register may lose firms over the years without being refused', () => {
+  const ds = { exchange: 'twse', form: null }, store = { companies: Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [i + '.TW', { current: { v: { sharesIssued: 1 } } }])) };
+  const now = (n, printed) => Array.from({ length: n }, (_, i) => ({ ticker: i + '.TW', period: 'current', v: i < printed ? { sharesIssued: 1 } : {} }));
+  assert.deepStrictEqual(T.blankFields(store, ds, now(850, 850), 0.9), []);
+  assert.strictEqual(T.blankFields(store, ds, now(850, 764), 0.9).length, 1);
 });
 
 test('every stored file names agency, year and datasets in the form the licence asks for', () => {
@@ -506,6 +624,7 @@ test('the open data is fetched and committed every day; MOPS is called in one pl
   // A server that hangs may only cost this step: the time limit of the job cancels the commit step too, and with it what China and Brazil delivered.
   const limit = (text) => Number(/^ +timeout-minutes: (\d+)/m.exec(text)[1]);
   assert.ok(limit(step) <= 15 && limit(step) < limit(yml) / 2);
+  assert.ok(yml.indexOf('- name: Fetch Taiwan open data') < yml.indexOf('- name: Commit store + push'), 'read before the commit');
   assert.match(yml, /- name: Commit store \+ push\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/);
   assert.match(step, /= "true" \]; then\n\s+node scripts\/fetch-tw-openapi\.js\n\s+else\n\s+cp -r external-data\/tw-openapi "\$RUNNER_TEMP\/tw-openapi"\n\s+node scripts\/fetch-tw-openapi\.js --out "\$RUNNER_TEMP\/tw-openapi"\n/);
 });
