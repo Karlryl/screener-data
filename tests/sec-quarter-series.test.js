@@ -288,6 +288,28 @@ test('a kept series plus the filings since then equals the full reader, and asks
   assert.ok(!Object.keys(series.firms[CIK].prints).some((x) => !FILINGS.some((f) => f[3] === x)));
 });
 
+test('trouble with the twelve months costs one firm only the block; trouble for everybody is an error', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05')), log = console.error, said = [];
+  const kept = series.firms[CIK], again = () => { console.error = (x) => said.push(x); try { return JSON.parse(S.publishSeries(series, a.state, '2026-08-05', '2026-08-05T06:00:00.000Z').get(CIK + '-AAPL.json')); } finally { console.error = log; } };
+  const quarters = a.firm.quarters, prints = kept.prints;
+  kept.prints = { get [Object.keys(prints)[0]]() { throw new Error('broken page'); } };
+  const broken = again();
+  assert.deepEqual([broken.twelveMonths, broken.quarters], [undefined, quarters]);
+  kept.prints = prints; const firm = kept.firm, newest = firm.quarters[0].revenue.accn;
+  kept.firm = JSON.parse(JSON.stringify(firm), (k, v) => (v?.accn === newest && v.form ? { ...v, form: '10-K' } : v));
+  const refused = again(); kept.firm = firm;
+  assert.deepEqual([refused.twelveMonths, refused.quarters.length], [undefined, quarters.length], 'a block its own check refuses');
+  assert.deepEqual([said.length, said.every((x) => /AAPL|0000320193/.test(x)), !!again().twelveMonths], [2, true, true]);
+});
+
+test('the check of the folder: most firms need their twelve months, and most of these a revenue', () => {
+  const many = (blocks, sums) => { const firms = {}, tickers = {}; for (let i = 0; i < 120; i++) { const cik = String(i + 1).padStart(10, '0'); tickers['A' + String.fromCharCode(65 + Math.floor(i / 26), 65 + i % 26)] = cik;
+    const url = (x) => JSON.parse(JSON.stringify(x).replaceAll('/320193/', '/' + (i + 1) + '/')), t = twelveMonths(APPLE, PRINTS); if (i >= sums) t.revenue = { value: null, reason: 'a-quarter-is-empty' };
+    firms[cik] = { firm: { ...url(APPLE), cik, ...(i < blocks && { twelveMonths: t }) } }; }
+  return L.folderErrors(L.buildFolder({ asOf: DAY, generatedAt: DAY + 'T06:00:00.000Z', indexedThrough: DAY, tickers, firms }), DAY); };
+  assert.deepEqual([many(108, 72), many(107, 107), many(120, 71), many(0, 0)], [[], ['only 107 of 120 firms have twelve months, 107 with revenue'], ['only 120 of 120 firms have twelve months, 71 with revenue'], ['only 0 of 120 firms have twelve months, 0 with revenue']]);
+});
+
 test('a quarter the annual report files with another amount is empty in the series, the others stand (rule of lib/sec-later-filings.js)', () => {
   const facts = JSON.parse(FACTS), rows = facts.facts['us-gaap'].NetIncomeLoss.units.USD, spring = rows.find((x) => x.end === '2026-03-28' && Date.parse(x.end) - Date.parse(x.start) < 100 * 864e5);
   rows.push({ ...spring, accn: K, form: '10-K', filed: '2026-10-30', val: spring.val + 1e9 });
