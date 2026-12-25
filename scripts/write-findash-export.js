@@ -442,6 +442,7 @@ function readFailedMarker(p, label) {
 // gesetzt statt ausgeliefert — eine fehlende Groesse ist harmlos, eine falsche nicht.
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
+const { vendorStore } = require('../lib/official-only.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
@@ -459,7 +460,7 @@ const _mcapClassesCache = new Map();
 
 /** Loads the shadow registry and resets its generation cache. @param {string} [file] Registry path. @param {string} [snapshotsDir] Merged generation directory. */
 function ladeMcapClassesRegistry(file, snapshotsDir = SNAP_DIR) {
-  const entries = Object.values(loadRegistry(file));
+  const entries = vendorStore(Object.values(loadRegistry(file)), []); // compares the vendor's market values
   _mcapClassesByTicker = new Map(entries.flatMap((entry) => entry.classes.map((leg) => [leg.ticker, entry])));
   _mcapClassesDir = snapshotsDir;
   _mcapClassesCache.clear();
@@ -602,7 +603,7 @@ let _wachstumOhneEtikett = 0;
 // definition the firm's own statement does not use, so the number is right but says something else. Bound to the listing,
 // not to a period, because the next quarter does not change the definition. Display only: no value, score or rank reads it.
 // ponytail: no fingerprint on the vendor packet; a firm that changes its reporting needs its row re-checked by hand.
-const DEFINITION_HINTS = new Map(require('../configs/g31-hinweise.json').definitionen.map(d => [d.ticker, { code: d.code, reason: d.reason }]));
+const DEFINITION_HINTS = new Map(vendorStore(require('../configs/g31-hinweise.json').definitionen, []).map(d => [d.ticker, { code: d.code, reason: d.reason }]));
 // Every listing of the main store by loose issuer key, the ones the stale-price gate holds marked with their newest growth
 // period; only keys with a held listing are kept. Built once. The whole group is kept so the production guard against two
 // firms of one loose name (it needs every US primary listing of the group) decides as it does in score.js (Codex R29 P2).

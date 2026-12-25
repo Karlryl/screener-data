@@ -36,6 +36,7 @@ const { writeJsonAtomic } = require('../../lib/atomic-write.js');
 // BH-116: Scoring-Korpus auf die autorisierte Watchlist-Menge schneiden (shape-toleranter Loader,
 // bereits von prune-watchlist/check-pull-stats genutzt -> ein Parser fuer alle drei watchlist.json-Formen).
 const { loadWatchlist } = require('../../lib/watchlist-fs.js');
+const { officialOnly } = require('../../lib/official-only.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SNAP_DIR = path.join(ROOT, 'snapshots');
@@ -479,6 +480,7 @@ function hasFiniteSeries(arr) {
 // tests/scoring/tag561-sec-merge-log.test.js fuehrt beide Zweige AUS, statt den Quelltext
 // nach Schreibmustern abzusuchen. Produktive Aufrufe bleiben einstellig.
 function mergeSecIntoUniverse(u, files = SECANNUAL_FILES) {
+  if (officialOnly()) { console.log('[run-screener] mergeSecIntoUniverse: skipped, official company figures only (these series were accepted against the vendor)'); return u; }
   const data = {};
   for (const p of files) {
     try {
