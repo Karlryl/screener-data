@@ -459,7 +459,8 @@ test('the data run: the quarters come after the box, cost nothing but themselves
   // One failed answer must not make the start state count: what is saved from it would replace the good one.
   for (const [n, id] of [['Restore state of the newest SEC reports', 'box'], ['Restore state of the official SEC quarters', 'series']]) {
     const again = steps[n + ' (second try)'], body = (s) => s.slice(s.indexOf('        continue-on-error')).split('\n      #')[0].trimEnd();
-    assert.ok(steps[n].includes('\n        id: ' + id + '\n') && again.includes('\n        if: steps.' + id + ".outputs.cache-matched-key == ''\n") && nth(n + ' (second try)') === nth(n) + 1, n);
+    assert.ok(steps[n].includes('\n        id: ' + id + '\n') && again.includes('\n        if: steps.' + id + ".outputs.cache-matched-key == ''\n") && nth(n + ' (second try)') === nth(n) + 2, n);
+    assert.equal(steps['Wait before the second try (' + id + ')'].split('\n      #')[0].trimEnd(), 'name: Wait before the second try (' + id + ")\n        if: steps." + id + ".outputs.cache-matched-key == ''\n        run: sleep 90");
     assert.equal(body(again), body(steps[n]), n);
   }
   for (const s of [restore, save, ...boxes]) assert.match(s, /key: [\w-]+\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}(\n|$)/, 'a second attempt can save what it read');
@@ -467,7 +468,7 @@ test('the data run: the quarters come after the box, cost nothing but themselves
   for (const s of [restore, save]) assert.ok(s.includes('path: outputs/sec-latest/quarters-state.ndjson.gz\n'));
   assert.ok(nth('Restore state of the official SEC quarters') < nth('Update newest SEC reports (fail-soft)') && nth('Upload newest SEC reports') < nth('Write official SEC quarters (fail-soft)'), 'the box is safe before the quarters begin');
   const minutes = [...jobs['sec-latest'].matchAll(/timeout-minutes: (\d+)/g)].map((m) => +m[1]), budgets = [...jobs['sec-latest'].matchAll(/--budget-min (\d+)/g)].map((m) => +m[1]);
-  assert.ok(minutes[0] >= minutes[1] + minutes[2] + 5 && budgets.length === 2 && budgets.every((b, i) => b < minutes[i + 1]), 'both steps end before the job is cut off: ' + minutes + ' / ' + budgets);
+  assert.ok(minutes[0] >= minutes[1] + minutes[2] + 8 && budgets.length === 2 && budgets.every((b, i) => b < minutes[i + 1]), 'both steps end before the job is cut off: ' + minutes + ' / ' + budgets);
   const at = ['rm -rf outputs/findash-export/v1/sec;', 'name: sec-quarter-series-${{ github.run_attempt }}\n          path: outputs/findash-export/v1/sec/quarters', 'write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters', 'rm -rf outputs/findash-export/v1/sec/quarters;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
   assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'behind the check of the box, before the guard over the export: ' + at);
 });

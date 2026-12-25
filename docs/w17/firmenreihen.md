@@ -69,7 +69,7 @@ Newest four quarters without a gap: revenue 1,528, net income 1,416, revenue and
 - No further request to SEC for a normal filing.
 - From the moment the index names a filing until it is read, the firm has no series, also not the old one.
 - An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole. The
-  same reason stands when only the series is missing or belongs to another reader or filing list while the box shows the newest report.
+  same reason stands when only the series is missing or belongs to another filing list while the box shows the newest report. When all pages are there and only the version is older, it is `not-calculated-again-yet`.
 - The newest quarter and the box are two readings of one report. Where both give revenue or net income for the same days, they must agree, otherwise the firm
   has no file (`series-check-failed`). On the box of 23.12.2026: 2,925 pairs of 1,465 firms, no difference.
 - An error in the quarters of a firm leaves its box as it is. What only the quarters lack is never fetched while the box is being updated, but by `quarters` afterwards; until then the firm has no series.
@@ -101,10 +101,11 @@ its own; only a folder that passes is handed on. After a raised `SERIES` a day b
 below half of the listings for about three days; after a raised `READER` it is back on the first day, because the update of the box reads the same
 firms; after a lost cache with a start state of twelve weeks ago it took four (replayed on 2026-12-25 with made-up answers of SEC). The list of
 official figures can come back a day after the folder. Without this order each of those days would have been thrown away. It also means: what a
-faulty reader has read is kept even if its folder was never published, so its correction needs a new version number every time.
+faulty reader has read is kept even if its folder was never published, so its correction needs a new version number every time; when the pages themselves were read wrongly, a new start state and a new cache key (see "Daily step"),
+because a kept page is not read again.
 
 A firm that was tried in vain goes behind all others the next time (`tried`, the day, in its kept entry). Before, five firms that SEC refuses every
-day would have stopped the run each day before the firms behind them. The cache is asked a second time when the first answer names no entry: one
+day would have stopped the run each day before the firms behind them. The cache is asked a second time, after a minute and a half, when the first answer names no entry: one
 failed answer would make the start state count, and what is saved from it would replace the good state. The key carries the attempt, so a repeated
 run can save too. When the box and the newest quarter disagree, the firm has no quarters (`series-check-failed`) and the log names it.
 

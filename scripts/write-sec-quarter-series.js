@@ -50,6 +50,9 @@ function fromStore(dir, factsDir) {
   return { tickers, firms };
 }
 
+/** A check that breaks off on a file it cannot read has not found it good: that speaks against the content, not for too little of it. */
+const safely = (check) => { try { return check(); } catch (e) { return ['the check broke off: ' + e.message]; } };
+
 /**
  * Errors of a folder on disk, with the guard over the public tree.
  * @param {string} dir Folder. @param {string} today Day of the run. @returns {string[]} Errors, empty when it may be published.
@@ -57,7 +60,7 @@ function fromStore(dir, factsDir) {
 function checkFolder(dir, today) {
   if (!fs.existsSync(dir)) return ['no folder'];
   if (!fs.existsSync(path.join(dir, 'index.json'))) return ['no index'];
-  const files = readFolder(dir), errors = folderErrors(files, today), terms = guardTerms();
+  const files = readFolder(dir), errors = safely(() => folderErrors(files, today)), terms = guardTerms();
   // The guard over the whole export would stop the boards, so such a folder stays away (the term itself is never printed).
   for (const [name, text] of terms.length ? files : []) if (terms.some((t) => (name + text).toLowerCase().includes(t))) errors.push(name + ': a guarded term');
   return errors;
@@ -80,4 +83,4 @@ function main([command, ...argv]) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { writeFolder, checkFolder, main };
+module.exports = { writeFolder, checkFolder, safely, main };
