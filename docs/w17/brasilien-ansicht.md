@@ -74,7 +74,7 @@ For the two Equatorial companies the place is printed. For CEEB3, ENMT3, REDE3, 
 - **Breaks:** 34 deliberate breaks of code and store, each turns a test red.
 
 ## Open questions of rule
-1. **Fair value in the revenue of electricity companies.** By the rule as given it takes ten listings out. The amounts are 0.1 to 4.5 percent; the companies print them as revenue. If they may stay with a note, up to ten come back.
+1. **Fair value in the revenue of electricity companies.** By the rule as given it takes eight of them out (CEEB3, CLSC3, CPLE3, EGIE3, ENMT3, EQMA3B, EQTL3, REDE3). The amounts are 0.1 to 4.5 percent of the revenue, and other companies of the branch may hold the same without showing it. If they may stay with a note, up to eight come back. VBBR3 (0.1 percent) is the same question for a fuel seller; SLCE3 (24 percent) is not.
 2. **Insurance revenue** in the ordinary layout (RDOR3, SAUD3).
 3. **"Outras Receitas"** of the exchange operator B3SA3: read as other income; it may be plain other revenue.
 4. **Kept as revenue, open to another view:** return on the concession asset of power lines (ISAE3), sector assets of distributors, construction revenue of concessions, the credit business of a retailer (LREN3).
