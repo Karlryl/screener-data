@@ -125,7 +125,7 @@ const child = (on, code) => {
   const row = (s) => ({ ticker: s.meta.ticker, marketCap: s.marketCap.value, revGrowthYoYPct: (s.timeseries.revenueQ[0].value / s.timeseries.revenueQ[4].value - 1) * 100, revGrowthBasis: 'quarter',
     revGrowthSourcePeriodEnd: s.timeseries.revenueQEnds[0], revGrowthSourcePriorPeriodEnd: s.timeseries.revenueQEnds[4], price12m: { source: 'yahoo-price-store' } });
   const exported = (bend = () => {}, extra = {}) => {
-    const v1 = path.join(TMP, 'v1-' + folders++), board = { figuresSource: 'official', figuresAsOf: F.asOf, profitable: firms.map(row), unprofitable: [] }, excluded = { rows: [], listingExits: [{ ticker: 'GONE' }], sizeExits: [] };
+    const v1 = path.join(TMP, 'v1-' + folders++), board = { figuresSource: 'official', figuresAsOf: F.asOf, profitable: firms.map(row), unprofitable: [] }, excluded = { figuresSource: 'official', figuresAsOf: F.asOf, rows: [], listingExits: [{ ticker: 'GONE' }], sizeExits: [] };
     bend(board, excluded);
     const files = { 'full/energy.json': board, 'excluded.json': excluded, ...extra };
     for (const [name, value] of Object.entries(files)) put(path.join(path.basename(v1), name), value);
@@ -134,6 +134,19 @@ const child = (on, code) => {
   const barrier = {
     'a scored row without the mark of its source': [(b) => { b.profitable[0].score = 50; }, /a score without the mark/],
     'scored rows in a file without the day of its figures': [(b) => { Object.assign(b.profitable[0], { score: 50, scoreSource: 'official' }); delete b.figuresAsOf; }, /without the mark and the day/],
+    'an exclusion list without the mark': [(b, x) => { delete x.figuresSource; }, /excluded\.json: company figures in a file without the mark/],
+    'a number in a field nobody has classed': [(b) => { b.profitable[0].ebitdaMarginPct = 12.5; }, /ebitdaMarginPct, a number nobody has classed/],
+    'a number nobody has classed inside an object of the row': [(b) => { b.profitable[0].marketCapClassesShadow = { classes: [{ shares: 5 }] }; }, /marketCapClassesShadow\.classes\.shares, a number nobody/],
+    'an unclassed number under the notes of the comparison list': [(b) => { b.profitable[0].hinweise = [{ details: { acceptedValue: 7 } }]; }, /hinweise\.details\.acceptedValue, a number nobody/],
+    'a gross margin the record does not carry': [(b) => { b.profitable[0].gm = 12.3; }, /gross margin 12\.3/],
+    'a return on equity, which has no official figure yet': [(b) => { b.profitable[0].roe = 12; }, /roe 12, which has no official figure/],
+    'an overview value no two figures give': [(b) => { Object.assign(b.profitable[0], { overviewKind: 'gp', overviewValue: 7.77 }); }, /gp 7\.77, which no two figures/],
+    'a nested overview value no two figures give': [(b) => { b.profitable[0].overview = { kind: 'ffo-badge', value: 7.77 }; }, /ffo-badge 7\.77/],
+    'a Rule of 40 that is not growth plus margin': [(b) => { const r = b.profitable[0]; Object.assign(r, { revGrowthPctUsed: r.revGrowthYoYPct, r40: 999 }); }, /r40 999/],
+    'a used growth above the shown one': [(b) => { const r = b.profitable[0]; r.revGrowthPctUsed = 3 * Math.abs(r.revGrowthYoYPct) + 9; }, /growth used/],
+    'a free cash flow margin of the year of another source': [(b) => { b.profitable[0].fcfShadow = { fcfMarginStmtFY: -88 }; }, /free cash flow margin of the year -88/],
+    'an evidence record with another figure': [(b) => { Object.assign(b.profitable[0], { fieldPath: 'timeseries.revenueQ.0', normalizedValue: 5 }); }, /timeseries\.revenueQ\.0 5, in the record/],
+    'a score of the filter in a file without the mark': [(b) => { b.profitable[0].sc = 50; delete b.figuresSource; }, /without the mark and the day/],
     'a firm without an official record': [(b) => { b.profitable[0].ticker = 'SAP.DE'; }, /SAP\.DE has no official record/],
     'the market value of the vendor': [(b) => { b.profitable[1].marketCap *= 1.01; }, /market value/],
     'a market value the record withholds': [(b) => { b.profitable[1].mc = b.profitable[1].marketCap; b.profitable[1].marketCap = null; b.profitable[1].mc *= 2; }, /market value/],
@@ -225,6 +238,28 @@ const child = (on, code) => {
     put(SIDE.name + '/overview.json', {}); assert.match(sideErrors(dir).join(), /overview\.json: only/); fs.rmSync(path.join(dir, 'overview.json'));
     put(SIDE.name + '/index.json', { generated_at: 'y' }); assert.match(sideErrors(dir).join(), /files of different runs/); fs.rmSync(path.join(dir, 'index.json')); assert.match(sideErrors(dir).join(), /index\.json missing/);
     put(SIDE.name + '/universum.json', { figuresSource: 'official', rows: [] }); assert.match(sideErrors(dir).join(), /universum\.json: marked as official/);
+  });
+
+  await check('barrier: the command reads all three folders and says no with its exit code', () => {
+    const { spawnSync } = require('node:child_process'), script = path.join(ROOT, 'scripts/official-export-check.js'), dir = path.join(TMP, 'cli-' + folders++);
+    const mark = { figuresSource: 'official', figuresAsOf: F.asOf }, bad = { ticker: 'SAP.DE', marketCap: 1 }, board = (rows) => ({ ...mark, profitable: rows, unprofitable: [] });
+    const run = (v1, scoring, side) => {
+      const at = path.join(dir, String(folders++)); for (const [f, v] of [['v1/energy.json', v1], ['scoring/energy.json', scoring], [SIDE.name + '/index.json', side]]) put(path.relative(TMP, path.join(at, f)), v);
+      if (!side.leak) for (const f of SIDE.files) put(path.relative(TMP, path.join(at, SIDE.name, f)), side);
+      return spawnSync(process.execPath, [script, '--corpus', good.out, '--v1', path.join(at, 'v1'), '--scoring', path.join(at, 'scoring'), '--side', path.join(at, SIDE.name)], { encoding: 'utf8' }).status;
+    };
+    const fine = board(firms.map(row)), old = { generated_at: 'x' };
+    assert.equal(run(fine, fine, old), 0); assert.equal(run(board([bad]), fine, old), 1); assert.equal(run(fine, board([bad]), old), 1); assert.equal(run(fine, fine, { ...old, leak: true }), 1);
+    assert.equal(spawnSync(process.execPath, [script]).status, 2);
+  });
+
+  await check('workflow: the switch turns the run over, and the barrier stops it', () => {
+    const steps = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).map((s) => s.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'));
+    const one = (re) => { const hits = steps.filter((s) => re.test(s)); assert.equal(hits.length, 1, String(re)); return hits[0]; };
+    const barrier = one(/run: node scripts\/official-export-check\.js/), turn = one(/echo "W17_OFFICIAL_ONLY=1" >> "\$GITHUB_ENV"/);
+    assert.match(barrier, /\n {8}if: env\.W17_OFFICIAL_ONLY == '1'\n/); assert.match(barrier, /--corpus snapshots --scoring outputs\/hypergrowth --side "\$RUNNER_TEMP\/bisherige-quellen"$/m);
+    assert.match(turn, /\n {8}if: env\.W17_SWITCH == '1'\n/); assert.match(turn, /echo "W17_OFFICIAL_AS_OF=\$as_of" >> "\$GITHUB_ENV"/);
+    for (const s of [barrier, turn]) assert.doesNotMatch(s, /continue-on-error|\|\| (?:true|echo|:)/);
   });
 
   await check('workflow: every copy into the public tree is known, and the scored part passes the barrier first', () => {

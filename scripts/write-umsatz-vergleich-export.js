@@ -26,7 +26,7 @@ const REL_FILE = path.join('vergleich', 'umsatzwachstum.json');
 const SCHEMA = 'findash-export/v1';
 const KIND = 'vergleich-umsatzwachstum';
 const LIST_SIZE = 20, MIN_POOL = 40, MAX_AGE_DAYS = 183, YEAR_DAYS = 365, PAIR_TOL_DAYS = 15;
-const { officialOnly } = require('../lib/official-only.js');
+const { officialOnly, fileMark } = require('../lib/official-only.js');
 const FLOOR_USD = require('../configs/market-cap-floors.json').mainUsd;
 const MAX_BYTES = 1_000_000;
 const DAY_MS = 864e5;
@@ -220,6 +220,7 @@ function assertInputs(index, fullBoards, watcher, day) {
     || q.snapshotsGelesen !== total || q.snapshotsFehlend !== 0) throw new Error('[umsatz-vergleich] plausibility watcher coverage incomplete');
   for (const code of WATCHER_CODES) {
     const count = watcher.zusammenfassung?.[code];
+    if (code === 'boersenwert-sprung' && count === null && watcher.quellenwechsel === true) continue; // W17: the day after a change of the source has no day before
     const listed = watcher.faelle.filter(c => c.code === code);
     if (!Number.isInteger(count) || count < 0 || count !== listed.length || watcher.gekuerzt?.[code]
       || listed.some(c => !c.board || !c.ticker || typeof c.grund !== 'string' || !c.grund)) {
@@ -354,6 +355,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
   return {
     schema: SCHEMA,
     kind: KIND,
+    ...fileMark(),
     generated_at: generatedAt,
     exportGeneratedAt: index.generated_at ?? null,
     datenstand: day,

@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
-const { officialOnly } = require('../lib/official-only.js');
+const { officialOnly, sourceText } = require('../lib/official-only.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { norm, jahresVergleichIdx } = require('../src/scoring/snapshot.js'); // read-only use of the one accessor
 
@@ -142,7 +142,7 @@ async function pruefe(opt) {
 
   const faelle = [];
   const fall = (code, z, werte, grund) => faelle.push({ code, ticker: z.r.ticker, name: z.r.name ?? null, board: z.board,
-    track: z.track, rank: z.r.rank ?? null, werte, grund });
+    track: z.track, rank: z.r.rank ?? null, werte, grund: sourceText(grund) });
   const wort = (r) => BASIS_WORT[r.revGrowthBasis] || ['Zeitraum', 'den', 'dem']; // unlabelled growth: no basis word to show
   const bis = (r) => [datum(r.revGrowthPeriodEnd), datum(r.revGrowthPriorPeriodEnd)];
   // "Quartal bis 30.06.2026 gegen Quartal bis 30.06.2025" and "das Quartal bis ... mit dem Quartal bis ...".
@@ -342,7 +342,8 @@ async function pruefe(opt) {
       boardsErwartet: index.branches.length, boardsGelesen, boardsAbweichend },
     // P282: 0 cases over part of the boards is no clean result, and a reader of the JSON must see that without the hints.
     vollstaendig: boardsGelesen === index.branches.length && !boardsAbweichend.length,
-    zusammenfassung, faelle: gelistet, gekuerzt, gestern, hinweise };
+    zusammenfassung, faelle: gelistet, gekuerzt, gestern, hinweise,
+    ...(andereQuelle ? { quellenwechsel: true } : {}) }; // the one reason for which boersenwert-sprung may be null and the rest still counts
 }
 
 function zusammenfassen(bericht) {

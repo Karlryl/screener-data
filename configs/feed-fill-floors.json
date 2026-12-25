@@ -15,14 +15,14 @@
   "fcfAltMax": 20,
   "_why_eingefroren": "22.11.2026 (S11 Stufe 4, lib/frozen-close.js): a value the filter writer withholds on a frozen OTC close (newest 20 stored closes identical and equal to the quote price) leaves the denominator of exactly the fields its reason names. Since the blind review of 22.11. rows without a market cap count too (38 of them showed d52, dy or pe on the frozen price). Measured on the replay of 21.11.2026: 495 of 15,769 rows (3.1 %) for d52, mc 457 (2.9 %), ps 380, evs 284, dy 312, pe 26, fpe 3. The same count on the price store at earlier cutoffs, every OTC line of the 21.11. snapshots with the newest stored close as price (no quote-price check, so an upper bound): 437 on 23.10., 579 on 30.10., 558 on 06.11., 549 on 13.11., 534 on 20.11. (at most 3.7 % of the rows). eingefrorenMax is 5 %, about 1.4 times that maximum, so a broken price store that freezes many lines turns the guard red. Floors unchanged and re-measured on the published 21.11.2026 feed with all S11 Stufe 4 withholds applied: mc 98.5 % (before 98.5 %), ps 95.1 % (95.3), evs 88.9 % (89.1), dy 72.2 % (72.8), pe 57.0 % (57.1), fpe 51.1 % (51.1), d52 99.8 % (99.8); the frozen rows leave the denominator, the small drops come from frozen rows that were fuller than average. g has no explained withhold: 23 China rows lose g because it misses the exchange figures (lib/shown-growth-check.js), g falls from 97.6 % to 97.4 % against its floor of 93.2 %; none of them had r40 on the published feed (on the replay with current code one, 600150.SS).",
   "eingefrorenMax": 5,
-  "_why_amtlich": "25.12.2026 (W17 switch): floors for a feed of official figures, measured on the 1,424 firms with an official record in the export of the stored data of 19.12.2026, minus 5 points (ath, which few rows carry: minus a fifth). The other listings show name and price only and are not counted. po and roe have no official source yet.",
+  "_why_amtlich": "25.12.2026 (W17 switch): floors for a feed of official figures, measured on the 1,424 firms with an official record in the export of the stored data of 19.12.2026, minus 5 points (ath, which few rows carry: minus a fifth; zb, g3b and dyb from the rows that show the figures they belong to). The other listings show name and price only and are not counted. po and roe have no official source yet.",
   "amtlich": {
     "minRows": 1200,
     "floors": {
       "t": 95, "n": 95, "b": 88.5, "sc": 88.5, "rk": 85.2, "c": 95, "rg": 95, "s": 95, "mc": 81.3,
       "g": 93.4, "g3": 87.9, "ps": 72.8, "evs": 38.2, "pe": 49.3, "peSt": 95, "fpe": 87, "dy": 15.6,
       "dySt": 95, "po": 0, "roe": 0, "fcf": 47, "r40": 41.6, "gm": 36.6, "d52": 94.9, "ath": 31.2,
-      "asOf": 95, "aus": 0, "fp": 47, "fq": 47, "np": 0, "zb": 85.6, "g3b": 87.9, "dyb": 15.6
+      "asOf": 95, "aus": 0, "fp": 47, "fq": 47, "np": 0, "zb": 87, "g3b": 87.9, "dyb": 15.6
     }
   }
 }

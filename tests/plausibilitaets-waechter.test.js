@@ -330,7 +330,8 @@ test('W17: a vintage of the other source is not compared, in both directions, an
     const back = fixtureRun([], {}, { vintages: path.join(dir, 'v') }); runs.push(back.dir);
     assert.equal(back.report.zusammenfassung['boersenwert-sprung'], null);
     assert.ok(back.report.hinweise.includes('boersenwert-sprung nicht geprüft: der Board-Stand vom 23.10.2026 stammt aus einer anderen Quelle.'), back.report.hinweise.join());
-    assert.ok(!JSON.stringify(back.report).includes('damals'));
+    assert.ok(!JSON.stringify(back.report).includes('damals')); assert.equal(back.report.quellenwechsel, true);
+    const same = fixtureRun(); runs.push(same.dir); assert.ok(!('quellenwechsel' in same.report));
     const on = fixtureRun([], { W17_OFFICIAL_ONLY: '1', W17_OFFICIAL_AS_OF: '2026-10-23' }, { snapshotsLeer: true }); runs.push(on.dir);
     assert.equal(on.status, 0); assert.ok(on.report.hinweise.some((h) => /stammt aus einer anderen Quelle/.test(h)), on.report.hinweise.join());
   } finally { for (const d of [dir, ...runs]) fs.rmSync(d, { recursive: true, force: true }); }

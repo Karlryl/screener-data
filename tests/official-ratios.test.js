@@ -132,7 +132,8 @@ check('a market value of an earlier day follows the price, a step like a split w
   const at = (now, then, close = then) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: 1000, asOf: '2026-12-18' } }); toPriceOfDay(s, then, '2026-12-22', close); return s.marketCap; };
   assert.deepEqual(at(110, 100), { value: 1100, asOf: '2026-12-22' });
   assert.deepEqual(at(100, 100), { value: 1000, asOf: '2026-12-18' });
-  for (const [now, then] of [[50, 100], [66, 100], [150, 100], [100, null], [null, 100]]) assert.equal(at(now, then).value, null, now + '/' + then);
+  for (const [now, then] of [[50, 100], [66, 100], [150, 100], [100, null], [null, 100], [80, 100], [75.5, 100]]) assert.equal(at(now, then).value, null, now + '/' + then);
+  assert.ok(Math.abs(at(78, 100).value - 780) < 1e-9 && Math.abs(at(82, 100).value - 820) < 1e-9);
   // The close of the store day is recalculated after a split: 5 for 4, a stock dividend of 5 %, no close at all. A dividend moves it a little.
   for (const [now, close] of [[80, 80], [95.2, 95.24], [100, 80], [100, null]]) assert.equal(at(now, 100, close).value, null, now + '/' + close);
   assert.equal(at(110, 100, 96.1).value, 1100);

@@ -14,6 +14,7 @@
  *      In a row of the filter also the ends of the periods: twelve months (zb), three years (g3b), dividends (dyb);
  *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today, or a file with such rows
  *      without figuresSource "official" and the day of the figures;
+ *      A number inside a row may stand only in a field of ROW_NUMBERS, so a new figure stops here until somebody has said where it comes from;
  *   5. a text or source that names the vendor outside prices, targets and estimates.
  * One folder is published beside the export with the sources of before (SIDE, for a running measurement in findash): --side names it. It may
  * hold its four files and nothing else, all of one run and none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
@@ -41,11 +42,39 @@ const FILES = [
   // Marks of a part that failed or passed; a reason text, no figure.
   [/(?:^|\/)_failed(?:\.json)?$/i, 'names'],
 ];
+// Lists without a score that carry company figures all the same.
+const MARKED = /^(?:excluded\.json$|vergleich\/)/;
 // Rows that name a listing without a figure of it: listings that left the exchange, and yesterday's findings of the watcher.
 const NAMES_ONLY = /^(?:excluded\.json\.listingExits|excluded\.json\.homeListing|waechter\/plausibilitaet\.json\.gestern)\b/;
 const VENDOR = /yahoo|anbieter|lieferant/i;
 // Where the vendor is the right source: prices, and the listing key of the evidence file.
 const VENDOR_ALLOWED = /(?:\.price12m\.source|\.ath(?:\.[a-z]+)*|\.listingId|\.provenanceRunId|\.(?:n|name|url|documentUrl))$|\.newerPeriod\.fields\.[A-Za-z]+$/i;
+
+// Every number a row may carry (path from the row on). Those of a company are compared in differences(); the rest is made of them by the
+// score, or is a price, a target or an estimate. A figure of the vendor that no official source has (payout ratio, EBITDA margin, value per
+// share class, open items) is missing here on purpose.
+const ROW_NUMBERS = new Set(`rank rk score sc scoreBase scoreCycleLegacy scoreShrunk cohortN coverageWeight axisBreakdown.pct axisBreakdown.weight
+  factors.burn factors.cycle factors.cycleLegacy factors.growth marketCap mc marketCapLowerBound.value tradingFxRateApplied
+  revGrowthYoYPct revGrowthPctUsed g g3 g31Shadow.v1.pct revAccelerationBasis.quarterComparisons fcf fcfMarginPct gm r40 ps evs pe dy ep cp bp nd
+  overview.value overview.companion overviewValue overviewCompanion g31OverviewShadow.value profitStreak.jahre profitStreak.letzterVerlust
+  profitStreak.tiefe qPunkte qSpanTage runwayQuarters annualPairsShadow.windowDays fcfShadow.fcfMarginStmtFY fcfShadow.r40Shadow
+  fcfShadow.ruleOfXHeute fcfShadow.ruleOfXShadow nativeValue normalizedValue unitMultiplier fx.rate
+  ath ath.distancePct ath.monthsAgo d52 price12m.changePct price12m.fromClose price12m.toClose c0 c1 fpe
+  werte.revGrowthYoYPct werte.tage werte.score werte.scoreShrunk werte.rank werte.marketCap werte.marketCapVorher werte.faktor werte.abstandPct
+  werte.wert werte.handelstage platz hyperGrowthRang`.split(/\s+/).concat(['growth', 'grossProfit', 'acceleration'].flatMap((k) =>
+  ['distanceDays', 'priorLengthDays', 'shadow', 'today'].map((f) => `annualPairsShadow.${k}.${f}`))));
+
+/** The numbers inside a row that stand in no field of ROW_NUMBERS. A row within the row is a row of its own. @returns {string[]} Their paths. */
+function unknownNumbers(node, at = '') {
+  if (typeof node === 'number') {
+    const own = at.replace(/^hinweise\.details\./, ''); // the comparison list repeats a field of the board row under its notes
+    return [at, own, own === at ? at : 'annualPairsShadow.' + own].some((k) => ROW_NUMBERS.has(k)) ? [] : [at];
+  }
+  if (node === null || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return [...new Set(node.flatMap((x) => unknownNumbers(x, at)))];
+  if (at && (typeof node.ticker === 'string' || typeof node.t === 'string')) return [];
+  return Object.entries(node).flatMap(([k, v]) => unknownNumbers(v, at ? `${at}.${k}` : k));
+}
 
 const figure = (row) => { const v = row !== null && typeof row === 'object' ? row.value : row; return Number.isFinite(v) ? v : null; };
 const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
@@ -55,6 +84,34 @@ function atEnd(record, basis, end) {
   const [box, field] = basis === 'year' ? ['annual', 'annualRev'] : ['timeseries', 'revenueQ'];
   const i = (record[box]?.[field + 'Ends'] || []).findIndex((e) => typeof e === 'string' && e.slice(0, 10) === end);
   return i < 0 ? null : figure((record.growthRevenue ?? record[box])[field][i]);
+}
+
+/** Whether a ratio is the change of a series between two of its positions a year apart. */
+function isChangeOf(values, ends, shown, tolerance) {
+  const days = (ends || []).map((e) => Date.parse(e) / 86400000);
+  return (values || []).some((now, i) => values.some((before, k) => days[i] - days[k] > 330 && days[i] - days[k] < 400 && now !== null && before !== null && before !== 0
+    && near(shown, (now - before) / Math.abs(before), tolerance)));
+}
+
+/** The figures calculated from the record that boards show beside the score: growth of the gross profit or its stand-in, and the sum of growth and margin. */
+function derivedDifferences(row, record) {
+  const out = [], a = record.annual || {}, q = record.timeseries || {}, list = (v) => (v || []).map(figure);
+  const kind = row.overviewKind ?? row.overview?.kind, value = row.overviewValue ?? row.overview?.value;
+  const income = list(a.annualNetIncome), worn = list(a.annualDepreciation);
+  const series = { gp: [[list(q.grossProfitQ), q.grossProfitQEnds], [list(a.annualGP), a.annualGPEnds]],
+    'revenue-badge': [[list((record.growthRevenue ?? q).revenueQ), q.revenueQEnds], [list((record.growthRevenue ?? a).annualRev), a.annualRevEnds]],
+    'ffo-badge': [[income.map((v, i) => (v === null || (worn[i] ?? null) === null ? null : v + worn[i])), a.annualNetIncomeEnds]] }[kind];
+  if (Number.isFinite(value) && kind !== 'runway-badge' && !(series || []).some(([v, e]) => isChangeOf(v, e, value, 0.0006))) out.push(`${kind} ${value}, which no two figures of the record give`);
+  const used = row.revGrowthPctUsed;
+  if (Number.isFinite(used) && !(Math.abs(used) <= Math.abs(row.revGrowthYoYPct) + 0.06)) out.push(`growth used ${used} beside ${row.revGrowthYoYPct}`);
+  if (Number.isFinite(row.r40) && Number.isFinite(used) && !near(row.r40, used + row.fcfMarginPct, 0.11)) out.push(`r40 ${row.r40}, from ${used} and ${row.fcfMarginPct}`);
+  const year = row.fcfShadow?.fcfMarginStmtFY, own = figure(a.annualFCF?.[0]) / figure(a.annualRev?.[0]) * 100;
+  if (Number.isFinite(year) && !near(year, own, 0.06)) out.push(`free cash flow margin of the year ${year}, from the record ${own}`);
+  if (typeof row.fieldPath === 'string' && Number.isFinite(row.normalizedValue)) { // a record of the evidence file
+    const [box, field, i] = row.fieldPath.split('.'), right = i === undefined ? null : figure((record[box] || {})[field]?.[i]);
+    if (i !== undefined && right !== row.normalizedValue) out.push(`${row.fieldPath} ${row.normalizedValue}, in the record ${right}`);
+  }
+  return out;
 }
 
 /** Whether a growth without a named end is one between two positions of the record a year apart. The feed of the filter names no end. */
@@ -131,7 +188,7 @@ function differences(row, record) {
   if (Number.isFinite(row.g) && !isGrowthOf(record, row.g)) out.push(`growth ${row.g}, which no two figures of the record give`);
   const years = record.annual?.annualRev || [], three = (Math.cbrt((figure(years[0]) ?? NaN) / (figure(years[3]) ?? NaN)) - 1) * 100;
   if (Number.isFinite(row.g3) && !near(row.g3, three, 0.006)) out.push(`three-year growth ${row.g3}, from the record ${three}`);
-  return out.concat(valuationDifferences(row, record, cap));
+  return out.concat(valuationDifferences(row, record, cap), derivedDifferences(row, record), unknownNumbers(row).map((k) => `${k}, a number nobody has classed`));
 }
 
 /**
@@ -160,7 +217,7 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
     const ticker = typeof node.ticker === 'string' ? node.ticker : typeof node.t === 'string' ? node.t : null;
     if (ticker && mode === 'rows' && !NAMES_ONLY.test(at)) {
       rows++;
-      if (Number.isFinite(node.score) || Number.isFinite(node.sc)) scored++;
+      if (Number.isFinite(node.score) || Number.isFinite(node.sc)) scored++; // sc is the score of the filter
       const record = records.get(ticker);
       if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
       if (!record && OTHERS[name]) { for (const k of Object.keys(node)) if (!OTHERS[name].includes(k)) errors.push(`${at}: ${ticker} has no official record, but shows ${k}`); }
@@ -181,7 +238,7 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       try { content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); } catch (err) { errors.push(`${name}: not readable (${err.message})`); continue; }
       scored = 0;
       visit(content, name, name, known[1]);
-      if (!scoring && scored && !(content.figuresSource === 'official' && /^\d{4}-\d{2}-\d{2}$/.test(content.figuresAsOf || ''))) errors.push(`${name}: scored rows in a file without the mark and the day of its figures`);
+      if (!scoring && (scored || MARKED.test(name)) && !(content.figuresSource === 'official' && /^\d{4}-\d{2}-\d{2}$/.test(content.figuresAsOf || ''))) errors.push(`${name}: company figures in a file without the mark and the day of its figures`);
     }
   };
   walk(v1, '');

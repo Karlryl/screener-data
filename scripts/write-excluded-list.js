@@ -69,7 +69,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'outputs', 'findash-export', 'v1');
 const OUT_FILE = path.join(OUT_DIR, 'excluded.json');
 const INDEX_FILE = path.join(OUT_DIR, 'index.json');
-const { officialOnly } = require('../lib/official-only.js');
+const { officialOnly, fileMark } = require('../lib/official-only.js');
 const SIZE_EXITS_PATH = path.join(ROOT, 'snapshots', SIZE_EXITS_FILE);
 // T155/W3: Traeger-Datei fuer den Universums-Hash. Bewusst NICHT unter
 // outputs/findash-export/v1/ und nicht unter outputs/hypergrowth/ — nur diese beiden
@@ -515,6 +515,7 @@ function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   writeJsonAtomic(OUT_FILE, {
     schema: SCHEMA,
+    ...fileMark(),
     generated_at: new Date().toISOString(),
     generatedFromSnapshots: universe.length,
     universeHash,

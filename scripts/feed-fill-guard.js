@@ -147,7 +147,8 @@ function rotstelleFault(field, spot, floors) {
  */
 function officialPart(feed, rule) {
   if (!(rule?.minRows > 0)) throw new Error('floors file without the entry amtlich');
-  const rows = (feed.rows || []).filter((r) => !(r.aus || []).includes(NO_OFFICIAL));
+  const rows = (feed.rows || []).filter((r) => !(r.aus || []).includes(NO_OFFICIAL))
+    .map((r) => ({ ...r, aus: (r.aus || []).filter((a) => !/ wird nicht gezeigt, weil /.test(a)) })); // a figure the reports do not prove is a gap, no old quote
   if (rows.length < rule.minRows) throw new Error(`nur ${rows.length} Firmen mit amtlichen Zahlen, erwartet sind mindestens ${rule.minRows}`);
   return { feed: { ...feed, rows }, floors: rule.floors, rotstellen: {} };
 }

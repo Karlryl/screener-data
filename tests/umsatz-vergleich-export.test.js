@@ -336,7 +336,11 @@ test('red-once: watcher failure, missing file, stale stamp and partial relevant 
     i => { i.watcher.gekuerzt['wachstum-extrem'] = 1; },
     i => { i.watcher.zusammenfassung['boersenwert-sprung'] = 1; },
     i => { i.watcher.zusammenfassung['quartalspaar-abstand'] = null; },
+    i => { i.watcher.zusammenfassung['boersenwert-sprung'] = null; }, // only a named change of the source explains it
+    i => { i.watcher.quellenwechsel = true; i.watcher.zusammenfassung['quartalspaar-abstand'] = null; },
   ];
+  const changed = inputOf({ a: cohort('A', 40) }); changed.watcher.zusammenfassung['boersenwert-sprung'] = null; changed.watcher.quellenwechsel = true;
+  assert.equal(buildFeed(changed).boards[0].rows.length, 20);
   for (const mutate of mutations) {
     const good = inputOf({ a: cohort('A', 40) }), bad = structuredClone(good); mutate(bad);
     assert.throws(() => buildFeed(bad), /plausibility watcher/);

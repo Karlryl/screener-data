@@ -314,6 +314,8 @@ assert.deepEqual(ROW_KEYS.filter(key => !(key in floors)), []);
   const part = officialPart(feed(rule.minRows), rule); assert.equal(part.feed.rows.length, rule.minRows);
   assert.deepEqual(checkFill(part.feed, part.floors).problems, []);
   assert.ok(checkFill(officialPart(feed(rule.minRows, { ps: null }), rule).feed, rule.floors).problems.some((p) => p.includes('Das Feld ps ')));
+  const gaps = officialPart(feed(rule.minRows, { pe: null, aus: ['P/E wird nicht gezeigt, weil der Gewinn je Aktie nicht belegt ist.'] }), rule).feed;
+  assert.deepEqual(checkFill(gaps, rule.floors).problems.map((p) => p.slice(0, 11)), ['Das Feld pe'], 'below its floor, but not as an old quote'); assert.equal(checkFill(gaps, rule.floors).explainedShares.pe, 0);
   assert.throws(() => officialPart(feed(rule.minRows - 1), rule), /erwartet sind mindestens/); assert.throws(() => officialPart(feed(5000), undefined), /amtlich/);
 }
 
