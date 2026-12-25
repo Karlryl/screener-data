@@ -347,7 +347,7 @@ Utilities file a revenue that their income statement does not print under that a
 4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
 5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
-6. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
+6. Net income before minorities: 116 firms at the time, see rule i; a later proposal proves part of them from the page itself (`amtliche-ansicht.md`). Net income after preferred dividends only: 10.
 7. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
 8. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
    income 1,336 / 1,316, operating income 1,148 / 1,131.

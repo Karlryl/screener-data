@@ -124,11 +124,13 @@ Up to here a profit "before minorities" stayed empty unless the page prints mino
 
 An amount filed as `NetIncomeLoss` that is neither the row taken nor the printed profit before minorities speaks against it: then the cell stays empty.
 
-**Limit of the third proof.** Earnings per share are rounded. A share of minorities below that rounding (at most half a cent per share, never more than 2.5 percent of the profit) would not show. Some of these firms do hold small minorities on the balance sheet without naming a share in the profit: ITW, PH, MAN, VNT, KD, OII, GNTX, IOSP, UPS, GPK, ESI, FTAI, GNL, FTV. The figure is always the printed one; the open question is only whether "net income" there may stand for the parent's. If not, this proof alone can be taken out (`earnings-per-share`).
+**Limit of the third proof.** The printed earnings per share are rounded to the cent. A profit passes only if it lies within half a cent per share of them, and if that distance plus the half cent of the rounding is at most 2.5 percent of the profit. So minorities the page does not name could hide up to 2.5 percent of the profit, never more. Of the firms that enter through it the room is widest at KD (2.1 percent), then FLEX and VNT (1.1); at the others it is below 1. Three firms passed the first version of this rule and are out again, because their room was 3 to 11 percent: AVAV, NVTS, THRM. The proof assumes that a firm divides the profit of its own shareholders. Sirius XM did not for 2023 (2.91 a share is the profit before minorities); it names its minorities, so it does not pass. Some firms that pass hold small minorities on the balance sheet without naming a share in the profit: ITW, PH, MAN, VNT, KD, OII, GNTX, IOSP, UPS, GPK, ESI, TLN. AM files preferred dividends of 0.138 million a quarter that its page does not name; the profit stands before them, as elsewhere. The figure is always the printed one; the open question is only whether "net income" there may stand for the parent's. If not, this proof alone can be taken out (`earnings-per-share`).
 
-**Still empty:** where both minorities and preferred dividends are taken off, the parent's profit is not printed and would have to be calculated (AEE, AMH, SPG, SRE, WEC and others), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit.
+A quarter that fails this proof does not come back as the difference of two longer periods that pass it (Gentherm).
 
-Measured over all kept statements of 2,168 firms, without network: 123 firms gain columns, **no other answer of the reader changes**. The list grows from 1,509 to **1,555 rows**, 1,539 with growth. Listings outside, each with its reason: 616. The rows around the profit were read for all 46 that enter, in the printed statement behind the figure (million USD):
+**Still empty:** where both minorities and preferred dividends are taken off, the parent's profit is not printed and would have to be calculated (AEE, AMH, SPG, SRE, WEC and others), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit. Also BAM and Curbline: the page proves their profit, but the filing files the profit before minorities under the parent's name, and an older rule then empties the cell. Both are left for a later step.
+
+Measured over all kept statements of 2,168 firms, without network: 119 firms gain columns, **no other answer of the reader changes**, but for five old columns that held the profit of a predecessor ("prior to" a merger or listing: NuScale, Symbotic, TPG; none of them is in a published quarter) and are empty now. The list grows from 1,509 to **1,554 rows**, 1,538 with growth. Listings outside, each with its reason: 617. The rows around the profit were read for all 45 that enter, in the printed statement behind the figure (million USD):
 
 | Ticker | Quarter to | Net income | Row | Source |
 |---|---|---|---|---|
@@ -139,9 +141,9 @@ Measured over all kept statements of 2,168 firms, without network: 123 firms gai
 | AM | 2026-09-30 | 392.657 | Net income (loss) and comprehensive income (loss) | [filing](https://www.sec.gov/Archives/edgar/data/1623925/000110465926119634/0001104659-26-119634-index.htm) |
 | AMT | 2026-09-30 | 765.8 | NET INCOME ATTRIBUTABLE TO AMERICAN TOWER CORPORATION COMMON STOCKHOLDERS, BASIC | [filing](https://www.sec.gov/Archives/edgar/data/1053507/000105350726000157/0001053507-26-000157-index.htm) |
 | AR | 2026-09-30 | 367.14 | Net income and comprehensive income attributable to Antero Resources Corporation | [filing](https://www.sec.gov/Archives/edgar/data/1433270/000110465926119637/0001104659-26-119637-index.htm) |
-| AVAV | 2026-10-31 | 12.827 | Net income (loss) | [filing](https://www.sec.gov/Archives/edgar/data/1368622/000110465926135657/0001104659-26-135657-index.htm) |
 | AVGO | 2026-11-01 | 15,719 (year less nine months) | Net income | [filing](https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm) |
 | BALL | 2026-09-30 | -94 | Net earnings (loss) attributable to Ball Corporation | [filing](https://www.sec.gov/Archives/edgar/data/9389/000110465926121838/0001104659-26-121838-index.htm) |
+| BE | 2026-09-30 | 250.271 | Net income (loss) attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/0001628280-26-066931-index.htm) |
 | BSX | 2026-09-30 | 582 | Net income (loss) attributable to Boston Scientific common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/885725/000088572526000070/0000885725-26-000070-index.htm) |
 | CDP | 2026-09-30 | 47.741 | Net income attributable to common shareholders | [filing](https://www.sec.gov/Archives/edgar/data/860546/000086054626000048/0000860546-26-000048-index.htm) |
 | CF | 2026-09-30 | 436 | Net earnings attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1324404/000132440426000025/0001324404-26-000025-index.htm) |
@@ -150,6 +152,7 @@ Measured over all kept statements of 2,168 firms, without network: 123 firms gai
 | ELS | 2026-09-30 | 86.425 | Net income available for Common Stockholders | [filing](https://www.sec.gov/Archives/edgar/data/895417/000162828026067621/0001628280-26-067621-index.htm) |
 | ESBA | 2026-09-30 | 5.895 | Net income (loss) | [filing](https://www.sec.gov/Archives/edgar/data/1553079/000155307926000011/0001553079-26-000011-index.htm) |
 | ESS | 2026-09-30 | 98.069 | Net income available to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/0000920522-26-000030-index.htm) |
+| FBIN | 2026-09-26 | 49.9 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/1519751/000119312526447277/0001193125-26-447277-index.htm) |
 | FLEX | 2026-09-25 | 263 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/866374/000086637426000042/0000866374-26-000042-index.htm) |
 | FTAI | 2026-09-30 | 150.608 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/1590364/000162828026068648/0001628280-26-068648-index.htm) |
 | GWRE | 2026-10-31 | 35.234 | Net income (loss) | [filing](https://www.sec.gov/Archives/edgar/data/1528396/000152839626000081/0001528396-26-000081-index.htm) |
@@ -163,7 +166,6 @@ Measured over all kept statements of 2,168 firms, without network: 123 firms gai
 | MAN | 2026-09-30 | 34.1 | Net earnings (loss) | [filing](https://www.sec.gov/Archives/edgar/data/871763/000119312526441750/0001193125-26-441750-index.htm) |
 | MARA | 2026-09-30 | 634.357 | Net income (loss) available to common stockholders, basic | [filing](https://www.sec.gov/Archives/edgar/data/1507605/000150760526000028/0001507605-26-000028-index.htm) |
 | MORN | 2026-09-30 | 115.5 | Consolidated net income | [filing](https://www.sec.gov/Archives/edgar/data/1289419/000128941926000054/0001289419-26-000054-index.htm) |
-| NVTS | 2026-09-30 | -37.108 | Net loss | [filing](https://www.sec.gov/Archives/edgar/data/1821769/000162828026069551/0001628280-26-069551-index.htm) |
 | O | 2026-09-30 | 403.942 | Net income available to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/726728/000072672826000059/0000726728-26-000059-index.htm) |
 | OSK | 2026-09-30 | 138.4 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/775158/000119312526437287/0001193125-26-437287-index.htm) |
 | PH | 2026-09-30 | 884 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/76334/000007633426000172/0000076334-26-000172-index.htm) |
@@ -172,14 +174,15 @@ Measured over all kept statements of 2,168 firms, without network: 123 firms gai
 | QSR | 2026-09-30 | 542 | Net income attributable to common shareholders | [filing](https://www.sec.gov/Archives/edgar/data/1618756/000161875626000056/0001618756-26-000056-index.htm) |
 | REX | 2026-10-31 | 38.299 | Net income attributable to REX common shareholders | [filing](https://www.sec.gov/Archives/edgar/data/744187/000093041326003623/0000930413-26-003623-index.htm) |
 | SHO | 2026-09-30 | 40.889 | Net Income | [filing](https://www.sec.gov/Archives/edgar/data/1295810/000129581026000007/0001295810-26-000007-index.htm) |
-| THRM | 2026-09-30 | -2.59 | Net (loss) income | [filing](https://www.sec.gov/Archives/edgar/data/903129/000119312526428998/0001193125-26-428998-index.htm) |
 | TRLV | 2026-09-30 | 0.869 | Net income (loss) attributable to common shareholders | [filing](https://www.sec.gov/Archives/edgar/data/1754195/000175419526000089/0001754195-26-000089-index.htm) |
 | VNT | 2026-10-02 | 99 | Net earnings | [filing](https://www.sec.gov/Archives/edgar/data/1786842/000162828026070789/0001628280-26-070789-index.htm) |
 | VTR | 2026-09-30 | 65.38 | Net income attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/740260/000074026026000030/0000740260-26-000030-index.htm) |
 | WCN | 2026-09-30 | 359.224 | Net income | [filing](https://www.sec.gov/Archives/edgar/data/1318220/000110465926117943/0001104659-26-117943-index.htm) |
 | WELL | 2026-09-30 | 396.587 | Net income (loss) attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/766704/000076670426000046/0000766704-26-000046-index.htm) |
 
-The start state holds the new series of 121 firms. IP (a business left after the report) and IESC (newer annual report not on disk) keep their old entry. 30 deliberate breaks of the rule, none unnoticed.
+The start state holds 87 changed series: 344 empty cells are filled, none is lost, no amount changes; 37 cells of 23 firms name another filing or way to the same amount. IP (a business left after the report) and IESC (newer annual report not on disk) keep their old entry. 40 deliberate breaks of the rule, none unnoticed. **As above: if this arrives after the first run of the job, both caches need a new key.**
+
+A blind reading on 2026-12-25 found no wrong figure in the first version. It found the stated limit of the third proof too low, the way back over longer periods, and a remainder in the arithmetic that kept Fortune Brands out; all three are corrected here. The correction itself was not read by anyone else yet.
 
 ## Two filings give the year before differently, 2026-12-25 (proposal, stands on the section above)
 50 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
@@ -191,7 +194,7 @@ The start state holds the new series of 121 firms. IP (a business left after the
 
 The figure stands in the firm file as `comparison`, behind the quarters, and in the view as `revenueYearBefore` with the newest report as its source.
 
-**Result, same data day.** 1,555 to **1,601 rows**, 1,585 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 50 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter), CSGP, HLIT (one of the conditions fails; which one was not looked into).
+**Result, same data day.** 1,554 to **1,600 rows**, 1,584 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 50 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter), CSGP, HLIT (one of the conditions fails; which one was not looked into).
 **Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 44 of the 46 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure.
 
 **Where the two versions come from.** In about half of the firms the quarter itself is unchanged or only rounded anew, and another period of that year differs. In the others a business was sold or regrouped (DuPont, Aptiv, IFF, Trimas, Teleflex, Kontoor): the newest report leaves it out in both columns. Growth then compares like with like, but it is not the growth the older report would give. In million:
