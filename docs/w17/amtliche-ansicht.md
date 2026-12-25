@@ -135,13 +135,13 @@ Up to here a profit "before minorities" stayed empty unless the page prints mino
 
 An amount filed as `NetIncomeLoss` that is neither the row taken nor the printed profit before minorities speaks against it: then the cell stays empty.
 
-**Limit of the third proof.** The printed earnings per share are rounded to the cent. A profit passes only if it lies within half a cent per share of them, and if that distance plus the half cent of the rounding is at most 2.5 percent of the profit. So minorities the page does not name could hide up to 2.5 percent of the profit, never more. Of the firms that enter through it the room is widest at KD (2.1 percent), then FLEX and VNT (1.1); at the others it is below 1. Three firms passed the first version of this rule and are out again, because their room was 3 to 11 percent: AVAV, NVTS, THRM. The proof assumes that a firm divides the profit of its own shareholders. Sirius XM did not for 2023 (2.91 a share is the profit before minorities); it names its minorities, so it does not pass. Some firms that pass hold small minorities on the balance sheet without naming a share in the profit: ITW, PH, MAN, VNT, KD, OII, GNTX, IOSP, UPS, GPK, ESI, TLN. AM files preferred dividends of 0.138 million a quarter that its page does not name; the profit stands before them, as elsewhere. The figure is always the printed one; the open question is only whether "net income" there may stand for the parent's. If not, this proof alone can be taken out (`earnings-per-share`).
+**Limit of the third proof.** The printed earnings per share are rounded to the cent. A profit passes only if it lies within half a cent per share of them, and if three things together are at most 2.5 percent of the profit: that distance, the half cent of the rounding, and half the last digit of the number of shares (Ashland prints 46 million). That sum is the room: minorities the page does not name could hide that much and no more. In the newest printed quarters it is widest at OSW and KD (2.4 percent), LEVI (1.9), GWRE (1.7), AEIS (1.4), FLEX (1.2), MAN and VNT (1.1); at the others it is below 1. A quarter calculated from two longer periods carries the rooms of both in money. On a small quarter that is much: Antero Midstream's fourth quarter of 2025 could be off by a sixth. Above 2.5 percent such a quarter is empty: 12 cells of 8 firms, found by the second blind reading (AM, ASH, CXW, GWRE, LEVI, MAN, NVTS, THRM). AVAV, NVTS and THRM are not in the list, because their room in the newest quarter is 3 to 11 percent. The proof assumes that a firm divides the profit of its own shareholders. Sirius XM did not for 2023 (2.91 a share is the profit before minorities); it names its minorities, so it does not pass. Some firms that pass hold small minorities on the balance sheet without naming a share in the profit: ITW, PH, MAN, VNT, KD, OII, GNTX, IOSP, UPS, GPK, ESI, TLN. AM files preferred dividends of 0.138 million a quarter that its page does not name; the profit stands before them, as elsewhere. The figure is always the printed one; the open question is only whether "net income" there may stand for the parent's. If not, this proof alone can be taken out (`earnings-per-share`).
 
 A quarter that fails this proof does not come back as the difference of two longer periods that pass it (Gentherm).
 
-**Still empty:** where both minorities and preferred dividends are taken off, the parent's profit is not printed and would have to be calculated (AEE, AMH, SPG, SRE, WEC and others), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit. Also BAM and Curbline: the page proves their profit, but the filing files the profit before minorities under the parent's name, and an older rule then empties the cell. Both are left for a later step.
+**Still empty:** where both minorities and preferred dividends are taken off, the parent's profit is not printed and would have to be calculated (AEE, AMH, SPG, SRE, WEC and others), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit. BAM and Curbline were empty here at first, because their filings file the profit before minorities under the parent's name; the section before this one lifts that where the page proves the parent's profit.
 
-Measured over all kept statements of 2,168 firms, without network: 119 firms gain columns, **no other answer of the reader changes**, but for five old columns that held the profit of a predecessor ("prior to" a merger or listing: NuScale, Symbotic, TPG; none of them is in a published quarter) and are empty now. The list grows from 1,509 to **1,554 rows**, 1,538 with growth. Listings outside, each with its reason: 617. The rows around the profit were read for all 45 that enter, in the printed statement behind the figure (million USD):
+Measured over all kept statements of 2,168 firms, without network: 119 firms gain columns, **no other answer of the reader changes**, but for three old columns that held the profit of a predecessor ("prior to" a merger or listing: NuScale, Symbotic, TPG; none of them is in a published quarter) and are empty now. Together with the corrections of the section before, the list grows from 1,514 to **1,558 rows**, 1,535 with growth. Listings outside, each with its reason: 613. The rows around the profit were read for all 44 that enter, in the printed statement behind the figure (million USD):
 
 | Ticker | Quarter to | Net income | Row | Source |
 |---|---|---|---|---|
@@ -151,9 +151,8 @@ Measured over all kept statements of 2,168 firms, without network: 119 firms gai
 | ALRM | 2026-09-30 | 34.436 | Net income attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1459200/000145920026000019/0001459200-26-000019-index.htm) |
 | AM | 2026-09-30 | 392.657 | Net income (loss) and comprehensive income (loss) | [filing](https://www.sec.gov/Archives/edgar/data/1623925/000110465926119634/0001104659-26-119634-index.htm) |
 | AMT | 2026-09-30 | 765.8 | NET INCOME ATTRIBUTABLE TO AMERICAN TOWER CORPORATION COMMON STOCKHOLDERS, BASIC | [filing](https://www.sec.gov/Archives/edgar/data/1053507/000105350726000157/0001053507-26-000157-index.htm) |
-| AR | 2026-09-30 | 367.14 | Net income and comprehensive income attributable to Antero Resources Corporation | [filing](https://www.sec.gov/Archives/edgar/data/1433270/000110465926119637/0001104659-26-119637-index.htm) |
 | AVGO | 2026-11-01 | 15,719 (year less nine months) | Net income | [filing](https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm) |
-| BALL | 2026-09-30 | -94 | Net earnings (loss) attributable to Ball Corporation | [filing](https://www.sec.gov/Archives/edgar/data/9389/000110465926121838/0001104659-26-121838-index.htm) |
+| BAM | 2026-09-30 | 2,645 | Net income attributable to the common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1937926/000162828026071827/0001628280-26-071827-index.htm) |
 | BE | 2026-09-30 | 250.271 | Net income (loss) attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/0001628280-26-066931-index.htm) |
 | BSX | 2026-09-30 | 582 | Net income (loss) attributable to Boston Scientific common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/885725/000088572526000070/0000885725-26-000070-index.htm) |
 | CDP | 2026-09-30 | 47.741 | Net income attributable to common shareholders | [filing](https://www.sec.gov/Archives/edgar/data/860546/000086054626000048/0000860546-26-000048-index.htm) |
@@ -196,18 +195,20 @@ The start state holds 87 changed series: 344 empty cells are filled, none is los
 A blind reading on 2026-12-25 found no wrong figure in the first version. It found the stated limit of the third proof too low, the way back over longer periods, and a remainder in the arithmetic that kept Fortune Brands out; all three are corrected here. The correction itself was not read by anyone else yet.
 
 ## Two filings give the year before differently, 2026-12-25 (proposal, stands on the section above)
-52 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
+58 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
 
 **Rule.** For the growth of revenue the newest report's own comparison column counts, as the firm itself compares. The same reader runs over that one filing alone (its facts, its page), so no older version can get in. All of this has to hold, else the firm stays outside:
 - the newest quarter is printed as three months, and the filing alone gives the same quarter, the same amount and the same row as the series;
 - the year before is printed as three months, under the same row name in the same filing, with the same last day as the empty quarter of the series;
 - no other quarterly or annual report and no correction of one was received on the day of that report or since: it may have changed the same quarter once more, and then the older column would come back;
-- the cell of the series is empty with `restatement-conflict:...`, not for any other reason. A figure of the series is never replaced.
+- the cell of the series is empty because two filings differ (`restatement-conflict:...`, `later-filing-...`, `own-filing-gives-another-quarter`, `parts-on-two-bases`), not for any other reason. A figure of the series is never replaced.
+
+Whether a registrant took over from another one is judged by the whole list of its filings, not by the one filing: CoStar and Harmonic only changed their name long ago.
 
 The figure stands in the firm file as `comparison`, behind the quarters, and in the view as `revenueYearBefore` with the newest report as its source.
 
-**Result, same data day.** 1,554 to **1,602 rows**, 1,586 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 52 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter).
-**Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 46 of the 48 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure.
+**Result, same data day.** 1,558 to **1,612 rows**, 1,589 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 58 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter).
+**Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 46 of the first 48 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure. The six that came with the corrections of the section on later filings (CLVT, HON, MIDD, OPK, REZI, SLVM) were read on the page and compared with the filed figure: equal.
 
 **Where the two versions come from.** In 18 of the first 46 firms the quarter itself is unchanged or only rounded anew, and another period of that year differs. In most others a business was sold or regrouped (DuPont, Aptiv, IFF, Trimas, Teleflex, Kontoor, Harmonic): the newest report leaves it out in both columns. In six the newest figure is higher than an earlier one (GPN, HPK, NDAQ, PAG, RKT, ZTS); why was not looked into. Growth then compares like with like, but it is not the growth the older report would give. In million:
 
@@ -220,6 +221,7 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 | BLKB | 292.641 | 281.143 | 281.143 | 4.1 % | [report](https://www.sec.gov/Archives/edgar/data/1280058/000128005826000032/0001280058-26-000032-index.htm) |
 | CBRE | 11517 | 10221 | 10258 | 12.7 % | [report](https://www.sec.gov/Archives/edgar/data/1138118/000113811826000031/0001138118-26-000031-index.htm) |
 | CERT | 94.901 | 90.887 | 104.616 | 4.4 % | [report](https://www.sec.gov/Archives/edgar/data/1827090/000182709026000035/0001827090-26-000035-index.htm) |
+| CLVT | 481.6 | 530.3 | 623.1 | -9.2 % | [report](https://www.sec.gov/Archives/edgar/data/1764046/000176404626000126/0001764046-26-000126-index.htm) |
 | COMP | 3897 | 1846 | 1846 | 111.1 % | [report](https://www.sec.gov/Archives/edgar/data/1563190/000156319026000181/0001563190-26-000181-index.htm) |
 | CRBG | 6164 | 5416 | 5416 | 13.8 % | [report](https://www.sec.gov/Archives/edgar/data/1889539/000188953926000159/0001889539-26-000159-index.htm) |
 | CRWV | 3661 | 1365 | 1364.676 | 168.2 % | [report](https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/0001769628-26-000465-index.htm) |
@@ -234,26 +236,31 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 | HL | 394.82 | 315.998 | 409.542 | 24.9 % | [report](https://www.sec.gov/Archives/edgar/data/719413/000119312526445748/0001193125-26-445748-index.htm) |
 | HLI | 692 | 660 | 659.452 | 4.8 % | [report](https://www.sec.gov/Archives/edgar/data/1302215/000130221526000074/0001302215-26-000074-index.htm) |
 | HLIT | 148.838 | 90.492 | 142.382 | 64.5 % | [report](https://www.sec.gov/Archives/edgar/data/851310/000119312526451855/0001193125-26-451855-index.htm) |
+| HON | 4994 | 4929 | 10408 / 9437 | 1.3 % | [report](https://www.sec.gov/Archives/edgar/data/773840/000077384026000143/0000773840-26-000143-index.htm) |
 | HPK | 256.82 | 208.737 | 188.862 | 23 % | [report](https://www.sec.gov/Archives/edgar/data/1792849/000143774926035881/0001437749-26-035881-index.htm) |
 | IFF | 1942 | 1869 | 2694 | 3.9 % | [report](https://www.sec.gov/Archives/edgar/data/51253/000005125326000041/0000051253-26-000041-index.htm) |
 | IREN | 228 | 240 | not filed under this name | -5 % | [report](https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/0001878848-26-000066-index.htm) |
 | KRG | 190.275 | 204.961 | 205.055 | -7.2 % | [report](https://www.sec.gov/Archives/edgar/data/1286043/000128604326000058/0001286043-26-000058-index.htm) |
 | KTB | 685.346 | 666.472 | 853.215 | 2.8 % | [report](https://www.sec.gov/Archives/edgar/data/1760965/000176096526000075/0001760965-26-000075-index.htm) |
 | LKQ | 3319 | 3499 | 3499 | -5.1 % | [report](https://www.sec.gov/Archives/edgar/data/1065696/000106569626000056/0001065696-26-000056-index.htm) |
+| MIDD | 652.575 | 606.001 | 982.131 / 807.355 | 7.7 % | [report](https://www.sec.gov/Archives/edgar/data/769520/000076952026000059/0000769520-26-000059-index.htm) |
 | MLM | 2369 | 1846 | 1846 | 28.3 % | [report](https://www.sec.gov/Archives/edgar/data/916076/000119312526447418/0001193125-26-447418-index.htm) |
 | MYE | 171.34 | 158.474 | 205.435 | 8.1 % | [report](https://www.sec.gov/Archives/edgar/data/69488/000119312526436966/0001193125-26-436966-index.htm) |
 | NABL | 137.451 | 131.058 | 131.71 | 4.9 % | [report](https://www.sec.gov/Archives/edgar/data/1834488/000183448826000058/0001834488-26-000058-index.htm) |
 | NATL | 1099 | 1121 | 1121 | -2 % | [report](https://www.sec.gov/Archives/edgar/data/1974138/000162828026069800/0001628280-26-069800-index.htm) |
 | NDAQ | 2393 | 1979 | 1958 | 20.9 % | [report](https://www.sec.gov/Archives/edgar/data/1120193/000112019326000020/0001120193-26-000020-index.htm) |
 | NGVT | 305.1 | 333.1 | 333.1 | -8.4 % | [report](https://www.sec.gov/Archives/edgar/data/1653477/000165347726000064/0001653477-26-000064-index.htm) |
+| OPK | 65.414 | 56.425 | 151.669 | 15.9 % | [report](https://www.sec.gov/Archives/edgar/data/944809/000119312526447364/0001193125-26-447364-index.htm) |
 | PAG | 8415.6 | 8053 | 7695.3 / 8053 | 4.5 % | [report](https://www.sec.gov/Archives/edgar/data/1019849/000162828026068213/0001628280-26-068213-index.htm) |
 | PLUS | 667.924 | 608.826 | 608.826 | 9.7 % | [report](https://www.sec.gov/Archives/edgar/data/1022408/000114036126042128/0001140361-26-042128-index.htm) |
 | PPLI | 430.82 | 447.115 | 589.793 | -3.6 % | [report](https://www.sec.gov/Archives/edgar/data/1800227/000162828026068882/0001628280-26-068882-index.htm) |
 | PRG | 725.779 | 577.706 | 595.108 | 25.6 % | [report](https://www.sec.gov/Archives/edgar/data/1808834/000162828026067756/0001628280-26-067756-index.htm) |
 | RARE | 173 | 160 | 159.933 | 8.1 % | [report](https://www.sec.gov/Archives/edgar/data/1515673/000119312526445718/0001193125-26-445718-index.htm) |
 | RBLX | 1572 | 1360 | 1359.646 | 15.6 % | [report](https://www.sec.gov/Archives/edgar/data/1315098/000162828026068253/0001628280-26-068253-index.htm) |
+| REZI | 727 | 703 | 1864 | 3.4 % | [report](https://www.sec.gov/Archives/edgar/data/1740332/000174033226000031/0001740332-26-000031-index.htm) |
 | RHLD | 509.6 | 120.9 | 120.865 | 321.5 % | [report](https://www.sec.gov/Archives/edgar/data/2039497/000110465926123904/0001104659-26-123904-index.htm) |
 | RKT | 3284 | 1695 | 1605.284 | 93.7 % | [report](https://www.sec.gov/Archives/edgar/data/1805284/000162828026068434/0001628280-26-068434-index.htm) |
+| SLVM | 645 | 662 | 846 | -2.6 % | [report](https://www.sec.gov/Archives/edgar/data/1856485/000185648526000044/0001856485-26-000044-index.htm) |
 | TFX | 567.783 | 566.946 | 913.021 / 566.946 | 0.1 % | [report](https://www.sec.gov/Archives/edgar/data/96943/000009694326000109/0000096943-26-000109-index.htm) |
 | TPR | 1894 | 1705 | 1704.6 | 11.1 % | [report](https://www.sec.gov/Archives/edgar/data/1116132/000111613226000031/0001116132-26-000031-index.htm) |
 | TRIP | 436.4 | 490.8 | 553 | -11.1 % | [report](https://www.sec.gov/Archives/edgar/data/1526520/000119312526448566/0001193125-26-448566-index.htm) |
@@ -281,13 +288,20 @@ Every firm file carries `twelveMonths` behind the quarters: revenue, gross profi
 - Newest report is a 10-K: the printed year counts (`printed-year`), and the four quarters have to give it within rounding.
 - Else the sum counts (`four-quarters`), and only if one row of the newest report prints the quarter, the year to date and the same part of the year before, and
   - the year to date equals this year's quarters,
-  - the part of the year before equals what reports of that time gave.
-  Both within 0.1 % of the twelve months; the difference goes into `uncertainty`.
+  - the part of the year before equals the older quarters kept, or the page of that time where they are not kept,
+  - the other way round fits too: the printed year, plus the year to date, less the same part of the year before (older quarters that come from later reports are no witness of their own).
+  Each within 0.1 % of the twelve months or one last printed digit, whichever is more. Every row of that name is tried (Ford and Owens Corning print the profit of all holders under the same name first).
+- `uncertainty` is half the last printed digit of each printed quarter, plus what a calculated one states, plus the two differences found. The last digit is read off the amounts of the page, for most kept pages do not say their unit.
+- Where the newest report shows a business as sold or given up and the annual report among the four does not, revenue, gross profit and operating income stay empty (`business-left-since-the-annual-report`): a business bought after the months a year ago and given up since would show in neither of the two compared parts. This empties 11 cells of 5 firms that are probably right (CENX, ROIV, SSRM, TEX, WS); net income holds such a business in every quarter and stays.
 - `netIncomeHoldsSoldBusiness` says whether the net income of the newest quarter or of the twelve months holds the result of a business that is sold or given up. Then the net margin stays empty, because revenue is that of the business kept (Teleflex: 567.8 of revenue beside 927.4 of net income).
 - A margin that rounding can move by a point stays empty.
 
-**Result, same data day, 1,602 rows.** Revenue 1,447, net income 1,349, operating income 1,140, gross profit 649. Gross margin 645, operating margin 1,120, net margin 1,226. Main reason for an empty cell is one empty quarter. Apart from the new block no row changed. Net income of the newest quarter holds a sold business in 71 rows, that of the twelve months in 117.
+**Result, same data day, 1,612 rows.** Revenue 1,447, net income 1,371, operating income 1,153, gross profit 654. Gross margin 651, operating margin 1,134, net margin 1,241. Main reason for an empty cell is one empty quarter. Apart from the new block no row changed. Net income of the newest quarter holds a sold business in 78 rows, that of the twelve months in 125.
 
-**Control.** A second program calculates the twelve months from the facts filed with the SEC another way (last year, plus this part of the year, minus the same part of last year): 3,880 amounts equal, 272 within the stated rounding, 6 apart by one last unit (CC, PRIM, CRS twice, RMD, TFX), 134 cannot be compared that way. No printed report states these sums, except at the end of a fiscal year, so nobody can look them up on one page.
+**Control.** A second program calculates the twelve months from the facts filed with the SEC another way (last year, plus this part of the year, minus the same part of last year): 3,907 amounts equal, 284 within the stated rounding, one apart by 0.004 of 1,893 million (RMD), 139 cannot be compared that way. Except at the end of a fiscal year and for a few firms that state twelve months themselves (Amazon), no printed report gives these sums, so nobody can look them up on one page.
 
-**Not covered.** Preferred dividends are not taken off, so this net income is not yet the base of a price-earnings ratio. Cash flow is not in the kept statements. Not read by a second person yet.
+A blind reading of the first version calculated all amounts again in three ways and found none wrong, but 43 cells empty for an untrue reason. Those and its other findings are corrected here; the correction was not read by anyone else yet.
+
+**Not covered.** Preferred dividends are not taken off, so this net income is not yet the base of a price-earnings ratio. Cash flow is not in the kept statements.
+
+The net margin is as reported. It holds one-off results: where a firm sells a business that it does not print as given up, the gain is in net income (Sweetgreen: net margin 2.8 % beside an operating margin of -20.7 %, with 160.5 million from a sale). In 19 rows such a gain or loss is more than a quarter of net income. In 42 rows other holders own more than a quarter of the profit (Interactive Brokers, Sunrun, Carlyle), so the margin of the parent is far below that of the business. A page should show the operating margin beside it.

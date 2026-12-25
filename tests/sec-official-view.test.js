@@ -64,6 +64,7 @@ test('the quarter a year before ends 357 to 378 days earlier; growth compares qu
   // The comparison column of the newest report is a single amount: 40 million there does not mean that the page counts in tens of millions.
   const now = { start: '2026-07-01', end: '2026-09-30', revenue: { value: 44e6, accn: 'n' }, netIncome: { value: 1.234e6, accn: 'n' } }, then = { start: '2025-07-01', end: '2025-09-30', revenue: { value: 40e6, accn: 'n' } };
   assert.equal(V.growthOf(now, then).value, 10);
+  assert.equal(V.growthOf({ ...now, revenue: { value: 40e6, accn: 'n' }, netIncome: undefined }, { ...then, revenue: { value: 32e6, accn: 'n' }, netIncome: { value: 1.234e6, accn: 'n' } }).value, 25, 'and the other way round');
   assert.equal(V.growthOf(now, { ...then, revenue: { value: 40e6, accn: 'o' } }).value, null, 'from another filing the unit is not known');
 });
 

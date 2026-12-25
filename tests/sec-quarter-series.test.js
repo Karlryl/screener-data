@@ -192,6 +192,7 @@ test('a filing read alone is judged by the whole list of filings: one report can
 test('no comparison once any quarterly or annual report or correction came after the newest report: it may have changed that quarter again', () => {
   const firm = TWICE(), alone = { firm: { quarters: [firm.quarters[0], { start: firm.comparison.start, end: firm.comparison.end, revenue: firm.comparison.revenue }] } }, of = (...r) => L.comparisonOf(firm, () => alone, r) !== null;
   assert.deepEqual([of({ accn: Q, filed: '2026-07-31' }), of({ accn: MID, filed: '2026-07-30' }), of({ accn: MID, filed: '2026-07-31' }), of({ accn: MID, filed: '2026-08-10' })], [true, true, false, false]);
+  assert.ok(TWICE(() => {}, { subs: subsOn('2026-08-20', [['10-Q', '2026-08-20', '2026-06-27', '0000320193-26-000022', '']]) }).comparison, 'a report of a later day is not known on the data day');
   // The whole reader: a 10-Q/A of August, for the newest quarter or for last year's, lowers only the year before by three billion (invented). The old column must not come back.
   const C = 'RevenueFromContractWithCustomerExcludingAssessedTax', FIX = '0000320193-26-000021';
   for (const [of, end, form] of [[Q, '2026-06-27', '10-Q/A'], [MID, '2025-06-28', '10-Q/A'], [MID, '2025-06-28', '10-Q']]) {

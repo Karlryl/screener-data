@@ -340,9 +340,12 @@ test('a fourth quarter calculated from two profits that stand on earnings per sh
   const { officialStatements } = require('../lib/sec-official-statements.js');
   const SEP = '0001193125-25-000001', YEAR = '0001193125-26-000002', K = 1e3, S = '2025-01-01', fact = (end, val, accn, form, filed) => ({ start: S, end, val: val * K, accn, form, filed });
   const page = (key, v, others) => [{ kind: 'income', tol: 500, rows: [['Revenues', 'Total revenues', 1140031 * K], ['IncomeTaxExpenseBenefit', 'Taxes', 9001 * K], ['ProfitLoss', 'Net income', v * K], ...(others ? [['NetIncomeLossAttributableToNoncontrollingInterest', 'Noncontrolling interests', 0]] : [['EarningsPerShareBasic', 'Basic', Math.round(v / 4780) / 100], ['WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 478001 * K]])].map(([c, label, x]) => ({ concept: 'us-gaap:' + c, label, values: { [key]: x } })) }];
-  const read = (year, nine, others) => officialStatements({ facts: { 'us-gaap': { ProfitLoss: { units: { USD: [fact('2025-09-30', nine, SEP, '10-Q', '2025-10-29'), fact('2025-12-31', year, YEAR, '10-K', '2026-02-20')] } } } } }, { asOf: '2026-03-19', prints: { [SEP]: page('202509|9', nine, others), [YEAR]: page('202512|12', year, others) } }).quarters.find((q) => q.end === '2025-12-31').netIncome;
+  const read = (year, nine, others, ofNine = others) => officialStatements({ facts: { 'us-gaap': { ProfitLoss: { units: { USD: [fact('2025-09-30', nine, SEP, '10-Q', '2025-10-29'), fact('2025-12-31', year, YEAR, '10-K', '2026-02-20')] } } } } }, { asOf: '2026-03-19', prints: { [SEP]: page('202509|9', nine, ofNine), [YEAR]: page('202512|12', year, others) } }).quarters.find((q) => q.end === '2025-12-31').netIncome;
   assert.deepEqual([read(413163, 361234).value, read(413163, 361234).reason], [null, 'only-profit-before-minorities-on-statement'], '52 million, up to 5 more or less unseen');
   assert.equal(read(4131630, 361234 * 5).value, (4131630 - 361234 * 5) * K, 'a large quarter stands');
+  const not = 'only-profit-before-minorities-on-statement';
+  assert.deepEqual([read(661234, 361234).reason, read(-661234, -361234).reason], [not, not], '300 million: each period alone could hide 1.5 percent, both together 2.8; a loss likewise');
+  assert.equal(read(413163, 361234, false, true).reason, not, 'one of the two on earnings per share is enough');
   assert.equal(read(413163, 361234, true).value, 51929 * K, 'minorities of zero are printed: nothing is hidden');
 });
 test('a heading that carries the tag of the total does not end a section; loans held for investment are no equipment', () => {
