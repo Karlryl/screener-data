@@ -21,6 +21,7 @@ function viewErrors(text, tickers, data) {
   let view;
   try { view = JSON.parse(text); } catch { return ['no JSON']; }
   if (view?.schema !== SCHEMA || !Array.isArray(view.rows)) return ['schema'];
+  if (!tickers.length) return ['no Taiwan listing on the boards'];
   const out = [];
   if (JSON.stringify(buildTaiwanView({ ...data, tickers, asOf: view.asOf, generatedAt: view.generatedAt })) !== JSON.stringify(view)) out.push('the list is not what the stores give');
   if (view.rows.length < 0.5 * tickers.length) out.push('only ' + view.rows.length + ' of ' + tickers.length + ' listings');
@@ -31,15 +32,18 @@ function viewErrors(text, tickers, data) {
 function main([command, ...argv]) {
   const arg = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; }, universe = arg('--universe'), dir = arg('--data') || path.join(__dirname, '..', 'external-data');
   if (command === 'write' && universe && /^\d{4}-\d\d-\d\d$/.test(arg('--as-of') || '') && arg('--out')) {
-    const view = buildTaiwanView({ ...load(dir), tickers: boardListings(json(universe)), asOf: arg('--as-of'), generatedAt: new Date().toISOString() });
-    writeFileAtomic(arg('--out'), JSON.stringify(view) + '\n');
+    const data = load(dir), tickers = boardListings(json(universe)), view = buildTaiwanView({ ...data, tickers, asOf: arg('--as-of'), generatedAt: new Date().toISOString() });
+    const text = JSON.stringify(view) + '\n', errors = viewErrors(text, tickers, data);
+    for (const e of errors) console.error('[tw-official-view] not written: ' + e);
+    if (errors.length) return 1;
+    writeFileAtomic(arg('--out'), text);
     console.log(JSON.stringify(view.counts));
     return 0;
   }
   if (command !== 'check' || !universe || !arg('--file')) { console.error('usage: write --universe --as-of --out | check --universe --file'); return 2; }
   const errors = viewErrors(fs.readFileSync(arg('--file'), 'utf8'), boardListings(json(universe)), load(dir));
   for (const e of errors) console.error('[tw-official-view] ' + e);
-  if (!errors.length) console.log('[tw-official-view] file is good');
+  if (!errors.length) console.log('[tw-official-view] file is good' + (guardTerms().length ? '' : '; guarded terms not checked, none configured'));
   return errors.length ? 1 : 0;
 }
 
