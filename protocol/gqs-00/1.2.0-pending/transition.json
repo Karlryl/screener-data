@@ -856,6 +856,6 @@
     "goldenImpact": "None expected: golden snapshots carry no exchange fill; node scripts/gqs00-freeze.js --verify decides.",
     "evidence": "tests/exchange-quarter-check.test.js (W17 closed quarter, four tests); docs/exchange-quarters-store.md.",
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
-    "rollback": "Set keepClosedTw to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
+    "rollback": "Revert the source change, this registration and the workflow line together, so that MOPS is read again. Setting keepClosedTw to false alone takes all Taiwan fills away once the last MOPS read is more than 8 days old."
   }
 }

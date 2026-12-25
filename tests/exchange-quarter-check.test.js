@@ -1003,6 +1003,13 @@ test('W17 closed quarter: switch off restores the age limit; the committed store
   for (const bad of ['yes', 1, null]) assert.throws(() => X.validatePolicy({ ...X.policy, keepClosedTw: bad }), /Invalid exchange-quarter policy/);
   assert.equal(X.loadOpenTw(path.join(ROOT, 'configs/none.json')).store, null);
   assert.ok(X.defaultContext().openTw, 'the witness is loaded');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'open-tw-')), f = path.join(dir, 'x.json'), good = { schemaVersion: 1, group: 'income', unit: 'thousand TWD', companies: {} };
+  for (const [over, ok] of [[{}, true], [{ unit: 'TWD' }, false], [{ group: 'monthly' }, false], [{ schemaVersion: 2 }, false]]) {
+    fs.writeFileSync(f, JSON.stringify({ ...good, ...over })); const w = X.loadOpenTw(f);
+    assert.deepEqual([!!w.store, w.warnings.length], [ok, ok ? 0 : 1], JSON.stringify(over));
+  }
+  const two = endedCase(), seen = two.st.tw.companies['6446.TW'].seasons['115Q3'], older = clone(seen[0]); older.columns[2][1] = 1; seen.unshift(older);
+  assert.equal(res(two.s, two.ctx).keptClosed, true, 'the last print of the report counts');
   const corrected = lib => assert.equal(lib.applyExchangeCheck(clone(endedCase().s), { mode: 'shadow', context: endedCase({ open: 1 }).ctx }).result.why, 'store-old', 'corrected report');
   corrected(X);
   const line = '    return !!print && finite(print.priorQuarter) && finite(open) && open * S.TW_UNIT === print.ytd;';

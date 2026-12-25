@@ -139,10 +139,15 @@ Taiwan row stays checked and filled however old its read is when both hold: the 
 quarter, and its revenue from January to September equals the government open data
 (`external-data/tw-openapi/income.json`) to the thousand. The open data carry the newest version of that report; a corrected
 one ends the rule for the company. On 25.12.2026 both figures are equal for 349 of 349 companies that have them.
-Every other guard is unchanged: the vendor's own cell wins, a vendor quarter that misses the stored figure blocks the fill,
+Every other guard is unchanged: the vendor's own cell wins, a vendor quarter of a growth pair that misses the stored figure
+blocks the fill (one of the acceleration leg does not, as before),
 and so does a vendor quarter the store does not hold (`store-period-missing`): **the fills end when the vendor shows the
 fourth quarter of 2026.** Growth then compares the fourth quarters; acceleration loses one leg where the vendor still lacks
-the third quarter of 2025. No open data figure is shown. `false` restores the previous result exactly.
+the third quarter of 2025. No open data figure is shown.
+Limits: the rule reads no day of the open data. While their income table is refused, a corrected report would not be seen; the
+fetch is red on every such day and names the newest stored table. A correction of the 2025 column alone is seen by neither.
+**`false` is no way back** once the last MOPS read is more than 8 days old: it takes all fills away. The way back is to revert
+the change with its MOPS call.
 
 Both reasons carry `whyText`; `no-own-read` also carries the sorted unique `noDataCodes` from the entry's
 `noData`. German labels: `no-own-read` = "Börsenquelle hat diese Firma noch nie geliefert";
