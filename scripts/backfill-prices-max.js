@@ -9,13 +9,13 @@
  * GG7c: außerhalb des CI-Checkouts) + Fortschritts-Manifest prices-max/_manifest.json
  * (Kill+Resume: fertige Ticker werden übersprungen). Seedet/erneuert danach den
  * kleinen COMMITTETEN ATH-Vertrag external-data/ath-state.json:
- *   { ath, athDate, refDate, refClose, lastClose, lastDate, needsReseed:false, seededAt }
- * refDate/refClose = Anker ~40 Handelstage vor dem jüngsten Bar (liegt sicher im
- * 400d-Store) — der tägliche Split-Wächter (update-ath-state.js) vergleicht dagegen.
+ *   { ath, athDate, anchors, lastClose, lastDate, needsReseed:false, seededAt[, hold, holdDate] }
+ * anchors = fünf Prüftage mit Schlusskurs, über die Reihe verteilt. Der tägliche Fortschrieb
+ * (update-ath-state.js) erkennt daran Splits und rechnet spätere Dividenden ein.
  *
  * On-demand-Nachzug (2.2 Vorgehen 4): einfach erneut laufen lassen — neue
  * Board-Mitglieder fehlen im Manifest und werden gezogen; --only-stale zieht
- * zusätzlich alle needsReseed-Ticker (nach Splits) neu.
+ * alle Ticker mit needsReseed (nach Splits) oder hold (Hoch zurückgehalten) neu.
  *
  * CLI: node scripts/backfill-prices-max.js [--tickers A,B] [--limit N] [--force] [--only-stale] [--dry-run]
  * Exit 0 = ok (Teil-Fehler im Summary) · 1 = fatale I/O-/Input-Fehler ODER
@@ -25,6 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+const rules = require('../lib/ath-closes.js');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const V1_DIR = path.join(REPO_ROOT, 'outputs', 'findash-export', 'v1');
@@ -34,7 +35,6 @@ const STATE_FILE = path.join(REPO_ROOT, 'external-data', 'ath-state.json');
 const TOP_N = 50;           // "Union der Top-50 je Board" (2.2a)
 const BATCH = 8;            // gedrosselt (Yahoo-schonend, Muster backfill-prices.js)
 const SLEEP_MS = 1500;
-const REF_LOOKBACK_BARS = 40; // Split-Wächter-Anker: ~40 Handelstage vor newest (sicher im 400d-Store)
 
 let yf = null;
 function yahooFinanceClient() {
@@ -142,8 +142,9 @@ function pendingTickers(universe, manifest, state, opts = {}) {
   const entries = (state && state.entries) || {};
   return universe.filter((t) => {
     if (opts.force) return true;
-    if (opts.onlyStale) return entries[t] && entries[t].needsReseed;
-    if (entries[t] && entries[t].needsReseed) return true; // stale immer mitziehen
+    const stale = !!entries[t] && !!(entries[t].needsReseed || entries[t].hold);
+    if (opts.onlyStale) return stale;
+    if (stale) return true; // stale immer mitziehen
     // FIX 2 (Karl-Audit ath-resume): done-ohne-Entry (Abbruch zwischen MANIFEST- und
     // STATE-Write, Z.149/151) sonst dauerhaft uebersprungen -> ATH bleibt null. Selbstheilend:
     // fetchMax/seedEntry sind idempotent, ein Re-Pull kostet nur einen weiteren Batch-Slot.
@@ -183,33 +184,79 @@ function allFailed(todoLen, ok, failedLen) {
   return todoLen > 0 && ok === 0 && failedLen > 0;
 }
 
-// Aus einer Max-Serie den ATH-State-Eintrag bauen (pur, testbar).
-function seedEntry(bars, seededAt) {
-  const clean = bars.filter((b) => b && b.date && Number.isFinite(b.close) && b.close > 0)
-    .slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (clean.length < 2) return null;
-  let ath = -Infinity, athDate = null;
-  for (const b of clean) if (b.close > ath) { ath = b.close; athDate = b.date; }
+/**
+ * Builds the ATH state entry from a full series (pure). The same rules as in the daily update (lib/ath-closes.js):
+ * finished sessions only, Santiago closes after five later bars, no close of the table of refuted ones. A highest close
+ * that only looks like a data error leaves the high unknown: the entry is held and its display empty.
+ * @param {Array<{date:string, close:number}>} bars Full series.
+ * @param {string} seededAt Day of the fetch (UTC).
+ * @param {(line:string) => void} [report] One line per refuted or suspicious close and per refused seed.
+ * @param {{ticker?:string, refuted?:object, lost?:?{date:string, close:number}, doubts?:Array}} [opts] Yahoo
+ *   symbol, table of refuted closes, highest close without a usable adjusted value and doubtful steps (fetchMax).
+ * @returns {?object}
+ */
+function seedEntry(bars, seededAt, report = log, { ticker = '', refuted = rules.loadRefuted(), lost = null, doubts = [] } = {}) {
+  const valid = rules.validBars(bars);
+  const clean = rules.withoutRefuted(ticker, valid, refuted);
+  const at = new Map(clean.map((b, i) => [b, i]));
+  for (const b of valid) if (!at.has(b)) report(`refuted close left out: ${b.date} ${b.close}`);
+  if (clean.length < 2) { report(`seed refused: ${clean.length} usable bar(s)`); return null; }
+  const finished = rules.finishedBars(clean, seededAt, rules.laterBarsFor(ticker));
+  const anchors = rules.pickAnchors(finished);
+  if (Object.keys(anchors).length < 2) { report(`seed refused: ${finished.length} finished bar(s) before the seed day ${seededAt}`); return null; }
+  let high = null, holdDate = null;
+  // Highest first, the earliest of equal ones.
+  for (const b of finished.slice().sort((x, y) => y.close - x.close || (x.date < y.date ? -1 : 1))) {
+    if (!rules.isSuspicious(clean, at.get(b))) { high = b; break; }
+    report(`suspicious close ${b.date} ${b.close}: the high is unknown until it is refuted or confirmed`);
+    if (holdDate === null || b.date < holdDate) holdDate = b.date;
+  }
+  if (!high) { report('seed refused: no usable high'); return null; }
+  if (lost && lost.date < seededAt && lost.close > high.close) {
+    report(`no usable adjusted close on ${lost.date}, about ${lost.close}: the high is unknown`);
+    if (holdDate === null || lost.date < holdDate) holdDate = lost.date;
+  }
   const newest = clean[clean.length - 1];
-  const ref = clean[Math.max(0, clean.length - 1 - REF_LOOKBACK_BARS)];
+  // A step that looks like a split the older closes lack: the high stands only if it is the same either way.
+  let hold = holdDate && 'suspicious-close';
+  if (!hold && doubts.length && Math.abs(rules.highIfSplit([...finished, newest], doubts) / Math.max(high.close, newest.close) - 1) > rules.ANCHOR_AGREE) {
+    hold = 'split-basis-unproven'; holdDate = doubts[0][0];
+    report(`step like a split the older closes lack on ${doubts.map((d) => d[0]).join(', ')}: the high is unknown`);
+  }
   return {
-    ath, athDate,
-    refDate: ref.date, refClose: ref.close,
+    ath: high.close, athDate: high.date, anchors,
     lastClose: newest.close, lastDate: newest.date,
-    needsReseed: false, seededAt,
+    needsReseed: false, seededAt, ...(hold && { hold, holdDate }),
   };
 }
 
-async function fetchMax(ticker) {
-  const result = await yahooFinanceClient().chart(ticker, { period1: new Date('1950-01-01'), period2: new Date(), interval: '1d' });
+/**
+ * The full daily series of a ticker on one price basis, as in the daily pull: once Yahoo sends adjusted closes, a bar
+ * without a usable one is left out. `lost` is the highest of those, converted with the next usable day (8919.T: dividends
+ * in the wrong unit make every adjusted close until March 2017 negative): the high may lie there.
+ * @param {string} ticker Yahoo symbol. @param {object} [client] yahoo-finance2 client.
+ * @returns {Promise<{bars: Array<{date:string, close:number}>, lost: ?{date:string, close:number}, doubts: Array<[string, number]>}>}
+ */
+async function fetchMax(ticker, client = yahooFinanceClient()) {
+  const result = await client.chart(ticker, { period1: new Date('1950-01-01'), period2: new Date(), interval: '1d' });
+  const quotes = result.quotes || [], adjusted = quotes.some((q) => q.adjclose != null);
+  const ok = (v) => Number.isFinite(v) && v > 0;
+  // Same exchange-local day as the price store (loaded here: the module exits without yahoo-finance2). The UTC day put
+  // a running Sydney session on the day before, where it looked finished.
+  const { exchangeLocalDate } = require('../pull-historical-prices.js');
   const bars = [];
-  for (const q of (result.quotes || [])) {
-    const close = q.adjclose != null ? q.adjclose : q.close;
-    if (close == null || !isFinite(close) || close <= 0) continue;
-    const date = (q.date instanceof Date ? q.date : new Date(q.date)).toISOString().slice(0, 10);
-    bars.push({ date, close });
+  let lost = null, factor = 1;
+  for (const q of quotes.slice().reverse()) {
+    const date = exchangeLocalDate(q.date, result.meta && result.meta.gmtoffset);
+    const close = adjusted ? q.adjclose : q.close;
+    if (ok(close)) {
+      bars.push({ date, close, volume: q.volume });
+      if (ok(q.close)) factor = close / q.close;
+    } else if (ok(q.close) && (!lost || q.close * factor > lost.close)) lost = { date, close: q.close * factor };
   }
-  return bars;
+  bars.reverse();
+  const doubts = rules.splitDoubts(bars, rules.listedSplits(result.events, (d) => exchangeLocalDate(d, result.meta && result.meta.gmtoffset)));
+  return { bars: bars.map(({ date, close }) => ({ date, close })), lost, doubts };
 }
 
 async function main() {
@@ -243,8 +290,8 @@ async function main() {
     const batch = todo.slice(i, i + BATCH);
     await Promise.all(batch.map(async (t) => {
       try {
-        const bars = await fetchMax(t);
-        const entry = seedEntry(bars, seededAt);
+        const { bars, lost, doubts } = await fetchMax(t);
+        const entry = seedEntry(bars, seededAt, (line) => log(`${t}: ${line}`), { ticker: t, lost, doubts });
         if (!entry) { failed.push(t); return; }
         writeFileAtomic(path.join(MAX_DIR, safeSnapshotFilename(t)), JSON.stringify(bars));
         state.entries[t] = entry;
@@ -278,11 +325,11 @@ module.exports = {
   parseProgressManifest,
   readProgressManifestOrThrow,
   seedEntry,
+  fetchMax,
   boardUniverse,
   readStateFileOrThrow,
   allFailed,
   main,
   TOP_N,
-  REF_LOOKBACK_BARS,
 };
 if (require.main === module) main();

@@ -1,0 +1,80 @@
+{
+ "_why": "Schlusskurse von Yahoo, die nachweislich falsch sind, je mit Quelle. Sie heben kein Allzeithoch an, weder beim Neuabruf der ganzen Kurshistorie noch im Tageslauf (lib/ath-closes.js). Erkannt wird ein Kurs am Verhältnis zum Nachbartag (before oder after), damit spätere Splits und Dividenden nichts ändern. Berichtigt der Anbieter den Kurs, zählt er wieder. Kurse auf der Preisbasis vom 23.12.2026.",
+ "closes": {
+  "KNEBV.HE": [
+   {
+    "date": "2025-07-29",
+    "close": 67.90488,
+    "before": {
+     "date": "2025-07-28",
+     "close": 52.40317
+    },
+    "source": "KONE Annual Review 2025: höchster Kurs der B-Aktie im Jahr 2025 war 60,82 EUR, Yahoo nennt für diesen Tag 70,00 EUR (unbereinigt)."
+   }
+  ],
+  "CORD.L": [
+   {
+    "date": "2026-12-21",
+    "close": 143.545,
+    "before": {
+     "date": "2026-12-18",
+     "close": 117.5
+    },
+    "source": "Yahoo selbst: Der Schlusskurs 143,545 liegt über dem Tageshoch 118,50 derselben Tagesreihe."
+   }
+  ],
+  "OCI.L": [
+   {
+    "date": "2026-12-21",
+    "close": 791,
+    "before": {
+     "date": "2026-12-18",
+     "close": 498
+    },
+    "source": "Yahoo selbst: Der Schlusskurs 791 liegt über dem Tageshoch 500 derselben Tagesreihe."
+   }
+  ],
+  "RF.PA": [
+   {
+    "date": "2001-02-08",
+    "close": 304.0974,
+    "before": {
+     "date": "2001-02-07",
+     "close": 30.4097
+    },
+    "source": "Yahoo selbst: genau das Zehnfache des Schlusskurses vom 07.02.2001 (619,4949 gegen 61,9495 EUR), Eröffnung, Hoch, Tief und Schluss gleich, am 12.02.2001 wieder 63,35 EUR."
+   },
+   {
+    "date": "2001-02-09",
+    "close": 304.0974,
+    "before": {
+     "date": "2001-02-07",
+     "close": 30.4097
+    },
+    "source": "Yahoo selbst: genau das Zehnfache des Schlusskurses vom 07.02.2001 (619,4949 gegen 61,9495 EUR), Eröffnung, Hoch, Tief und Schluss gleich, am 12.02.2001 wieder 63,35 EUR."
+   }
+  ],
+  "INDIAMART.NS": [
+   {
+    "date": "2020-11-14",
+    "close": 4675.6006,
+    "before": {
+     "date": "2020-11-13",
+     "close": 2344.8188
+    },
+    "source": "Yahoo selbst: Dem Tag fehlt der Aktiensplit 2:1 vom 21.06.2023. 4.979,75 INR geteilt durch zwei sind 2.489,88 INR, zwischen den Kursen vom 13.11. (2.497,35) und 17.11.2020 (2.429,75)."
+   }
+  ],
+  "300628.SZ": [
+   {
+    "date": "2017-03-17",
+    "close": 99.952,
+    "after": {
+     "date": "2017-03-20",
+     "close": 6.5446
+    },
+    "source": "Tagesgrenze der Börse Shenzhen: Am ersten Folgetag stieg der Kurs an die Grenze von 10 %, der Schluss davor lag also bei rund 7,60 CNY. Yahoo nennt 127,68 CNY, ohne die späteren Gratisaktien."
+   }
+  ]
+ }
+}

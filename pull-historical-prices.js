@@ -36,6 +36,7 @@ const { writeFileAtomic } = require('./lib/atomic-write.js');
 // the layout). We never write the old monolith again (Löschung braucht Karl-OK →
 // it stays frozen on disk as the legacy-fallback source until shards exist).
 const priceStore = require('./lib/price-history-store.js');
+const { listedSplits, splitDoubts } = require('./lib/ath-closes.js');
 let yf;
 try {
   const YF = require('yahoo-finance2').default;
@@ -167,7 +168,7 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
     if (v == null || !isFinite(v) || v <= 0) continue;
     const d = exchangeLocalDate(q.date, gmtoffset); // BH-002
     if (isWeekendDate(d)) continue; // BH-050
-    quotes.push({ date: d, close: v });
+    quotes.push({ date: d, close: v, volume: q.volume });
   }
   if (!quotes.length) return null;
 
@@ -197,7 +198,12 @@ async function fetchAndMergeSeries(symbol, existingArr, chartFn) {
   if (arr.length > 400) arr.splice(0, arr.length - 400); // Tag 223c: in-place trim
 
   const latest = quotes[quotes.length - 1];
-  return { arr, latestClose: latest.close, latestDate: latest.date, currency: result.meta && result.meta.currency };
+  // For update-ath-state.js, spread into every row of prices/<day>.json. `fetchedFrom` = first day this fetch delivered:
+  // older bars of the series are carried over and lack later splits and dividends. `splitDoubts` = steps inside the
+  // answer that look like an unadjusted split; only this answer knows the listed splits and the volume.
+  const doubts = splitDoubts(quotes, listedSplits(result.events, d => exchangeLocalDate(d, gmtoffset)));
+  const basis = { fetchedFrom: minFetched, ...(doubts.length && { splitDoubts: doubts }) };
+  return { arr, latestClose: latest.close, latestDate: latest.date, basis, currency: result.meta && result.meta.currency };
 }
 
 // A7-fix (2026-07-10): Comparator fuer die stale-first-Pull-Reihenfolge. Benchmarks
@@ -326,7 +332,7 @@ async function main() {
       // date (merged.latestDate), never the calendar run date `today` — avoids
       // the Sat→Fri phantom-date mapping (Tag 231a-3). `pulledOn` keeps `today`
       // explicitly for provenance.
-      todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+      todaysSnapshot[stock.ticker] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency, ...merged.basis };
       history[stock.ticker] = merged.arr;
       dirty.add(stock.ticker); // Tag 294: this ticker's shard needs rewriting
       ok++;
@@ -389,7 +395,7 @@ async function main() {
       // computation in walk-forward, so this path must never diverge from it.
       const merged = await fetchAndMergeSeries(sym, history[key]);
       if (merged) {
-        todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency };
+        todaysSnapshot[key] = { close: merged.latestClose, asOf: merged.latestDate, pulledOn: today, currency: merged.currency, ...merged.basis };
         history[key] = merged.arr;
         dirty.add(key); // Tag 294: benchmark shard needs rewriting
         ok++;
