@@ -158,7 +158,7 @@ test('the data run: the list comes after the quarters, passes only when checked,
   const stepsOf = (job) => Object.fromEntries(jobs[job].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), a = stepsOf('sec-latest'), b = stepsOf('scoring'), before = (s, ...names) => { const at = names.map((n) => Object.keys(s).indexOf(n)); return at.every((x, i) => x > (i ? at[i - 1] : -1)); };
   const write = a['Write list of official figures (fail-soft)'], up = a['Upload list of official figures'], down = b['Download list of official figures (fail-soft)'], check = b['Check list of official figures (additive, fail-soft)'];
   assert.ok(before(a, 'Upload official SEC quarters', 'Write list of official figures (fail-soft)', 'Upload list of official figures') && before(b, 'Check official SEC quarters (additive, fail-soft)', 'Download list of official figures (fail-soft)', 'Check list of official figures (additive, fail-soft)'));
-  assert.ok(write.includes("if: steps.quarters.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success'"));
+  assert.ok(write.includes("if: steps.folder.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success'"));
   assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
   for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');

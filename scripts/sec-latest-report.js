@@ -25,7 +25,7 @@ const { readInstance } = require('../lib/sec-xbrl-instance.js');
 const { guardTerms } = require('../lib/guard-terms.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
 const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
-const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES } = require('../lib/sec-quarter-series.js');
+const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ } = require('../lib/sec-quarter-series.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
@@ -249,17 +249,26 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
     const f = state.firms[cik];
     if (f.retry || state.pending[cik] || seriesFits(series.firms[cik], f.sig)) continue;
     if (late() || failures >= STOP_AFTER) { left++; continue; }
-    try { await readFirm(cik, f, asOf, get, series, exits); filled++; failures = 0; }
+    // A page that is out of reach is no error, but the firm still waits: only a series that now stands counts as filled.
+    try { await readFirm(cik, f, asOf, get, series, exits); if (seriesFits(series.firms[cik], f.sig)) filled++; else left++; failures = 0; }
     catch (e) { series.failed.push(cik + ' ' + e.message); if (e.network) failures++; }
   }
   return { filled, left, failed: series.failed };
 }
 
-/** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series belongs to another filing list or an older reader or is to be tried again, has none. */
+/** Whether the newest quarter of a series gives another amount than the box, which was read from the same filing for the same days. */
+const contradicts = (row, q) => row?.kind === 'quarter' && row.start === q.start && row.end === q.end && ['revenue', 'netIncome'].some((k) => typeof q[k].value === 'number' && q[k].value !== row[k].value);
+
+/**
+ * The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series belongs to another filing list or an older reader or is to be tried again, has none.
+ * Two readings of one report must agree: a series whose newest quarter contradicts the box stays away.
+ */
 function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
-    const s = series.firms[cik], open = unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
+    const s = series.firms[cik], open = unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry;
     if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
+    if (!s || s.sig !== f.sig || s.version !== VERSION) return [cik, { firm: null, reason: f.row || /-not-clean$/.test(f.reason) ? OLDER_NOT_READ : f.reason || NOT_READ }]; // the newest report is read, the ones behind it are not
+    if (s.firm && contradicts(f.row, s.firm.quarters[0])) return [cik, { firm: null, reason: 'series-check-failed' }];
     return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
