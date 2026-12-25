@@ -7,6 +7,7 @@ const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { carriedPs, carriedPe, loadPullCloses } = require('../lib/carried-multiples.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { annualPeriodEnds, staleReason, _tagesnummer, dataDay } = require('../lib/annual-pairs.js');
@@ -41,7 +42,7 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf psAt peAt aus np'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
 const finite = Number.isFinite;
@@ -181,15 +182,19 @@ function usableFcf(snapshot) {
  * wrong sign (positive when EV is negative too). A non-positive EV/S on positive revenue means EV <= 0.
  * @param {object} snapshot Prepared snapshot.
  * @param {boolean} withheld Currency verdict that already withholds both ratios.
- * @returns {{ps: number|null, evs: number|null, reason: string|null}} Shown values and the presence reason.
+ * @param {{pull: number[], last: object}} [closes] Own closes of the listing (lib/carried-multiples.js).
+ * @returns {{ps: number|null, evs: number|null, reason: string|null, hint: (string|null|undefined), psAt: (string|null|undefined)}} Shown values, the
+ *   presence reason, the sentence of an emptied P/S and the day of the quote behind a shown one.
  */
-function salesMultiples(snapshot, withheld) {
+function salesMultiples(snapshot, withheld, closes) {
   const ps = mischVal(snapshot.metrics?.priceSales, withheld), evs = mischVal(snapshot.metrics?.enterpriseToRevenue, withheld);
   if (ps === null && evs === null) return { ps: null, evs: null, reason: null };
   const revenue = metricVal(snapshot, 'revenueTTM');
   // ponytail: revenue exactly 0 is treated as a placeholder (T2), only a negative divisor proves the sign.
   if ((revenue !== null && revenue < 0) || (ps !== null && ps <= 0)) return { ps: null, evs: null, reason: 'umsatz-negativ' };
-  return { ps: round(ps), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null };
+  // 25.12.2026: P/S on today's market cap (lib/carried-multiples.js); EV/sales still stands on the last full pull.
+  const today = carriedPs(snapshot, ps, closes);
+  return { ps: round(today.value), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null, hint: today.reason, psAt: today.at };
 }
 
 function usableRule40(snapshot, generatedAt) {
@@ -283,10 +288,10 @@ function withholdWithdrawn(row) {
 
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
- * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
+ * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, own closes around the full pull and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), pullCloses = new Map(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -321,16 +326,18 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (board?.rankGrund) aus.push(board.rankGrund);
     const salesMixed = mischVerhaeltnisUnkorrigiert(meta);
     const ratio = (name, withheld) => mischVal(snapshot.metrics?.[name], withheld);
-    const sales = salesMultiples(snapshot, salesMixed);
+    const sales = salesMultiples(snapshot, salesMixed, pullCloses.get(ticker));
     if (sales.reason) aus.push(sales.reason);
+    if (sales.hint) aus.push(sales.hint);
     const evsCurrency = sales.evs !== null && evInReportingCurrency(snapshot);
     if (evsCurrency) aus.push('evs-waehrung');
     const evsBad = sales.evs !== null && !evsCurrency && evImplausible(snapshot);
     if (evsBad) aus.push('evs-implausible');
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
-    const trailing = ratio('pe', mixed);
-    const pe = finite(trailing) && trailing > 0 ? round(trailing) : null;
+    const trailing = ratio('pe', mixed), peToday = carriedPe(snapshot, trailing, pullCloses.get(ticker));
+    const pe = finite(peToday.value) && peToday.value > 0 ? round(peToday.value) : null;
+    if (peToday.reason) aus.push(peToday.reason);
     // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
     const explained = key => {
       const held = snapshot.metrics?.[key]?.financialMissing;
@@ -395,7 +402,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
       ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') && !peToday.reason ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,
@@ -405,6 +412,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // A slightly newer price may exceed the high; implausible scale differences stay missing.
       d52: zeige('Abstand zum 52-Wochen-Hoch', highRatio !== null && !highImplausible ? round(Math.min(0, (highRatio - 1) * 100)) : null),
       ath: athAlt ? null : round(ath?.distancePct), asOf: dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
+      psAt: sales.psAt, peAt: peToday.at,
       aus: [...new Set(aus)],
     };
     // S11 Stufe 4: growth that misses the exchange figures of its own two periods (China A-shares; null elsewhere).
@@ -417,6 +425,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     withholdForeign(row);
     withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
+    // 25.12.2026: the day of the daily quote behind P/S and P/E stands only beside a shown value; without it asOf holds.
+    for (const key of ['ps', 'pe']) if (!finite(row[key])) row[key + 'At'] = null;
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
@@ -448,8 +458,10 @@ function validateUniverse(feed, bytes) {
     seen.add(row.t);
     for (const key of NUMBER_KEYS) if (Object.hasOwn(row, key) && !finite(row[key])) errors.push(where + ': ' + key + ' not finite');
     for (const key of STRING_KEYS) if (Object.hasOwn(row, key) && !text(row[key])) errors.push(where + ': ' + key + ' not string');
-    if (row.asOf != null && (typeof row.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.asOf)
-        || !finite(Date.parse(row.asOf)) || new Date(row.asOf).toISOString().slice(0, 10) !== row.asOf)) errors.push(where + ': invalid asOf');
+    for (const key of ['asOf', 'psAt', 'peAt']) if (row[key] != null && (typeof row[key] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row[key])
+        || !finite(Date.parse(row[key])) || new Date(row[key]).toISOString().slice(0, 10) !== row[key])) errors.push(where + ': invalid ' + key);
+    for (const key of ['ps', 'pe']) if (row[key + 'At'] != null && row[key] == null) errors.push(where + ': day of an empty ' + key);
+    for (const key of ['psAt', 'peAt']) if (row[key] != null && !(row[key] >= row.asOf && row[key] <= feed.generated_at.slice(0, 10))) errors.push(where + ': ' + key + ' outside asOf and the day of the file');
     if (row.rk != null && (!Number.isInteger(row.rk) || row.rk < 1)) errors.push(where + ': invalid rank');
     if (!Array.isArray(row.aus) || row.aus.some(a => !text(a)) || new Set(row.aus).size !== row.aus.length) { errors.push(where + ': invalid aus'); continue; }
     if (row.b == null && (row.sc != null || row.rk != null || !row.aus.length)) errors.push(where + ': unscored row lacks reason');
@@ -536,7 +548,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, generatedAt: index.generated_at });
+  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, pullCloses: loadPullCloses(pricesDir, snapshots), generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');
