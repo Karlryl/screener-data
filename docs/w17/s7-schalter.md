@@ -16,6 +16,9 @@ The owner wants company figures from official sources only. Prices, price target
 ## Way back
 `W17_SWITCH: '0'`, one commit; the next run shows the figures of before. Without a commit: every failure of the steps above stops the job before the deploy.
 
+## Proof that off changes nothing
+Main (be277a15) and this branch with the switch off, both on the same 16,158 snapshots of 2026-12-19: all 31 scoring files and 55 of the 56 export files are equal but for time stamps and the random run number in the evidence. The one other file is `waechter/plausibilitaet.json`; the worktree of the branch has no `board-history/`, so its watcher had no older day to compare with.
+
 ## Before and after, data day 2026-12-19
 Same prices, same day, each run calibrated on its own firms. A = today's figures, all firms. B = today's figures, only the 1,424 firms with official figures. C = official figures. A to B is the effect of the smaller group, B to C the effect of the source.
 

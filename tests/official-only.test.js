@@ -69,7 +69,7 @@ const child = (on, code) => {
     const paths = JSON.stringify({ vendor: path.join(TMP, 'raw', 'AAPL.json'), official: path.join(good.out, 'AAPL.json') });
     const code = `const p=${paths},fs=require('fs'),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');const t=f=>{try{return prepareSnapshot(JSON.parse(fs.readFileSync(f)))}catch(e){return String(e.message)}};
       const o=t(p.official),v=t(p.vendor);console.log(JSON.stringify({vendor:typeof v==='string'?v:v.meta.ticker,same:o.annual.annualRev[0].value,cases:require('./lib/financial-known-cases.js').table.cases.length,
-      guard:Object.keys(require('./lib/market-cap-guard.js').table).length,stores:require('./lib/fcf-stmt-shadow.js').ladeBehoerdenJahre().size,text:require('./lib/official-only.js').sourceText('laut Yahoo beim Anbieter')}))`;
+      guard:Object.keys(require('./lib/market-cap-guard.js').table).length,stores:require('./lib/fcf-stmt-shadow.js').ladeBehoerdenJahre().size,text:require('./lib/official-only.js').sourceText('laut Yahoo beim Anbieter'),marks:{...require('./lib/official-only.js').fileMark(),...require('./lib/official-only.js').rowMark()}}))`;
     const on = child(true, code), off = child(false, code);
     assert.match(on.vendor, /AAPL was not built by the official loader/);
     assert.equal(on.same, records.find((r) => r.ticker === 'AAPL').snapshot.annual.annualRev[0].value);
@@ -77,6 +77,7 @@ const child = (on, code) => {
     assert.equal(off.vendor, 'AAPL');
     assert.ok(off.cases > 700 && off.guard > 0 && off.stores > 500);
     assert.equal(off.text, 'laut Yahoo beim Anbieter');
+    assert.deepEqual([on.marks, off.marks], [{ figuresSource: 'official', scoreSource: 'official' }, {}]);
   });
 
   // A small export of three firms, built from the records themselves.
@@ -92,6 +93,7 @@ const child = (on, code) => {
     return checkExport(v1, good.out);
   };
   const barrier = {
+    'a scored row without the mark of its source': [(b) => { b.profitable[0].score = 50; }, /a score without the mark/],
     'a firm without an official record': [(b) => { b.profitable[0].ticker = 'SAP.DE'; }, /SAP\.DE has no official record/],
     'the market value of the vendor': [(b) => { b.profitable[1].marketCap *= 1.01; }, /market value/],
     'a market value the record withholds': [(b) => { b.profitable[1].mc = b.profitable[1].marketCap; b.profitable[1].marketCap = null; b.profitable[1].mc *= 2; }, /market value/],
