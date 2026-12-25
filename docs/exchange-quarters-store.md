@@ -10,6 +10,14 @@ no board number can move through it.
 | `external-data/exchange-quarters/cn.json` | Eastmoney `RPT_F10_FINANCE_GINCOME` (general companies) and `RPT_F10_FINANCE_SINCOME` (securities firms), whole market per period, filtered to `watchlist.json` | Year-to-date revenue in yuan as printed: `total` = `TOTAL_OPERATE_INCOME`, `operate` = `OPERATE_INCOME`, `reportType` (一季报/中报/三季报/年报), `noticeDate` |
 | `external-data/exchange-quarters/tw.json` | MOPS `POST https://mops.twse.com.tw/mops/api/t164sb04`, one company and season per call | The row `營業收入合計` (or `收益合計` for securities/futures firms) with the printed column titles, in thousand TWD |
 
+**Taiwan is no longer fetched from MOPS (W17, 25.12.2026).** `exchange-quarters.yml` calls the script with
+`--market=cn,br`; `tw.json` stays unchanged as a record and may serve as an internal check. Taiwan's figures come
+from the government open data in `external-data/tw-openapi/` (`scripts/fetch-tw-openapi.js`, terms in
+`docs/w17/taiwan-ansicht.md`). Reason: [TWSE says](https://eshop.twse.com.tw/en/mops/about) it provides MOPS, and its
+[terms](https://www.twse.com.tw/en/terms/use.html) forbid downloads by program without its consent. They do not name
+MOPS, and no page was found that exempts it. Effect on the present boards: the fills of the third quarter of 2025 from
+`tw.json` (53 firms on 25.12.2026) end 8 days after the last read (`maxStoreAgeDays`).
+
 Writer: `scripts/fetch-exchange-quarters.js`, run by `.github/workflows/exchange-quarters.yml`
 (daily 13:47 UTC; branch runs are dry runs). Precedent for storing Eastmoney data:
 `scripts/build-cnannual.js` lines 19-21 (owner decision of 19.08.2026). Banks and insurers are
