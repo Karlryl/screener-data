@@ -10,14 +10,14 @@ this store moves board numbers.
 | `external-data/exchange-quarters/cn.json` | Eastmoney `RPT_F10_FINANCE_GINCOME` (general companies) and `RPT_F10_FINANCE_SINCOME` (securities firms), whole market per period, filtered to `watchlist.json` | Year-to-date revenue in yuan as printed: `total` = `TOTAL_OPERATE_INCOME`, `operate` = `OPERATE_INCOME`, `reportType` (一季报/中报/三季报/年报), `noticeDate` |
 | `external-data/exchange-quarters/tw.json` | MOPS `POST https://mops.twse.com.tw/mops/api/t164sb04`, one company and season per call | The row `營業收入合計` (or `收益合計` for securities/futures firms) with the printed column titles, in thousand TWD |
 
-**Taiwan is no longer fetched from MOPS (W17, 25.12.2026).** `exchange-quarters.yml` calls the script with
-`--market=cn,br`; `tw.json` stays unchanged as a record and may serve as an internal check. Taiwan's figures come
-from the government open data in `external-data/tw-openapi/` (`scripts/fetch-tw-openapi.js`, terms in
-`docs/w17/taiwan-ansicht.md`). Reason: [TWSE says](https://eshop.twse.com.tw/en/mops/about) it provides MOPS, and its
-[terms](https://www.twse.com.tw/en/terms/use.html) forbid downloads by program without its consent. They do not name
+**Taiwan, step 1 (W17, 25.12.2026).** `exchange-quarters.yml` still fills `tw.json` from MOPS and now also reads the
+government open data into `external-data/tw-openapi/` (`scripts/fetch-tw-openapi.js`, terms in `docs/w17/taiwan-ansicht.md`),
+because those files hold only the newest period. No board reads that store.
+Step 2, a change of its own, ends the MOPS call. Reason: [TWSE says](https://eshop.twse.com.tw/en/mops/about) it provides MOPS,
+and its [terms](https://www.twse.com.tw/en/terms/use.html) forbid downloads by program without its consent. They do not name
 MOPS, and no page was found that exempts it.
 
-Effect on the present boards (an earlier version of this text said 53 firms; that was counted in files that hold only
+What the end of the MOPS reads alone would do to the present boards (an earlier version of this text said 53 firms; that was counted in files that hold only
 part of the listings):
 - 83 Taiwan listings carry a third quarter of 2025 from `tw.json` (`pit.revenueQExchange` in `board-history/2026-12-25`).
 - A fill ends with the listing's next full fetch that is more than 8 days after the last MOPS read (`maxStoreAgeDays` is

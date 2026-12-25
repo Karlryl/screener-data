@@ -4,10 +4,10 @@ name: Exchange Quarters
 # as printed by exchange-fed sources (China: Eastmoney GINCOME/SINCOME, Taiwan: MOPS t164sb04),
 # see scripts/fetch-exchange-quarters.js. The daily run READS the store: lib/exchange-quarter-check.js (mode fill-only,
 # configs/exchange-quarter-policy.json) fills an empty third quarter of 2025 from it.
-# W17 (25.12.2026): Taiwan comes from the government open data instead (scripts/fetch-tw-openapi.js, store
-# external-data/tw-openapi/). MOPS is no longer called: Taiwan Stock Exchange runs it, its terms forbid downloads by
-# program, and nobody has shown that MOPS is exempt. exchange-quarters/tw.json stays as it is; each of its 83 fills
-# ends with the listing's next full fetch more than 8 days after the last MOPS read (docs/exchange-quarters-store.md, with the effect on the boards).
+# W17 (25.12.2026), step 1: Taiwan's government open data is read as well (scripts/fetch-tw-openapi.js, store
+# external-data/tw-openapi/), because it serves only the newest period. No board reads that store. Step 2, a change of
+# its own, ends the MOPS call: Taiwan Stock Exchange runs MOPS, its terms forbid downloads by program, and nobody has
+# shown that MOPS is exempt (docs/exchange-quarters-store.md, with the effect on the boards). A branch run does not call MOPS.
 # sd-quellen 07.11.2026: Brazil (CVM ITR/DFP open data) writes br.json in the same folder; a pass is skipped
 # while the last written one is younger than 6 days (only --force-br overrides; a failed pass writes nothing).
 # SHADOW: no reader loads br.json (tests/fetch-exchange-quarters-br.test.js guards that).
@@ -17,8 +17,8 @@ name: Exchange Quarters
 # finished by 10:21 UTC at the latest — the cron fires 5 to 6.5 hours late on this repository.
 # 13:47 UTC leaves room for that delay on both sides: even 6.5 hours late this run ends long before
 # the next daily pull starts. China runs daily only inside the A-share report seasons (15.03.-05.05.,
-# 15.07.-05.09., 15.10.-20.11.) and at most every 6 days outside; Taiwan's open data is read every day
-# (about 30 files). A run cancelled while pending in the shared main-push group loses nothing: the next
+# 15.07.-05.09., 15.10.-20.11.) and at most every 6 days outside; Taiwan works through a capped MOPS
+# queue (600 calls) and its open data (about 30 files) every day. A run cancelled while pending in the shared main-push group loses nothing: the next
 # one reads the same period again. Every write is atomic and checked append-only before it happens.
 #
 # Branch runs (workflow_dispatch on a feature branch) use --dry-run and a copy of the Taiwan store:
@@ -66,7 +66,7 @@ jobs:
         id: fetch
         run: |
           if [ "$VEROEFFENTLICHEN" = "true" ]; then
-            node scripts/fetch-exchange-quarters.js --market=cn,br
+            node scripts/fetch-exchange-quarters.js --market=cn,tw,br
           else
             node scripts/fetch-exchange-quarters.js --market=cn,br --dry-run --force-cn
           fi
