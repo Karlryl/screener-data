@@ -179,6 +179,16 @@ test('before the deploy: a refused list is withdrawn, one that never came is mis
       assert.ok(folderErrors(quarters, asOf).some((e) => message.test(e)), String(message));
       assert.deepEqual(run({ quarters, asOf }), [0, null], String(message));
     }
+    // Many firms that do not pass their own check: the program is wrong, and the list before may be too. One such firm is only left out.
+    const bad = (n) => firm(n, (f) => { f.quarters[0].revenue.unit = 'EUR'; }), all = { [CIK(1)]: 'A', [CIK(2)]: 'B', [CIK(3)]: 'C' }, listOf = (q) => JSON.stringify(V.buildView(q, all)) + '\n';
+    const lone = folder({ AAA: firm(1), BBB: firm(2), CCC: bad(3) }), many = folder({ AAA: firm(1), BBB: bad(2), CCC: bad(3) });
+    assert.deepEqual(JSON.parse(lone.get('index.json')).without, [{ ticker: 'CCC', reason: 'series-check-failed' }]);
+    assert.deepEqual([run({ quarters: lone, list: listOf(lone) }), run({ quarters: many }), run({ quarters: many, list: listOf(many) })], [[0, listOf(lone)], [0, gone], [0, gone]]);
+    // Half of the folder still stands, but not half of the list.
+    const half = folder({ AAA: firm(1), BBB: firm(2, (f) => { f.quarters[4].revenue = empty('not-reported'); }), CCC: bad(3) });
+    assert.deepEqual([folderErrors(half, DAY), V.viewErrors(listOf(half), half), run({ quarters: half, list: listOf(half) })], [[], ['1 listings did not pass their own check', 'only 1 listings in the view'], [0, gone]]);
+    const waiting = folder({ AAA: firm(1), BBB: 'older-report-not-read-yet', CCC: 'older-report-not-read-yet', DDD: 'older-report-not-read-yet', EEE: bad(2) });
+    assert.deepEqual(run({ quarters: waiting }), [0, null], 'it would be too small without the one that failed as well');
     const thin = folder({ AAA: firm(1), BBB: firm(2, (f) => { f.quarters[4].revenue = empty('not-reported'); }), CCC: firm(3, (f) => { f.quarters[4].revenue = empty('not-reported'); }) });
     for (const [quarters, names, message] of [[thin, NAMES, /^only 1 listings in the view$/], [files, { [CIK(1)]: 'Zeta Corp', [CIK(2)]: 'alpha Inc.' }, /^1 firms without a name$/]]) {
       const list = JSON.stringify(V.buildView(quarters, names)) + '\n', errors = V.viewErrors(list, quarters);

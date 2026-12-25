@@ -25,7 +25,7 @@ const { readInstance } = require('../lib/sec-xbrl-instance.js');
 const { guardTerms } = require('../lib/guard-terms.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
 const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
-const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ } = require('../lib/sec-quarter-series.js');
+const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ, CHECK_FAILED } = require('../lib/sec-quarter-series.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
@@ -274,7 +274,7 @@ function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
     const s = series.firms[cik], open = unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry;
     if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
     if (!s || s.sig !== f.sig || s.version !== VERSION) return [cik, { firm: null, reason: behind(s, f) }];
-    if (s.firm && contradicts(f.row, s.firm.quarters[0])) return [cik, { firm: null, reason: 'series-check-failed' }];
+    if (s.firm && contradicts(f.row, s.firm.quarters[0])) return [cik, { firm: null, reason: CHECK_FAILED }];
     return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
@@ -356,7 +356,7 @@ async function main([command, ...argv]) {
     const files = publishSeries(series, state, opt.asOf, new Date().toISOString());
     console.log(JSON.stringify({ ...writeFolder(opt.seriesOut, files), ...JSON.parse(files.get('index.json')).counts, filled, left, failed: failed.length }));
     for (const f of failed.slice(0, 10)) console.log('::warning::[sec-quarter-series] ' + f);
-    const torn = JSON.parse(files.get('index.json')).without.filter((x) => x.reason === 'series-check-failed').map((x) => x.ticker);
+    const torn = JSON.parse(files.get('index.json')).without.filter((x) => x.reason === CHECK_FAILED).map((x) => x.ticker);
     if (torn.length) console.log('::warning::[sec-quarter-series] ' + torn.length + ' firms empty: box and quarters disagree, or their file did not pass: ' + torn.slice(0, 20).join(', '));
     return 0;
   }
