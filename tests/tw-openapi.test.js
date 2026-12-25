@@ -298,6 +298,36 @@ test('fetcher: an unreadable main table and an empty small form are both named',
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('nothing stored is ever lost: every earlier state stands in the new store, current or replaced', () => {
+  const e = (revenue, over = {}) => ({ form: 'ci', v: { revenue }, firstSeen: '2026-12-22', ...over }), old1 = { form: 'ci', v: { revenue: 1 }, replacedOn: '2026-12-23' };
+  const store = (entry, more = {}) => ({ companies: { '1.TW': entry && { '2026Q3': entry }, ...more } }), lost = (before, after) => T.lostStates(store(before), store(after)).length;
+  assert.strictEqual(lost(e(2, { revisions: [old1] }), e(3, { revisions: [old1, { form: 'ci', v: { revenue: 2 }, replacedOn: '2026-12-24' }] })), 0);
+  assert.strictEqual(T.lostStates(store(e(2)), store(e(2), { '2.TW': { '2026Q3': e(5) } })).length, 0, 'more may come');
+  for (const [name, after] of [['replaced without a trace', e(3)], ['replaced states gone', e(2)], ['order changed', e(3, { revisions: [{ form: 'ci', v: { revenue: 2 }, replacedOn: '2026-12-24' }, old1] })],
+    ['an older state altered', e(3, { revisions: [{ form: 'ci', v: { revenue: 9 }, replacedOn: '2026-12-23' }, { form: 'ci', v: { revenue: 2 }, replacedOn: '2026-12-24' }] })],
+    ['replaced by a state that was never there', e(2, { revisions: [old1, { form: 'ci', v: { revenue: 9 }, replacedOn: '2026-12-24' }] })],
+    ['first day changed', e(2, { revisions: [old1], firstSeen: '2026-12-24' })], ['firm gone', undefined]]) assert.strictEqual(lost(e(2, { revisions: [old1] }), after), 1, name);
+  assert.strictEqual(T.lostStates({ companies: { '1.TW': { current: { ...e(1), end: '2026-12-21' } } } }, { companies: { '1.TW': { current: { ...e(1), end: '2026-12-22' } } } }).length, 0, 'the register carries the day of the answer');
+});
+
+test('fetcher: a group that would lose a stored state is not written, the others are', async () => {
+  const dir = tmp(), merge = T.mergeRecords, restated = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r) => ({ ...r, '營業收入-當月營收': '7' }));
+  const more = async () => (await answers()({ id: '', group: 'balance', form: 'ci' })).map((r) => ({ ...r, 出表日期: '1160515', 年度: '116', 季別: '1' }));
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const file = (g) => fs.readFileSync(path.join(dir, g + '.json'), 'utf8'), before = file('monthly'), load = answers({ override: { 'twse:monthly': restated, 'twse:balance:ci': more } });
+    T.mergeRecords = (store, records, day) => { const c = merge(store, records, day); for (const p of Object.values(store.companies)) for (const x of Object.values(p)) delete x.revisions; return c; };
+    await assert.rejects(run({ outDir: dir, today: '2027-05-20', load }), /not written: monthly; kept: income, balance, company\n {2}monthly: 1000 stored states would be lost, e\.g\. 1000\.TW 2026-11/);
+    assert.strictEqual(file('monthly'), before);
+    assert.match(file('balance'), /"2027Q1"/);
+    T.mergeRecords = merge;
+    await run({ outDir: dir, today: '2027-05-20', load });
+    assert.strictEqual(Object.values(JSON.parse(file('monthly')).companies).filter((c) => Object.values(c).some((x) => x.revisions?.length === 1)).length, 1000);
+    await run({ outDir: dir, today: '2027-05-21', load: answers({ override: { 'twse:balance:ci': more } }) });
+    assert.deepStrictEqual(JSON.parse(file('monthly')).companies['1000.TW']['2026-11'].revisions.map((x) => x.replacedOn), ['2027-05-20', '2027-05-21'], 'every replaced state stays');
+  } finally { T.mergeRecords = merge; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('fetcher: many unreadable rows refuse their group', async () => {
   const dir = tmp(), bad = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r, i) => (i < 11 ? { ...r, 資料年月: '11599' } : r));
   try { await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:monthly': bad } }) }), /not written: monthly;[\s\S]*11 rows rejected/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -473,6 +503,10 @@ test('the open data is fetched and committed every day; MOPS is called in one pl
   const step = /\n {6}- name: Fetch Taiwan open data\n([\s\S]*?)(?=\n {6}(?:- |#)|$)/.exec(yml)[1];
   assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m);
   assert.doesNotMatch(step, /continue-on-error|\|\| true/);
+  // A server that hangs may only cost this step: the time limit of the job cancels the commit step too, and with it what China and Brazil delivered.
+  const limit = (text) => Number(/^ +timeout-minutes: (\d+)/m.exec(text)[1]);
+  assert.ok(limit(step) <= 15 && limit(step) < limit(yml) / 2);
+  assert.match(yml, /- name: Commit store \+ push\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/);
   assert.match(step, /= "true" \]; then\n\s+node scripts\/fetch-tw-openapi\.js\n\s+else\n\s+cp -r external-data\/tw-openapi "\$RUNNER_TEMP\/tw-openapi"\n\s+node scripts\/fetch-tw-openapi\.js --out "\$RUNNER_TEMP\/tw-openapi"\n/);
 });
 
