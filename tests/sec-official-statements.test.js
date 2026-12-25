@@ -145,10 +145,34 @@ const second = (half, printed, extra = []) => {
   return row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
 };
 test('rounding: a printed quarter beside a difference of three printed figures may be off by one and a half units, not two', () => {
-  const inside = second(251 * M, 150 * M), outside = second(252 * M, 150 * M);
+  // All of them in one filing: then nothing but rounding can explain a difference.
+  const one = (half) => row(filedStatements(firm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-08-01', 'q2'), f('2025-01-01', '2025-06-30', half, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M, '2025-08-01', 'q2')] }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
+  const inside = one(251 * M), outside = one(252 * M);
   assert.deepEqual([mio(inside), inside.derivation, inside.settledRounding], [150, 'reported-3M', true], 'the printed 150 stands, not 151');
   assert.equal(outside.reason, 'restatement-conflict:more-than-rounding');
-  assert.equal(second(251 * M + 1, 150 * M).reason, 'restatement-conflict:more-than-rounding', 'a filing that prints to the last unit has no rounding to explain it');
+  assert.equal(one(251 * M + 1).reason, 'restatement-conflict:more-than-rounding', 'a filing that prints to the last unit has no rounding to explain it');
+});
+test('the newest filing prints the quarter: older filings that do not fit to it are the disputed ones (Digital Turbine, Ameresco)', () => {
+  const q = second(170 * M, 150 * M), way = 'the first quarter became 20 in the half year of the newer filing, which does not touch the printed second';
+  assert.deepEqual([mio(q), q.derivation, q.accn, q.settledByNewestFiling, q.settledRounding], [150, 'reported-3M', 'q2', true, undefined], way);
+  const later = second(170 * M, 150 * M, [f('2025-01-01', '2025-03-31', 90 * M, '2025-11-03', 'q3')]);
+  assert.equal(later.reason, 'restatement-conflict:two-versions-of-one-period', 'a still newer filing speaks against the first quarter');
+  const both = row(filedStatements(firm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 170 * M, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M, '2025-08-01', 'q2'), f('2025-07-01', '2025-09-30', 5 * M, '2025-11-03', 'q3')] }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
+  assert.equal(mio(both), 150, 'a newer filing that says nothing about this half year changes nothing');
+});
+test('without a printed quarter of the newest filing nothing decides between two ways', () => {
+  const q1 = f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), at = (end, ...rows) => row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), end).netIncome.reason;
+  const months = [q1, f('2025-04-01', '2025-06-30', 100 * M, '2025-08-01', 'q2'), f('2025-07-01', '2025-09-30', 90 * M, '2025-11-03', 'q3'), f('2025-01-01', '2025-09-30', 300 * M, '2025-11-03', 'q3'), f('2025-01-01', '2025-12-31', 400 * M, '2026-02-20', 'k', '10-K')];
+  assert.equal(at('2025-12-31', ...months), 'restatement-conflict:more-than-rounding', 'the year less nine months gives 100, less three quarters 110');
+  assert.equal(second(170 * M, 150 * M, [f('2025-01-01', '2025-03-31', 100 * M, '2025-11-03', 'q3')]).reason, 'restatement-conflict:more-than-rounding', 'a newer filing repeats the first quarter: the printed second is no longer the last word');
+});
+test('a derived quarter carries half the unit of each of its filings (CoreWeave: the year in millions, nine months in thousands)', () => {
+  const rows = [f('2025-01-01', '2025-03-31', 100123e3, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 900 * M, '2025-08-01', 'q2')];
+  assert.equal(row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome.uncertainty, 0.5 * M + 500);
+});
+test('a firm without 10-Q and 10-K is named after the foreign form it filed last (Agnico Eagle)', () => {
+  const by = (...forms) => filedStatements(firm({ Revenues: forms.map(([form, filed]) => ({ ...YEAR()[0], form, filed })) }), { asOf: DAY }).status;
+  assert.deepEqual([by(['20-F', '2015-03-01'], ['40-F', '2026-03-01']), by(['40-F', '2015-03-01'], ['20-F', '2026-03-01']), by(['40-F/A', '2026-03-01'])], ['files-40-F', 'files-20-F', 'files-40-F']);
 });
 test('rounding: two printed versions of one period are a restatement, also when they lie one unit apart; the newest is only counted', () => {
   const q = second(251 * M, 150 * M, [f('2025-04-01', '2025-06-30', 151 * M, '2025-11-03', 'q3')]);
@@ -238,6 +262,34 @@ test('a quarter near the year before stays when its own annual report prints a y
   const read = (rows) => { const o = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints: { k25: [{ kind: 'income', tol: 0.01, rows }], k24: [{ kind: 'income', tol: 0.01, rows: before }] } }); return [o.quarters[0].revenue.value ?? o.quarters[0].revenue.reason, o.years[0].revenue.value ?? o.years[0].revenue.reason, o.quartersNearYear.map((x) => x.refused)]; };
   assert.deepEqual(read(now), [90, 'printed-and-filed-figure-differ', [false]]);
   assert.deepEqual(read(now.map((r, i) => (i ? r : { ...r, values: { '202512|3': 90 } })))[0], 'quarter-as-large-as-a-year');
+});
+/** A firm with statements as printed: per filing its day, form and rows [concept, label, { period: amount }]; everything printed is filed too, unless a row says otherwise. */
+const withPages = (filings, more = {}) => {
+  const gaap = {}, prints = {}, days = { 3: 91, 9: 272, 12: 364 };
+  for (const [accn, { filed, form = '10-Q', end, rows }] of Object.entries(filings)) {
+    (((gaap.Assets ||= { units: { USD: [] } }).units.USD)).push({ accn, form, filed, end, val: 1001 });
+    prints[accn] = [{ kind: 'income', tol: 0.01, rows: rows.map(([concept, label, values]) => ({ concept: 'us-gaap:' + concept, label, values })) }];
+    for (const [concept, , values, file = true] of rows) if (file) for (const [key, val] of Object.entries(values)) {
+      const [ym, n] = key.split('|'), to = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(4), 0)), from = new Date(to - days[n] * 864e5);
+      (((gaap[concept] ||= { units: { USD: [] } }).units.USD)).push({ accn, form, filed, start: from.toISOString().slice(0, 10), end: to.toISOString().slice(0, 10), val });
+    }
+  }
+  for (const [concept, rows] of Object.entries(more)) (((gaap[concept] ||= { units: { USD: [] } }).units.USD)).push(...rows);
+  return officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints });
+};
+test('a parents profit proven on the page stands, although the filing gives the profit of all as the parents for the nine months (Curbline)', () => {
+  const at = (q, y) => ({ '202509|3': q, '202509|9': y }), rows = [['Revenues', 'Revenue', at(900, 2700)], ['CostsAndExpenses', 'Costs and expenses', at(800, 2400)], ['ProfitLoss', 'Net income', at(100, 300)], ['NetIncomeLossAttributableToNoncontrollingInterest', 'Less: noncontrolling interests', at(8, 24)], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to the company', at(92, 276)]];
+  const read = (more) => { const c = row(withPages({ q: { filed: '2025-11-03', end: '2025-09-30', rows } }, more), '2025-09-30').netIncome; return c.value ?? c.reason; };
+  assert.deepEqual([read({}), read({ NetIncomeLoss: [{ accn: 'q', form: '10-Q', filed: '2025-11-03', start: '2025-01-01', end: '2025-09-30', val: 300 }] })], [92, 92]);
+});
+test('a quarter no filing on disk ends with: the row beside the next year says why it is empty (Exxon Mobil)', () => {
+  const now = '202609|3', before = '202509|3', page = (heading) => ({ q: { filed: '2026-11-03', end: '2026-09-30', rows: [['RevenueFromContractWithCustomerExcludingAssessedTax', 'Sales', { [now]: 880, [before]: 700 }], ['IncomeLossFromEquityMethodInvestments', 'Income from equity affiliates', { [now]: 20, [before]: 30 }], ['Revenues', heading, { [now]: 900, [before]: 730 }], ['CostsAndExpenses', 'Costs and expenses', { [now]: 700, [before]: 600 }], ['NetIncomeLoss', 'Net income', { [now]: 100, [before]: 90 }]] } });
+  const o = withPages(page('Total revenues and other income'), { NetIncomeLoss: [] }), q = row(o, '2025-09-30');
+  assert.deepEqual([row(o, '2026-09-30').revenue.reason, q?.revenue.reason], ['total-includes-other-income', 'total-includes-other-income']);
+});
+test('a quarter of sixteen weeks is named as such, not as missing from the filed facts (Kroger)', () => {
+  const rows = (start) => { const at = '202505|3'; return withPages({ q: { filed: '2025-06-20', end: '2025-05-24', rows: [['Revenues', 'Sales', { [at]: 45118 }, false], ['CostsAndExpenses', 'Costs', { [at]: 44000 }, false], ['NetIncomeLoss', 'Net income', { [at]: 866 }, false]] } }, Object.fromEntries([['Revenues', 45118], ['CostsAndExpenses', 44000], ['NetIncomeLoss', 866]].map(([c, val]) => [c, [{ accn: 'q', form: '10-Q', filed: '2025-06-20', start, end: '2025-05-24', val }]]))); };
+  assert.deepEqual([row(rows('2025-02-02'), '2025-05-24').revenue.reason, row(rows('2025-03-02'), '2025-05-24').revenue.value], ['quarter-of-sixteen-weeks', 45118]);
 });
 test('balance: assets against liabilities and equity, with minorities and temporary equity; a rest empties both', () => {
   const at = (concept, val) => [concept, [{ end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' }]];

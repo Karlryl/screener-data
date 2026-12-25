@@ -83,6 +83,20 @@ test('a missing quarter stays a gap; an empty one keeps its place only when its 
   assert.deepEqual(ends(one((r) => { empty(r, 1); r.quarters[1].end = '2026-05-20'; }).firm), ['2026-09-30', '2026-03-31', '2025-12-31'], 'a day that is no quarter of the firm');
 });
 
+test('months never count twice: a quarter of the old fiscal calendar beside those of the new one is left out, also an empty one (Greif, J&J Snack Foods)', () => {
+  const old = (r, empty) => { const q = clone(r.quarters[1]); q.end = '2026-07-31'; for (const n of L.LINES) q[n] = empty ? { value: null, reason: 'x' } : { ...q[n], start: '2026-05-01', end: '2026-07-31', accn: '0000000009-26-000005', filed: '2026-08-30' }; r.quarters.splice(1, 0, q); };
+  for (const empty of [false, true]) assert.deepEqual(ends(one((r) => old(r, empty)).firm), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']);
+  // Ferguson: the old calendar (August to October) reaches into the new one; the quarter a year before the newest one is the one to keep, empty or not.
+  const moved = one((r) => { const at = (from, start, end) => { const q = clone(r.quarters[from]); q.end = end; for (const n of L.LINES) q[n] = { ...q[n], start, end, accn: '0000000009-26-000005', filed: '2026-08-30' }; return q; };
+    r.quarters.splice(3, r.quarters.length, at(1, '2025-08-01', '2025-10-31'), at(1, '2025-07-01', '2025-09-30'), at(1, '2025-05-01', '2025-07-31'), at(1, '2025-04-01', '2025-06-30')); }).firm;
+  assert.deepEqual(ends(moved), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-09-30', '2025-06-30']);
+  // YETI: the year ends on 3 January, and the next quarter begins on that same day. The quarter stays.
+  const touching = (day) => ends(one((r) => { const q = r.quarters[1]; q.end = day; for (const n of L.LINES) if (q[n].end) q[n].end = day; }).firm);
+  assert.deepEqual([touching('2026-07-04')[1], touching('2026-07-05')[1]], ['2026-07-04', '2026-03-31']);
+  const file = JSON.parse(L.firmText('AAA', one().firm)), wrong = (day) => { file.quarters[1].end = day; return /overlaps the quarter behind it/.test(L.firmErrors(file).join()); };
+  assert.deepEqual([wrong('2026-07-04'), wrong('2026-07-05')], [false, true]);
+});
+
 test('a firm whose newest report has no figures shows none of its older ones', () => {
   assert.deepEqual(one((r) => { r.newest.missing = 'withdrawn-by-issuer'; }), { firm: null, reason: 'withdrawn-by-issuer' });
   assert.deepEqual(one((r) => { r.newest.missing = 'report-without-figures'; }), { firm: null, reason: 'newest-report-not-read-yet' });
@@ -125,12 +139,12 @@ test('the check of a firm file refuses every kind of wrong cell', () => {
 });
 
 /** Apple in August 2026, had the report of the year before printed and filed one billion less for its quarter and its nine months (invented). */
-const TWICE = (change = () => {}) => {
+const TWICE = (change = () => {}, more = {}) => {
   const facts = JSON.parse(FACTS), rows = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD, prints = clone(PRINTS);
   for (const f of rows) if (f.accn === MID && f.end === '2025-06-28') f.val -= 1e9;
   for (const page of prints[MID]) for (const r of page.rows) for (const k of ['202506|3', '202506|9']) if (r.concept.endsWith(':RevenueFromContractWithCustomerExcludingAssessedTax') && r.values[k]) r.values[k] -= 1e9;
   change(rows, prints);
-  return full('2026-08-15', { facts, prints }).firm;
+  return full('2026-08-15', { facts, prints, ...more }).firm;
 };
 
 test('a year before that two filings give differently stays empty in the series; the newest report\'s own column stands beside it', () => {
@@ -164,6 +178,14 @@ test('no comparison without the newest report\'s own printed quarter, and never 
   assert.equal(of(firm, { firm: null, reason: 'x' }), null);
   const other = { ...firm, quarters: firm.quarters.map((q) => (q.end === '2025-06-28' ? { ...q, revenue: { value: null, reason: 'not-on-statement' } } : q)) };
   assert.equal(of(other, alone), null, 'only for two versions, not for any other empty cell');
+  const named = (reason) => of({ ...firm, quarters: firm.quarters.map((q) => (q.end === '2025-06-28' ? { ...q, revenue: { value: null, reason } } : q)) }, alone) !== null;
+  assert.deepEqual(['later-filing-gives-another-figure', 'later-filing-gives-another-sum', 'later-filing-prints-another-figure', 'own-filing-gives-another-quarter', 'parts-on-two-bases', 'total-includes-other-income'].map(named), [true, true, true, true, true, false]);
+});
+
+test('a filing read alone is judged by the whole list of filings: one report cannot tell that a firm only changed its name (CoStar, Harmonic)', () => {
+  const subs = subsOn('2026-08-15'); subs.formerNames = [{ name: 'Before Inc.', to: '2025-05-01T00:00:00.000Z' }]; subs.filings.files = [{ name: 'older.json' }];
+  assert.ok(subs.filings.recent.filingDate.some((d) => d < '2025-03-01'), 'the list reaches back before the new name');
+  assert.equal(TWICE(() => {}, { subs }).comparison.revenue.value, 94036e6);
 });
 
 test('no comparison once any quarterly or annual report or correction came after the newest report: it may have changed that quarter again', () => {
@@ -171,13 +193,13 @@ test('no comparison once any quarterly or annual report or correction came after
   assert.deepEqual([of({ accn: Q, filed: '2026-07-31' }), of({ accn: MID, filed: '2026-07-30' }), of({ accn: MID, filed: '2026-07-31' }), of({ accn: MID, filed: '2026-08-10' })], [true, true, false, false]);
   // The whole reader: a 10-Q/A of August, for the newest quarter or for last year's, lowers only the year before by three billion (invented). The old column must not come back.
   const C = 'RevenueFromContractWithCustomerExcludingAssessedTax', FIX = '0000320193-26-000021';
-  for (const [of, end] of [[Q, '2026-06-27'], [MID, '2025-06-28']]) {
+  for (const [of, end, form] of [[Q, '2026-06-27', '10-Q/A'], [MID, '2025-06-28', '10-Q/A'], [MID, '2025-06-28', '10-Q']]) {
     const facts = JSON.parse(FACTS), prints = clone(PRINTS);
-    for (const n of Object.values(facts.facts['us-gaap'])) for (const u of Object.values(n.units)) for (const f of u.filter((x) => x.accn === of)) u.push({ ...f, accn: FIX, form: '10-Q/A', filed: '2026-08-10' });
+    for (const n of Object.values(facts.facts['us-gaap'])) for (const u of Object.values(n.units)) for (const f of u.filter((x) => x.accn === of)) u.push({ ...f, accn: FIX, form, filed: '2026-08-10' });
     for (const f of facts.facts['us-gaap'][C].units.USD) if (f.accn === FIX && f.end === '2025-06-28') f.val -= 3e9;
     prints[FIX] = clone(prints[of]);
     for (const page of prints[FIX]) for (const r of page.rows) for (const k of ['202506|3', '202506|9']) if (r.concept.endsWith(':' + C) && r.values[k]) r.values[k] -= 3e9;
-    const { firm: f } = L.readSeries({ subs: subsOn('2026-08-15', [['10-Q/A', '2026-08-10', end, FIX, '']]), facts, prints, asOf: '2026-08-15' });
+    const { firm: f } = L.readSeries({ subs: subsOn('2026-08-15', [[form, '2026-08-10', end, FIX, '']]), facts, prints, asOf: '2026-08-15' });
     assert.match(f.quarters.find((q) => q.end === '2025-06-28').revenue.reason, /^restatement-conflict:/);
     assert.equal(f.comparison, undefined, end);
   }
@@ -193,7 +215,7 @@ test('the reader sees one filing alone, whatever the others say', () => {
 test('the check refuses a comparison that is not the other column of the newest quarter', () => {
   const bad = (change) => { const c = JSON.parse(L.firmText('AAPL', TWICE())); change(c.comparison, c); return L.firmErrors(c).join('; '); };
   assert.equal(bad(() => {}), '');
-  for (const change of [(c) => { c.end = '2025-06-27'; }, (c) => { c.start = '2025-05-01'; }, (c) => { c.start = '2025-02-01'; }, (c) => { c.start = 'x'; }, (c) => { c.more = 1; }, (c) => { c.revenue.value = 0; }, (c) => { c.revenue.label = 'Products'; }, (c) => { c.revenue = { value: null, reason: 'x' }; }, (c) => { c.revenue.derivation = 'YTD-minus-YTD'; },
+  for (const change of [(c) => { c.end = '2025-06-27'; }, (c) => { c.start = '2025-05-01'; }, (c) => { c.start = '2025-02-01'; }, (c) => { c.start = 'x'; }, (c) => { c.more = 1; }, (c) => { c.revenue.value = 0; }, (c) => { c.revenue.label = 'Products'; }, (c) => { c.revenue = { value: null, reason: 'x' }; }, (c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, (c, f) => { f.newestFiled = '2026-08-01'; },
     (c, f) => { const old = f.quarters[1].revenue; Object.assign(c.revenue, { accn: old.accn, url: old.url, filed: old.filed }); }, (c, f) => { f.quarters.find((q) => q.end === c.end).revenue = c.revenue; }, (c, f) => { f.quarters = f.quarters.filter((q) => q.end !== c.end); }]) assert.match(bad(change), /comparison/, String(change));
   for (const change of [(c) => { c.revenue.filed = '2026-08-14'; }, (c) => { c.revenue.form = '10-K'; }]) assert.match(bad(change), /with two filing days/, String(change));
 });
@@ -259,6 +281,26 @@ test('a kept series plus the filings since then equals the full reader, and asks
   const b = await step(a.state, series, DAY, sec(DAY));
   assert.equal(b.text, L.firmText('AAPL', APPLE));
   assert.ok(!Object.keys(series.firms[CIK].prints).some((x) => !FILINGS.some((f) => f[3] === x)));
+});
+
+test('a quarter the annual report files with another amount is empty in the series, the others stand (rule of lib/sec-later-filings.js)', () => {
+  const facts = JSON.parse(FACTS), rows = facts.facts['us-gaap'].NetIncomeLoss.units.USD, spring = rows.find((x) => x.end === '2026-03-28' && Date.parse(x.end) - Date.parse(x.start) < 100 * 864e5);
+  rows.push({ ...spring, accn: K, form: '10-K', filed: '2026-10-30', val: spring.val + 1e9 });
+  const at = (f, end) => f.quarters.find((q) => q.end === end).netIncome, now = full(DAY, { facts }).firm;
+  assert.deepEqual([at(APPLE, '2026-03-28').value, at(now, '2026-03-28')], [spring.val, { value: null, reason: 'later-filing-gives-another-figure' }]);
+  assert.deepEqual(at(now, '2026-06-27'), at(APPLE, '2026-06-27'));
+});
+
+test('the second step keeps the series of a listed firm the run did not reach, and drops only one that is no longer listed', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05'));
+  Object.assign(series.firms, { '0000000007': { reason: 'x' }, '0000000008': { reason: 'x' } }); a.state.tickers.LATER = '0000000007';
+  await S.fillSeries(series, a.state, { asOf: '2026-08-05', get: async () => null, late: () => true });
+  assert.deepEqual(Object.keys(series.firms).sort(), ['0000000007', CIK]);
+});
+
+test('a day whose index never came keeps the series away until the list of the firm was read after it', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05')), why = (seen) => { const s = clone(a.state); s.gaps = ['2026-07-10']; s.firms[CIK].seen = seen; return JSON.parse(S.publishSeries(series, s, '2026-08-05', '2026-08-05T06:00:00.000Z').get('index.json')).without[0]?.reason; };
+  assert.deepEqual([why('2026-07-10'), why('2026-07-11')], ['newest-report-not-read-yet', undefined]);
 });
 
 test('until the new report is read there is no series, also not the old one; a withdrawal takes it away', async () => {
