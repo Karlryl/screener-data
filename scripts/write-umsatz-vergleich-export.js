@@ -26,15 +26,18 @@ const REL_FILE = path.join('vergleich', 'umsatzwachstum.json');
 const SCHEMA = 'findash-export/v1';
 const KIND = 'vergleich-umsatzwachstum';
 const LIST_SIZE = 20, MIN_POOL = 40, MAX_AGE_DAYS = 183, YEAR_DAYS = 365, PAIR_TOL_DAYS = 15;
+const { officialOnly } = require('../lib/official-only.js');
 const FLOOR_USD = require('../configs/market-cap-floors.json').mainUsd;
 const MAX_BYTES = 1_000_000;
 const DAY_MS = 864e5;
 const TITEL = 'Top 20 je Branche nach Umsatzwachstum des jüngsten Quartals';
 const BESCHREIBUNG = 'Diese Vergleichsliste sortiert je Branche alle bewerteten Firmen ab 800 Mio. USD Börsenwert nur nach dem Umsatzwachstum ihres jüngsten gemeldeten Quartals gegenüber dem gleichen Quartal des Vorjahres; sie ist kein Score und ändert nichts an HyperGrowth.';
 const HINWEISE = [
-  'Die rückwärts geprüfte Fassung umfasste nur Firmen mit US-Meldeformularen 10-K/10-Q; diese Liste verwendet den heutigen weltweiten Bestand.',
+  officialOnly() ? 'Wie die rückwärts geprüfte Fassung umfasst diese Liste nur Firmen mit US-Meldeformularen 10-K/10-Q; verwendet wird der heutige Bestand.'
+    : 'Die rückwärts geprüfte Fassung umfasste nur Firmen mit US-Meldeformularen 10-K/10-Q; diese Liste verwendet den heutigen weltweiten Bestand.',
   'Branchen und Zulassung stammen aus den heutigen Boards und ihren heutigen Formeln, nicht aus den historisch rekonstruierten SEC-Beständen und deren SIC-Branchen.',
-  'Die Umsätze stammen aus den heutigen aufbereiteten Anbieter- und Börsendaten, nicht aus der historischen SEC-Datenquelle. Verwendet werden die bereits in USD umgerechneten Werte.',
+  officialOnly() ? 'Die Umsätze stammen aus den heute vorliegenden Quartals- und Jahresberichten der Firmen bei der US-Börsenaufsicht SEC, umgerechnet in USD.'
+    : 'Die Umsätze stammen aus den heutigen aufbereiteten Anbieter- und Börsendaten, nicht aus der historischen SEC-Datenquelle. Verwendet werden die bereits in USD umgerechneten Werte.',
   'Der damalige Informationsstand wird hier nicht rekonstruiert. Dass eine Meldung erst am Tag nach ihrer Einreichung verwendet wird (T+1), ist hier nicht zugesichert.',
   'Die Liste wird am jeweiligen Datentag erstellt, nicht nur zu den historischen Quartalsenden. Der heutige Börsenwert ersetzt die historischen Preis- und Bestandsdaten.',
   'Bei gleichem Wachstum entscheidet das Kürzel, in der geprüften Fassung die SEC-Nummer (CIK). Weitere Börsennotierungen derselben Firma zählen nicht mehrfach; die Erkennung folgt dem heutigen Board und ist keine unabhängige weltweite Firmenprüfung.',

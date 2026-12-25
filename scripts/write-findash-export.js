@@ -442,7 +442,7 @@ function readFailedMarker(p, label) {
 // gesetzt statt ausgeliefert — eine fehlende Groesse ist harmlos, eine falsche nicht.
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
-const { vendorStore } = require('../lib/official-only.js');
+const { officialOnly, vendorStore, sourceText } = require('../lib/official-only.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
@@ -680,7 +680,7 @@ function newerReportHint(meta, leg, { existing = null, heldSibling = null, store
   const latest = newestPublished(meta, storedQuarterEnd)?.end ?? null;
   if (!shown || !latest || !word || Date.parse(latest) - Date.parse(shown) <= NEWER_REPORT_DAYS * 864e5) return null;
   const tag = d => d.split('-').reverse().join('.');
-  return { code: 'neuerer-bericht', reason: `Die Firma hat laut Yahoo schon Zahlen bis ${tag(latest)} veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter ${word} bis ${tag(shown)}.` };
+  return { code: 'neuerer-bericht', reason: sourceText(`Die Firma hat laut Yahoo schon Zahlen bis ${tag(latest)} veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter ${word} bis ${tag(shown)}.`) };
 }
 
 // Codes lib/g31-recency.js sets without a checked source (pairHinweis flags, joined by '+', and the recency label).
@@ -817,7 +817,7 @@ function ffoGrund(s) {
   const older = values.findIndex((v, i) => i > newer && Number.isFinite(v));
   let out;
   if (newer < 0) {
-    const fehlt = !dep.some(Number.isFinite) ? 'die Abschreibungen fehlen beim Anbieter für alle Jahre'
+    const fehlt = !dep.some(Number.isFinite) ? sourceText('die Abschreibungen fehlen beim Anbieter für alle Jahre')
       : !ni.some(Number.isFinite) ? 'der Jahresüberschuss fehlt für alle Jahre'
         : 'die beiden Werte liegen nie für dasselbe Geschäftsjahr vor';
     const datiert = ends.filter(Boolean).sort();
@@ -2946,7 +2946,8 @@ function validateSmallcapIndex(mk, errs) {
   if (typeof mk.generated_at !== 'string') errs.push(`${kind}: generated_at`);
   validateCoverage(mk, kind, errs);
   if (!Number.isFinite(mk.generatedFromSnapshots)) errs.push(`${kind}: generatedFromSnapshots`);
-  if (!Array.isArray(mk.boards) || !mk.boards.length) errs.push(`${kind}: boards`);
+  // W17 switch: no small firm has official figures yet (its admission starts at the size floor), so this list is empty on purpose.
+  if (!Array.isArray(mk.boards) || (!mk.boards.length && !officialOnly())) errs.push(`${kind}: boards`);
   if (!mk.boardStatus || typeof mk.boardStatus !== 'object') errs.push(`${kind}: boardStatus map missing`);
   else {
     for (const [k, v] of Object.entries(mk.boardStatus)) {

@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * scripts/official-corpus.js: the snapshot folder of a run that shows official company figures only (W17 switch, lib/official-only.js).
+ *
+ * Takes the records of scripts/official-snapshot-shadow.js and writes one file per ADMITTED listing. Nothing else gets into the folder,
+ * so scoring and every export writer behind it cannot meet a vendor figure at all. Name, country and exchange have no official store yet;
+ * they come from the stored snapshot, because they say who a firm is and nothing about its figures.
+ *
+ * node scripts/official-corpus.js --records <records.ndjson.gz> --raw <stored snapshots> --out <new folder> --day YYYY-MM-DD
+ *   --as-of YYYY-MM-DD [--max-age 5] [--min 1000]
+ *
+ * Fails (exit 1, no usable folder) when the official figures are older than --max-age days on the run day, when a record does not carry
+ * the stamp of the loader, or when fewer than --min firms are left: the run then stops and yesterday's boards stay.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const readline = require('node:readline');
+const zlib = require('node:zlib');
+const { isOfficialRecord } = require('../lib/official-record.js');
+const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
+
+const IDENTITY = ['name', 'country', 'exchange', 'exchangeName', 'fullExchangeName', 'quoteType'];
+const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** The stored snapshot of a listing, or null. Windows cannot hold CON.json; a copy unpacked there has a line in front of the name. */
+function storedSnapshot(dir, ticker) {
+  const name = safeSnapshotFilename(ticker);
+  const file = [name, '_' + name].map((n) => path.join(dir, n)).find((f) => fs.existsSync(f));
+  return file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
+/**
+ * Writes the folder.
+ * @param {{records: string, raw: string, out: string, day: string, asOf: string, maxAge: number, min: number}} opt See the header.
+ * @returns {Promise<object>} The manifest that was written.
+ */
+async function writeCorpus({ records, raw, out, day, asOf, maxAge = 5, min = 1000 }) {
+  const age = daysBetween(asOf, day);
+  if (age < 0) throw new Error(`the official figures are of ${asOf}, after the run day ${day}`);
+  if (age > maxAge) throw new Error(`the official figures are of ${asOf}, ${age} days before the run day ${day} (at most ${maxAge})`);
+  if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty; a file left there would be scored`);
+  if (fs.readdirSync(raw).filter((f) => f.endsWith('.json') && !isMetadataSnapshot(f)).length === 0) throw new Error(`${raw} holds no snapshot`);
+  fs.mkdirSync(out, { recursive: true });
+  const seen = new Set(), withoutIdentity = [];
+  let read = 0;
+  for await (const line of readline.createInterface({ input: fs.createReadStream(records).pipe(zlib.createGunzip()), crlfDelay: Infinity })) {
+    if (!line.trim()) continue;
+    const r = JSON.parse(line);
+    read++;
+    if (r.admitted !== true) continue;
+    if (!isOfficialRecord(r.snapshot)) throw new Error(`${r.ticker}: admitted without the stamp of the official loader`);
+    if (r.snapshot.meta?.ticker !== r.ticker) throw new Error(`${r.ticker}: the record holds ${r.snapshot.meta?.ticker}`);
+    if (seen.has(r.ticker)) throw new Error(`${r.ticker}: twice in the records`);
+    const stored = storedSnapshot(raw, r.ticker);
+    for (const key of IDENTITY) r.snapshot.meta[key] ??= stored?.meta?.[key] ?? null;
+    if (!r.snapshot.meta.name) withoutIdentity.push(r.ticker);
+    // The export knows two names for the source of this margin; the loader's names are the forms it took it from.
+    const margin = r.snapshot.metrics?.fcfMarginTTM;
+    if (margin && Number.isFinite(margin.value)) {
+      if (!/^SEC 10-[KQ]/.test(margin.source || '')) throw new Error(`${r.ticker}: free cash flow margin from "${margin.source}"`);
+      margin.source = 'sec-ttm';
+    }
+    fs.writeFileSync(path.join(out, safeSnapshotFilename(r.ticker)), JSON.stringify(r.snapshot));
+    seen.add(r.ticker);
+  }
+  if (seen.size < min) throw new Error(`only ${seen.size} admitted firms of ${read} records (at least ${min})`);
+  const manifest = { basis: 'official-statements', asOf, day, n_eingang_snapshots: seen.size, records: read, withoutIdentity };
+  // Last, so that a folder without it is an unfinished one.
+  fs.writeFileSync(path.join(out, '_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
+  return manifest;
+}
+
+/** Command line. @param {string[]} argv Arguments. @returns {Promise<number>} Exit code. */
+async function main(argv) {
+  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min' }, opt = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const key = names[argv[i]], value = argv[i + 1];
+    if (!key || !value || value.startsWith('--')) { console.error('usage: see the head of scripts/official-corpus.js'); return 2; }
+    opt[key] = key === 'maxAge' || key === 'min' ? Number(value) : value;
+  }
+  if (!opt.records || !opt.raw || !opt.out || !isDay(opt.day) || !isDay(opt.asOf) || [opt.maxAge, opt.min].some((n) => n !== undefined && !(Number.isInteger(n) && n >= 0))) {
+    console.error('usage: see the head of scripts/official-corpus.js'); return 2;
+  }
+  try {
+    const m = await writeCorpus(opt);
+    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; ${m.withoutIdentity.length} without a name`);
+    return 0;
+  } catch (e) { console.error('::error::[official-corpus] ' + e.message); return 1; }
+}
+
+module.exports = { writeCorpus, main };
+if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });

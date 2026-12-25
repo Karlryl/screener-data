@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * scripts/official-export-check.js: the barrier in front of the publication of a run that shows official company figures only.
+ *
+ * lib/official-only.js keeps vendor figures out at the entrance. This check stands at the exit and trusts none of it: it reads the
+ * finished export as published and the folder of official records (scripts/official-corpus.js), and refuses
+ *   1. a file nobody has classed: a new writer could carry vendor figures into the tree;
+ *   2. a row of a listing without an official record;
+ *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, and the growth, which is calculated
+ *      again from the two figures of the record at the ends the row names;
+ *   4. a text or source that names the vendor outside prices, targets and estimates.
+ *
+ * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1]      Exit 0 clean, 1 refused, 2 usage.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
+const { isOfficialRecord } = require('../lib/official-record.js');
+
+const ROOT = path.join(__dirname, '..');
+const BRANCH = 'consumer-discretionary|consumer-staples|energy|financials|health-care|industrials|it-services|materials|real-estate|semiconductors|software-comm-services|tech-hardware|utilities';
+/** Files of the export and how they are read: `rows` in full, `names` only for vendor texts (no figure of a firm stands in them). */
+const FILES = [
+  [new RegExp(`^(?:full/|quality/|smallcap/)?(?:${BRANCH}|overview|index)\\.json$`), 'rows'],
+  [/^(?:survival|excluded)\.json$/, 'rows'],
+  [/^filter\/(?:universum|bewertung|preisschritt)\.json$/, 'rows'],
+  [/^(?:rule40|vergleich)\/[a-z0-9-]+\.json$/, 'rows'],
+  [/^waechter\/plausibilitaet\.json$/, 'rows'],
+  [/^(?:(?:quality|smallcap|rule40)\/)?provenance\/[a-z0-9-]+\.json$/, 'rows'],
+  // Price momentum and the 13F filings of one fund at the SEC; only its market aggregates weigh with the market values of other jobs.
+  [/^druckenmiller\/(?:candidates|duquesne13f|meta|regime)\.json$/, 'names'],
+  // Marks of a part that failed or passed; a reason text, no figure.
+  [/(?:^|\/)_failed(?:\.json)?$/i, 'names'],
+];
+// Rows that name a listing without a figure of it: listings that left the exchange, and yesterday's findings of the watcher.
+const NAMES_ONLY = /^(?:excluded\.json\.listingExits|excluded\.json\.homeListing|waechter\/plausibilitaet\.json\.gestern)\b/;
+const VENDOR = /yahoo|anbieter|lieferant/i;
+// Where the vendor is the right source: prices, and the listing key of the evidence file.
+const VENDOR_ALLOWED = /(?:\.price12m\.source|\.ath(?:\.[a-z]+)*|\.listingId|\.provenanceRunId|\.(?:n|name|url|documentUrl))$|\.newerPeriod\.fields\.[A-Za-z]+$/i;
+
+const figure = (row) => { const v = row !== null && typeof row === 'object' ? row.value : row; return Number.isFinite(v) ? v : null; };
+const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
+
+/** The revenue the growth is measured with at a period end; a producer of oil and gas has a series without its price hedges. */
+function atEnd(record, basis, end) {
+  const [box, field] = basis === 'year' ? ['annual', 'annualRev'] : ['timeseries', 'revenueQ'];
+  const i = (record[box]?.[field + 'Ends'] || []).findIndex((e) => typeof e === 'string' && e.slice(0, 10) === end);
+  return i < 0 ? null : figure((record.growthRevenue ?? record[box])[field][i]);
+}
+
+/** Compares one row with the record of its listing. @returns {string[]} What differs. */
+function differences(row, record) {
+  const out = [], cap = figure(record.marketCap), shownCap = row.marketCap ?? row.mc;
+  if (Number.isFinite(shownCap) && (cap === null || !near(shownCap / cap, 1, 1e-3))) out.push(`market value ${shownCap}, in the record ${cap}`);
+  const margin = figure(record.metrics?.fcfMarginTTM), shownMargin = row.fcfMarginPct ?? row.fcf;
+  if (Number.isFinite(shownMargin) && (margin === null || !near(shownMargin, margin, 0.06))) out.push(`free cash flow margin ${shownMargin}, in the record ${margin}`);
+  const gross = figure(record.metrics?.grossMargin);
+  if (Number.isFinite(row.gm) && (gross === null || !near(row.gm, gross, 0.06))) out.push(`gross margin ${row.gm}, in the record ${gross}`);
+  if (Number.isFinite(row.revGrowthYoYPct) && row.revGrowthSourcePeriodEnd !== undefined) {
+    const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd);
+    if (now === null || !(before > 0) || !near(row.revGrowthYoYPct, (now / before - 1) * 100, 0.06)) {
+      out.push(`growth ${row.revGrowthYoYPct} (${row.revGrowthBasis} to ${row.revGrowthSourcePeriodEnd}), in the record ${now} against ${before}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Checks a finished export.
+ * @param {string} v1 Folder of the export.
+ * @param {string} corpus Folder of the official records.
+ * @returns {{errors: string[], files: number, rows: number, compared: number}} No error means it may be published.
+ */
+function checkExport(v1, corpus) {
+  const errors = [], records = new Map();
+  let files = 0, rows = 0, compared = 0;
+  for (const f of fs.readdirSync(corpus)) {
+    if (!f.endsWith('.json') || isMetadataSnapshot(f)) continue;
+    const s = JSON.parse(fs.readFileSync(path.join(corpus, f), 'utf8'));
+    if (!isOfficialRecord(s)) errors.push(`corpus: ${f} is no official record`);
+    records.set(s.meta.ticker, s);
+  }
+  if (!records.size) errors.push('corpus: no record');
+  const visit = (node, at, name, mode) => {
+    if (node === null || typeof node !== 'object') {
+      if (typeof node === 'string' && VENDOR.test(node) && !VENDOR_ALLOWED.test(at)) errors.push(`${at}: names the vendor: "${node.slice(0, 120)}"`);
+      return;
+    }
+    if (Array.isArray(node)) { for (const x of node) visit(x, at, name, mode); return; }
+    const ticker = typeof node.ticker === 'string' ? node.ticker : typeof node.t === 'string' ? node.t : null;
+    if (ticker && mode === 'rows' && !NAMES_ONLY.test(at)) {
+      rows++;
+      const record = records.get(ticker);
+      if (!record) errors.push(`${at}: ${ticker} has no official record`);
+      else for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
+      if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
+    }
+    for (const [k, v] of Object.entries(node)) visit(v, `${at}.${k}`, name, mode);
+  };
+  const walk = (dir, prefix) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const name = prefix + e.name;
+      if (e.isDirectory()) { walk(path.join(dir, e.name), name + '/'); continue; }
+      const known = FILES.find(([re]) => re.test(name));
+      if (!known) { errors.push(`${name}: a file nobody has classed`); continue; }
+      files++;
+      let content;
+      try { content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); } catch (err) { errors.push(`${name}: not readable (${err.message})`); continue; }
+      visit(content, name, name, known[1]);
+    }
+  };
+  walk(v1, '');
+  if (!compared) errors.push('no figure of any row was compared');
+  return { errors, files, rows, compared };
+}
+
+/** Command line. @param {string[]} argv Arguments. @returns {number} Exit code. */
+function main(argv) {
+  const names = { '--v1': 'v1', '--corpus': 'corpus' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>]'); return 2; }
+    opt[names[argv[i]]] = argv[i + 1];
+  }
+  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>]'); return 2; }
+  const r = checkExport(opt.v1, opt.corpus);
+  for (const e of r.errors.slice(0, 40)) console.error('::error::[official-export] ' + e);
+  console.log(`[official-export] ${r.files} files, ${r.rows} rows, ${r.compared} with a figure compared, ${r.errors.length} refused`);
+  return r.errors.length ? 1 : 0;
+}
+
+module.exports = { checkExport, differences, main };
+if (require.main === module) process.exitCode = main(process.argv.slice(2));
