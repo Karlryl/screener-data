@@ -37183,6 +37183,108 @@
           "quote": "基本每股收益(元/股) 0.3273 0.2654 0.0721"
         }
       ]
+    },
+    {
+      "caseId": "6870two-aktiensplit-20261225",
+      "ticker": "6870.TWO",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "pe",
+        "forwardPE",
+        "dividendYield",
+        "fiftyTwoWeekHigh"
+      ],
+      "recheckBy": "2027-01-08",
+      "revision": "2026-12-25-handtabelle",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/S, P/E, Forward P/E, Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Turn Cloud Technology zum 28.12.2026 aus einer alten Aktie vier neue werden und noch nicht geprüft ist, ob Yahoo Kurs, Aktienzahl und Beträge je Aktie einheitlich umgerechnet hat. Am 25.12.2026 rechnete Yahoo schon mit den neuen Aktien, aber noch mit dem Kurs der alten.",
+      "vendorSeen": "Export of 25.12.2026: P/S 61.73, P/E 340.38, forward P/E 1.84, dividend yield 0.6, d52 -10.76, market cap 1,911.8 m USD. Quote of 16.12. (last day of the old shares): 531 TWD per old share, 118,659,260 new shares. In one basis: market cap 478 m USD, P/S about 15.4, P/E about 85. Forward P/E 1.84 needs 289 TWD per share; the firm earned 7.08 in 2025 and 4.41 in nine months of 2026 per old share. EV/Sales 15.48 fits the right market cap. Dividend yield (3.21 / 531) and d52 (531 / 595) are right as long as both parts are per old share; the high of 595 and the dividend turn wrong as soon as the price is per new share.",
+      "reviewByReason": "The new shares trade from 28.12.2026. After the run of 29.12.2026 or later compare price, share count, earnings and dividend per share and the 52-week high with the filed ones divided by four, and remove the row once all are per new share.",
+      "sources": [
+        {
+          "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=036e561e-0496-41e8-9b18-ac04b3e3a796",
+          "form": "Mitteilung der Firma im Meldeportal MOPS vom 01.12.2026, wiedergegeben von MoneyDJ",
+          "verifiedAt": "2026-12-25",
+          "unit": "shares",
+          "page": "Abschnitte 2 bis 4, 6 und 8",
+          "quote": "每1股換發4股"
+        },
+        {
+          "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O",
+          "form": "Tagesmeldungen der Börse TPEx, Mitteilung der Firma vom 24.12.2026",
+          "verifiedAt": "2026-12-25",
+          "unit": "days",
+          "page": "Eintrag 6870, Ziffer 7, Zeitplan (1) und (7)",
+          "quote": "舊股票最後交易日：115年12月16日"
+        }
+      ]
+    },
+    {
+      "caseId": "cordl-schlusskurs-20261225",
+      "ticker": "CORD.L",
+      "listingAliases": [],
+      "metrics": [],
+      "storeFields": [
+        "ath"
+      ],
+      "recheckBy": "2027-01-08",
+      "revision": "2026-12-25-handtabelle",
+      "verifiedAt": "2026-12-25",
+      "reason": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo für Corilis Digital Infrastructure am 21.12.2026 einen falschen Schlusskurs von 143,54 Pence geliefert hat und unser Höchststand darauf beruht. Richtig sind 118 Pence.",
+      "vendorSeen": "Export of 25.12.2026: ath -16.4. Yahoo: close 143.545 on 21.12.2026, above its own high of that day (118.5) and its 52-week high (128.5). 143.545 is the net asset value per share of 30.09.2026 (145.77) less the dividend of 2.225 of 03.12.2026. Against the highest close before (127) the distance was -5.5.",
+      "reviewByReason": "The wrong close stays in the price store and in external-data/ath-state.json. Once Yahoo has corrected the bar of 21.12.2026, reseed the high from its history, check it against another source and remove the row.",
+      "sources": [
+        {
+          "url": "https://stockanalysis.com/quote/lon/CORD/history/",
+          "form": "Kurstabelle von StockAnalysis (Daten von S&P Global)",
+          "verifiedAt": "2026-12-25",
+          "unit": "GBX",
+          "page": "Zeile Dec 21, 2026",
+          "quote": "Dec 21, 2026 | 116.50 | 118.50 | 116.00 | 118.00"
+        },
+        {
+          "url": "https://www.londonstockexchange.com/en/quote/equity/CORD/corilis-digital-infrastructure-limited",
+          "form": "Kursseite der Londoner Börse, 24.12.2026",
+          "verifiedAt": "2026-12-25",
+          "unit": "GBX",
+          "page": "Price Information, 52 week range",
+          "quote": "98.4 / 128.5"
+        }
+      ]
+    },
+    {
+      "caseId": "ocil-schlusskurs-20261225",
+      "ticker": "OCI.L",
+      "listingAliases": [],
+      "metrics": [],
+      "storeFields": [
+        "ath"
+      ],
+      "recheckBy": "2027-01-08",
+      "revision": "2026-12-25-handtabelle",
+      "verifiedAt": "2026-12-25",
+      "reason": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo für Oakley Capital Investments am 21.12.2026 einen falschen Schlusskurs von 791 Pence geliefert hat und unser Höchststand darauf beruht. Richtig sind 500 Pence.",
+      "vendorSeen": "Export of 25.12.2026: ath -36.8. Yahoo: close 791 on 21.12.2026, above its own high of that day (500) and its 52-week high (578). 791 is the net asset value per share the firm names for 30.09.2026. Against the highest close before the distance was -13.2.",
+      "reviewByReason": "The wrong close stays in the price store and in external-data/ath-state.json. Once Yahoo has corrected the bar of 21.12.2026, reseed the high from its history, check it against another source and remove the row.",
+      "sources": [
+        {
+          "url": "https://stockanalysis.com/quote/lon/OCI/history/",
+          "form": "Kurstabelle von StockAnalysis (Daten von S&P Global)",
+          "verifiedAt": "2026-12-25",
+          "unit": "GBX",
+          "page": "Zeile Dec 21, 2026",
+          "quote": "Dec 21, 2026 | 498.00 | 500.00 | 498.00 | 500.00"
+        },
+        {
+          "url": "https://www.oakleycapitalinvestments.com/investor-centre/",
+          "form": "Seite der Firma für Anleger",
+          "verifiedAt": "2026-12-25",
+          "unit": "GBX",
+          "page": "NAV per share, 30 September 2026",
+          "quote": "791p"
+        }
+      ]
     }
   ]
 }

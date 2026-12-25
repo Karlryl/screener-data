@@ -1652,7 +1652,8 @@ not needed for Bosch: its jump guard withholds every series that mixes old and n
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
 HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 688489.SS, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ: `price12m`, but not `d52`
 (its high is later than the split, so it is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. Since 25.12.2026 also `dy` and `po` of 301219.SZ and 301607.SZ (a dividend per old share
-against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per share instead of about 0.80). The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per share instead of about 0.80), `ps`, `pe`, `fpe`, `dy` and `d52` of 6870.TWO (one share becomes four on
+28.12.2026), and `ath` of CORD.L and OCI.L (Yahoo's close of 21.12.2026 is the net asset value per share, above the high of that day); a row that names `ath` brings its sentence even without a held metric. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 

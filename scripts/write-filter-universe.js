@@ -23,7 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases, storeHeld } = require('../lib/financial-known-cases.js');
+const { table: knownCases, storeHeld, reviewHold } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -350,8 +350,9 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
     const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
-    // 24.12.2026: a high held as needsReseed says so; a storeFields hold brings its own sentence.
-    if (!ath && !storeHeld(ticker, 'ath') && athEntries[ticker]?.needsReseed) aus.push(ATH_RESEED);
+    // 24.12.2026: a high held as needsReseed says so; a storeFields hold brings its own sentence, also without a held metric (25.12.2026).
+    if (storeHeld(ticker, 'ath')) aus.push(reviewHold(ticker).reason);
+    else if (!ath && athEntries[ticker]?.needsReseed) aus.push(ATH_RESEED);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
