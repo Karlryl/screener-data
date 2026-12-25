@@ -644,7 +644,7 @@ test('P/S and EV/S of a New Zealand line with Australian reports are empty while
     s.marketCap = { value: 2.66e9 }; s.annual.annualRev = year === null ? [] : [year]; s.annual.annualBalance = [{ totalDebt: 0.7e9, totalCash: 0.2e9 }];
     return rowOf(s);
   };
-  for (const [ttm, year] of [[6.774e9, 3.956e9] /* VNT.NZ */, [15.232e9, 10.569e9] /* EBO.NZ */, [6.774e9, null]]) {
+  for (const [ttm, year] of [[6.774e9, 3.956e9] /* VNT.NZ */, [15.232e9, 10.569e9] /* EBO.NZ */, [6.774e9, null], [6.774e9, -1e9], [null, 3.956e9]]) {
     const wrong = line('NZD', 'AUD', ttm, year);
     assert.deepEqual([wrong.ps, wrong.evs, wrong.evsSt], [undefined, undefined, undefined]);
     assert.equal(wrong.aus.filter(a => a === SALES_NZD).length, 1);

@@ -65,8 +65,9 @@ const EV_MARGIN = 1.0;        // one reading must beat the other by a factor e (
 const EV_IMPLAUSIBLE_LN = 1.5; // EV is mcap + debt - cash by definition; beyond a factor e^1.5 it is impossible
 const EV_UNPROVABLE = 'EV/Sales wird nicht gezeigt, weil die Firma in einer anderen Währung berichtet, als ihre Aktie gehandelt wird, und Angaben zum Nachprüfen fehlen (Börsenwert, Schulden oder Kasse).';
 // 25.12.2026: on the New Zealand line of a firm that reports in Australian dollars the vendor's trailing revenue is 1.753 times that of the
-// Australian line (VNT, EBO, ANZ, WBC, the same factor on all four), so P/S and EV/Sales read 1.753 times too low.
-const SALES_NZD = 'P/S und EV/Sales werden nicht gezeigt, weil Yahoo den Umsatz der letzten zwölf Monate bei dieser neuseeländischen Notierung offenbar falsch umrechnet. Die Firma berichtet in australischen Dollar, und Yahoos Umsatz liegt weit über dem ihres letzten Geschäftsjahres.';
+// Australian line (VNT, EBO, ANZ, WBC, the same factor on all four), so P/S reads 1.753 times too low and EV/Sales
+// 1.40 to 1.64 times. Why the vendor does this is not known.
+const SALES_NZD = 'P/S und EV/Sales werden nicht gezeigt, weil Yahoo den Umsatz der letzten zwölf Monate bei dieser neuseeländischen Notierung so angibt, dass er nicht zum letzten Geschäftsjahr passt oder sich nicht damit vergleichen lässt. Die Firma berichtet in australischen Dollar.';
 const NZD_MAX_TTM_YEAR = 1.3; // the four lines read 1.44 to 1.71, their Australian lines 0.82 to 0.98
 /**
  * The trailing revenue of a New Zealand line with Australian reporting currency is not near the last fiscal year (or cannot be compared).
@@ -76,8 +77,8 @@ const NZD_MAX_TTM_YEAR = 1.3; // the four lines read 1.44 to 1.71, their Austral
  */
 function salesWrongNzd(snapshot) {
   if (snapshot.meta?.tradingCurrencyOriginal !== 'NZD' || snapshot.meta?.reportingCurrencyOriginal !== 'AUD') return false;
-  const year = snapshot.annual?.annualRev?.[0], base = finite(year) ? year : year?.value;
-  return !(metricVal(snapshot, 'revenueTTM') / base <= NZD_MAX_TTM_YEAR);
+  const year = snapshot.annual?.annualRev?.[0], base = finite(year) ? year : year?.value, ttm = metricVal(snapshot, 'revenueTTM');
+  return !(ttm > 0 && base > 0 && ttm / base <= NZD_MAX_TTM_YEAR);
 }
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const snapshotFiles = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).sort();
@@ -203,10 +204,10 @@ function usableFcf(snapshot) {
 function salesMultiples(snapshot, withheld) {
   const ps = mischVal(snapshot.metrics?.priceSales, withheld), evs = mischVal(snapshot.metrics?.enterpriseToRevenue, withheld);
   if (ps === null && evs === null) return { ps: null, evs: null, reason: null };
-  if (salesWrongNzd(snapshot)) return { ps: null, evs: null, reason: SALES_NZD };
   const revenue = metricVal(snapshot, 'revenueTTM');
   // ponytail: revenue exactly 0 is treated as a placeholder (T2), only a negative divisor proves the sign.
   if ((revenue !== null && revenue < 0) || (ps !== null && ps <= 0)) return { ps: null, evs: null, reason: 'umsatz-negativ' };
+  if (salesWrongNzd(snapshot)) return { ps: null, evs: null, reason: SALES_NZD };
   return { ps: round(ps), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null };
 }
 
