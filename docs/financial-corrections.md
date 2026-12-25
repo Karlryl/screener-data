@@ -1389,7 +1389,22 @@ Entfernt werden die vier Zeilen, sobald der Abruf die Währung der Jahreszahlen 
 ## 25.12.2026: Xero, Jahreszahlen in falscher Währung
 
 Dieselbe Ursache wie bei EBOS, nur umgekehrt: Xero (XRO.AX) berichtet in neuseeländischen Dollar, der Anbieter liefert die Jahreszahlen in australischen (`currencyCode: AUD`, abgerufen am 25.12.2026), und unser Abruf liest sie als neuseeländische.
-Sie liegen deshalb beim 0,8339fachen (2026), 0,9088fachen (2025) und 0,9173fachen (2024) der gedruckten. Gezeigt wurden 20,15 Prozent Umsatzwachstum, laut Jahresmeldung sind es 30,9 Prozent.
+Sie liegen deshalb beim 0,8339fachen (2026), 0,9088fachen (2025) und 0,9173fachen (2024) der gedruckten. Gezeigt wurden 20,15 Prozent Umsatzwachstum; aus den Zahlen der Jahresmeldung errechnen sich 30,9 Prozent.
 
 Gesperrt statt korrigiert aus demselben Grund wie bei EBOS: Die ganze Jahresrechnung ist betroffen. Wachstum und Dreijahreswachstum werden leer; P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, sie beruhen auf den letzten zwölf Monaten.
-Entfernt wird die Zeile, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 2.753,1 und 2.102,7 Mio. NZD übereinstimmt; spätestens nachprüfen im Februar 2027. Gefunden durch die Zählung aller Währungszeichen der Board-Notierungen.
+Die Sperre hebt sich nicht von selbst auf. Entfernt wird die Zeile, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 2.753,1 und 2.102,7 Mio. NZD übereinstimmt; spätestens nachprüfen im Februar 2027. Gefunden bei der Zählung der Währungszeichen (nächster Abschnitt).
+
+## 25.12.2026: Beträge in der falschen Währung gelesen, acht weitere Firmen
+
+Der Anbieter schreibt an jede Jahreszeile eine Währung (`currencyCode`), der Abruf verliert dieses Zeichen. Bei der Zählung über alle Board-Notierungen wurden die Zeichen mit der gespeicherten Berichtswährung verglichen und die Abweichungen am Firmenbericht geprüft. Korrigiert ist nur, was ein Bericht belegt.
+
+| Firma | Fehler | Korrektur | Beleg |
+|---|---|---|---|
+| Amicro 2065.HK, Denglin 9917.HK, HOSIN 2681.HK, Xinde 7672.HK, Adaspace 6935.HK, RelyEZ 9621.HK | Abschluss in Yuan, der Anbieter nennt keine Berichtswährung, der Abruf nahm den Hongkong-Dollar: alle Beträge rund 15 Prozent zu klein, KUV rund 18 Prozent zu hoch | Zeile in `configs/reporting-currency-hand-table.json` | Börsenprospekte vom 30.10. und 05.11.2026, Seite und Zitat je Zeile |
+| SMIC 688981.SS | Abschluss in US-Dollar, der Anbieter nennt Yuan: Jahres- und Quartalsreihen 6,7-mal zu klein | Zeile in `configs/statement-currency-hand-table.json` | Jahresergebnisse 2025, PDF-Seite 29 |
+| Compass CPG.L, CMPGF, XGR2.DE | Umsatz 2022 zum Kurs des Bilanzstichtags statt zum Jahresdurchschnitt umgerechnet: 28,5 statt rund 32,7 Mrd. USD, Dreijahreswachstum 17,4 statt rund 12,2 Prozent | Jahr 2022 zurückgehalten | Jahresergebnisse 2023, PDF-Seiten 46 und 103 |
+| Denglin 9917.HK | Unter 2022 steht der Umsatz der vier Monate bis 30.04.2026: Dreijahreswachstum minus 5,1 Prozent | Jahr 2022 zurückgehalten | Börsenprospekt, PDF-Seiten 19 und 349 |
+
+Die Währungszeilen wirken erst mit einem neuen Vollabruf der Firma; beide Tabellen erzwingen ihn im nächsten Tageslauf. Das Umsatzwachstum der sechs Firmen und von SMIC ändert sich nicht, weil Zähler und Nenner denselben Faktor tragen.
+Die Yuan-Zeilen gelten bis zum belegten Zeitraum (`provenThrough`); meldet der Anbieter Neueres, bleiben die Beträge leer, bis der neue Bericht eingetragen ist. Die Notierung 0981.HK von SMIC liest der Abruf schon in US-Dollar.
+Offen: Bei SMIC weicht das zweite Quartal 2026 des Anbieters (3.127,1 Mio. USD) vom Quartalsbericht ab (3.005,6 Mio. USD), das dritte Quartal stimmt.

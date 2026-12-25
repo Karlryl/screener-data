@@ -556,7 +556,7 @@ test('the deadline alarm reaches the regular status: marker, export hull and run
 
 test('table: every row is proven and bounded, a USD row, a row without a quote or a bound is refused', () => {
   const rows = loadReportingCurrencyTable(TABLE_PATH);
-  assert.deepEqual(Object.keys(rows), ['PSQL']);
+  assert.deepEqual(Object.keys(rows).sort(), ['2065.HK', '2681.HK', '6935.HK', '7672.HK', '9621.HK', '9917.HK', 'PSQL']); // six Hong Kong listings: tests/hand-table-waehrung-20261225.test.js
   assert.equal(rows.PSQL.statementCurrency, 'EUR');
   assert.deepEqual(reportingCurrencyFill('OTHER', undefined, rows), { currency: undefined });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reporting-ccy-'));
