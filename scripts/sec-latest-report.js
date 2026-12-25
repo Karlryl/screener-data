@@ -26,6 +26,7 @@ const { guardTerms } = require('../lib/guard-terms.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
 const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
 const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES } = require('../lib/sec-quarter-series.js');
+const { twelveMonths } = require('../lib/sec-twelve-months.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
@@ -257,7 +258,7 @@ function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
     const s = series.firms[cik], open = state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
     if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
-    return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
+    return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm ? { ...s.firm, twelveMonths: twelveMonths(s.firm, s.prints) } : null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
 }
