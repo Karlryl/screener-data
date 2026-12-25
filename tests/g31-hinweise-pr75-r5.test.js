@@ -49,9 +49,8 @@ test('603991.SS: the September quarter carries the source-checked AAMI hint, the
   assert.equal((G.g31Hinweis(other)?.reason || '').includes('AAMI'), false);
 }));
 
-test('DNO.OL, ETERNAL.BO, ETERNAL.NS and 002077.SZ keep the checked hint on the shown June pair, with the older-pair label', () => withStore(() => {
-  const want = { 'DNO.OL': ['uebernahme', 194.77, /Sval/], 'ETERNAL.BO': ['bilanzierungswechsel', 182, /Warenbestand/],
-    'ETERNAL.NS': ['bilanzierungswechsel', 182, /Warenbestand/], '002077.SZ': ['uebernahme', 35.43, /艾科集成/] };
+test('DNO.OL and 002077.SZ keep the checked hint on the shown June pair, with the older-pair label', () => withStore(() => {
+  const want = { 'DNO.OL': ['uebernahme', 194.77, /Sval/], '002077.SZ': ['uebernahme', 35.43, /艾科集成/] };
   for (const [t, [code, pct, text]] of Object.entries(want)) {
     const s = prepared(t), v = G.g31Shadow(s).v1;
     assert.deepEqual([v.basis, v.sourcePeriodEnd, v.sourcePriorPeriodEnd], ['quarter', '2026-06-30', '2025-06-30'], t);
@@ -63,6 +62,20 @@ test('DNO.OL, ETERNAL.BO, ETERNAL.NS and 002077.SZ keep the checked hint on the 
     assert.match(h.reason, /neuere gespeicherte Quartal bis 30\.09\.2026/, t);
     const without = g31With(table.entries.filter(e => e !== checked));
     assert.equal(without.g31Hinweis(s).code, 'aelteres-quartalspaar', t + ' red without the row');
+  }
+}));
+
+// 25.12.2026: Eternal's September quarter 2025 is missing at the vendor; derived from the fiscal year, it lets the newest quarter be shown.
+test('ETERNAL on both listings shows the September quarter against the derived year-ago quarter and keeps the checked warning about the accounting change', () => withStore(() => {
+  for (const t of ['ETERNAL.BO', 'ETERNAL.NS']) {
+    const s = prepared(t), v = G.g31Shadow(s).v1, checked = row(t, '2026-06-30');
+    assert.deepEqual([v.source, v.periodEnd, v.priorPeriodEnd], ['derived-year-ago', '2026-09-30', '2025-09-30'], t);
+    const h = G.g31Hinweis(s);
+    assert.equal(h.code, 'bilanzierungswechsel', t);
+    assert.ok(h.reason.startsWith(checked.reason + ' Das Vorjahresquartal bis 30.09.2025 fehlt'), h.reason);
+    assert.equal(g31With(table.entries.filter(e => e !== checked)).g31Hinweis(s).code, 'vorjahr-errechnet', t + ' red without the row');
+    // A one-off contract of the older quarter is not carried on.
+    assert.equal(g31With(table.entries.map(e => (e === checked ? { ...e, code: 'einmaleffekt' } : e))).g31Hinweis(s).code, 'vorjahr-errechnet', t);
   }
 }));
 

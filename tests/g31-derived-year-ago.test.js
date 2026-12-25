@@ -51,7 +51,7 @@ test('ETERNAL.NS: 77.6 % to 30.09.2026 instead of 182 % to 30.06.2026, on the sc
   assert.deepEqual([l.priorPeriodEnd, l.sourcePeriodEnd, l.sourcePriorPeriodEnd], ['2025-09-30', '2026-09-30', '2025-09-30']);
   assert.equal(axes.revGrowthLevel(s), l.pct);
   const hint = G.g31Hinweis(s);
-  assert.equal(hint.code, 'vorjahr-errechnet'); assert.match(hint.reason, /30\.09\.2025 fehlt.*31\.03\.2026 minus die drei anderen Quartale/);
+  assert.equal(hint.code, 'bilanzierungswechsel', 'the checked accounting warning stays in front'); assert.match(hint.reason, /30\.09\.2025 fehlt.*31\.03\.2026 minus die drei anderen Quartale/);
   assert.equal(G.withG31Variant('legacy', () => revGrowthLeg(s).basis), 'year', 'the comparison arm keeps the old formula');
 });
 
