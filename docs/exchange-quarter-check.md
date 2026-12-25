@@ -132,6 +132,18 @@ for every row, including companies never read. In a fresh store, no own run read
 list (Taiwan `seasons`, China `ytd`) means `unchecked(no-own-read)`: the source has never delivered the company.
 The 25 Taiwan cases found on 07.10.2026 comprise 23 with `no-line` and two with `bad-id` (`1312A.TW`, `2002A.TW`).
 Observations without a matching run read are inconsistent and conservatively remain `unchecked(store-old)`.
+
+**Taiwan after the last MOPS read (W17, switch `keepClosedTw`).** The age limit guards against a report that came out after
+our last read. The third quarter of 2025 is printed for the last time in the report on the third quarter of 2026. So a
+Taiwan row stays checked and filled however old its read is when both hold: the stored `115Q3` report prints the prior-year
+quarter, and its revenue from January to September equals the government open data
+(`external-data/tw-openapi/income.json`) to the thousand. The open data carry the newest version of that report; a corrected
+one ends the rule for the company. On 25.12.2026 both figures are equal for 349 of 349 companies that have them.
+Every other guard is unchanged: the vendor's own cell wins, a vendor quarter that misses the stored figure blocks the fill,
+and so does a vendor quarter the store does not hold (`store-period-missing`): **the fills end when the vendor shows the
+fourth quarter of 2026.** Growth then compares the fourth quarters; acceleration loses one leg where the vendor still lacks
+the third quarter of 2025. No open data figure is shown. `false` restores the previous result exactly.
+
 Both reasons carry `whyText`; `no-own-read` also carries the sorted unique `noDataCodes` from the entry's
 `noData`. German labels: `no-own-read` = "Börsenquelle hat diese Firma noch nie geliefert";
 `store-old` = "Der letzte Abruf der Börsenquelle für diese Firma ist älter als die Frist".

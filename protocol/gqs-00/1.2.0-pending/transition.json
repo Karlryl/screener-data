@@ -602,7 +602,7 @@
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607",
+    "lib/exchange-quarter-check.js": "0209fb13b1353420c89f8c78c59340eeaf9197cefdcc4d89735ad84ce0f09337",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
@@ -841,5 +841,21 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
+  },
+  "w17KeepClosedTw20261225": {
+    "date": "2026-12-25",
+    "authority": "W17 step 2 (DRAFT for the Codex blind review): Karl's decision of 25.12.2026 for official company figures, and the terms of the exchange that runs MOPS. Meant to change no visible board number. No merge before the independent review by the other AI. No court verdict, Karl release or ratification is claimed.",
+    "scope": "lib/exchange-quarter-check.js evaluate: when policy.keepClosedTw is true, the store age limit no longer stops a Taiwan company whose stored 115Q3 report prints the prior-year quarter and equals the open data (external-data/tw-openapi/income.json) in revenue from January to September. Every other guard is unchanged; China keeps the limit.",
+    "previousDependencySha256LF": {
+      "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
+    },
+    "dependencySha256LF": {
+      "lib/exchange-quarter-check.js": "0209fb13b1353420c89f8c78c59340eeaf9197cefdcc4d89735ad84ce0f09337"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None expected: golden snapshots carry no exchange fill; node scripts/gqs00-freeze.js --verify decides.",
+    "evidence": "tests/exchange-quarter-check.test.js (W17 closed quarter, four tests); docs/exchange-quarters-store.md.",
+    "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
+    "rollback": "Set keepClosedTw to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together."
   }
 }

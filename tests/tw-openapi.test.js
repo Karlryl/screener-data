@@ -319,6 +319,8 @@ test('fetcher: a store from before gets the full naming with its next change', a
 test('guard: no other code reads the new store', () => {
   const allowed = new Set(['lib/tw-openapi.js', 'scripts/fetch-tw-openapi.js', 'scripts/tw-openapi-shadow-report.js', 'tests/tw-openapi.test.js',
     'lib/tw-official-view.js', 'scripts/write-tw-official-view.js', 'scripts/build-tw-half-year.js',
+    // W17: income.json only, as the witness that a stored MOPS report was not corrected (closedQuarterKept); no number of it is shown.
+    'lib/exchange-quarter-check.js', 'configs/exchange-quarter-policy.json',
     '.github/workflows/exchange-quarters.yml']); // the daily fetch, not a reader
   const hits = [];
   let scanned = 0;
