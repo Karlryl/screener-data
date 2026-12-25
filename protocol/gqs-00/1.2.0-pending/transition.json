@@ -264,6 +264,7 @@
     "GQS00-017": "db2171d872eedd3fa640e9d274834f3d54114ab3dcf62a03a63390b182e601ea",
     "GQS00-018": "f1502453a17cfae8e299a8c76b12f926bae5901d5b4813283ed2ba28905d3111",
     "GQS00-020": "e49629097f5e7f57f655b94bc487db9a071c177f7d9c9d35ebfa34c3fec06597",
+    "GQS00-021": "1e70dfe7d922213bd6c77b9c08ae42bce7cf1b9f4489c6a37054243e77ad3e0e",
     "GQS00-023": "6de36e780a8b76de4bb3dc2b5d2a8b1e05145003409fc3a2e6d59fcd52a42f7f",
     "GQS00-024": "53305a4e7264c0ce5afe730780e0ce2be11dbb3967820edb46da187f09cec4cc"
   },
@@ -853,7 +854,7 @@
       "lib/g31-recency.js": "8dbac6e517cf16290c71591397020b78b189e8f67e82107cf3effe2eb48a87e6"
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
-    "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged.",
+    "goldenImpact": "One of the 25 golden traces changes: GQS00-021 SJVN.BO, unroundedFinal 97.33215412344899 -> 94.65237564489678. Its snapshot shows 196.7 % for the quarter to 31.03.2026 although the vendor's totals already hold the one to 30.06.2026: 525.06 m USD in twelve months minus three quarters = 146.27 m against 96.24 m, 51.98 %; the vendor names 52 %. Registered in goldenTraces.",
     "evidence": "tests/g31-derived-year-ago.test.js (real cells of ETERNAL.NS, every guard broken once); before and after of the data day 25.12.2026 and the comparison with about 80 company reports in the PR body.",
     "review": "Build registration only; Codex decides the draft. The builder does not merge.",
     "rollback": "Revert the source change and this registration together."
