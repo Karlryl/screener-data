@@ -111,12 +111,17 @@ fs.rmSync(dir, { recursive: true, force: true });
 
 const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
-check('nothing in scoring, export or the daily run uses the shadow', () => {
+// W17 switch: the two places that take the records over; in the daily run only behind the switch.
+const SWITCH = ['.github/workflows/daily-pull.yml', 'scripts/official-corpus.js'];
+check('nothing in scoring, export or the daily run uses the shadow, except the switch', () => {
   const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', 'package.json', ':!tests'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   assert.equal(ls.status, 0);
   const files = new Map(ls.stdout.split('\0').filter(Boolean).map((f) => [f, path.join(ROOT, f)]).filter(([, p]) => fs.existsSync(p)).map(([f, p]) => [f, fs.readFileSync(p, 'utf8')]));
   for (const f of ['src/scoring/run-screener.js', 'pull-yahoo.js', '.github/workflows/daily-pull.yml']) assert.ok(files.has(f), f);
-  assert.deepEqual(usersOf(files), []);
+  assert.deepEqual(usersOf(files).filter((f) => !SWITCH.includes(f)), []);
+  const steps = files.get(SWITCH[0]).replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).filter((s) => /official-(?:parts|snapshot-shadow|poison-run)/.test(s));
+  assert.equal(steps.length, 1); assert.match(steps[0], /\n {8}if: env\.W17_SWITCH == '1'\n/);
+  assert.match(files.get(SWITCH[0]), /\n {6}W17_SWITCH: '0'\n/, 'the switch is off');
   assert.deepEqual(usersOf(new Map([['src/a.js', "require('../lib/official-parts.js')"], ['.github/workflows/b.yml', 'run: node scripts/official-snapshot-shadow.js --out x']])), ['src/a.js', '.github/workflows/b.yml']);
 });
 

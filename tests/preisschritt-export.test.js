@@ -454,7 +454,8 @@ function workflowErrors(yaml) {
 }
 
 test('workflow: the step runs after bewertung, before the public-tree guard and the deploy, and is fail-soft', () => {
-  const yaml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n');
+  // Without the step of W17 that builds the same files a second time for a running measurement: the sabotage has to hit the daily step.
+  const yaml = fs.readFileSync(workflowFile, 'utf8').replace(/\r\n/g, '\n').replace(/\n {6}- name: Files of the old sources[\s\S]*?(?=\n\n {6}#)/, '');
   assert.deepEqual(workflowErrors(yaml), []);
   const sabotage = {
     'step removed': y => y.replace('Build and check preisschritt (additive, fail-soft)', 'Something else'),

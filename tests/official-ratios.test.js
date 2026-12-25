@@ -1,7 +1,7 @@
 'use strict';
 // Run standalone: node tests/official-ratios.test.js (exit 0 green, 1 red). P/S, P/E, EV/sales and dividend yield from official figures, lib/official-ratios.js.
 const assert = require('node:assert/strict');
-const { epsTwelveMonths, otherClaims, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims, toPriceOfDay, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
 
 let failed = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 500)); } };
@@ -107,6 +107,12 @@ check('dividend yield: declared dividends over the price; unknown is never zero'
   // A 2-for-1 split between the declarations and the price.
   assert.equal(dividendYield({ ...firm(), marketCap: { value: 175.2 * 1756e6, asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven');
   assert.equal(dividendYield(firm(), cash(), { value: null, reason: 'x' }).reason, 'dividend-share-base-unproven');
+});
+check('a market value of an earlier day follows the price, a step like a split withholds it', () => {
+  const at = (now, then) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: 1000, asOf: '2026-12-18' } }); toPriceOfDay(s, then, '2026-12-22'); return s.marketCap; };
+  assert.deepEqual(at(110, 100), { value: 1100, asOf: '2026-12-22' });
+  assert.deepEqual(at(100, 100), { value: 1000, asOf: '2026-12-18' });
+  for (const [now, then] of [[50, 100], [66, 100], [150, 100], [100, null], [null, 100]]) assert.equal(at(now, then).value, null, now + '/' + then);
 });
 check('setRatios writes all four fields, the empty ones with a sentence', () => {
   const s = firm(); setRatios(s, { ...eps, claims: otherClaims(sheet(), DAY) }, cash());

@@ -11,7 +11,8 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const { assemble } = require('../scripts/official-snapshot-shadow.js');
 const { writeCorpus } = require('../scripts/official-corpus.js');
-const { checkExport } = require('../scripts/official-export-check.js');
+const { SIDE, checkExport, sideErrors } = require('../scripts/official-export-check.js');
+const poisonExport = require('../scripts/official-poison-export.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
 const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
@@ -20,7 +21,7 @@ const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path
 put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('admission/listings.json', F.admission); put('admission/report.json', { asOf: F.asOf });
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
-const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000 } } });
+const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
 const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
@@ -28,7 +29,7 @@ let failed = 0, folders = 0;
 const check = async (name, fn) => { try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 700)); } };
 /** Runs code in a process of its own, because the hand tables are read once, when their module is loaded. */
 const child = (on, code) => {
-  const env = { ...process.env }; delete env.W17_OFFICIAL_ONLY; if (on) env.W17_OFFICIAL_ONLY = '1';
+  const env = { ...process.env }; delete env.W17_OFFICIAL_ONLY; if (on) Object.assign(env, { W17_OFFICIAL_ONLY: '1', W17_OFFICIAL_AS_OF: F.asOf });
   const r = spawnSync(process.execPath, ['-e', code], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr.slice(0, 600));
   return JSON.parse(r.stdout.trim().split('\n').at(-1));
@@ -54,7 +55,9 @@ const child = (on, code) => {
 
   await check('corpus: old figures, figures of the future, too few firms, a lost stamp, a double firm and a used folder stop the run', async () => {
     const bent = (fn) => { const c = structuredClone(records); fn(c.filter((r) => r.admitted)); return c; };
-    await corpus(records, { day: '2026-12-24' });
+    const later = await corpus(records, { day: '2026-12-24' }), value = (dir, t) => JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')).marketCap.value;
+    assert.ok(Math.abs(value(later.out, 'AAPL') / value(good.out, 'AAPL') - 1.1) < 1e-9, 'the market value follows the price of the run day');
+    assert.equal(value(later.out, 'AMD'), null, 'without the price of the store there is no market value of the run day');
     await assert.rejects(corpus(records, { day: '2026-12-25' }), /6 days before the run day/);
     await assert.rejects(corpus(records, { day: '2026-12-18' }), /after the run day/);
     await assert.rejects(corpus(records, { min: 26 }), /only 25 admitted firms/);
@@ -87,7 +90,7 @@ const child = (on, code) => {
     assert.equal(off.vendor, 'AAPL');
     assert.ok(off.cases > 700 && off.guard > 0 && off.stores > 500);
     assert.equal(off.text, 'laut Yahoo beim Anbieter');
-    assert.deepEqual([on.marks, off.marks], [{ figuresSource: 'official', scoreSource: 'official' }, {}]);
+    assert.deepEqual([on.marks, off.marks], [{ figuresSource: 'official', figuresAsOf: F.asOf, scoreSource: 'official' }, {}]);
   });
 
   // A small export of three firms, built from the records themselves.
@@ -96,7 +99,7 @@ const child = (on, code) => {
   const row = (s) => ({ ticker: s.meta.ticker, marketCap: s.marketCap.value, revGrowthYoYPct: (s.timeseries.revenueQ[0].value / s.timeseries.revenueQ[4].value - 1) * 100, revGrowthBasis: 'quarter',
     revGrowthSourcePeriodEnd: s.timeseries.revenueQEnds[0], revGrowthSourcePriorPeriodEnd: s.timeseries.revenueQEnds[4], price12m: { source: 'yahoo-price-store' } });
   const exported = (bend = () => {}, extra = {}) => {
-    const v1 = path.join(TMP, 'v1-' + folders++), board = { profitable: firms.map(row), unprofitable: [] }, excluded = { rows: [], listingExits: [{ ticker: 'GONE' }], sizeExits: [] };
+    const v1 = path.join(TMP, 'v1-' + folders++), board = { figuresSource: 'official', figuresAsOf: F.asOf, profitable: firms.map(row), unprofitable: [] }, excluded = { rows: [], listingExits: [{ ticker: 'GONE' }], sizeExits: [] };
     bend(board, excluded);
     const files = { 'full/energy.json': board, 'excluded.json': excluded, ...extra };
     for (const [name, value] of Object.entries(files)) put(path.join(path.basename(v1), name), value);
@@ -104,6 +107,7 @@ const child = (on, code) => {
   };
   const barrier = {
     'a scored row without the mark of its source': [(b) => { b.profitable[0].score = 50; }, /a score without the mark/],
+    'scored rows in a file without the day of its figures': [(b) => { Object.assign(b.profitable[0], { score: 50, scoreSource: 'official' }); delete b.figuresAsOf; }, /without the mark and the day/],
     'a firm without an official record': [(b) => { b.profitable[0].ticker = 'SAP.DE'; }, /SAP\.DE has no official record/],
     'the market value of the vendor': [(b) => { b.profitable[1].marketCap *= 1.01; }, /market value/],
     'a market value the record withholds': [(b) => { b.profitable[1].mc = b.profitable[1].marketCap; b.profitable[1].marketCap = null; b.profitable[1].mc *= 2; }, /market value/],
@@ -164,6 +168,50 @@ const child = (on, code) => {
     assert.match(exported(undefined, { 'neu/liste.json': { rows: [] } }).errors.join(), /nobody has classed/);
     assert.match(exported(undefined, { 'survival.json': '{' }).errors.join(), /not readable/);
     assert.match(exported((b) => { b.profitable = []; }).errors.join(), /no figure of any row was compared/);
+  });
+
+  await check('barrier: one folder may keep the sources of before, with its three files and unmarked', () => {
+    const dir = path.join(TMP, SIDE.name);
+    assert.deepEqual(sideErrors(dir), [], 'a day without the files is no error');
+    for (const f of SIDE.files) put(SIDE.name + '/' + f, { rows: [{ t: 'SAP.DE', mc: 2e11 }] });
+    assert.deepEqual(sideErrors(dir), []);
+    assert.match(sideErrors(path.join(TMP, 'raw')).join(), /only a folder bisherige-quellen/);
+    put(SIDE.name + '/overview.json', {}); assert.match(sideErrors(dir).join(), /overview\.json: only/); fs.rmSync(path.join(dir, 'overview.json'));
+    put(SIDE.name + '/universum.json', { figuresSource: 'official', rows: [] }); assert.match(sideErrors(dir).join(), /universum\.json: marked as official/);
+  });
+
+  await check('workflow: every copy into the public tree is known, and the scored part passes the barrier first', () => {
+    const steps = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/);
+    const code = (s) => s.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    const copies = steps.map(code).filter((s) => /git push origin gh-pages/.test(s)).flatMap((s) => s.match(/\b(?:cp|mv|rsync|tar) [^;|&\n]*/g)).map((c) => c.trim());
+    assert.deepEqual(copies, [
+      'cp ../index.html . 2>/dev/null', 'cp -r ../outputs/. outputs/ 2>/dev/null', // before the scoring: macro, pull counts, report dates, no company figure
+      'cp ../outputs/hypergrowth/*.json outputs/hypergrowth/', 'cp -r ../outputs/findash-export/v1/. outputs/findash-export/v1/', // read by the barrier
+      `cp -r "$RUNNER_TEMP/${SIDE.name}" outputs/findash-export/${SIDE.name}`, // the one exception
+      'cp -r ../_public/board-history outputs/board-history', 'cp ../_public/rank-ic-report.json outputs/rank-ic/rank-ic-report.json', // rank and score of the same boards; returns
+      'cp "../$rel" "$rel"', // the state of the run
+    ]);
+    const at = (re) => steps.findIndex((s) => re.test(code(s)));
+    assert.ok(at(/official-export-check\.js .*--side "\$RUNNER_TEMP\/bisherige-quellen"/) >= 0);
+    assert.ok(at(/official-export-check\.js/) < at(/cp -r \.\.\/outputs\/findash-export\/v1/) && at(/official-export-check\.js/) > at(/write-filter-universe\.js(?! --)/));
+  });
+
+  await check('poison of the whole run: names and prices stay, every company figure is another one, and compare finds one changed figure', () => {
+    const from = path.join(TMP, 'raw'), to = path.join(TMP, 'falsified'), r = poisonExport.write(from, to), { namesOnly } = require('../lib/official-only.js');
+    assert.equal(r.files, Object.keys(F.raw).length);
+    for (const t of Object.keys(F.raw)) {
+      const a = F.raw[t], b = JSON.parse(fs.readFileSync(path.join(to, safeSnapshotFilename(t)), 'utf8'));
+      assert.deepEqual(namesOnly(b), JSON.parse(JSON.stringify(namesOnly(a))), t);
+      const kept = (x, y) => Object.keys(x || {}).flatMap((k) => (x[k] !== null && typeof x[k] === 'object' ? kept(x[k], y?.[k]).map((p) => k + '.' + p) : typeof x[k] === 'number' && x[k] === y?.[k] ? [k] : []));
+      assert.ok(kept(a, a).length > 100, t);
+      assert.deepEqual(kept({ ...a, price: 0, external: 0 }, b).filter((p) => !/^metrics\.(?:fiftyTwoWeekHigh|target|recommendation|numberOfAnalyst|forwardPE)|^marketCap\.regularMarketTime|^meta\.tradingFx/.test(p)), [], t);
+    }
+    assert.throws(() => poisonExport.write(from, to), /not empty/);
+    const one = path.join(TMP, 'one'), two = path.join(TMP, 'two');
+    for (const [dir, g] of [['one', 1], ['two', 1]]) put(dir + '/v1/a.json', { generated_at: dir, rows: [{ t: 'X', g }] });
+    assert.deepEqual(poisonExport.compare(one, two).differs, []);
+    put('two/v1/a.json', { rows: [{ t: 'X', g: 2 }] }); put('two/v1/b.json', {});
+    assert.deepEqual(poisonExport.compare(one, two).differs.sort(), ['v1/a.json', 'v1/b.json']);
   });
 
   fs.rmSync(TMP, { recursive: true, force: true });

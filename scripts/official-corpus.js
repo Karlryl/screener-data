@@ -22,7 +22,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const zlib = require('node:zlib');
 const { isOfficialRecord } = require('../lib/official-record.js');
-const { setRatios } = require('../lib/official-ratios.js');
+const { setRatios, toPriceOfDay } = require('../lib/official-ratios.js');
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 
 const IDENTITY = ['name', 'country', 'exchange', 'exchangeName', 'fullExchangeName', 'quoteType'];
@@ -78,6 +78,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
       margin.source = 'sec-ttm';
     }
     keepQuarters(r.snapshot, quarters);
+    if (day !== asOf) toPriceOfDay(r.snapshot, earnings.firms[r.ticker]?.price ?? null, (r.snapshot.marketCap?.regularMarketTime || day).slice(0, 10));
     const row = cashOf.get(r.ticker) ?? null;
     if (row && row.cik !== r.cik) throw new Error(`${r.ticker}: cash and balance sheet of CIK ${row.cik}, the record of ${r.cik}`);
     for (const [key, cell] of Object.entries(setRatios(r.snapshot, earnings.firms[r.ticker], row))) ratios[key] += cell.value !== null;

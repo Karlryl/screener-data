@@ -67,7 +67,7 @@ function poison(raw, ticker, name, donor, reached = {}) {
       }
       return out;
     }
-    if (ALLOWED.some((r) => r.test(at)) || STAMPS.some((r) => r.test(at))) return node;
+    if (mayStay(at)) return node;
     if (/^verdicts/.test(name)) return node;
     const kind = name === 'mixed' ? kinds[Math.floor(share(ticker + at + index) * (kinds.length - 0.01))] : name;
     const v = VARIANTS[kind](node, { ticker, path: at, index, other });
@@ -134,5 +134,8 @@ async function main(argv) {
   return real && !NAMES.some((n) => differs[n].length) && !unlike('mixed').length && !unlike('no-snapshot').includes('rows.json') ? 0 : 1;
 }
 
-module.exports = { ALLOWED, STAMPS, NAMES, poison, filesOf, main };
+/** Whether a field keeps its value: a price, a target, an estimate, or a stamp of our own pull. @param {string} at Path. @returns {boolean} The verdict. */
+const mayStay = (at) => ALLOWED.some((r) => r.test(at)) || STAMPS.some((r) => r.test(at));
+
+module.exports = { ALLOWED, STAMPS, NAMES, poison, filesOf, main, mayStay };
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (e) => { console.error('[official-poison-run] ' + e.stack); process.exitCode = 1; });

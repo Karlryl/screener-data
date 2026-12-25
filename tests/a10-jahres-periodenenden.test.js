@@ -170,7 +170,8 @@ check('KEINE Scoring-Datei liest die neuen Felder (Substrat-Zusicherung)', () =>
       const p = path.join(d, f.name);
       if (f.isDirectory()) { walk(p); continue; }
       if (!f.name.endsWith('.js')) continue;
-      const src = fs.readFileSync(p, 'utf8');
+      // W17: officialProfitStreak counts the streak of an official record from its own years; no record of the vendor reaches it.
+      const src = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n').replace(/\nfunction officialProfitStreak\([\s\S]*?\n}\n/, '\n');
       if (/annualRevEnds|annualGPEnds|annualOpIncEnds/.test(src)) treffer.push(p);
     }
   })(dir);

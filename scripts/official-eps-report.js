@@ -2,7 +2,8 @@
 'use strict';
 /**
  * scripts/official-eps-report.js: diluted earnings per share of twelve months and the claims of other owners on the newest balance sheet for
- * every admitted firm (lib/official-ratios.js), as one small file for scripts/official-corpus.js. Reads the company facts of the SEC from disk and fetches nothing.
+ * every admitted firm (lib/official-ratios.js), as one small file for scripts/official-corpus.js, with the price
+ * the market value of the store rests on. Reads the company facts of the SEC from disk and fetches nothing.
  *
  * node scripts/official-eps-report.js --records <records.ndjson.gz> --facts <dir with <cik>.json.gz> --as-of YYYY-MM-DD --out <eps.json>
  */
@@ -29,7 +30,7 @@ async function build({ records, facts, asOf }) {
       const sheet = end && fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null;
       cache.set(r.cik, !end ? { value: null, reason: 'no-newest-report' } : { ...epsTwelveMonths(sheet, { end, asOf }), claims: sheet && otherClaims(sheet, { end, asOf }) });
     }
-    const cell = firms[r.ticker] = cache.get(r.cik), key = cell.reason || 'figure';
+    const cell = firms[r.ticker] = { ...cache.get(r.cik), price: r.snapshot.price?.regularMarketPrice ?? null }, key = cell.reason || 'figure';
     counts[key] = (counts[key] || 0) + 1;
   }
   return { asOf, firms, counts };

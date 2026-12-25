@@ -11,10 +11,13 @@
  *      growth, calculated again from the two figures of the record at the ends the row names; three-year growth and the figures of
  *      bewertung.json (calculated again); payout ratio,
  *      return on equity and quarterly earnings per share have no official figure yet and must be empty;
- *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today;
+ *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today, or a file with such rows
+ *      without figuresSource "official" and the day of the figures;
  *   5. a text or source that names the vendor outside prices, targets and estimates.
+ * One folder is published beside the export with the sources of before (SIDE, for a running measurement in findash): --side names it. It may
+ * hold its three files and nothing else, none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
  *
- * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth]
+ * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth] [--side <folder>]
  * Exit 0 clean, 1 refused, 2 usage.
  */
 const fs = require('node:fs');
@@ -65,6 +68,20 @@ function isGrowthOf(record, shown) {
 // What the filter may say about a listing without an official record: who it is and where its price stands (namesOnly of lib/official-only.js).
 const OTHERS = { 'filter/universum.json': ['t', 'n', 'c', 'rg', 's', 'd52', 'ath', 'asOf', 'aus', 'peSt', 'dySt'], 'filter/preisschritt.json': ['t', 'd0', 'c0', 'd1', 'c1'] };
 
+/** The only published folder with company figures of the vendor, and the files it may hold. */
+const SIDE = { name: 'bisherige-quellen', files: ['bewertung.json', 'preisschritt.json', 'universum.json'] };
+
+/** Checks the one folder that keeps the sources of before. @param {string} dir The folder; it may be missing. @returns {string[]} What is refused. */
+function sideErrors(dir) {
+  if (path.basename(dir) !== SIDE.name) return [`${dir}: only a folder ${SIDE.name} may keep the sources of before`];
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (!e.isFile() || !SIDE.files.includes(e.name)) return [`${SIDE.name}/${e.name}: only ${SIDE.files.join(', ')} may keep the sources of before`];
+    const content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8'));
+    return content.figuresSource === undefined && !(content.rows || []).some?.((r) => r.scoreSource !== undefined) ? [] : [`${SIDE.name}/${e.name}: marked as official`];
+  });
+}
+
 /** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */
 function valuationDifferences(row, record, cap) {
   const a = record.annual || {}, sheet = a.annualBalance?.[0] || {}, cash = figure(a.annualOCF?.[0]), of = (v) => v / cap * 100;
@@ -113,7 +130,7 @@ function differences(row, record) {
  */
 function checkExport(v1, corpus, { scoring = false } = {}) {
   const errors = [], records = new Map();
-  let files = 0, rows = 0, compared = 0;
+  let files = 0, rows = 0, compared = 0, scored = 0;
   for (const f of fs.readdirSync(corpus)) {
     if (!f.endsWith('.json') || isMetadataSnapshot(f)) continue;
     const s = JSON.parse(fs.readFileSync(path.join(corpus, f), 'utf8'));
@@ -130,6 +147,7 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
     const ticker = typeof node.ticker === 'string' ? node.ticker : typeof node.t === 'string' ? node.t : null;
     if (ticker && mode === 'rows' && !NAMES_ONLY.test(at)) {
       rows++;
+      if (Number.isFinite(node.score) || Number.isFinite(node.sc)) scored++;
       const record = records.get(ticker);
       if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
       if (!record && OTHERS[name]) { for (const k of Object.keys(node)) if (!OTHERS[name].includes(k)) errors.push(`${at}: ${ticker} has no official record, but shows ${k}`); }
@@ -148,7 +166,9 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       files++;
       let content;
       try { content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); } catch (err) { errors.push(`${name}: not readable (${err.message})`); continue; }
+      scored = 0;
       visit(content, name, name, known[1]);
+      if (!scoring && scored && !(content.figuresSource === 'official' && /^\d{4}-\d{2}-\d{2}$/.test(content.figuresAsOf || ''))) errors.push(`${name}: scored rows in a file without the mark and the day of its figures`);
     }
   };
   walk(v1, '');
@@ -158,14 +178,15 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
 
 /** Command line. @param {string[]} argv Arguments. @returns {number} Exit code. */
 function main(argv) {
-  const names = { '--v1': 'v1', '--corpus': 'corpus', '--scoring': 'scoring' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
+  const names = { '--v1': 'v1', '--corpus': 'corpus', '--scoring': 'scoring', '--side': 'side' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
   for (let i = 0; i < argv.length; i += 2) {
-    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>]'); return 2; }
+    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>]'); return 2; }
     opt[names[argv[i]]] = argv[i + 1];
   }
-  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>]'); return 2; }
+  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>]'); return 2; }
   const runs = [['export', checkExport(opt.v1, opt.corpus)]];
   if (opt.scoring) runs.push(['scoring', checkExport(opt.scoring, opt.corpus, { scoring: true })]);
+  if (opt.side) { const errors = sideErrors(opt.side); runs.push(['side', { errors, files: fs.existsSync(opt.side) ? fs.readdirSync(opt.side).length : 0, rows: 0, compared: 0 }]); }
   for (const [name, r] of runs) {
     for (const e of r.errors.slice(0, 40)) console.error(`::error::[official-${name}] ${e}`);
     console.log(`[official-${name}] ${r.files} files, ${r.rows} rows, ${r.compared} with a figure compared, ${r.errors.length} refused`);
@@ -173,5 +194,5 @@ function main(argv) {
   return runs.some(([, r]) => r.errors.length) ? 1 : 0;
 }
 
-module.exports = { checkExport, differences, main };
+module.exports = { SIDE, checkExport, sideErrors, differences, main };
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

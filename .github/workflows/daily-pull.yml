@@ -2261,7 +2261,7 @@ jobs:
 
       # W17: a measurement in findash started before the switch copies three files a day and must go on with the same sources (decision of
       # 25.12.2026). They are built as before, published in a folder of their own and shown nowhere. Fail-soft: a gap there, never a stale day.
-      - name: Files of today's sources for a running measurement (W17, off unless W17_SWITCH is 1)
+      - name: Files of the old sources for a running measurement (W17, off unless W17_SWITCH is 1)
         if: env.W17_SWITCH == '1'
         run: |
           set -o pipefail
@@ -2300,6 +2300,7 @@ jobs:
           if [ -d snapshots-smallcap ]; then mv snapshots-smallcap "$RUNNER_TEMP/vendor-snapshots-smallcap"; fi
           mv "$corpus" snapshots
           echo "W17_OFFICIAL_ONLY=1" >> "$GITHUB_ENV"
+          echo "W17_OFFICIAL_AS_OF=$as_of" >> "$GITHUB_ENV"
           echo "FINDASH_NAMES_DIR=$RUNNER_TEMP/vendor-snapshots" >> "$GITHUB_ENV" # the filter names the other listings
 
       - name: Run Hypergrowth Screener
@@ -2590,7 +2591,7 @@ jobs:
       # W17: reads the finished export and refuses every figure that is not in the official records. Not fail-soft: red means no deploy.
       - name: Barrier, official company figures only (W17)
         if: env.W17_OFFICIAL_ONLY == '1'
-        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth
+        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth --side "$RUNNER_TEMP/bisherige-quellen"
 
       - name: Deploy Scoring Output to GitHub Pages
         if: success()
