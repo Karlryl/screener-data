@@ -1,0 +1,115 @@
+'use strict';
+// Run standalone: node tests/official-only.test.js (exit 0 green, 1 red).
+// The switch "official company figures only" (lib/official-only.js), the corpus it reads (scripts/official-corpus.js) and the barrier
+// in front of the publication (scripts/official-export-check.js), on 32 real US listings of 2026-12-19 (25 admitted).
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
+const ROOT = path.join(__dirname, '..');
+const { assemble } = require('../scripts/official-snapshot-shadow.js');
+const { writeCorpus } = require('../scripts/official-corpus.js');
+const { checkExport } = require('../scripts/official-export-check.js');
+const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+
+const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-only-'));
+const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)); return f; };
+put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('admission/listings.json', F.admission); put('admission/report.json', { asOf: F.asOf });
+put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
+for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
+const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
+
+let failed = 0, folders = 0;
+const check = async (name, fn) => { try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 700)); } };
+/** Runs code in a process of its own, because the hand tables are read once, when their module is loaded. */
+const child = (on, code) => {
+  const env = { ...process.env }; delete env.W17_OFFICIAL_ONLY; if (on) env.W17_OFFICIAL_ONLY = '1';
+  const r = spawnSync(process.execPath, ['-e', code], { cwd: ROOT, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr.slice(0, 600));
+  return JSON.parse(r.stdout.trim().split('\n').at(-1));
+};
+
+(async () => {
+  const { records } = await assemble(INPUT);
+  const pack = (list) => put(`records-${folders++}.ndjson.gz`, zlib.gzipSync(list.map((r) => JSON.stringify(r)).join('\n')));
+  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
+  const good = await corpus(records), read = (t) => JSON.parse(fs.readFileSync(path.join(good.out, safeSnapshotFilename(t)), 'utf8'));
+
+  await check('corpus: the admitted firms and nobody else, with a name and one known label of the margin source', () => {
+    const files = fs.readdirSync(good.out).filter((f) => f !== '_manifest.json').sort();
+    assert.deepEqual(files, records.filter((r) => r.admitted).map((r) => safeSnapshotFilename(r.ticker)).sort());
+    assert.equal(good.manifest.n_eingang_snapshots, 25);
+    assert.deepEqual(good.manifest.withoutIdentity, []);
+    assert.equal(read('AAPL').meta.name, F.raw.AAPL.meta.name);
+    const margins = files.map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')).metrics.fcfMarginTTM).filter((m) => Number.isFinite(m?.value));
+    assert.ok(margins.length > 5); assert.ok(margins.every((m) => m.source === 'sec-ttm'));
+  });
+
+  await check('corpus: old figures, figures of the future, too few firms, a lost stamp, a double firm and a used folder stop the run', async () => {
+    const bent = (fn) => { const c = structuredClone(records); fn(c.filter((r) => r.admitted)); return c; };
+    await corpus(records, { day: '2026-12-24' });
+    await assert.rejects(corpus(records, { day: '2026-12-25' }), /6 days before the run day/);
+    await assert.rejects(corpus(records, { day: '2026-12-18' }), /after the run day/);
+    await assert.rejects(corpus(records, { min: 26 }), /only 25 admitted firms/);
+    await assert.rejects(corpus(bent((a) => { delete a[3].snapshot.officialRecord; })), /without the stamp/);
+    await assert.rejects(corpus([...records, records.find((r) => r.admitted)]), /twice in the records/);
+    await assert.rejects(corpus(records, { out: good.out }), /is not empty/);
+    const half = path.join(TMP, 'corpus-half');
+    await assert.rejects(corpus(records, { min: 26, out: half }));
+    assert.equal(fs.existsSync(path.join(half, '_manifest.json')), false, 'a refused folder carries no manifest');
+  });
+
+  await check('switch on: a vendor snapshot is refused, an official one passes unrepaired; off: nothing changes', () => {
+    const paths = JSON.stringify({ vendor: path.join(TMP, 'raw', 'AAPL.json'), official: path.join(good.out, 'AAPL.json') });
+    const code = `const p=${paths},fs=require('fs'),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');const t=f=>{try{return prepareSnapshot(JSON.parse(fs.readFileSync(f)))}catch(e){return String(e.message)}};
+      const o=t(p.official),v=t(p.vendor);console.log(JSON.stringify({vendor:typeof v==='string'?v:v.meta.ticker,same:o.annual.annualRev[0].value,cases:require('./lib/financial-known-cases.js').table.cases.length,
+      guard:Object.keys(require('./lib/market-cap-guard.js').table).length,stores:require('./lib/fcf-stmt-shadow.js').ladeBehoerdenJahre().size,text:require('./lib/official-only.js').sourceText('laut Yahoo beim Anbieter')}))`;
+    const on = child(true, code), off = child(false, code);
+    assert.match(on.vendor, /AAPL was not built by the official loader/);
+    assert.equal(on.same, records.find((r) => r.ticker === 'AAPL').snapshot.annual.annualRev[0].value);
+    assert.deepEqual([on.cases, on.guard, on.stores, on.text], [0, 0, 0, 'in den ausgelesenen Berichten']);
+    assert.equal(off.vendor, 'AAPL');
+    assert.ok(off.cases > 700 && off.guard > 0 && off.stores > 500);
+    assert.equal(off.text, 'laut Yahoo beim Anbieter');
+  });
+
+  // A small export of three firms, built from the records themselves.
+  const firms = fs.readdirSync(good.out).filter((f) => f !== '_manifest.json').map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')))
+    .filter((s) => Number.isFinite(s.marketCap?.value) && s.timeseries.revenueQ?.[4]?.value > 0 && !s.growthRevenue).slice(0, 3);
+  const row = (s) => ({ ticker: s.meta.ticker, marketCap: s.marketCap.value, revGrowthYoYPct: (s.timeseries.revenueQ[0].value / s.timeseries.revenueQ[4].value - 1) * 100, revGrowthBasis: 'quarter',
+    revGrowthSourcePeriodEnd: s.timeseries.revenueQEnds[0], revGrowthSourcePriorPeriodEnd: s.timeseries.revenueQEnds[4], price12m: { source: 'yahoo-price-store' } });
+  const exported = (bend = () => {}, extra = {}) => {
+    const v1 = path.join(TMP, 'v1-' + folders++), board = { profitable: firms.map(row), unprofitable: [] }, excluded = { rows: [], listingExits: [{ ticker: 'GONE' }], sizeExits: [] };
+    bend(board, excluded);
+    const files = { 'full/energy.json': board, 'excluded.json': excluded, ...extra };
+    for (const [name, value] of Object.entries(files)) put(path.join(path.basename(v1), name), value);
+    return checkExport(v1, good.out);
+  };
+  const barrier = {
+    'a firm without an official record': [(b) => { b.profitable[0].ticker = 'SAP.DE'; }, /SAP\.DE has no official record/],
+    'the market value of the vendor': [(b) => { b.profitable[1].marketCap *= 1.01; }, /market value/],
+    'a market value the record withholds': [(b) => { b.profitable[1].mc = b.profitable[1].marketCap; b.profitable[1].marketCap = null; b.profitable[1].mc *= 2; }, /market value/],
+    'a growth that does not follow from the record': [(b) => { b.profitable[2].revGrowthYoYPct += 0.1; }, /growth/],
+    'a growth against a period the record does not have': [(b) => { b.profitable[2].revGrowthSourcePriorPeriodEnd = '2020-01-01'; }, /growth/],
+    'a free cash flow margin of another source': [(b) => { b.profitable[0].fcfMarginPct = 99; }, /free cash flow margin/],
+    'a reason that names the vendor': [(b) => { b.profitable[0].g31Hinweis = { reason: 'Die Firma hat laut Yahoo schon Zahlen' }; }, /names the vendor/],
+    'a stored market value of a firm that left': [(b, x) => { x.sizeExits.push({ ticker: '000048.SZ', marketCapUsd: 799185237 }); }, /000048\.SZ has no official record/],
+  };
+  await check('barrier: a clean export passes and really is compared', () => {
+    const r = exported();
+    assert.equal(firms.length, 3); assert.deepEqual(r.errors, []); assert.equal(r.compared, 3);
+  });
+  for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
+  await check('barrier refuses a file nobody has classed, an unreadable file and an export without figures', () => {
+    assert.match(exported(undefined, { 'neu/liste.json': { rows: [] } }).errors.join(), /nobody has classed/);
+    assert.match(exported(undefined, { 'survival.json': '{' }).errors.join(), /not readable/);
+    assert.match(exported((b) => { b.profitable = []; }).errors.join(), /no figure of any row was compared/);
+  });
+
+  fs.rmSync(TMP, { recursive: true, force: true });
+  console.log(failed ? failed + ' failed' : 'all green');
+  process.exitCode = failed ? 1 : 0;
+})();
