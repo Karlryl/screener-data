@@ -596,24 +596,26 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
   const feedOf = row => ({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [row] });
   const bti = { evs: 19.95, ev: 664276500480, mcap: 121552e6, revenue: 33297e6, factor: 0.7741, balance: { totalDebt: 44619697665, totalCash: 4510928585, totalEquity: 61910298784 } };
   const wrong = line(bti);
-  assert.deepEqual([wrong.evs, wrong.evp], [undefined, undefined]);
+  assert.deepEqual([wrong.evs, wrong.evsSt], [undefined, undefined]);
   assert.equal(wrong.ps, 3.7, 'P/S does not rest on the enterprise value');
   assert.deepEqual(reasons(wrong), ['evs-implausible']);
   // Other direction: the London line's enterprise value fits, so the ratio stays and carries the mark.
   const right = line({ ...bti, evs: 5.04, ev: 165725770439 });
-  assert.deepEqual([right.evs, right.evp], [5.04, 1]);
+  assert.deepEqual([right.evs, right.evsSt], [5.04, 'geprueft']);
   assert.deepEqual(reasons(right), []);
   assert.deepEqual(validateUniverse(feedOf(right), 1000), []);
   // The limit is 25 % on both sides of the own figure (161.66 bn).
   const own = 121552e6 + 44619697665 - 4510928585;
   for (const [share, kept] of [[1.24, true], [1.26, false], [1 / 1.24, true], [1 / 1.26, false]]) assert.equal(line({ ...bti, evs: 5, ev: own * share }).evs !== undefined, kept, String(share));
-  // One currency is not part of the rule and never marked; a reading the pull confirmed is marked.
+  // One currency is not part of the rule and never marked. A far factor whose reading the pull accepted: marked only while the figures still fit.
   const one = line({ ...bti, factor: 1, reporting: 'USD' });
-  assert.deepEqual([one.evs, one.evp], [19.95, undefined]);
-  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed' }).evp, 1);
+  assert.deepEqual([one.evs, one.evsSt], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed' }).evsSt, 'geprueft');
+  const drifted = line({ ...bti, evs: 7.4, ev: own * 1.5, factor: 7, reading: 'mixed' });
+  assert.deepEqual([drifted.evs, drifted.evsSt], [7.4, undefined]);
   // Pence and pounds (factor 1): shown as before, marked only when it fits.
-  assert.deepEqual([line({ ...bti, factor: 1 }).evs, line({ ...bti, factor: 1 }).evp], [19.95, undefined]);
-  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 1 }).evp, 1);
+  assert.deepEqual([line({ ...bti, factor: 1 }).evs, line({ ...bti, factor: 1 }).evsSt], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 1 }).evsSt, 'geprueft');
   // No total debt in the balance: the vendor's debt-to-equity times equity stands in (ONON, 1.99 times too high).
   const onon = { evs: 4.6, ev: 17921916928, mcap: 9534e6, revenue: 3892e6, factor: 0.8626, debtToEquity: 33.669, balance: { totalDebt: null, totalCash: 1181298576, totalEquity: 1892396266 } };
   assert.deepEqual(reasons(line(onon)), ['evs-implausible']);
@@ -621,13 +623,13 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
   // Nothing to check against: empty with its sentence, never shown unproven (3DA.AX 10.45 beside P/S 388); one currency stays.
   for (const gap of [{ balance: null }, { debtToEquity: undefined }, { balance: { ...onon.balance, totalCash: null } }]) {
     const open = line({ ...onon, ...gap });
-    assert.deepEqual([open.evs, open.evp], [undefined, undefined]);
+    assert.deepEqual([open.evs, open.evsSt], [undefined, undefined]);
     assert.deepEqual(reasons(open), [EV_UNPROVABLE]);
     assert.equal(line({ ...onon, ...gap, factor: 1 }).evs, 4.6);
     assert.deepEqual(validateUniverse(feedOf(open), 1000), []);
     assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
-  for (const bad of [{ ...right, evp: 0 }, { ...wrong, evp: 1 }, { ...one, evp: 1 }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
+  for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
 });
 
 test('validator rejects every outlier ceiling and every reason without its empty field (both directions)', () => {

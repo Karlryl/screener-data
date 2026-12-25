@@ -41,8 +41,8 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const { evProof, evUntested, evConfirmed } = require('../lib/ev-proof.js');
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evp'.split(' ');
+const { evProof, evUntested } = require('../lib/ev-proof.js');
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
 const finite = Number.isFinite;
@@ -428,8 +428,9 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
       revGrowth: row.g === null || row.g === undefined ? null : board ? board.revGrowthPeriodEnd : revGrowthLeg(snapshot).periodEnd,
       fcfMargin: row.fp ?? null }));
-    // Mark "EV/Sales confirmed" for rows with two currencies, also after the holds; absent never means wrong on a one-currency row.
-    row.evp = mixed && row.evs !== null && row.evs !== undefined && evConfirmed(snapshot) ? 1 : null;
+    // Mark "EV/Sales confirmed" for rows with two currencies, after the holds, by today's figures only (a reading accepted at the pull can have
+    // drifted: TONPF, ZSICY, MAAS). Absent never means wrong on a one-currency row.
+    row.evsSt = mixed && row.evs !== null && row.evs !== undefined && evProof(snapshot) === 'fits' ? 'geprueft' : null;
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
   return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
@@ -483,7 +484,7 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('evs-waehrung') && row.evs != null) errors.push(where + ': inconsistent ev currency reason');
     if (row.aus.includes('evs-implausible') && (row.evs != null || row.aus.includes('evs-waehrung'))) errors.push(where + ': inconsistent ev implausible reason');
     if (row.aus.includes(EV_UNPROVABLE) && row.evs != null) errors.push(where + ': EV/S shown beside its missing proof');
-    if (row.evp !== undefined && (row.evp !== 1 || row.evs == null || !row.aus.includes('mischwaehrung'))) errors.push(where + ': EV/S mark without its value or on one currency');
+    if (row.evsSt !== undefined && (row.evsSt !== 'geprueft' || row.evs == null || !row.aus.includes('mischwaehrung'))) errors.push(where + ': EV/S mark without its value or on one currency');
     if (['ps', 'evs'].some(k => row[k] != null && row[k] <= 0)) errors.push(where + ': non-positive sales multiple');
     if (row.aus.includes('umsatz-negativ') && (row.ps != null || row.evs != null)) errors.push(where + ': sales multiple on negative revenue');
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');

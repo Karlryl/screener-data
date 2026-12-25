@@ -41,7 +41,7 @@
   "ticker": "WPP",
   "feld": "evs",
   "op": "null",
-  "grund": "EV/Umsatz war am 25.12.2026 falsch (1,92 statt etwa 0,7), weil der Unternehmenswert von Yahoo nicht zu Börsenwert, Schulden und Kasse passt."
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (1,92 statt etwa 0,5), weil der Unternehmenswert von Yahoo nicht zu Börsenwert, Schulden und Kasse passt."
  },
  {
   "id": "pr278-SRAD-evs",
@@ -105,15 +105,15 @@
   "grund": "Das KUV von BTI bleibt stehen (3,71 am 19.12.2026), es hängt nicht am Unternehmenswert."
  },
  {
-  "id": "pr278-0700.HK-evp",
+  "id": "pr278-0700.HK-evsSt",
   "pr": 278,
   "gueltigAb": "2026-12-26",
   "gueltigBis": "2026-12-31",
   "board": "filter/universum",
   "ticker": "0700.HK",
-  "feld": "evp",
-  "op": "eq",
-  "wert": 1,
+  "feld": "evsSt",
+  "op": "contains",
+  "wert": "geprueft",
   "grund": "Tencents EV/Umsatz ist an Börsenwert, Schulden und Kasse geprüft und trägt die Marke."
  }
 ]
