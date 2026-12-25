@@ -46,6 +46,15 @@ test('a firm without one of the three needed figures is out, with the reason of 
   assert.deepEqual(why((f) => { Object.assign(f.quarters[4], { start: '2025-04-01', end: '2025-06-30' }); }), { reason: 'no-quarter-a-year-before' }, 'nor the one before that when the right one is missing');
 });
 
+test('two versions of the year before: the newest report\'s own comparison counts, and only there', () => {
+  const two = (f) => { f.comparison = { start: '2025-07-01', end: '2025-09-30', revenue: { ...f.quarters[0].revenue, value: 88e6 } }; f.quarters[4].revenue = empty('restatement-conflict:two-versions-of-one-period'); };
+  const f = firm(1, two), files = folder({ ZZZ: f }), [r] = V.buildView(files, NAMES).rows;
+  assert.deepEqual(folderErrors(files, DAY).filter((e) => !/^only/.test(e)), []);
+  assert.deepEqual([r.revenueYearBefore, r.startYearBefore, r.endYearBefore, r.revenueGrowth], [f.comparison.revenue, '2025-07-01', '2025-09-30', { value: 25, unit: 'percent' }]);
+  assert.deepEqual(why((x) => { two(x); delete x.comparison; }), { reason: 'no-revenue-a-year-before', detail: 'restatement-conflict:two-versions-of-one-period' });
+  assert.equal(why((x) => { const kept = x.quarters[4].revenue; two(x); x.quarters[4].revenue = kept; }).row.revenueYearBefore.value, 100e6, 'a figure of the series is never replaced');
+});
+
 test('nobody is dropped silently: blocked, foreign, unnamed and incomplete firms stand in without', () => {
   const view = V.buildView(folder({ AAA: 'business-left-after-the-report', BBB: firm(2), CCC: firm(3, (f) => { f.quarters[0].revenue = empty('zero-revenue'); }), DDD: firm(4), EEE: 'files-20-F', ZZZ: firm(1) }), NAMES);
   assert.deepEqual(view.rows.map((r) => r.name), ['alpha Inc.', 'Zeta Corp'], 'by name, small letters are no group of their own');

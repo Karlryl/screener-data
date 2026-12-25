@@ -6,7 +6,7 @@ Status 2026-12-25: draft on top of #256 (f6cd5110, which contains #241 dd19e36f)
 The rule reads only `v1/sec/quarters/` (`docs/w17/firmenreihen.md`). A US listing has a row when all three figures come from a filing:
 1. revenue of the newest quarter,
 2. net income of the newest quarter (the parent's share),
-3. revenue of the quarter a year before (its last day 357 to 378 days earlier).
+3. revenue of the quarter a year before (its last day 357 to 378 days earlier); where two filings give that quarter differently, the figure the newest report prints beside its own quarter (`comparison`, last section).
 
 Operating income and gross profit may be empty; the cell then carries its reason. Every other listing stands in `without` with a reason. A firm whose newest report still covers a business that has left has no quarters at all, so it cannot get in.
 
@@ -180,3 +180,70 @@ Measured over all kept statements of 2,168 firms, without network: 123 firms gai
 | WELL | 2026-09-30 | 396.587 | Net income (loss) attributable to common stockholders | [filing](https://www.sec.gov/Archives/edgar/data/766704/000076670426000046/0000766704-26-000046-index.htm) |
 
 The start state holds the new series of 121 firms. IP (a business left after the report) and IESC (newer annual report not on disk) keep their old entry. 30 deliberate breaks of the rule, none unnoticed.
+
+## Two filings give the year before differently, 2026-12-25 (proposal, stands on the section above)
+50 firms stood outside because the quarter a year before exists in two versions: the report of that time and the newest one, which prints it again beside its own quarter. The reader leaves such a quarter empty, and in the series it stays empty.
+
+**Rule.** For the growth of revenue the newest report's own comparison column counts, as the firm itself compares. The same reader runs over that one filing alone (its facts, its page), so no second version can get in. All of this has to hold, else the firm stays outside:
+- the newest quarter is printed as three months, and the filing alone gives the same quarter, the same amount and the same row as the series;
+- the year before is printed as three months, in the same row of the same statement, with the same last day as the empty quarter of the series;
+- the cell of the series is empty with `restatement-conflict:...`, not for any other reason. A figure of the series is never replaced.
+
+The figure stands in the firm file as `comparison`, behind the quarters, and in the view as `revenueYearBefore` with the newest report as its source.
+
+**Result, same data day.** 1,555 to **1,601 rows**, 1,585 with growth; no row leaves and no other row changes. Over all kept statements of 2,168 firms, 50 get a `comparison`; four of them stay outside for their net income (AHCO, APLD, CARG, SUI). Outside for the same reason remain AZTA, EPC, ESE, MOG-B (newest quarter is a calculated fourth quarter), CSGP, HLIT (one of the conditions fails; which one was not looked into).
+**Control.** For the firms already in the list, the filing alone gave the same year before in 1,303 cases; 9 differed, all by rounding (Eli Lilly 17,601 against 17,600.8). The rest cannot be read that way, mostly calculated fourth quarters. For 44 of the 46 the kept printed page was read by a second small program: the same amount beside the same row; FTV and KTB, whose quarters end in the month before, were compared with the filed figure.
+
+**Where the two versions come from.** In about half of the firms the quarter itself is unchanged or only rounded anew, and another period of that year differs. In the others a business was sold or regrouped (DuPont, Aptiv, IFF, Trimas, Teleflex, Kontoor): the newest report leaves it out in both columns. Growth then compares like with like, but it is not the growth the older report would give. In million:
+
+| Ticker | Newest quarter | Year before, newest report | Year before, earlier reports | Growth | Source |
+|---|---|---|---|---|---|
+| AJG | 3976 | 3365 | 3365.6 | 18.2 % | [report](https://www.sec.gov/Archives/edgar/data/354190/000162828026070650/0001628280-26-070650-index.htm) |
+| APTV | 3199 | 3127 | 5212 | 2.3 % | [report](https://www.sec.gov/Archives/edgar/data/1521332/000152133226000075/0001521332-26-000075-index.htm) |
+| BILL | 353.774 | 314.45 | 395.741 | 12.5 % | [report](https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/0001628280-26-071196-index.htm) |
+| BKV | 478.37 | 456.274 | not filed under this name | 4.8 % | [report](https://www.sec.gov/Archives/edgar/data/1838406/000162828026070977/0001628280-26-070977-index.htm) |
+| BLKB | 292.641 | 281.143 | 281.143 | 4.1 % | [report](https://www.sec.gov/Archives/edgar/data/1280058/000128005826000032/0001280058-26-000032-index.htm) |
+| CBRE | 11517 | 10221 | 10258 | 12.7 % | [report](https://www.sec.gov/Archives/edgar/data/1138118/000113811826000031/0001138118-26-000031-index.htm) |
+| CERT | 94.901 | 90.887 | 104.616 | 4.4 % | [report](https://www.sec.gov/Archives/edgar/data/1827090/000182709026000035/0001827090-26-000035-index.htm) |
+| COMP | 3897 | 1846 | 1846 | 111.1 % | [report](https://www.sec.gov/Archives/edgar/data/1563190/000156319026000181/0001563190-26-000181-index.htm) |
+| CRBG | 6164 | 5416 | 5416 | 13.8 % | [report](https://www.sec.gov/Archives/edgar/data/1889539/000188953926000159/0001889539-26-000159-index.htm) |
+| CRWV | 3661 | 1365 | 1364.676 | 168.2 % | [report](https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/0001769628-26-000465-index.htm) |
+| DD | 1868 | 1795 | 3072 / 1795 | 4.1 % | [report](https://www.sec.gov/Archives/edgar/data/1666700/000166670026000060/0001666700-26-000060-index.htm) |
+| ECVT | 308.636 | 204.907 | 204.907 | 50.6 % | [report](https://www.sec.gov/Archives/edgar/data/1708035/000170803526000108/0001708035-26-000108-index.htm) |
+| ETSY | 692.469 | 624.153 | 678.026 | 10.9 % | [report](https://www.sec.gov/Archives/edgar/data/1370637/000137063726000092/0001370637-26-000092-index.htm) |
+| FOUR | 1319 | 1177 | 1176.9 | 12.1 % | [report](https://www.sec.gov/Archives/edgar/data/1794669/000179466926000051/0001794669-26-000051-index.htm) |
+| FRHC | 910.112 | 503.641 | 526.107 | 80.7 % | [report](https://www.sec.gov/Archives/edgar/data/924805/000092480526000063/0000924805-26-000063-index.htm) |
+| FTV | 1107.5 | 1027.1 | 1027.1 | 7.8 % | [report](https://www.sec.gov/Archives/edgar/data/1659166/000165916626000040/0001659166-26-000040-index.htm) |
+| GPN | 3306.284 | 2019.509 | 2007.637 | 63.7 % | [report](https://www.sec.gov/Archives/edgar/data/1123360/000112336026000093/0001123360-26-000093-index.htm) |
+| HL | 394.82 | 315.998 | 409.542 | 24.9 % | [report](https://www.sec.gov/Archives/edgar/data/719413/000119312526445748/0001193125-26-445748-index.htm) |
+| HLI | 692 | 660 | 659.452 | 4.8 % | [report](https://www.sec.gov/Archives/edgar/data/1302215/000130221526000074/0001302215-26-000074-index.htm) |
+| HPK | 256.82 | 208.737 | 188.862 | 23 % | [report](https://www.sec.gov/Archives/edgar/data/1792849/000143774926035881/0001437749-26-035881-index.htm) |
+| IFF | 1942 | 1869 | 2694 | 3.9 % | [report](https://www.sec.gov/Archives/edgar/data/51253/000005125326000041/0000051253-26-000041-index.htm) |
+| IREN | 228 | 240 | not filed under this name | -5 % | [report](https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/0001878848-26-000066-index.htm) |
+| KRG | 190.275 | 204.961 | 205.055 | -7.2 % | [report](https://www.sec.gov/Archives/edgar/data/1286043/000128604326000058/0001286043-26-000058-index.htm) |
+| KTB | 685.346 | 666.472 | 853.215 | 2.8 % | [report](https://www.sec.gov/Archives/edgar/data/1760965/000176096526000075/0001760965-26-000075-index.htm) |
+| LKQ | 3319 | 3499 | 3499 | -5.1 % | [report](https://www.sec.gov/Archives/edgar/data/1065696/000106569626000056/0001065696-26-000056-index.htm) |
+| MLM | 2369 | 1846 | 1846 | 28.3 % | [report](https://www.sec.gov/Archives/edgar/data/916076/000119312526447418/0001193125-26-447418-index.htm) |
+| MYE | 171.34 | 158.474 | 205.435 | 8.1 % | [report](https://www.sec.gov/Archives/edgar/data/69488/000119312526436966/0001193125-26-436966-index.htm) |
+| NABL | 137.451 | 131.058 | 131.71 | 4.9 % | [report](https://www.sec.gov/Archives/edgar/data/1834488/000183448826000058/0001834488-26-000058-index.htm) |
+| NATL | 1099 | 1121 | 1121 | -2 % | [report](https://www.sec.gov/Archives/edgar/data/1974138/000162828026069800/0001628280-26-069800-index.htm) |
+| NDAQ | 2393 | 1979 | 1958 | 20.9 % | [report](https://www.sec.gov/Archives/edgar/data/1120193/000112019326000020/0001120193-26-000020-index.htm) |
+| NGVT | 305.1 | 333.1 | 333.1 | -8.4 % | [report](https://www.sec.gov/Archives/edgar/data/1653477/000165347726000064/0001653477-26-000064-index.htm) |
+| PAG | 8415.6 | 8053 | 7695.3 / 8053 | 4.5 % | [report](https://www.sec.gov/Archives/edgar/data/1019849/000162828026068213/0001628280-26-068213-index.htm) |
+| PLUS | 667.924 | 608.826 | 608.826 | 9.7 % | [report](https://www.sec.gov/Archives/edgar/data/1022408/000114036126042128/0001140361-26-042128-index.htm) |
+| PPLI | 430.82 | 447.115 | 589.793 | -3.6 % | [report](https://www.sec.gov/Archives/edgar/data/1800227/000162828026068882/0001628280-26-068882-index.htm) |
+| PRG | 725.779 | 577.706 | 595.108 | 25.6 % | [report](https://www.sec.gov/Archives/edgar/data/1808834/000162828026067756/0001628280-26-067756-index.htm) |
+| RARE | 173 | 160 | 159.933 | 8.1 % | [report](https://www.sec.gov/Archives/edgar/data/1515673/000119312526445718/0001193125-26-445718-index.htm) |
+| RBLX | 1572 | 1360 | 1359.646 | 15.6 % | [report](https://www.sec.gov/Archives/edgar/data/1315098/000162828026068253/0001628280-26-068253-index.htm) |
+| RHLD | 509.6 | 120.9 | 120.865 | 321.5 % | [report](https://www.sec.gov/Archives/edgar/data/2039497/000110465926123904/0001104659-26-123904-index.htm) |
+| RKT | 3284 | 1695 | 1605.284 | 93.7 % | [report](https://www.sec.gov/Archives/edgar/data/1805284/000162828026068434/0001628280-26-068434-index.htm) |
+| TFX | 567.783 | 566.946 | 913.021 / 566.946 | 0.1 % | [report](https://www.sec.gov/Archives/edgar/data/96943/000009694326000109/0000096943-26-000109-index.htm) |
+| TPR | 1894 | 1705 | 1704.6 | 11.1 % | [report](https://www.sec.gov/Archives/edgar/data/1116132/000111613226000031/0001116132-26-000031-index.htm) |
+| TRIP | 436.4 | 490.8 | 553 | -11.1 % | [report](https://www.sec.gov/Archives/edgar/data/1526520/000119312526448566/0001193125-26-448566-index.htm) |
+| TRS | 178.74 | 166.02 | 269.26 / 166.02 | 7.7 % | [report](https://www.sec.gov/Archives/edgar/data/842633/000084263326000061/0000842633-26-000061-index.htm) |
+| VYX | 539 | 677 | 684 | -20.4 % | [report](https://www.sec.gov/Archives/edgar/data/70866/000007086626000039/0000070866-26-000039-index.htm) |
+| ZD | 289.326 | 306.532 | 363.711 | -5.6 % | [report](https://www.sec.gov/Archives/edgar/data/1084048/000108404826000052/0001084048-26-000052-index.htm) |
+| ZTS | 2391 | 2422 | 2400 | -1.3 % | [report](https://www.sec.gov/Archives/edgar/data/1555280/000155528026000050/0001555280-26-000050-index.htm) |
+
+**To know.** BKV's total holds gains on derivatives (85 and 169 of its 478 and 456 million); the plan allows that (7a, a), its label says "Total revenues and other operating income". RHLD, CRWV, COMP, RKT, FRHC and GPN grew this much by purchases or by themselves; the figure is as reported and the cause was not looked into.
+**Tests.** Four new ones on Apple's real report with an invented older version, one on the view. 28 deliberate breaks: 26 turn a test red, two are covered by a second condition (an empty cell has no filing; a calculated cell without its parts fails the cell check).

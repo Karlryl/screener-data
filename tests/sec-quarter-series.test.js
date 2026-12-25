@@ -124,6 +124,62 @@ test('the check of a firm file refuses every kind of wrong cell', () => {
   assert.equal(bad(() => {}), '');
 });
 
+/** Apple in August 2026, had the report of the year before printed and filed one billion less for its quarter and its nine months (invented). */
+const TWICE = (change = () => {}) => {
+  const facts = JSON.parse(FACTS), rows = facts.facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD, prints = clone(PRINTS);
+  for (const f of rows) if (f.accn === MID && f.end === '2025-06-28') f.val -= 1e9;
+  for (const page of prints[MID]) for (const r of page.rows) for (const k of ['202506|3', '202506|9']) if (r.concept.endsWith(':RevenueFromContractWithCustomerExcludingAssessedTax') && r.values[k]) r.values[k] -= 1e9;
+  change(rows, prints);
+  return full('2026-08-15', { facts, prints }).firm;
+};
+
+test('a year before that two filings give differently stays empty in the series; the newest report\'s own column stands beside it', () => {
+  const plain = full('2026-08-15').firm, f = TWICE(), ago = f.quarters.find((q) => q.end === '2025-06-28');
+  assert.equal(plain.comparison, undefined, 'no second version, no comparison');
+  assert.match(ago.revenue.reason, /^restatement-conflict:/);
+  assert.deepEqual([f.comparison.start, f.comparison.end, f.comparison.revenue.value, f.comparison.revenue.accn, f.comparison.revenue.derivation], ['2025-03-30', '2025-06-28', 94036e6, Q, 'reported-3M']);
+  assert.equal(f.comparison.revenue.label, f.quarters[0].revenue.label);
+  const { comparison, ...rest } = f;
+  assert.deepEqual(Object.keys(rest), Object.keys(plain), 'the other fields are those of every firm');
+  assert.deepEqual(L.firmErrors(JSON.parse(L.firmText('AAPL', f))), []);
+});
+
+test('no comparison without the newest report\'s own printed quarter, and never from another filing', () => {
+  const gone = (keys) => (rows, prints) => {
+    rows.splice(0, rows.length, ...rows.filter((x) => !(x.accn === Q && x.end === '2025-06-28' && (keys.length === 2 || x.start === '2025-03-30'))));
+    for (const page of prints[Q]) for (const r of page.rows) for (const k of keys) delete r.values[k];
+  };
+  assert.equal(TWICE(gone(['202506|3', '202506|9'])).comparison, undefined, 'the newest report does not give it');
+  assert.equal(TWICE(gone(['202506|3'])).comparison, undefined, 'nine months are not a quarter');
+  const firm = TWICE(), alone = { firm: { quarters: [firm.quarters[0], { start: firm.comparison.start, end: firm.comparison.end, revenue: firm.comparison.revenue }] } }, of = (f, a) => L.comparisonOf(f, () => a);
+  assert.ok(of(firm, alone));
+  const now = (more) => ({ ...firm, quarters: [{ ...firm.quarters[0], revenue: { ...firm.quarters[0].revenue, ...more } }, ...firm.quarters.slice(1)] });
+  assert.equal(of(now({ derivation: 'year-minus-9M' }), alone), null, 'a calculated fourth quarter has no column of its own');
+  assert.equal(of(now({ value: 1 }), alone), null, 'the filing alone must give the same newest quarter');
+  assert.equal(of(now({ label: 'Total revenue' }), alone), null, 'and the same row');
+  const ago = (more) => ({ firm: { quarters: [alone.firm.quarters[0], { ...alone.firm.quarters[1], ...more }] } });
+  for (const more of [{ end: '2025-06-27' }, { revenue: { ...firm.comparison.revenue, derivation: 'YTD-minus-YTD' } }, { revenue: { ...firm.comparison.revenue, accn: MID } }, { revenue: { ...firm.comparison.revenue, label: 'Products' } }, { revenue: { value: null, reason: 'x' } }]) assert.equal(of(firm, ago(more)), null, JSON.stringify(more).slice(0, 80));
+  const own = (more) => ({ firm: { quarters: [{ ...alone.firm.quarters[0], ...more }, alone.firm.quarters[1]] } });
+  for (const more of [{ start: '2026-03-28' }, { end: '2026-06-28' }, { revenue: { ...firm.quarters[0].revenue, label: 'Total revenue' } }]) assert.equal(of(firm, own(more)), null, Object.keys(more)[0]);
+  assert.equal(of(firm, { firm: null, reason: 'x' }), null);
+  const other = { ...firm, quarters: firm.quarters.map((q) => (q.end === '2025-06-28' ? { ...q, revenue: { value: null, reason: 'not-on-statement' } } : q)) };
+  assert.equal(of(other, alone), null, 'only for two versions, not for any other empty cell');
+});
+
+test('the reader sees one filing alone, whatever the others say', () => {
+  const only = L.onlyFiling(Q, { subs: subsOn('2026-08-15'), facts: JSON.parse(FACTS), instances: [{ accn: Q, concepts: {} }, { accn: MID, concepts: {} }], prints: PRINTS, asOf: '2026-08-15' });
+  assert.deepEqual([only.subs.filings.recent.accessionNumber, only.subs.filings.recent.filingDate, only.instances.map((x) => x.accn), Object.keys(only.prints)], [[Q], ['2026-07-31'], [Q], [Q]]);
+  const rows = Object.values(only.facts.facts['us-gaap']).flatMap((n) => Object.values(n.units).flat());
+  assert.ok(rows.length > 0 && rows.every((f) => f.accn === Q));
+});
+
+test('the check refuses a comparison that is not the other column of the newest quarter', () => {
+  const bad = (change) => { const c = JSON.parse(L.firmText('AAPL', TWICE())); change(c.comparison, c); return L.firmErrors(c).join('; '); };
+  assert.equal(bad(() => {}), '');
+  for (const change of [(c) => { c.end = '2025-06-27'; }, (c) => { c.start = '2025-05-01'; }, (c) => { c.start = '2025-02-01'; }, (c) => { c.start = 'x'; }, (c) => { c.more = 1; }, (c) => { c.revenue.value = 0; }, (c) => { c.revenue.label = 'Products'; }, (c) => { c.revenue = { value: null, reason: 'x' }; }, (c) => { c.revenue.derivation = 'YTD-minus-YTD'; },
+    (c, f) => { const old = f.quarters[1].revenue; Object.assign(c.revenue, { accn: old.accn, url: old.url, filed: old.filed }); }, (c, f) => { f.quarters.find((q) => q.end === c.end).revenue = c.revenue; }, (c, f) => { f.quarters = f.quarters.filter((q) => q.end !== c.end); }]) assert.match(bad(change), /comparison/, String(change));
+});
+
 test('the check of the folder refuses stale files, wrong counts, an old index and a reader that has gone blind', () => {
   const bad = (f, today = DAY) => { const m = folder(), i = JSON.parse(m.get('index.json')); f(i, m); m.set('index.json', JSON.stringify(i)); return L.folderErrors(m, today).join('; '); };
   assert.equal(bad(() => {}), '');
