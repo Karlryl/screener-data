@@ -318,7 +318,8 @@ test('fetcher: a store from before gets the full naming with its next change', a
 // Shadow store: nothing outside its own files may read it, so it cannot reach a board number.
 test('guard: no other code reads the new store', () => {
   const allowed = new Set(['lib/tw-openapi.js', 'scripts/fetch-tw-openapi.js', 'scripts/tw-openapi-shadow-report.js', 'tests/tw-openapi.test.js',
-    'lib/tw-official-view.js', 'scripts/write-tw-official-view.js', 'scripts/build-tw-half-year.js']);
+    'lib/tw-official-view.js', 'scripts/write-tw-official-view.js', 'scripts/build-tw-half-year.js',
+    '.github/workflows/exchange-quarters.yml']); // the daily fetch, not a reader
   const hits = [];
   let scanned = 0;
   const walk = (rel) => {
@@ -333,6 +334,37 @@ test('guard: no other code reads the new store', () => {
   walk('');
   assert.ok(scanned > 100, 'scanned only ' + scanned);
   assert.deepStrictEqual(hits, []);
+});
+
+// W17: Taiwan Stock Exchange runs MOPS and forbids downloads by program; no workflow may call it again.
+const EXCHANGE_CALL = /node scripts\/fetch-exchange-quarters\.js([^\n]*)/g;
+const callsMops = (yml) => [...yml.matchAll(EXCHANGE_CALL)].filter((m) => {
+  const markets = /--market=(\S+)/.exec(m[1]);
+  return !markets || markets[1].split(',').includes('tw');
+}).length;
+
+test('no workflow fetches Taiwan from MOPS; the open data is fetched and committed instead', () => {
+  assert.strictEqual(callsMops('node scripts/fetch-exchange-quarters.js\n'), 1); // all markets by default
+  assert.strictEqual(callsMops('node scripts/fetch-exchange-quarters.js --market=cn,tw\n'), 1);
+  assert.strictEqual(callsMops('node scripts/fetch-exchange-quarters.js --market=cn,br --dry-run\n'), 0);
+  const dir = path.join(ROOT, '.github', 'workflows');
+  let calls = 0;
+  for (const f of fs.readdirSync(dir)) {
+    const yml = fs.readFileSync(path.join(dir, f), 'utf8');
+    calls += [...yml.matchAll(EXCHANGE_CALL)].length;
+    assert.strictEqual(callsMops(yml), 0, f);
+  }
+  assert.ok(calls >= 2, 'calls seen: ' + calls);
+  const yml = fs.readFileSync(path.join(dir, 'exchange-quarters.yml'), 'utf8');
+  assert.match(yml, /\n\s+node scripts\/fetch-tw-openapi\.js\n/);
+  assert.match(yml, /git add [^\n]*external-data\/tw-openapi\//);
+  // Neither China nor Brazil may fall out with Taiwan, on main and in a branch run.
+  assert.deepStrictEqual([...yml.matchAll(EXCHANGE_CALL)].map((m) => m[1].trim()), ['--market=cn,br', '--market=cn,br --dry-run --force-cn']);
+  // The Taiwan step runs after a red step before it, turns the run red itself, and writes into the real store on main only.
+  const step = /\n {6}- name: Fetch Taiwan open data\n([\s\S]*?)(?=\n {6}(?:- |#)|$)/.exec(yml)[1];
+  assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m);
+  assert.doesNotMatch(step, /continue-on-error|\|\| true/);
+  assert.match(step, /= "true" \]; then\n\s+node scripts\/fetch-tw-openapi\.js\n\s+else\n\s+cp -r external-data\/tw-openapi "\$RUNNER_TEMP\/tw-openapi"\n\s+node scripts\/fetch-tw-openapi\.js --out "\$RUNNER_TEMP\/tw-openapi"\n/);
 });
 
 (async () => {
