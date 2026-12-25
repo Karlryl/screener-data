@@ -23,7 +23,8 @@ part of the listings):
 - A fill ends with the listing's next full fetch that is more than 8 days after the last MOPS read (`maxStoreAgeDays` is
   measured against the snapshot's `fetchedAt`), not on one day. With a last read on 30.12.2026 and the refresh after 30 days
   about 46 would be gone by 15.01. and 81 by 25.01.2027.
-- Measured with two full export runs on the data day 19.12.2026 (86 fills that day), the second with the store too old: growth
+- Measured with two full export runs on the data day 19.12.2026 (86 fills that day; code of 22.12., its files for this check equal to
+  main of 25.12.), the second with the store too old: growth
   changes for 83 listings, 81 of them with a fill; 78 fall back to fiscal year 2025, 5 show none (3029, 4576, 4991, 6561, 7799); median
   change 23 points, 44 by more than 20, 20 change the sign; 37 of them stand on a list. The Rule of 40 list loses 10 Taiwan
   listings (2337 and 2344 from the first ten) and gains one, the list of all boards loses 3 and gains 2. Scores of 4,467 listings elsewhere move too, by 0.1

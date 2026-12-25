@@ -269,13 +269,15 @@ test('fetcher: a line that goes blank for more than a tenth of the firms is refu
   const blank = (cols, share, over = {}) => async () => (await answers()({ id: '', group: 'income', form: 'ci' })).map((r, i) => ({ ...r, ...over, ...(i < share * 1000 ? Object.fromEntries(cols.map((c) => [c, ''])) : {}) }));
   try {
     await run({ outDir: dir, today: TODAY, load: answers() });
-    const before = snapshot(dir), next = { 出表日期: '1160515', 年度: '116', 季別: '1' };
-    for (const [cols, field, over, today] of [[OWNERS, 'netIncomeParent', {}, '2026-12-23'], [['營業利益（損失）'], 'operatingIncome', {}, '2026-12-23'], [OWNERS, 'netIncomeParent', next, '2027-05-20']]) {
-      await assert.rejects(run({ outDir: dir, today, load: answers({ override: { 'twse:income:ci': blank(cols, 0.11, over) } }) }), new RegExp('nothing written[\\s\\S]*twse:income:ci: ' + (over.年度 ? '2027Q1' : '2026Q3') + ' ' + field));
+    const before = snapshot(dir), next = { 出表日期: '1160515', 年度: '116', 季別: '1', 營業收入: '1299575658.00', 營業成本: '0.00', '營業毛利（毛損）': '1299575658.00' };
+    for (const [cols, field, over, today, share] of [[OWNERS, 'netIncomeParent', {}, '2026-12-23', 0.11], [['營業利益（損失）'], 'operatingIncome', {}, '2026-12-23', 0.11], [OWNERS, 'netIncomeParent', next, '2027-05-20', 0.51]]) {
+      await assert.rejects(run({ outDir: dir, today, load: answers({ override: { 'twse:income:ci': blank(cols, share, over) } }) }), new RegExp('nothing written[\\s\\S]*twse:income:ci: ' + (over.年度 ? '2027Q1' : '2026Q3') + ' ' + field));
       assert.strictEqual(snapshot(dir), before);
     }
     const r = await run({ outDir: dir, today: '2026-12-23', load: answers({ override: { 'twse:income:ci': blank(OWNERS, 0.09) } }) });
     assert.strictEqual(r.income.revised, 90);
+    const early = await run({ outDir: dir, today: '2027-05-20', load: answers({ override: { 'twse:income:ci': blank(OWNERS, 0.4, next) } }) });
+    assert.strictEqual(early.income.added, 1000, 'another mix of early filers is no fault');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
