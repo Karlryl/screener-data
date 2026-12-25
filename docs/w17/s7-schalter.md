@@ -17,7 +17,7 @@ The owner wants company figures from official sources only. Prices, price target
 6. **Running measurement.** A measurement in findash copies `universum.json`, `bewertung.json` and `preisschritt.json` every day and must go on with the sources it started with (decision of 2026-12-25). Before the exchange the run builds the three files and `index.json` as today and publishes them in `outputs/findash-export/bisherige-quellen/`, shown nowhere. The barrier knows this folder as the only exception and accepts four unmarked files of one run in it, nothing else; `tests/official-only.test.js` lists every copy into the public tree. This makes the job longer by one full scoring and export.
 
 ## Proof that no vendor figure gets through
-`scripts/official-poison-export.js` copies all 16,155 stored snapshots and changes every number of the vendor that is not a price, a price target or an estimate, and with it dates, texts and verdicts. The whole run (records, folder, scoring, every export file) is then made twice, from the true and from the falsified snapshots, and compared file by file. RESULT_POISON
+`scripts/official-poison-export.js` copies all 16,155 stored snapshots and changes every number of the vendor that is not a price, a price target or an estimate, and with it dates, texts and verdicts. The whole run (records, folder, scoring, every export file) is then made twice, from the true and from the falsified snapshots, and compared file by file. First full run on 2026-12-25: 102 of 103 files equal; the one other, `filter/universum.json`, differed only in country and region of 122 listings, which the falsification itself had filled. That run had left a part of the vendor numbers unchanged. The stricter run, with every number changed, is NOT done yet; until then this proof is incomplete.
 The other files of the public tree (macro, pull counts, report dates, run state, Rank-IC) were looked at on 2026-12-25: none holds a company figure; `board-history/` holds rank and score of the same boards.
 
 ## Five quarters
@@ -39,27 +39,27 @@ The first 20 are those of the profitable list.
 
 | Board | A | B | C | first 20 of A still in C | first 20 of B also first 20 of C |
 |---|---:|---:|---:|---:|---:|
-| consumer-discretionary | 1,100 | 192 | 176 | 0 | 7 |
-| consumer-staples | 547 | 70 | 77 | 0 | 15 |
-| energy | 361 | 87 | 84 | 7 | 8 |
-| financials | 457 | 62 | 75 | 0 | 9 |
-| health-care | 941 | 242 | 217 | 6 | 12 |
-| industrials | 2,000 | 261 | 244 | 1 | 9 |
+| consumer-discretionary | 1,100 | 192 | 170 | 0 | 9 |
+| consumer-staples | 547 | 70 | 77 | 0 | 14 |
+| energy | 361 | 87 | 83 | 7 | 13 |
+| financials | 457 | 62 | 70 | 0 | 13 |
+| health-care | 941 | 242 | 212 | 6 | 17 |
+| industrials | 2,000 | 261 | 243 | 1 | 10 |
 | it-services | 149 | 21 | 16 | 0 | 10 |
-| materials | 958 | 67 | 88 | 0 | 11 |
-| real-estate | 513 | 98 | 91 | 1 | 11 |
-| semiconductors | 361 | 46 | 45 | 1 | 19 |
-| software-comm-services | 612 | 160 | 144 | 4 | 8 |
-| tech-hardware | 635 | 65 | 64 | 0 | 16 |
+| materials | 958 | 67 | 80 | 0 | 10 |
+| real-estate | 513 | 98 | 89 | 1 | 11 |
+| semiconductors | 361 | 46 | 44 | 1 | 18 |
+| software-comm-services | 612 | 160 | 137 | 4 | 11 |
+| tech-hardware | 635 | 65 | 62 | 0 | 17 |
 | utilities | 332 | 51 | 48 | 1 | 17 |
-| all | 8,966 | 1,422 | 1,369 | 21 | 152 |
+| all | 8,966 | 1,422 | 1,331 | 21 | 170 |
 
-- HyperGrowth shows 200 firms in each run. 19 of today's 200 are still among the 200 of C; 115 of the 200 of B are.
-- Score, A to B: median change 2.5 points, 90 % below 6.8, largest 21.9. B to C: median 6.5, 90 % below 19.1, largest 62.7 (PAYS, which also changes the board).
-- 123 firms change the board, because C takes the industry from the SEC code (table in `s5c-sektor.md`). 55 of the 1,424 have no score, all because too little is proven to tell profitable from unprofitable.
-- Why scores move on the same board (1,235 firms): revenue acceleration rests on quarters in 1,319 firms of C against 18 of B, which had only yearly figures (median 16 points of the axis); margin trajectory (median 15 points); gross profit growth is missing in 607 firms, because their reports print no gross profit.
+- HyperGrowth shows 200 firms in each run. 23 of today's 200 are still among the 200 of C; 135 of the 200 of B are. Of the 177 that drop out, 173 have no official figures (12 US listings, 161 abroad).
+- Score, A to B: median change 2.5 points, 90 % below 6.8, largest 21.9. B to C: median 3.9, 90 % below 15.3, largest 61.3 (PAYS, which also changes the board).
+- 116 firms change the board, because C takes the industry from the SEC code (table in `s5c-sektor.md`). Of the 1,424 firms 93 have no score in C: 55 because too little is proven to tell profitable from unprofitable (MSFT and GOOGL among them), 38 because the newest report has no proven year-ago period.
+- Why scores move on the same board: gross profit growth is missing in 607 firms, because their reports print no gross profit (section above), and the industry differs for the 116 firms.
 
-Fill of the filter, 1,424 firms, B / C: market value 1,424 / 1,229; growth 1,391 / 1,401; three-year growth 1,332 / 1,323; P/S 1,420 / 1,108; P/E 1,131 / 773 (164 more show a loss); free cash flow margin 1,189 / 740; Rule of 40 1,030 / 664; gross margin 1,399 / 593; EV/sales 1,414 / 0; dividend yield 771 / 0.
+Fill of the filter, 1,424 firms, B / C: market value 1,424 / 1,229; growth 1,391 / 1,401; three-year growth 1,332 / 1,323; P/S 1,420 / 1,108; P/E 1,131 / 773 (164 more show a loss); free cash flow margin 1,189 / 740; Rule of 40 1,030 / 664; gross margin 1,399 / 593; EV/sales 1,414 / 617; dividend yield 771 / 294.
 
 P/S and P/E against the vendor (check only, never a source): median distance 3.8 % and 3.5 %, mostly the older price of the vendor's ratio. The largest P/E distances that were looked at (MRVL, HRL, HL, PANW, UTI, KEYS, JBL, PRGS) add up to C from the printed figures; the vendor's ratios seem to rest on older quarters (not proven).
 
