@@ -1639,6 +1639,11 @@ the EV ratios with market cap + debt - cash (USD, newest annual balance) within 
 `mixed` (factor above 1 only) takes the vendor EV as market cap plus net debt as a reporting-currency number and computes EV = market cap + (EV - market cap) / factor,
 ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, or a market cap more than 25 % from the stored one leaves the EV ratios empty
 (`withheld`, with `meta.evWithheldReason`), and `aus` gets `evs-waehrung`. Rows from before the change keep the two detectors above until their next full pull.
+**EV of two close currencies (25.12.2026):** the pull tests no reading when the trading/reporting factor lies inside 1/e to e (GBP, EUR, CHF, HKD against USD),
+and there the vendor EV itself can be wrong (BTI 19.95 against 5.04 for BATS.L; NGG, RELX, WPP, SRAD, ONON). On these rows `evs` stays only when the vendor EV lies
+within a factor 1.75 of market cap + debt - cash (USD, newest annual balance; without total debt the vendor's debt-to-equity times equity), otherwise `evs-implausible`.
+When market cap, debt or cash is missing, `evs` is absent too and `aus` carries the sentence "EV/Sales wird nicht gezeigt, weil …". Why the vendor EV of these ADR lines is
+wrong is not known. Rows with one currency keep the limit e^1.5, so ADR lines of dollar reporters can still be wrong (BP 2.14 against 0.69 for its other lines). Deviations below 1.75 stay.
 
 **Held metric with its own sentence (23.12.2026):** when the table reason of a hold reads "<fields> wird/werden nicht gezeigt, weil …", `aus` carries that sentence
 instead of a code (KB Home: gross margin equal to the operating margin). A `pe` explained this way has `peSt` `unbekannt`, never `verlust`, and no `pe-implausible`.
