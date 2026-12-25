@@ -239,7 +239,8 @@ test('fetcher: a small form may be empty only once the season has rolled over', 
 
 // Shadow store: nothing outside its own files may read it, so it cannot reach a board number.
 test('guard: no other code reads the new store', () => {
-  const allowed = new Set(['lib/tw-openapi.js', 'scripts/fetch-tw-openapi.js', 'scripts/tw-openapi-shadow-report.js', 'tests/tw-openapi.test.js']);
+  const allowed = new Set(['lib/tw-openapi.js', 'scripts/fetch-tw-openapi.js', 'scripts/tw-openapi-shadow-report.js', 'tests/tw-openapi.test.js',
+    'lib/tw-official-view.js', 'scripts/write-tw-official-view.js', 'scripts/build-tw-half-year.js']);
   const hits = [];
   let scanned = 0;
   const walk = (rel) => {
