@@ -21,6 +21,7 @@ put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('adm
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
 const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000 } } });
+const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
 let failed = 0, folders = 0;
@@ -36,7 +37,7 @@ const child = (on, code) => {
 (async () => {
   const { records } = await assemble(INPUT);
   const pack = (list) => put(`records-${folders++}.ndjson.gz`, zlib.gzipSync(list.map((r) => JSON.stringify(r)).join('\n')));
-  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, eps: EPS, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
+  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, eps: EPS, cash: CASH, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
   const good = await corpus(records), read = (t) => JSON.parse(fs.readFileSync(path.join(good.out, safeSnapshotFilename(t)), 'utf8'));
 
   await check('corpus: the admitted firms and nobody else, with a name and one known label of the margin source', () => {
@@ -46,6 +47,7 @@ const child = (on, code) => {
     assert.deepEqual(good.manifest.withoutIdentity, []);
     assert.equal(read('AAPL').meta.name, F.raw.AAPL.meta.name);
     assert.ok(Math.abs(read('AAPL').metrics.pe.value - F.raw.AAPL.price.regularMarketPrice / 8.98) < 1e-9); assert.ok(read('AAPL').metrics.priceSales.value > 5);
+    assert.ok(Math.abs(read('AAPL').metrics.dividendYield.value - 106 / F.raw.AAPL.price.regularMarketPrice) < 1e-9); assert.equal(read('AAPL').metrics.enterpriseToRevenue.value, null);
     const margins = files.map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')).metrics.fcfMarginTTM).filter((m) => Number.isFinite(m?.value));
     assert.ok(margins.length > 5); assert.ok(margins.every((m) => m.source === 'sec-ttm'));
   });
@@ -60,6 +62,8 @@ const child = (on, code) => {
     await assert.rejects(corpus([...records, records.find((r) => r.admitted)]), /twice in the records/);
     await assert.rejects(corpus(records, { out: good.out }), /is not empty/);
     await assert.rejects(corpus(records, { eps: put('eps-old.json', { asOf: '2026-12-18', firms: {} }) }), /earnings per share are of 2026-12-18/);
+    await assert.rejects(corpus(records, { cash: put('cash-old.json', { asOf: '2026-12-18', rows: [] }) }), /cash and balance sheets are of 2026-12-18/);
+    await assert.rejects(corpus(records, { cash: put('cash-cik.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: '0000000001' }] }) }), /of CIK 0000000001/);
     const half = path.join(TMP, 'corpus-half');
     await assert.rejects(corpus(records, { min: 26, out: half }));
     assert.equal(fs.existsSync(path.join(half, '_manifest.json')), false, 'a refused folder carries no manifest');
@@ -102,7 +106,9 @@ const child = (on, code) => {
     'a free cash flow margin of another source': [(b) => { b.profitable[0].fcfMarginPct = 99; }, /free cash flow margin/],
     'a P/S on another market value': [(b) => { b.profitable[0].ps = 99; }, /P\/S 99/],
     'a P/E the record does not carry': [(b) => { b.profitable[0].pe = 12.5; }, /P\/E 12.5/],
-    'a dividend yield, which has no official figure yet': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1.2, which has no official figure/],
+    'a dividend yield the record does not carry': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1\.2, in the record/],
+    'an EV/sales the record does not carry': [(b) => { b.profitable[0].evs = 3.4; }, /evs 3\.4, in the record/],
+    'a payout ratio, which has no official figure yet': [(b) => { b.profitable[0].po = 40; }, /po 40, which has no official figure/],
     'a growth of the filter that no two figures give': [(b) => { b.profitable[0].g = 77.7; }, /growth 77\.7, which no two/],
     'a three-year growth of another source': [(b) => { b.profitable[0].g3 = 66.6; }, /three-year growth 66\.6/],
     'a yield on earnings the record does not give': [(b) => { b.profitable[0].ep = 55.5; }, /ep 55\.5/],

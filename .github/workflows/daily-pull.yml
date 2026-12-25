@@ -2295,7 +2295,7 @@ jobs:
           as_of=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).asOf" "$store/store.json")
           node --max-old-space-size=6000 scripts/official-snapshot-shadow.js --snapshots snapshots --statements "$store/statements" --dates "$store/dates" \
             --size "$store/size" --admission "$store/admission" --rounding "$store/rounding" --ciks "$store/ciks.json" --as-of "$as_of" --out "$records"
-          node scripts/official-corpus.js --records "$records/records.ndjson.gz" --raw snapshots --eps "$store/eps.json" --out "$corpus" --day "$RUN_DATE_UTC" --as-of "$as_of"
+          node scripts/official-corpus.js --records "$records/records.ndjson.gz" --raw snapshots --eps "$store/eps.json" --cash "$store/cash.json" --out "$corpus" --day "$RUN_DATE_UTC" --as-of "$as_of"
           mv snapshots "$RUNNER_TEMP/vendor-snapshots"
           if [ -d snapshots-smallcap ]; then mv snapshots-smallcap "$RUNNER_TEMP/vendor-snapshots-smallcap"; fi
           mv "$corpus" snapshots

@@ -1,7 +1,7 @@
 'use strict';
-// Run standalone: node tests/official-ratios.test.js (exit 0 green, 1 red). P/S and P/E from official figures, lib/official-ratios.js.
+// Run standalone: node tests/official-ratios.test.js (exit 0 green, 1 red). P/S, P/E, EV/sales and dividend yield from official figures, lib/official-ratios.js.
 const assert = require('node:assert/strict');
-const { epsTwelveMonths, priceSales, priceEarnings, setRatios } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
 
 let failed = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 500)); } };
@@ -74,6 +74,45 @@ check('price and earnings of different shares, no market value, other currency, 
   assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps).reason, 'no-price-in-the-currency-of-the-report');
   assert.equal(priceSales(record({ metrics: { revenueTTM: { value: -5 } } })).reason, 'revenue-not-positive');
   assert.equal(priceSales(record({ metrics: {} })).reason, 'no-revenue-of-twelve-months');
+});
+
+// Equity rows of a balance sheet: 200 for the owners, 260 with the other owners, a redeemable part of 5 and preferred stock of 40.
+const DAY = { end: '2026-10-31', asOf: '2026-12-19' }, B = 1e9;
+const sheet = (more = {}) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries({ StockholdersEquity: 200, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 260, MinorityInterest: 60, RedeemableNoncontrollingInterestEquityCarryingAmount: 5, PreferredStockValue: 40, ...more })
+  .filter(([, v]) => v !== null).map(([k, v]) => [k, { units: { USD: [{ end: DAY.end, val: v * B, filed: '2026-12-03' }, { end: '2026-01-31', val: 999 * B, filed: '2026-12-03' }, { end: DAY.end, val: 777 * B, filed: '2026-12-24' }] } }])) } });
+const firm = () => { const s = record(); s.meta.mostRecentQuarter = DAY.end; return s; };
+const cash = (more = {}) => ({ netDebt: { value: 20 * B, unit: 'USD', end: DAY.end }, shares: { everyClassPriced: true }, dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: DAY.end } }, ...more });
+check('claims of others: each group once, only the day of the sheet, nothing filed later', () => {
+  assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'] });
+  assert.equal(otherClaims(sheet({ PreferredStockValueOutstanding: 40, OtherMinorityInterests: 60 }), DAY).value, 105 * B);
+  assert.equal(otherClaims(sheet({ MinorityInterest: null }), DAY).gap, 60 * B);
+  assert.equal(otherClaims({ facts: {} }, DAY).value, 0);
+});
+check('EV/sales: market value, net debt and the claims of others over the revenue', () => {
+  const s = firm(), value = s.marketCap.value;
+  assert.ok(Math.abs(evSales(s, cash(), otherClaims(sheet(), DAY)).value - (value + 125 * B) / 10.53e9) < 1e-9);
+  assert.equal(evSales(s, cash(), otherClaims(sheet({ MinorityInterest: null }), DAY)).reason, 'other-owners-unproven');
+  assert.equal(evSales(s, cash({ netDebt: { value: null, reason: 'x' } }), otherClaims(sheet(), DAY)).reason, 'no-net-debt');
+  assert.equal(evSales(s, cash({ netDebt: { value: 20 * B, unit: 'USD', end: '2026-07-31' } }), otherClaims(sheet(), DAY)).reason, 'net-debt-of-another-day');
+  assert.equal(evSales(s, cash({ netDebt: { value: -900 * B, unit: 'USD', end: DAY.end } }), otherClaims(sheet(), DAY)).reason, 'enterprise-value-not-positive');
+  assert.equal(evSales(s, cash({ shares: { everyClassPriced: false } }), otherClaims(sheet(), DAY)).reason, 'no-market-value');
+  assert.equal(evSales(s, null, null).reason, 'no-market-value');
+  assert.equal(evSales({ ...firm(), metrics: {} }, cash(), otherClaims(sheet(), DAY)).reason, 'no-revenue-of-twelve-months');
+});
+check('dividend yield: declared dividends over the price; unknown is never zero', () => {
+  assert.ok(Math.abs(dividendYield(firm(), cash(), eps).value - 0.24 / 175.2 * 100) < 1e-9);
+  assert.equal(dividendYield(firm(), cash({ dividends: { regularTtm: { value: null, reason: 'x' } } }), eps).reason, 'no-declared-dividend');
+  assert.equal(dividendYield(firm(), null, eps).reason, 'no-declared-dividend');
+  assert.equal(dividendYield(firm(), cash({ dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: '2026-04-30' } } }), eps).reason, 'dividend-too-old');
+  // A 2-for-1 split between the declarations and the price.
+  assert.equal(dividendYield({ ...firm(), marketCap: { value: 175.2 * 1756e6, asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven');
+  assert.equal(dividendYield(firm(), cash(), { value: null, reason: 'x' }).reason, 'dividend-share-base-unproven');
+});
+check('setRatios writes all four fields, the empty ones with a sentence', () => {
+  const s = firm(); setRatios(s, { ...eps, claims: otherClaims(sheet(), DAY) }, cash());
+  assert.ok(s.metrics.enterpriseToRevenue.value > 20); assert.ok(s.metrics.dividendYield.value > 0.1);
+  setRatios(s, eps, null);
+  assert.match(s.metrics.enterpriseToRevenue.financialMissing.reason, /^EV\/Sales wird nicht gezeigt/); assert.match(s.metrics.dividendYield.financialMissing.reason, /^Dividendenrendite wird nicht gezeigt/);
 });
 console.log(failed ? failed + ' failed' : 'all green');
 process.exitCode = failed ? 1 : 0;

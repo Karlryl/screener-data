@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * scripts/official-eps-report.js: diluted earnings per share of twelve months for every admitted firm (lib/official-ratios.js), as one
- * small file for scripts/official-corpus.js. Reads the company facts of the SEC from disk and fetches nothing.
+ * scripts/official-eps-report.js: diluted earnings per share of twelve months and the claims of other owners on the newest balance sheet for
+ * every admitted firm (lib/official-ratios.js), as one small file for scripts/official-corpus.js. Reads the company facts of the SEC from disk and fetches nothing.
  *
  * node scripts/official-eps-report.js --records <records.ndjson.gz> --facts <dir with <cik>.json.gz> --as-of YYYY-MM-DD --out <eps.json>
  */
@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const zlib = require('node:zlib');
-const { epsTwelveMonths } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims } = require('../lib/official-ratios.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 /**
@@ -25,7 +25,10 @@ async function build({ records, facts, asOf }) {
     const r = JSON.parse(line);
     if (r.admitted !== true) continue;
     const file = path.join(facts, r.cik + '.json.gz'), end = r.snapshot.meta?.mostRecentQuarter?.slice(0, 10);
-    if (!cache.has(r.cik)) cache.set(r.cik, !end ? { value: null, reason: 'no-newest-report' } : epsTwelveMonths(fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null, { end, asOf }));
+    if (!cache.has(r.cik)) {
+      const sheet = end && fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null;
+      cache.set(r.cik, !end ? { value: null, reason: 'no-newest-report' } : { ...epsTwelveMonths(sheet, { end, asOf }), claims: sheet && otherClaims(sheet, { end, asOf }) });
+    }
     const cell = firms[r.ticker] = cache.get(r.cik), key = cell.reason || 'figure';
     counts[key] = (counts[key] || 0) + 1;
   }

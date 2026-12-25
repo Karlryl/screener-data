@@ -7,9 +7,9 @@
  * finished export as published and the folder of official records (scripts/official-corpus.js), and refuses
  *   1. a file nobody has classed: a new writer could carry vendor figures into the tree;
  *   2. a row of a listing without an official record;
- *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, P/E, P/S (calculated again), and the
+ *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, P/E, EV/sales, dividend yield, P/S (calculated again), and the
  *      growth, calculated again from the two figures of the record at the ends the row names; three-year growth and the figures of
- *      bewertung.json (calculated again); EV/sales, dividend yield, payout ratio,
+ *      bewertung.json (calculated again); payout ratio,
  *      return on equity and quarterly earnings per share have no official figure yet and must be empty;
  *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today;
  *   5. a text or source that names the vendor outside prices, targets and estimates.
@@ -82,7 +82,11 @@ function differences(row, record) {
   const sales = cap / figure(record.metrics?.revenueTTM), earnings = figure(record.metrics?.pe);
   if (Number.isFinite(row.ps) && !near(row.ps, sales, 0.006)) out.push(`P/S ${row.ps}, from the record ${sales}`);
   if (Number.isFinite(row.pe) && (earnings === null || !near(row.pe, earnings, 0.006))) out.push(`P/E ${row.pe}, in the record ${earnings}`);
-  for (const key of ['evs', 'dy', 'po', 'roe', 'd52']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
+  for (const [key, field] of [['evs', 'enterpriseToRevenue'], ['dy', 'dividendYield']]) {
+    const official = figure(record.metrics?.[field]);
+    if (Number.isFinite(row[key]) && (official === null || !near(row[key], official, 0.006))) out.push(`${key} ${row[key]}, in the record ${official}`);
+  }
+  for (const key of ['po', 'roe', 'd52']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
   if (Number.isFinite(row.revGrowthYoYPct) && row.revGrowthSourcePeriodEnd !== undefined) {
     const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd);
     if (now === null || !(before > 0) || !near(row.revGrowthYoYPct, (now / before - 1) * 100, 0.06)) {
