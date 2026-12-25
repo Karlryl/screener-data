@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-official-view.test.js: the list of firms with official figures only (W17 step 2d), on firm files in the shape of v1/sec/quarters/.
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const V = require('../lib/sec-official-view.js'), { buildFolder, folderErrors } = require('../lib/sec-quarter-series.js'), W = require('../scripts/write-sec-official-view.js');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
+const V = require('../lib/sec-official-view.js'), { buildFolder, folderErrors } = require('../lib/sec-quarter-series.js'), W = require('../scripts/write-sec-official-view.js'), { update } = require('../scripts/sec-latest-report.js');
 const DAY = '2026-12-19', CIK = (n) => String(n).padStart(10, '0'), url = (cik, accn) => 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/' + accn + '-index.htm';
 
 /** A firm with five printed quarters: revenue 110, 109, 108, 107, 100 million. */
@@ -90,5 +90,35 @@ test('the script writes a file its own check accepts, and refuses it after a cha
     fs.writeFileSync(out, fs.readFileSync(out, 'utf8').replace('"value":110000000', '"value":111000000'));
     assert.equal(W.main(['check', '--quarters', q, '--file', out]), 1);
     assert.equal(W.main(['check', '--quarters', q]), 2);
+    fs.writeFileSync(path.join(dir, 'state'), zlib.gzipSync(JSON.stringify({ names: NAMES })));
+    assert.equal(W.main(['write', '--quarters', q, '--state', path.join(dir, 'state'), '--out', out]), 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')).rows.map((r) => r.name), ['alpha Inc.', 'Zeta Corp'], 'the names from the state of the box');
+    assert.equal(W.main(['write', '--quarters', q, '--out', out]), 2);
+    assert.equal(W.main(['write', '--quarters', q, '--names', names, '--state', path.join(dir, 'state'), '--out', out]), 2, 'one source of the names, not two');
+    assert.equal(W.main(['check', '--quarters', path.join(dir, 'gone'), '--file', out]), 1, 'no list without the quarters');
+    assert.equal(W.main(['check', '--quarters', q, '--file', path.join(dir, 'gone')]), 1);
   } finally { [console.log, console.error] = quiet; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a name nobody could print keeps its firm out of the rows, not the whole list away', () => {
+  for (const bad of [null, '', ' ', '<b>x</b>', 'x'.repeat(201), 7]) assert.deepEqual(V.buildView(folder({ ZZZ: firm(1) }), { [CIK(1)]: bad }).without, [{ ticker: 'ZZZ', reason: 'no-name-in-the-sec-list' }]);
+});
+
+test('update keeps the names of our firms from the ticker list of SEC', async () => {
+  const list = Object.fromEntries([['AAA', 1, 'Alpha Corp'], ['BBB', 2, 'Beta Inc'], ...Array.from({ length: 5000 }, (_, i) => ['X' + i, 1000 + i, 'Other'])].map(([ticker, cik_str, title], i) => [i, { ticker, cik_str, title }]));
+  const { state } = await update(null, { asOf: DAY, universe: [{ t: 'AAA', b: 'x' }, { t: 'NEW', b: 'x' }], late: () => true, get: async (url) => (url.endsWith('company_tickers.json') ? JSON.stringify(list) : null) });
+  assert.deepEqual([state.tickers, state.names], [{ AAA: CIK(1), NEW: null }, { [CIK(1)]: 'Alpha Corp' }]);
+});
+
+test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
+  const stepsOf = (job) => Object.fromEntries(jobs[job].split(/\n {6}- /).slice(1).map((s) => [s.split('\n')[0].replace('name: ', ''), s])), a = stepsOf('sec-latest'), b = stepsOf('scoring'), before = (s, ...names) => { const at = names.map((n) => Object.keys(s).indexOf(n)); return at.every((x, i) => x > (i ? at[i - 1] : -1)); };
+  const write = a['Write list of official figures (fail-soft)'], up = a['Upload list of official figures'], down = b['Download list of official figures (fail-soft)'], check = b['Check list of official figures (additive, fail-soft)'];
+  assert.ok(before(a, 'Upload official SEC quarters', 'Write list of official figures (fail-soft)', 'Upload list of official figures') && before(b, 'Check official SEC quarters (additive, fail-soft)', 'Download list of official figures (fail-soft)', 'Check list of official figures (additive, fail-soft)'));
+  assert.ok(write.includes("if: steps.quarters.outcome == 'success'") && up.includes("if: steps.view.outcome == 'success'"));
+  assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
+  for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
+  for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
+  assert.ok(down.includes('path: outputs/findash-export/v1/sec') && check.includes('view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||') && check.includes('rm -f outputs/findash-export/v1/sec/official-view.json;'));
+  assert.ok(jobs.scoring.indexOf('view.js check') < jobs.scoring.lastIndexOf('kein-signal-im-oeffentlichen-baum.test.js\n'), 'before the guard over the export');
 });

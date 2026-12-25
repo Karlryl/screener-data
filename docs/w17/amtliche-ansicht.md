@@ -1,6 +1,6 @@
 # W17 step 2d: the list of firms with official figures only (`v1/sec/official-view.json`)
 
-Status 2026-12-25: draft on top of #256 (f6cd5110, which contains #241 dd19e36f). Not reviewed by the other AI, not wired into the data run, not merged, not live. Karl asked for this view on 2026-12-24, in the strict version: **a company appears only if every company figure shown there comes from an official report.** No vendor figure stands beside it (no price, market value, sector or description), no score and no rank. No board reads the file.
+Status 2026-12-25: draft on top of #256 (f6cd5110, which contains #241 dd19e36f). Not reviewed by the other AI, not merged, not live. Karl asked for this view on 2026-12-24, in the strict version: **a company appears only if every company figure shown there comes from an official report.** No vendor figure stands beside it (no price, market value, sector or description), no score and no rank. No board reads the file.
 
 ## Who stands in it
 The rule reads only `v1/sec/quarters/` (`docs/w17/firmenreihen.md`). A US listing has a row when all three figures come from a filing:
@@ -35,6 +35,9 @@ Operating income and gross profit may be empty; the cell then carries its reason
 Two reasons for an empty growth: `quarters-of-different-length` (13 against 14 weeks; the extra week alone moves revenue by about 8 percent) and `rounding-uncertainty-too-large`.
 Reasons in `without`: those of a whole firm in `docs/w17/firmenreihen.md`, and `no-revenue-in-the-newest-quarter`, `no-net-income-in-the-newest-quarter`, `no-revenue-a-year-before` (all three with the reason of the empty cell in `detail`), `no-quarter-a-year-before`, `no-name-in-the-sec-list`.
 
+## Steps in the data run
+`update` keeps SEC's names in the state of the box (`names`, CIK to name). In `sec-latest`, behind the finished quarters, `write` makes the file from their folder and `check` reads it. In `scoring`, behind the check of the quarters and before the guard over the public tree, `check` builds it again from the folder that is published and compares: a list that differs, or has no folder beside it, is removed. All steps are fail-soft and cost only this file. The artifact carries the number of the attempt, as the other two do.
+
 ## Result, data day 2026-12-19, filings up to 2026-12-18
 | | Listings |
 | --- | --- |
@@ -56,7 +59,7 @@ The count of 2026-12-24 (1,525) came from another store, which had read some rep
 **Firms kept out because of a sale** (`configs/sec-business-exits.json`): CNP, COLD, CSR, CTVA, IP, MOD, MSGK, NHP, REXR, SGRY, YUM. Seven of them would otherwise be in the view: CNP, COLD, CSR, CTVA, REXR, SGRY, YUM. A sale completed before the end of the newest quarter keeps nobody out.
 
 ## How it was made and checked
-`v1/sec/quarters/` was built with the code of #256 (`update`, `quarters` and their checks) from its start state and SEC files on disk, without the network. The folder passed its check. SEC's name comes from the filing list on disk here; the daily run would take it from SEC's ticker list.
+`v1/sec/quarters/` was built with the code of #256 (`update`, `quarters` and their checks) from its start state and SEC files on disk, without the network. The folder passed its check. The names in the file of this data day come from the filing lists on disk; the daily run takes them from SEC's ticker list, which can spell a name differently.
 
 **Against the printed reports** (builder's own check, SEC's statement pages on disk, no network):
 - **Random sample: 28 firms**, read by eye: revenue, net income and revenue a year before, with their periods. All 28 agree (among them Home Depot, Coca-Cola, FirstEnergy, Whirlpool; HEICO as a calculated fourth quarter).
@@ -64,9 +67,11 @@ The count of 2026-12-24 (1,525) came from another store, which had read some rep
 - The comparison shares the source files and the choice of the row name with the reader. It proves the amount, the column and the sign, not that a differently named row would have been the better one.
 - One place needs care when reading: Ivanhoe Electric (IE) prints losses without brackets under "Net loss"; the figure here is negative, as it should be.
 - 85 newest quarters are the fourth of a fiscal year and so calculated. Nine of them have rows of discontinued operations in the annual report. For none of the 85 does companyfacts hold two annual revenues of one year that differ by more than rounding, so no quarter mixes a year without a sold business with nine months that still hold it (as far as filed revenue shows it).
-- 25 deliberate breaks of the code, none stays unnoticed.
+- The steps of the data run, done offline one after the other (`update`, `quarters`, `write` with the names from the state, `check`), give the same list.
+- 34 deliberate breaks of the code and the workflow, none stays unnoticed.
 
 ## Open
-- The data run does not write the file yet. Needed: the names from SEC's ticker list in the state of `sec-latest`, `write` behind `quarters`, the file in the same artifact chain, `check` in `scoring`, and an entry in `data-health/erwartungen/`.
+- The entry in `data-health/erwartungen/` waits for the number of the pull request.
+- The steps below have not run on GitHub.
 - Names are spelled as at SEC (`3M CO`).
 - A firm that has only one share class on the boards has one row. Two listings of one firm would give two rows; `counts.firms` counts firms.

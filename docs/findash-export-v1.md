@@ -2142,3 +2142,7 @@ Revenue and net income of the newest 10-Q or 10-K as printed, for one box on fin
 ## `sec/quarters/`: official quarters per US listing (W17, 24.12.2026, additive)
 
 Revenue, gross profit, operating income and net income of the newest eight quarters from SEC filings, for findash's company page. No board, score or rank reads it. One file per listing (`sec-quarter-series/v1`), named in `index.json` (`sec-quarter-series-index/v1`); a cell is a figure with its filing or `null` with a reason. The folder is absent when it could not be built or checked that day. Fields, rules and reasons: `docs/w17/firmenreihen.md`.
+
+## `sec/official-view.json`: firms with official figures only (W17, 25.12.2026, additive)
+
+One row per US listing whose newest quarter has revenue and net income from a filing and whose quarter a year before has revenue from a filing; every other listing with its reason. No vendor figure, no score, no rank; no board reads it. Schema `sec-official-view/v1`. The file is absent when it, or the folder `sec/quarters/` it is made from, did not pass its check that day. Fields, rules and reasons: `docs/w17/amtliche-ansicht.md`.

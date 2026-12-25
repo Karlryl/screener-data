@@ -162,7 +162,7 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
   const stats = { indexDays: 0, touched: 0, read: 0, kept: 0, failed: [], left: 0 };
   const listed = await get('https://www.sec.gov/files/company_tickers.json');
   if (!listed) throw new Error('SEC ticker list not available');
-  const ofSec = new Map(Object.values(JSON.parse(listed)).map((x) => [x.ticker, String(x.cik_str).padStart(10, '0')]));
+  const entries = Object.values(JSON.parse(listed)), ofSec = new Map(entries.map((x) => [x.ticker, String(x.cik_str).padStart(10, '0')])), titles = new Map(entries.map((x) => [ofSec.get(x.ticker), x.title]));
   if (ofSec.size < 5000) throw new Error('SEC ticker list has only ' + ofSec.size + ' entries');
   const tickers = {};
   for (const r of universe || Object.keys(state.tickers).map((t) => ({ t, b: true }))) if (r.b && !r.t.includes('.')) { tickers[r.t] = ofSec.get(r.t) || null; }
@@ -170,6 +170,8 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
   if (!count) throw new Error('no US listing to read');
   if (count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
   state.tickers = tickers;
+  // SEC's names of the firms, for the list of official figures (docs/w17/amtliche-ansicht.md); nothing here reads them.
+  state.names = Object.fromEntries([...new Set(Object.values(tickers).filter(Boolean))].map((cik) => [cik, titles.get(cik) || null]));
   const ours = new Set(Object.values(tickers).filter(Boolean)), { pending } = state, touched = new Set();
   const readIndex = async (day) => {
     const text = await get(companyIndexUrl(day));
