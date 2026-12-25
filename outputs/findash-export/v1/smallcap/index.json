@@ -1,17 +1,17 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-24T10:27:40.295Z",
+  "generated_at": "2026-12-25T10:29:26.182Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.3,
-    "generated_at": "2026-12-24T10:00:46.346Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16295,
-    "n_ok": 15985,
-    "n_total": 17516,
-    "n_failed": 77,
+    "coverage_pct": 91.7,
+    "generated_at": "2026-12-25T10:03:37.797Z",
+    "honest_coverage_pct": 98.3,
+    "n_addressable": 16234,
+    "n_ok": 15951,
+    "n_total": 17394,
+    "n_failed": 78,
     "reporting_ccy_held": [],
     "manifest_partial": false
   },
@@ -44,11 +44,11 @@
   },
   "counts": {
     "smallcap-consumer-discretionary": {
-      "profitable": 10,
+      "profitable": 11,
       "unprofitable": 7
     },
     "smallcap-consumer-staples": {
-      "profitable": 10,
+      "profitable": 9,
       "unprofitable": 0
     },
     "smallcap-energy": {
@@ -61,10 +61,10 @@
     },
     "smallcap-health-care": {
       "profitable": 13,
-      "unprofitable": 22
+      "unprofitable": 23
     },
     "smallcap-industrials": {
-      "profitable": 20,
+      "profitable": 21,
       "unprofitable": 12
     },
     "smallcap-materials": {
@@ -77,7 +77,7 @@
     },
     "smallcap-semiconductors": {
       "profitable": 1,
-      "unprofitable": 0
+      "unprofitable": 1
     },
     "smallcap-software-comm-services": {
       "profitable": 22,
@@ -90,7 +90,7 @@
   },
   "excluded": {
     "balance-sheet-bank": 63,
-    "data-suspect": 5,
+    "data-suspect": 6,
     "insurer": 9,
     "mortgage-reit": 6,
     "no-axes": 2,
@@ -98,7 +98,7 @@
     "no-sector": 3,
     "non-operating-rev": 5,
     "smallcap-mcap-missing": 10,
-    "smallcap-mcap-out-of-band": 81,
+    "smallcap-mcap-out-of-band": 77,
     "smallcap-thin-coverage": 37,
     "telecom": 5,
     "unrouted": 4
@@ -176,7 +176,7 @@
     "drift": {
       "maxKs": 0.467,
       "ksThreshold": 0.15,
-      "axesDrifted": 59
+      "axesDrifted": 61
     },
     "notMonitored": [
       {
@@ -240,7 +240,7 @@
   },
   "namedReasons": {
     "counts": {
-      "belowFloor": 114,
+      "belowFloor": 108,
       "aboveBand": 0,
       "noFreshValue": 1,
       "thinCoverage": 37
@@ -249,914 +249,866 @@
       {
         "ticker": "ADUR",
         "name": "Aduro Clean Technologies Inc.",
-        "marketCapUsd": 266067152,
+        "marketCapUsd": 267145792,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ADV",
         "name": "Advantage Solutions Inc.",
-        "marketCapUsd": 294072512,
+        "marketCapUsd": 292667872,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "AFRI",
         "name": "Forafric Global PLC",
-        "marketCapUsd": 291748480,
+        "marketCapUsd": 289861024,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "AGMB",
         "name": "AgomAb Therapeutics NV",
-        "marketCapUsd": 276281152,
+        "marketCapUsd": 269878912,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "AIOT",
         "name": "PowerFleet, Inc.",
-        "marketCapUsd": 213231600,
+        "marketCapUsd": 202435056,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ALLO",
         "name": "Allogene Therapeutics, Inc.",
-        "marketCapUsd": 250911616,
+        "marketCapUsd": 251639200,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ALT",
         "name": "Altimmune, Inc.",
-        "marketCapUsd": 287992384,
+        "marketCapUsd": 278262912,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ALTI",
         "name": "AlTi Global, Inc.",
-        "marketCapUsd": 274290336,
+        "marketCapUsd": 275866720,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ARTV",
         "name": "Artiva Biotherapeutics, Inc.",
-        "marketCapUsd": 225788944,
+        "marketCapUsd": 225288288,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "AUTL",
         "name": "Autolus Therapeutics plc",
-        "marketCapUsd": 282320736,
+        "marketCapUsd": 266340336,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BBW",
         "name": "Build-A-Bear Workshop, Inc.",
-        "marketCapUsd": 238686096,
+        "marketCapUsd": 235690544,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BCML",
         "name": "BayCom Corp",
-        "marketCapUsd": 290256704,
+        "marketCapUsd": 291130304,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BETR",
         "name": "Better Home & Finance Holding Company",
-        "marketCapUsd": 208923520,
+        "marketCapUsd": 202829120,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BMM",
         "name": "Blue Moon Metals Inc.",
-        "marketCapUsd": 257935024,
+        "marketCapUsd": 254642240,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BNTC",
         "name": "Benitec Biopharma Inc.",
-        "marketCapUsd": 253555696,
+        "marketCapUsd": 272698784,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BRBI",
         "name": "BRBI BR Partners S.A.",
-        "marketCapUsd": 172192960,
+        "marketCapUsd": 176387536,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BTBT",
         "name": "Bit Digital, Inc.",
-        "marketCapUsd": 189131536,
+        "marketCapUsd": 192381216,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "BTQ",
         "name": "BTQ Technologies Corp.",
         "marketCapUsd": 235592912,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CABA",
         "name": "Cabaletta Bio, Inc.",
-        "marketCapUsd": 79579248,
+        "marketCapUsd": 83030776,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CCOI",
         "name": "Cogent Communications Holdings, Inc.",
-        "marketCapUsd": 213520208,
+        "marketCapUsd": 204303504,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CGC",
         "name": "Canopy Growth Corporation",
-        "marketCapUsd": 180115424,
+        "marketCapUsd": 184746448,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CLNE",
         "name": "Clean Energy Fuels Corp.",
-        "marketCapUsd": 275620160,
+        "marketCapUsd": 277825120,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CLPT",
         "name": "ClearPoint Neuro, Inc.",
-        "marketCapUsd": 218129296,
+        "marketCapUsd": 218930640,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CTRN",
         "name": "Citi Trends, Inc.",
-        "marketCapUsd": 298411136,
+        "marketCapUsd": 299661792,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "CURR",
         "name": "CURRENC Group Inc.",
-        "marketCapUsd": 55197776,
+        "marketCapUsd": 61552932,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "DDD",
         "name": "3D Systems Corporation",
         "marketCapUsd": 257427344,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "DGXX",
         "name": "Digi Power X Inc.",
-        "marketCapUsd": 215982064,
+        "marketCapUsd": 220038064,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "EBS",
         "name": "Emergent BioSolutions Inc.",
-        "marketCapUsd": 281755200,
+        "marketCapUsd": 283297664,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ECX",
         "name": "ECARX Holdings Inc.",
-        "marketCapUsd": 282167456,
+        "marketCapUsd": 289516384,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "EDIT",
         "name": "Editas Medicine, Inc.",
         "marketCapUsd": 251573776,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "EH",
         "name": "EHang Holdings Limited",
-        "marketCapUsd": 197197936,
+        "marketCapUsd": 191130304,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "EIKN",
         "name": "Eikon Therapeutics, Inc.",
-        "marketCapUsd": 283935136,
+        "marketCapUsd": 293688640,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ELA",
         "name": "Envela Corporation",
-        "marketCapUsd": 281489952,
+        "marketCapUsd": 284079552,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ENTA",
         "name": "Enanta Pharmaceuticals, Inc.",
-        "marketCapUsd": 259513456,
+        "marketCapUsd": 257034944,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "EPRX",
         "name": "Eupraxia Pharmaceuticals Inc.",
-        "marketCapUsd": 171534032,
+        "marketCapUsd": 187005728,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FCCO",
         "name": "First Community Corporation",
-        "marketCapUsd": 268848608,
+        "marketCapUsd": 271480672,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FISN",
         "name": "Deep Fission, Inc.",
-        "marketCapUsd": 183208816,
+        "marketCapUsd": 178201504,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FLXS",
         "name": "Flexsteel Industries, Inc.",
-        "marketCapUsd": 235567664,
+        "marketCapUsd": 240187456,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "FSBW",
-        "name": "FS Bancorp, Inc.",
-        "marketCapUsd": 299592928,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FVCB",
         "name": "FVCBankcorp, Inc.",
-        "marketCapUsd": 265463488,
+        "marketCapUsd": 267266896,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FVRR",
         "name": "Fiverr International Ltd.",
-        "marketCapUsd": 272253728,
+        "marketCapUsd": 262622992,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "FWDI",
         "name": "Forward Industries, Inc.",
-        "marketCapUsd": 211030832,
+        "marketCapUsd": 196750544,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "GASS",
         "name": "StealthGas Inc.",
-        "marketCapUsd": 276426720,
+        "marketCapUsd": 279839392,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "GBLI",
         "name": "Global Indemnity Group, LLC",
-        "marketCapUsd": 297497280,
+        "marketCapUsd": 293397920,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "GCO",
         "name": "Genesco Inc.",
-        "marketCapUsd": 293749024,
+        "marketCapUsd": 294933472,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "GEMI",
         "name": "Gemini Space Station, Inc.",
-        "marketCapUsd": 163782064,
+        "marketCapUsd": 159851296,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "IHRT",
         "name": "iHeartMedia, Inc.",
-        "marketCapUsd": 69157160,
+        "marketCapUsd": 59620376,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "IMSR",
-        "name": "Terrestrial Energy Inc.",
-        "marketCapUsd": 288288480,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "IMXI",
         "name": "International Money Express, Inc.",
-        "marketCapUsd": 146564992,
+        "marketCapUsd": 145960592,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "JMSB",
         "name": "John Marshall Bancorp, Inc.",
-        "marketCapUsd": 283791008,
+        "marketCapUsd": 283226496,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "JOUT",
         "name": "Johnson Outdoors Inc.",
-        "marketCapUsd": 258796624,
+        "marketCapUsd": 266116128,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "KREF",
         "name": "KKR Real Estate Finance Trust Inc.",
-        "marketCapUsd": 285385088,
+        "marketCapUsd": 275643040,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "KRUS",
         "name": "Kura Sushi USA, Inc.",
-        "marketCapUsd": 231771920,
+        "marketCapUsd": 249030240,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "LAND",
         "name": "Gladstone Land Corporation",
-        "marketCapUsd": 267549792,
+        "marketCapUsd": 271013248,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "LDI",
         "name": "loanDepot, Inc.",
-        "marketCapUsd": 229299936,
+        "marketCapUsd": 219883776,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "LE",
         "name": "Lands' End, Inc.",
-        "marketCapUsd": 201213744,
+        "marketCapUsd": 206786720,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "LRMR",
-        "name": "Larimar Therapeutics, Inc.",
-        "marketCapUsd": 294023264,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "LWAY",
         "name": "Lifeway Foods, Inc.",
-        "marketCapUsd": 294007456,
+        "marketCapUsd": 295820448,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "LXEO",
         "name": "Lexeo Therapeutics, Inc.",
-        "marketCapUsd": 256644656,
+        "marketCapUsd": 264095632,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "MNRO",
         "name": "Monro, Inc.",
-        "marketCapUsd": 219288496,
+        "marketCapUsd": 223047728,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "MRAM",
-        "name": "Everspin Technologies, Inc.",
-        "marketCapUsd": 294655648,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "MTC",
         "name": "MMTec, Inc.",
-        "marketCapUsd": 290796416,
+        "marketCapUsd": 252953024,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "MVBF",
         "name": "MVB Financial Corp.",
-        "marketCapUsd": 253984000,
+        "marketCapUsd": 253463808,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "MYFW",
         "name": "First Western Financial, Inc.",
-        "marketCapUsd": 273814784,
+        "marketCapUsd": 273619328,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NEWT",
         "name": "NewtekOne, Inc.",
-        "marketCapUsd": 278682336,
+        "marketCapUsd": 268863488,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NKLR",
         "name": "Terra Innovatum Global N.V.",
-        "marketCapUsd": 197900688,
+        "marketCapUsd": 225540448,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NMG",
         "name": "Nouveau Monde Graphite Inc.",
-        "marketCapUsd": 227285104,
+        "marketCapUsd": 245520560,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NNDM",
         "name": "Nano Dimension Ltd.",
         "marketCapUsd": 220037040,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NOA",
         "name": "North American Construction Group Ltd.",
-        "marketCapUsd": 247608960,
+        "marketCapUsd": 249209888,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NODK",
         "name": "NI Holdings, Inc.",
-        "marketCapUsd": 294384352,
+        "marketCapUsd": 294485888,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "NREF",
         "name": "NexPoint Real Estate Finance, Inc.",
-        "marketCapUsd": 235639216,
+        "marketCapUsd": 234026832,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OCGN",
         "name": "Ocugen, Inc.",
-        "marketCapUsd": 278740352,
+        "marketCapUsd": 282812064,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OEC",
         "name": "Orion S.A.",
-        "marketCapUsd": 135896640,
+        "marketCapUsd": 137588304,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OFIX",
         "name": "Orthofix Medical Inc.",
-        "marketCapUsd": 251895552,
+        "marketCapUsd": 248634784,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OPTU",
         "name": "Optimum Communications, Inc.",
-        "marketCapUsd": 187702464,
+        "marketCapUsd": 195521808,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OPTX",
         "name": "Syntec Optics Holdings, Inc.",
-        "marketCapUsd": 299279488,
+        "marketCapUsd": 294043136,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "ORN",
-        "name": "Orion Group Holdings, Inc.",
-        "marketCapUsd": 288680672,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "OWLS",
         "name": "Obook Holdings Inc.",
-        "marketCapUsd": 46251372,
+        "marketCapUsd": 43610204,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PACK",
         "name": "Ranpak Holdings Corp.",
-        "marketCapUsd": 252212160,
+        "marketCapUsd": 270227328,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PAMT",
         "name": "PAMT CORP",
-        "marketCapUsd": 160735264,
+        "marketCapUsd": 172874144,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PESI",
         "name": "Perma-Fix Environmental Services, Inc.",
-        "marketCapUsd": 273970304,
+        "marketCapUsd": 270784608,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PINE",
         "name": "Alpine Income Property Trust, Inc.",
-        "marketCapUsd": 296379840,
+        "marketCapUsd": 297994496,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "PLAY",
-        "name": "Dave & Buster's Entertainment, Inc.",
-        "marketCapUsd": 279048768,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PRE",
         "name": "Prenetics Global Limited",
-        "marketCapUsd": 167627360,
+        "marketCapUsd": 168212784,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "PSFE",
         "name": "Paysafe Limited",
-        "marketCapUsd": 143289840,
+        "marketCapUsd": 142766896,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RCKT",
         "name": "Rocket Pharmaceuticals, Inc.",
-        "marketCapUsd": 246769216,
+        "marketCapUsd": 241186208,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "REI",
         "name": "Ring Energy, Inc.",
-        "marketCapUsd": 246704944,
+        "marketCapUsd": 243265824,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RM",
         "name": "Regional Management Corp.",
-        "marketCapUsd": 261801632,
+        "marketCapUsd": 258401600,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RMR",
         "name": "The RMR Group Inc.",
-        "marketCapUsd": 288010432,
+        "marketCapUsd": 284053312,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RNGR",
         "name": "Ranger Energy Services, Inc.",
-        "marketCapUsd": 263346720,
+        "marketCapUsd": 266428192,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ROMA",
         "name": "Roma Green Finance Limited",
-        "marketCapUsd": 263275408,
+        "marketCapUsd": 276379616,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RR",
         "name": "Richtech Robotics Inc.",
-        "marketCapUsd": 157188688,
+        "marketCapUsd": 148319664,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "RWT",
         "name": "Redwood Trust, Inc.",
-        "marketCapUsd": 295740288,
+        "marketCapUsd": 279375232,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SEG",
         "name": "Seaport Entertainment Group Inc.",
-        "marketCapUsd": 240435248,
+        "marketCapUsd": 242360768,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SERV",
         "name": "Serve Robotics Inc.",
-        "marketCapUsd": 184997408,
+        "marketCapUsd": 186315664,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SLI",
         "name": "Standard Lithium Ltd.",
-        "marketCapUsd": 259123360,
+        "marketCapUsd": 268994752,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
+      },
+      {
+        "ticker": "SNDL",
+        "name": "SNDL Inc.",
+        "marketCapUsd": 290076256,
+        "floorUsd": 300000000,
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SPCE",
         "name": "Virgin Galactic Holdings, Inc.",
         "marketCapUsd": 171400640,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SSII",
         "name": "SS Innovations International, Inc.",
-        "marketCapUsd": 260881392,
+        "marketCapUsd": 297003456,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "SUPX",
         "name": "SuperX AI Technology Limited",
-        "marketCapUsd": 159983520,
+        "marketCapUsd": 164607328,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "TLRY",
         "name": "Tilray Brands, Inc.",
-        "marketCapUsd": 257150288,
+        "marketCapUsd": 254194544,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "TMQ",
         "name": "Trilogy Metals Inc.",
-        "marketCapUsd": 228515136,
+        "marketCapUsd": 233955968,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "TMS",
         "name": "Teamshares Inc.",
-        "marketCapUsd": 205895632,
+        "marketCapUsd": 197195824,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "TTRX",
         "name": "Turn Therapeutics Inc.",
-        "marketCapUsd": 167844144,
+        "marketCapUsd": 163258240,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "TWI",
         "name": "Titan International, Inc.",
         "marketCapUsd": 299128416,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "URG",
         "name": "Ur-Energy Inc.",
-        "marketCapUsd": 149687440,
+        "marketCapUsd": 157064160,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
-      },
-      {
-        "ticker": "VCRE",
-        "name": "Vicore Pharma Holding AB (publ)",
-        "marketCapUsd": 296853312,
-        "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "VRRM",
         "name": "Verra Mobility Corporation",
-        "marketCapUsd": 246255136,
+        "marketCapUsd": 244735040,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "WRN",
         "name": "Western Copper and Gold Corporation",
-        "marketCapUsd": 264743120,
+        "marketCapUsd": 267005872,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "WSBF",
         "name": "Waterstone Financial, Inc.",
-        "marketCapUsd": 291218080,
+        "marketCapUsd": 292117440,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "XFOR",
         "name": "X4 Pharmaceuticals, Inc.",
-        "marketCapUsd": 278769984,
+        "marketCapUsd": 279791136,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "XNET",
         "name": "Xunlei Limited",
         "marketCapUsd": 191080416,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "XPER",
         "name": "Xperi Inc.",
-        "marketCapUsd": 294869664,
+        "marketCapUsd": 292916864,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "XRX",
         "name": "Xerox Holdings Corporation",
-        "marketCapUsd": 176191104,
+        "marketCapUsd": 164210096,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       },
       {
         "ticker": "ZURA",
         "name": "Zura Bio Limited",
-        "marketCapUsd": 85903000,
+        "marketCapUsd": 86856624,
         "floorUsd": 300000000,
-        "date": "2026-12-22",
-        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 22.12.2026"
+        "date": "2026-12-23",
+        "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 23.12.2026"
       }
     ],
     "aboveBand": [],
@@ -1165,8 +1117,8 @@
         "ticker": "LND",
         "name": "BrasilAgro - Companhia Brasileira de Propriedades Agrícolas",
         "marketCapUsd": null,
-        "date": "2026-12-23",
-        "reasonDe": "Der Abruf am 23.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
+        "date": "2026-12-24",
+        "reasonDe": "Der Abruf am 24.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
       }
     ],
     "thinCoverage": [
@@ -1201,9 +1153,9 @@
       {
         "ticker": "BWMX",
         "name": "Betterware de México, S.A.P.I. de C.V.",
-        "coverageWeight": 0.4,
+        "coverageWeight": 0.44,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,44 unter der festen Grenze 0,580."
       },
       {
         "ticker": "DDL",
@@ -1222,9 +1174,9 @@
       {
         "ticker": "EMAT",
         "name": "Evolution Metals & Technologies Corp.",
-        "coverageWeight": 0.29,
+        "coverageWeight": 0.34,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,29 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,34 unter der festen Grenze 0,580."
       },
       {
         "ticker": "ERII",
@@ -1285,9 +1237,9 @@
       {
         "ticker": "JAKK",
         "name": "JAKKS Pacific, Inc.",
-        "coverageWeight": 0.4,
+        "coverageWeight": 0.44,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,4 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,44 unter der festen Grenze 0,580."
       },
       {
         "ticker": "OCS",
@@ -1320,9 +1272,9 @@
       {
         "ticker": "POET",
         "name": "POET Technologies Inc.",
-        "coverageWeight": 0.04,
+        "coverageWeight": 0.11,
         "coverageFloor": 0.58,
-        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,04 unter der festen Grenze 0,580."
+        "reasonDe": "Zu wenig belegte Kennzahlen: Abdeckung 0,11 unter der festen Grenze 0,580."
       },
       {
         "ticker": "PRLD",
