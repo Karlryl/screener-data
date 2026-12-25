@@ -1656,6 +1656,9 @@ against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per 
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
+**52-week high of the day (25.12.2026):** the daily price-only update takes the high from the same Yahoo quote as the price, so `d52` never sets
+today's price against the high of an older full pull. A quote without a high keeps the stored one.
+
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
 The boundaries are inclusive: 0.05 yields -95%; ratios from 1.00 through 1.20

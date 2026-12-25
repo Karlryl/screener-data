@@ -229,7 +229,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   const ftsRev = { 2026: 1260, 2025: 1200, 2024: 1100, 2023: 1000, 2022: 900, 2021: 800 };
   const fin = (ys, withTotal) => ys.slice().reverse().map(y => ({ date: y + '-12-31', operatingRevenue: ftsRev[y],
     ...(withTotal ? { totalRevenue: ftsRev[y] } : {}), operatingIncome: ftsRev[y] / 10, grossProfit: ftsRev[y] / 2, netIncome: ftsRev[y] / 20 }));
-  const qs = ys => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
+  const qs = ys => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, summaryDetail: { fiftyTwoWeekHigh: 130 }, financialData: { financialCurrency: 'USD' },
     quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Financial Services', industry: 'Banks' },
     incomeStatementHistory: { incomeStatementHistory: ys.map(y => ({ endDate: y + '-12-31', totalRevenue: ftsRev[y] * 0.9, operatingIncome: ftsRev[y] / 12 })) } });
   const cachePath = path.join(__dirname, '..', 'fundamentals-cache/OLD.json');
@@ -314,6 +314,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     const first = fixture({ summaryResponse: c.qs, annualResponses: { financials: c.normal, 'cash-flow': [], 'balance-sheet': [] } });
     await first.run(); const s = first.stored('OLD');
     s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    s.metrics.fiftyTwoWeekHigh.value = 99; // the answer of the day says 130
     const next = fixture({ snapshots: [s], summaryResponse: c.qsOutage || c.qs, annualResponses: { financials: c.outage, 'cash-flow': [], 'balance-sheet': [] },
       manual: ['OLD'], now: NOW + 86400000, pullSource });
     next.files.delete(cachePath);
@@ -332,7 +333,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       assert.equal(status, 'price-only');
       assert.deepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v));
       assert.equal(out.meta.fundamentalsRetainedReason, m.results[0].fundamentalsRetainedReason);
-      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/);
+      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/); assert.equal(out.metrics.fiftyTwoWeekHigh.value, 130);
       assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
       assert(logs.some(l => l.includes('1 tickers retained by the revenue guard')));
     });
