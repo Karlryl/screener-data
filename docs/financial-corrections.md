@@ -1373,3 +1373,14 @@ Prüfdatum aller Zeilen ist der 31.12.2026. Ohne Erneuerung bleibt der Wert dana
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.
 
 Die Füllung gilt nur, solange alles dazu passt, und das wird bei jedem Lauf neu geprüft, auch für eine schon gespeicherte Füllung (Codex-Prüfrunden 2 und 3 am 12.11.2026). Weichen Währung, Einheit, Faktor, Zeitraum oder Quelle der Zelle ab, steht das Vergleichsdatum zweimal in der Reihe oder lassen sich die Berichtszeiträume nicht Stelle für Stelle zuordnen (andere Länge oder andere Enden), bleibt die Zelle leer mit `context-changed`. War die Quelle beim Abruf noch nicht veröffentlicht, bleibt sie leer mit `not-public-at-fetch` und wird gefüllt, sobald ein späterer Abruf das belegt. Liefert der Anbieter später selbst eine Zahl, bleibt die Zelle leer mit `vendor-value-changed`. Jede solche Zurückhaltung trägt den Formatvermerk `holdFormat: 2` und bewahrt die ganze gespeicherte Kette auf. Eine ältere Zurückhaltung ohne diesen Vermerk bleibt leer mit `legacy-hold-unverified`, bis der Anbieter die Zelle neu liefert. Absicherung: `tests/hand-table-sdhand4b-20261107.test.js`.
+
+## 25.12.2026: EBOS, Jahreszahlen in falscher Währung
+
+EBOS (EBO.AX, EBO.NZ, EBOSF, EBOSY) berichtet in australischen Dollar. Die Jahreszahlen des Anbieters tragen das Kennzeichen AUD, liegen aber um 1,2165 (2026), 1,0768 (2025) und 1,0926 (2024) über den gedruckten.
+Das passt zu einer Umrechnung in neuseeländische Dollar zum Bilanzstichtag, belegt ist die Ursache nicht. Gezeigt wurden 24,2 Prozent Umsatzwachstum, laut Geschäftsbericht sind es 9,9 Prozent.
+
+Warum eine Sperre und keine Korrektur: Der Fehler betrifft die ganze Jahresrechnung samt Bilanz und Cashflow. Nur den Umsatz zu ersetzen, würde Margen und Kapitalrendite aus zwei Währungen mischen. Vorbild ist Wisdom Marine (2637.TW).
+P/S, EV/Sales, KGV, Bruttomarge und Eigenkapitalrendite bleiben, weil sie nicht auf den Jahreszahlen beruhen oder Verhältnisse innerhalb einer Währung sind.
+
+Grenze: Der Fingerabdruck besteht aus Name und Berichtswährung, weil die gespeicherten Beträge täglich mit dem Kurs umgerechnet werden. Er meldet deshalb nicht, wenn der Anbieter die Zahlen berichtigt.
+Nachprüfen nach dem Halbjahresbericht im Februar 2027: Stimmt der Jahresumsatz mit 13.486,7 und 12.266,9 Mio. AUD überein, werden die vier Zeilen entfernt.
