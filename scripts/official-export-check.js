@@ -113,9 +113,10 @@ function differences(row, record) {
     const official = figure(record.metrics?.[field]);
     if (Number.isFinite(row[key]) && (official === null || !near(row[key], official, 0.006))) out.push(`${key} ${row[key]}, in the record ${official}`);
   }
+  if (row.peSt === 'verlust' && record.metrics?.pe?.loss !== true) out.push('a loss the record does not carry');
   const newest = record.meta?.mostRecentQuarter?.slice(0, 10), year = record.annual?.annualRevEnds?.[0]?.slice(0, 10), paid = record.metrics?.dividendYield?.periodEnd;
   if (row.t) for (const [keys, end, right] of [[['ps', 'evs', 'pe', 'gm', 'r40', 'fcf'], 'zb', newest], [['g3'], 'g3b', year], [['dy'], 'dyb', paid]]) {
-    const shown = keys.filter((k) => Number.isFinite(row[k]));
+    const shown = keys.filter((k) => Number.isFinite(row[k])).concat(end === 'zb' && row.peSt === 'verlust' ? 'peSt' : []); // a loss is a statement about the twelve months
     if (shown.length ? !right || row[end] !== right : row[end] !== undefined) out.push(`${end} ${row[end]} beside ${shown.join(', ') || 'no figure'}, in the record ${right}`);
   }
   const price = record.price?.regularMarketPrice, high = figure(record.metrics?.fiftyTwoWeekHigh);

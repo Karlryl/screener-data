@@ -321,6 +321,21 @@ test('survival list present but not one of its snapshots readable: the check is 
   } finally { fs.rmSync(r.dir, { recursive: true, force: true }); }
 });
 
+test('W17: a vintage of the other source is not compared, in both directions, and none of its values is published', () => {
+  const dir = tmp(), runs = [];
+  try {
+    const good = JSON.parse(fs.readFileSync(path.join(FIX, 'jahrgaenge', '2026-10-23', 'energy.json'), 'utf8')), day = path.join(dir, 'v', '2026-10-23');
+    fs.mkdirSync(day, { recursive: true }); fs.writeFileSync(path.join(day, 'energy.json'), JSON.stringify({ ...good, figuresSource: 'official' }));
+    // Switched back: the earlier day is official, today is not. The other direction needs official snapshots, so it is read off the function's one condition by running with the switch on.
+    const back = fixtureRun([], {}, { vintages: path.join(dir, 'v') }); runs.push(back.dir);
+    assert.equal(back.report.zusammenfassung['boersenwert-sprung'], null);
+    assert.ok(back.report.hinweise.includes('boersenwert-sprung nicht geprüft: der Board-Stand vom 23.10.2026 stammt aus einer anderen Quelle.'), back.report.hinweise.join());
+    assert.ok(!JSON.stringify(back.report).includes('damals'));
+    const on = fixtureRun([], { W17_OFFICIAL_ONLY: '1', W17_OFFICIAL_AS_OF: '2026-10-23' }, { snapshotsLeer: true }); runs.push(on.dir);
+    assert.equal(on.status, 0); assert.ok(on.report.hinweise.some((h) => /stammt aus einer anderen Quelle/.test(h)), on.report.hinweise.join());
+  } finally { for (const d of [dir, ...runs]) fs.rmSync(d, { recursive: true, force: true }); }
+});
+
 test('vintage unreadable or without any market cap: boersenwert-sprung is null and the hint names the files', () => {
   const dir = tmp();
   const runs = [];

@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
+const { officialOnly } = require('../lib/official-only.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { norm, jahresVergleichIdx } = require('../src/scoring/snapshot.js'); // read-only use of the one accessor
 
@@ -76,15 +77,16 @@ function vorigerStand(dir, exportTag) {
   if (!dir || !fs.existsSync(dir)) return null;
   const tag = fs.readdirSync(dir).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < exportTag).sort().pop();
   if (!tag) return null;
-  const mcap = new Map(), unlesbar = [];
+  const mcap = new Map(), unlesbar = []; let amtlich = false;
   for (const f of fs.readdirSync(path.join(dir, tag)).filter((x) => x.endsWith('.json')).sort()) {
     const v = readJsonOrNull(path.join(dir, tag, f));
     if (v === null) unlesbar.push(f);
+    if (v?.figuresSource === 'official') amtlich = true;
     for (const r of [...(v?.cohort?.profitable || []), ...(v?.cohort?.unprofitable || [])]) {
       if (r && r.ticker && posMcap(r.pit?.marketCap)) mcap.set(r.ticker, r.pit.marketCap);
     }
   }
-  return { tag, mcap, unlesbar };
+  return { tag, mcap, unlesbar, amtlich };
 }
 
 async function ladeGestern(quelle) {
@@ -179,10 +181,13 @@ async function pruefe(opt) {
   // A vintage with an unreadable file or without any market cap gives no count at all (T2): a partial
   // comparison would read as "no jumps" for the boards it could not see.
   const stand = vorigerStand(opt.boardHistoryDir, exportTag);
-  if (!stand || stand.unlesbar.length || !stand.mcap.size) {
+  // W17: on the first day after a change of the source the earlier values come from the other one; no comparison, and none of its values is published.
+  const andereQuelle = !!stand && stand.amtlich !== officialOnly();
+  if (!stand || stand.unlesbar.length || !stand.mcap.size || andereQuelle) {
     zusammenfassung['boersenwert-sprung'] = null;
     hinweise.push(!stand ? 'boersenwert-sprung nicht geprüft: kein Board-Stand vor dem Exporttag gefunden.'
       : stand.unlesbar.length ? `boersenwert-sprung nicht geprüft: im Board-Stand vom ${datum(stand.tag)} ${stand.unlesbar.length === 1 ? 'ist 1 Datei' : `sind ${stand.unlesbar.length} Dateien`} nicht lesbar (${stand.unlesbar.join(', ')}).`
+        : andereQuelle ? `boersenwert-sprung nicht geprüft: der Board-Stand vom ${datum(stand.tag)} stammt aus einer anderen Quelle.`
         : `boersenwert-sprung nicht geprüft: der Board-Stand vom ${datum(stand.tag)} enthält keinen Börsenwert.`);
   } else {
     for (const z of zeilen) {

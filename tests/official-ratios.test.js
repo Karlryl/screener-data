@@ -63,7 +63,7 @@ check('both ratios of a clean record', () => {
 });
 check('a loss has no P/E and no sentence, an unproven figure has a sentence', () => {
   const s = record(); setRatios(s, { value: -1.2, shares: 878e6, end: AT.end });
-  assert.equal(s.metrics.pe.value, null); assert.equal(s.metrics.pe.financialMissing, undefined);
+  assert.equal(s.metrics.pe.value, null); assert.equal(s.metrics.pe.financialMissing, undefined); assert.deepEqual([s.metrics.pe.loss, s.metrics.pe.periodEnd], [true, AT.end]);
   setRatios(s, { value: null, reason: 'number-of-shares-moved' });
   assert.match(s.metrics.pe.financialMissing.reason, /^P\/E wird nicht gezeigt, weil /);
   assert.throws(() => setRatios(record(), { value: null, reason: 'new-reason' }), /no sentence for "new-reason"/);

@@ -90,7 +90,7 @@ function growth3(snapshot) {
 function periodsOf(row, snapshot) {
   if (!officialOnly()) return {};
   const shown = (k) => row[k] !== null && row[k] !== undefined, day = (d) => (typeof d === 'string' ? d.slice(0, 10) : null);
-  return { zb: TWELVE_MONTHS.some(shown) ? day(snapshot.meta?.mostRecentQuarter) : null, g3b: shown('g3') ? day(annualPeriodEnds(snapshot, 'annualRev')[0]) : null,
+  return { zb: TWELVE_MONTHS.some(shown) || row.peSt === 'verlust' ? day(snapshot.meta?.mostRecentQuarter) : null, g3b: shown('g3') ? day(annualPeriodEnds(snapshot, 'annualRev')[0]) : null,
     dyb: shown('dy') ? day(snapshot.metrics?.dividendYield?.periodEnd) : null };
 }
 
@@ -413,7 +413,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
       g, g3: meta.financialDataIssue ? null : growth3(snapshot),
       ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : (officialOnly() ? snapshot.metrics?.pe?.loss === true : finite(netIncome) && netIncome < 0 && !explained('pe')) ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,

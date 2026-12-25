@@ -61,6 +61,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
+const { fileMark } = require('../lib/official-only.js');
 const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
@@ -895,6 +896,7 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
     date,
     board,
     boardStatus: boardStatus(board),           // core|diagnostic (src/scoring/board-status.js)
+    ...fileMark(),                             // W17: whose figures these are; no key while the switch is off
     formulaVersion: calibMeta.formulaVersion,  // Proxy: calibration.schema (siehe Kopf-Doku)
     // BH-105: formulaVersion haengt an calibration.schema und blieb ueber mehrfache
     // Scoring-Aenderungen (Tags 323, 334-340) konstant "calibration/v4" — kein
