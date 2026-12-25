@@ -90,6 +90,9 @@ test('months never count twice: a quarter of the old fiscal calendar beside thos
   const moved = one((r) => { const at = (from, start, end) => { const q = clone(r.quarters[from]); q.end = end; for (const n of L.LINES) q[n] = { ...q[n], start, end, accn: '0000000009-26-000005', filed: '2026-08-30' }; return q; };
     r.quarters.splice(3, r.quarters.length, at(1, '2025-08-01', '2025-10-31'), at(1, '2025-07-01', '2025-09-30'), at(1, '2025-05-01', '2025-07-31'), at(1, '2025-04-01', '2025-06-30')); }).firm;
   assert.deepEqual(ends(moved), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-09-30', '2025-06-30']);
+  // J&J Snack Foods: the same quarter named a week apart. Both are on the calendar, so the newer one stays.
+  const week = one((r) => { const q = clone(r.quarters[1]); q.end = '2026-06-24'; for (const n of L.LINES) q[n] = { value: null, reason: 'x' }; r.quarters.splice(2, 0, q); }).firm;
+  assert.deepEqual(ends(week), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']);
   // YETI: the year ends on 3 January, and the next quarter begins on that same day. The quarter stays.
   const touching = (day) => ends(one((r) => { const q = r.quarters[1]; q.end = day; for (const n of L.LINES) if (q[n].end) q[n].end = day; }).firm);
   assert.deepEqual([touching('2026-07-04')[1], touching('2026-07-05')[1]], ['2026-07-04', '2026-03-31']);
