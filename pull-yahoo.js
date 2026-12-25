@@ -6234,9 +6234,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       _noteDisprovedZeros(canonical, _parsedSnapshot, emptiedZeros);
       _stampFullPullPrice(canonical, _y(yahoo.price, 'regularMarketPrice'));
       // The price-only attempt may have mutated its parsed input before falling back; use the pristine stored text.
-      const stored = _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null;
-      retainStalePriceHold(canonical, stored, _holdRunDay(asOf));
+      retainStalePriceHold(canonical, _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,
+        _holdRunDay(asOf));
       // 25.12.2026: a full pull can fall on the day a split is booked on one side only; an older mark is not carried on.
+      const stored = _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null;
       if (stored?.marketCap && splitStep({ cap: canonical.marketCap, capBefore: stored.marketCap, pe: canonical.meta.quotePe, peBefore: stored.meta?.quotePe })) canonical.meta.splitStep = true;
       writeFileAtomic(outPath, JSON.stringify(canonical));
       if (pendingSharesTally) {
