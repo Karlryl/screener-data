@@ -3,7 +3,8 @@
 /**
  * Fetches the Taiwan open datasets (TWSE + TPEx) into external-data/tw-openapi/<group>.json.
  * The services keep only the newest period, so this has to run regularly. Append-only per firm and
- * period (lib/tw-openapi.js). Any failed, unreadable or shrunken dataset: nothing is written, exit 1.
+ * period (lib/tw-openapi.js). A dataset that cannot be fetched: nothing is written, exit 1. An unreadable or shrunken
+ * one: its group is not written and the exit is 1, the other groups are kept (a monthly report is served for a month only).
  *
  *   node scripts/fetch-tw-openapi.js [--out DIR] [--raw DIR (read saved answers, no network)] [--save-raw DIR]
  *
@@ -34,7 +35,7 @@ const taipeiDate = (now) => new Date(now.getTime() + 8 * 3600 * 1000).toISOStrin
 /** Run one fetch.
  * @param {{outDir: string, today: string, load: Function}} o load(ds) resolves to the API answer
  * @returns {Promise<object>} per group {added, revised, unchanged, written, rejected}
- * @throws {Error} nothing was written */
+ * @throws {Error} names every group that was not written, and which were */
 async function run({ outDir, today, load }) {
   const stores = {};
   for (const g of GROUPS) {
@@ -47,14 +48,14 @@ async function run({ outDir, today, load }) {
   }
 
   const parsed = [];
-  const problems = [];
+  const refused = Object.fromEntries(GROUPS.map((g) => [g, []]));
   for (const ds of T.datasetList()) {
-    let p;
-    try { p = T.parseDataset(ds, await load(ds), today); } catch (e) {
+    let rows;
+    try { rows = await load(ds); } catch (e) {
       // Stop at the first failure: do not keep asking a server that just refused.
       throw new Error('nothing written: ' + ds.id + ': ' + e.message);
     }
-    parsed.push({ ds, ...p });
+    try { parsed.push({ ds, ...T.parseDataset(ds, rows, today) }); } catch (e) { refused[ds.group].push(ds.id + ': ' + e.message); }
   }
 
   // A small industry form is empty at the start of a season until its first firm files. That must
@@ -63,10 +64,11 @@ async function run({ outDir, today, load }) {
     if (!ds.form || ds.form === 'ci') return false;
     const main = parsed.find((p) => p.ds.exchange === ds.exchange && p.ds.group === ds.group && p.ds.form === 'ci');
     const newest = Object.keys(known.periods).sort().pop();
-    return main.records.length > 0 && main.records.every((r) => r.period > newest);
+    return !!main && main.records.length > 0 && main.records.every((r) => r.period > newest);
   }
 
   for (const { ds, records, rejected } of parsed) {
+    const problems = refused[ds.group];
     if (rejected.length > Math.max(2, records.length * 0.01)) problems.push(ds.id + ': ' + rejected.length + ' rows rejected, e.g. ' + rejected[0]);
     const known = stores[ds.group].datasets[ds.id];
     const counts = {};
@@ -85,23 +87,29 @@ async function run({ outDir, today, load }) {
     }
   }
 
-  for (const { ds, records } of parsed) problems.push(...T.blankFields(stores[ds.group], ds, records, SHRINK_FLOOR).map((x) => ds.id + ': ' + x));
+  for (const { ds, records } of parsed) refused[ds.group].push(...T.blankFields(stores[ds.group], ds, records, SHRINK_FLOOR).map((x) => ds.id + ': ' + x));
 
-  const of = (group, exchange, form) => parsed.filter((p) => p.ds.group === group && p.ds.exchange === exchange && (!form || p.ds.form === form)).flatMap((p) => p.records);
+  // Where today's table is unreadable, the newest stored states stand in, so that no unit check falls away with it.
+  const stored = (group, exchange, form) => Object.entries(stores[group].companies).filter(([t]) => t.endsWith(exchange === 'twse' ? '.TW' : '.TWO'))
+    .map(([ticker, periods]) => { const period = Object.keys(periods).sort().pop(); return { ticker, period, ...periods[period] }; }).filter((r) => !form || r.form === form);
+  const of = (group, exchange, form) => {
+    const p = parsed.filter((x) => x.ds.group === group && x.ds.exchange === exchange && (!form || x.ds.form === form));
+    return p.length ? p.flatMap((x) => x.records) : stored(group, exchange, form);
+  };
+  // Either of the two tables may have changed its unit, so neither is written.
+  const both = (a, b, text) => { refused[a].push(text); refused[b].push(text); };
   for (const ex of ['twse', 'tpex']) {
     const share = T.checkShareCapitalUnit(of('balance', ex, 'ci'), of('company', ex));
-    if (share.compared && share.within5pct / share.compared < 0.9) problems.push(ex + ': share capital unit check ' + share.within5pct + '/' + share.compared);
+    if (share.compared && share.within5pct / share.compared < 0.9) both('balance', 'company', ex + ': share capital unit check ' + share.within5pct + '/' + share.compared);
     const monthly = T.checkMonthlyUnit(of('income', ex, 'ci'), of('monthly', ex));
-    if (monthly.median !== null && !(monthly.median > 0.5 && monthly.median < 2)) problems.push(ex + ': monthly revenue unit check, median ratio ' + monthly.median);
+    if (monthly.median !== null && !(monthly.median > 0.5 && monthly.median < 2)) both('income', 'monthly', ex + ': monthly revenue unit check, median ratio ' + monthly.median);
   }
-  if (problems.length) throw new Error('nothing written:\n  ' + problems.join('\n  '));
-
   for (const { ds, sourceDate } of parsed) {
     if (sourceDate && (Date.parse(today) - Date.parse(sourceDate)) / 86400000 > STANDS_STILL_DAYS) console.log('::warning::[tw-openapi] ' + ds.id + ' still carries the table of ' + sourceDate);
   }
 
   const result = {};
-  for (const g of GROUPS) {
+  for (const g of GROUPS.filter((x) => !refused[x].length)) {
     const store = stores[g];
     const total = { added: 0, revised: 0, unchanged: 0, written: false, rejected: [] };
     for (const { ds, records, rejected, sourceDate } of parsed.filter((p) => p.ds.group === g)) {
@@ -121,6 +129,11 @@ async function run({ outDir, today, load }) {
       total.written = true;
     }
     result[g] = total;
+  }
+  const bad = GROUPS.filter((g) => refused[g].length);
+  if (bad.length) {
+    throw new Error((bad.length === GROUPS.length ? 'nothing written' : 'not written: ' + bad.join(', ') + '; kept: ' + Object.keys(result).join(', '))
+      + '\n  ' + bad.flatMap((g) => refused[g]).join('\n  '));
   }
   return result;
 }

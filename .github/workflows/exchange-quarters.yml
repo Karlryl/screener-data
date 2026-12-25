@@ -19,7 +19,8 @@ name: Exchange Quarters
 # the next daily pull starts. China runs daily only inside the A-share report seasons (15.03.-05.05.,
 # 15.07.-05.09., 15.10.-20.11.) and at most every 6 days outside; Taiwan works through a capped MOPS
 # queue (600 calls) and its open data (about 30 files) every day. A run cancelled while pending in the shared main-push group loses nothing: the next
-# one reads the same period again. Every write is atomic and checked append-only before it happens.
+# one reads the same period again. A refused table of the open data holds back only its own group (statements, balance
+# sheets, monthly reports, register): the others are written and committed, and the step is red. Every write is atomic and checked append-only before it happens.
 #
 # Branch runs (workflow_dispatch on a feature branch) use --dry-run and a copy of the Taiwan store:
 # the full China pass and the full Taiwan pass, all checks run, nothing is committed (runner reachability check, S4).

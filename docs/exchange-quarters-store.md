@@ -22,7 +22,7 @@ part of the listings):
 - 83 Taiwan listings carry a third quarter of 2025 from `tw.json` (`pit.revenueQExchange` in `board-history/2026-12-25`).
 - A fill ends with the listing's next full fetch that is more than 8 days after the last MOPS read (`maxStoreAgeDays` is
   measured against the snapshot's `fetchedAt`), not on one day. With a last read on 30.12.2026 and the refresh after 30 days
-  about 46 would be gone by 15.01. and 81 by 25.01.2027.
+  about 49 would be gone by 15.01. and all 83 by 25.01.2027 (count of the fourth reader; ours was 46 and 81).
 - Measured with two full export runs on the data day 19.12.2026 (86 fills that day; code of 22.12., its files for this check equal to
   main of 25.12.), the second with the store too old: growth
   changes for 83 listings, 81 of them with a fill; 78 fall back to fiscal year 2025, 5 show none (3029, 4576, 4991, 6561, 7799); median
