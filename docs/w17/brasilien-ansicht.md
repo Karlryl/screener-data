@@ -86,11 +86,10 @@ RDOR3 has "Receitas de operações com seguros" of 25,677 (gross, nine months) i
 | CPFE3 | "Ativo financeiro da concessão", balance sheet: 1,929 on 2026-09-30, 29,624 at the end of 2025 | update not named; "Outros" of 919 in the cash flow | the value added statement shows no other receipts but construction. **The weakest case:** most of the asset has moved to intangible assets during the year; kept out because the year-before quarter still had it |
 | TTEN3 | "Ajuste a valor justo de commodities", cash flow | 322 of 14,762; about 213 in the third quarter | in the quarter other income 7, financial income 112. The cost is as likely |
 | AURE3 | "Efeito da compensação por restrição de geração de energia (curtailment)", cash flow | 364 of 9,433, all in the third quarter | in the quarter other operating items minus 44, financial income 57. The cost is as likely |
-
 | ECOR3 | "Provisão direito reequilíbrio" (compensation for a toll rise that was not applied), cash flow | 40 of 9,158, a year before 60 of 8,138; **about 21 in the year-before quarter**, 0.2 in the newest | in the first quarter of 2025 it was 20, with other operating income of 1; notes 25 (revenue) and 27 (financial result) do not name it |
 
 ### What was read, company by company
-For every company in the list the note on revenue was read in its own printed report, and that report, the cash flow and the value added statement were searched for items that are no sales: fair value, indemnity, futures, compensation, rebalancing, hedge, subsidy, hyperinflation, other income. "Nothing" means: gross sales less returns, discounts and taxes. Page = page of the PDF. Amounts in million reais, newest quarter and a year before unless noted; 9M = nine months.
+For every company in the list but CEGR3 and RENT3 the note on revenue was read in its own printed report, and that report, the cash flow and the value added statement were searched for items that are no sales: fair value, indemnity, futures, compensation, rebalancing, hedge, subsidy, hyperinflation, other income. "Nothing" means: gross sales less returns, discounts and taxes. Page = page of the PDF. Amounts in million reais, newest quarter and a year before unless noted; 9M = nine months.
 
 | Listing | Note on revenue | What was found |
 | --- | --- | --- |
@@ -131,7 +130,7 @@ For every company in the list the note on revenue was read in its own printed re
 | USIM3 | 27, page 96; page 64 | **hedge result inside, 9M 26 (minus 32)** |
 | WEGE3 | 21, page 56 | long contracts by progress, 9M 3,687; grants of 231 (note 29), place not looked up |
 
-The papers of the companies in `INSIDE` were read only as far as the tables above say. MULT3's parent share is 383,175 thousand in the consolidated statement and 383,269 in the parent-only one. The six financial-asset and biological-asset cases that were kept (CBAV3, CSMG3, ITSA3, SAPR3, SMTO3, and ECOR3's indexation, page 68) are proven by the pages named; ECOR3 is out for the other item.
+The papers of the companies in `INSIDE` were read only as far as the tables above say. MULT3's parent share is 383,175 thousand in the consolidated statement and 383,269 in the parent-only one. The items for which CBAV3, CSMG3, ITSA3, SAPR3 and SMTO3 were looked at stand outside the revenue, as the pages named show. So does ECOR3's indexation of an indemnity asset (financial income, page 68); ECOR3 is out for the other item.
 
 ## Checks
 - **Second calculation:** an own script in Python, with its own parser, straight from the zip files: 180 amounts in 36 rows, 0 differences; growth, days, version, day of receipt, name and number of the form the same; the same reasons for the listings out (the 18 out by reading the papers are a reading, not a calculation).
