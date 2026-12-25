@@ -113,7 +113,7 @@ async function run({ outDir, today, load }) {
 
   const result = {};
   for (const g of GROUPS.filter((x) => !refused[x].length)) {
-    const store = stores[g];
+    const store = stores[g], before = structuredClone(store);
     const total = { added: 0, revised: 0, unchanged: 0, written: false, rejected: [] };
     for (const { ds, records, rejected, sourceDate } of parsed.filter((p) => p.ds.group === g)) {
       const c = T.mergeRecords(store, records, today);
@@ -124,6 +124,8 @@ async function run({ outDir, today, load }) {
       for (const r of records) periods[r.period] = Math.max(periods[r.period] || 0, records.filter((x) => x.period === r.period).length);
       store.datasets[ds.id] = { periods, sourceDate: sourceDate || known.sourceDate || null };
     }
+    const lost = T.lostStates(before, store);
+    if (lost.length) { refused[g].push(g + ': ' + lost.length + ' stored states would be lost, e.g. ' + lost[0]); continue; }
     const attribution = T.attributionOf(g, today.slice(0, 4)), renamed = store.attribution !== attribution;
     store.attribution = attribution;
     if (total.added || total.revised || renamed || !fs.existsSync(path.join(outDir, g + '.json'))) {
