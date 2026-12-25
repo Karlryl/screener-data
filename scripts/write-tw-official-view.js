@@ -11,6 +11,7 @@ const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { guardTerms } = require('../lib/guard-terms.js');
 const { buildTaiwanView, SCHEMA } = require('../lib/tw-official-view.js');
 
+const UNGUARDED = '[tw-official-view] guarded terms not checked, none configured';
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const load = (dir) => ({ ...Object.fromEntries([['income', 'income'], ['monthly', 'monthly'], ['company', 'company'], ['archive', 'half-year']].map(([k, f]) => [k, json(path.join(dir, 'tw-openapi', f + '.json'))])), printed: json(path.join(dir, 'exchange-quarters', 'tw.json')) });
 /** Taiwan listings on the boards. @param {{rows: object[]}} universe filter/universum.json. @returns {string[]} Tickers. */
@@ -37,13 +38,15 @@ function main([command, ...argv]) {
     for (const e of errors) console.error('[tw-official-view] not written: ' + e);
     if (errors.length) return 1;
     writeFileAtomic(arg('--out'), text);
+    if (!guardTerms().length) console.log(UNGUARDED);
     console.log(JSON.stringify(view.counts));
     return 0;
   }
   if (command !== 'check' || !universe || !arg('--file')) { console.error('usage: write --universe --as-of --out | check --universe --file'); return 2; }
   const errors = viewErrors(fs.readFileSync(arg('--file'), 'utf8'), boardListings(json(universe)), load(dir));
   for (const e of errors) console.error('[tw-official-view] ' + e);
-  if (!errors.length) console.log('[tw-official-view] file is good' + (guardTerms().length ? '' : '; guarded terms not checked, none configured'));
+  if (!errors.length) console.log('[tw-official-view] file is good');
+  if (!guardTerms().length) console.log(UNGUARDED);
   return errors.length ? 1 : 0;
 }
 

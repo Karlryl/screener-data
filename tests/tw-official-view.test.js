@@ -8,7 +8,7 @@ const state = (v, over = {}) => ({ form: 'ci', basis: 'ytd', v: { revenue: 300, 
 const print = (now, before) => ({ seasons: { '115Q3': [{ columns: [['115年第3季', now], ['114年第3季', before], ['115年01月01日至115年09月30日', 3000000], ['114年01月01日至114年09月30日', 2800000]] }] } });
 /** One made-up firm: nine months 3,000,000 after a half year of 1,900,000; the year before 1,000,000 in the quarter. */
 function firm(change = () => {}) {
-  const d = { name: { en: 'Test Co', local: '測試' }, sourceDates: { '2026Q2': '2026-09-10', '2026Q3': '2026-12-21' }, monthDate: '2026-10-17', asOf: '2026-12-19', printed: print(1100000, 1000000),
+  const d = { name: { en: 'Test Co', local: '測試' }, sourceDates: { '2026Q2': '2026-09-10', '2026Q3': '2026-12-21' }, monthDate: '2026-10-17', asOf: '2026-12-19', compared: ['2026Q3'], printed: print(1100000, 1000000),
     periods: { '2026Q2': state({ revenue: 1900000, grossProfit: 600000, operatingIncome: 300000, netIncome: 220000, netIncomeParent: 200000 }), '2026Q3': state({ revenue: 3000000, grossProfit: 950000, operatingIncome: 480000, netIncome: 350000, netIncomeParent: 320000 }) },
     months: { '2026-07': [350000, 2250000, 300000, 2100000], '2026-09': [400000, 3000000, 360000, 2800000] } };
   change(d);
@@ -65,6 +65,14 @@ test('a kept state that a later report restated gives no quarter; a quarter that
   assert.deepEqual(firm((d) => { d.asOf = '2027-04-19'; }), { reason: 'newest-report-too-old', detail: '2026Q3' });
 });
 
+test('a second or third quarter counts only once the earlier states were compared with the prints', () => {
+  assert.deepEqual(firm((d) => { d.compared = []; }), { reason: 'no-revenue-in-the-newest-quarter', detail: 'earlier-state-not-compared' });
+  assert.deepEqual(load().archive.compared, ['2026Q3']);
+  const marked = Object.entries(load().archive.companies).filter(([, c]) => c.periods['2026Q2']?.restated).map(([t]) => t);
+  assert.equal(marked.length, 24);
+  for (const t of ['3711.TW', '6126.TWO', '8421.TWO']) assert.ok(marked.includes(t), t);
+});
+
 test('each figure names the day of its state, what came through the copy and how far it may be off', () => {
   const { row: r } = firm((d) => { d.periods['2026Q2'].copy = true; });
   assert.deepEqual([r.sourceDate, r.revenue.sourceDate, r.revenue.uncertainty, r.revenueYearBefore.sourceDate, r.revenueYearBefore.uncertainty], ['2026-12-21', '2026-12-21', 1000, '2026-10-17', 500000]);
@@ -93,6 +101,7 @@ test('other industry forms, empty profits and unnamed firms have a reason', () =
   assert.deepEqual(firm((d) => { delete d.periods['2026Q3'].v.grossProfit; d.periods['2026Q3'].gaps = { grossProfit: 'columns do not add up' }; }).row.grossProfit, { value: null, reason: 'columns-do-not-add-up' });
   assert.deepEqual(firm((d) => { d.name = { local: '' }; }), { reason: 'no-name-in-the-register' });
   assert.deepEqual(firm((d) => { d.periods = {}; }), { reason: 'not-in-the-open-data' });
+  assert.equal(firm((d) => { delete d.periods['2026Q3'].v.revenue; }).detail, 'not-in-the-open-data');
   assert.equal(firm((d) => { d.periods['2026Q3'].v.revenue = 1800000; }).detail, 'revenue-of-the-year-shrank');
 });
 

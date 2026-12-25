@@ -29,9 +29,10 @@ const FILES = {
   'tpex:2026-09': ['tpex_05_20261107.json', AT('20261107133713', TPEX + 'mopsfin_t187ap05_O'), 'a27fea120daa8ef4543bcbf6e31426cad2e0201111ee8d97916fbb5fce2727a6'],
   'tpex:2026-10': ['tpex_05_20261117.json', AT('20261117091220', TPEX + 'mopsfin_t187ap05_O'), 'f82dba0024abefd90f4942d796ad25f375728dc09cb8584b885544ea7b7cbff0'],
 };
-/** Half years whose profit no longer fits: operating income or the parent's profit of nine months less this state is not the third quarter that the newest
- * report prints. All 1,934 firms compared on 25.12.2026 with the prints in the same collection (its folder mops_income); no figure is taken from there. */
-const RESTATED = new Set('1312.TW 2067.TWO 2392.TW 2608.TW 2756.TWO 2915.TW 3041.TW 3226.TWO 3587.TWO 3689.TWO 3711.TW 3712.TW 4535.TWO 4804.TWO 4952.TW 5386.TWO 6208.TWO 6222.TWO 6485.TWO 6844.TWO 8068.TWO 8101.TW'.split(' '));
+/** Half years that no longer fit: operating income, the parent's profit or gross profit of nine months less this state is not the third quarter that the newest
+ * report prints. All 1,927 firms with both states compared on 25.12.2026 with the prints in the same collection (its folder mops_income); no figure is taken
+ * from there. 2067.TWO is here although its half year fits and its nine months do not: which of the two is right is not known. */
+const RESTATED = new Set('1312.TW 2067.TWO 2392.TW 2608.TW 2756.TWO 2915.TW 3041.TW 3226.TWO 3587.TWO 3689.TWO 3711.TW 3712.TW 4535.TWO 4804.TWO 4952.TW 5386.TWO 6126.TWO 6208.TWO 6222.TWO 6485.TWO 6844.TWO 8068.TWO 8101.TW 8421.TWO'.split(' '));
 /** sha256 over the half-year rows of the copy, one JSON line per firm in the order of the codes: another state of the copy is not the one that was checked. */
 const COPY_SHA = '20a6599be15964ac60cd01d8ab1fe720d659ecfd4f82ecee514880453dc917e6';
 const COPY = 'https://github.com/user01ju/tw-financial-report/tree/e2c6b5a8d8b49e2dec730ea73de3eb565187dae6/data/income_statement';
@@ -64,7 +65,7 @@ function buildArchive(read, copyOf, today) {
     days[ex + ':' + month] = sourceDate;
     for (const { ticker, period, v } of records) if (period === month) of(ticker).months[month] = [v.revenue, v.revenueYtd, v.revenueLastYear, v.revenueYtdLastYear].map((x) => x ?? null); else refused.push(ticker + ' other month ' + period);
   }
-  return { refused, store: { schemaVersion: 1, group: 'half-year', unit: 'thousand TWD', attribution: T.ATTRIBUTION, monthColumns: ['month', 'yearToDate', 'monthLastYear', 'yearToDateLastYear'],
+  return { refused, store: { schemaVersion: 1, group: 'half-year', compared: ['2026Q3'], unit: 'thousand TWD', attribution: T.ATTRIBUTION, monthColumns: ['month', 'yearToDate', 'monthLastYear', 'yearToDateLastYear'],
     sources: { ...Object.fromEntries(Object.entries(FILES).map(([id, [, url, sha256]]) => [id, { url, sha256, ...(days[id] && { sourceDate: days[id] }) }])), copy: { url: COPY, sha256: COPY_SHA, confirmedBy: 'twse:short', confirmed: ['revenue', 'operatingIncome', 'netIncome'] } }, companies } };
 }
 
