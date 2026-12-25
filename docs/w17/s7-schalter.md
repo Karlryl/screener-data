@@ -72,4 +72,5 @@ P/S and P/E against the vendor (check only, never a source): median distance 3.8
 5. Reference calibration and small-company split were learned on the figures of today.
 6. `board-history/` would mix two sources from the first day on. The day-over-day gate marks that day as a break and turns the job red after the deploy, unless the register `_massstab_brueche` in `board-history/_excluded.json` names the last old day; the entry belongs into the commit that switches on. The files of the history need the mark of their source, the gate thresholds were learned on today's figures, and rank arrows, the newcomer log and Rank-IC must not compare across that day.
 7. The small-company boards stay empty where the admission starts at the size floor.
-8. Whether "older period, no rank" and "five quarters" stay as built is a question of method for the second AI.
+8. The country lists of official figures (`v1/tw/official-view.json`, the US list of #260) are unknown to the barrier and would stop the run; each needs an entry with a check of its own once its format is fixed.
+9. Whether "older period, no rank" and "five quarters" stay as built is a question of method for the second AI.
