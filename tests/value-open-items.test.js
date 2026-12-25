@@ -189,6 +189,19 @@ check('B4 catch-up: a stored day after updatedFor that the step never saw is com
   assert.strictEqual(r2.state.items.length, 0);
 });
 
+check('W17: a stored day of official figures is neither the base nor a day to catch up', () => {
+  const base = mkBase();
+  storeDay(base, '2026-09-01', { A: pit({ rev: [[Q, 100]] }) });
+  storeDay(base, '2026-09-02', { A: pit({ rev: [[Q, 900]] }) });
+  const dir = path.join(base, 'board-history', '2026-09-02');
+  for (const f of fs.readdirSync(dir)) writeJson(path.join(dir, f), { ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), figuresSource: 'official' });
+  writeJson(path.join(base, 'data-health', 'value-open-items.json'), { ...V.emptyState(), updatedFor: '2026-09-01' });
+  const r = S.runDaily({ base, date: '2026-09-03', today: rowsOf({ A: pit({ rev: [[Q, 110]] }) }), dryRun: true });
+  assert.strictEqual(r.state.items.length, 0, 'compared with 09-01');
+  const jump = S.runDaily({ base, date: '2026-09-03', today: rowsOf({ A: pit({ rev: [[Q, 900]] }) }), dryRun: true });
+  assert.strictEqual(jump.state.items.length, 1); assert.strictEqual(jump.state.items[0].firstSeen, '2026-09-03');
+});
+
 // ── 4) closing ──────────────────────────────────────────────────────────────
 const fkc = (cases, quarantines = []) => ({ cases, coverage: [], quarantines });
 // replacementValue null = a withhold-only case (the real table requires null or a number).

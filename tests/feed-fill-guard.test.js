@@ -316,6 +316,13 @@ assert.deepEqual(ROW_KEYS.filter(key => !(key in floors)), []);
   assert.ok(checkFill(officialPart(feed(rule.minRows, { ps: null }), rule).feed, rule.floors).problems.some((p) => p.includes('Das Feld ps ')));
   const gaps = officialPart(feed(rule.minRows, { pe: null, aus: ['P/E wird nicht gezeigt, weil der Gewinn je Aktie nicht belegt ist.'] }), rule).feed;
   assert.deepEqual(checkFill(gaps, rule.floors).problems.map((p) => p.slice(0, 11)), ['Das Feld pe'], 'below its floor, but not as an old quote'); assert.equal(checkFill(gaps, rule.floors).explainedShares.pe, 0);
+  // The command itself: 1,000 of 10,000 rows with figures pass as official ones and fail as a feed of the vendor.
+  const file = path.join(require('os').tmpdir(), `fill-official-${process.pid}.json`);
+  const main = () => require('child_process').spawnSync(process.execPath, [path.join(root, 'scripts/feed-fill-guard.js'), '--feed', file], { encoding: 'utf8' });
+  try {
+    fs.writeFileSync(file, JSON.stringify(feed(rule.minRows))); { const r = main(); assert.equal(r.status, 0, r.stdout + r.stderr); }
+    fs.writeFileSync(file, JSON.stringify({ ...feed(rule.minRows), figuresSource: undefined })); assert.equal(main().status, 1);
+  } finally { fs.rmSync(file, { force: true }); }
   assert.throws(() => officialPart(feed(rule.minRows - 1), rule), /erwartet sind mindestens/); assert.throws(() => officialPart(feed(5000), undefined), /amtlich/);
 }
 

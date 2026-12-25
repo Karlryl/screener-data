@@ -49,6 +49,9 @@ function build({ root = ROOT, prices, work, out }) {
   if (path.basename(out) !== SIDE.name) throw new Error(`the folder has to be named ${SIDE.name}`);
   fs.rmSync(out, { recursive: true, force: true });
   copyCheckout(root, work);
+  // The state of the day's pull, written before these steps; the index file repeats it.
+  const state = path.join(root, 'outputs/coverage-status.json');
+  if (fs.existsSync(state)) { fs.mkdirSync(path.join(work, 'outputs')); fs.copyFileSync(state, path.join(work, 'outputs/coverage-status.json')); }
   const env = { ...process.env, FINDASH_PRICES_DIR: prices };
   for (const k of ['W17_OFFICIAL_ONLY', 'W17_OFFICIAL_AS_OF', 'FINDASH_NAMES_DIR', 'FINDASH_SNAPSHOTS_DIR']) delete env[k];
   for (const [script, ...args] of steps(root, prices)) {

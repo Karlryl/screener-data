@@ -21,6 +21,8 @@ const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (
 copyCheckout(ROOT, at('root'));
 fs.rmSync(at('root/snapshots'), { recursive: true, force: true }); fs.rmSync(at('root/snapshots-smallcap'), { recursive: true, force: true }); fs.mkdirSync(at('root/snapshots'));
 for (const [t, s] of Object.entries(F.raw)) fs.writeFileSync(at('root/snapshots', safeSnapshotFilename(t)), JSON.stringify(s));
+const COVERAGE = { schema: 'coverage-status/v1', status: 'ok', generated_at: F.asOf + 'T10:00:00.000Z' };
+fs.mkdirSync(at('root/outputs')); fs.writeFileSync(at('root/outputs/coverage-status.json'), JSON.stringify(COVERAGE));
 Object.assign(process.env, { RUN_DATE_UTC: F.asOf, W21_SMALLCAP_SPLIT: '1' });
 const run = (more = {}) => build({ root: at('root'), prices: path.join(ROOT, 'prices'), work: at('work'), out: at(SIDE.name), ...more });
 
@@ -32,6 +34,7 @@ check('the real steps write four files of one run and leave the checkout as it w
   assert.equal(new Set(files.map((f) => f.generated_at)).size, 1); assert.ok(files.every((f) => f.figuresSource === undefined));
   assert.equal(read(at(SIDE.name, 'universum.json')).rows.length, Object.keys(F.raw).length);
   assert.ok(read(at(SIDE.name, 'universum.json')).rows.some((r) => Number.isFinite(r.pe)));
+  assert.ok(read(at(SIDE.name, 'index.json')).coverage, 'the state of the pull is that of the day');
   assert.equal(fs.readdirSync(at('root')).join(), before); assert.equal(fs.readdirSync(at('root/snapshots')).join(), snapshots);
   assert.equal(fs.readdirSync(at('root/data-health')).map((f) => fs.statSync(at('root/data-health', f)).mtimeMs).join(), state);
 });

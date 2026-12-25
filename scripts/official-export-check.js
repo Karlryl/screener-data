@@ -46,6 +46,8 @@ const FILES = [
 const MARKED = /^(?:excluded\.json$|vergleich\/)/;
 // Rows that name a listing without a figure of it: listings that left the exchange, and yesterday's findings of the watcher.
 const NAMES_ONLY = /^(?:excluded\.json\.listingExits|excluded\.json\.homeListing|waechter\/plausibilitaet\.json\.gestern)\b/;
+// Why a listing left the exchange: the reasons are about what the price feed says of the listing, no figure of a company rests on them.
+const LISTING_WORDS = /^excluded\.json\.listingExits\b/;
 const VENDOR = /yahoo|anbieter|lieferant/i;
 // Where the vendor is the right source: prices, and the listing key of the evidence file.
 const VENDOR_ALLOWED = /(?:\.price12m\.source|\.ath(?:\.[a-z]+)*|\.listingId|\.provenanceRunId|\.(?:n|name|url|documentUrl))$|\.newerPeriod\.fields\.[A-Za-z]+$/i;
@@ -210,7 +212,7 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
   if (!records.size) errors.push('corpus: no record');
   const visit = (node, at, name, mode) => {
     if (node === null || typeof node !== 'object') {
-      if (typeof node === 'string' && VENDOR.test(node) && !VENDOR_ALLOWED.test(at)) errors.push(`${at}: names the vendor: "${node.slice(0, 120)}"`);
+      if (typeof node === 'string' && VENDOR.test(node) && !VENDOR_ALLOWED.test(at) && !LISTING_WORDS.test(at)) errors.push(`${at}: names the vendor: "${node.slice(0, 120)}"`);
       return;
     }
     if (Array.isArray(node)) { for (const x of node) visit(x, at, name, mode); return; }

@@ -603,7 +603,7 @@
     "lib/annual-pairs.js": "412435876d72c4568243cb5a5190e1948789163111712e3998a7fa00590fc0c0",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
-    "lib/yahoo-q4-known-cases.js": "bd7a7d591d0b2378152894c600c2956b79c18eebc2ed5f03d608c68f657ee492",
+    "lib/yahoo-q4-known-cases.js": "c56ed6f9a2a78dcc42a7fd5ed6f2156ebd7eb02c06db0149dbc7dbdb11ac5dd8",
     "lib/exchange-quarter-check.js": "6646f473724b12e6386185bd4945ffe3a6f6e1b96e8a92d1047443d0120fcd37",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
@@ -1021,6 +1021,10 @@
     "authority": "W17 step s7 (formula DRAFT for the Codex blind review): the switch \"official company figures only\", off by default (W17_SWITCH 0, W17_OFFICIAL_ONLY unset). No release or ratification is claimed.",
     "scope": "Without W17_OFFICIAL_ONLY=1 no value, reason text or file changes. With it: run-screener.js does not merge the agency series that were accepted against the vendor; score.js gives no rank to a firm whose newest report has no proven year-ago period (newest-report-without-growth); lib/annual-pairs.js and lib/g31-recency.js name the reports instead of the vendor in reason texts, and the hint table of the vendor reads as empty; lib/yahoo-q4-known-cases.js refuses a record the official loader did not build. No weight, axis list, threshold or split changes.",
     "fingerprints": {
+      "lib/yahoo-q4-known-cases.js": {
+        "from": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
+        "to": "c56ed6f9a2a78dcc42a7fd5ed6f2156ebd7eb02c06db0149dbc7dbdb11ac5dd8"
+      },
       "lib/g31-recency.js": {
         "from": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
         "to": "e04e7e70cf8c1029ec785c8d8aabd1c63a924bd74c0924fad5b259c4d5212bf2"
@@ -1036,10 +1040,6 @@
       "lib/annual-pairs.js": {
         "from": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
         "to": "412435876d72c4568243cb5a5190e1948789163111712e3998a7fa00590fc0c0"
-      },
-      "lib/yahoo-q4-known-cases.js": {
-        "from": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-        "to": "bd7a7d591d0b2378152894c600c2956b79c18eebc2ed5f03d608c68f657ee492"
       }
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",

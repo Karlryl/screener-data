@@ -72,6 +72,7 @@ check('price and earnings of different shares, no market value, other currency, 
   assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps).reason, 'price-and-earnings-per-share-of-different-shares');
   assert.equal(priceEarnings(record(), { ...eps, end: '2026-06-30' }).reason, 'earnings-end-on-another-day');
   assert.equal(priceEarnings(record({ marketCap: null }), eps).reason, 'no-market-value');
+  assert.ok(eps.net > 0); assert.equal(priceEarnings(record(), { ...eps, value: -0.01 }).reason, 'loss-per-share-beside-a-profit'); assert.equal(priceEarnings(record(), { ...eps, value: -0.01, net: -5e6 }).reason, 'loss');
   assert.equal(priceSales(record({ marketCap: null })).reason, 'no-market-value');
   assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps).reason, 'no-price-in-the-currency-of-the-report');
   assert.equal(priceSales(record({ metrics: { revenueTTM: { value: -5 } } })).reason, 'revenue-not-positive');
@@ -115,8 +116,9 @@ check('EV/sales: market value, net debt and the claims of others over the revenu
   assert.equal(evSales(s, cash({ netDebt: { value: null, reason: 'x' } }), otherClaims(sheet(), DAY)).reason, 'no-net-debt');
   assert.equal(evSales(s, cash({ netDebt: { value: 20 * B, unit: 'USD', end: '2026-07-31' } }), otherClaims(sheet(), DAY)).reason, 'net-debt-of-another-day');
   assert.equal(evSales(s, cash({ netDebt: { value: -900 * B, unit: 'USD', end: DAY.end } }), otherClaims(sheet(), DAY)).reason, 'enterprise-value-not-positive');
-  assert.equal(evSales(s, cash({ shares: { everyClassPriced: false } }), otherClaims(sheet(), DAY)).reason, 'no-market-value');
-  assert.equal(evSales(s, null, null).reason, 'no-market-value');
+  assert.equal(evSales(s, cash({ shares: { everyClassPriced: false } }), otherClaims(sheet(), DAY)).reason, 'a-class-without-a-price');
+  assert.equal(evSales(s, cash({ shares: { reason: 'receipts-registered' } }), otherClaims(sheet(), DAY)).reason, 'number-of-shares-unproven');
+  assert.equal(evSales(s, null, null).reason, 'no-net-debt', 'the market value beside it is shown, so its share count is not the reason');
   assert.equal(evSales({ ...firm(), metrics: {} }, cash(), otherClaims(sheet(), DAY)).reason, 'no-revenue-of-twelve-months');
 });
 check('dividend yield: declared dividends over the price; unknown is never zero', () => {
@@ -132,7 +134,11 @@ check('a market value of an earlier day follows the price, a step like a split w
   const at = (now, then, close = then) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: 1000, asOf: '2026-12-18' } }); toPriceOfDay(s, then, '2026-12-22', close); return s.marketCap; };
   assert.deepEqual(at(110, 100), { value: 1100, asOf: '2026-12-22' });
   assert.deepEqual(at(100, 100), { value: 1000, asOf: '2026-12-18' });
-  for (const [now, then] of [[50, 100], [66, 100], [150, 100], [100, null], [null, 100], [80, 100], [75.5, 100]]) assert.equal(at(now, then).value, null, now + '/' + then);
+  for (const [now, then] of [[50, 100], [66, 100], [150, 100], [100, null], [null, 100], [80, 100], [75.5, 100]]) {
+    const cap = at(now, then); assert.equal(cap.value, null, now + '/' + then); assert.equal(cap.heldFor, now && then ? 'price-moved-like-a-split' : 'no-price-of-both-days');
+  }
+  const held = record({ marketCap: { value: null, heldFor: 'price-moved-like-a-split' } });
+  assert.deepEqual([priceSales(held).reason, priceEarnings(held, eps).reason, evSales(held, cash(), null).reason], Array(3).fill('price-moved-like-a-split'));
   assert.ok(Math.abs(at(78, 100).value - 780) < 1e-9 && Math.abs(at(82, 100).value - 820) < 1e-9);
   // The close of the store day is recalculated after a split: 5 for 4, a stock dividend of 5 %, no close at all. A dividend moves it a little.
   for (const [now, close] of [[80, 80], [95.2, 95.24], [100, 80], [100, null]]) assert.equal(at(now, 100, close).value, null, now + '/' + close);

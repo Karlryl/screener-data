@@ -106,12 +106,18 @@ const child = (on, code) => {
     const code = `const s=JSON.parse(require('fs').readFileSync(${JSON.stringify(p)})),K=require('./lib/financial-known-cases.js'),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js'),W=require('./scripts/write-filter-universe.js');
       const row=x=>W.buildUniverse({snapshots:[x],excluded:new Map([[x.meta.ticker,['data-suspect']]]),generatedAt:'2026-12-19T10:00:00.000Z'}).rows[0];
       const loss=structuredClone(s);loss.metrics.pe={value:null,loss:true};loss.annual.annualNetIncome[0].value=5e9;const year=structuredClone(s);year.metrics.pe={value:null};year.annual.annualNetIncome[0].value=-5e9;const ctva=structuredClone(s);ctva.meta.ticker='CTVA';const old=structuredClone(s);old.marketCap.regularMarketTime='2026-12-01T21:00:00.000Z';const o=prepareSnapshot(old);
-      console.log(JSON.stringify({held:K.table.quarantines.map(q=>q.ticker).sort(),reasons:K.table.quarantines.map(q=>q.reason),free:row(prepareSnapshot(s)),loss:row(prepareSnapshot(loss)),year:row(prepareSnapshot(year)),ctva:row(prepareSnapshot(ctva)),old:row(o),reason:o.meta.marketCapReason,value:o.marketCap.value}))`;
+      const only=structuredClone(loss);for(const k of ['priceSales','enterpriseToRevenue','grossMargin','fcfMarginTTM'])only.metrics[k]={value:null};
+      const S=require('./src/scoring/score.js'),routeEntry=x=>S.routeEntry(x,require('./src/scoring/formulas/index.js')),value=x=>require('./scripts/write-bewertung-export.js').buildFeed({snapshots:[x],generatedAt:'2026-12-19T10:00:00.000Z'}).rows.map(r=>[r.ep,r.cp,r.bp,r.nd].filter(Number.isFinite).length);
+      const route=x=>{const r=routeEntry(prepareSnapshot(structuredClone(x)));return [r.action,r.reason??null]};const held=K.table.quarantines.map(q=>{const x=structuredClone(s);x.meta.ticker=q.ticker;return route(x)});
+      console.log(JSON.stringify({route:route(s),heldRoutes:held,valued:value(prepareSnapshot(s)),heldValued:value(prepareSnapshot(ctva)),only:row(prepareSnapshot(only)),held:K.table.quarantines.map(q=>q.ticker).sort(),reasons:K.table.quarantines.map(q=>q.reason),free:row(prepareSnapshot(s)),loss:row(prepareSnapshot(loss)),year:row(prepareSnapshot(year)),ctva:row(prepareSnapshot(ctva)),old:row(o),reason:o.meta.marketCapReason,value:o.marketCap.value}))`;
     const env = process.env.RUN_DATE_UTC; process.env.RUN_DATE_UTC = F.asOf;
     let r, off; try { r = child(true, code); off = child(false, "console.log(JSON.stringify(require('./lib/financial-known-cases.js').table.quarantines.map(q=>[q.ticker,q.reason])))"); } finally { if (env === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = env; }
     assert.deepEqual(r.held, ['1CTVA.MI', '2X0.DE', 'CTVA', 'CTVA.VI', 'DRVN', 'GSHD', 'HUBG', 'VYLR']);
     assert.ok(Number.isFinite(r.free.ps) && Number.isFinite(r.free.g)); for (const k of ['ps', 'evs', 'pe', 'g', 'g3', 'fcf', 'gm', 'r40']) assert.equal(r.ctva[k] ?? null, null, k);
     assert.deepEqual([r.loss.peSt, r.loss.zb, r.year.peSt], ['verlust', '2026-09-26', 'unbekannt'], 'the twelve months decide, not the last year');
+    assert.equal(r.route[0], 'route'); assert.equal(r.heldRoutes.length, 8); assert.ok(r.heldRoutes.every(([action, reason]) => action === 'exclude' && reason === 'data-suspect'), JSON.stringify(r.heldRoutes));
+    assert.ok(r.valued[0] >= 3); assert.ok(r.heldValued.every((n) => n === 0), 'no valuation figure of a held firm');
+    assert.deepEqual([r.only.peSt, r.only.zb], ['verlust', '2026-09-26'], 'a loss alone names the end of its twelve months');
     assert.equal(r.value, null); assert.match(r.reason, /^Letzte Kursmeldung vom 01\.12\.2026, .* sobald eine aktuelle Kursmeldung vorliegt\./);
     assert.ok(r.old.aus.some((a) => /die Kursmeldung vom 01\.12\.2026 ist zu alt\.$/.test(a)), JSON.stringify(r.old.aus));
     for (const text of [...r.reasons, r.reason, ...r.old.aus, ...r.ctva.aus]) assert.doesNotMatch(text, /yahoo|anbieter|lieferant/i);
@@ -222,6 +228,22 @@ const child = (on, code) => {
       assert.equal(out.meta.ticker, s.meta.ticker); assert.equal(out.marketCap.value, null); assert.deepEqual([out.timeseries, out.annual], [{}, {}]);
       assert.ok(Object.keys(out.metrics).every((k) => k === 'fiftyTwoWeekHigh'));
     }
+  });
+  await check('barrier: why a listing left the exchange may name the price feed, a listing beside it may not', () => {
+    const exit = (hinweis) => (b, x) => { x.listingExits[0].hinweis = hinweis; }, words = 'Der Anbieterbefund allein belegt kein Delisting.';
+    assert.deepEqual(exported(exit(words)).errors, []); assert.deepEqual(exported((b, x) => { x.listingExits[0].grund = 'delisted-kein-yahoo-listing'; }).errors, []);
+    assert.match(exported((b, x) => { x.rows.push({ ticker: firms[0].meta.ticker, reasonText: words }); }).errors.join(), /names the vendor/);
+  });
+  await check('switch on: a stored board day and the lists say whose figures they hold, and the hint on a newer report does not name the vendor', () => {
+    const code = `const W=require('./scripts/write-board-history.js'),E=require('./scripts/write-findash-export.js');
+      const day=W.buildBoardVintage('energy',{profitable:[],unprofitable:[]},'2026-12-19',{formulaVersion:null,generatedAt:null},null);
+      const hint=E.newerReportHint({mostRecentQuarter:'2026-09-30'},{basis:'quarter',periodEnd:'2026-03-31'});
+      console.log(JSON.stringify({mark:day.figuresSource??null,as:day.figuresAsOf??null,hint:hint?.reason??null}))`;
+    const on = child(true, code), off = child(false, code);
+    assert.deepEqual([on.mark, on.as, off.mark, off.as], ['official', F.asOf, null, null], 'without the mark the watcher would skip the market values every day');
+    assert.match(off.hint, /laut Yahoo/); assert.ok(on.hint.length > 40); assert.doesNotMatch(on.hint, /yahoo|anbieter|lieferant/i);
+    // The barrier refuses these two without the mark (above); here only that the writers set it.
+    for (const f of ['write-excluded-list.js', 'write-umsatz-vergleich-export.js']) assert.match(fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8'), /\n {4}\.\.\.fileMark\(\),/, f);
   });
   await check('barrier refuses a file nobody has classed, an unreadable file and an export without figures', () => {
     assert.match(exported(undefined, { 'neu/liste.json': { rows: [] } }).errors.join(), /nobody has classed/);
