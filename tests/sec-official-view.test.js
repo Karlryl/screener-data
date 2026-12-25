@@ -149,14 +149,16 @@ test('update keeps the names of our firms from the ticker list of SEC', async ()
 
 test('before the deploy: a refused list is withdrawn, one that never came is missing, a good one stays (findash empties its copy only at a withdrawal)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-settle-')), at = (...n) => path.join(dir, ...n), log = console.log, err = console.error, out = [];
-  const files = folder({ AAA: firm(1), BBB: firm(2), CCC: firm(3) }), good = JSON.stringify(V.buildView(files, NAMES)) + '\n', gone = JSON.stringify({ schema: 'sec-official-view/v1', withdrawn: true, asOf: DAY }) + '\n';
+  const files = folder({ AAA: firm(1), BBB: firm(2), CCC: firm(3) }), good = JSON.stringify(V.buildView(files, NAMES)) + '\n', gone = 'withdrawn', kept = JSON.stringify({ schema: 'sec-official-view/v1', withdrawn: true, asOf: DAY, generatedAt: DAY + 'T05:00:00.000Z' }) + '\n', began = new Date().toISOString();
   const run = ({ list, quarters = files, refused = false, asOf = DAY }) => {
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     if (quarters) { fs.mkdirSync(at('quarters')); for (const [n, t] of quarters) fs.writeFileSync(at('quarters', n), t); }
     if (list !== undefined) fs.writeFileSync(at('list'), list);
     if (refused) fs.writeFileSync(at('mark'), '');
     const code = W.main(['settle', '--quarters', at('quarters'), '--file', at('list'), '--as-of', asOf, '--refused', at('mark')]);
-    return [code, fs.existsSync(at('list')) ? fs.readFileSync(at('list'), 'utf8') : null];
+    if (!fs.existsSync(at('list'))) return [code, null];
+    const text = fs.readFileSync(at('list'), 'utf8'), v = JSON.parse(text), fresh = v.withdrawn && v.generatedAt >= began && v.generatedAt <= new Date().toISOString();
+    return [code, fresh && text === JSON.stringify({ schema: 'sec-official-view/v1', withdrawn: true, asOf, generatedAt: v.generatedAt }) + '\n' ? gone : text];
   };
   const named = (name, change) => { const m = new Map(files), x = JSON.parse(m.get(name)); change(x); return m.set(name, JSON.stringify(x)); }, one = [...files.keys()].find((n) => /AAA/.test(n));
   try {
@@ -170,7 +172,9 @@ test('before the deploy: a refused list is withdrawn, one that never came is mis
     assert.deepEqual([run({ quarters: wrong }), run({ quarters: wrong, list: good }), run({ quarters: new Map([...files].filter(([n]) => n !== one)) })], Array(3).fill([0, gone]), 'an error against a figure or a file');
     assert.deepEqual(run({ quarters: wrong, list: JSON.stringify(V.buildView(wrong, NAMES)) + '\n' }), [0, gone], 'the list repeats the refused folder faithfully');
     // In scoring it is gone and has left a mark, or the withdrawal of sec-latest arrives.
-    assert.deepEqual([run({ list: good, quarters: null, refused: true }), run({ quarters: null, refused: true }), run({ list: gone, quarters: null }), run({ list: gone })], Array(4).fill([0, gone]));
+    assert.deepEqual([run({ list: good, quarters: null, refused: true }), run({ quarters: null, refused: true })], Array(2).fill([0, gone]));
+    assert.deepEqual([run({ list: kept, quarters: null }), run({ list: kept })], Array(2).fill([0, kept]), 'it keeps its own time');
+    for (const odd of [kept.replace(DAY + '"', '2026-12-18"'), kept.replace(DAY + 'T05', 'x'), kept.replace('true', 'false'), kept.replace('/v1', '/v2'), kept.replace('}', ',"rows":[]}'), 'null']) assert.deepEqual(run({ list: odd }), [0, gone], odd);
     assert.deepEqual([run({ list: good, quarters: null }), run({}), run({ quarters: null }), run({ list: good, quarters: new Map() })], Array(4).fill([0, null]), 'something never came: nothing is said about the figures');
     // Too little or too old, with the real messages of the check.
     const list = Object.fromEntries(['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG'].map((t, i) => [t, i ? 'older-report-not-read-yet' : firm(1)])), small = folder(list);

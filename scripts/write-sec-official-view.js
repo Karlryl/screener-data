@@ -14,6 +14,13 @@ const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { guardTerms } = require('../lib/guard-terms.js');
 const { buildView, viewErrors, SCHEMA } = require('../lib/sec-official-view.js'), { speaksAgainst } = require('../lib/sec-quarter-series.js'), { checkFolder } = require('./write-sec-quarter-series.js');
 
+/** Whether a text is the withdrawal of this day: these four fields and nothing else. */
+function isWithdrawal(text, asOf) {
+  let v;
+  try { v = JSON.parse(text); } catch { return false; }
+  return Object.keys(v || {}).join() === 'schema,withdrawn,asOf,generatedAt' && v.schema === SCHEMA && v.withdrawn === true && v.asOf === asOf && Number.isFinite(Date.parse(v.generatedAt));
+}
+
 const readFolder = (dir) => new Map(fs.readdirSync(dir).map((n) => [n, fs.readFileSync(path.join(dir, n), 'utf8')]));
 
 function main([command, ...argv]) {
@@ -27,12 +34,13 @@ function main([command, ...argv]) {
     return 0;
   }
   if (command === 'settle' && opt.quarters && opt.file && /^\d{4}-\d{2}-\d{2}$/.test(opt.asOf || '')) {
-    const withdrawal = JSON.stringify({ schema: SCHEMA, withdrawn: true, asOf: opt.asOf }) + '\n', folder = checkFolder(opt.quarters, opt.asOf);
-    const already = fs.existsSync(opt.file) && fs.readFileSync(opt.file, 'utf8') === withdrawal, list = already ? 3 : main(['check', '--quarters', opt.quarters, '--file', opt.file]);
+    if (fs.existsSync(opt.file) && isWithdrawal(fs.readFileSync(opt.file, 'utf8'), opt.asOf)) { console.log('::warning::sec/official-view.json is withdrawn since sec-latest.'); return 0; }
+    const folder = checkFolder(opt.quarters, opt.asOf), list = main(['check', '--quarters', opt.quarters, '--file', opt.file]);
     if (!folder.length && list === 0) return 0;
     const refused = list === 3 || speaksAgainst(folder) || (!!opt.refused && fs.existsSync(opt.refused));
     fs.rmSync(opt.file, { force: true });
-    if (refused) writeFileAtomic(opt.file, withdrawal);
+    // The time lets findash tell which of two files of one day is the later one.
+    if (refused) writeFileAtomic(opt.file, JSON.stringify({ schema: SCHEMA, withdrawn: true, asOf: opt.asOf, generatedAt: new Date().toISOString() }) + '\n');
     console.log('::warning::sec/official-view.json ' + (refused ? 'did not pass its check and is withdrawn' : 'is missing, too small or too old and left out') + '; the daily boards are deployed anyway.');
     return 0;
   }
