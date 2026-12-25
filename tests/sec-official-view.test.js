@@ -147,11 +147,35 @@ test('update keeps the names of our firms from the ticker list of SEC', async ()
   assert.deepEqual([state.tickers, state.names], [{ AAA: CIK(1), NEW: null }, { [CIK(1)]: 'Alpha Corp' }]);
 });
 
+test('before the deploy: a refused list is withdrawn, one that never came is missing, a good one stays (findash empties its copy only at a withdrawal)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-settle-')), at = (...n) => path.join(dir, ...n), log = console.log, err = console.error, out = [];
+  const files = folder({ AAA: firm(1), BBB: firm(2), CCC: firm(3) }), good = JSON.stringify(V.buildView(files, NAMES)) + '\n', gone = JSON.stringify({ schema: 'sec-official-view/v1', withdrawn: true, asOf: DAY }) + '\n';
+  const run = ({ list, quarters = true, refused = false, asOf = DAY }) => {
+    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(at('quarters'), { recursive: true });
+    if (quarters) for (const [n, t] of files) fs.writeFileSync(at('quarters', n), t);
+    if (list !== undefined) fs.writeFileSync(at('list'), list);
+    if (refused) fs.writeFileSync(at('mark'), '');
+    const code = W.main(['settle', '--quarters', at('quarters'), '--file', at('list'), '--refused', at('mark'), '--as-of', asOf]);
+    return [code, fs.existsSync(at('list')) ? fs.readFileSync(at('list'), 'utf8') : null];
+  };
+  try {
+    console.log = (x) => out.push(x); console.error = () => {};
+    assert.deepEqual(run({ list: good }), [0, good]);
+    assert.ok(!out.some((x) => /::warning::/.test(x)));
+    for (const list of [good.replace('"rows"', '"rowz"'), 'cut off {', '']) assert.deepEqual(run({ list }), [0, gone], list.slice(0, 20));
+    assert.match(out.at(-1), /^::warning::.*withdrawn/);
+    assert.deepEqual([run({ list: good, quarters: false, refused: true }), run({ quarters: false, refused: true })], [[0, gone], [0, gone]], 'its quarters were refused');
+    assert.deepEqual([run({ list: good, quarters: false }), run({}), run({ quarters: false })], [[0, null], [0, null], [0, null]], 'something never came: nothing is said about the figures');
+    assert.match(out.at(-1), /^::warning::.*missing/);
+    assert.equal(run({ list: good, asOf: '' })[0], 2);
+  } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 const CHECK_STEP = [
   'name: Check list of official figures (additive, fail-soft)',
   '        run: |',
-  '          node scripts/write-sec-official-view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||',
-  '            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json is missing or did not pass its check; the daily boards are deployed anyway."; }',
+  '          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --refused "$RUNNER_TEMP/sec-quarters-refused" --as-of "$RUN_DATE_UTC" ||',
+  '            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."; }',
 ].join('\n');
 test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
   const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
@@ -162,9 +186,10 @@ test('the data run: the list comes after the quarters, passes only when checked,
   assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
   for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
-  assert.ok(down.includes('path: outputs/findash-export/v1/sec') && check.includes('view.js check --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json ||') && check.includes('rm -f outputs/findash-export/v1/sec/official-view.json;'));
+  assert.ok(down.includes('path: outputs/findash-export/v1/sec'));
+  assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('{ [ ! -f outputs/findash-export/v1/sec/quarters/index.json ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters;'), 'quarters that came and were refused leave a mark, before they are removed');
   // The whole step, word for word: a condition, an early exit or a swallowed result would let an unchecked list into the export.
   assert.equal(check.split('\n\n')[0], CHECK_STEP);
   assert.doesNotMatch(write, /\|\| true|exit 0/);
-  assert.ok(jobs.scoring.indexOf('view.js check') < jobs.scoring.lastIndexOf('kein-signal-im-oeffentlichen-baum.test.js\n'), 'before the guard over the export');
+  assert.ok(jobs.scoring.indexOf('view.js settle') < jobs.scoring.lastIndexOf('kein-signal-im-oeffentlichen-baum.test.js\n'), 'before the guard over the export');
 });

@@ -15,6 +15,8 @@ Operating income and gross profit may be empty; the cell then carries its reason
 { "schema": "sec-official-view/v1", "asOf": "", "generatedAt": "", "indexedThrough": "last filing day known",
   "counts": { "listings": 0, "rows": 0, "firms": 0, "withGrowth": 0, "without": {} }, "rows": [], "without": [ { "ticker": "", "reason": "", "detail": "" } ] }
 ```
+**Withdrawal.** `{"schema":"sec-official-view/v1","withdrawn":true,"asOf":"YYYY-MM-DD"}` instead of the list: the list, or the quarters it is made from, arrived in the deploy job and did not pass its check there. findash then empties its copy. A list that is only missing says nothing about the figures; findash keeps the last good one, with its date and a warning. Written by `settle` in `scripts/write-sec-official-view.js`. A folder that is refused earlier, in `sec-latest` (too few firms after a lost cache), is not handed on, so the list is missing that day, not withdrawn.
+
 | Field of a row | Content |
 | --- | --- |
 | `ticker`, `cik` | As in `v1/sec/quarters/index.json` |
