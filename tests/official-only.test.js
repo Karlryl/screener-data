@@ -101,12 +101,33 @@ const child = (on, code) => {
     'a P/S on another market value': [(b) => { b.profitable[0].ps = 99; }, /P\/S 99/],
     'a P/E the record does not carry': [(b) => { b.profitable[0].pe = 12.5; }, /P\/E 12.5/],
     'a dividend yield, which has no official figure yet': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1.2, which has no official figure/],
+    'a growth of the filter that no two figures give': [(b) => { b.profitable[0].g = 77.7; }, /growth 77\.7, which no two/],
+    'a three-year growth of another source': [(b) => { b.profitable[0].g3 = 66.6; }, /three-year growth 66\.6/],
+    'a yield on earnings the record does not give': [(b) => { b.profitable[0].ep = 55.5; }, /ep 55\.5/],
+    'a debt ratio the record does not give': [(b) => { b.profitable[0].nd = 44.4; }, /nd 44\.4/],
+    'quarterly earnings per share of the vendor': [(b) => { b.profitable[0].q4 = [{ q: '2026-09-30', eps: 1 }]; }, /q4, quarterly/],
     'a reason that names the vendor': [(b) => { b.profitable[0].g31Hinweis = { reason: 'Die Firma hat laut Yahoo schon Zahlen' }; }, /names the vendor/],
     'a stored market value of a firm that left': [(b, x) => { x.sizeExits.push({ ticker: '000048.SZ', marketCapUsd: 799185237 }); }, /000048\.SZ has no official record/],
   };
   await check('barrier: a clean export passes and really is compared', () => {
     const r = exported();
     assert.equal(firms.length, 3); assert.deepEqual(r.errors, []); assert.equal(r.compared, 3);
+  });
+  // None of the firms prints a total debt; one record of the test gets one, on disk as well.
+  if (!Number.isFinite(firms[0].annual.annualBalance[0].totalDebt)) {
+    firms[0].annual.annualBalance[0].totalDebt = 2 * firms[0].annual.annualBalance[0].totalCash;
+    fs.writeFileSync(path.join(good.out, firms[0].meta.ticker + '.json'), JSON.stringify(firms[0]));
+  }
+  await check('barrier: the filter growth, the three-year growth and the valuation figures of the record itself pass', () => {
+    const two = (v) => Math.round(v * 100) / 100, seen = { g: 0, g3: 0, ep: 0, cp: 0, bp: 0, nd: 0 };
+    const r = exported((b) => b.profitable.forEach((row, i) => {
+      const s = firms[i], a = s.annual, sheet = a.annualBalance[0], cap = s.marketCap.value, v = (x) => x?.value;
+      Object.assign(row, { g: two(row.revGrowthYoYPct), g3: two((Math.cbrt(v(a.annualRev[0]) / v(a.annualRev[3])) - 1) * 100), ep: two(v(a.annualNetIncome[0]) / cap * 100),
+        cp: two(v(a.annualOCF[0]) / cap * 100), bp: two(sheet.totalEquity / cap * 100), nd: two(((sheet.totalDebt ?? NaN) - (sheet.totalCash ?? NaN)) / v(a.annualOCF[0])) });
+      for (const k of Object.keys(seen)) if (Number.isFinite(row[k])) seen[k]++;
+    }));
+    assert.deepEqual(r.errors, []);
+    for (const [k, n] of Object.entries(seen)) assert.ok(n > 0, 'no firm of the test has ' + k);
   });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
   await check('barrier refuses a file nobody has classed, an unreadable file and an export without figures', () => {

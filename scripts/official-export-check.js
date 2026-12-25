@@ -8,8 +8,9 @@
  *   1. a file nobody has classed: a new writer could carry vendor figures into the tree;
  *   2. a row of a listing without an official record;
  *   3. a figure that differs from the record: market value, free cash flow margin, gross margin, P/E, P/S (calculated again), and the
- *      growth, calculated again from the two figures of the record at the ends the row names; EV/sales, dividend yield, payout ratio and
- *      return on equity have no official figure yet and must be empty;
+ *      growth, calculated again from the two figures of the record at the ends the row names; three-year growth and the figures of
+ *      bewertung.json (calculated again); EV/sales, dividend yield, payout ratio,
+ *      return on equity and quarterly earnings per share have no official figure yet and must be empty;
  *   4. a text or source that names the vendor outside prices, targets and estimates.
  *
  * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1]      Exit 0 clean, 1 refused, 2 usage.
@@ -50,6 +51,24 @@ function atEnd(record, basis, end) {
   return i < 0 ? null : figure((record.growthRevenue ?? record[box])[field][i]);
 }
 
+/** Whether a growth without a named end is one between two positions of the record a year apart. The feed of the filter names no end. */
+function isGrowthOf(record, shown) {
+  return [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([box, field]) => {
+    const values = (record.growthRevenue ?? record[box])?.[field] || [], days = (record[box]?.[field + 'Ends'] || []).map((e) => Date.parse(e) / 86400000);
+    return values.some((now, i) => values.some((before, k) => days[i] - days[k] > 330 && days[i] - days[k] < 400 && figure(before) > 0 && figure(now) !== null
+      && near(shown, (figure(now) / figure(before) - 1) * 100, 0.006)));
+  });
+}
+
+/** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */
+function valuationDifferences(row, record, cap) {
+  const a = record.annual || {}, sheet = a.annualBalance?.[0] || {}, cash = figure(a.annualOCF?.[0]), of = (v) => v / cap * 100;
+  const want = { ep: of(figure(a.annualNetIncome?.[0]) ?? NaN), cp: of(cash ?? NaN), bp: of(figure(sheet.totalEquity) ?? NaN), nd: ((figure(sheet.totalDebt) ?? NaN) - (figure(sheet.totalCash) ?? NaN)) / (cash ?? NaN) };
+  const out = Object.entries(want).filter(([k, v]) => Number.isFinite(row[k]) && !near(row[k], v, 0.006)).map(([k, v]) => `${k} ${row[k]}, from the record ${v}`);
+  if (row.q4 !== undefined) out.push('q4, quarterly earnings per share without an official source');
+  return out;
+}
+
 /** Compares one row with the record of its listing. @returns {string[]} What differs. */
 function differences(row, record) {
   const out = [], cap = figure(record.marketCap), shownCap = row.marketCap ?? row.mc;
@@ -68,7 +87,10 @@ function differences(row, record) {
       out.push(`growth ${row.revGrowthYoYPct} (${row.revGrowthBasis} to ${row.revGrowthSourcePeriodEnd}), in the record ${now} against ${before}`);
     }
   }
-  return out;
+  if (Number.isFinite(row.g) && !isGrowthOf(record, row.g)) out.push(`growth ${row.g}, which no two figures of the record give`);
+  const years = record.annual?.annualRev || [], three = (Math.cbrt((figure(years[0]) ?? NaN) / (figure(years[3]) ?? NaN)) - 1) * 100;
+  if (Number.isFinite(row.g3) && !near(row.g3, three, 0.006)) out.push(`three-year growth ${row.g3}, from the record ${three}`);
+  return out.concat(valuationDifferences(row, record, cap));
 }
 
 /**
@@ -99,7 +121,7 @@ function checkExport(v1, corpus) {
       const record = records.get(ticker);
       if (!record) errors.push(`${at}: ${ticker} has no official record`);
       else for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
-      if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
+      if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'g', 'ep', 'cp', 'bp', 'nd', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
     }
     for (const [k, v] of Object.entries(node)) visit(v, `${at}.${k}`, name, mode);
   };
