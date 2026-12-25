@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
-const { fileMark, officialOnly, namesOnly, NO_OFFICIAL } = require('../lib/official-only.js');
+const { fileMark, officialOnly, namesOnly, sourceText, NO_OFFICIAL } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
@@ -385,7 +385,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     // because its stalePriceHold is never cleared while its market cap stays empty.
     const kursAlt = snapshot.marketCap?.source === STALE_PRICE_SOURCE || (snapshot.marketCap?.source === 'class-sum' && !!meta.stalePriceHold && !finite(snapshot.marketCap?.value));
     // Short on purpose: about 2,100 such hints on 03.11. sit in a file with a 6 MB ceiling (5.6 MB before them).
-    const meldung = meta.stalePriceHold?.priceDay ? `die Kursmeldung von Yahoo vom ${meta.stalePriceHold.priceDay.split('-').reverse().join('.')}` : 'die Kursmeldung von Yahoo';
+    const meldung = sourceText(meta.stalePriceHold?.priceDay ? `die Kursmeldung von Yahoo vom ${meta.stalePriceHold.priceDay.split('-').reverse().join('.')}` : 'die Kursmeldung von Yahoo');
     const zeige = (label, value) => {
       if (!kursAlt || value === null || value === undefined) return value;
       aus.push(`${label} wird nicht gezeigt, ${meldung} ist zu alt.`);

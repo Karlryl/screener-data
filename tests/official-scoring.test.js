@@ -162,6 +162,16 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(r40.mcapBelegt(null, full, meta, count()), 9e11); assert.equal(r40.klasseR40({ onBoard: false, marketCap: null }), null);
     assert.equal(r40.datenSuspekt(AMD), false); assert.equal(r40.datenSuspekt(low), true);
   });
+  check('Rule of 40: a firm the scoring excludes gets no rank here either, with the switch only', () => {
+    const { sammleKandidaten } = require('../scripts/write-rule40-export.js'), AAPL = of('AAPL'), dir = path.join(TMP, 'r40');
+    put('r40/v1/index.json', JSON.stringify({ schema: 'findash-export/v1', generated_at: F.asOf + 'T09:00:00.000Z', branches: ['technology'] })); put('r40/v1/full/technology.json', JSON.stringify({ profitable: [], unprofitable: [] }));
+    const listed = (s, on) => {
+      put('r40/snap/AAPL.json', JSON.stringify(s)); if (on) process.env.W17_OFFICIAL_ONLY = '1';
+      try { return sammleKandidaten({ v1Dir: path.join(dir, 'v1'), snapshotsDir: path.join(dir, 'snap') }).kandidaten.length; } finally { delete process.env.W17_OFFICIAL_ONLY; }
+    };
+    const unread = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
+    assert.deepEqual([listed(AAPL, true), listed(unread, true), listed(unread, false)], [1, 0, 1]);
+  });
   check('sales comparison: a row without a market value is left out, the bound is no substitute', () => {
     const { exclusionOf } = require('../scripts/write-umsatz-vergleich-export.js'), ends = ['2026-09-30', '2025-09-30'];
     const source = { revenueQ: [150, 100], revenueQEnds: ends, reportedRevenueQEnds: ends }, row = { ticker: 'AMD', rankGrund: null, revGrowthBasis: 'quarter', marketCapLowerBound: { value: 9e11 } };

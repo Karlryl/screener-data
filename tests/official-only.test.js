@@ -101,6 +101,23 @@ const child = (on, code) => {
     assert.deepEqual([on.marks, off.marks], [{ figuresSource: 'official', figuresAsOf: F.asOf, scoreSource: 'official' }, {}]);
   });
 
+  await check('switch on: a hold on wrong statements stays, and no reason for an old quote or a hold names the vendor', () => {
+    const p = path.join(good.out, 'AAPL.json');
+    const code = `const s=JSON.parse(require('fs').readFileSync(${JSON.stringify(p)})),K=require('./lib/financial-known-cases.js'),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js'),W=require('./scripts/write-filter-universe.js');
+      const row=x=>W.buildUniverse({snapshots:[x],excluded:new Map([[x.meta.ticker,['data-suspect']]]),generatedAt:'2026-12-19T10:00:00.000Z'}).rows[0];
+      const ctva=structuredClone(s);ctva.meta.ticker='CTVA';const old=structuredClone(s);old.marketCap.regularMarketTime='2026-12-01T21:00:00.000Z';const o=prepareSnapshot(old);
+      console.log(JSON.stringify({held:K.table.quarantines.map(q=>q.ticker).sort(),reasons:K.table.quarantines.map(q=>q.reason),free:row(prepareSnapshot(s)),ctva:row(prepareSnapshot(ctva)),old:row(o),reason:o.meta.marketCapReason,value:o.marketCap.value}))`;
+    const env = process.env.RUN_DATE_UTC; process.env.RUN_DATE_UTC = F.asOf;
+    let r, off; try { r = child(true, code); off = child(false, "console.log(JSON.stringify(require('./lib/financial-known-cases.js').table.quarantines.map(q=>[q.ticker,q.reason])))"); } finally { if (env === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = env; }
+    assert.deepEqual(r.held, ['1CTVA.MI', '2X0.DE', 'CTVA', 'CTVA.VI', 'DRVN', 'GSHD', 'HUBG', 'VYLR']);
+    assert.ok(Number.isFinite(r.free.ps) && Number.isFinite(r.free.g)); for (const k of ['ps', 'evs', 'pe', 'g', 'g3', 'fcf', 'gm', 'r40']) assert.equal(r.ctva[k] ?? null, null, k);
+    assert.equal(r.value, null); assert.match(r.reason, /^Letzte Kursmeldung vom 01\.12\.2026, .* sobald eine aktuelle Kursmeldung vorliegt\./);
+    assert.ok(r.old.aus.some((a) => /die Kursmeldung vom 01\.12\.2026 ist zu alt\.$/.test(a)), JSON.stringify(r.old.aus));
+    for (const text of [...r.reasons, r.reason, ...r.old.aus, ...r.ctva.aus]) assert.doesNotMatch(text, /yahoo|anbieter|lieferant/i);
+    assert.match(r.reasons.join(), /Die ausgelesenen Berichte zeigen die Zahlen der früheren Corteva samt Pflanzenschutz/); assert.doesNotMatch(r.reasons.join(), /negativem Umsatz/);
+    assert.ok(off.length > 20 && off.some(([, reason]) => /Anbieter/.test(reason)), 'switch off: every hold with its own words');
+  });
+
   // A small export of three firms, built from the records themselves.
   const firms = fs.readdirSync(good.out).filter((f) => f !== '_manifest.json').map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')))
     .filter((s) => Number.isFinite(s.marketCap?.value) && s.timeseries.revenueQ?.[4]?.value > 0 && !s.growthRevenue).slice(0, 3);

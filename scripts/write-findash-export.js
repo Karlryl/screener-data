@@ -716,7 +716,7 @@ function ergaenzeWachstumsBasis(out, snapshotStore = 'auto') {
   const neuer = passt && leg.periodEnd && !Object.hasOwn(out, 'runwayQuarters') && snapshotStore !== 'smallcap' ? heldNewerSibling(derivations.meta, out.ticker, leg.periodEnd) : null;
   if (neuer) {
     const tag = d => d.slice(0, 10).split('-').reverse().join('.');
-    const reason = `Die Notierung ${neuer.ticker} derselben Firma hat neuere Zahlen bis ${tag(neuer.periodEnd)}, ihr Börsenwert ist wegen einer alten Kursmeldung von Yahoo zurückgehalten. Gezeigt werden die Zahlen von ${out.ticker} bis ${tag(leg.periodEnd)}.`;
+    const reason = sourceText(`Die Notierung ${neuer.ticker} derselben Firma hat neuere Zahlen bis ${tag(neuer.periodEnd)}, ihr Börsenwert ist wegen einer alten Kursmeldung von Yahoo zurückgehalten. Gezeigt werden die Zahlen von ${out.ticker} bis ${tag(leg.periodEnd)}.`);
     out.g31Hinweis = out.g31Hinweis ? { ...out.g31Hinweis, reason: `${out.g31Hinweis.reason} ${reason}` } : { code: 'gehaltene-notierung-neuer', reason };
   }
   // G31 with G2 (lane sd-halbjahr, 12.11.2026): the company has reported a later period than the shown one, but the data hold

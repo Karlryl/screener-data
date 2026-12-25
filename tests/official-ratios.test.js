@@ -90,6 +90,24 @@ check('claims of others: each group once, only the day of the sheet, nothing fil
   assert.equal(otherClaims(sheet({ MinorityInterest: null }), DAY).gap, 60 * B);
   assert.equal(otherClaims({ facts: {} }, DAY).value, 0);
 });
+check('claims between debt and equity: every name counts once, and the sum of the balance sheet has to agree', () => {
+  const TOTAL = 'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests', NCI = 'RedeemableNoncontrollingInterestEquityCarryingAmount', OWN = 'TemporaryEquityCarryingAmountAttributableToParent';
+  const COMMON = 'RedeemableNoncontrollingInterestEquityCommonCarryingAmount', claims = (more) => { const c = otherClaims(sheet({ [NCI]: null, PreferredStockValue: null, ...more }), DAY); return [c.value / B - 60, c.gap / B]; };
+  assert.deepEqual(claims({ [TOTAL]: 14 }), [14, 0], 'Henry Schein prints only the total');
+  assert.deepEqual(claims({ [COMMON]: 14 }), [14, 0], 'McKesson prints a class of it');
+  assert.deepEqual(claims({ [TOTAL]: 14, [NCI]: 9, [OWN]: 5 }), [14, 0], 'the total holds its parts');
+  assert.deepEqual(claims({ [NCI]: 9, [COMMON]: 9 }), [9, 0]);
+  assert.deepEqual(claims({ [NCI]: 9, [OWN]: 9 }), [9, 0], 'KKR prints one amount under two names');
+  const parts = { [NCI]: 9, [OWN]: 5 };
+  assert.deepEqual(claims(parts), [14, 5], 'one amount or two: open without the sum');
+  assert.deepEqual(claims({ ...parts, Liabilities: 100, LiabilitiesAndStockholdersEquity: 374 }), [14, 0], 'the sum proves two');
+  assert.deepEqual(claims({ Liabilities: 100, LiabilitiesAndStockholdersEquity: 374 }), [0, 14], 'Westrock Coffee: the sum shows a claim no row names');
+  assert.deepEqual(claims({ RedeemableNoncontrollingInterestEquityFairValue: 14 }), [0, 14], 'another value is a sign, no amount');
+  assert.deepEqual(claims({ [TOTAL]: 14, TemporaryEquityLiquidationPreference: 20 }), [14, 0]);
+  assert.equal(otherClaims(sheet({ MinorityInterest: null, MinorityInterestInJointVentures: 60 }), DAY).gap, 0);
+  const s = firm(), hidden = otherClaims(sheet({ [NCI]: null, RedeemableNoncontrollingInterestEquityFairValue: 40 }), DAY);
+  assert.equal(evSales(s, cash(), hidden).reason, 'other-owners-unproven');
+});
 check('EV/sales: market value, net debt and the claims of others over the revenue', () => {
   const s = firm(), value = s.marketCap.value;
   assert.ok(Math.abs(evSales(s, cash(), otherClaims(sheet(), DAY)).value - (value + 125 * B) / 10.53e9) < 1e-9);

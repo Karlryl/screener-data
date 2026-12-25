@@ -57,7 +57,7 @@ const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
 
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
-const { fileMark, rowMark } = require('../lib/official-only.js');
+const { fileMark, rowMark, officialOnly } = require('../lib/official-only.js');
 const { captureSnapshot, writeProvenance, provenanceErrors, writeProvenanceFailure } = require('../lib/export-provenance.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -643,6 +643,8 @@ function sammleKandidaten(opts = {}) {
     if (!r || r.action !== 'route') { abgewiesen.nichtGeroutet++; continue; }
 
     if (datenSuspekt(snapshot)) { abgewiesen.datenSuspekt++; continue; }
+    // Official figures only: a firm the scoring gives no rank (report not read, newest report without growth, profit undecided) gets none here.
+    if (officialOnly() && routeEntry(snapshot, scoringFormulas).action !== 'route') { abgewiesen.ohneRang++; continue; }
 
     const sector = typeof meta.sector === 'string' ? meta.sector : null;
     if (sector !== null && SEKTOR_AUSSCHLUSS.includes(sector)) {
