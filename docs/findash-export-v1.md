@@ -1647,8 +1647,11 @@ When market cap, debt or cash is missing, `evs` is absent too and `aus` carries 
 `evs` without it fails the check or cannot be checked: pence or cent lines of one currency (GBp/GBP, ZAc/ZAR), or a far factor whose reading fitted at the pull and no longer does.
 The mark confirms the enterprise value, not the vendor's revenue. On rows without `mischwaehrung` it is always absent and says nothing.
 The limit on 19.12.2026: of 615 US firms with one currency and official figures 61 would fail it, 38 of them with a right vendor ratio (minority interests, preferred shares, leases),
-and 23 of the 28 vendor ratios more than 25 % off the official one would be caught. Rows with one currency keep the limit e^1.5, so ADR lines of dollar reporters can still be wrong
-(BP 2.14 against 0.69 for its other lines). Board history stores `evSales` null on the rows this rule empties, with the gap note `evsales-unternehmenswert-ungeprueft`, from this day on.
+and 23 of the 28 vendor ratios more than 25 % off the official one would be caught. Rows with one currency keep the limit e^1.5 where debt is known, and every row is emptied
+(`evs-implausible`) when the vendor EV is more than 4 times market cap + the larger of total assets and total liabilities (ARGX 262.86, NICE 40.42). No right value of those 615 US firms
+is lost from 1.2 on; 4 leaves room for borrowing after the last annual balance (Katapult 2.8). ADR lines of dollar reporters below that can still be wrong; eight listings refuted by their
+annual reports are held by hand (`configs/financial-known-cases.json`, revision `2026-12-25-evsales`). The stored cash leaves out short-term investments, so on a firm that holds many of
+them the check can pass a value that is too high (0013.HK 4.22 for about 2.2, held by hand). Board history stores `evSales` null on the rows this rule empties, with the gap note `evsales-unternehmenswert-ungeprueft`, from this day on.
 
 **Held metric with its own sentence (23.12.2026):** when the table reason of a hold reads "<fields> wird/werden nicht gezeigt, weil …", `aus` carries that sentence
 instead of a code (KB Home: gross margin equal to the operating margin). A `pe` explained this way has `peSt` `unbekannt`, never `verlust`, and no `pe-implausible`.

@@ -613,6 +613,8 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
   assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed' }).evsSt, 'geprueft');
   const drifted = line({ ...bti, evs: 7.4, ev: own * 1.5, factor: 7, reading: 'mixed' });
   assert.deepEqual([drifted.evs, drifted.evsSt], [7.4, undefined]);
+  const unchecked = line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed', balance: null });
+  assert.deepEqual([unchecked.evs, unchecked.evsSt], [5.04, undefined]);
   // Pence and pounds (factor 1): shown as before, marked only when it fits.
   assert.deepEqual([line({ ...bti, factor: 1 }).evs, line({ ...bti, factor: 1 }).evsSt], [19.95, undefined]);
   assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 1 }).evsSt, 'geprueft');
@@ -630,6 +632,25 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
     assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
   for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
+});
+
+test('EV/S far above market cap plus the whole balance sum is empty for every firm, also without a debt figure (stored rows of 19.12.2026)', () => {
+  const line = (evs, ev, mcap, balance, factor = 1) => {
+    const s = withMetrics({ priceSales: 3.7, enterpriseToRevenue: evs, enterpriseValue: ev, revenueTTM: ev / evs }, 'ADR');
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: 'USD', tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor });
+    s.marketCap = { value: mcap }; s.annual.annualBalance = balance ? [{ totalCash: 1e8, totalDebt: null, ...balance }] : [];
+    return rowOf(s);
+  };
+  for (const wrong of [line(262.86, 1554950e6, 70717e6, { totalAssets: 8682e6 }) /* ARGX */, line(40.42, 126425e6, 5175e6, { totalAssets: 5106e6, totalLiabilities: 1229e6 }) /* NICE */]) {
+    assert.deepEqual([wrong.evs, wrong.ps], [undefined, 3.7]);
+    assert.deepEqual(wrong.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
+  }
+  // Katapult borrowed after the last annual balance: 2.8 times is possible and stays.
+  assert.equal(line(1.51, 3120e6, 966e6, { totalAssets: 107e6, totalLiabilities: 144e6 }).evs, 1.51);
+  // The limit is 4 on the larger of assets and liabilities (negative equity); without a balance there is no verdict.
+  const sum = 1000e6 + 500e6;
+  for (const [times, kept] of [[3.99, true], [4.01, false]]) assert.equal(line(5, sum * times, 1000e6, { totalAssets: 200e6, totalLiabilities: 500e6 }).evs !== undefined, kept, String(times));
+  assert.equal(line(262.86, 1554950e6, 70717e6, null).evs, 262.86);
 });
 
 test('validator rejects every outlier ceiling and every reason without its empty field (both directions)', () => {

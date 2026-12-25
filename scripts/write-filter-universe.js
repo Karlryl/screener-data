@@ -41,7 +41,7 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const { evProof, evUntested } = require('../lib/ev-proof.js');
+const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
@@ -329,9 +329,9 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (evsCurrency) aus.push('evs-waehrung');
     // 25.12.2026 (lib/ev-proof.js): two close currencies, where the pull tests no reading: confirmed by the firm's own figures or empty.
     const evsProof = sales.evs !== null && !evsCurrency && evUntested(snapshot) ? evProof(snapshot) : null;
-    const evsBad = evsProof === 'off' || (evsProof === null && sales.evs !== null && !evsCurrency && evImplausible(snapshot));
+    const evsBad = sales.evs !== null && !evsCurrency && (evsProof === 'off' || evImpossible(snapshot) || (evsProof === null && evImplausible(snapshot)));
     if (evsBad) aus.push('evs-implausible');
-    if (evsProof === 'open') aus.push(EV_UNPROVABLE);
+    if (evsProof === 'open' && !evsBad) aus.push(EV_UNPROVABLE);
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);

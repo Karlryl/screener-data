@@ -685,13 +685,13 @@ check('(h3) vendor enterprise value that the own figures do not confirm: evSales
     writeJson(path.join(base, 'snapshots', ticker + '.json'), s);
   };
   firm('BTI', 664276500480, 0.7741); firm('FITS', 165725770439, 0.7741); firm('OPEN', 165725770439, 0.7741, { totalDebt: null, totalCash: null });
-  firm('ONE', 664276500480, 1);
+  firm('ONE', 664276500480, 1); firm('ARGX', 1554950e6, 1, { totalDebt: null, totalCash: 3491e6, totalAssets: 8682e6 });
   writeJson(path.join(base, 'outputs', 'calibration.json'), { schema: 'calibration/v4', generated_at: 'x' });
-  writeBoard(base, 'semiconductors', [row('BTI', 90), row('FITS', 80), row('OPEN', 70), row('ONE', 60)]);
+  writeBoard(base, 'semiconductors', [row('BTI', 90), row('FITS', 80), row('OPEN', 70), row('ONE', 60), row('ARGX', 50)]);
   W.run({ baseDir: base, date: '2026-07-13' });
   const v = readVintage(base, '2026-07-13', 'semiconductors');
   const pit = Object.fromEntries(v.cohort.profitable.map(r => [r.ticker, r.pit]));
-  assert.deepStrictEqual([pit.BTI.evSales, pit.FITS.evSales, pit.OPEN.evSales, pit.ONE.evSales], [null, 8.2, null, 8.2]);
+  assert.deepStrictEqual([pit.BTI.evSales, pit.FITS.evSales, pit.OPEN.evSales, pit.ONE.evSales, pit.ARGX.evSales], [null, 8.2, null, 8.2, null]);
   assert.strictEqual(pit.BTI.priceSales, 10.0);
   assert.ok(v.pitGaps.includes('evsales-unternehmenswert-ungeprueft'));
 });

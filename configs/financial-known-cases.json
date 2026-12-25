@@ -37740,6 +37740,205 @@
           "quote": "The Company executed a 3-to-1 stock split for its common shares on October 1, 2026."
         }
       ]
+    },
+    {
+      "caseId": "abb-evsales-20261225",
+      "ticker": "ABBNY",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von ABB mit einem Unternehmenswert von rund 566 Mrd. USD rechnet. Der Börsenwert liegt bei rund 144 Mrd. USD, alle Verbindlichkeiten zusammen bei 28,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 15.31, vendor EV 566.0 bn USD, market cap 143.6 bn, revenue 37.0 bn. The Swiss and Swedish lines read 3.97 to 4.06. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://library.e.abb.com/public/efa424a5e55545ef99275bfafc6ff638/ABB-Q4-2025-financial-information.pdf",
+          "form": "ABB Q4 2025 financial information",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "PDF page 10, consolidated balance sheet, 31.12.2025 and 2024",
+          "quote": "Total liabilities 28,239 25,297"
+        }
+      ]
+    },
+    {
+      "caseId": "bp-evsales-20261225",
+      "ticker": "BP",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von BP mit einem Unternehmenswert von rund 503 Mrd. USD rechnet. Der Börsenwert liegt bei rund 108 Mrd. USD, alle Verbindlichkeiten zusammen bei 204,5 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 2.14, vendor EV 502.7 bn USD, market cap 107.8 bn (113.9 bn at the pull), non-controlling interests 20.9 bn, revenue 235.1 bn. The London and OTC lines read 0.68 to 0.74. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/313807/000031380726000006/bp-20251231.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-06",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "group balance sheet, 31.12.2025 and 2024",
+          "quote": "Total liabilities 204,526 203,910"
+        }
+      ]
+    },
+    {
+      "caseId": "gfi-evsales-20261225",
+      "ticker": "GFI",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Gold Fields mit einem Unternehmenswert von rund 65 Mrd. USD rechnet. Der Börsenwert liegt bei rund 31 Mrd. USD, alle Verbindlichkeiten zusammen bei 6,6 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 5.74, vendor EV 65.3 bn USD, market cap 31.5 bn, revenue 11.4 bn. The Johannesburg and OTC lines read 2.87 and 3.11. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1172724/000162828026021904/gfi-20251231.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-30",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "consolidated statement of financial position, page AFR-72, 31.12.2025 and 2024",
+          "quote": "Total liabilities 6,552.8 4,776.0"
+        }
+      ]
+    },
+    {
+      "caseId": "mt-evsales-20261225",
+      "ticker": "MT",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von ArcelorMittal mit einem Unternehmenswert von rund 98 Mrd. USD rechnet. Der Börsenwert liegt bei rund 43 Mrd. USD, alle Verbindlichkeiten zusammen bei 41,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 1.55, vendor EV 98.5 bn USD, market cap 43.5 bn, non-controlling interests 2.1 bn, revenue 63.7 bn. The Amsterdam, German and OTC lines read 0.89 to 0.90. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1243429/000124342926000020/mt-20251231.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-06",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "consolidated statements of financial position, 31.12.2025 and 2024",
+          "quote": "Total liabilities 41,167 38,099"
+        }
+      ]
+    },
+    {
+      "caseId": "puk-evsales-20261225",
+      "ticker": "PUK",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Prudential mit einem Unternehmenswert von rund 119 Mrd. USD rechnet. Der Börsenwert liegt bei rund 29 Mrd. USD, die Kernschulden des Konzerns bei 4,5 Mrd. USD (Jahresabschluss 2025). An den anderen Börsenplätzen ergibt sich ein Wert von etwa 2.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 8.33, vendor EV 119.2 bn USD, market cap 28.7 bn, revenue 14.3 bn. The Hong Kong, London and German lines read 2.07 to 2.15. The total liabilities (190.8 bn) are mostly obligations to the insured and no bound here. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1116578/000162828026021178/puk-20251231.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-26",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "consolidated statement of financial position, note C5.1, 31.12.2025 and 2024",
+          "quote": "Core structural borrowings of shareholder-financed businesses 4,459 3,925"
+        }
+      ]
+    },
+    {
+      "caseId": "snn-evsales-20261225",
+      "ticker": "SNN",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Smith & Nephew mit einem Unternehmenswert von rund 68 Mrd. USD rechnet. Der Börsenwert liegt bei rund 13 Mrd. USD, alle Verbindlichkeiten zusammen bei 5,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 10.78, vendor EV 67.9 bn USD, market cap 12.8 bn, revenue 6.3 bn. The London and OTC lines read 2.76 and 2.60. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/845982/000110465926028258/snn-20251231x20f.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-16",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD millions",
+          "page": "financial review, balance sheet, 31.12.2025, 2024 and change",
+          "quote": "Total liabilities 5,168 5,089 79"
+        }
+      ]
+    },
+    {
+      "caseId": "ts-evsales-20261225",
+      "ticker": "TS",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Tenaris mit einem Unternehmenswert von rund 58 Mrd. USD rechnet. Der Börsenwert liegt bei rund 30 Mrd. USD, alle Verbindlichkeiten zusammen bei 3,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 4.73, vendor EV 57.6 bn USD, market cap 30.1 bn, non-controlling interests 0.2 bn, revenue 12.2 bn. The Milan and OTC lines read 2.33 and 2.28. Where the wrong enterprise value comes from is not known.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1190723/000155485526000490/ts-20251231.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-31",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD thousands",
+          "page": "selected balance sheet data, 31.12.2025, 2024 and 2023",
+          "quote": "Total liabilities 3,243,245 3,636,290 4,051,458"
+        }
+      ]
+    },
+    {
+      "caseId": "hutchmed-hk-evsales-20261225",
+      "ticker": "0013.HK",
+      "listingAliases": [],
+      "metrics": [
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-evsales",
+      "verifiedAt": "2026-12-25",
+      "reason": "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von HUTCHMED mit einem Unternehmenswert von rund 2,3 Mrd. USD rechnet. Bei einem Börsenwert von rund 2,5 Mrd. USD hält die Firma 1,3 Mrd. USD in kurzfristigen Geldanlagen (Jahresabschluss 2025), die dabei nicht abgezogen sind. Der Wert erscheint dadurch etwa doppelt so hoch.",
+      "vendorSeen": "Snapshots of 19.12.2026: EV/Sales 4.22, vendor EV 2.32 bn USD, market cap 2.47 bn, debt 93 m, cash 71 m, revenue 549 m. Minus the short-term investments of 1,296 m the enterprise value is about 1.2 bn and EV/Sales about 2.2; the US line reads 2.37. The stored balance carries only the cash of 71 m, so the check of lib/ev-proof.js passes on the wrong value.",
+      "reviewByReason": "Compare the vendor enterprise value with market cap plus debt minus cash and short-term investments of the annual report 2026 and with the other lines of the firm; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1648257/000110465926023822/hcm-20251231x20f.htm",
+          "form": "20-F, year to 31.12.2025",
+          "published": "2026-03-05",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD thousands",
+          "page": "consolidated balance sheets, 31.12.2025 and 2024",
+          "quote": "Short-term investments 1,295,945 682,152"
+        }
+      ]
     }
   ]
 }

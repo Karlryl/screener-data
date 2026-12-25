@@ -115,5 +115,139 @@
   "op": "contains",
   "wert": "geprueft",
   "grund": "Tencents EV/Umsatz ist an Börsenwert, Schulden und Kasse geprüft und trägt die Marke."
+ },
+ {
+  "id": "pr278-ARGX-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "ARGX",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (262,86 statt etwa 11), weil der Unternehmenswert von Yahoo ein Vielfaches von Börsenwert und Bilanzsumme zusammen ist."
+ },
+ {
+  "id": "pr278-NICE-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "NICE",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (40,42 statt etwa 1,6), weil der Unternehmenswert von Yahoo ein Vielfaches von Börsenwert und Bilanzsumme zusammen ist."
+ },
+ {
+  "id": "pr278-ABBNY-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "ABBNY",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (15,31 statt etwa 4); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-BP-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "BP",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (2,14 statt etwa 0,7); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-GFI-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "GFI",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (5,74 statt etwa 3); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-MT-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "MT",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (1,55 statt etwa 0,9); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-PUK-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "PUK",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (8,33 statt etwa 2,1); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-SNN-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "SNN",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (10,78 statt etwa 2,6); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-TS-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "TS",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (4,73 statt etwa 2,3); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-0013.HK-evs",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "0013.HK",
+  "feld": "evs",
+  "op": "null",
+  "grund": "EV/Umsatz war am 25.12.2026 falsch (4,22 statt etwa 2,2); der Jahresabschluss widerlegt den Unternehmenswert von Yahoo. Leer durch die Handtabelle."
+ },
+ {
+  "id": "pr278-ZSICY-mc",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "ZSICY",
+  "feld": "mc",
+  "op": "between",
+  "min": 8000000000.0,
+  "max": 18000000000.0,
+  "grund": "Der Börsenwert war am 25.12.2026 viermal zu hoch (48 Mrd. USD). Eine US-Aktie steht für vier H-Aktien, Yahoo rechnete mit allen Stammaktien; richtig sind etwa 12 Mrd. USD."
+ },
+ {
+  "id": "pr278-ZSICY-ps",
+  "pr": 278,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "board": "filter/universum",
+  "ticker": "ZSICY",
+  "feld": "ps",
+  "op": "null",
+  "grund": "P/S war mit dem viermal zu hohen Börsenwert gerechnet (8,88) und bleibt leer, bis die Quelle richtig rechnet."
  }
 ]

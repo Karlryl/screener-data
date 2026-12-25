@@ -43,6 +43,7 @@ function leg({ ticker, px, shares, implied = shares, mcap = px * implied, ccy = 
 const PAIR = {
   HSAI: { px: 16.25, shares: 1041146800, implied: 1257137688, pairMcap: 2564475148 }, // 2525.HK
   BSBR: { px: 5.76, shares: 7487527435, pairMcap: 21423000000 },                      // SANB3.SA
+  ZSICY: { px: 11.445, shares: 476536400, implied: 4207365435, pairMcap: 11910272117 }, // 2050.HK, 19.12.2026
 };
 const HK_LEG_MCAP = PAIR.HSAI.pairMcap;
 const hsaiLike = () => leg({ ticker: 'HSAI', ...PAIR.HSAI });
