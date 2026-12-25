@@ -117,6 +117,14 @@
       ],
       "field": "revenueQ",
       "coversThrough": "2026-09-30"
+    },
+    {
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "coversThrough": "2026-09-30"
     }
   ],
   "cases": [
@@ -34561,6 +34569,215 @@
         }
       ],
       "cellOnly": true
+    },
+    {
+      "caseId": "vu.pa-2026-09-30-revenueQ-20261225",
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "period": "2026-09-30",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": 432600000,
+      "replacementValue": 432600000,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Quartalsumsatz bestätigt: Der Anbieterwert stimmt mit dem Umsatz nach IFRS überein, den Vusion für das dritte Quartal 2026 meldet (432,6 Mio. EUR). Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ACT/2026/10/FCACT081908_20261020.pdf",
+          "form": "Vusion, sales of the third quarter 2026 (AMF filing)",
+          "published": "2026-10-20",
+          "page": "PDF page 1, table: IFRS sales, adjustment, adjusted sales",
+          "quote": "Q3 2026 432.6 -12.4 445.0",
+          "value": 432600000,
+          "start": "2026-07-01",
+          "end": "2026-09-30",
+          "currency": "EUR",
+          "unit": "currency",
+          "sourceUnit": "EUR millions",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "caseId": "vu.pa-2026-06-30-revenueQ-20261225",
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "period": "2026-06-30",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": 531200000,
+      "replacementValue": 531200000,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Quartalsumsatz bestätigt: Der Anbieterwert stimmt mit dem Umsatz nach IFRS überein, den Vusion für das zweite Quartal 2026 meldet (531,2 Mio. EUR). Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ACT/2026/07/FCACT080804_20260730.pdf",
+          "form": "Vusion, sales of the first half 2026 (AMF filing)",
+          "published": "2026-07-30",
+          "page": "PDF page 2, table by region: last two columns total IFRS and total adjusted",
+          "quote": "Q2 2026 110.7 420.5 434.7 531.2 545.4",
+          "value": 531200000,
+          "start": "2026-04-01",
+          "end": "2026-06-30",
+          "currency": "EUR",
+          "unit": "currency",
+          "sourceUnit": "EUR millions",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "caseId": "vu.pa-2026-03-31-revenueQ-20261225",
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "period": "2026-03-31",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "vendorGap": true,
+      "expectedBadValue": null,
+      "replacementValue": 288600000,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Quartalsumsatz ergänzt: Für das erste Quartal 2026 (Ende 31.03.2026) führt der Anbieter keinen Wert. Vusion meldet 288,6 Mio. EUR Umsatz nach IFRS. Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ACT/2026/04/FCACT079248_20260421.pdf",
+          "form": "Vusion, sales of the first quarter 2026 (AMF filing)",
+          "published": "2026-04-21",
+          "page": "PDF page 1, table: IFRS sales, adjustment, adjusted sales",
+          "quote": "Q1 2026 288.6 -5.3 293.9",
+          "value": 288600000,
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "currency": "EUR",
+          "unit": "currency",
+          "sourceUnit": "EUR millions",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "caseId": "vu.pa-2025-12-31-revenueQ-20261225",
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "period": "2025-12-31",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": 510000000,
+      "replacementValue": 510000000,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Quartalsumsatz bestätigt: Der Anbieterwert stimmt mit dem Umsatz nach IFRS überein, den Vusion für das vierte Quartal 2025 meldet (510,0 Mio. EUR). Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ACT/2026/02/FCACT078444_20260226.pdf",
+          "form": "Vusion, annual results 2025 (AMF filing)",
+          "published": "2026-02-26",
+          "page": "PDF page 3, table by region: last two columns total IFRS and total adjusted",
+          "quote": "Q4 2025 116.3 393.7 405.8 510.0 522.1",
+          "value": 510000000,
+          "start": "2025-10-01",
+          "end": "2025-12-31",
+          "currency": "EUR",
+          "unit": "currency",
+          "sourceUnit": "EUR millions",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "caseId": "vu.pa-2025-09-30-revenueQ-20261225",
+      "ticker": "VU.PA",
+      "listingAliases": [
+        "SRBEF"
+      ],
+      "field": "revenueQ",
+      "period": "2025-09-30",
+      "periodType": "3M",
+      "currency": "EUR",
+      "unit": "currency",
+      "expectedBadValue": 355300000,
+      "replacementValue": 347800000,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Quartalsumsatz korrigiert: Für das dritte Quartal 2025 (Ende 30.09.2025) liefert der Anbieter 355,3 Mio. EUR, das ist der bereinigte Umsatz. Der Umsatz nach IFRS, wie in allen anderen Quartalen der Reihe, beträgt 347,8 Mio. EUR. Das Wachstum zum dritten Quartal 2026 steigt dadurch von 21,8 auf 24,4 Prozent. Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/ACT/2025/10/FCACT076787_20251022.pdf",
+          "form": "VusionGroup, sales of the third quarter 2025 (AMF filing)",
+          "published": "2025-10-22",
+          "page": "PDF page 1, table: IFRS sales, adjustment, adjusted sales",
+          "quote": "Q3 2025 347.8 -7.5 355.3",
+          "value": 347800000,
+          "start": "2025-07-01",
+          "end": "2025-09-30",
+          "currency": "EUR",
+          "unit": "currency",
+          "sourceUnit": "EUR millions",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "caseId": "cov.pa-2022-12-31-annualRev-20261225",
+      "ticker": "COV.PA",
+      "listingAliases": [
+        "COVI.VI"
+      ],
+      "field": "annualRev",
+      "period": "2022-12-31",
+      "periodType": "12M",
+      "index": 3,
+      "currency": "EUR",
+      "expectedBadValue": 905981000,
+      "replacementValue": null,
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "Jahresumsatz fehlt: Der Anbieter rechnet bei Covivio für 2023 bis 2025 Mieten und Hotelumsätze zusammen, für 2022 aber nur die Mieten (906,0 Mio. EUR). Das Wachstum über drei Jahre von 15,5 Prozent im Jahr vergleicht deshalb zwei verschiedene Größen; einheitlich gerechnet wäre es etwa halb so hoch. Für 2022 weist der Jahresbericht den Hotelumsatz nur zusammen mit den Büros auf Zeit aus (252,5 Mio. EUR), deshalb bleibt das Feld leer. Geprüft am 25.12.2026.",
+      "sources": [
+        {
+          "url": "https://www.covivio.eu/wp-content/uploads/sites/6/2023/08/2022-Universal-registration-document.pdf",
+          "page": "PDF page 281, consolidated income statement, 2022 and 2021 (EUR thousands)",
+          "quote": "Rental income 6.2.1 905,981 866,307",
+          "verifiedAt": "2026-12-25"
+        },
+        {
+          "url": "https://www.covivio.eu/wp-content/uploads/sites/6/2023/08/2022-Universal-registration-document.pdf",
+          "page": "PDF page 328, hotels and Flex Office together, 2022 and 2021 (EUR thousands)",
+          "quote": "Revenues from Hotel Operating activity and Flex Office 252,548 124,083",
+          "verifiedAt": "2026-12-25"
+        },
+        {
+          "url": "https://www.covivio.eu/app/uploads/sites/6/2025/04/Covivio-2024-Universal-Registration-Document-1.pdf",
+          "page": "PDF page 341, consolidated income statement, 2024 and 2023 restated (EUR millions)",
+          "quote": "Rental income 6.2.1 952.9 935.0; Revenues from hotel operating activity 6.2.3 322.6 291.5",
+          "verifiedAt": "2026-12-25"
+        },
+        {
+          "url": "https://www.covivio.eu/app/uploads/sites/6/2026/03/covivio-document-denregistrement-universel-2025.pdf",
+          "page": "PDF page 301, consolidated income statement, 2025 and 2024 (EUR millions)",
+          "quote": "Revenus locatifs 6.2.1 924,8 952,9; Chiffre d’affaires des hôtels en gestion 6.2.3 471,1 322,6",
+          "verifiedAt": "2026-12-25"
+        }
+      ]
     }
   ],
   "quarantines": [
@@ -37283,6 +37500,244 @@
           "unit": "GBX",
           "page": "NAV per share, 30 September 2026",
           "quote": "791p"
+        }
+      ]
+    },
+    {
+      "caseId": "hnge-kgv-20261225",
+      "ticker": "HNGE",
+      "listingAliases": [],
+      "metrics": [
+        "pe"
+      ],
+      "recheckBy": "2027-02-26",
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/E wird nicht gezeigt, weil Yahoo bei Hinge Health mit 4,02 USD Gewinn je Aktie rechnet. Die Firma meldet für die vier Quartale bis 30.09.2026 zusammen 1,96 USD. Das P/E von Yahoo ist deshalb nur etwa halb so hoch, wie es sein müsste.",
+      "vendorSeen": "Export of 25.12.2026: P/E 31.82 (pull of 18.12.). Yahoo quote of 24.12.2026: price 131.26 USD, trailing EPS 4.02, P/E 32.65. Printed diluted EPS 0.37 + 0.41 + 0.52 + 0.66 = 1.96, P/E 67.0. Where 4.02 comes from is not known.",
+      "reviewByReason": "The results for the fourth quarter of 2026 are due in February 2027 (a year earlier on 10.02.). Compare the vendor EPS of twelve months with the four printed quarters and remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://ir.hingehealth.com/news/news-details/2026/Hinge-Health-reports-fourth-quarter-and-full-year-2025-financial-results/default.aspx",
+          "form": "Results release, fourth quarter 2025",
+          "published": "2026-02-10",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD per share",
+          "page": "text, net income per share of the fourth quarter",
+          "quote": "GAAP diluted net income per share was $0.37."
+        },
+        {
+          "url": "https://ir.hingehealth.com/news/news-details/2026/Hinge-Health-reports-record-first-quarter-2026-financial-results/default.aspx",
+          "form": "Results release, first quarter 2026",
+          "published": "2026-05-05",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD per share",
+          "page": "text, net income per share",
+          "quote": "GAAP diluted net income per share was $0.41."
+        },
+        {
+          "url": "https://ir.hingehealth.com/news/news-details/2026/Hinge-Health-reports-record-second-quarter-2026-financial-results-signs-definitive-agreement-to-acquire-Cylinder-Health/default.aspx",
+          "form": "Results release, second quarter 2026",
+          "published": "2026-08-04",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD per share",
+          "page": "text, net income per share",
+          "quote": "GAAP diluted net income per share was $0.52"
+        },
+        {
+          "url": "https://ir.hingehealth.com/news/news-details/2026/Hinge-Health-reports-record-third-quarter-2026-financial-results/default.aspx",
+          "form": "Results release, third quarter 2026",
+          "published": "2026-11-02",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD per share",
+          "page": "text, net income per share",
+          "quote": "GAAP diluted net income per share was $0.66"
+        }
+      ]
+    },
+    {
+      "caseId": "mcx-kgv-20261225",
+      "ticker": "MCX.BO",
+      "listingAliases": [
+        "MCX.NS"
+      ],
+      "metrics": [
+        "pe"
+      ],
+      "recheckBy": "2027-02-26",
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/E wird nicht gezeigt, weil Yahoo bei der Multi Commodity Exchange of India mit 57,97 Rupien Gewinn je Aktie rechnet. Die Börse meldet für die vier Quartale bis 30.09.2026 zusammen 70,55 Rupien. Das P/E von Yahoo ist deshalb rund 22 Prozent zu hoch.",
+      "vendorSeen": "Export of 25.12.2026: P/E 70.9 (BO) and 71.01 (NS), pull of 08.12. Yahoo quote of 24.12.2026: price 3,940 INR, trailing EPS 57.97, P/E 67.97. Printed consolidated EPS 15.73 + 20.78 + 16.21 + 17.83 = 70.55 (basic and diluted alike, all after the 1:5 split of 02.01.2026), P/E 55.8. Where 57.97 comes from is not known.",
+      "reviewByReason": "The results for the quarter to 31.12.2026 are due by 14.02.2027. Compare the vendor EPS of twelve months with the four printed quarters and remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/f82b98aa-28a3-45c0-a40c-6dfce754beae.pdf",
+          "form": "Results of the quarter and year to 31.03.2026 (BSE filing)",
+          "published": "2026-05-08",
+          "verifiedAt": "2026-12-25",
+          "unit": "INR per share, consolidated",
+          "page": "PDF page 3, columns 31.03.2026, 31.12.2025, 31.03.2025",
+          "quote": "a) Basic (₹) 20.78 15.73 5.31"
+        },
+        {
+          "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/006dffdb-6de0-4661-a8d8-087d4f737434.pdf",
+          "form": "Results of the quarter to 30.09.2026 (BSE filing)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-25",
+          "unit": "INR per share, consolidated",
+          "page": "PDF page 2, columns 30.09.2026, 30.06.2026, 30.09.2025",
+          "quote": "a) Basic (₹) 17.83 16.21 7.74"
+        }
+      ]
+    },
+    {
+      "caseId": "688428ss-kgv-20261225",
+      "ticker": "688428.SS",
+      "listingAliases": [],
+      "metrics": [
+        "pe"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/E wird nicht gezeigt, weil Yahoo bei InnoCare Pharma mit 0,54 Yuan Gewinn je Aktie rechnet. Aus den Berichten der Firma ergeben sich für die vier Quartale bis 30.09.2026 rund 0,80 Yuan. Das P/E von Yahoo ist deshalb fast 50 Prozent zu hoch.",
+      "vendorSeen": "Export of 25.12.2026: P/E 40.1, pull of 28.11. Yahoo quote of 25.12.2026: price 22.29 CNY, trailing EPS 0.54, P/E 41.28. Printed basic EPS: 2025 0.38, nine months 2025 -0.04, first quarter 2026 0.06, half year 2026 0.14, third quarter 2026 0.24; four quarters 0.38 + 0.04 + 0.14 + 0.24 = 0.80. Check: net income of 1,362,580,461 CNY over 1,769,688,139 shares is 0.77. P/E 27.9 to 28.9. 0.54 is not explained.",
+      "reviewByReason": "The annual report for 2026 is due by 30.04.2027 and the first quarter of 2027 with it. Compare the vendor EPS with the printed one and remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-03-26/1225032283.PDF",
+          "form": "Annual report 2025",
+          "published": "2026-03-26",
+          "verifiedAt": "2026-12-25",
+          "unit": "CNY per share",
+          "page": "page 12, key figures",
+          "quote": "基本每股收益（元／股） 0.38 -0.26"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2025-11-14/1224803481.PDF",
+          "form": "Third quarterly report 2025",
+          "published": "2025-11-14",
+          "verifiedAt": "2026-12-25",
+          "unit": "CNY per share",
+          "page": "page 2, columns quarter, change, nine months",
+          "quote": "基本每股收益(元/股) -0.02 不适用 -0.04"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-08-25/1225497507.PDF",
+          "form": "Half-year report 2026",
+          "published": "2026-08-25",
+          "verifiedAt": "2026-12-25",
+          "unit": "CNY per share",
+          "page": "page 11, key figures",
+          "quote": "基本每股收益（元／股） 0.14 -0.02"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-10-27/1225623594.PDF",
+          "form": "Third quarterly report 2026",
+          "published": "2026-10-27",
+          "verifiedAt": "2026-12-25",
+          "unit": "CNY per share",
+          "page": "page 2, columns quarter, change, nine months",
+          "quote": "基本每股收益(元/股) 0.24 不适用 0.39"
+        }
+      ]
+    },
+    {
+      "caseId": "pexip-kuv-20261225",
+      "ticker": "PEXIP.OL",
+      "listingAliases": [
+        "PXPHF"
+      ],
+      "metrics": [
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-03-31",
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/S und EV/Sales werden nicht gezeigt, weil Yahoo bei Pexip für die letzten zwölf Monate 148,9 Mio. USD Umsatz führt. Die Firma nennt bis 30.09.2026 138,9 Mio. USD. Beide Werte erscheinen dadurch rund 7 Prozent zu niedrig.",
+      "vendorSeen": "Export of 25.12.2026: P/S 5.39, EV/Sales 5.36, pull of 04.12.; trailing revenue 148,875,000. Company: 138,904 thousand USD for the twelve months to 30.09.2026 (118,102 for 2025 - 85,100 + 105,902). On the market cap of that pull (802.4 m USD) P/S is 5.78, EV/Sales (797.4 m) 5.74. Pexip reports in USD since January 2026, before in NOK; whether that caused the wrong total is not proven. The free cash flow margin (23.54) and the gross margin (49.52, company about 90.6) of this row rest on the same vendor totals and are not covered by this hold.",
+      "reviewByReason": "From the results for the fourth quarter of 2026 (due in February 2027) on, all twelve months are reported in USD. Compare the vendor total with the printed one and remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://investor.pexip.com/hubfs/investor-resources/reports-and-presentations/2026/Q3-2026/2026-Q3-Analytical-tool.xlsx",
+          "form": "Company key figures workbook, third quarter 2026",
+          "published": "2026-11-05",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD thousands",
+          "page": "sheet P&L, row Revenue, cells U2 (2025) and W2 (LTM)",
+          "quote": "Revenue 118102 138904"
+        },
+        {
+          "url": "https://investor.pexip.com/hubfs/investor-resources/reports-and-presentations/2026/Q3-2026/Pexip-Q3-2026-Quarterly-report.pdf",
+          "form": "Quarterly report, third quarter 2026",
+          "published": "2026-11-05",
+          "verifiedAt": "2026-12-25",
+          "unit": "USD thousands",
+          "page": "page 18, nine months 2026 and 2025; page 14, presentation currency",
+          "quote": "Revenue 105 902 85 100 20 802 24%"
+        }
+      ]
+    },
+    {
+      "caseId": "285a-kgv-20261225",
+      "ticker": "285A.T",
+      "listingAliases": [],
+      "metrics": [
+        "pe"
+      ],
+      "recheckBy": "2027-02-26",
+      "revision": "2026-12-25-handtabelle2",
+      "verifiedAt": "2026-12-25",
+      "reason": "P/E wird nicht gezeigt, weil Yahoo bei Kioxia mit 746,24 Yen Gewinn je Aktie rechnet. Aus den Berichten der Firma ergeben sich für die vier Quartale bis 30.09.2026 rund 1.655 Yen, auf die Aktien nach dem Split vom 01.10.2026 umgerechnet (aus einer Aktie wurden drei). Das P/E von Yahoo ist deshalb mehr als doppelt so hoch, wie es sein müsste.",
+      "vendorSeen": "Export of 25.12.2026: P/E 11.66 (285A.T, pull of 15.12.), KXHCF 12.24 (pull of 10.12.). Trailing EPS at the vendor 746.24 JPY. Printed basic EPS: 162.13, 747.72 and 1,539.91 per old share (54.04, 249.24, 513.30 per new share), 838.31 per new share; together 1,654.89. P/E about 5.4. Where 746.24 comes from is not known.",
+      "reviewByReason": "The results for the quarter to 31.12.2026 are due in February 2027 (a year earlier on 12.02.). Compare the vendor EPS of twelve months with the four printed quarters, all per new share, and remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://ssl4.eir-parts.net/doc/285A/tdnet/2757407/00.pdf",
+          "form": "Results, nine months to 31.12.2025",
+          "published": "2026-02-12",
+          "verifiedAt": "2026-12-25",
+          "unit": "JPY per share, before the split",
+          "page": "PDF page 16, quarter to 31.12.2025 and 2024",
+          "quote": "Basic earnings per share in yen 12 162.13 146.00"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/285A/tdnet/2815628/00.pdf",
+          "form": "Results, fiscal year to 31.03.2026",
+          "published": "2026-05-15",
+          "verifiedAt": "2026-12-25",
+          "unit": "JPY per share, before the split",
+          "page": "PDF page 7, quarters to 31.12.2025 and 31.03.2026",
+          "quote": "Basic earnings per share in yen 162.13 747.72 +585.59"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/285A/tdnet/2859908/00.pdf",
+          "form": "Results, quarter to 30.06.2026",
+          "published": "2026-07-31",
+          "verifiedAt": "2026-12-25",
+          "unit": "JPY per share, before the split",
+          "page": "PDF page 12, quarters to 30.06.2026 and 2025",
+          "quote": "Basic earnings per share in yen 1,539.91 33.90"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/285A/tdnet/2902678/00.pdf",
+          "form": "Results, six months to 30.09.2026",
+          "published": "2026-10-30",
+          "verifiedAt": "2026-12-25",
+          "unit": "JPY per share, after the split",
+          "page": "PDF page 6, quarters to 30.09.2026 and 30.06.2026",
+          "quote": "Basic earnings per share 838.31 yen 513.30 yen +325.01 yen"
+        },
+        {
+          "url": "https://ssl4.eir-parts.net/doc/285A/tdnet/2902678/00.pdf",
+          "form": "Results, six months to 30.09.2026",
+          "published": "2026-10-30",
+          "verifiedAt": "2026-12-25",
+          "unit": "text",
+          "page": "PDF page 1",
+          "quote": "The Company executed a 3-to-1 stock split for its common shares on October 1, 2026."
         }
       ]
     }
