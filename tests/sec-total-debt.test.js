@@ -23,7 +23,6 @@ test('a part that is not printed is not nothing', () => {
   assert.equal(total([DUE], []), 'only-current-debt-on-statement');
   assert.equal(total([PAYABLE], []), 'no-debt-on-statement');
   assert.equal(total([[':LongTermDebtCurrent', 'Current portion of long-term debt', null]], [LONG]), 'printed-only-for-parts-of-the-firm');
-  assert.equal(total([PAYABLE], [LONG], false), 'balance-sheet-without-a-current-part');
 });
 test('a part with another reason gives the total that reason', () => {
   assert.equal(total([DUE], [[':LongTermDebtAndCapitalLeaseObligations', 'Long-term debt and finance leases', 400]]), 'debt-together-with-leases');
@@ -36,6 +35,33 @@ test('beside money received that is not clearly debt no total stands', () => {
   assert.equal(total([DUE], [LONG, ['x:F', 'Long-term financing obligations', 0]]), 430, 'nothing owed');
   assert.equal(total([DUE], [LONG, ['x:F', 'Finance lease liabilities', 50], ['x:A', 'Accrued royalties', 8], ['x:O', 'Operating lease liabilities', 70]]), 430, 'leases and royalties due stay outside');
   assert.equal(total([DUE], [[':LongTermDebtNoncurrent', 'Long-term debt and financing obligations', 400]]), 430, 'a row that is counted is not beside it');
+});
+
+/** A sheet without a current part; part: rows whose amounts stand only in the columns of a part of the firm. */
+const whole = (rows, part = []) => { const s = sheet([], rows, false); s[0].rows.unshift({ concept: 'x:Lent', label: 'Loans to customers, net', values: { [D]: 600 } }); s[0].rows.push(...part.map(([concept, label]) => ({ concept, label, values: {}, parts: [D] }))); const x = printedLines(s)('totalDebt', D); return x.rows ? x.rows.reduce((t, r) => t + r.values[D], 0) : x.reason; };
+const NOTES = [':UnsecuredDebt', 'Unsecured notes, net', 300], MORTGAGE = [':SecuredDebt', 'Mortgages payable, net', 80], CREDIT = [':LineOfCredit', 'Revolving credit facility', 25], OTHER = [':OtherLiabilities', 'Other liabilities', 60];
+test('a sheet without a current part: every loan row, whatever its term, once', () => {
+  assert.equal(whole([NOTES, MORTGAGE, CREDIT, OTHER]), 405, 'a landlord');
+  assert.equal(whole([NOTES, MORTGAGE, CREDIT, [':DebtLongtermAndShorttermCombinedAmount', 'Total debt', 405], OTHER]), 405, 'a printed total stands for its rows');
+  assert.equal(whole([[':Deposits', 'Total deposits', 500], [':ShortTermBorrowings', 'Short-term borrowings', 20], [':LongTermDebt', 'Long-term debt', 70]]), 90, 'a bank: deposits are no loans');
+  assert.equal(whole([NOTES, [':LineOfCredit', 'Revolving credit facility', 0]]), 300, 'nothing drawn');
+  assert.equal(whole([NOTES, ['x:L', 'Operating lease liabilities', 40], [':InterestPayableCurrentAndNoncurrent', 'Accrued interest on notes payable', 4], ['x:S', 'Financial instruments sold, not yet purchased', 9]]), 300, 'leases, interest and sold instruments stay outside');
+  assert.equal(whole([OTHER]), 'no-debt-on-statement');
+});
+test('a sheet without a current part: one row that may be borrowed money and is not counted empties the total', () => {
+  for (const [reason, concept, label] of [
+    ['other-financing-on-statement', ':SecuritiesSoldUnderAgreementsToRepurchase', 'Securities sold under agreements to repurchase'], ['other-financing-on-statement', ':SecuritiesLoaned', 'Securities loaned'], ['other-financing-on-statement', 'x:F', 'Financing obligations'],
+    ['debt-of-consolidated-funds', 'x:C', 'Loans payable of Consolidated Funds'], ['debt-of-consolidated-funds', 'x:T', 'Debt issued by consolidated trusts'], ['debt-of-consolidated-funds', 'x:M', 'Debt securities of consolidated trusts held by third parties'],
+    ['debt-row-not-understood', 'x:G', 'Loans subject to repurchase right from Ginnie Mae'], ['debt-row-not-understood', 'x:P', 'Payable to securitization note holders'], ['debt-row-not-understood', 'x:I', 'Financial payables to the former parent'], ['debt-row-not-understood', 'x:D', 'Federal funds purchased'],
+    ['debt-together-with-other-payables', 'x:V', 'Debt and other liabilities'], ['debt-together-with-leases', ':LongTermDebtAndCapitalLeaseObligations', 'Notes payable and finance leases']]) {
+    assert.equal(whole([NOTES, [concept, label, 50]]), reason, label);
+    assert.equal(whole([NOTES, [concept, label, 0]]), 300, 'nothing owed: ' + label);
+  }
+  assert.equal(whole([[':LongTermDebt', 'Long-term debt (includes debt issued by consolidated variable interest entities of 12)', 300]]), 300, 'named in brackets only');
+});
+test('a sheet without a current part: a liability printed only for a part of the firm empties the total', () => {
+  assert.equal(whole([NOTES], [['x:R', 'Payables for collateral on derivatives and securities to repurchase']]), 'printed-only-for-parts-of-the-firm');
+  assert.equal(whole([NOTES], [[':NotesReceivable', 'Loans and notes receivable'], ['x:B', 'Securities purchased under agreements to resell'], ['x:Q', 'Receivables from repurchase agreements'], [':OtherLiabilities', 'Other liabilities']]), 300, 'assets and other rows do not');
 });
 
 const K = 'k25', Q = 'q126';
@@ -56,6 +82,12 @@ test('the record: the newest filing decides, and the total is the sum of the par
   assert.deepEqual([b.totalDebt.value, b.longTermDebtNoncurrent.value, b.debtCurrent.value, b.totalDebt.accn, b.totalDebt.concept], [450, 400, 50, Q, 'LongTermDebtNoncurrent + LongTermDebtCurrent + ShortTermBorrowings']);
   assert.equal(cell((a) => (a === Q ? [[DUE], [[':LongTermDebtNoncurrent', 'Long-term debt, net', 420]]] : [[DUE], [LONG]])), 450, 'restated');
   assert.equal(typeof cell((a) => (a === Q ? [[PAYABLE], [LONG]] : [[DUE], [LONG]])), 'string', 'the newer sheet no longer prints the due part');
+});
+test('without a current part the total needs no parts, but is never less than the long-term debt', () => {
+  const none = { value: null, reason: 'balance-sheet-without-a-current-part' }, c = (value, accn = 'a') => ({ value, accn, concept: 'X' }), check = (all, o = {}) => { const r = checkedDebt({ totalDebt: c(90e6), longTermDebtNoncurrent: none, debtCurrent: none, longTermDebtTotal: all, shortTermBorrowings: none, ...o }); return r.value ?? r.reason; };
+  assert.deepEqual([check(c(70e6)), check(c(90e6)), check({ value: null, reason: 'long-term-debt-not-named-apart' })], [90e6, 90e6, 90e6]);
+  assert.deepEqual([check(c(95e6)), check(c(70e6, 'b'))], Array(2).fill('debt-parts-do-not-add-up'));
+  assert.equal(check(c(70e6), { debtCurrent: c(20e6, 'b') }), 'debt-parts-from-two-filings', 'an older filing with a current part');
 });
 test('the total falls where the parts beside it do not carry it', () => {
   const c = (value, accn = 'a') => ({ value, accn, concept: 'X' }), none = { value: null, reason: 'not-on-statement' };
