@@ -237,6 +237,82 @@ test('fetcher: a small form may be empty only once the season has rolled over', 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('a column the list needs that got another name stops the run, for every form', () => {
+  const gone = { ci: ['淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於非控制權益', '營業毛利（毛損）', '營業利益（損失）'], bd: ['淨利（損）歸屬於母公司業主', '營業利益'] };
+  for (const [form, cols] of Object.entries(gone)) for (const col of cols) {
+    const rows = clone(FX['twse:income:' + form]).map((r) => { const { [col]: x, ...rest } = r; return { ...rest, [col + '（新）']: x }; });
+    assert.throws(() => parse('twse:income:' + form, rows), /required column missing/, form + ' ' + col);
+  }
+  for (const col of ['營業收入-去年當月營收', '累計營業收入-去年累計營收']) {
+    const rows = clone(FX['twse:monthly']).map((r) => { const { [col]: x, ...rest } = r; return rest; });
+    assert.throws(() => parse('twse:monthly', rows), /required column missing/, col);
+  }
+});
+
+test('only the minorities printed is its own gap; operating income needs its subtotal; gross profit is the row before unrealised sales', () => {
+  const rows = (over) => [{ ...clone(FX['twse:income:ci'][0]), ...over }];
+  assert.strictEqual(parse('twse:income:ci', rows({ '淨利（淨損）歸屬於母公司業主': '' })).records[0].gaps.netIncomeParent, 'only the minorities printed');
+  const off = parse('twse:income:ci', rows({ '營業利益（損失）': '5.00' })).records[0];
+  assert.deepStrictEqual([off.v.operatingIncome, off.gaps.operatingIncome], [undefined, 'columns do not add up']);
+  assert.strictEqual(parse('twse:income:ci', rows({ '營業毛利（毛損）淨額': '7.00' })).records[0].v.grossProfit, 2603984766);
+});
+
+test('another order of the columns of an industry form is no revision', () => {
+  const store = { companies: {} }, rows = clone(FX['twse:income:fh']);
+  T.mergeRecords(store, parse('twse:income:fh', rows).records, TODAY);
+  const turned = rows.map((r) => Object.fromEntries(Object.entries(r).reverse()));
+  assert.strictEqual(T.mergeRecords(store, parse('twse:income:fh', turned).records, '2026-12-23').revised, 0);
+});
+
+test('fetcher: a line that goes blank for more than a tenth of the firms is refused, in the same quarter and in the next', async () => {
+  const dir = tmp(), OWNERS = ['淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於共同控制下前手權益', '淨利（淨損）歸屬於非控制權益'];
+  const blank = (cols, share, over = {}) => async () => (await answers()({ id: '', group: 'income', form: 'ci' })).map((r, i) => ({ ...r, ...over, ...(i < share * 1000 ? Object.fromEntries(cols.map((c) => [c, ''])) : {}) }));
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const before = snapshot(dir), next = { 出表日期: '1160515', 年度: '116', 季別: '1' };
+    for (const [cols, field, over, today] of [[OWNERS, 'netIncomeParent', {}, '2026-12-23'], [['營業利益（損失）'], 'operatingIncome', {}, '2026-12-23'], [OWNERS, 'netIncomeParent', next, '2027-05-20']]) {
+      await assert.rejects(run({ outDir: dir, today, load: answers({ override: { 'twse:income:ci': blank(cols, 0.11, over) } }) }), new RegExp('nothing written[\\s\\S]*twse:income:ci: ' + (over.年度 ? '2027Q1' : '2026Q3') + ' ' + field));
+      assert.strictEqual(snapshot(dir), before);
+    }
+    const r = await run({ outDir: dir, today: '2026-12-23', load: answers({ override: { 'twse:income:ci': blank(OWNERS, 0.09) } }) });
+    assert.strictEqual(r.income.revised, 90);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: monthly revenue in another unit is refused; a table that stands still for weeks is named', async () => {
+  const dir = tmp(), log = console.log, said = [];
+  try {
+    const inTwd = async (ds) => (ds.group === 'monthly' ? (await answers()(ds)).map((r) => ({ ...r, '累計營業收入-當月累計營收': '4765000000000' })) : answers()(ds));
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: inTwd }), /monthly revenue unit check/);
+    console.log = (x) => said.push(x);
+    await run({ outDir: dir, today: '2027-02-05', load: answers() });
+    assert.ok(said.some((x) => /::warning::.*twse:income:ci.*2026-12-2/.test(x)), said.join());
+    said.length = 0;
+    await run({ outDir: tmp(), today: '2027-01-02', load: answers() });
+    assert.deepStrictEqual(said, []);
+  } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('every stored file names agency, year and datasets in the form the licence asks for', () => {
+  for (const g of ['income', 'balance', 'monthly', 'company']) {
+    assert.match(T.attributionOf(g, '2026'), /^金融監督管理委員會證券期貨局 2026 .*此開放資料依政府資料開放授權條款 \(Open Government Data License\) 進行公眾釋出.*https:\/\/data\.gov\.tw\/license$/);
+  }
+  assert.match(T.attributionOf('income', '2026'), /上市公司綜合損益表\(一般業\)、.*上櫃公司綜合損益表\(異業\)/);
+  assert.match(T.attributionOf('company', '2026'), /上市公司基本資料、上櫃公司基本資料/);
+});
+
+test('fetcher: a store from before gets the full naming with its next change', async () => {
+  const dir = tmp();
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const f = path.join(dir, 'income.json'), old = JSON.parse(fs.readFileSync(f, 'utf8'));
+    assert.strictEqual(old.attribution, T.attributionOf('income', '2026'));
+    old.attribution = 'Data: short'; fs.writeFileSync(f, T.serialiseStore(old));
+    await run({ outDir: dir, today: '2026-12-23', load: answers() });
+    assert.strictEqual(JSON.parse(fs.readFileSync(f, 'utf8')).attribution, T.attributionOf('income', '2026'));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 // Shadow store: nothing outside its own files may read it, so it cannot reach a board number.
 test('guard: no other code reads the new store', () => {
   const allowed = new Set(['lib/tw-openapi.js', 'scripts/fetch-tw-openapi.js', 'scripts/tw-openapi-shadow-report.js', 'tests/tw-openapi.test.js',

@@ -62,7 +62,7 @@ function buildArchive(read, formOf, today) {
     days[ex + ':' + month] = sourceDate;
     for (const { ticker, period, v } of records) if (period === month) of(ticker).months[month] = [v.revenue, v.revenueYtd, v.revenueLastYear, v.revenueYtdLastYear].map((x) => x ?? null); else refused.push(ticker + ' other month ' + period);
   }
-  return { refused, store: { schemaVersion: 1, group: 'half-year', compared: ['2026Q3'], unit: 'thousand TWD', attribution: T.ATTRIBUTION, monthColumns: ['month', 'yearToDate', 'monthLastYear', 'yearToDateLastYear'],
+  return { refused, store: { schemaVersion: 1, group: 'half-year', compared: ['2026Q3'], unit: 'thousand TWD', attribution: T.attributionOf('half-year', today.slice(0, 4)), monthColumns: ['month', 'yearToDate', 'monthLastYear', 'yearToDateLastYear'],
     sources: Object.fromEntries(Object.entries(FILES).map(([id, [, url, sha256]]) => [id, { url, sha256, ...(days[id] && { sourceDate: days[id] }) }])), companies } };
 }
 

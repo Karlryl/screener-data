@@ -55,7 +55,7 @@ test('the fourth quarter is checked too: printed year less printed nine months',
   const q4 = (fy, seasons = {}) => firm((d) => { d.asOf = '2027-04-05'; d.sourceDates['2026Q4'] = '2027-04-01'; d.periods['2026Q4'] = state({ revenue: 4200000, grossProfit: 1300000, operatingIncome: 600000, netIncome: 450000, netIncomeParent: 410000 });
     d.months['2026-10'] = [400000, 3400000, 350000, 3150000]; d.months['2026-12'] = [400000, 4200000, 350000, 3900000]; d.printed = { seasons: { ...print(1100000, 1000000).seasons, '115Q4': [{ columns: [['115年度', 4200000], ['114年度', fy]] }], ...seasons } }; });
   assert.deepEqual([q4(3900000).row.revenue.value, q4(3900000).row.revenueYearBefore.value, q4(3900000).row.start], [1.2e9, 1.1e9, '2026-10-01']);
-  assert.equal(q4(3950000).detail, 'year-before-restated-in-the-report');
+  assert.equal(q4(3950000).detail, 'year-before-differs-from-the-report');
   assert.equal(q4(3900000, { '115Q3': [] }).detail, 'year-before-not-checked');
 });
 
@@ -67,8 +67,9 @@ test('a kept state that a later report restated gives no quarter; a quarter that
 
 test('a second or third quarter counts only once the earlier states were compared with the prints', () => {
   assert.deepEqual(firm((d) => { d.compared = []; }), { reason: 'no-revenue-in-the-newest-quarter', detail: 'earlier-state-not-compared' });
-  assert.deepEqual(load().archive.compared, ['2026Q3']);
-  const marked = Object.entries(load().archive.companies).filter(([, c]) => c.periods['2026Q2']?.restated).map(([t]) => t);
+  const kept = json('external-data/tw-openapi/half-year.json'); // built by hand once, no robot writes it
+  assert.deepEqual(kept.compared, ['2026Q3']);
+  const marked = Object.entries(kept.companies).filter(([, c]) => c.periods['2026Q2']?.restated).map(([t]) => t);
   assert.equal(marked.length, 24);
   for (const t of ['3711.TW', '6126.TWO', '8421.TWO']) assert.ok(marked.includes(t), t);
 });
@@ -94,7 +95,7 @@ test('each figure names the day of its state and how far it may be off', () => {
 
 test('a year before that the newest report prints differently empties the listing, and is never shown', () => {
   assert.ok(firm((d) => { d.printed = print(1100000, 1000000); }).row);
-  assert.deepEqual(firm((d) => { d.printed = print(1100000, 990000); }), { reason: 'no-revenue-a-year-before', detail: 'year-before-restated-in-the-report' });
+  assert.deepEqual(firm((d) => { d.printed = print(1100000, 990000); }), { reason: 'no-revenue-a-year-before', detail: 'year-before-differs-from-the-report' });
   assert.equal(firm((d) => { d.printed = print(1100000, 1000400); }).row.revenueYearBefore.value, 1e9, 'the figure stays the one of the open data');
 });
 
@@ -109,6 +110,18 @@ test("a firm without minorities prints no split: the total is the parent's; a mi
   assert.deepEqual(net((d) => none(d.periods['2026Q3'])), gone('not-in-the-open-data'));
 });
 
+test('the split of the profit gone from the source: the total never stands as the parent\'s share', () => {
+  const blank = (p, revisions) => { delete p.v.netIncomeParent; p.gaps = { netIncomeParent: 'not printed' }; if (revisions) p.revisions = revisions; };
+  const before = (d) => ({ v: { ...d.periods['2026Q3'].v }, replacedOn: '2027-01-04' });
+  // Listed firm: the short half year never held the split, and the newest state lost it for a day. Only the replaced state still says there are minorities.
+  assert.deepEqual(firm((d) => { short(d.periods['2026Q2']); blank(d.periods['2026Q3'], [before(d)]); }).row.netIncome, { value: null, reason: 'split-of-the-profit-missing' });
+  const lone = { v: {}, gaps: { netIncomeParent: 'only the minorities printed' }, replacedOn: '2027-01-04' };
+  assert.equal(firm((d) => { short(d.periods['2026Q2']); blank(d.periods['2026Q3'], [lone]); }).row.netIncome.reason, 'split-of-the-profit-missing');
+  // First quarter: one state is enough for a figure, so the states of the year before have to speak.
+  const next = (own) => firm((d) => { const q3 = d.periods['2026Q3']; if (!own) blank(q3); d.periods = { '2026Q3': q3, '2027Q1': state({ revenue: 900000 }) }; blank(d.periods['2027Q1']); d.asOf = '2027-05-25'; d.printed = q1(600000); d.months = { '2027-01': [300000, 300000, 200000, 200000], '2027-03': [300000, 900000, 200000, 600000] }; }).row.netIncome;
+  assert.deepEqual([next(true).value, next(true).reason, next(false).value], [null, 'split-of-the-profit-missing', 33000]);
+});
+
 test('other industry forms, empty profits and unnamed firms have a reason', () => {
   assert.deepEqual(firm((d) => { d.periods['2026Q3'].form = 'fh'; }), { reason: 'industry-form-not-read', detail: 'fh' });
   assert.deepEqual(firm((d) => { delete d.periods['2026Q3'].v.grossProfit; d.periods['2026Q3'].gaps = { grossProfit: 'columns do not add up' }; }).row.grossProfit, { value: null, reason: 'columns-do-not-add-up' });
@@ -118,8 +131,18 @@ test('other industry forms, empty profits and unnamed firms have a reason', () =
   assert.equal(firm((d) => { d.periods['2026Q3'].v.revenue = 1800000; }).detail, 'revenue-of-the-year-shrank');
 });
 
-const load = () => ({ income: json('external-data/tw-openapi/income.json'), monthly: json('external-data/tw-openapi/monthly.json'), company: json('external-data/tw-openapi/company.json'), archive: json('external-data/tw-openapi/half-year.json'), printed: json('external-data/exchange-quarters/tw.json') });
-const build = (tickers, data = load()) => V.buildTaiwanView({ ...data, tickers, asOf: '2026-12-19', generatedAt: '2026-12-25T14:00:00.000Z' });
+/** A frozen cut of the stores of 2026-12-22. A robot rewrites the living files every day and this file stands in the gate before the daily run: a corrected cell must never turn it red. */
+const STORES = path.join(__dirname, 'fixtures', 'tw-stores'), DAY = '2026-12-25';
+const load = () => W.load(STORES);
+const build = (tickers, data = load(), asOf = DAY) => V.buildTaiwanView({ ...data, tickers, asOf, generatedAt: '2026-12-25T14:00:00.000Z' });
+
+test('no test of Taiwan reads a file the daily fetch rewrites', () => {
+  const name = (f) => new RegExp("tw-openapi/" + f + "\\.json|tw-openapi', '" + f + "\\.json");
+  for (const f of fs.readdirSync(__dirname).filter((x) => /^tw-o.*\.test\.js$/.test(x))) {
+    const text = fs.readFileSync(path.join(__dirname, f), 'utf8');
+    for (const g of ['income', 'balance', 'monthly', 'company']) assert.doesNotMatch(text, name(g), f + ' ' + g);
+  }
+});
 
 test('stored data: TSMC as printed, no listing disappears', () => {
   const view = build(['2330.TW', '4576.TW', '2885.TW', '1312A.TW', '9999.TW', '2330.TW']);
@@ -139,28 +162,58 @@ test('the day of a state is the day it was first read, not that of the newest ta
   data.income.companies['2454.TW']['2026Q3'].revisions = [{ replacedOn: '2026-12-29' }];
   const [m, t] = build(['2330.TW', '2454.TW'], data).rows.sort((a, b) => (a.code > b.code ? -1 : 1));
   assert.deepEqual([t.sourceDate, m.sourceDate, m.nameLocal], ['2026-12-22', '2026-12-29', null]);
+  assert.deepEqual([t.exchange, t.revenueYearBefore.sourceDate], ['TWSE', '2026-10-17']);
   const otc = build(['3105.TWO']).rows[0];
   assert.deepEqual([otc.exchange, otc.revenue.url, otc.revenueYearBefore.url, otc.revenueYearBefore.sourceDate, otc.revenue.basis[1].url], ['TPEx', 'https://data.gov.tw/dataset/94853', 'https://data.gov.tw/dataset/56510', '2026-10-17', 'https://data.gov.tw/dataset/94853']);
 });
 
 test('write replaces the last good file only with a good one', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-view-')), f = (n) => path.join(dir, n), rows = ['2330.TW', '2454.TW'].map((t) => ({ t, b: 'x' })), error = console.error, log = console.log, said = [];
-  const run = (universe, day) => { fs.writeFileSync(f('u.json'), JSON.stringify({ rows: universe })); console.error = (x) => said.push(x); console.log = () => {}; try { return W.main(['write', '--universe', f('u.json'), '--as-of', day, '--out', f('v.json')]); } finally { console.error = error; console.log = log; } };
-  assert.equal(run(rows, '2026-12-19'), 0);
+  const run = (universe, day) => { fs.writeFileSync(f('u.json'), JSON.stringify({ rows: universe })); console.error = (x) => said.push(x); console.log = () => {}; try { return W.main(['write', '--universe', f('u.json'), '--as-of', day, '--out', f('v.json'), '--data', STORES, '--today', day]); } finally { console.error = error; console.log = log; } };
+  assert.equal(run(rows, DAY), 0);
   const good = fs.readFileSync(f('v.json'), 'utf8');
-  assert.deepEqual([run(rows, '2028-06-01'), run([{ t: '2330.TW' }], '2026-12-19'), fs.readFileSync(f('v.json'), 'utf8') === good], [1, 1, true]);
+  assert.deepEqual([run(rows, '2028-06-01'), run([{ t: '2330.TW' }], DAY), fs.readFileSync(f('v.json'), 'utf8') === good], [1, 1, true]);
   assert.match(said.join('\n'), /only 0 of 2 listings[\s\S]*no Taiwan listing on the boards/);
   assert.match(JSON.parse(good).attribution, /2026/);
 });
 
+test('the list names no day before its own figures, none after today, and is refused once it is old', () => {
+  const data = load(), tickers = ['2330.TW', '2454.TW'], errors = (asOf, today) => W.viewErrors(JSON.stringify(build(tickers, data, asOf)), tickers, data, today);
+  assert.deepEqual(errors('2026-12-22', '2026-12-27'), [], 'five days old');
+  assert.deepEqual(errors('2026-12-21', '2026-12-22'), ['the list is of 2026-12-21, a figure in it of 2026-12-22']);
+  assert.deepEqual(errors('2026-12-22', '2026-12-28'), ['the list is 6 days old']);
+  assert.deepEqual(errors('2026-12-24', '2026-12-23'), ['the list is of a day to come']);
+});
+
+test('a guarded term stops the list', () => {
+  const data = load(), tickers = ['2330.TW', '2454.TW'], text = JSON.stringify(build(tickers, data));
+  assert.deepEqual(W.viewErrors(text, tickers, data, DAY, ['tsmc']), ['a guarded term']);
+  assert.deepEqual(W.viewErrors(text, tickers, data, DAY, ['another']), []);
+});
+
+test('our own newer state wins over the kept one, the newest print of a season over an older one, last year\'s column over this year\'s', () => {
+  const data = load(), own = data.income.companies['2330.TW'];
+  data.archive.companies['2330.TW'].periods['2026Q3'] = { ...own['2026Q3'], v: { ...own['2026Q3'].v, revenue: 1 } };
+  assert.equal(build(['2330.TW'], data).rows[0].revenue.value, 1494243284e3);
+  assert.equal(V.printedBefore({ seasons: { '115Q3': [...print(1100000, 5).seasons['115Q3'], ...print(1100000, 1000000).seasons['115Q3']] } }, '2026Q3'), 1e9);
+  const later = load(), m = later.archive.companies['2330.TW'].months['2026-09'];
+  later.monthly.companies['2330.TW']['2026-09'] = { firstSeen: '2026-10-17', v: { revenue: m[0], revenueYtd: m[1], revenueLastYear: m[2], revenueYtdLastYear: m[3] } };
+  assert.equal(build(['2330.TW'], later).rows[0].revenueYearBefore.value, 989918318e3);
+});
+
+test('the day of the monthly report is the one of the firm\'s own exchange', () => {
+  const data = load(); data.archive.sources['tpex:2026-09'].sourceDate = '2026-11-07';
+  assert.deepEqual(build(['2330.TW', '3105.TWO'], data).rows.map((r) => [r.exchange, r.revenueYearBefore.sourceDate]).sort(), [['TPEx', '2026-11-07'], ['TWSE', '2026-10-17']]);
+});
+
 test('the check builds the list again and refuses any other file', () => {
   const data = load(), tickers = ['2330.TW', '2454.TW'], view = build(tickers, data), text = (v) => JSON.stringify(v) + '\n';
-  assert.deepEqual(W.viewErrors(text(view), tickers, data), []);
+  assert.deepEqual(W.viewErrors(text(view), tickers, data, DAY), []);
   const wrong = JSON.parse(text(view)); wrong.rows[0].revenue.value += 1000;
-  assert.deepEqual(W.viewErrors(text(wrong), tickers, data), ['the list is not what the stores give']);
-  assert.deepEqual(W.viewErrors('{', tickers, data), ['no JSON']);
-  assert.deepEqual(W.viewErrors('{"schema":"x"}', tickers, data), ['schema']);
-  assert.ok(W.viewErrors(text(build(['9999.TW', '9998.TW', '2330.TW'], data)), ['9999.TW', '9998.TW', '2330.TW'], data).some((e) => /only 1 of 3/.test(e)));
+  assert.deepEqual(W.viewErrors(text(wrong), tickers, data, DAY), ['the list is not what the stores give']);
+  assert.deepEqual(W.viewErrors('{', tickers, data, DAY), ['no JSON']);
+  assert.deepEqual(W.viewErrors('{"schema":"x"}', tickers, data, DAY), ['schema']);
+  assert.ok(W.viewErrors(text(build(['9999.TW', '9998.TW', '2330.TW'], data)), ['9999.TW', '9998.TW', '2330.TW'], data, DAY).some((e) => /only 1 of 3/.test(e)));
   assert.deepEqual(W.boardListings({ rows: [{ t: '2330.TW', b: 'x' }, { t: '3081.TWO', b: 'x' }, { t: '1101.TW' }, { t: 'TWO', b: 'x' }, { t: '7203.T', b: 'x' }] }), ['2330.TW', '3081.TWO']);
 });
 
@@ -172,6 +225,13 @@ test('kept half year of a listed firm: three lines of the short official file, w
   for (const form of ['fh', null]) assert.deepEqual(made({}, form), { ...made({}, form), refused: [] }, 'another form is not refused, only not read');
   assert.deepEqual(made({}, 'fh').store.companies, {});
   assert.equal(made({}, 'ci', '3711').store.companies['3711.TW'].periods['2026Q2'].restated, true);
+});
+
+test('kept half year over the counter: another period is refused, a restated one marked', () => {
+  const row = (code, season) => ({ Date: '1150910', Year: '115', Season: season, SecuritiesCompanyCode: code, 營業收入: '200', 營業成本: '120', '營業毛利（毛損）': '80', '營業毛利（毛損）淨額': '80', 其他收益及費損淨額: '', 營業費用: '50', '營業利益（損失）': '30', '稅前淨利（淨損）': '30', '所得稅費用（利益）': '6', '繼續營業單位本期淨利（淨損）': '24', '本期淨利（淨損）': '24', '淨利（淨損）歸屬於母公司業主': '20', '淨利（淨損）歸屬於共同控制下前手權益': '', '淨利（淨損）歸屬於非控制權益': '4' });
+  const made = (rows) => buildArchive((id) => (id === 'tpex:income' ? rows : []), () => null, '2026-12-25'), { store, refused } = made([row('8421', '2'), row('1240', '2')]);
+  assert.deepEqual([refused, store.companies['8421.TWO'].periods['2026Q2'].restated, store.companies['1240.TWO'].periods['2026Q2'].restated, store.companies['1240.TWO'].periods['2026Q2'].v.netIncomeParent], [[], true, undefined, 20]);
+  assert.deepEqual([made([row('1240', '1')]).store.companies, made([row('1240', '1')]).refused], [{}, ['1240.TWO other period 2026Q1']]);
 });
 
 test('the archive is built only from the checked files, and a month only from its own report', () => {
