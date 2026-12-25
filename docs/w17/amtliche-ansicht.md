@@ -259,3 +259,24 @@ The figure stands in the firm file as `comparison`, behind the quarters, and in 
 **Tests.** Five new ones on Apple's real report with an invented older version, one on the view. 33 deliberate breaks: 31 turn a test red, two are covered by a second condition (an empty cell has no filing; a calculated cell without its parts fails the cell check).
 
 A blind reading on 2026-12-25 found the 50 figures of the first version right, and one gap: a correction filed after the newest report could have let the old column back in. That is closed (the fourth condition above; none of the 52 firms has such a filing). It was found on NCR Atleos in 2025 (1,080 against the corrected 1,078 million). The correction itself was not read by anyone else yet.
+
+## Twelve months and margins, 2026-12-25 (proposal, stands on the section above)
+Every firm file carries `twelveMonths` behind the quarters: revenue, gross profit, operating income and net income over the four newest quarters, each a figure or empty with its reason. The view repeats the block and adds three margins. Code: `lib/sec-twelve-months.js`; it works on the kept quarters and the kept printed statements, so it needs no fetch and changes no kept state.
+
+**The trap.** A firm that sold a business prints its old quarters anew without it, but the older quarters of the series still hold it. Their sum would be a figure no report gives. So the newest report has to confirm both parts of the year itself.
+
+**Rule.**
+- Four quarters are there, adjoin, span 357 to 378 days, one currency.
+- Newest report is a 10-K: the printed year counts (`printed-year`), and the four quarters have to give it within rounding.
+- Else the sum counts (`four-quarters`), and only if one row of the newest report prints the quarter, the year to date and the same part of the year before, and
+  - the year to date equals this year's quarters,
+  - the part of the year before equals what reports of that time gave.
+  Both within 0.1 % of the twelve months; the difference goes into `uncertainty`.
+- `netIncomeHoldsSoldBusiness` says whether the net income of the newest quarter or of the twelve months holds the result of a business that is sold or given up. Then the net margin stays empty, because revenue is that of the business kept (Teleflex: 567.8 of revenue beside 927.4 of net income).
+- A margin that rounding can move by a point stays empty.
+
+**Result, same data day, 1,602 rows.** Revenue 1,447, net income 1,349, operating income 1,140, gross profit 649. Gross margin 645, operating margin 1,120, net margin 1,226. Main reason for an empty cell is one empty quarter. Apart from the new block no row changed. Net income of the newest quarter holds a sold business in 71 rows, that of the twelve months in 117.
+
+**Control.** A second program calculates the twelve months from the facts filed with the SEC another way (last year, plus this part of the year, minus the same part of last year): 3,880 amounts equal, 272 within the stated rounding, 6 apart by one last unit (CC, PRIM, CRS twice, RMD, TFX), 134 cannot be compared that way. No printed report states these sums, except at the end of a fiscal year, so nobody can look them up on one page.
+
+**Not covered.** Preferred dividends are not taken off, so this net income is not yet the base of a price-earnings ratio. Cash flow is not in the kept statements. Not read by a second person yet.
