@@ -62,6 +62,9 @@ function isGrowthOf(record, shown) {
   });
 }
 
+// What the filter may say about a listing without an official record: who it is and where its price stands (namesOnly of lib/official-only.js).
+const OTHERS = { 'filter/universum.json': ['t', 'n', 'c', 'rg', 's', 'd52', 'ath', 'asOf', 'aus', 'peSt', 'dySt'], 'filter/preisschritt.json': ['t', 'd0', 'c0', 'd1', 'c1'] };
+
 /** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */
 function valuationDifferences(row, record, cap) {
   const a = record.annual || {}, sheet = a.annualBalance?.[0] || {}, cash = figure(a.annualOCF?.[0]), of = (v) => v / cap * 100;
@@ -86,7 +89,9 @@ function differences(row, record) {
     const official = figure(record.metrics?.[field]);
     if (Number.isFinite(row[key]) && (official === null || !near(row[key], official, 0.006))) out.push(`${key} ${row[key]}, in the record ${official}`);
   }
-  for (const key of ['po', 'roe', 'd52']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
+  const price = record.price?.regularMarketPrice, high = figure(record.metrics?.fiftyTwoWeekHigh);
+  if (Number.isFinite(row.d52) && !near(row.d52, Math.min(0, (price / (high ?? NaN) - 1) * 100), 0.006)) out.push(`d52 ${row.d52}, from the record's price ${price} and high ${high}`);
+  for (const key of ['po', 'roe']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
   if (Number.isFinite(row.revGrowthYoYPct) && row.revGrowthSourcePeriodEnd !== undefined) {
     const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd);
     if (now === null || !(before > 0) || !near(row.revGrowthYoYPct, (now / before - 1) * 100, 0.06)) {
@@ -127,7 +132,8 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       rows++;
       const record = records.get(ticker);
       if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
-      if (!record) errors.push(`${at}: ${ticker} has no official record`);
+      if (!record && OTHERS[name]) { for (const k of Object.keys(node)) if (!OTHERS[name].includes(k)) errors.push(`${at}: ${ticker} has no official record, but shows ${k}`); }
+      else if (!record) errors.push(`${at}: ${ticker} has no official record`);
       else for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
       if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'g', 'ep', 'cp', 'bp', 'nd', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
     }

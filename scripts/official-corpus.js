@@ -5,7 +5,7 @@
  *
  * Takes the records of scripts/official-snapshot-shadow.js and writes one file per ADMITTED listing. Nothing else gets into the folder,
  * so scoring and every export writer behind it cannot meet a vendor figure at all. Name, country and exchange have no official store yet;
- * they come from the stored snapshot, because they say who a firm is and nothing about its figures.
+ * they come from the stored snapshot, because they say who a firm is and nothing about its figures. So does the 52-week high, a price.
  *
  * node scripts/official-corpus.js --records <records.ndjson.gz> --raw <stored snapshots> --out <new folder> --day YYYY-MM-DD
  *   --as-of YYYY-MM-DD --eps <eps.json of scripts/official-eps-report.js> --cash <official-cash-balance.json> [--max-age 5] [--min 1000] [--quarters 5]
@@ -69,6 +69,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
     if (seen.has(r.ticker)) throw new Error(`${r.ticker}: twice in the records`);
     const stored = storedSnapshot(raw, r.ticker);
     for (const key of IDENTITY) r.snapshot.meta[key] ??= stored?.meta?.[key] ?? null;
+    if (stored?.metrics?.fiftyTwoWeekHigh) r.snapshot.metrics.fiftyTwoWeekHigh = stored.metrics.fiftyTwoWeekHigh; // a price
     if (!r.snapshot.meta.name) withoutIdentity.push(r.ticker);
     // The export knows two names for the source of this margin; the loader's names are the forms it took it from.
     const margin = r.snapshot.metrics?.fcfMarginTTM;

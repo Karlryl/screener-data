@@ -189,6 +189,20 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.ok(!NEWEST_YEAR_DECIDES.has('annualRev'));
     const noRev = change(ORCL, (s) => { s.annual.annualRev[0] = null; }); assert.ok(norm(noRev, 'annualRev').some(Number.isFinite)); assert.notEqual(route(noRev).action, 'survival');
   });
+  check('official figures only: growth of an older period than the newest report gives no rank', () => {
+    const { newestWithoutGrowth } = require('../lib/stale-period.js'), AAPL = of('AAPL'), end = AAPL.timeseries.revenueQEnds[0];
+    const blank = (s, at) => { s.timeseries.revenueQ[at] = null; s.timeseries.revenueQEnds[at] = null; };
+    const gap = change(AAPL, (s) => { blank(s, 4); }), later = change(gap, (s) => { s.annual.annualRevEnds[0] = '2026-03-28'; });
+    const none = change(later, (s) => { s.annual.annualRev = s.annual.annualRev.map(() => null); for (let i = 1; i < s.timeseries.revenueQ.length; i++) blank(s, i); });
+    assert.equal(newestWithoutGrowth(AAPL), null);
+    assert.equal(newestWithoutGrowth(gap), null, 'the year ends with the newest quarter');
+    assert.equal(newestWithoutGrowth(later), end);
+    const with_ = (s) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return S.routeEntry(s, formulas); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
+    assert.equal(with_(AAPL).action, 'route'); assert.equal(with_(gap).action, 'route');
+    assert.deepEqual([with_(later).action, with_(later).reason], ['exclude', 'newest-report-without-growth']);
+    assert.notEqual(with_(none).reason, 'newest-report-without-growth', 'a firm without any growth is not held for an older one');
+    assert.equal(S.routeEntry(later, formulas).action, 'route', 'switch off: unchanged');
+  });
   check('every series of the list: the newest period decides under the stamp, and only there', () => {
     assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);
     for (const name of NEWEST_YEAR_DECIDES) {

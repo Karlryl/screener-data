@@ -2300,6 +2300,7 @@ jobs:
           if [ -d snapshots-smallcap ]; then mv snapshots-smallcap "$RUNNER_TEMP/vendor-snapshots-smallcap"; fi
           mv "$corpus" snapshots
           echo "W17_OFFICIAL_ONLY=1" >> "$GITHUB_ENV"
+          echo "FINDASH_NAMES_DIR=$RUNNER_TEMP/vendor-snapshots" >> "$GITHUB_ENV" # the filter names the other listings
 
       - name: Run Hypergrowth Screener
         run: |

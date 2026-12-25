@@ -27,6 +27,8 @@ const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); 
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
+const { officialOnly } = require('../../lib/official-only.js');
+const { newestWithoutGrowth } = require('../../lib/stale-period.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
@@ -929,6 +931,8 @@ function routeEntry(s, formulas, classify = route) {
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
   const track = trackOf(s, formula);
   if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
+  // Official figures only: growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
+  if (officialOnly() && newestWithoutGrowth(s) && Number.isFinite(axesFns.revGrowthLevel(s))) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'newest-report-without-growth' };
   return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 

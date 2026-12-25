@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
-const { fileMark } = require('../lib/official-only.js');
+const { fileMark, officialOnly, namesOnly, NO_OFFICIAL } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
@@ -82,6 +82,9 @@ function growth3(snapshot) {
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
 }
 
+// Why a firm with official figures has no rank; both reasons come only from a run on official figures.
+const OFFICIAL_REASONS = { 'track-undecided': 'Kein Rang, weil aus den Berichten nicht sicher hervorgeht, ob die Firma Gewinn macht.',
+  'newest-report-without-growth': 'Kein Rang, weil für den neuesten Bericht der Umsatz des gleichen Zeitraums ein Jahr davor fehlt.' };
 const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
@@ -312,7 +315,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       aus.push(routing.reason || routing.action);
     }
     if (meta.marketCapReason && (!board || !finite(snapshot.marketCap?.value))) aus.push(meta.marketCapReason);
-    if (r40.datenSuspekt(snapshot)) aus.push('data-suspect');
+    if (!aus.includes(NO_OFFICIAL) && r40.datenSuspekt(snapshot)) aus.push('data-suspect');
     // P290: a marked row with a rank stays visible only while the listing it points at holds none in this feed (fallback, home
     // listing older), since nothing replaces it then. With an open home both rows keep their rank (AERO, AERO.MX).
     if (board?.dupIssuer && (!Number.isInteger(board.rank) || Number.isInteger(boards.get(board.dupIssuer.of)?.row?.rank))) aus.push('dup-issuer');
@@ -498,7 +501,7 @@ function validateUniverse(feed, bytes) {
  * @param {object} options Snapshot/v1 directories, optional ATH file and scoring watchlist.
  * @returns {object} Written feed and its exact byte size.
  */
-function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data', 'ath-state.json'), watchlistFile = path.join(ROOT, 'watchlist.json'), pricesDir = path.join(ROOT, 'prices') }) {
+function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data', 'ath-state.json'), watchlistFile = path.join(ROOT, 'watchlist.json'), pricesDir = path.join(ROOT, 'prices'), namesDir = null }) {
   const index = readJson(path.join(v1Dir, 'index.json'));
   if (index.schema !== SCHEMA || !Array.isArray(index.branches) || !index.branches.length) throw new Error('Invalid board index');
   const boards = new Map(), excluded = new Map();
@@ -519,7 +522,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   for (const group of exclusionFile.rows) {
     for (const leg of group.beine || []) {
       if (!text(leg.ticker) || !text(leg.reason)) throw new Error('Invalid exclusion leg');
-      excluded.set(leg.ticker, [leg.reason]);
+      excluded.set(leg.ticker, [OFFICIAL_REASONS[leg.reason] || leg.reason]);
     }
   }
   const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));
@@ -537,6 +540,15 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   let athEntries = {};
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  // Official figures only: every other stored listing stays findable by name and price, without a company figure.
+  if (officialOnly()) {
+    if (!namesDir) throw new Error('official figures only: --names-dir with the stored snapshots is missing');
+    for (const file of snapshotFiles(namesDir)) {
+      const other = namesOnly(readJson(path.join(namesDir, file)));
+      if (!text(other.meta.ticker) || tickers.has(other.meta.ticker)) continue;
+      tickers.add(other.meta.ticker); snapshots.push(other); excluded.set(other.meta.ticker, [NO_OFFICIAL]);
+    }
+  }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
   const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
@@ -555,8 +567,8 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
  */
 function main(argv) {
   try {
-    const options = { snapshotsDir: process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots'), v1Dir: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
-    const names = { '--snapshots': 'snapshotsDir', '--v1-dir': 'v1Dir', '--ath-file': 'athFile', '--prices-dir': 'pricesDir' };
+    const options = { snapshotsDir: process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots'), v1Dir: path.join(ROOT, 'outputs', 'findash-export', 'v1'), namesDir: process.env.FINDASH_NAMES_DIR || null };
+    const names = { '--names-dir': 'namesDir', '--snapshots': 'snapshotsDir', '--v1-dir': 'v1Dir', '--ath-file': 'athFile', '--prices-dir': 'pricesDir' };
     let check = false;
     for (let i = 0; i < argv.length; i++) {
       if (argv[i] === '--check') check = true;

@@ -115,6 +115,7 @@ const child = (on, code) => {
     'a dividend yield the record does not carry': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1\.2, in the record/],
     'an EV/sales the record does not carry': [(b) => { b.profitable[0].evs = 3.4; }, /evs 3\.4, in the record/],
     'a payout ratio, which has no official figure yet': [(b) => { b.profitable[0].po = 40; }, /po 40, which has no official figure/],
+    'a distance to the 52-week high that price and high do not give': [(b) => { b.profitable[0].d52 = -99; }, /d52 -99/],
     'a growth of the filter that no two figures give': [(b) => { b.profitable[0].g = 77.7; }, /growth 77\.7, which no two/],
     'a three-year growth of another source': [(b) => { b.profitable[0].g3 = 66.6; }, /three-year growth 66\.6/],
     'a yield on earnings the record does not give': [(b) => { b.profitable[0].ep = 55.5; }, /ep 55\.5/],
@@ -144,6 +145,21 @@ const child = (on, code) => {
     for (const [k, n] of Object.entries(seen)) assert.ok(n > 0, 'no firm of the test has ' + k);
   });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
+  await check('barrier: a listing without a record may show its name and its price in the filter, nothing else and nowhere else', () => {
+    const other = { t: 'SAP.DE', n: 'SAP SE', c: 'Germany', s: 'Technology', d52: -16.3, ath: -20, asOf: '2026-12-18', peSt: 'unbekannt', dySt: 'unbekannt', aus: ['x'] };
+    assert.deepEqual(exported(undefined, { 'filter/universum.json': { rows: [other] } }).errors, []);
+    for (const more of [{ mc: 2e11 }, { g: 9.9 }, { sc: 80 }, { fpe: 20 }]) assert.match(exported(undefined, { 'filter/universum.json': { rows: [{ ...other, ...more }] } }).errors.join(), /SAP\.DE has no official record, but shows/);
+    assert.match(exported(undefined, { 'filter/bewertung.json': { rows: [other] } }).errors.join(), /SAP\.DE has no official record/);
+  });
+  await check('names only: no company figure of the vendor is taken', () => {
+    const { namesOnly } = require('../lib/official-only.js');
+    for (const s of Object.values(F.raw)) {
+      const out = namesOnly(s);
+      assert.deepEqual(Object.keys(out).sort(), ['annual', 'marketCap', 'meta', 'metrics', 'price', 'timeseries']);
+      assert.equal(out.meta.ticker, s.meta.ticker); assert.equal(out.marketCap.value, null); assert.deepEqual([out.timeseries, out.annual], [{}, {}]);
+      assert.ok(Object.keys(out.metrics).every((k) => k === 'fiftyTwoWeekHigh'));
+    }
+  });
   await check('barrier refuses a file nobody has classed, an unreadable file and an export without figures', () => {
     assert.match(exported(undefined, { 'neu/liste.json': { rows: [] } }).errors.join(), /nobody has classed/);
     assert.match(exported(undefined, { 'survival.json': '{' }).errors.join(), /not readable/);
