@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<message:MessageGroup xmlns:message="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message" xmlns:common="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common" xmlns:frb="http://www.federalreserve.gov/structure/compact/common" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message SDMXMessage.xsd http://www.federalreserve.gov/structure/compact/common frb_common.xsd">
+  <message:Header xmlns:message="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/message">
+    <message:ID>H10</message:ID>
+    <message:Test>false</message:Test>
+    <message:Name>G.5/H.10 - Foreign Exchange Rates</message:Name>
+    <message:Prepared>2026-12-21T18:33:29</message:Prepared>
+    <message:Sender id="FRB">
+      <message:Name>Federal Reserve Board</message:Name>
+      <message:Contact>
+        <message:Email>https://www.federalreserve.gov/apps/ContactUs/feedback.aspx?refurl=/releases/h10/%25</message:Email>
+      </message:Contact>
+    </message:Sender>
+    <message:Source>The Data Download Program (DDP) application is being retired. The “Build Your Package” function in the Data Download Program has been retired. On March 31, 2027, the preformatted data package feature in the Data Download Program (DDP) will be retired in preparation for the July 1, 2027, DDP page removal. For complete release data, please refer to data release pages. For customized data retrieval, please use the tools available through Federal Reserve Economic Data (FRED).</message:Source>
+  </message:Header>
+  <frb:DataSet id="H10" xmlns:kf="http://www.federalreserve.gov/structure/compact/H10_H10" xsi:schemaLocation="http://www.federalreserve.gov/structure/compact/H10_H10 H10_H10.xsd">
+    <kf:Series CURRENCY="NA" FREQ="9" FX="BRD" SERIES_NAME="JRXWTFB_N.B" UNIT="Index:_1997_Jan_100" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Nominal Broad Dollar Index</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Broad Dollar Index -- Nominal, Daily</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="125.5745" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="125.5730" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="126.1337" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="125.7824" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="125.8799" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="AUD" FREQ="9" FX="AUD" SERIES_NAME="RXI$US_N.B.AL" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Australia Dollar (USD per AUD)</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Australian Dollar</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6456" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6442" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6386" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6434" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.6475" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="EUR" FREQ="9" FX="EUR" SERIES_NAME="RXI$US_N.B.EU" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>EMU Members Euro (USD per EUR)</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Euro-Area Euro</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0742" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0762" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0674" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0713" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.0693" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="NZD" FREQ="9" FX="NZD" SERIES_NAME="RXI$US_N.B.NZ" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>New Zealand Dollar (USD per NZD)</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>New Zealand Dollar</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5351" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5362" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5321" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5333" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="0.5363" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="GBP" FREQ="9" FX="GBP" SERIES_NAME="RXI$US_N.B.UK" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>United Kingdom Pound (USD per GBP)</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>United Kingdom Pound</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2855" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2841" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2743" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2777" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.2787" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="JPY" FREQ="9" FX="JPY" SERIES_NAME="RXI_N.B.JA" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Japan Yen</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Japanese Yen</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="161.7900" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="161.9300" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="162.1700" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="161.6400" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="161.6700" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="TWD" FREQ="9" FX="TWD" SERIES_NAME="RXI_N.B.TA" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Taiwan Dollar</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Taiwanese N.T. Dollar</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="33.0700" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="33.1200" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="33.0900" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="33.1000" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="33.1400" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="VEB" FREQ="9" FX="VEB" SERIES_NAME="RXI_N.B.VES" UNIT="Currency" UNIT_MULT="1">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>Venezuela Bolivar</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>Venezuelan Bolivar</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="2026-09-07" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="936.9750" TIME_PERIOD="2026-12-14" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="938.1491" TIME_PERIOD="2026-12-15" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="937.4060" TIME_PERIOD="2026-12-16" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="937.5653" TIME_PERIOD="2026-12-17" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="938.4185" TIME_PERIOD="2026-12-18" />
+    </kf:Series>
+    <kf:Series CURRENCY="USD" FREQ="129" FX="GBP" SERIES_NAME="RXI$US_N.M.UK" UNIT="Currency:_Per_GBP" UNIT_MULT="0.00999999978">
+      <frb:Annotations>
+        <common:Annotation>
+          <common:AnnotationType>Short Description</common:AnnotationType>
+          <common:AnnotationText>United Kingdom Pound (USD per GBP)</common:AnnotationText>
+        </common:Annotation>
+        <common:Annotation>
+          <common:AnnotationType>Long Description</common:AnnotationType>
+          <common:AnnotationText>United Kingdom -- Spot Exchange Rate, US$/Pound Sterling Reciprocal of rxi_n.m.uk</common:AnnotationText>
+        </common:Annotation>
+      </frb:Annotations>
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.3293" TIME_PERIOD="2026-10-31" />
+      <frb:Obs OBS_STATUS="A" OBS_VALUE="1.3236" TIME_PERIOD="2026-11-30" />
+    </kf:Series>
+  </frb:DataSet>
+</message:MessageGroup>
