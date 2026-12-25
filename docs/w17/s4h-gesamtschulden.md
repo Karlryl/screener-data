@@ -40,6 +40,6 @@ The rules by which a row is a loan, and of which term, are those of #244 and #25
 - **Finance leases.** For 170 of the 765 firms the filed concept of a debt row says that finance leases may be in it, while the printed name says only "long-term debt" (Coca-Cola, Boeing). At Landstar the whole amount is finance leases. A row whose printed name mentions leases empties the total. Leases printed in a row of their own are never in the total. Whether leases belong to the debt is question 6 in `docs/w17/s4-sec.md`.
 - **A proposal, not built:** count buildings sold and rented back and repurchase agreements as financial debt, and royalties sold in advance where they repay money received. The other AI recommended this on 2026-12-24 (95 %) without outside research. Only 13 of the 32 firms print both parts of their other debt, so it would fill at most these.
 - **The 215 firms with long-term debt only.** For 91 of 207 an earlier count found the same amount in the notes for the total, so nothing is due there. A rule that takes this as proof could fill them; it needs its own review.
-- **Landlords and banks** print no current part. All loan rows of the sheet would be the total; the reader would have to give them together, which it does not do yet.
+- **Landlords and banks** print no current part. See `docs/w17/s4i-schulden-ungeteilt.md`, the next step.
 - Core Scientific 2024 is empty although both parts are right: two filings of the same day carry them.
 - Vehicle programs count at Avis Budget, because the sheet prints them as debt.
