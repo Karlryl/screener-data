@@ -91,7 +91,7 @@ function dividend(snapshot) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
   // 25.12.2026: `keine` only means that Yahoo's answer has no yield field, and that proves no missing dividend: 261 of the 330
-  // listings shown as non-payers on 24.12.2026 had paid since June 2025. A real non-payer gets a yield of 0 from Yahoo instead.
+  // listings shown as non-payers on 24.12.2026 had paid since June 2025. Many non-payers (AMZN, NFLX) come with a yield of 0 and read `unbekannt` as well.
   return { dy: null, dySt: 'unbekannt', unnamed: status === 'keine' && value == null };
 }
 
