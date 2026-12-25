@@ -239,7 +239,7 @@ test('fetcher: a small form may be empty only once the season has rolled over', 
 });
 
 test('a column the list needs that got another name stops the run, for every form', () => {
-  const gone = { ci: ['淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於非控制權益', '營業毛利（毛損）', '營業利益（損失）'], bd: ['淨利（損）歸屬於母公司業主', '營業利益'] };
+  const gone = { ci: ['停業單位損益', '合併前非屬共同控制股權損益', '淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於非控制權益', '營業毛利（毛損）', '營業利益（損失）'], bd: ['淨利（損）歸屬於母公司業主', '營業利益'] };
   for (const [form, cols] of Object.entries(gone)) for (const col of cols) {
     const rows = clone(FX['twse:income:' + form]).map((r) => { const { [col]: x, ...rest } = r; return { ...rest, [col + '（新）']: x }; });
     assert.throws(() => parse('twse:income:' + form, rows), /required column missing/, form + ' ' + col);
