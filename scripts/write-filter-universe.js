@@ -182,7 +182,7 @@ function usableFcf(snapshot) {
  * wrong sign (positive when EV is negative too). A non-positive EV/S on positive revenue means EV <= 0.
  * @param {object} snapshot Prepared snapshot.
  * @param {boolean} withheld Currency verdict that already withholds both ratios.
- * @param {number[]} [closes] Own closes around the full pull (lib/carried-multiples.js).
+ * @param {{pull: number[], last: object}} [closes] Own closes of the listing (lib/carried-multiples.js).
  * @returns {{ps: number|null, evs: number|null, reason: string|null, hint: (string|null|undefined), psAt: (string|null|undefined)}} Shown values, the
  *   presence reason, the sentence of an emptied P/S and the day of the quote behind a shown one.
  */
@@ -335,7 +335,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (evsBad) aus.push('evs-implausible');
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
-    const trailing = ratio('pe', mixed), peToday = carriedPe(snapshot, trailing);
+    const trailing = ratio('pe', mixed), peToday = carriedPe(snapshot, trailing, pullCloses.get(ticker));
     const pe = finite(peToday.value) && peToday.value > 0 ? round(peToday.value) : null;
     if (peToday.reason) aus.push(peToday.reason);
     // 23.12.2026: a metric hold whose table reason is written as a field sentence explains the empty cell with it.
@@ -461,6 +461,7 @@ function validateUniverse(feed, bytes) {
     for (const key of ['asOf', 'psAt', 'peAt']) if (row[key] != null && (typeof row[key] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row[key])
         || !finite(Date.parse(row[key])) || new Date(row[key]).toISOString().slice(0, 10) !== row[key])) errors.push(where + ': invalid ' + key);
     for (const key of ['ps', 'pe']) if (row[key + 'At'] != null && row[key] == null) errors.push(where + ': day of an empty ' + key);
+    for (const key of ['psAt', 'peAt']) if (row[key] != null && !(row[key] >= row.asOf && row[key] <= feed.generated_at.slice(0, 10))) errors.push(where + ': ' + key + ' outside asOf and the day of the file');
     if (row.rk != null && (!Number.isInteger(row.rk) || row.rk < 1)) errors.push(where + ': invalid rank');
     if (!Array.isArray(row.aus) || row.aus.some(a => !text(a)) || new Set(row.aus).size !== row.aus.length) { errors.push(where + ': invalid aus'); continue; }
     if (row.b == null && (row.sc != null || row.rk != null || !row.aus.length)) errors.push(where + ': unscored row lacks reason');

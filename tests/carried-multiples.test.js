@@ -6,12 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const store = require('../lib/price-history-store.js');
-const { quotePe, splitStep, loadPullCloses, carriedPs: ps, carriedPe, splitReason, SHARES_REASON, NO_PE_REASON, HELD_PE } = require('../lib/carried-multiples.js');
+const { quotePe, splitStep, loadPullCloses, carriedPs: ps, carriedPe: pe, splitReason, priceReason, SHARES_REASON, EPS_REASON, NO_PE_REASON, HELD_PE } = require('../lib/carried-multiples.js');
 const { build, buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
 const { explained } = require('../scripts/feed-fill-guard.js');
 
 const PULL = '2026-12-05T09:30:00.000Z', TODAY = '2026-12-25T09:40:00.000Z', Y = 'yahoo_quoteSummary';
-const carriedPs = (s, value, closes = [100]) => ps(s, value, closes);
+const carriedPs = (s, value, closes = [100], last) => ps(s, value, { pull: closes, last });
+const carriedPe = (s, value, closes = [100], last) => pe(s, value, { pull: closes, last });
 const near = (a, b, m) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${m || ''} ${a} instead of ${b}`);
 // Market cap 1,000 m, price 100 and revenue 250 m (P/S 4) at the pull; today's cap is the argument, the price follows it.
 function snap({ cap = 1000e6, source = 'yahoo_quote', listing = 'USD', reporting = 'USD', then = 1, now = 1, ps = 4, pe = 20, price = cap / 1e7, quote = quotePe(pe, price, TODAY), meta = {} } = {}) {
@@ -61,7 +62,7 @@ test('a market cap that leaves the price behind stands on another share count: e
   near(at(1290e6, 129, [180, 100]).value, 5.16, 'one of the two closes around the pull fits');
   // Nothing to compare with: the pulled ratio stays, and no day of a daily quote is named.
   const kept = { value: 4, reason: null, at: null };
-  for (const closes of [undefined, []]) assert.deepEqual(ps(snap({ cap: 450e6 }), 4, closes), kept);
+  for (const closes of [undefined, { pull: [] }]) assert.deepEqual(ps(snap({ cap: 450e6 }), 4, closes), kept);
   for (const quote of [null, quotePe(20, null, TODAY), quotePe(20, 45, PULL)]) assert.deepEqual(carriedPs(snap({ cap: 450e6, quote }), 4), kept, 'no price of the same quote as the market cap');
   assert.equal(at(1090e6, 100).at, '2026-12-25');
 });
@@ -74,9 +75,34 @@ test('P/E is the one of today\'s quote; an older quote, a loss and a withheld ra
   for (const pe of [null, -3]) assert.equal(carriedPe(snap({ quote: quotePe(12.5, 60, TODAY) }), pe).value, pe);
 });
 
+test('P/E: earnings that jump against the full pull need the last four quarters behind them', () => {
+  // Market cap 1,000 m; four quarters of 5 m each make a P/E of 50.
+  const at = (value, price, quarters, closes) => { const s = snap({ quote: quotePe(value, price, TODAY) }); s.timeseries = { netIncomeQ: quarters.map(v => ({ value: v })) }; return carriedPe(s, 50, closes); };
+  const Q = [5e6, 5e6, 5e6, 5e6], EMPTY = { value: null, reason: EPS_REASON, at: null };
+  assert.deepEqual(at(25, 50, Q, [50]), EMPTY, 'CHOICEIN.NS: 2:1, restated closes, old earnings per share');
+  assert.deepEqual(at(100, 100, Q, [100]), EMPTY, 'earnings booked before the price');
+  assert.deepEqual(at(40, 80, Q, [80]), EMPTY, '5:4');
+  assert.equal(at(50, 50, Q, [100]).value, 50, 'booked on both sides, closes not restated yet');
+  assert.equal(at(25, 100, [10e6, 10e6, 10e6, 10e6], [100]).value, 25, 'BP: new quarter, the four quarters agree');
+  assert.equal(at(28, 100, [10e6, 10e6, 10e6, 10e6], [100]).value, 28, '12 % beside the quarters'); assert.deepEqual(at(29.5, 100, [10e6, 10e6, 10e6, 10e6], [100]), EMPTY, '18 % beside them');
+  for (const quarters of [[], [13e6, 13e6, 14e6], [13e6, 13e6, 14e6, null], [-10e6, 1e6, 1e6, 1e6]]) assert.deepEqual(at(25, 100, quarters, [100]), EMPTY, 'no four quarters, no proof');
+  assert.equal(at(43, 100, [], [100]).value, 43, 'earnings up 16 % need no proof'); for (const two of [[150, 100], [100, 150]]) assert.equal(at(50, 150, [], two).value, 50, 'one of the two closes fits');
+  assert.equal(at(25, null, Q, [100]).value, 50, 'a quote without a price cannot be checked');
+  const s = snap({ pe: 50, quote: quotePe(25, 50, TODAY) }); assert.deepEqual(pe(s, 50, undefined), { value: 50, reason: null, at: null }, 'without own closes the pulled value stays');
+});
+
+test('a quote far from the newest own close shows neither ratio, an old close proves nothing', () => {
+  const last = (close, date = '2026-12-24') => ({ date, close }), s = () => snap({ cap: 1000e6, price: 400, quote: quotePe(20, 400, TODAY) });
+  assert.deepEqual(carriedPs(s(), 4, [100], last(100)), { value: null, reason: priceReason('P/S'), at: null }, '6870.TWO: the price is the one before the split, also at the full pull');
+  assert.deepEqual(carriedPe(s(), 20, [100], last(100)), { value: null, reason: priceReason('P/E'), at: null });
+  assert.equal(carriedPs(s(), 4, [100], last(100, '2026-12-14')).value, 4); assert.equal(carriedPs(s(), 4, [100], last(310)).value, 4, 'a day of +29 %');
+  assert.equal(carriedPe(s(), 20, [400], last(400)).value, 20);
+});
+
 test('a P/E the hand table withholds is withheld in the daily quote too', () => {
   const table = require('../configs/financial-known-cases.json'), hold = table.metricHolds.find(h => h.metric === 'pe' && h.band !== undefined);
   const s = snap({ pe: hold.expectedBadValue / 100, quote: quotePe(hold.expectedBadValue, 100, TODAY), meta: { ticker: hold.ticker || hold.tickers[0] } });
+  s.timeseries = { netIncomeQ: Array(4).fill({ value: 1000e6 / hold.expectedBadValue / 4 }) };
   assert.deepEqual(carriedPe(s, hold.expectedBadValue / 100), { value: null, reason: HELD_PE, at: null });
   s.meta.ticker = 'AAA'; assert.equal(carriedPe(s, 20).value, hold.expectedBadValue, 'another listing is not held');
 });
@@ -103,17 +129,17 @@ test('split: booked on both sides it is no step, booked on one side it is; the m
   assert.equal(step(505e6, 1000e6, q(10.1, 50.5), old, '2026-12-20'), D, 'a new step counts from its own day');
 });
 
-test('closes around the full pull: the day itself and the one before, no older ones, only listings with a P/S', t => {
+test('closes around the full pull: the day itself and the one before, no older ones, only listings with a ratio', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pull-closes-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const c = (date, close) => ({ date, close });
   store.saveAll(dir, { AAA: [c('2026-12-02', 97), c('2026-12-03', 98), c('2026-12-04', 99), c('2026-12-05', 100), c('2026-12-07', 200)], SAT: [c('2026-12-03', 98), c('2026-12-04', 99), c('2026-12-07', 200)],
-    OLD: [c('2026-11-20', 5), c('2026-12-07', 6)], NEW: [c('2026-12-07', 6)], NOPS: [c('2026-12-04', 7)] });
-  const s = ticker => { const x = snap({ meta: { ticker } }); if (ticker === 'NOPS') x.metrics.priceSales.value = null; return x; };
-  assert.deepEqual([...loadPullCloses(dir, ['AAA', 'SAT', 'OLD', 'NEW', 'NOPS', 'NOSERIES'].map(s))], [['AAA', [99, 100]], ['SAT', [99]]]);
+    OLD: [c('2026-11-20', 5), c('2026-12-07', 6)], NEW: [c('2026-12-07', 6)], NONE: [c('2026-12-04', 7)], PEONLY: [c('2026-12-04', 7)] });
+  const s = ticker => { const x = snap({ meta: { ticker } }); if (ticker === 'NONE' || ticker === 'PEONLY') x.metrics.priceSales.value = null; if (ticker === 'NONE') x.metrics.pe.value = null; return x; };
+  assert.deepEqual([...loadPullCloses(dir, ['AAA', 'SAT', 'OLD', 'NEW', 'NONE', 'NOSERIES', 'PEONLY'].map(s))], [['AAA', { pull: [99, 100], last: c('2026-12-07', 200) }], ['SAT', { pull: [99], last: c('2026-12-07', 200) }], ['PEONLY', { pull: [7], last: c('2026-12-04', 7) }]]);
 });
 
 test('writer: both cells, the reasons, the status and the guard; metrics stay as pulled', () => {
-  const CLOSES = new Map([['AAA', [100]]]);
+  const CLOSES = new Map([['AAA', { pull: [100] }]]);
   const row = s => { const before = JSON.stringify(s), feed = buildUniverse({ snapshots: [s], excluded: new Map([['AAA', ['dup-issuer']]]), pullCloses: CLOSES, generatedAt: TODAY });
     assert.equal(JSON.stringify(s), before, 'snapshot untouched'); assert.deepEqual(validateUniverse(feed, 100), []); return feed.rows[0]; };
   const moved = row(snap({ cap: 450e6, quote: quotePe(9.123, 45, TODAY) }));
@@ -130,11 +156,12 @@ test('writer: both cells, the reasons, the status and the guard; metrics stay as
 });
 
 test('a frozen close empties value and day together, and the check refuses a day without its value', () => {
-  const make = frozen => buildUniverse({ snapshots: [snap({ cap: 1090e6 })], excluded: new Map([['AAA', ['dup-issuer']]]), pullCloses: new Map([['AAA', [100]]]), frozenCloses: frozen, generatedAt: TODAY });
+  const make = frozen => buildUniverse({ snapshots: [snap({ cap: 1090e6 })], excluded: new Map([['AAA', ['dup-issuer']]]), pullCloses: new Map([['AAA', { pull: [100] }]]), frozenCloses: frozen, generatedAt: TODAY });
   const free = make(new Map()), held = make(new Map([['AAA', { since: '2026-11-02', days: 39 }]]));
   assert.equal(free.rows[0].psAt, '2026-12-25'); assert.deepEqual(['ps', 'pe', 'psAt', 'peAt'].filter(k => k in held.rows[0]), []); assert.deepEqual(validateUniverse(held, 100), []);
   for (const key of ['ps', 'pe']) { const bad = structuredClone(held); bad.rows[0][key + 'At'] = '2026-12-25'; assert.ok(validateUniverse(bad, 100).some(e => e.includes('day of an empty ' + key)), key); }
   free.rows[0].psAt = '2026-12-25T09:40'; assert.ok(validateUniverse(free, 100).some(e => e.includes('invalid psAt')));
+  for (const d of ['2026-12-04', '2026-12-26']) { free.rows[0].psAt = d; assert.ok(validateUniverse(free, 100).some(e => e.includes('psAt outside')), d); }
 });
 
 test('the written file compares with the closes of the price store', t => {

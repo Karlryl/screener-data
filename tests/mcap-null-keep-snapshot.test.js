@@ -221,7 +221,7 @@ const reviewCases = {
     reset(40); cap = 5e9;
     fullExtra = { summaryDetail: { marketCap: 5e9, priceToSalesTrailing12Months: 4, trailingPE: 20 }, financialData: { financialCurrency: 'USD', totalRevenue: 1.25e9 } };
     await pullAll({ stocks: [stock] }, out, 0); assert.equal(fullCalls, 1);
-    let s = read(snapPath); const shown = () => [carriedPs(s, s.metrics.priceSales.value, [120]).value, carriedPe(s, s.metrics.pe.value).value];
+    let s = read(snapPath); const shown = () => [carriedPs(s, s.metrics.priceSales.value, { pull: [120] }).value, carriedPe(s, s.metrics.pe.value, { pull: [120] }).value];
     assert.deepEqual(s.meta.quotePe, { value: 20, price: 120, at: s.metrics.pe.asOf }); assert.deepEqual(shown(), [4, 20]);
     // The bare answer of this harness has no balance rows, so its file would be pulled in full again: the seed carries them.
     const full = s; s = structuredClone(seed); Object.assign(s, { marketCap: full.marketCap, metrics: full.metrics }); Object.assign(s.meta, { asOf: iso(0), fetchedAt: iso(0), fundamentalsAsOf: iso(0),
