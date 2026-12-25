@@ -136,7 +136,12 @@ test('missing metrics are omitted; real zero is preserved and old dividend null 
   // W6c: no gross-margin zero has source evidence; payout zero remains valid without payer status.
   assert.equal(dup.gm, undefined);
   assert.equal(dup.po, 0);
-  assert.equal(feed.rows.find(r => r.t === 'MIX').dySt, 'keine');
+  // 25.12.2026: Yahoo naming no yield is no proof of a missing dividend (261 of 330 such listings had paid).
+  const mix = feed.rows.find(r => r.t === 'MIX'), unnamed = a => a.startsWith('Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt.');
+  assert.equal(mix.dySt, 'unbekannt');
+  assert.equal(mix.aus.filter(unnamed).length, 1);
+  assert.equal(bank.aus.some(unnamed), false);
+  assert.equal(feed.rows.some(r => r.dySt === 'keine'), false);
   const copy = structuredClone(snapshots);
   delete copy[0].metrics.dividendStatus;
   assert.equal(make(copy).rows.find(r => r.t === 'PAY').dySt, 'zahlt');
@@ -455,9 +460,9 @@ test('payout above 100000 percent or negative is withheld with a reason; high re
     assert.equal(row.po, expected, 'po ' + value);
     assert.equal(row.aus.includes('po-implausible'), value > 100000 || value < 0, 'reason ' + value);
   }
-  // 000059.SZ shape: payout 347 next to dividend yield 0 / dySt 'keine'; the yield field is the broken one -> payout shown.
+  // 000059.SZ shape: payout 347 next to a missing yield (vendor status 'keine'); the yield field is the broken one -> payout shown.
   const sz = rowOf(withMetrics({ payoutRatio: 347, dividendYield: null, dividendStatus: 'keine' }));
-  assert.equal(sz.dySt, 'keine');
+  assert.equal(sz.dySt, 'unbekannt');
   assert.equal(sz.po, 347);
   assert.ok(!sz.aus.includes('po-implausible'));
   // A withheld yield (dy-implausible) keeps its payout.
