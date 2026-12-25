@@ -13,7 +13,10 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { mapYahooToCanonical, _convertSnapshotToUSD } = require('../pull-yahoo.js');
-const { rowFor } = require('../scripts/write-bewertung-export.js');
+const valuation = require('../scripts/write-bewertung-export.js');
+// Since 25.12.2026 PSQL is also quarantined (configs/financial-known-cases.json), which hides the row before the currency rule is
+// reached. This file tests the currency rule, so the mark of the quarantine is taken off here.
+const rowFor = s => valuation.rowFor({ ...s, meta: { ...s.meta, financialDataIssue: undefined } });
 const { mergeManifests } = require('../scripts/merge-shard-manifests.js');
 const { preserveReloadHistory } = require('../lib/reload-history.js');
 const { loadReportingCurrencyTable, reportingCurrencyFill, reportingRowPending, applyReportingRowHold, PROVENANCE, TABLE_PATH } = require('../lib/reporting-currency-hand-table.js');
