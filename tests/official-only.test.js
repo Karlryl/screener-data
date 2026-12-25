@@ -69,6 +69,12 @@ const child = (on, code) => {
     assert.equal(fs.existsSync(path.join(half, '_manifest.json')), false, 'a refused folder carries no manifest');
   });
 
+  await check('corpus: every quarterly series has the five quarters of today, more only when asked for', async () => {
+    const long = await corpus(records, { quarters: 13 }), series = (dir) => { const s = JSON.parse(fs.readFileSync(path.join(dir, 'AAPL.json'), 'utf8')).timeseries; return Object.values(s).map((x) => x.length); };
+    assert.ok(series(good.out).length >= 8); assert.ok(series(good.out).every((n) => n === 5)); assert.ok(series(long.out).every((n) => n > 5));
+    assert.equal(good.manifest.quarters, 5);
+  });
+
   await check('switch on: a vendor snapshot is refused, an official one passes unrepaired; off: nothing changes', () => {
     const paths = JSON.stringify({ vendor: path.join(TMP, 'raw', 'AAPL.json'), official: path.join(good.out, 'AAPL.json') });
     const code = `const p=${paths},fs=require('fs'),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');const t=f=>{try{return prepareSnapshot(JSON.parse(fs.readFileSync(f)))}catch(e){return String(e.message)}};

@@ -8,7 +8,11 @@
  * they come from the stored snapshot, because they say who a firm is and nothing about its figures.
  *
  * node scripts/official-corpus.js --records <records.ndjson.gz> --raw <stored snapshots> --out <new folder> --day YYYY-MM-DD
- *   --as-of YYYY-MM-DD --eps <eps.json of scripts/official-eps-report.js> --cash <official-cash-balance.json> [--max-age 5] [--min 1000]
+ *   --as-of YYYY-MM-DD --eps <eps.json of scripts/official-eps-report.js> --cash <official-cash-balance.json> [--max-age 5] [--min 1000] [--quarters 5]
+ *
+ * --quarters: how many quarters a record keeps. Acceleration and margin trajectory reach back as far as the series do, so 13 quarters are
+ * another measure than the 5 the vendor delivers (measured on 2026-12-19: these two axes alone move the score). With 5 the switch
+ * changes the source and not the method; more quarters are a change of the formula and need a decision of their own.
  *
  * Fails (exit 1, no usable folder) when the official figures are older than --max-age days on the run day, when a record does not carry
  * the stamp of the loader, or when fewer than --min firms are left: the run then stops and yesterday's boards stay.
@@ -22,6 +26,10 @@ const { setRatios } = require('../lib/official-ratios.js');
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 
 const IDENTITY = ['name', 'country', 'exchange', 'exchangeName', 'fullExchangeName', 'quoteType'];
+/** Cuts the quarterly series, newest first, to the same length. @param {object} snapshot Record, changed in place. @param {number} quarters Length. */
+function keepQuarters(snapshot, quarters) {
+  for (const box of [snapshot.timeseries, snapshot.growthRevenue]) for (const key of Object.keys(box || {})) if (/Q(?:Ends)?$/.test(key) && Array.isArray(box[key])) box[key] = box[key].slice(0, quarters);
+}
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
@@ -34,10 +42,10 @@ function storedSnapshot(dir, ticker) {
 
 /**
  * Writes the folder.
- * @param {{records: string, raw: string, out: string, eps: string, cash: string, day: string, asOf: string, maxAge: number, min: number}} opt See the header.
+ * @param {{records: string, raw: string, out: string, eps: string, cash: string, day: string, asOf: string, maxAge: number, min: number, quarters: number}} opt See the header.
  * @returns {Promise<object>} The manifest that was written.
  */
-async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5, min = 1000 }) {
+async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5, min = 1000, quarters = 5 }) {
   const age = daysBetween(asOf, day);
   if (age < 0) throw new Error(`the official figures are of ${asOf}, after the run day ${day}`);
   if (age > maxAge) throw new Error(`the official figures are of ${asOf}, ${age} days before the run day ${day} (at most ${maxAge})`);
@@ -68,6 +76,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
       if (!/^SEC 10-[KQ]/.test(margin.source || '')) throw new Error(`${r.ticker}: free cash flow margin from "${margin.source}"`);
       margin.source = 'sec-ttm';
     }
+    keepQuarters(r.snapshot, quarters);
     const row = cashOf.get(r.ticker) ?? null;
     if (row && row.cik !== r.cik) throw new Error(`${r.ticker}: cash and balance sheet of CIK ${row.cik}, the record of ${r.cik}`);
     for (const [key, cell] of Object.entries(setRatios(r.snapshot, earnings.firms[r.ticker], row))) ratios[key] += cell.value !== null;
@@ -75,7 +84,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
     seen.add(r.ticker);
   }
   if (seen.size < min) throw new Error(`only ${seen.size} admitted firms of ${read} records (at least ${min})`);
-  const manifest = { basis: 'official-statements', asOf, day, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity };
+  const manifest = { basis: 'official-statements', asOf, day, quarters, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity };
   // Last, so that a folder without it is an unfinished one.
   fs.writeFileSync(path.join(out, '_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   return manifest;
@@ -83,13 +92,13 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
 
 /** Command line. @param {string[]} argv Arguments. @returns {Promise<number>} Exit code. */
 async function main(argv) {
-  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--eps': 'eps', '--cash': 'cash', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min' }, opt = {};
+  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--eps': 'eps', '--cash': 'cash', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min', '--quarters': 'quarters' }, opt = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]], value = argv[i + 1];
     if (!key || !value || value.startsWith('--')) { console.error('usage: see the head of scripts/official-corpus.js'); return 2; }
-    opt[key] = key === 'maxAge' || key === 'min' ? Number(value) : value;
+    opt[key] = ['maxAge', 'min', 'quarters'].includes(key) ? Number(value) : value;
   }
-  if (!opt.records || !opt.raw || !opt.out || !opt.eps || !opt.cash || !isDay(opt.day) || !isDay(opt.asOf) || [opt.maxAge, opt.min].some((n) => n !== undefined && !(Number.isInteger(n) && n >= 0))) {
+  if (!opt.records || !opt.raw || !opt.out || !opt.eps || !opt.cash || !isDay(opt.day) || !isDay(opt.asOf) || [opt.maxAge, opt.min, opt.quarters].some((n) => n !== undefined && !(Number.isInteger(n) && n >= 0))) {
     console.error('usage: see the head of scripts/official-corpus.js'); return 2;
   }
   try {
