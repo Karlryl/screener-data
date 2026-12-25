@@ -201,7 +201,7 @@ test('fetcher: first run writes, a failed or shrunken source leaves the store un
     const before = snapshot(dir);
     const shrunk = (await answers({ firms: 800 })({ id: '', group: 'income', form: 'ci' }));
     for (const [override, says] of [
-      [{ 'tpex:company': () => { throw new Error('HTTP 500'); } }, /^Error: nothing written: tpex:company: HTTP 500/],
+      [{ 'tpex:company': () => { throw new Error('HTTP 500'); } }, /^Error: not written: company; kept: income, balance, monthly\n {2}tpex:company: HTTP 500\n {2}newest stored table: company 2026-12-21$/],
       [{ 'twse:income:ci': () => shrunk }, /^Error: not written: income; kept: balance, monthly, company\n {2}twse:income:ci: 2026Q3 shrank/],
       [{ 'twse:income:ci': () => [] }, /^Error: not written: income; kept/],
     ]) {
@@ -236,6 +236,71 @@ test('fetcher: a small form may be empty only once the season has rolled over', 
     const r = await run({ outDir: dir, today: '2027-05-20', load: answers({ override: { 'twse:income:ci': next } }) });
     assert.strictEqual(r.income.added, 1000);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: after a failed download nothing more is asked, but the monthly reports, asked first, are kept', async () => {
+  const dir = tmp(), december = async (ds) => (await answers()(ds)).map((r) => ({ ...r, 出表日期: '1160110', 資料年月: '11512' })), asked = [];
+  const file = (g) => fs.readFileSync(path.join(dir, g + '.json'), 'utf8');
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const load = async (ds) => { asked.push(ds.id); if (ds.id === 'twse:income:ci') throw new Error('HTTP 403'); return ds.group === 'monthly' ? december(ds) : answers()(ds); };
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load }), /not written: income, balance, company; kept: monthly\n {2}twse:income:ci: HTTP 403\n[\s\S]*not asked/);
+    assert.deepStrictEqual(asked, ['twse:monthly', 'tpex:monthly', 'twse:income:ci']);
+    assert.match(file('monthly'), /"2026-12"/);
+    const inTwd = async (ds) => (ds.group === 'monthly' ? (await december(ds)).map((r) => ({ ...r, '累計營業收入-當月累計營收': '4765000000000' })) : load(ds)), before = snapshot(dir);
+    await assert.rejects(run({ outDir: dir, today: '2027-01-11', load: inTwd }), /nothing written[\s\S]*monthly revenue unit check/);
+    assert.strictEqual(snapshot(dir), before);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: a table in another unit is refused though its partner is empty, blank or unreadable', async () => {
+  const dir = tmp(), ci = (g) => answers()({ id: '', group: g, form: 'ci' }), map = (g, f) => async () => (await ci(g)).map((r) => ({ ...r, ...f(r) }));
+  const none = async () => [], renamed = (g, col) => async () => (await ci(g)).map(({ [col]: x, ...r }) => r), blank = (g, ...cols) => map(g, () => Object.fromEntries(cols.map((c) => [c, ''])));
+  const bigMonth = map('monthly', () => ({ '累計營業收入-當月累計營收': '4765000000000' })), bigCapital = map('balance', () => ({ 股本: '259323649700.00' }));
+  const bigPaid = map('company', (r) => ({ 實收資本額: r.實收資本額 + '000' })), bigIncome = map('income', () => ({ 營業收入: '3898726975000.00', 營業成本: '0.00', '營業毛利（毛損）': '3898726975000.00' }));
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const before = snapshot(dir);
+    for (const [name, override, kept] of [
+      ['monthly, income empty', { 'twse:monthly': bigMonth, 'twse:income:ci': none }, 'balance, company'],
+      ['monthly, income blank', { 'twse:monthly': bigMonth, 'twse:income:ci': blank('income', '營業收入', '營業毛利（毛損）') }, 'balance, company'],
+      ['monthly, income unreadable', { 'twse:monthly': bigMonth, 'twse:income:ci': renamed('income', '營業收入') }, 'balance, company'],
+      ['income, monthly empty', { 'twse:income:ci': bigIncome, 'twse:monthly': none }, 'balance, company'],
+      ['register, balance empty', { 'twse:company': bigPaid, 'twse:balance:ci': none }, 'income, monthly'],
+      ['register, balance unreadable', { 'twse:company': bigPaid, 'twse:balance:ci': renamed('balance', '資產總計') }, 'income, monthly'],
+      ['balance, register empty', { 'twse:balance:ci': bigCapital, 'twse:company': none }, 'income, monthly'],
+      ['balance, register unreadable', { 'twse:balance:ci': bigCapital, 'twse:company': renamed('company', '實收資本額') }, 'income, monthly'],
+    ]) {
+      await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override }) }), new RegExp('kept: ' + kept + '\\n[\\s\\S]*unit check'), name);
+      assert.strictEqual(snapshot(dir), before, name);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: the stored states that stand in are the newest ones of the same form', async () => {
+  const dir = tmp(), sets = { id: '', group: 'monthly', form: null };
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers() });
+    const f = path.join(dir, 'income.json'), s = JSON.parse(fs.readFileSync(f, 'utf8'));
+    // Everything that must not stand in is a hundred times too large.
+    for (const [t, c] of Object.entries(s.companies)) { const big = { ...c['2026Q3'], v: { ...c['2026Q3'].v, revenue: c['2026Q3'].v.revenue * 100 } }; if (+t.slice(0, 4) < 1600) c['2026Q3'] = { ...big, form: 'fh' }; else c['2026Q1'] = big; }
+    fs.writeFileSync(f, T.serialiseStore(s));
+    const override = { 'twse:income:ci': async () => (await answers()({ ...sets, group: 'income', form: 'ci' })).map(({ 營業收入, ...r }) => r) };
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override }) }), (e) => { assert.ok(!/twse: monthly revenue unit check/.test(e.message), e.message); return /required column missing/.test(e.message); });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: an unreadable main table and an empty small form are both named', async () => {
+  const dir = tmp(), bank = () => [clone(FX['twse:income:basi'][0])], renamed = async () => (await answers()({ id: '', group: 'income', form: 'ci' })).map(({ 營業收入, ...r }) => r);
+  try {
+    await run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:basi': bank } }) });
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:ci': renamed } }) }), /not written: income;[\s\S]*required column missing[\s\S]*twse:income:basi: empty, held rows before/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fetcher: many unreadable rows refuse their group', async () => {
+  const dir = tmp(), bad = async () => (await answers()({ id: '', group: 'monthly', form: null })).map((r, i) => (i < 11 ? { ...r, 資料年月: '11599' } : r));
+  try { await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:monthly': bad } }) }), /not written: monthly;[\s\S]*11 rows rejected/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('a column the list needs that got another name stops the run, for every form', () => {
@@ -291,6 +356,9 @@ test('blank lines of a new quarter are measured against the quarter before it, f
   assert.deepStrictEqual(T.blankFields(store, ds, now(400, 199), 0.9), ['2027Q1 netIncomeParent printed by 199 firms, at least 200 expected']);
   assert.deepStrictEqual(T.blankFields(store, ds, now(400, 200), 0.9), []);
   assert.deepStrictEqual(T.blankFields(store, ds, now(99, 0), 0.9), [], 'too few firms to tell');
+  const early = now(100, 60); assert.deepStrictEqual(T.blankFields(store, ds, early, 0.9), []); assert.strictEqual(T.blankFields(store, ds, now(100, 49), 0.9).length, 1, 'from 100 firms on');
+  const kept = { companies: Object.fromEntries(Object.entries(store.companies).map(([t, c], i) => [t, { ...c, ...(i < 400 && { '2027Q1': { form: 'ci', v: { revenue: 1, netIncomeParent: 1 } } }) }])) };
+  assert.deepStrictEqual(T.blankFields(kept, ds, now(400, 300), 0.9), ['2027Q1 netIncomeParent printed by 300 firms, at least 360 expected'], 'the number of the same quarter still counts');
   put(1000, 1000, '2026Q4', 'fh', { revenue: 1 }); put(2000, 1000, '2026Q3', 'fh', { revenue: 1 });
   assert.strictEqual(T.blankFields(store, ds, now(400, 199), 0.9).length, 1, 'firms of another form print other lines');
 });

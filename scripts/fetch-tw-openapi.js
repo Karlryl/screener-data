@@ -3,8 +3,9 @@
 /**
  * Fetches the Taiwan open datasets (TWSE + TPEx) into external-data/tw-openapi/<group>.json.
  * The services keep only the newest period, so this has to run regularly. Append-only per firm and
- * period (lib/tw-openapi.js). A dataset that cannot be fetched: nothing is written, exit 1. An unreadable or shrunken
- * one: its group is not written and the exit is 1, the other groups are kept (a monthly report is served for a month only).
+ * period (lib/tw-openapi.js). A dataset that cannot be fetched, is unreadable or shrunken: its group is not written and the
+ * exit is 1. After a failed download nothing more is asked. The monthly reports come first and are kept: each is served for a
+ * month only.
  *
  *   node scripts/fetch-tw-openapi.js [--out DIR] [--raw DIR (read saved answers, no network)] [--save-raw DIR]
  *
@@ -49,12 +50,13 @@ async function run({ outDir, today, load }) {
 
   const parsed = [];
   const refused = Object.fromEntries(GROUPS.map((g) => [g, []]));
-  for (const ds of T.datasetList()) {
+  const all = T.datasetList(), monthlyFirst = [...all.filter((ds) => ds.group === 'monthly'), ...all.filter((ds) => ds.group !== 'monthly')];
+  let failed = null;
+  for (const ds of monthlyFirst) {
+    // Stop at the first failure: do not keep asking a server that just refused.
+    if (failed) { if (!refused[ds.group].length) refused[ds.group].push(ds.id + ' and more not asked after ' + failed); continue; }
     let rows;
-    try { rows = await load(ds); } catch (e) {
-      // Stop at the first failure: do not keep asking a server that just refused.
-      throw new Error('nothing written: ' + ds.id + ': ' + e.message);
-    }
+    try { rows = await load(ds); } catch (e) { failed = ds.id; refused[ds.group].push(ds.id + ': ' + e.message); continue; }
     try { parsed.push({ ds, ...T.parseDataset(ds, rows, today) }); } catch (e) { refused[ds.group].push(ds.id + ': ' + e.message); }
   }
 
@@ -89,12 +91,13 @@ async function run({ outDir, today, load }) {
 
   for (const { ds, records } of parsed) refused[ds.group].push(...T.blankFields(stores[ds.group], ds, records, SHRINK_FLOOR).map((x) => ds.id + ': ' + x));
 
-  // Where today's table is unreadable, the newest stored states stand in, so that no unit check falls away with it.
-  const stored = (group, exchange, form) => Object.entries(stores[group].companies).filter(([t]) => t.endsWith(exchange === 'twse' ? '.TW' : '.TWO'))
+  // Where today's table is refused for any reason, the newest stored states stand in, so that no unit check falls away with it.
+  // Both markets together: the checks pair by ticker.
+  const stored = (group, form) => Object.entries(stores[group].companies)
     .map(([ticker, periods]) => { const period = Object.keys(periods).sort().pop(); return { ticker, period, ...periods[period] }; }).filter((r) => !form || r.form === form);
   const of = (group, exchange, form) => {
     const p = parsed.filter((x) => x.ds.group === group && x.ds.exchange === exchange && (!form || x.ds.form === form));
-    return p.length ? p.flatMap((x) => x.records) : stored(group, exchange, form);
+    return p.length && !refused[group].length ? p.flatMap((x) => x.records) : stored(group, form);
   };
   // Either of the two tables may have changed its unit, so neither is written.
   const both = (a, b, text) => { refused[a].push(text); refused[b].push(text); };
@@ -133,7 +136,9 @@ async function run({ outDir, today, load }) {
   const bad = GROUPS.filter((g) => refused[g].length);
   if (bad.length) {
     throw new Error((bad.length === GROUPS.length ? 'nothing written' : 'not written: ' + bad.join(', ') + '; kept: ' + Object.keys(result).join(', '))
-      + '\n  ' + bad.flatMap((g) => refused[g]).join('\n  '));
+      + '\n  ' + [...new Set(bad.flatMap((g) => refused[g]))].join('\n  ')
+      // A refusal of thirty days must not read like one of today.
+      + '\n  newest stored table: ' + bad.map((g) => g + ' ' + (Object.values(stores[g].datasets).map((d) => d.sourceDate || '').sort().pop() || 'none')).join(', '));
   }
   return result;
 }
@@ -159,6 +164,6 @@ async function main(argv) {
   }
 }
 
-if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error('[tw-openapi] ' + e.message); process.exit(1); });
+if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error('::error::[tw-openapi] ' + e.message); process.exit(1); });
 
 module.exports = { run, taipeiDate };
