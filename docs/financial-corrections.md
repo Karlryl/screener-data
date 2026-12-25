@@ -1385,3 +1385,11 @@ Offen: KGV (15,98 gezeigt, aus dem gedruckten Gewinn je Aktie rund 17,0) und Aus
 
 Grenze: Der Fingerabdruck besteht aus Name und Berichtswährung, weil die gespeicherten Beträge täglich mit dem Kurs umgerechnet werden. Er meldet deshalb nicht, wenn die Zahlen wieder stimmen.
 Entfernt werden die vier Zeilen, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 13.486,7 und 12.266,9 Mio. AUD übereinstimmt; spätestens nachprüfen im Februar 2027. Eine gespeicherte Sperre verschwindet erst mit dem nächsten vollen Abruf der Notierung.
+
+## 25.12.2026: Xero, Jahreszahlen in falscher Währung
+
+Dieselbe Ursache wie bei EBOS, nur umgekehrt: Xero (XRO.AX) berichtet in neuseeländischen Dollar, der Anbieter liefert die Jahreszahlen in australischen (`currencyCode: AUD`, abgerufen am 25.12.2026), und unser Abruf liest sie als neuseeländische.
+Sie liegen deshalb beim 0,8339fachen (2026), 0,9088fachen (2025) und 0,9173fachen (2024) der gedruckten. Gezeigt wurden 20,15 Prozent Umsatzwachstum, laut Jahresmeldung sind es 30,9 Prozent.
+
+Gesperrt statt korrigiert aus demselben Grund wie bei EBOS: Die ganze Jahresrechnung ist betroffen. Wachstum und Dreijahreswachstum werden leer; P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, sie beruhen auf den letzten zwölf Monaten.
+Entfernt wird die Zeile, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 2.753,1 und 2.102,7 Mio. NZD übereinstimmt; spätestens nachprüfen im Februar 2027. Gefunden durch die Zählung aller Währungszeichen der Board-Notierungen.
