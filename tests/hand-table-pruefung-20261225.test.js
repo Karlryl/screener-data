@@ -25,7 +25,7 @@ const row = (ticker) => {
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
 };
-const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T', 'KXHCF'], NO_PS = ['PEXIP.OL'];
+const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T'], NO_PS = ['PEXIP.OL', 'PXPHF'];
 
 test('filter: the wrong ratio is empty with one German sentence, every other ratio stays', () => {
   const free = row('KBH');
