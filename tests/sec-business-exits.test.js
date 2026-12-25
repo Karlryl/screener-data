@@ -22,6 +22,11 @@ test('Corteva: no figure while the newest report still covers the seed business,
   assert.equal(why(subs(1755672, CTVA), '2026-09-30'), null, 'the day before it left');
 });
 
+test('a report whose first day is not known still ends what lies more than a long year before its end (Greif: new fiscal year, deals of 2019)', () => {
+  const at = (filed) => why(subs(43920, [['10-K', '2026-11-20', '2026-09-30', '', '0000043920-26-000050'], ['8-K', filed, filed, '2.01', '0000043920-19-000014']]), DAY, NONE);
+  assert.deepEqual([at('2019-02-13'), at('2025-09-15'), at('2025-09-16')], [null, null, DEAL_NOT_READ]);
+});
+
 test('the block ends with the first report whose period begins on or after the day of the deal; unread, the day it was reported counts (invented reports)', () => {
   for (const table of [EXITS, NONE]) {
     const at = (rows, day) => why(subs(1755672, [...rows, ...CTVA]), day, table), blocked = table === NONE ? DEAL_NOT_READ : LEFT;

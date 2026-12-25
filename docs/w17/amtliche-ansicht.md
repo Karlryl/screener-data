@@ -32,8 +32,8 @@ Operating income and gross profit may be empty; the cell then carries its reason
 - `revenueGrowth` is the only number calculated here. It is growth **as reported**: a purchase or a sale of a business is in it, and the page should say so.
 - Rows are sorted by name, `without` by ticker.
 
-Two reasons for an empty growth: `quarters-of-different-length` (13 against 14 weeks; the extra week alone moves revenue by about 8 percent) and `rounding-uncertainty-too-large`.
-Reasons in `without`: those of a whole firm in `docs/w17/firmenreihen.md`, and `no-revenue-in-the-newest-quarter`, `no-net-income-in-the-newest-quarter`, `no-revenue-a-year-before` (all three with the reason of the empty cell in `detail`), `no-quarter-a-year-before`, `no-name-in-the-sec-list`.
+Two reasons for an empty growth: `quarters-of-different-length` (13 against 14 weeks; the extra week alone moves revenue by about 8 percent) and `rounding-uncertainty-too-large` (the rounding of the two revenues can move the growth by a point or more; for a printed quarter that is half the unit its filing prints, read off its four lines. Aurora prints 3 against 1 million).
+Reasons in `without`: those of a whole firm in `docs/w17/firmenreihen.md`, and `no-revenue-in-the-newest-quarter`, `no-net-income-in-the-newest-quarter`, `no-revenue-a-year-before` (all three with the reason of the empty cell in `detail`), `no-quarter-a-year-before`, `no-name-in-the-sec-list`, and `report-too-old` (the newest quarter ended more than 200 days before the data day).
 
 ## Steps in the data run
 `update` keeps SEC's names in the state of the box (`names`, CIK to name). In `sec-latest`, behind the finished quarters, `write` makes the file from their folder and `check` reads it. In `scoring`, behind the check of the quarters and before the guard over the public tree, `check` builds it again from the folder that is published and compares: a list that differs, or has no folder beside it, is removed. All steps are fail-soft and cost only this file. The artifact carries the number of the attempt, as the other two do.
@@ -86,7 +86,7 @@ Left as they are, open for a decision: StoneX (gross sales of commodities, 37.5 
 ## Net income under the concept of the common shareholders, and three firms that wait for a decision, 2026-12-25
 **Net income.** Some firms file the parent's profit under `NetIncomeLossAvailableToCommonStockholdersBasic`. The reader now takes that row where the statement proves it: the printed profit before minorities less the printed minorities gives the row, nothing else but zeros (or the same row for diluted shares) stands in between, no preferred shares take part, and its name does not speak of common shareholders. SiteOne shows why: in the quarter to 2025-09-30 a redemption value is taken off too, so that row stays out.
 
-Measured over all kept statements of 2,168 firms, without network: 33 firms gain older or newer columns, 91 quarters of net income are new, no figure turns into another one. Checked against two other statements of the same filings: wherever the firm also files `NetIncomeLoss`, the two are equal, or that concept holds the profit before minorities (Olin, Moelis, Curbline, Estee Lauder, some years of Thermo Fisher, Ondas). Cleveland-Cliffs filed 2025 again with other amounts (486 instead of 483 million loss in the second quarter); its four quarters of 2025 are therefore empty now, by the rule for two versions of one period.
+Measured over all kept statements of 2,168 firms, without network: 31 firms gain older or newer columns, 91 quarters of net income are new, no figure turns into another one. Checked against two other statements of the same filings: wherever the firm also files `NetIncomeLoss`, the two are equal, or that concept holds the profit before minorities (Olin, Moelis, Curbline, Estee Lauder, some years of Thermo Fisher, Ondas). Cleveland-Cliffs filed 2025 again with other amounts (486 instead of 483 million loss in the second quarter); its four quarters of 2025 are therefore empty now, by the rule for two versions of one period.
 
 Twelve firms enter the list. Each amount was read on the printed page (million USD):
 
@@ -105,10 +105,21 @@ Twelve firms enter the list. Each amount was read on the printed page (million U
 | TTEK | 2026-09-27 | 131.723 | Net income attributable to Tetra Tech | [filing](https://www.sec.gov/Archives/edgar/data/831641/000083164126000024/0000831641-26-000024-index.htm) |
 | TXRH | 2026-09-29 | 89.361 | Net income attributable to Texas Roadhouse, Inc. and subsidiaries | [filing](https://www.sec.gov/Archives/edgar/data/1289460/000162828026071362/0001628280-26-071362-index.htm) |
 
-**Empty until decided.** StoneX (`two-revenue-totals-on-the-statement`: 37.5 billion with the gross sales of commodities, "Net operating revenues" further down, like the brokers already left out), OppFi (`revenue-after-credit-losses`: fair value losses on its loans are taken off above the total, other lenders print them as a cost), X-Energy (`total-includes-other-income`: 14.8 of 66.3 million are grants). The same words also empty Vicor's quarter to 2025-06-30 (45 of 141 million are a patent settlement) and one older quarter of National HealthCare.
+**Empty until decided.** StoneX (`two-revenue-totals-on-the-statement`: 37.5 billion with the gross sales of commodities, "Net operating revenues" further down, like the brokers already left out), OppFi (`revenue-after-credit-losses`: fair value losses on its loans are taken off above the total; Enova prints them as a cost, Upstart above the total too), X-Energy (`total-includes-other-income`: 14.8 of 66.3 million are grants). The same words also empty Vicor's quarter to 2025-06-30 (45 of 141 million are a patent settlement) and one older quarter of National HealthCare.
 
 The list then has 1,509 rows, 1,493 with growth.
 
 **If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. Do not raise `READER` for it: that takes all files of the quarters away until the firms are read again.
 
-Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI), and the reason of Exxon Mobil's two quarters of 2025 (`no-filing-for-this-quarter`, although they were refused for other income).
+Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI).
+
+## Corrections after the blind reading of #241, #256, #260 and #262, 2026-12-25
+Both programs read the same kept pages and filed facts of 2,132 firms, once with the rules before and once with the ones after. The old rules gave the kept state again for all but eight firms, whose business had left by the newer table. The new rules change 155 firms. What matters for the list:
+- **Seven firms enter, two leave the list.** In: APPS, JHX, RSG, BXP (the newest filing prints the quarter itself; that it misses older filings by a rounding disputes those, not this one), AMRC, BALL and CURB (net income proven on the page). Out: LGND (its total holds other income), OGN (the firm was bought). Every figure that entered is the printed or calculated one of its newest filing.
+- **162 older cells are now empty** because a later filing of the same firm contradicts them; the reasons and examples are in `docs/w17/firmenreihen.md`. Seven firms lose their growth, for the two revenues are too small for the unit they are printed in: RCUS, AUR, FRVO, NAMS, PLSE, QUBT, UROY.
+- **One figure changed:** Southern Copper's net income of the quarter to 2025-06-30, 973.4 instead of 973.5 million USD. The printed quarter now stands before the calculated one.
+- **Reasons that were untrue are named rightly:** a printed zero or negative revenue, a quarter of sixteen weeks, a quarter no filing ends with, a firm that went from 20-F to 40-F (AEM, GFL, GFR), a firm that was bought (MKTX, OGN).
+- `report-too-old`: a newest quarter that ended more than 200 days ago leaves the list. No firm today.
+- Seven 8-Ks were read on 2026-12-25 and entered in `configs/sec-business-exits.json` (CMC, EPC, SR, TTC, SANM). **One reader only.**
+
+The list then has 1,514 rows, 1,491 with growth. As before: if this arrives after the first run of the job, both caches need a new key.

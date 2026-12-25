@@ -86,8 +86,15 @@ test('a missing quarter stays a gap; an empty one keeps its place only when its 
 test('months never count twice: a quarter of the old fiscal calendar beside those of the new one is left out, also an empty one (Greif, J&J Snack Foods)', () => {
   const old = (r, empty) => { const q = clone(r.quarters[1]); q.end = '2026-07-31'; for (const n of L.LINES) q[n] = empty ? { value: null, reason: 'x' } : { ...q[n], start: '2026-05-01', end: '2026-07-31', accn: '0000000009-26-000005', filed: '2026-08-30' }; r.quarters.splice(1, 0, q); };
   for (const empty of [false, true]) assert.deepEqual(ends(one((r) => old(r, empty)).firm), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']);
-  const file = JSON.parse(L.firmText('AAA', one().firm)); file.quarters[1].end = '2026-07-01';
-  assert.match(L.firmErrors(file).join(), /2026-07-01: overlaps the quarter behind it/);
+  // Ferguson: the old calendar (August to October) reaches into the new one; the quarter a year before the newest one is the one to keep, empty or not.
+  const moved = one((r) => { const at = (from, start, end) => { const q = clone(r.quarters[from]); q.end = end; for (const n of L.LINES) q[n] = { ...q[n], start, end, accn: '0000000009-26-000005', filed: '2026-08-30' }; return q; };
+    r.quarters.splice(3, r.quarters.length, at(1, '2025-08-01', '2025-10-31'), at(1, '2025-07-01', '2025-09-30'), at(1, '2025-05-01', '2025-07-31'), at(1, '2025-04-01', '2025-06-30')); }).firm;
+  assert.deepEqual(ends(moved), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-09-30', '2025-06-30']);
+  // YETI: the year ends on 3 January, and the next quarter begins on that same day. The quarter stays.
+  const touching = (day) => ends(one((r) => { const q = r.quarters[1]; q.end = day; for (const n of L.LINES) if (q[n].end) q[n].end = day; }).firm);
+  assert.deepEqual([touching('2026-07-04')[1], touching('2026-07-05')[1]], ['2026-07-04', '2026-03-31']);
+  const file = JSON.parse(L.firmText('AAA', one().firm)), wrong = (day) => { file.quarters[1].end = day; return /overlaps the quarter behind it/.test(L.firmErrors(file).join()); };
+  assert.deepEqual([wrong('2026-07-04'), wrong('2026-07-05')], [false, true]);
 });
 
 test('a firm whose newest report has no figures shows none of its older ones', () => {
