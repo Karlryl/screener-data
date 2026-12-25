@@ -105,6 +105,26 @@ test('a day without an index is waited for, and stays on the list once a later d
   assert.deepEqual([then.state.gaps, then.stats.touched], [[], 1], 'the late index still counts');
 });
 
+test('one lost index costs only the firms not read since, not the date of the whole file; an answer that fails is no index (review of 2026-12-25)', async () => {
+  const { state } = await summer(), index = (...d) => Object.fromEntries(d.map((x) => ['2026-08-' + x, [['4', CIK]]]));
+  const busy = sec({ filed: [TEN_Q], index: index('06') }), get = async (url) => { if (url.includes('company.20260805')) throw Object.assign(new Error('SEC answered 503'), { network: true }); return busy.get(url); };
+  const lost = await run(state, '2026-08-07', { get });
+  assert.deepEqual([lost.state.gaps, lost.state.indexedThrough, publish(lost.state, '2026-08-07').indexedThrough], [['2026-08-05'], '2026-08-06', '2026-08-04']);
+  await assert.rejects(run(state, '2026-08-07', { get: async (url) => { if (url.includes('company.20260805')) throw new Error('a mistake of ours'); return busy.get(url); } }), /a mistake of ours/);
+  // Three days later the lists are read again; a run without time leaves the firm unread and empty, and the file is as new as the last index.
+  const late = await run(lost.state, '2026-08-08', sec({ filed: [TEN_Q], index: index('06', '07') }), () => true), f = file(late.state, '2026-08-08');
+  assert.deepEqual([late.state.gaps, f.indexedThrough, f.row, f.why], [['2026-08-05'], '2026-08-07', undefined, 'newest-report-not-read-yet']);
+  const seen = structuredClone(late.state); seen.firms[CIK].seen = '2026-08-06';
+  assert.equal(file(seen, '2026-08-08').row.kind, 'quarter', 'its own list was read after the lost day');
+});
+
+test('no filing list is a refusal, not news about the firm; a state from the future stops the run (review of 2026-12-25)', async () => {
+  const { state } = await summer(); state.firms[CIK].seen = '2026-07-01';
+  const refused = await run(state, '2026-08-06', sec({ filed: [TEN_Q], index: { '2026-08-05': [] }, gone: ['/submissions/'] }));
+  assert.deepEqual([refused.stats.failed.length, file(refused.state, '2026-08-06').row.kind], [1, 'quarter']);
+  await assert.rejects(run(state, '2026-08-04', sec({ filed: [TEN_Q] })), /later than the data day/);
+});
+
 test('without the universe file the listings of the last run stand', async () => {
   const { state } = await summer(), server = sec({ filed: [TEN_Q], index: { '2026-08-05': [['4', CIK]] } });
   const r = await update(state, { asOf: '2026-08-06', universe: null, get: server.get, late: () => false });

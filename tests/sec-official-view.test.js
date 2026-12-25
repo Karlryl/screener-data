@@ -9,7 +9,7 @@ function firm(n, change = () => {}) {
   const cik = CIK(n), spans = [['2026-07-01', '2026-09-30'], ['2026-04-01', '2026-06-30'], ['2026-01-01', '2026-03-31'], ['2025-10-01', '2025-12-31'], ['2025-07-01', '2025-09-30']], filed = ['2026-10-30', '2026-07-30', '2026-04-30', '2026-02-20', '2025-10-30'];
   const accn = (i) => cik + '-26-00000' + i, cell = (value, label, i) => ({ value, unit: 'USD', label, derivation: 'reported-3M', form: '10-Q', filed: filed[i], accn: accn(i), url: url(cik, accn(i)) });
   const f = { cik, currency: 'USD', newestFiled: filed[0], newestUrl: url(cik, accn(0)), quarters: spans.map(([start, end], i) => ({ start, end,
-    revenue: cell([110, 109, 108, 107, 100][i] * 1e6, 'Net sales', i), grossProfit: cell(50e6, 'Gross profit', i), operatingIncome: cell(20e6, 'Operating income', i), netIncome: cell(10e6, 'Net income', i) })) };
+    revenue: cell([110, 109, 108, 107, 100][i] * 1e6, 'Net sales', i), grossProfit: cell(50e6, 'Gross profit', i), operatingIncome: cell(20e6, 'Operating income', i), netIncome: cell(10000001, 'Net income', i) })) }; // the last unit says: printed to the dollar
   change(f);
   return f;
 }
@@ -21,7 +21,7 @@ function folder(list) {
   return buildFolder({ asOf: DAY, generatedAt: DAY + 'T06:00:00.000Z', indexedThrough: '2026-12-18', tickers, firms });
 }
 const NAMES = { [CIK(1)]: 'Zeta Corp', [CIK(2)]: 'alpha Inc.', [CIK(3)]: 'Mid Co' };
-const why = (change) => V.rowOf(firm(1, change));
+const why = (change, day = DAY) => V.rowOf(firm(1, change), day);
 
 test('a row carries the cells of the quarters unchanged, the growth of revenue and nothing else', () => {
   const f = firm(1), files = folder({ ZZZ: f }), view = V.buildView(files, NAMES), [r] = view.rows;
@@ -54,15 +54,32 @@ test('nobody is dropped silently: blocked, foreign, unnamed and incomplete firms
 });
 
 test('growth: one decimal, negative too; empty between 13 and 14 weeks and where rounding decides', () => {
-  const g = (a, b, more = {}) => V.growthOf({ start: '2026-07-01', end: '2026-09-30', revenue: { value: a, uncertainty: more.off } }, { start: more.start || '2025-07-01', end: more.end || '2025-09-30', revenue: { value: b, uncertainty: more.off } });
+  const g = (a, b, more = { off: 0 }) => V.growthOf({ start: '2026-07-01', end: '2026-09-30', revenue: { value: a, uncertainty: more.off } }, { start: more.start || '2025-07-01', end: more.end || '2025-09-30', revenue: { value: b, uncertainty: more.off } });
   assert.deepEqual([g(1234, 1000).value, g(900, 1000).value, g(1000.4, 1000).value], [23.4, -10, 0]);
-  assert.deepEqual(g(110, 100, { start: '2025-06-28', end: '2025-10-03' }), { value: null, reason: 'quarters-of-different-length' }, '92 against 98 days');
-  assert.equal(g(110, 100, { start: '2025-07-02', end: '2025-09-28' }).value, 10, 'three days are the calendar');
+  assert.deepEqual(g(110, 100, { off: 0, start: '2025-06-28', end: '2025-10-03' }), { value: null, reason: 'quarters-of-different-length' }, '92 against 98 days');
+  assert.equal(g(110, 100, { off: 0, start: '2025-07-02', end: '2025-09-28' }).value, 10, 'three days are the calendar');
   assert.deepEqual(g(30, 20, { off: 1 }), { value: null, reason: 'rounding-uncertainty-too-large' });
   assert.deepEqual(g(3, 1, { off: 1 }), { value: null, reason: 'rounding-uncertainty-too-large' }, 'a base inside its own rounding');
   assert.equal(g(110000, 100000, { off: 1 }).value, 10);
   const longer = V.buildView(folder({ BBB: firm(2, (f) => { f.quarters[4].start = '2025-06-24'; }), ZZZ: firm(1) }), NAMES);
   assert.deepEqual([longer.counts.rows, longer.counts.withGrowth, longer.rows[0].revenueGrowth.reason], [2, 1, 'quarters-of-different-length'], 'such a firm stays, without a growth figure');
+});
+
+test('growth of printed amounts: half the unit of each filing counts, as for calculated ones (Aurora: 3 against 1 million)', () => {
+  const quarter = (start, end, accn, revenue, ...others) => ({ start, end, revenue: { value: revenue, accn }, ...Object.fromEntries(others.map((v, i) => ['line' + i, { value: v, accn }])) });
+  const g = (now, before) => V.growthOf(quarter('2026-07-01', '2026-09-30', 'a', ...now), quarter('2025-07-01', '2025-09-30', 'b', ...before));
+  assert.deepEqual(g([3e6, -200e6], [1e6, -188e6]), { value: null, reason: 'rounding-uncertainty-too-large' });
+  assert.equal(g([3e6, -200e6 + 1e3], [1e6, -188e6 + 1e3]).value, 200, 'another line of the filing shows that it prints thousands');
+  assert.equal(g([300e6, -20e6], [200e6, 7e6]).value, 50, '0.4 points');
+  assert.deepEqual(g([300e6, -20e6], [100e6, 7e6]), { value: null, reason: 'rounding-uncertainty-too-large' }, '2 points');
+  const other = quarter('2026-07-01', '2026-09-30', 'a', 3e6); other.netIncome = { value: 1234, accn: 'c' };
+  assert.equal(V.growthOf(other, quarter('2025-07-01', '2025-09-30', 'b', 1e6)).value, null, 'a line from another filing says nothing about the unit');
+});
+
+test('a report older than 200 days shows nothing, whatever the figures say (Super Micro 2024)', () => {
+  assert.deepEqual([why(() => {}, '2027-04-18').row?.end, why(() => {}, '2027-04-19')], ['2026-09-30', { reason: 'report-too-old' }]);
+  const files = folder({ ZZZ: firm(1) }), index = JSON.parse(files.get('index.json')); index.asOf = '2027-09-15'; files.set('index.json', JSON.stringify(index));
+  assert.deepEqual(V.buildView(files, NAMES).without, [{ ticker: 'ZZZ', reason: 'report-too-old' }], 'the day of the folder counts');
 });
 
 test('the check refuses a view that differs from the quarters in any figure, reason or row', () => {

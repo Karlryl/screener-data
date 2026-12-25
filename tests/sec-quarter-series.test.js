@@ -83,6 +83,13 @@ test('a missing quarter stays a gap; an empty one keeps its place only when its 
   assert.deepEqual(ends(one((r) => { empty(r, 1); r.quarters[1].end = '2026-05-20'; }).firm), ['2026-09-30', '2026-03-31', '2025-12-31'], 'a day that is no quarter of the firm');
 });
 
+test('months never count twice: a quarter of the old fiscal calendar beside those of the new one is left out, also an empty one (Greif, J&J Snack Foods)', () => {
+  const old = (r, empty) => { const q = clone(r.quarters[1]); q.end = '2026-07-31'; for (const n of L.LINES) q[n] = empty ? { value: null, reason: 'x' } : { ...q[n], start: '2026-05-01', end: '2026-07-31', accn: '0000000009-26-000005', filed: '2026-08-30' }; r.quarters.splice(1, 0, q); };
+  for (const empty of [false, true]) assert.deepEqual(ends(one((r) => old(r, empty)).firm), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']);
+  const file = JSON.parse(L.firmText('AAA', one().firm)); file.quarters[1].end = '2026-07-01';
+  assert.match(L.firmErrors(file).join(), /2026-07-01: overlaps the quarter behind it/);
+});
+
 test('a firm whose newest report has no figures shows none of its older ones', () => {
   assert.deepEqual(one((r) => { r.newest.missing = 'withdrawn-by-issuer'; }), { firm: null, reason: 'withdrawn-by-issuer' });
   assert.deepEqual(one((r) => { r.newest.missing = 'report-without-figures'; }), { firm: null, reason: 'newest-report-not-read-yet' });

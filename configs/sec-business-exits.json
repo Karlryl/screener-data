@@ -1,5 +1,5 @@
 {
-  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), purchase, other. what: the business. left (exit and discontinued only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here empties the firm until a row stands here or a report ends the block; no rule reads the text. A wrong row stops the run.",
+  "_comment": "Businesses that left a firm, and every other deal reported in an 8-K with item 2.01, read by a person or an AI from the filing (lib/sec-business-exits.js). Key: CIK (ten digits); one row per 8-K. kind: exit (a business left and the newest report at that time still has it in its revenue, for the whole period or a part of it), discontinued (it left, but that report already shows it as discontinued operations), bought (the firm itself was bought and its share is gone; no report ends this), purchase, other. what: the business. left (exit, discontinued and bought only): the first day without it, as the text says, not the day of the report on the cover. filing: address of the 8-K at SEC; its accession number marks the 8-K as read. quote: literal, from that 8-K. reader, read: who read it and when. note: what the report says about it. An 8-K with item 2.01 that is missing here empties the firm until a row stands here or a report ends the block; no rule reads the text. A wrong row stops the run.",
   "entries": {
     "0000004127": [
       {
@@ -719,8 +719,9 @@
     ],
     "0001278021": [
       {
-        "kind": "other",
+        "kind": "bought",
         "what": "The whole firm, bought by Intercontinental Exchange",
+        "left": "2026-12-18",
         "filing": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526502190/d192178d8k.htm",
         "quote": "with the Company surviving",
         "reader": "Claude (AI)",
@@ -1385,8 +1386,9 @@
     ],
     "0001821825": [
       {
-        "kind": "other",
+        "kind": "bought",
         "what": "The company itself was bought (Sun Pharma)",
+        "left": "2026-12-11",
         "filing": "https://www.sec.gov/Archives/edgar/data/1821825/000119312526493929/d269449d8k.htm",
         "quote": "completed the previously announced acquisition of Organon & Co.",
         "reader": "Claude (AI)",

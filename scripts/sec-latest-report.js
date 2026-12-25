@@ -104,7 +104,7 @@ async function printedPages(cik, accn, get, kinds) {
 /** Reads one firm: its entry (the stored one when nothing its row depends on has changed) and the filings SEC lists for it. `series` keeps the quarters beside it. */
 async function readFirm(cik, old, asOf, get, series, exits) {
   const list = await get('https://data.sec.gov/submissions/' + padded(cik));
-  if (!list) throw new Error('no filing list for CIK ' + cik);
+  if (!list) throw Object.assign(new Error('no filing list for CIK ' + cik), { network: true }); // SEC refuses a busy caller with 403: no news about the firm
   const subs = JSON.parse(list), recent = subs.filings.recent, listed = new Set(recent.accessionNumber), sig = signature(subs, asOf, exits);
   // A stored row or series never outlives a block, whatever rule let it through (review of 2026-12-24).
   const left = businessExit(subs, asOf, exits), stands = !(old?.row && left.reason);
@@ -159,6 +159,8 @@ async function keepSeries(series, cik, read, get) {
 async function update(state, { asOf, universe, get, late, exits = EXITS }, series) {
   state = state || { schema: STATE, indexedThrough: plus(asOf, -1), gaps: [], pending: {}, tickers: {}, firms: {} };
   if (state.schema !== STATE) throw new Error('state of another format');
+  if (state.asOf > asOf) throw new Error('the state is of ' + state.asOf + ', later than the data day ' + asOf);
+  state.asOf = asOf;
   const stats = { indexDays: 0, touched: 0, read: 0, kept: 0, failed: [], left: 0 };
   const listed = await get('https://www.sec.gov/files/company_tickers.json');
   if (!listed) throw new Error('SEC ticker list not available');
@@ -174,7 +176,7 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
   state.names = Object.fromEntries([...new Set(Object.values(tickers).filter(Boolean))].map((cik) => [cik, titles.get(cik) || null]));
   const ours = new Set(Object.values(tickers).filter(Boolean)), { pending } = state, touched = new Set();
   const readIndex = async (day) => {
-    const text = await get(companyIndexUrl(day));
+    const text = await get(companyIndexUrl(day)).catch((e) => { if (e.network) return null; throw e; }); // a day SEC does not answer for is a gap, not the end of the run
     if (!isDailyIndexText(text)) return false;
     const rows = parseFormIndex(text).map((r) => ({ ...r, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] })), lines = text.split(/\n(?=-{5,})/)[1].split('\n').filter((l) => l.trim()).length - 1;
     if (rows.length < MIN_INDEX_ROWS || rows.length < lines || rows.some((r) => !r.accn)) return false; // rows we cannot read could name a report
@@ -241,7 +243,8 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
 async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   Object.assign(series, { failed: [], fill: true });
   let failures = 0, filled = 0, left = 0;
-  for (const cik of Object.keys(series.firms)) if (!state.firms[cik]) delete series.firms[cik];
+  const ours = new Set(Object.values(state.tickers)); // a listed firm the run did not reach yet keeps its series
+  for (const cik of Object.keys(series.firms)) if (!ours.has(cik)) delete series.firms[cik];
   for (const cik of Object.keys(state.firms).sort()) {
     const f = state.firms[cik];
     if (f.retry || state.pending[cik] || seriesFits(series.firms[cik], f.sig)) continue;
@@ -255,15 +258,21 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
 /** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series belongs to another filing list or an older reader or is to be tried again, has none. */
 function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
-    const s = series.firms[cik], open = state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
+    const s = series.firms[cik], open = unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
     if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
     return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm || null, reason: s.reason || null }];
   }));
-  return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
+  return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
 }
 
-/** Last filing day known without a gap. */
-const knownThrough = (state) => [state.indexedThrough, ...state.gaps.map((day) => plus(day, -1))].sort()[0];
+/**
+ * A day whose index SEC never gave holds the date of the file back only while it may still come (GAP_LOOK_DAYS). After that the lists of all firms are read
+ * again, and until a firm's own list was read after that day the firm alone stays empty: one lost index must not empty the whole file.
+ */
+const lost = (day, asOf) => age(day, asOf) >= GAP_LOOK_DAYS;
+const unseen = (state, f, asOf) => state.gaps.some((day) => lost(day, asOf) && !(f.seen > day));
+/** Last filing day known without a gap that may still close. */
+const knownThrough = (state, asOf) => [state.indexedThrough, ...state.gaps.filter((day) => !lost(day, asOf)).map((day) => plus(day, -1))].sort()[0];
 
 /** Kept series, one firm per line behind a line with the format; the first file that can be read. An unreadable one costs only the quarters. */
 function readSeriesState(...files) {
@@ -286,10 +295,10 @@ function writeSeriesState(file, series) {
   writeFileAtomic(file, zlib.gzipSync(seriesStateText(series)));
 }
 
-/** The published view of a state: a firm that filed since it was read, whose list was not yet checked for deals under the present rules, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before its oldest gap. */
+/** The published view of a state: a firm that filed since it was read, whose list was not yet checked for deals under the present rules, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before the oldest gap that may still close. */
 function publish(state, asOf, exits = EXITS) {
-  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
-  return buildFile({ asOf, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
+  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
+  return buildFile({ asOf, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
 }
 
 /**

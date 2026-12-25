@@ -145,10 +145,28 @@ const second = (half, printed, extra = []) => {
   return row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
 };
 test('rounding: a printed quarter beside a difference of three printed figures may be off by one and a half units, not two', () => {
-  const inside = second(251 * M, 150 * M), outside = second(252 * M, 150 * M);
+  // All of them in one filing: then nothing but rounding can explain a difference.
+  const one = (half) => row(filedStatements(firm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-08-01', 'q2'), f('2025-01-01', '2025-06-30', half, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M, '2025-08-01', 'q2')] }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
+  const inside = one(251 * M), outside = one(252 * M);
   assert.deepEqual([mio(inside), inside.derivation, inside.settledRounding], [150, 'reported-3M', true], 'the printed 150 stands, not 151');
   assert.equal(outside.reason, 'restatement-conflict:more-than-rounding');
-  assert.equal(second(251 * M + 1, 150 * M).reason, 'restatement-conflict:more-than-rounding', 'a filing that prints to the last unit has no rounding to explain it');
+  assert.equal(one(251 * M + 1).reason, 'restatement-conflict:more-than-rounding', 'a filing that prints to the last unit has no rounding to explain it');
+});
+test('the newest filing prints the quarter: older filings that do not fit to it are the disputed ones (Digital Turbine, Ameresco)', () => {
+  const q = second(170 * M, 150 * M), way = 'the first quarter became 20 in the half year of the newer filing, which does not touch the printed second';
+  assert.deepEqual([mio(q), q.derivation, q.accn, q.settledByNewestFiling, q.settledRounding], [150, 'reported-3M', 'q2', true, undefined], way);
+  const later = second(170 * M, 150 * M, [f('2025-01-01', '2025-03-31', 90 * M, '2025-11-03', 'q3')]);
+  assert.equal(later.reason, 'restatement-conflict:two-versions-of-one-period', 'a still newer filing speaks against the first quarter');
+  const both = row(filedStatements(firm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 170 * M, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M, '2025-08-01', 'q2'), f('2025-07-01', '2025-09-30', 5 * M, '2025-11-03', 'q3')] }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
+  assert.equal(mio(both), 150, 'a newer filing that says nothing about this half year changes nothing');
+});
+test('a derived quarter carries half the unit of each of its filings (CoreWeave: the year in millions, nine months in thousands)', () => {
+  const rows = [f('2025-01-01', '2025-03-31', 100123e3, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 900 * M, '2025-08-01', 'q2')];
+  assert.equal(row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome.uncertainty, 0.5 * M + 500);
+});
+test('a firm without 10-Q and 10-K is named after the foreign form it filed last (Agnico Eagle)', () => {
+  const by = (...forms) => filedStatements(firm({ Revenues: forms.map(([form, filed]) => ({ ...YEAR()[0], form, filed })) }), { asOf: DAY }).status;
+  assert.deepEqual([by(['20-F', '2015-03-01'], ['40-F', '2026-03-01']), by(['40-F', '2015-03-01'], ['20-F', '2026-03-01']), by(['40-F/A', '2026-03-01'])], ['files-40-F', 'files-20-F', 'files-40-F']);
 });
 test('rounding: two printed versions of one period are a restatement, also when they lie one unit apart; the newest is only counted', () => {
   const q = second(251 * M, 150 * M, [f('2025-04-01', '2025-06-30', 151 * M, '2025-11-03', 'q3')]);
