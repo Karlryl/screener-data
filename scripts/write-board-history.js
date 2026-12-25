@@ -61,6 +61,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
+const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
 const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
@@ -526,6 +527,11 @@ function buildPit(snap, pitGaps, ticker) {
   const mischVerzerrt = mischVerhaeltnisUnkorrigiert(meta);
   if (mischVerzerrt) pitGaps.add('mischverhaeltnis-unkorrigiert');
   if (meta.evCurrencyReading === 'withheld') pitGaps.add('evsales-lesart-zurueckgehalten'); // pull: no EV reading fits the definition
+  // 25.12.2026: two close currencies, the vendor's enterprise value does not fit the firm's own figures or cannot be checked (BTI 19.95 for 5);
+  // any firm: it is far above market cap plus the whole balance sum (ARGX 262.86 for 11).
+  // From this day on; stored vintages stay as written.
+  const evUngeprueft = val(m.enterpriseToRevenue) !== null && (evImpossible(snap) || (evUntested(snap) && evProof(snap) !== 'fits'));
+  if (evUngeprueft) pitGaps.add('evsales-unternehmenswert-ungeprueft');
   const revEnds = validEnds(ts.revenueQEnds);
   const gpEnds = validEnds(ts.grossProfitQEnds);
   if (revEnds == null) pitGaps.add('revenueQEnds-missing');   // A10: parallel in pull-yahoo
@@ -533,7 +539,7 @@ function buildPit(snap, pitGaps, ticker) {
   if (gpEnds == null) pitGaps.add('grossProfitQEnds-missing');
   return {
     beta: val(m.beta),                       // Markt-Beta (Kontroll-Feld §7)
-    evSales: mischVal(m.enterpriseToRevenue, mischVerzerrt), // EV/Sales (§7) — Misch-Verhaeltnis, s. Waechter oben
+    evSales: mischVal(m.enterpriseToRevenue, mischVerzerrt || evUngeprueft), // EV/Sales (§7) — Misch-Verhaeltnis, s. Waechter oben
     priceGrossProfit: priceGrossProfit(m),   // Preis/Bruttogewinn (§7)
     fetchedAt: meta.fetchedAt || meta.asOf || null,
     revenueQ: seriesValues(ts.revenueQ),

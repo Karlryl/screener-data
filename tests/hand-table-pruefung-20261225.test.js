@@ -7,10 +7,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REV = '2026-12-25-handtabelle2';
+const REV = ['2026-12-25-handtabelle2', '2026-12-25-evsales'];
 const F = require('../lib/financial-known-cases.js');
 if (process.argv.includes('--prove-red')) {
-  for (const k of ['reviewHolds', 'cases']) F.table[k] = F.table[k].filter((x) => x.revision !== REV);
+  for (const k of ['reviewHolds', 'cases']) F.table[k] = F.table[k].filter((x) => !REV.includes(x.revision));
   F.table.coverage = F.table.coverage.filter((x) => x.ticker !== 'VU.PA');
 }
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -42,6 +42,21 @@ test('filter: the wrong ratio is empty with one German sentence, every other rat
     assert.deepEqual([r.ps, r.evs, r.pe], [undefined, undefined, free.pe], t);
     assert.equal(r.aus.filter((a) => /^P\/S und EV\/Sales werden nicht gezeigt, weil Yahoo /.test(a)).length, 1, t);
   }
+});
+
+// EV/Sales on an enterprise value that the annual report refutes; the sister listings of the same firms keep theirs.
+test('filter: eight listings with a refuted enterprise value show no EV/Sales, their sister lines do', () => {
+  const free = row('KBH');
+  for (const t of ['ABBNY', 'BP', 'GFI', 'MT', 'PUK', 'SNN', 'TS', '0013.HK']) {
+    const r = row(t);
+    assert.deepEqual([r.evs, r.ps, r.pe], [undefined, free.ps, free.pe], t);
+    assert.equal(r.aus.filter((a) => /^EV\/Sales wird nicht gezeigt, weil Yahoo /.test(a)).length, 1, t);
+  }
+  // The field never comes back by itself; a clearly moved vendor value is reported in the log.
+  const moved = (ticker, value) => { const s = structuredClone(base); s.meta.ticker = ticker; s.metrics.enterpriseToRevenue = { ...s.metrics.enterpriseToRevenue, value };
+    const r = F.applyFinancialCases(s); assert.equal(r.snapshot.metrics.enterpriseToRevenue.value, null); return r.events.filter((e) => e.reasonCode === 'metric-value-changed').length; };
+  assert.deepEqual([moved('BP', 2.14), moved('BP', 2.6), moved('BP', 0.7), moved('0013.HK', 2.2), moved('PEXIP.OL', 1)], [0, 0, 1, 1, 0]);
+  for (const t of ['ABBN.SW', 'BP.L', 'GFI.JO', 'MT.AS', 'PRU.L', 'SN.L', 'TEN.MI', 'HCM']) assert.equal(row(t).evs, free.evs, t);
 });
 
 // Real packets of the daily run of 25.12.2026.
