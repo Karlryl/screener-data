@@ -72,6 +72,20 @@ test('an empty quarter does not end the check of a sum (OPKO 2026: -51.017 stood
   assert.deepEqual(at(-75454), [-31409 * K, -51017 * K], 'so does its sign');
 });
 
+test('an empty quarter is also tried with the half year less the newest quarter of one report: the amount filed for it directly can be outdated (Kinetik 2024)', () => {
+  const at = (...more) => after([printed('n2', 'b2', 37192 * K)], facts(['Revenues', 'b2', 'n2', 37192 * K], ['Revenues', 'b1', 'n1', 233559 * K], ['Revenues', 'b3', 'nh', 48742 * K], ...more));
+  assert.deepEqual([at(['Revenues', 'b3', 'n2', 37192 * K]), at()], [[37192 * K], [SUM]], 'not given again: it may be the one that moved');
+  // The nine months of a report after that one, which itself repeats neither.
+  const nine = [printed('n3', 'b3', 25763 * K), printed('n2', 'b2', 37192 * K)], sums = [['Revenues', 'b1', 'n1', 233559 * K], ['Revenues', 'b2', 'n2', 37192 * K], ['Revenues', 'b3', 'n3', 25763 * K], ['Revenues', 'b3', 'n9', 74505 * K]];
+  const half = (nh, by = 'b2') => after(nine, facts(...sums, ['Revenues', by, 'nh', nh * K]));
+  assert.deepEqual([half(48742), after(nine, facts(...sums)), half(48742, 'a3'), half(58742)], [[25763 * K, 37192 * K], [25763 * K, SUM], [25763 * K, SUM], [25763 * K, SUM]], 'only from one and the same report, and only when it fits');
+  assert.deepEqual(after([printed('n3', 'b3', 100 * M), printed('n1', 'b1', 200 * M)], facts(['Revenues', 'b1', 'n1', 200 * M], ['Revenues', 'b2', 'n2', 300 * M], ['Revenues', 'b3', 'n3', 100 * M], ['Revenues', 'b3', 'n9', 500 * M])), [100 * M, SUM], 'a half year is no quarter: it would always fit');
+  assert.deepEqual(after([printed('n2', 'b2', 300 * M)], facts(['Revenues', 'b2', 'n2', 300 * M], ['Revenues', 'b2', 'nh', 500 * M], ['Revenues', 'b3', 'nh', 550 * M])), [300 * M], 'it takes a contradiction back and never makes one: either quarter may have moved');
+  // Without an empty quarter among them nobody can say which one moved.
+  const two = [printed('n2', 'b2', 37192 * K), printed('n1', 'b1', 233559 * K)], own = [['Revenues', 'b2', 'n2', 37192 * K], ['Revenues', 'b1', 'n1', 233559 * K], ['Revenues', 'b3', 'nh', 48742 * K], ['Revenues', 'b3', 'n2', 37192 * K]];
+  assert.deepEqual([after(two, facts(...own)), after(two, facts(...own, ['Revenues', 'b3', 'n1', 233559 * K]))], [[37192 * K, SUM], [SUM, SUM]]);
+});
+
 test('no filing gives the empty quarter: the report of the quarter repeats an amount of the year before that a later filing contradicts (AnaptysBio 2026)', () => {
   const op = 'OperatingIncomeLoss', cells = [printed('n1', 'b1', -34637 * K, op), printed('q1', 'a1', -27539 * K, op)];
   const own = [[op, 'b1', 'n1', -34637 * K], [op, 'a1', 'q1', -27539 * K], [op, 'a2', 'q2', -26170 * K], [op, 'b3', 'nh', 32322 * K]], again = [op, 'b1', 'q1', -27539 * K], anew = [op, 'b3', 'h1', 43469 * K];
