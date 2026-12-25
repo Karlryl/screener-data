@@ -1,8 +1,7 @@
 name: Exchange Quarters
 
-# Tag 1399 — fills the append-only store external-data/exchange-quarters/{cn,tw}.json with revenue
-# as printed by exchange-fed sources (China: Eastmoney GINCOME/SINCOME, Taiwan: MOPS t164sb04),
-# see scripts/fetch-exchange-quarters.js. The daily run READS the store: lib/exchange-quarter-check.js (mode fill-only,
+# Tag 1399 — fills the append-only store external-data/exchange-quarters/cn.json with revenue as printed by
+# Eastmoney (GINCOME/SINCOME), see scripts/fetch-exchange-quarters.js; tw.json is closed and no longer written. The daily run READS the store: lib/exchange-quarter-check.js (mode fill-only,
 # configs/exchange-quarter-policy.json) fills an empty third quarter of 2025 from it.
 # W17 (25.12.2026): Taiwan comes from the government open data (scripts/fetch-tw-openapi.js, store external-data/tw-openapi/).
 # MOPS is no longer called: Taiwan Stock Exchange runs it, its terms forbid downloads by program, and nobody has shown
@@ -19,7 +18,9 @@ name: Exchange Quarters
 # the next daily pull starts. China runs daily only inside the A-share report seasons (15.03.-05.05.,
 # 15.07.-05.09., 15.10.-20.11.) and at most every 6 days outside; Taiwan's open data is read every day
 # (about 30 files). A run cancelled while pending in the shared main-push group loses nothing: the next
-# one reads the same period again. Every write is atomic and checked append-only before it happens.
+# one reads the same period again. A refused table of the open data holds back only its own group (statements, balance
+# sheets, monthly reports, register): the others are written and committed, and the step is red. Every write is atomic
+# and checked append-only before it happens.
 #
 # Branch runs (workflow_dispatch on a feature branch) use --dry-run and a copy of the Taiwan store:
 # the full China pass and the full Taiwan pass, all checks run, nothing is committed (runner reachability check, S4).

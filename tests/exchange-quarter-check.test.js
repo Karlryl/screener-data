@@ -987,13 +987,13 @@ test('W17 closed quarter: without the later report, with a corrected report or w
   const cn = snap('000958.SZ'); cn.meta.fetchedAt = '2027-01-20T09:00:00.000Z'; assert.equal(res(cn, endedCase().ctx).why, 'store-old', 'China is still read');
 });
 test('W17 closed quarter: the vendor wins, and a vendor quarter the store cannot check ends the fill', () => {
-  const own = endedCase(), i = own.s.timeseries.revenueQEnds.indexOf('2025-09-30');
-  own.s.timeseries.revenueQ[i] = 3893772 * 1000; const r = res(own.s, own.ctx);
-  assert.equal(r.fill, null, 'the vendor delivered'); assert.equal(serial(run(own.s, 'fill-only', own.ctx).snapshot), serial(own.s));
-  const off = endedCase(), k = off.s.timeseries.revenueQ.findIndex(q => Number.isFinite(q));
-  off.s.timeseries.revenueQ[k] *= 1.05; assert.notEqual(res(off.s, off.ctx).category, 'would-fill', 'a corrected vendor quarter');
-  const next = endedCase();
-  for (const [key, val] of [['revenueQ', 5.5e9], ['revenueQEnds', '2026-12-31']]) next.s.timeseries[key].unshift(val);
+  const at = c => c.s.timeseries.revenueQ, before = res(endedCase().s, endedCase().ctx), own = endedCase(), k = own.s.timeseries.revenueQEnds.indexOf('2025-09-30');
+  at(own)[k] = { value: run(endedCase().s, 'fill-only', endedCase().ctx).snapshot.timeseries.revenueQ[k].value }; const r = res(own.s, own.ctx);
+  assert.deepEqual([before.category, r.category, r.fill, r.keptClosed], ['would-fill', 'agree', null, true], 'the vendor delivered');
+  assert.equal(serial(run(own.s, 'fill-only', own.ctx).snapshot), serial(own.s));
+  const off = endedCase(); at(off)[0] = { value: at(off)[0].value * 1.05 };
+  assert.equal(res(off.s, off.ctx).category, 'would-withhold', 'a corrected vendor quarter');
+  const next = endedCase(); at(next).unshift({ value: 170e6 }); next.s.timeseries.revenueQEnds.unshift('2026-12-31');
   assert.equal(blocked(next.s, next.ctx), 'store-period-missing', 'the fourth quarter of 2026 is not in the store');
 });
 test('W17 closed quarter: switch off restores the age limit; the committed store and witness carry it (break once)', () => {
