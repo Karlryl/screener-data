@@ -253,12 +253,17 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   return { filled, left, failed: series.failed };
 }
 
+/** The kept firm with its twelve months; one firm they cannot be calculated for goes without them, and the log names it. */
+function withTwelveMonths(cik, { firm, prints }) {
+  try { return { ...firm, twelveMonths: twelveMonths(firm, prints) }; } catch (e) { console.error('[sec-latest-report] ' + cik + ': no twelve months, ' + e.message); return firm; }
+}
+
 /** The folder of the quarters: a firm whose newest filing was not read, about which the table of businesses that left says something new, or whose series belongs to another filing list or an older reader or is to be tried again, has none. */
 function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => {
     const s = series.firms[cik], open = state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) || f.retry || !s || s.sig !== f.sig || s.version !== VERSION;
     if (open) return [cik, { firm: null, reason: f.reason === NOT_READABLE ? NOT_READABLE : NOT_READ }];
-    return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm ? { ...s.firm, twelveMonths: twelveMonths(s.firm, s.prints) } : null, reason: s.reason || null }];
+    return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm ? withTwelveMonths(cik, s) : null, reason: s.reason || null }];
   }));
   return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state), tickers: state.tickers, firms });
 }
