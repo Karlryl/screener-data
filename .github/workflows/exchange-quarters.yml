@@ -6,8 +6,8 @@ name: Exchange Quarters
 # configs/exchange-quarter-policy.json) fills an empty third quarter of 2025 from it.
 # W17 (25.12.2026): Taiwan comes from the government open data instead (scripts/fetch-tw-openapi.js, store
 # external-data/tw-openapi/). MOPS is no longer called: Taiwan Stock Exchange runs it, its terms forbid downloads by
-# program, and nobody has shown that MOPS is exempt. exchange-quarters/tw.json stays as it is; its fills end 8 days
-# after the last MOPS read (maxStoreAgeDays), so this change and the official Taiwan list belong together.
+# program, and nobody has shown that MOPS is exempt. exchange-quarters/tw.json stays as it is; each of its 83 fills
+# ends with the listing's next full fetch more than 8 days after the last MOPS read (docs/exchange-quarters-store.md, with the effect on the boards).
 # sd-quellen 07.11.2026: Brazil (CVM ITR/DFP open data) writes br.json in the same folder; a pass is skipped
 # while the last written one is younger than 6 days (only --force-br overrides; a failed pass writes nothing).
 # SHADOW: no reader loads br.json (tests/fetch-exchange-quarters-br.test.js guards that).
