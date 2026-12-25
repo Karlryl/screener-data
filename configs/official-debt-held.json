@@ -1,0 +1,29 @@
+{
+  "note": "Total debt stays empty for these firms: the printed balance sheet has a financing liability that the statement store leaves out of its total. By firm, not by report, until the store has a rule for such rows (question for the method review). Found 2026-12-25 by a word search over 886 printed balance sheets; a row with unusual wording can still be missing.",
+  "entries": {
+    "0001591588": {
+      "ticker": "GOLD",
+      "row": "Product financing arrangements; Liabilities on borrowed metals"
+    },
+    "0001402057": {
+      "ticker": "CDW",
+      "row": "Accounts payable-inventory financing"
+    },
+    "0000821483": {
+      "ticker": "PARR",
+      "row": "Obligations under inventory financing agreements"
+    },
+    "0000932696": {
+      "ticker": "NSIT",
+      "row": "Accounts payable - inventory financing facilities"
+    },
+    "0001692819": {
+      "ticker": "VST",
+      "row": "Forward repurchase obligation due currently; Margin deposits financing with affiliate"
+    },
+    "0001526119": {
+      "ticker": "VSTM",
+      "row": "Vendor financing arrangement"
+    }
+  }
+}
