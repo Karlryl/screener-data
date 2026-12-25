@@ -170,7 +170,7 @@ test('command line: writes the file, and writes nothing when an input is broken'
   } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-const OWN = ['lib/official-cash-balance.js', 'lib/official-dividends.js', 'scripts/official-cash-balance.js', 'tests/official-cash-balance.test.js', 'tests/official-dividends.test.js', 'tests/official-parts.test.js', 'tests/sec-official-shadow.test.js'];
+const OWN = ['lib/official-cash-balance.js', 'lib/official-dividends.js', 'scripts/official-cash-balance.js', 'tests/official-cash-balance.test.js', 'tests/official-dividends.test.js', 'tests/official-parts.test.js', 'tests/sec-official-shadow.test.js', 'tests/filed-precision.test.js'];
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:cash-balance|dividends)/.test(src)).map(([f]) => f);
 test('nothing in scoring, export or the daily run uses this shadow', () => {
   const root = path.join(__dirname, '..'), ls = require('node:child_process').spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.py', '*.yml', '*.yaml', '*.ps1', '*.sh', 'package.json'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
