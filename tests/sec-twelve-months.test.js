@@ -86,12 +86,15 @@ test('a page read in millions gives amounts a hair beside the whole number, and 
 });
 
 test('the last printed digit is read off the amounts of money, not off shares and earnings per share', () => {
-  const of = (rows) => twelveMonthsOf(firm().quarters.map((q) => ({ ...q, revenue: { ...q.revenue, value: q.revenue.value * 1e6 } })), 'revenue', prints((p) => { for (const [page] of Object.values(p)) { for (const r of page.rows) for (const k of Object.keys(r.values)) r.values[k] *= 1e6; page.rows.push(...rows); } })).uncertainty;
+  const of = (rows, by = 1e6) => twelveMonthsOf(firm().quarters.map((q) => ({ ...q, revenue: { ...q.revenue, value: q.revenue.value * by } })), 'revenue', prints((p) => { for (const [page] of Object.values(p)) { for (const r of page.rows) for (const k of Object.keys(r.values)) r.values[k] *= by; page.rows.push(...rows); } })).uncertainty;
   const row = (concept, label, v) => ({ concept, label, values: { '202609|3': v } });
   assert.equal(of([]), 2e6, 'four quarters in whole millions');
-  assert.equal(of([row('us-gaap:EarningsPerShareBasic', 'Basic', 2.51), row('us-gaap:WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 40123456), row('own:X', 'Dividends per share', 0.35), row('us-gaap:Other', 'Other', 0), row('us-gaap:Other', 'Other', null)]), 2e6);
+  assert.equal(of([row('us-gaap:EarningsPerShareBasic', 'Basic', 2.51), row('us-gaap:WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 40123456), row('own:X', 'Dividends per share', 351234), row('us-gaap:Other', 'Other', 0), row('us-gaap:Other', 'Other', null)]), 2e6);
   assert.equal(of([row('us-gaap:Other', 'Other', 16399999.999999998)]), 2e5, 'one amount in tenths of a million');
   assert.equal(of([row('us-gaap:Other', 'Other', 1234000)]), 2e3);
+  assert.equal(of([], 1e9), 2e6, 'nobody prints less than millions');
+  const few = prints((p) => { p[accn(1)] = [{ kind: 'income', rows: [{ concept: 'us-gaap:revenue', label: 'Net sales', values: { '202606|3': 1090 } }] }]; });
+  assert.equal(twelveMonthsOf(firm().quarters, 'revenue', few).uncertainty, 2, 'one amount that ends in a zero says nothing about the page');
 });
 
 test('a row name cut at 200 letters is found by its beginning, a short one only as a whole', () => {
