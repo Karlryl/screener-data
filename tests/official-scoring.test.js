@@ -202,6 +202,8 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.deepEqual([with_(later).action, with_(later).reason], ['exclude', 'newest-report-without-growth']);
     assert.notEqual(with_(none).reason, 'newest-report-without-growth', 'a firm without any growth is not held for an older one');
     assert.equal(S.routeEntry(later, formulas).action, 'route', 'switch off: unchanged');
+    const newer = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
+    assert.deepEqual([with_(newer).action, with_(newer).reason], ['exclude', 'report-not-read']); assert.equal(S.routeEntry(newer, formulas).action, 'route');
   });
   check('every series of the list: the newest period decides under the stamp, and only there', () => {
     assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);

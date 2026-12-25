@@ -96,7 +96,8 @@ function periodsOf(row, snapshot) {
 
 // Why a firm with official figures has no rank; both reasons come only from a run on official figures.
 const OFFICIAL_REASONS = { 'track-undecided': 'Kein Rang, weil aus den Berichten nicht sicher hervorgeht, ob die Firma Gewinn macht.',
-  'newest-report-without-growth': 'Kein Rang, weil für den neuesten Bericht der Umsatz des gleichen Zeitraums ein Jahr davor fehlt.' };
+  'newest-report-without-growth': 'Kein Rang, weil für den neuesten Bericht der Umsatz des gleichen Zeitraums ein Jahr davor fehlt.',
+  'report-not-read': 'Kein Rang, weil die Firma einen neueren Bericht eingereicht hat, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor.' };
 const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');

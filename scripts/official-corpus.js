@@ -9,10 +9,14 @@
  *
  * node scripts/official-corpus.js --records <records.ndjson.gz> --raw <stored snapshots> --out <new folder> --day YYYY-MM-DD
  *   --as-of YYYY-MM-DD --eps <eps.json of scripts/official-eps-report.js> --cash <official-cash-balance.json> [--max-age 5] [--min 1000] [--quarters 5]
+ *   [--prices <price store of today> --new-reports <file of scripts/official-new-reports.js>], both needed when --day is not --as-of
  *
  * --quarters: how many quarters a record keeps. Acceleration and margin trajectory reach back as far as the series do, so 13 quarters are
  * another measure than the 5 the vendor delivers (measured on 2026-12-19: these two axes alone move the score). With 5 the switch
  * changes the source and not the method; more quarters are a change of the formula and need a decision of their own.
+ *
+ * A store of an earlier day: market values move to the price of the run day (toPriceOfDay), and a firm that has filed a report since then
+ * carries `meta.reportNotRead`; it keeps its figures with their period and gets no rank (routeEntry of src/scoring/score.js).
  *
  * Fails (exit 1, no usable folder) when the official figures are older than --max-age days on the run day, when a record does not carry
  * the stamp of the loader, or when fewer than --min firms are left: the run then stops and yesterday's boards stay.
@@ -33,6 +37,14 @@ function keepQuarters(snapshot, quarters) {
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
+/** Closes of the last weeks per ticker, shard by shard. @param {string} dir Price store. @returns {Map<string, object[]>} Ticker to its newest rows { date, close }. */
+function lastCloses(dir) {
+  const out = new Map(), box = path.join(dir, 'history');
+  for (const f of fs.readdirSync(box)) if (/^history-\d+\.json$/.test(f)) for (const [t, rows] of Object.entries(JSON.parse(fs.readFileSync(path.join(box, f), 'utf8')))) if (Array.isArray(rows)) out.set(t, rows.slice(-30).map((r) => ({ ...r })));
+  if (!out.size) throw new Error(`${dir} holds no price`);
+  return out;
+}
+
 /** The stored snapshot of a listing, or null. Windows cannot hold CON.json; a copy unpacked there has a line in front of the name. */
 function storedSnapshot(dir, ticker) {
   const name = safeSnapshotFilename(ticker);
@@ -42,10 +54,10 @@ function storedSnapshot(dir, ticker) {
 
 /**
  * Writes the folder.
- * @param {{records: string, raw: string, out: string, eps: string, cash: string, day: string, asOf: string, maxAge: number, min: number, quarters: number}} opt See the header.
+ * @param {{records: string, raw: string, out: string, eps: string, cash: string, day: string, asOf: string, prices: string, newReports: string, maxAge: number, min: number, quarters: number}} opt See the header.
  * @returns {Promise<object>} The manifest that was written.
  */
-async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5, min = 1000, quarters = 5 }) {
+async function writeCorpus({ records, raw, out, eps, cash, day, asOf, prices, newReports, maxAge = 5, min = 1000, quarters = 5 }) {
   const age = daysBetween(asOf, day);
   if (age < 0) throw new Error(`the official figures are of ${asOf}, after the run day ${day}`);
   if (age > maxAge) throw new Error(`the official figures are of ${asOf}, ${age} days before the run day ${day} (at most ${maxAge})`);
@@ -56,8 +68,12 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
   if (earnings.asOf !== asOf) throw new Error(`the earnings per share are of ${earnings.asOf}, the other figures of ${asOf}`);
   const balance = JSON.parse(fs.readFileSync(cash, 'utf8'));
   if (balance.asOf !== asOf) throw new Error(`cash and balance sheets are of ${balance.asOf}, the other figures of ${asOf}`);
+  const later = day !== asOf;
+  if (later && (!prices || !newReports)) throw new Error('a store of an earlier day needs the price store of today and the list of new reports');
+  const filed = later ? JSON.parse(fs.readFileSync(newReports, 'utf8')) : null, closes = later ? lastCloses(prices) : null;
+  if (later && (filed.asOf !== asOf || filed.day !== day)) throw new Error(`the list of new reports is of ${filed.asOf} to ${filed.day}, not of ${asOf} to ${day}`);
   const cashOf = new Map(balance.rows.map((r) => [r.ticker, r]));
-  const seen = new Set(), withoutIdentity = [], ratios = { ps: 0, pe: 0, evs: 0, dy: 0 };
+  const seen = new Set(), withoutIdentity = [], notRead = [], splitOrNoClose = [], ratios = { ps: 0, pe: 0, evs: 0, dy: 0 };
   let read = 0;
   for await (const line of readline.createInterface({ input: fs.createReadStream(records).pipe(zlib.createGunzip()), crlfDelay: Infinity })) {
     if (!line.trim()) continue;
@@ -78,7 +94,13 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
       margin.source = 'sec-ttm';
     }
     keepQuarters(r.snapshot, quarters);
-    if (day !== asOf) toPriceOfDay(r.snapshot, earnings.firms[r.ticker]?.price ?? null, (r.snapshot.marketCap?.regularMarketTime || day).slice(0, 10));
+    if (later) {
+      const had = r.snapshot.marketCap?.value > 0, then = String(r.snapshot.marketCap?.asOf).slice(0, 10);
+      toPriceOfDay(r.snapshot, earnings.firms[r.ticker]?.price ?? null, (r.snapshot.marketCap?.regularMarketTime || day).slice(0, 10), closes.get(r.ticker)?.find((c) => c.date === then)?.close ?? null);
+      if (had && r.snapshot.marketCap.value === null) splitOrNoClose.push(r.ticker);
+      const report = filed.reports[r.cik];
+      if (report) { r.snapshot.meta.reportNotRead = { form: report.form, filed: report.filed }; notRead.push(r.ticker); }
+    }
     const row = cashOf.get(r.ticker) ?? null;
     if (row && row.cik !== r.cik) throw new Error(`${r.ticker}: cash and balance sheet of CIK ${row.cik}, the record of ${r.cik}`);
     for (const [key, cell] of Object.entries(setRatios(r.snapshot, earnings.firms[r.ticker], row))) ratios[key] += cell.value !== null;
@@ -86,7 +108,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
     seen.add(r.ticker);
   }
   if (seen.size < min) throw new Error(`only ${seen.size} admitted firms of ${read} records (at least ${min})`);
-  const manifest = { basis: 'official-statements', asOf, day, quarters, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity };
+  const manifest = { basis: 'official-statements', asOf, day, quarters, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity, ...(later && { reportsReadThrough: filed.through, notRead, marketValueWithheld: splitOrNoClose }) };
   // Last, so that a folder without it is an unfinished one.
   fs.writeFileSync(path.join(out, '_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   return manifest;
@@ -94,7 +116,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, maxAge = 5
 
 /** Command line. @param {string[]} argv Arguments. @returns {Promise<number>} Exit code. */
 async function main(argv) {
-  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--eps': 'eps', '--cash': 'cash', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min', '--quarters': 'quarters' }, opt = {};
+  const names = { '--records': 'records', '--raw': 'raw', '--out': 'out', '--eps': 'eps', '--cash': 'cash', '--day': 'day', '--as-of': 'asOf', '--max-age': 'maxAge', '--min': 'min', '--quarters': 'quarters', '--prices': 'prices', '--new-reports': 'newReports' }, opt = {};
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]], value = argv[i + 1];
     if (!key || !value || value.startsWith('--')) { console.error('usage: see the head of scripts/official-corpus.js'); return 2; }
@@ -105,7 +127,7 @@ async function main(argv) {
   }
   try {
     const m = await writeCorpus(opt);
-    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; P/S ${m.ratios.ps}, P/E ${m.ratios.pe}, EV/sales ${m.ratios.evs}, dividend yield ${m.ratios.dy}; ${m.withoutIdentity.length} without a name`);
+    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; P/S ${m.ratios.ps}, P/E ${m.ratios.pe}, EV/sales ${m.ratios.evs}, dividend yield ${m.ratios.dy}; ${m.withoutIdentity.length} without a name${m.notRead ? `; ${m.notRead.length} with a report we have not read, ${m.marketValueWithheld.length} market values withheld` : ''}`);
     return 0;
   } catch (e) { console.error('::error::[official-corpus] ' + e.message); return 1; }
 }

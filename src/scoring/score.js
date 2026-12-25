@@ -933,6 +933,7 @@ function routeEntry(s, formulas, classify = route) {
   if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
   // Official figures only: growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
   if (officialOnly() && newestWithoutGrowth(s) && Number.isFinite(axesFns.revGrowthLevel(s))) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'newest-report-without-growth' };
+  if (officialOnly() && s.meta?.reportNotRead) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'report-not-read' };
   return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 

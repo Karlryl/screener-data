@@ -55,7 +55,15 @@ const child = (on, code) => {
 
   await check('corpus: old figures, figures of the future, too few firms, a lost stamp, a double firm and a used folder stop the run', async () => {
     const bent = (fn) => { const c = structuredClone(records); fn(c.filter((r) => r.admitted)); return c; };
-    const later = await corpus(records, { day: '2026-12-24' }), value = (dir, t) => JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')).marketCap.value;
+    const fresh = (more = {}) => put(`new-${folders++}.json`, JSON.stringify({ asOf: F.asOf, day: '2026-12-24', through: '2026-12-23', reports: { [records.find((r) => r.ticker === 'NVDA').cik]: { form: '10-Q', filed: '2026-12-22', accn: null } }, ...more }));
+    const then = records.find((r) => r.ticker === 'AAPL').snapshot.marketCap.asOf.slice(0, 10), store = (close) => { const dir = path.join(TMP, 'prices-' + folders++); fs.mkdirSync(path.join(dir, 'history'), { recursive: true }); fs.writeFileSync(path.join(dir, 'history', 'history-0.json'), JSON.stringify({ AAPL: [{ date: then, close }] })); return dir; };
+    const old = JSON.parse(fs.readFileSync(EPS, 'utf8')).firms.AAPL.price, day = '2026-12-24';
+    await assert.rejects(corpus(records, { day }), /needs the price store of today and the list of new reports/);
+    await assert.rejects(corpus(records, { day, prices: store(old), newReports: fresh({ asOf: '2026-12-01' }) }), /the list of new reports is of 2026-12-01/);
+    const split = await corpus(records, { day, prices: store(old * 0.8), newReports: fresh() });
+    assert.equal(JSON.parse(fs.readFileSync(path.join(split.out, 'AAPL.json'), 'utf8')).marketCap.value, null, 'a split of 5 for 4 since the store day'); assert.ok(split.manifest.marketValueWithheld.includes('AAPL'));
+    assert.deepEqual(split.manifest.notRead, ['NVDA']); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(split.out, 'NVDA.json'), 'utf8')).meta.reportNotRead, { form: '10-Q', filed: '2026-12-22' });
+    const later = await corpus(records, { day, prices: store(old), newReports: fresh() }), value = (dir, t) => JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')).marketCap.value;
     assert.ok(Math.abs(value(later.out, 'AAPL') / value(good.out, 'AAPL') - 1.1) < 1e-9, 'the market value follows the price of the run day');
     assert.equal(value(later.out, 'AMD'), null, 'without the price of the store there is no market value of the run day');
     await assert.rejects(corpus(records, { day: '2026-12-25' }), /6 days before the run day/);
@@ -160,6 +168,18 @@ const child = (on, code) => {
     const s = firms.find((f) => Number.isFinite(f.metrics.priceSales?.value)), end = s.meta.mostRecentQuarter.slice(0, 10), ps = s.metrics.priceSales.value, t = s.meta.ticker;
     assert.deepEqual(differences({ t, ps, zb: end }, s), []);
     for (const row of [{ t, ps }, { t, ps, zb: '2026-01-31' }, { t, zb: end }, { t, dy: s.metrics.dividendYield?.value ?? 1, zb: end }]) assert.ok(differences(row, s).some((d) => /beside/.test(d)), JSON.stringify(row));
+  });
+  await check('new reports: the newest report per firm after the store day; a gap, a block and half a file stop, the last day may still be missing', async () => {
+    const { newReports } = require('../scripts/official-new-reports.js');
+    const text = (rows) => ['Description:           Daily Index of EDGAR Dissemination Feed by Company Name', '', 'Company Name                                                  Form Type   CIK         Date Filed  File Name', '-'.repeat(140),
+      ...rows.map(([form, cik]) => 'SOME FIRM'.padEnd(62) + form.padEnd(12) + String(cik).padEnd(12) + '20261222    edgar/data/' + cik + '/0000000001-26-000001.txt')].join('\n');
+    const many = Array.from({ length: 120 }, (_, i) => ['4', 9000 + i]), index = { 20261218: text([...many, ['10-Q', 1]]), 20261221: text([...many, ['10-Q', 2], ['8-K', 3], ['NT 10-Q', 4]]), 20261222: text([...many, ['10-K/A', 2]]), 20261223: null };
+    const run = (more = {}, opt = {}) => newReports({ asOf: '2026-12-19', day: '2026-12-24', read: async (url) => { const d = /company\.(\d+)\.idx/.exec(url)[1], all = { ...index, ...more }; assert.ok(d in all, d); return all[d]; }, ...opt });
+    const got = await run();
+    assert.deepEqual(Object.entries(got.reports).map(([cik, r]) => [cik, r.form, r.filed, r.accn]), [['0000000002', '10-K/A', '2026-12-22', '0000000001-26-000001']]); assert.equal(got.through, '2026-12-22');
+    await assert.rejects(run({ 20261221: null }), /2026-12-21 was not read in full/);
+    await assert.rejects(run({ 20261218: null }, { day: '2026-12-22' }), /2026-12-18 was not read in full/);
+    await assert.rejects(run({ 20261222: text(many.slice(0, 20)) }), /20 rows/);
   });
   await check('names only: no company figure of the vendor is taken', () => {
     const { namesOnly } = require('../lib/official-only.js');
