@@ -221,24 +221,31 @@ const reviewCases = {
     reset(40); cap = 5e9;
     fullExtra = { summaryDetail: { marketCap: 5e9, priceToSalesTrailing12Months: 4, trailingPE: 20 }, financialData: { financialCurrency: 'USD', totalRevenue: 1.25e9 } };
     await pullAll({ stocks: [stock] }, out, 0); assert.equal(fullCalls, 1);
-    let s = read(snapPath); const shown = () => [carriedPs(s, s.metrics.priceSales.value).value, carriedPe(s, s.metrics.pe.value).value];
-    assert.deepEqual(s.meta.quotePe, { value: 20, price: 120, at: s.metrics.pe.asOf, pullPrice: 120 }); assert.deepEqual(shown(), [4, 20]);
+    let s = read(snapPath); const shown = () => [carriedPs(s, s.metrics.priceSales.value, [120]).value, carriedPe(s, s.metrics.pe.value).value];
+    assert.deepEqual(s.meta.quotePe, { value: 20, price: 120, at: s.metrics.pe.asOf }); assert.deepEqual(shown(), [4, 20]);
     // The bare answer of this harness has no balance rows, so its file would be pulled in full again: the seed carries them.
     const full = s; s = structuredClone(seed); Object.assign(s, { marketCap: full.marketCap, metrics: full.metrics }); Object.assign(s.meta, { asOf: iso(0), fetchedAt: iso(0), fundamentalsAsOf: iso(0),
       tradingCurrencyOriginal: 'USD', tradingFxRateApplied: 1, quotePe: full.meta.quotePe }); files.set(snapPath, JSON.stringify(s));
     now += day; cap = 6e9; quoteExtra = { regularMarketPrice: 144, trailingPE: 24 }; await pullAll({ stocks: [stock] }, out, 0);
     s = read(snapPath); assert.equal(s._pullMode, 'price-only', 'the second run must take the price-only path');
-    assert.deepEqual([s.metrics.priceSales.value, s.metrics.pe.value], [4, 20], 'metrics stay as pulled'); assert.deepEqual(shown(), [4.8, 24]); assert.deepEqual([s.meta.quotePe.price, s.meta.quotePe.pullPrice], [144, 120]);
-    const calm = files.get(snapPath); now += day; quoteExtra = { regularMarketPrice: 96, trailingPE: 16 }; await pullAll({ stocks: [stock] }, out, 0);
-    assert.equal(read(snapPath).meta.splitStep, true, 'a price step at an unchanged market cap is marked'); files.set(snapPath, calm); now -= day;
-    now += day; cap = 3e9; quoteExtra = { regularMarketPrice: 72, trailingPE: 12 }; await pullAll({ stocks: [stock] }, out, 0);
-    s = read(snapPath); assert.equal(s.meta.splitStep, true, 'a halved market cap is marked'); assert.deepEqual(shown(), [null, null]);
-    now += day; cap = 6e9; quoteExtra = { regularMarketPrice: 72, trailingPE: 24 }; await pullAll({ stocks: [stock] }, out, 0);
-    s = read(snapPath); assert.equal(s.meta.splitStep, true, 'the mark stays');
-    now += 40 * day; await pullAll({ stocks: [stock] }, out, 0);
-    s = read(snapPath); assert.equal(s.meta.splitStep, undefined, 'a full pull removes the mark'); assert.equal(s.meta.quotePe.pullPrice, 120);
-    s.marketCap.value = 13e9; files.set(snapPath, JSON.stringify(s)); now += 40 * day; await pullAll({ stocks: [stock] }, out, 0);
-    s = read(snapPath); assert.equal(s.meta.splitStep, true, 'a full pull on the day of the jump marks it');
+    assert.deepEqual([s.metrics.priceSales.value, s.metrics.pe.value], [4, 20], 'metrics stay as pulled'); assert.deepEqual(shown(), [4.8, 24]); assert.equal(s.meta.quotePe.price, 144); assert.equal(s.meta.quotePe.at, s.marketCap.asOf, 'price and market cap of one quote');
+    const calm = files.get(snapPath), day0 = () => iso(0).slice(0, 10);
+    const jump = async (capNow, regularMarketPrice, trailingPE, note) => { files.set(snapPath, calm); cap = capNow; quoteExtra = { regularMarketPrice, trailingPE }; await pullAll({ stocks: [stock] }, out, 0); assert.equal(read(snapPath)._pullMode, 'price-only'); return read(snapPath).meta.splitStep; };
+    now += day;
+    assert.equal(await jump(6e9, 72, 24), undefined, 'a split booked on both sides');
+    assert.equal(await jump(6e9, 96, 16), day0(), 'a price step at unchanged earnings per share is marked');
+    assert.equal(await jump(3e9, 72, 24), day0(), 'a market cap that falls with the price is marked, also when the earnings per share are booked');
+    quoteCurrency = 'GBP'; await jump(6e9, 72, 24); quoteCurrency = 'USD'; s = read(snapPath); assert.equal(s.meta.quotePe.price, 72, 'the price of the record stays in the unit of the exchange'); assert.notEqual(s.price.regularMarketPrice, 72);
+    assert.equal(await jump(3e9, 72, 24), day0());
+    const marked = day0(); assert.deepEqual((s = read(snapPath), shown()), [null, null]);
+    now += day; cap = 6e9; await pullAll({ stocks: [stock] }, out, 0); assert.equal(read(snapPath).meta.splitStep, marked, 'the mark stays the next day');
+    s = read(snapPath); s.meta.splitStep = iso(8).slice(0, 10); files.set(snapPath, JSON.stringify(s)); await pullAll({ stocks: [stock] }, out, 0);
+    s = read(snapPath); assert.equal(s._pullMode, 'price-only'); assert.ok(!('splitStep' in s.meta), 'and lapses in the daily path');
+    const fullPull = async edit => { const old = read(snapPath); now += 40 * day; edit(old.meta); files.set(snapPath, JSON.stringify(old)); const n = fullCalls; await pullAll({ stocks: [stock] }, out, 0); assert.equal(fullCalls, n + 1); return read(snapPath).meta.splitStep; };
+    const same = m => { m.quotePe = { value: 20, price: 120, at: iso(1) }; };
+    assert.equal(await fullPull(m => { same(m); m.splitStep = iso(3).slice(0, 10); }), iso(3).slice(0, 10), 'a full pull keeps a fresh mark');
+    assert.equal(await fullPull(m => { same(m); m.splitStep = iso(9).slice(0, 10); }), undefined, 'and drops an old one');
+    assert.equal(await fullPull(m => { m.quotePe = { value: 40, price: 240, at: iso(1) }; }), day0(), 'a full pull on the day of the jump marks it');
   },
   async fallback() {
     for (const mode of ['undefined', 'empty', 'normal', 'overflow']) {

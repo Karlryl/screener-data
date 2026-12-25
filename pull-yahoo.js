@@ -2712,7 +2712,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
       country:                  _y(ap, 'country'),
       fullTimeEmployees:        _y(ap, 'fullTimeEmployees'),
       // 25.12.2026: P/E and native price of this answer; the price-only run renews them (lib/carried-multiples.js, display only).
-      quotePe:                  quotePe(_y(sd, 'trailingPE'), _y(pr, 'regularMarketPrice'), asOf, _y(pr, 'regularMarketPrice'))
+      quotePe:                  quotePe(_y(sd, 'trailingPE'), _y(pr, 'regularMarketPrice'), asOf)
     },
     // Tag 134: marketCap stored in reportingCurrency at mapper level;
     // _convertSnapshotToUSD applies FX conversion uniformly across all currency-denominated fields.
@@ -4803,8 +4803,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       throw new Error('price-only floor: mcap=' + (mcapNow/1e9).toFixed(2) + 'B < $' + formatSizeFloor(MIN_MCAP) + 'B — snapshot removed');
     }
     // 25.12.2026: today's P/E of the quote and a mark for a half-booked split, both display only (lib/carried-multiples.js).
-    const pe = quotePe(q.trailingPE, q.regularMarketPrice, newAsOf, existing.meta.quotePe?.pullPrice);
-    if (splitStep({ cap: existing.marketCap, capBefore: previousQuote.marketCap, pe, peBefore: existing.meta.quotePe, marked: existing.meta.splitStep })) existing.meta.splitStep = true;
+    const pe = quotePe(q.trailingPE, q.regularMarketPrice, newAsOf);
+    existing.meta.splitStep = splitStep({ cap: existing.marketCap, capBefore: previousQuote.marketCap, pe, peBefore: existing.meta.quotePe, marked: existing.meta.splitStep });
     existing.meta.quotePe = pe;
     // Mark mode for downstream visibility
     existing._pullMode = 'price-only';
@@ -6236,9 +6236,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // The price-only attempt may have mutated its parsed input before falling back; use the pristine stored text.
       retainStalePriceHold(canonical, _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,
         _holdRunDay(asOf));
-      // 25.12.2026: a full pull can fall on the day a split is booked on one side only; an older mark is not carried on.
+      // 25.12.2026: a full pull can fall on the day a split is booked on one side only, or on a day after it; the mark lapses by date.
       const stored = _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null;
-      if (stored?.marketCap && splitStep({ cap: canonical.marketCap, capBefore: stored.marketCap, pe: canonical.meta.quotePe, peBefore: stored.meta?.quotePe })) canonical.meta.splitStep = true;
+      canonical.meta.splitStep = splitStep({ cap: canonical.marketCap, capBefore: stored?.marketCap, pe: canonical.meta.quotePe, peBefore: stored?.meta?.quotePe, marked: stored?.meta?.splitStep });
       writeFileAtomic(outPath, JSON.stringify(canonical));
       if (pendingSharesTally) {
         if (pendingSharesTally.carried) _sharesAverageCarriedTickers.add(stock.ticker);

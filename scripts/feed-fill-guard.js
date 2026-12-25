@@ -50,6 +50,7 @@ const HIDDEN_LABEL = { pe: 'P/E', fpe: 'Forward P/E', dy: 'Dividendenrendite', d
 const STALE_FIELDS = new Set(['mc', 'ps', 'evs', 'r40']);
 // ponytail: only the exact stale-quote hints and the writer's fcf-alt code count; both have writer tests.
 function explanation(row, field) {
+  field = { psAt: 'ps', peAt: 'pe' }[field] ?? field; // the day of a quote is absent for the same reason as its value
   const aus = Array.isArray(row.aus) ? row.aus.filter(a => typeof a === 'string') : [];
   // A frozen-close reason names the fields it emptied, so a field the row never had is not counted (unlike ps/evs below).
   if (aus.some(a => frozenFields(a).includes(field))) return 'frozen';

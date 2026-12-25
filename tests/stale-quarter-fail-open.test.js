@@ -171,7 +171,7 @@ function changedLeaves(a, b, prefix = '') {
   return Object.is(a, b) ? [] : [prefix];
 }
 // Named whitelist for quote/FX provenance, price-only markers, quality metadata and the reason.
-const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|meta\.(?:asOf|quotePe(?:\.(?:value|price|at|pullPrice))?|splitStep|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
+const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|meta\.(?:asOf|quotePe(?:\.(?:value|price|at))?|splitStep|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
 function financialChanges(a, b) { return changedLeaves(a, b).filter(p => !retainedLeafWhitelist.test(p)); }
 function assertNoRefresh(f, m) {
   assert(f.files.get(f.sp).equals(f.before.snapshot)); assert(f.files.get(f.cp).equals(f.before.cache));
