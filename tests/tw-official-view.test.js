@@ -19,7 +19,7 @@ test('a quarter is the newest year to date less the one before, in whole TWD; th
   const { row: r } = firm();
   assert.deepEqual([r.revenue.value, r.grossProfit.value, r.operatingIncome.value, r.netIncome.value, r.revenueYearBefore.value], [1.1e9, 3.5e8, 1.8e8, 1.2e8, 1e9]);
   assert.deepEqual([r.start, r.end, r.startYearBefore, r.endYearBefore, r.currency, r.revenue.unit], ['2026-07-01', '2026-09-30', '2025-07-01', '2025-09-30', 'TWD', 'TWD']);
-  assert.deepEqual(r.revenueGrowth, { value: 10, unit: 'percent', checkedAgainst: 'newest-report' });
+  assert.deepEqual(r.revenueGrowth, { value: 10, unit: 'percent' });
   assert.deepEqual(r.revenue.basis.map((b) => [b.period, b.value]), [['2026Q3', 3e9], ['2026Q2', 1.9e9]], 'both states stand beside the figure');
   assert.equal(r.netIncome.label, '淨利（淨損）歸屬於母公司業主', "the parent's share, not the total with minorities");
   assert.ok(!('cik' in r) && !('newestUrl' in r) && !('newestFiled' in r), 'no fields of an SEC filing');
@@ -46,40 +46,29 @@ test('the year before counts only where the same months of this year give the re
   assert.equal(firm((d) => { d.months['2026-07'][3] = null; }).detail, 'no-monthly-report', 'an empty cell is not zero');
 });
 
-test('without a print of the newest report the year before is not checked, and the listing is out', () => {
-  assert.deepEqual(firm((d) => { d.printed = undefined; }), { reason: 'no-revenue-a-year-before', detail: 'year-before-not-checked' });
-  assert.equal(firm((d) => { d.printed = { seasons: {} }; }).detail, 'year-before-not-checked');
+test('without a print of the newest report nothing tells whether the year before was restated: the cell and the growth stay empty, the listing stays', () => {
+  const none = { value: null, reason: 'year-before-not-checked' };
+  // Third quarter of 2026, thousand TWD: revenue, last year's own report, the newest report. The first two gave up a part of the group; 4904 gives no sign of a change in the open data.
+  for (const [code, now, own, newest, growth] of [['3049', 93476, 334015, 87625, 6.7], ['1444', 1409767, 1715914, 1552409, -9.2], ['4904', 29761417, 26394000, 27355828, 8.8]]) {
+    const at = (printed, before) => firm((d) => { d.printed = printed; d.periods['2026Q3'].v.revenue = 1900000 + now; d.months['2026-09'] = [1, 2250000 + now - 350000, 1, 1800000 + before]; });
+    const ownReport = { seasons: { '114Q3': [{ columns: [['114年第3季', own], ['113年第3季', 1], ['114年01月01日至114年09月30日', 9 * own], ['113年01月01日至113年09月30日', 1]] }] } };
+    const { row } = at(ownReport, own);
+    assert.deepEqual([row.revenueYearBefore, row.revenueGrowth, row.revenue.value], [none, none, now * 1000], code + ": last year's own report proves nothing");
+    assert.equal(at(print(now, newest), own).detail, 'year-before-differs-from-the-report', code + ': the first reported amount beside a restated one');
+    assert.deepEqual([at(print(now, newest), newest).row.revenueYearBefore.value, at(print(now, newest), newest).row.revenueGrowth.value], [newest * 1000, growth], code);
+  }
+  for (const printed of [undefined, { seasons: {} }]) assert.deepEqual(firm((d) => { d.printed = printed; }).row.revenueGrowth, none);
+  assert.deepEqual(firm((d) => { d.printed = undefined; d.months = {}; }).row.revenueYearBefore, none, 'the monthly reports are not needed for an empty cell');
+  assert.equal(firm((d) => { d.printed = undefined; d.periods['2026Q3'].v.revenue = undefined; }).reason, 'no-revenue-in-the-newest-quarter');
 });
 
-test('MOPS is no longer read: without a print of the newest report the one of last year\'s own report is the check, and the cell says so', () => {
-  const own = (q, more = {}) => ({ seasons: { '114Q3': [{ columns: [['114年第3季', q], ['113年第3季', 1], ['114年01月01日至114年09月30日', 2800000], ['113年01月01日至113年09月30日', 1]] }], ...more } });
-  assert.equal(firm().row.revenueYearBefore.checkedAgainst, 'newest-report');
-  const { row } = firm((d) => { d.printed = own(1000000); });
-  assert.deepEqual([row.revenueYearBefore.value, row.revenueYearBefore.checkedAgainst], [1e9, 'report-of-the-year-before']);
-  assert.equal(row.revenueGrowth.checkedAgainst, 'report-of-the-year-before', 'the growth says it too');
-  assert.equal(firm((d) => { d.printed = own(990000); }).detail, 'year-before-differs-from-the-report');
-  // 3049 in the third quarter of 2026: 334,015 in last year's report, 87,625 in the newest one, after it gave up a part of its group.
-  const parts = (printed) => firm((d) => { d.printed = printed; d.periods['2026Q3'].regrouped = ['停業單位損益']; });
-  assert.deepEqual(parts(own(1000000)), { reason: 'no-revenue-a-year-before', detail: 'group-changed-year-before-not-checked' });
-  assert.equal(parts(print(1100000, 1000000)).row.revenueYearBefore.checkedAgainst, 'newest-report', 'the newest report has it on the same basis');
-  assert.equal(firm((d) => { d.printed = { seasons: { ...own(1000000).seasons, ...print(1100000, 990000).seasons } }; }).detail, 'year-before-differs-from-the-report', 'the newest report counts first');
-  const q4 = (fy, seasons) => firm((d) => { d.asOf = '2027-04-05'; d.sourceDates['2026Q4'] = '2027-04-01'; d.periods['2026Q4'] = state({ revenue: 4200000, grossProfit: 1300000, operatingIncome: 600000, netIncome: 450000, netIncomeParent: 410000 });
-    d.months['2026-10'] = [400000, 3400000, 350000, 3150000]; d.months['2026-12'] = [400000, 4200000, 350000, 3900000]; d.printed = seasons || own(1000000, { '114Q4': [{ columns: [['114年度', fy], ['113年度', 1]] }] }); });
-  assert.deepEqual([q4(3900000).row.revenueYearBefore.value, q4(3900000).row.revenueYearBefore.checkedAgainst], [1.1e9, 'report-of-the-year-before']);
-  assert.equal(q4(3950000).detail, 'year-before-differs-from-the-report');
-  assert.equal(q4(0, own(1000000)).detail, 'year-before-not-checked', 'the year is missing');
-  const { '114Q4': year } = own(1, { '114Q4': [{ columns: [['114年度', 3900000], ['113年度', 1]] }] }).seasons;
-  assert.equal(q4(0, { seasons: { '114Q4': year } }).detail, 'year-before-not-checked', 'the nine months are missing: a year is no quarter');
-  assert.equal(V.firstPrintedBefore({ seasons: { '114Q3': [...own(5).seasons['114Q3'], ...own(1000000).seasons['114Q3']] } }, '2026Q3'), 1e9, 'the newest print of that report');
-});
-
-test('stored prints of 2025 give the same answer as the newest report did', () => {
-  const data = load(), rows = build(['2330.TW', '2454.TW', '3105.TWO'], data).rows;
+test('after the last MOPS read the list keeps its listings and their figures, without a growth', () => {
+  const tickers = ['2330.TW', '2454.TW', '3105.TWO'], data = load(), rows = build(tickers, data).rows;
   for (const c of Object.values(data.printed.companies)) delete c.seasons['115Q3'];
-  const bare = (list) => list.map(({ revenueYearBefore: { checkedAgainst, ...cell }, revenueGrowth: { checkedAgainst: same, ...growth }, ...r }) => ({ ...r, cell, growth }));
-  const later = build(['2330.TW', '2454.TW', '3105.TWO'], data).rows;
-  assert.deepEqual(bare(later), bare(rows));
-  assert.deepEqual([rows.length, later.every((r) => r.revenueYearBefore.checkedAgainst === 'report-of-the-year-before')], [3, true]);
+  const later = build(tickers, data), bare = (list) => list.map(({ revenueYearBefore, revenueGrowth, ...r }) => r);
+  assert.deepEqual(bare(later.rows), bare(rows));
+  assert.deepEqual([later.counts.rows, later.counts.withGrowth, rows.length], [3, 0, 3]);
+  assert.deepEqual(W.viewErrors(JSON.stringify(later), tickers, data, DAY), []);
 });
 
 test('the fourth quarter is checked too: printed year less printed nine months', () => {
@@ -87,7 +76,7 @@ test('the fourth quarter is checked too: printed year less printed nine months',
     d.months['2026-10'] = [400000, 3400000, 350000, 3150000]; d.months['2026-12'] = [400000, 4200000, 350000, 3900000]; d.printed = { seasons: { ...print(1100000, 1000000).seasons, '115Q4': [{ columns: [['115年度', 4200000], ['114年度', fy]] }], ...seasons } }; });
   assert.deepEqual([q4(3900000).row.revenue.value, q4(3900000).row.revenueYearBefore.value, q4(3900000).row.start], [1.2e9, 1.1e9, '2026-10-01']);
   assert.equal(q4(3950000).detail, 'year-before-differs-from-the-report');
-  assert.equal(q4(3900000, { '115Q3': [] }).detail, 'year-before-not-checked');
+  assert.equal(q4(3900000, { '115Q3': [] }).row.revenueGrowth.reason, 'year-before-not-checked');
 });
 
 test('a kept state that a later report restated gives no quarter; a quarter that ended long ago is not the newest', () => {
@@ -273,7 +262,7 @@ test('kept half year of a listed firm: three lines of the short official file, w
 });
 
 test('kept half year over the counter: another period is refused, a restated one marked', () => {
-  const row = (code, season) => ({ Date: '1150910', Year: '115', Season: season, SecuritiesCompanyCode: code, 營業收入: '200', 營業成本: '120', '營業毛利（毛損）': '80', '營業毛利（毛損）淨額': '80', 其他收益及費損淨額: '', 營業費用: '50', '營業利益（損失）': '30', '稅前淨利（淨損）': '30', '所得稅費用（利益）': '6', 停業單位損益: '', 合併前非屬共同控制股權損益: '', '繼續營業單位本期淨利（淨損）': '24', '本期淨利（淨損）': '24', '淨利（淨損）歸屬於母公司業主': '20', '淨利（淨損）歸屬於共同控制下前手權益': '', '淨利（淨損）歸屬於非控制權益': '4' });
+  const row = (code, season) => ({ Date: '1150910', Year: '115', Season: season, SecuritiesCompanyCode: code, 營業收入: '200', 營業成本: '120', '營業毛利（毛損）': '80', '營業毛利（毛損）淨額': '80', 其他收益及費損淨額: '', 營業費用: '50', '營業利益（損失）': '30', '稅前淨利（淨損）': '30', '所得稅費用（利益）': '6', '繼續營業單位本期淨利（淨損）': '24', '本期淨利（淨損）': '24', '淨利（淨損）歸屬於母公司業主': '20', '淨利（淨損）歸屬於共同控制下前手權益': '', '淨利（淨損）歸屬於非控制權益': '4' });
   const made = (rows) => buildArchive((id) => (id === 'tpex:income' ? rows : []), () => null, '2026-12-25'), { store, refused } = made([row('8421', '2'), row('1240', '2')]);
   assert.deepEqual([refused, store.companies['8421.TWO'].periods['2026Q2'].restated, store.companies['1240.TWO'].periods['2026Q2'].restated, store.companies['1240.TWO'].periods['2026Q2'].v.netIncomeParent], [[], true, undefined, 20]);
   assert.deepEqual([made([row('1240', '1')]).store.companies, made([row('1240', '1')]).refused], [{}, ['1240.TWO other period 2026Q1']]);

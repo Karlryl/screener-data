@@ -239,7 +239,7 @@ test('fetcher: a small form may be empty only once the season has rolled over', 
 });
 
 test('a column the list needs that got another name stops the run, for every form', () => {
-  const gone = { ci: ['停業單位損益', '合併前非屬共同控制股權損益', '淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於非控制權益', '營業毛利（毛損）', '營業利益（損失）'], bd: ['淨利（損）歸屬於母公司業主', '營業利益'] };
+  const gone = { ci: ['淨利（淨損）歸屬於母公司業主', '淨利（淨損）歸屬於非控制權益', '營業毛利（毛損）', '營業利益（損失）'], bd: ['淨利（損）歸屬於母公司業主', '營業利益'] };
   for (const [form, cols] of Object.entries(gone)) for (const col of cols) {
     const rows = clone(FX['twse:income:' + form]).map((r) => { const { [col]: x, ...rest } = r; return { ...rest, [col + '（新）']: x }; });
     assert.throws(() => parse('twse:income:' + form, rows), /required column missing/, form + ' ' + col);
@@ -320,15 +320,6 @@ test('fetcher: a refused statement does not cost the monthly report, and the uni
     assert.strictEqual(file('income'), before);
     assert.strictEqual(Object.values(JSON.parse(file('monthly')).companies).filter((c) => c['2026-12']).length, 1000);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
-
-test('a firm that left or joined parts of its group is marked, a printed zero included; one that did not is stored as before', () => {
-  const of = (over) => parse('twse:income:ci', [{ ...clone(FX['twse:income:ci'][0]), 停業單位損益: '', 合併前非屬共同控制股權損益: '', '淨利（淨損）歸屬於共同控制下前手權益': '', ...over }]).records[0];
-  assert.ok(!('regrouped' in of({})));
-  for (const col of ['停業單位損益', '合併前非屬共同控制股權損益', '淨利（淨損）歸屬於共同控制下前手權益']) assert.deepStrictEqual(of({ [col]: '0.00' }).regrouped, [col]);
-  const store = { companies: {} };
-  T.mergeRecords(store, [of({})], TODAY);
-  assert.strictEqual(T.mergeRecords(store, [of({ 停業單位損益: '0.00' })], '2026-12-23').revised, 1, 'a mark that comes later is stored');
 });
 
 test('fetcher: monthly revenue in another unit is refused; a table that stands still for weeks is named', async () => {
