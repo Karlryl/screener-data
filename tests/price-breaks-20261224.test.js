@@ -42,8 +42,22 @@ test('filter: no distance to the 52-week high, one German sentence says why; ano
   for (const t of FIRMS) {
     const r = row(t);
     assert.equal(r.d52, undefined, t);
-    assert.equal(r.aus.filter((a) => a.startsWith('Der Abstand zum 52-Wochen-Hoch und die Kursänderung über 12 Monate werden nicht gezeigt, weil ')).length, 1, t);
+    assert.equal(r.aus.filter((a) => /^(Der |P\/E, |Dividendenrendite, Ausschüttungsquote, )Abstand zum 52-Wochen-Hoch und (die )?Kursänderung über 12 Monate werden nicht gezeigt, weil /.test(a)).length, 1, t);
   }
+});
+
+test('filter: dividend per old share and wrong earnings per share stay empty with their sentence (25.12.2026)', () => {
+  const free = row(OTHER);
+  assert.ok(free.dy > 0 && free.po > 0 && free.pe > 0);
+  for (const t of ['301219.SZ', '301607.SZ']) {
+    const r = row(t);
+    assert.deepEqual([r.dy, r.dySt, r.po, r.pe], [undefined, 'unbekannt', undefined, free.pe], t);
+    // The list starts with the bare field names: findash reads the withheld fields from the text before "werden nicht gezeigt".
+    assert.equal(r.aus.filter((a) => /^Dividendenrendite, Ausschüttungsquote(,| und) .*werden nicht gezeigt, weil /.test(a)).length, 1, t);
+  }
+  const chengdu = row('302132.SZ');
+  assert.deepEqual([chengdu.pe, chengdu.peSt, chengdu.po], [undefined, 'unbekannt', free.po]);
+  assert.equal(chengdu.aus.filter((a) => a.startsWith('P/E, Abstand ') && a.includes('Beim Gewinn je Aktie rechnet Yahoo mit 0,21 Yuan')).length, 1);
 });
 
 test('boards: the 12-month change is empty with the code jump, although the jump guard would show a number', () => {
@@ -79,6 +93,6 @@ test('price step: the first real price after a year of one frozen price gives no
   assert.deepEqual(stepFor('302132.SZ', entry), { skip: 'invalid-close' });
   assert.equal(stepFor(OTHER, entry).row.c1, 52.8);
   const bad = structuredClone(F.table), hold = bad.reviewHolds.find((h) => h.ticker === '301607.SZ');
-  F.validateTable(bad); delete hold.storeFields;
+  F.validateTable(bad); hold.metrics = []; F.validateTable(bad); delete hold.storeFields;
   assert.throws(() => F.validateTable(bad), /Invalid review hold: 301607\.SZ/);
 });

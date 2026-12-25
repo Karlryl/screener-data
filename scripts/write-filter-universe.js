@@ -81,6 +81,7 @@ function growth3(snapshot) {
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
 }
 
+const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
   const status = snapshot.metrics?.dividendStatus?.value;
@@ -89,8 +90,9 @@ function dividend(snapshot) {
   if (finite(value) && value > 0 && (status == null || status === 'zahlt')) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
-  // Old nulls cannot prove that summaryDetail answered.
-  return { dy: null, dySt: status === 'keine' && value == null ? 'keine' : 'unbekannt' };
+  // 25.12.2026: `keine` only means that Yahoo's answer has no yield field, and that proves no missing dividend: 261 of the 330
+  // listings shown as non-payers on 24.12.2026 had paid since June 2025. Many non-payers (AMZN, NFLX) come with a yield of 0 and read `unbekannt` as well.
+  return { dy: null, dySt: 'unbekannt', unnamed: status === 'keine' && value == null };
 }
 
 function mixedCurrency(meta) {
@@ -353,7 +355,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
-    const { implausible: dyBad, ...div } = dividend(snapshot), payout = metricVal(snapshot, 'payoutRatio');
+    const { implausible: dyBad, unnamed: dyUnnamed, ...div } = dividend(snapshot), payout = metricVal(snapshot, 'payoutRatio');
     const grossMargin = metricVal(snapshot, 'grossMargin');
     const gmBad = finite(grossMargin) && Math.abs(round(grossMargin)) > GM_MAX_ABS_PCT;
     // Only a negative payout or a unit error is withheld; the vendor yield, not the payout, is the broken field (000059.SZ).
@@ -378,6 +380,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (kursAlt && div.dy !== null && zeige('Dividendenrendite', div.dy) === null) Object.assign(div, { dy: null, dySt: 'unbekannt' });
     if (gmBad) aus.push('gm-implausible');
     if (dyBad) aus.push('dy-implausible');
+    if (dyUnnamed) aus.push(DY_UNNAMED);
     if (poBad) aus.push('po-implausible');
     // Stufe 4 (22.11.2026, lib/stale-period.js): compact label `np` when the shown growth or FCF period is older than a newer
     // published one. Growth period: the board row's label, or the leg of exactly the snapshot growth shown off board.

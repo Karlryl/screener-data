@@ -1570,7 +1570,7 @@ with at least one exclusion code in `aus`. This feed has no own ranking.
 | `g3` | number or absent | `(annualRev[0]/annualRev[3])^(1/3)-1`, times 100; both endpoints strictly positive; a known different year interval is withheld |
 | `ps`, `evs`, `pe`, `fpe` | number or absent | Price/sales, EV/revenue, trailing and forward P/E; all four are always positive when present (a zero or negative forward P/E, a forecast loss, is omitted like a non-positive `pe`, 24.10.2026); `fpe` is at least 1.5 when present (`fpe-implausible`, 30.10.2026) |
 | `peSt` | string | `vorhanden`, `verlust`, `unbekannt`, `waehrung`; loss means missing P/E with negative latest annual net income |
-| `dy`, `dySt` | number or absent; string | Dividend yield in percent; `zahlt`, `keine`, `unbekannt` |
+| `dy`, `dySt` | number or absent; string | Dividend yield in percent; `zahlt` or `unbekannt` (`keine` is no longer written since 25.12.2026) |
 | `po`, `roe`, `gm` | number or absent | Payout ratio, return on equity and gross margin, already stored as percentages |
 | `fcf` | number or absent | TTM FCF margin after engine `fcfMarginValid` including G3, the pull suppression flag and the Rule40 ceiling of 100% (since 18.11.2026 the one definition of `lib/fcf-ttm.js`: SEC first, Yahoo trailing fallback) |
 | `fp` | ISO date or absent (18.11.2026) | last day of the twelve months of `fcf`; present exactly when `fcf` is |
@@ -1618,7 +1618,9 @@ provider sign; this rule is display-only.
 **Outlier ceilings (22.10.2026):** a gross margin beyond plus or minus 100 % (gross profit cannot exceed revenue; below -100 % the vendor margin is
 unverifiable), a dividend yield above 50 % and a payout ratio above 100000 % (unit errors only) or below 0 are withheld, never clipped, and `aus` gets
 `gm-implausible`, `dy-implausible` or `po-implausible`. High real payout ratios (e.g. 15375 %) stay; findash caps payout ranking at 100.
-A positive payout next to `dySt` `keine` stays: the vendor yield field is the unreliable one (most such rows paid per the annual cash flow).
+A positive payout next to a missing yield stays: the vendor yield field is the unreliable one (most such rows paid per the annual cash flow).
+**No `keine` (25.12.2026):** the snapshot status `keine` only says that Yahoo's answer has no yield field. Of the 330 rows shown that way on 24.12.2026, 261 had paid a dividend since
+June 2025 (Yahoo's own payment list or trailing rate), so the row reads `unbekannt` and `aus` gets one sentence ("Dividendenrendite wird nicht gezeigt, weil Yahoo …").
 A withheld yield sets `dySt` to `unbekannt` and its payout zero stays missing.
 **Forward P/E floor (30.10.2026):** a positive `fpe` that rounds to below 1.5 is withheld, never clipped, and `aus` gets `fpe-implausible`: one year of expected profit would be at least two thirds of
 the market cap. On 30.10.2026 all 14 of the 21 such rows with a second-source value were wrong by a factor 2.4 to 561 (ENIC 0.02 against 11.01), and the lowest second-source value of all checked rows was 1.58, so
@@ -1648,8 +1650,9 @@ sends, until a person removes the row; after `recheckBy` they stay empty and the
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
 not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
-HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 688489.SS, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ: `price12m` alone
-(its high is later than the split, so `d52` is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 688489.SS, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ: `price12m`, but not `d52`
+(its high is later than the split, so it is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. Since 25.12.2026 also `dy` and `po` of 301219.SZ and 301607.SZ (a dividend per old share
+against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per share instead of about 0.80). The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
