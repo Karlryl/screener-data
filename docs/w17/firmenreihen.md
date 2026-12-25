@@ -69,7 +69,10 @@ Newest four quarters without a gap: revenue 1,528, net income 1,416, revenue and
 `sec-latest` already learns from SEC's daily index who filed and reads companyfacts and the printed pages of the newest report. The kept state holds, per firm, the printed income statements of the last 1,520 days (two years, the fiscal year of the oldest quarter and its comparison year). The new page joins them and **the full reader runs again over all of it**, with that day's companyfacts, filing list, withdrawals and names. So nothing is patched onto an old series: a restatement, a withdrawal or a changed registrant is judged as the full reader judges it.
 - No further request to SEC for a normal filing.
 - From the moment the index names a filing until it is read, the firm has no series, also not the old one.
-- An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole.
+- An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole. The
+  same reason stands when only the series is missing or belongs to another reader or filing list while the box shows the newest report.
+- The newest quarter and the box are two readings of one report. Where both give revenue or net income for the same days, they must agree, otherwise the firm
+  has no file (`series-check-failed`). On the box of 23.12.2026: 2,925 pairs of 1,465 firms, no difference.
 - An error in the quarters of a firm leaves its box as it is. What only the quarters lack is never fetched while the box is being updated, but by `quarters` afterwards; until then the firm has no series.
 - A series made by an older `READER` or `SERIES`, or one that waits to be read again, is not published, whatever it holds.
 - When the reader or a hand table changes, raise `READER` (not for `configs/sec-business-exits.json`: the next run looks at every firm whose rows there changed, and until then it has no series); when a cell of this file changes, raise `SERIES`. Each firm is then read again, with the pages already kept. The kept pages are parsed ones: when the parsing changes (`lib/sec-statement-page.js`, `fromPage`), make a new start state and a new cache key instead. `READER` is still 1: no state of an older reader exists.
@@ -94,7 +97,9 @@ In this run 1,833 firms filed a report. Between two neighbouring runs 0 to 287 f
 ## Steps in the data run
 In `sec-latest`: the kept series is restored from its own cache entry (`sec-quarter-series-`) and passed to the update of the box
 (`--series-state`, `--series-seed`; 30 minutes at most). The box is saved and uploaded. Only then `quarters` fetches missing older reports
-(10 minutes at most), writes the folder and checks it. A folder that fails its check is neither kept nor handed on.
+(10 minutes at most) and writes the folder. **What was read is kept from then on, whether or not the folder passes its check**, which is a step of
+its own; only a folder that passes is handed on. After a lost cache or a new reader a day brings back some 350 firms, so the folder stays below
+half of the listings for about three days; until 25.12.2026 each of those days was thrown away and the folder would never have come back.
 
 In `scoring`, behind the check of the box (which removes all of `v1/sec` when it fails) and before the guard over the public tree: the folder is
 fetched and checked again, and removed as a whole when it is missing or bad. All steps are fail-soft, and `sec-latest` stays out of the `needs`

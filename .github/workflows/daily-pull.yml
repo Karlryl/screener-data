@@ -3274,7 +3274,8 @@ jobs:
         timeout-minutes: 15
         run: |
           node scripts/sec-latest-report.js quarters --state outputs/sec-latest/state.json.gz --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --series-out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC" --budget-min 10
-          node scripts/write-sec-quarter-series.js check --out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC"
+      # Kept whether or not the folder passes its check: after a lost cache or a new reader the firms come back over several days, and a folder that is
+      # still too small must not throw the day's reading away.
       - name: Save state of the official SEC quarters
         if: steps.quarters.outcome == 'success' && github.ref == 'refs/heads/main'
         continue-on-error: true
@@ -3282,8 +3283,13 @@ jobs:
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
           key: sec-quarter-series-${{ github.run_id }}
-      - name: Upload official SEC quarters
+      - name: Check official SEC quarters (fail-soft)
+        id: folder
         if: steps.quarters.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/write-sec-quarter-series.js check --out outputs/sec-latest/quarters --as-of "$RUN_DATE_UTC"
+      - name: Upload official SEC quarters
+        if: steps.folder.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -3294,7 +3300,7 @@ jobs:
           overwrite: true
       - name: Write list of official figures (fail-soft)
         id: view
-        if: steps.quarters.outcome == 'success'
+        if: steps.folder.outcome == 'success'
         continue-on-error: true
         run: |
           node scripts/write-sec-official-view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz --out outputs/sec-latest/official-view.json
