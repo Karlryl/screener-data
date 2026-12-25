@@ -71,7 +71,7 @@ The count of 2026-12-24 (1,525) came from another store, which had read some rep
 - 34 deliberate breaks of the code and the workflow, none stays unnoticed.
 
 ## Open
-- The entry in `data-health/erwartungen/` waits for the number of the pull request.
+- The day in `data-health/erwartungen/pr260.json` is a placeholder; it is set when the pull request is merged.
 - The steps below have not run on GitHub.
 - Names are spelled as at SEC (`3M CO`).
 - A firm that has only one share class on the boards has one row. Two listings of one firm would give two rows; `counts.firms` counts firms.
