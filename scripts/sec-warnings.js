@@ -27,7 +27,7 @@ const READER = 2;
 /** Raise it when itemSays changes: every text is read again. */
 const TEXT_READER = 2;
 const STATE = 'sec-warnings-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
-const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, REDIRECTS = 3;
+const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, REDIRECTS = 3, MAX_UNREAD = 0.02;
 /** The signs themselves, the reports that follow a late one, and the end of a foreign firm's duty to report. */
 const TRIGGER = /^(8-K|NT 10-[KQ]|NT 20-F|10-[KQ]|20-F|40-F|15F-)/;
 const today = () => new Date().toISOString().slice(0, 10), plus = (day, n) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10), age = (day, asOf) => (Date.parse(asOf) - Date.parse(day)) / DAY;
@@ -168,8 +168,14 @@ async function update(state, { asOf, universe, get, late }) {
   for (const o of [firms, pending, asked]) for (const cik of Object.keys(o)) if (!ours.has(cik)) delete o[cik];
   const used = new Set(Object.values(firms).flatMap((f) => f.list.items.map((r) => r.accn)));
   for (const accn of Object.keys(texts)) if (!used.has(accn)) delete texts[accn];
-  // A gap is closed by its index or once every firm's own list was read after that day.
-  state.gaps = gaps.filter((day) => [...ours].some((cik) => !(firms[cik]?.seen > day)));
+  // A gap is closed by its index or once every firm's own list was read after that day. A few firms whose list SEC does not give must not hold the whole
+  // file back for good: they were asked in this run without success, so they alone count as not read until their list comes.
+  state.gaps = gaps.filter((day) => {
+    const behind = [...ours].filter((cik) => !(firms[cik]?.seen > day));
+    if (behind.length > MAX_UNREAD * ours.size || behind.some((cik) => asked[cik] !== asOf) || (behind.length && age(day, asOf) < GAP_LOOK_DAYS)) return true;
+    for (const cik of behind) if (firms[cik]) firms[cik].reader = 0;
+    return false;
+  });
   return { state, stats };
 }
 

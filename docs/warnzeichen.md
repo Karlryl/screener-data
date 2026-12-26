@@ -36,7 +36,7 @@ SEC's list of tickers does not name the listing, so no firm can be looked up. On
 
 ## Days
 
-`asOf` is the UTC day of the run. `indexedThrough` is the last day whose filings are known and always earlier. A weekday without an index is waited for. Once a later day has one, the run goes on with the later day, asks for the missing one again on every run and reads every firm's own list again from the third day after it; until one of the two has happened, the file names the day before the gap. Example: SEC gave no index for 24.12.2026.
+`asOf` is the UTC day of the run. `indexedThrough` is the last day whose filings are known and always earlier. A weekday without an index is waited for. Once a later day has one, the run goes on with the later day, asks for the missing one again on every run and reads every firm's own list again from the third day after it; until one of the two has happened, the file names the day before the gap. Up to 2 % of the firms whose list SEC does not give then count as `list-not-read` instead of holding the whole file back. Example: SEC gave no index for 24.12.2026.
 
 ## When a new file is refused
 

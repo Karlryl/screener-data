@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-warnings-update.test.js: the daily run of scripts/sec-warnings.js against an invented SEC (no network). Firm 0000320193 stands for any firm; its filings are invented.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
-const { update, publish, newState, secFetcher, readState, writeState, main } = require('../scripts/sec-warnings.js'), { fileErrors } = require('../lib/sec-warnings.js');
+const { update, publish, newState, secFetcher, readState, writeState, main, READER } = require('../scripts/sec-warnings.js'), { fileErrors } = require('../lib/sec-warnings.js');
 const CIK = '0000320193', A = (n) => '0000320193-26-' + String(n).padStart(6, '0');
 const BASE = [{ form: '10-K', filed: '2020-10-30', event: '2020-09-26', accn: '0000320193-20-000001' }, { form: '10-Q', filed: '2026-07-31', event: '2026-06-27', accn: A(1) }];
 const EIGHT = { form: '8-K', filed: '2026-08-05', event: '2026-08-04', items: '4.02,9.01', accn: A(2) }, NT = { form: 'NT 10-Q', filed: '2026-08-05', event: '2026-06-27', accn: A(3) };
@@ -111,6 +111,22 @@ test('Christmas 2026: the day without an index holds nothing up, and nothing fil
   assert.deepEqual(said(open, '2026-12-29').slice(0, 3), ['2026-12-28', ['2026-12-24'], '2026-12-23'], 'without the lists the day stays open and the file says so');
   const found = await run(open, '2026-12-30', sec({ filed: [...filed, late, monday], index: { '2026-12-24': [['NT 10-Q', CIK, A(5)]], '2026-12-29': [] }, texts }));
   assert.deepEqual([found.stats.indexDays, ...said(found.state, '2026-12-30')], [2, '2026-12-29', [], '2026-12-29', ['non-reliance', 'late-quarterly'], []], 'an index that comes late is read');
+});
+
+test('a few lists SEC does not give do not hold a gap open for good; those firms alone are not read. Many of them do', async () => {
+  const many = Array.from({ length: 100 }, (_, i) => ({ t: 'X' + i })), state = { ...newState('2026-08-05') }, list = (await calm()).firms[CIK].list;
+  for (let i = 0; i < 100; i++) { state.tickers['X' + i] = '000' + (9000000 + i); state.firms['000' + (9000000 + i)] = { list, reader: READER, seen: '2026-08-04' }; }
+  const go = async (bad, asOf = '2026-08-08', late = () => false) => {
+    const server = sec({ index: days('06', '07') }), get = async (url) => { const m = /CIK000(\d{7})\.json$/.exec(url); return m ? (Number(m[1]) - 9000000 < bad ? null : JSON.stringify({ cik: m[1], name: 'F', formerNames: [], filings: { files: [], recent: page(BASE) } })) : server.get(url); };
+    const r = (await update(structuredClone(state), { asOf, universe: many, get, late })).state, f = publish(r, asOf);
+    return [r.gaps, f.indexedThrough, f.rows.filter((x) => x.reason === 'list-not-read').map((x) => x.ticker)];
+  };
+  assert.deepEqual(await go(0), [[], '2026-08-07', []]);
+  assert.deepEqual(await go(2), [[], '2026-08-07', ['X0', 'X1']]);
+  assert.deepEqual(await go(3), [['2026-08-05'], '2026-08-04', []]);
+  assert.deepEqual((await go(2, '2026-08-07'))[0], ['2026-08-05'], 'not before the lists were looked at');
+  let n = 0;
+  assert.deepEqual((await go(1, '2026-08-08', () => ++n > 99))[0], ['2026-08-05'], 'the time ran out before they were asked');
 });
 
 test('an index that cannot be read in full is no index', async () => {
