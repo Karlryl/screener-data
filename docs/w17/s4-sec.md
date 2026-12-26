@@ -149,8 +149,8 @@ figure, data grade above D and one axis.
 | i. Net income before minorities | Built: accepted only where the statement prints minorities of zero. 116 firms stay empty; profit after preferred dividends stays empty too (10) |
 | j. Unaffected quarters of a withdrawn year | Not built. The stricter state stays: a named year empties all its quarters |
 
-Free cash flow empty because it is not decided how purchases of aircraft, rental or leased equipment and real estate count (134 in the newest
-year, 144 with the newest quarter):
+Until step 4c free cash flow was empty at these firms, because it was not decided how purchases of aircraft, rental or leased equipment and real
+estate count (134 in the newest year, 144 with the newest quarter). The rules are in "Decided definitions" below:
 AAL AAT ABG ACI ADC AHR AKR ALGT ALK ALLY ALX AMH APA APLE ARE BATRA BETA BFS BKD BNL BRX BURL BXP CAR CAT CBL CBRE CDP CHH CMS CPT CSR CTOS CTRE
 CUBE CURB CUZ DAL DE DEA DEI DHC DLR DOC EGP EPRT EQH EQPT ESBA ESRT ESS EXE EXR FANG FCPT FIVN FOUR FR FRHC FRT FTAI GATX GIII GLPI GM GNL GTY
 HCC HIW HR HRI HTH IIPR INVH IRT IVT JBGS JBLU JLL KIM KMTS KNX KR KRC KRG LEN LTC MAC MGRC MPT NHI NHP NNN NTST O OHI OSK PCAR PDM PEB PFG PLD
@@ -302,7 +302,7 @@ Against the state of round 2 (same data day) 102 cells of 32 firms change: 14 ar
 TKO, Innovex) and 88 emptied; no figure is replaced by another one. On top comes State Street's balance sheet of the newest quarter.
 Of the emptied ones, 21 quarters and 12 years are operating cash flows (with the free cash flow behind them): the row is called "used", print
 and filing both show a positive amount, and no other column decides. Some of these figures are true (Brunswick, Comfort Systems, CRH); the sum of the
-printed cash flow statement can prove their sign, which is built in a later step. 13 operating incomes named "Income from continuing operations"
+printed cash flow statement can prove their sign, rule 9 below. 13 operating incomes named "Income from continuing operations"
 are restated by a later filing in a row that no longer counts (CarGurus, Griffon, Middleby, Capri), and three revenues by one with another total
 (Crane 2023, Comstock 2025). J & J Snack Foods' second quarter of 2025 is empty because the later filing misses the thousands.
 
@@ -337,24 +337,96 @@ landlord, a holding), never on a figure. It asks for no name of a row any more, 
 On 2026-12-23 no firm of 1,805 fails the first question and four the second, all with revenue: Capital One, Fannie Mae, BKV and Watermark
 Utilities file a revenue that their income statement does not print under that amount.
 
+## Decided definitions (step 4c)
+
+Every filled cell names its rule in `proof`, its rows in `label`, and in `beside` the printed amounts that prove it or were left out.
+
+| Rule | What counts | `proof` | Empty when |
+| --- | --- | --- | --- |
+| 1. Aircraft | Aircraft, flight equipment and the deposits on them reduce free cash flow; a whole airline bought does not | `with-aircraft-rental-equipment-or-building-work` | a printed total does not fit the rows above it |
+| 2. Equipment for rent | Equipment bought for rent or operating lease reduces it. Vehicles for rent are undecided: Avis, Ryder, U-Haul (industry codes 7510 to 7519), the leased cars of GM and Ally, the leased trucks of Paccar. Loans, securities and shares in ventures do not | as rule 1 | the row also holds things for sale or receivables, or sales are taken off ("net change in operating leases"); `purchases-of-vehicles-for-rent-undecided` |
+| 3. Real estate | Construction, renovation and improvement reduce it. Finished properties and property companies are the line `propertyPurchases` and do not. "Additions to real estate" are work only where the statement has a row of its own for purchases | as rule 1; `finished-properties-named-apart` | `real-estate-row-cannot-be-split`: one row for both, or "investments in real estate" |
+| 4. Mixed rows | Never estimated. A mixed row that is the printed sum of rows beside it is passed over | | `investment-row-cannot-be-split` |
+| 5. Excise tax | Sales after the tax, when both totals and the tax are printed and fit | `after-excise-tax` | `sales-before-and-after-excise-tax` |
+| 6. Interest expense | Banks, lenders and brokers (industry codes 6000 to 6299): total after it. All others: before it. Both totals must be printed and the interest row must be the difference | `after-interest-expense`, `before-interest-expense` | `two-revenue-totals-on-the-statement` |
+| 7. Other income | The printed rows of operating revenue with hedging results; they and the rows left out must add up to the total | `operating-revenue-rows` | `total-includes-other-income`: one row may be both |
+| 8. Own names | Gross profit: revenue less the printed total cost of revenue is exactly the next row, and operating expenses follow. Operating income: gross profit less the printed total of operating expenses is exactly the next row | `revenue-less-cost-of-revenue`, `gross-profit-less-operating-expenses` | `label-names-another-line` |
+| 9. Sign of the operating cash flow | Printed and filed without a minus under a name that speaks only of cash used: the three totals, the currency effect and discontinued rows must give the printed change in cash with one combination of signs | `cash-flow-adds-up` | `printed-and-filed-sign-differ`: no combination fits, or several do |
+
+One definition per firm: the newest filing decides. An older period that is printed only under another one is empty
+(`printed-only-under-another-definition`), and so is a growth rate that would cross the two. Where both filings give the same amount for the
+same period, or one filing prints both, it is the same figure under another name.
+
+Within rounding means: half a printed unit for every row of the sum. The data sets do not name the unit; there it is the largest power of ten
+that divides every amount of the statement.
+
+Measured by two full runs of 2026-12-23 over 2,168 firms on the same data day, step 4b against this step: 4,624 cells of 184 firms differ; both
+runs end without a firm whose newest report was not read. Calculated again on 2026-12-24 with step 4b after its fifth review: the same 4,624 cells differ. With the later rule for
+"cash paid for an assumed lease" it is 4,623 cells of 183 firms.
+
+Rules 5 to 7: 356 revenue cells of 20 firms are filled, 4 corrected (RRC, VICR) and 25
+emptied. 20 of the emptied ones are StoneX: it prints two totals, and more than interest stands between them. Five are older periods of Range
+Resources. Rule 8: 54 cells of gross profit (MTX, GBX, FCFS) and 30 of operating income (CARG, CPRI, CURLF, GFF, HL, MWA,
+OSIS, Z) are filled, and 13 of EBITDA follow.
+
+Rules 1 to 4 and 9: 1,482 cells of free cash flow at 128 firms are filled, 10 emptied (Oshkosh, ePlus: the newest filing prints
+the leased equipment apart or no longer, so older periods stand under another definition). Quarters with a free cash flow go from 15,184 to 16,079,
+years from 8,920 to 9,497. By rule: aircraft 114 (9 firms), equipment for rent 298
+(27), building work 588 (42), finished properties apart 336 (33), sign 17 (9), others 129 (24: rows of loans, bank stock, shares in ventures
+or mineral rights that were taken for real estate). `propertyPurchases` has 986 cells at 80 firms. Capital expenditures: 39 filled, 25 changed (mineral and field
+purchases of APA, Expand Energy, Warrior now count, as at other drillers), 45 emptied where the row is only a part (EPR, Broadstone, American
+Homes 4 Rent, two of APA). Rule 4 fills nothing in the stored data; a first version filled four cells where small rows fitted by chance.
+Rule 9 fills 33 cells of operating cash flow at 11 firms: Brunswick 10, Centrus 10, Clearway, CRH, Comfort Systems and Amplitude 2 each, Ionis,
+IREN, Jones Lang LaSalle, Latham and StandardAero 1 each. Every page sum behind them was recomputed from the printed rows, outside the reader. Comfort Systems, six months of
+2026: 1,528.254 - 467.464 - 187.894 = 872.896; the second quarter is 1,139.426 and the third 1,010.126.
+58 more filled cells, drawn at random (16 of them only from newest quarters and years), agree with the printed rows of their filings.
+
+Six of the 184 firms are not among those whose rows are named by a rule: Schwab, Hilltop and Hawaiian Electric (a row of Federal Home Loan Bank stock
+or the like was taken for real estate), Upbound and PROG (goods for rent stand in the operating section, the purchase of their own plant is the only
+row), and Innovex. Its operating cash flow of the third quarter of 2025 (48.4 million) is lost although both filings behind it agree: rule 9 reads
+one more older filing, and with it the reader sees that the half-year of 2024 was restated from -13.4 to 35.4 million
+(`basis-changed-between-filings`). Hawaiian Electric's `investment` is empty in five quarters for the same kind of reason.
+
+Still without a free cash flow because of these rules, all firms, quarters / years: rows that cannot be split 1,442 / 934, rows not understood 303 / 220, real estate that may be
+purchase or work 248 / 148, payments for leases 224 / 127, vehicles for rent 65 / 34
+(GM, Ally, Paccar, Ryder, U-Haul, Avis).
+
 ## Questions about rules (the fields stay empty until decided)
 
-1. Total with other income: 22 firms print "Total revenues and other income" or the like (APA ATLC BKD BKV CNX COP CRK CVX DDS EXE GLXY IMO KOS MPLX MUR
-   NBR NRP PGY PSX RRC SM WES). May the printed sales row, or the sum of the rows without other income, count?
-2. Sales with and without excise tax: BF-A CRON SAM STZ TAP-A print both. Total before and after interest expense: AMP EVR LAZ PIPR RJF SF. Which one is revenue?
-3. Purchases of aircraft, rental or leased equipment and real estate: list above. 134 other years are empty because one row mixes plant with
-   things that do not count or cannot be told apart.
-4. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
-5. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
+1. Leasing commissions, prepaid leases and purchases of rights of use (`payments-for-leases-undecided`): do they reduce free cash flow? Rules 1 to 3
+   do not name them. Most landlords print such a row, some in one row with improvements (Prologis, Realty Income).
+2. Vehicles for rent (`purchases-of-vehicles-for-rent-undecided`): the purchase without the constant resale of the old ones would give a
+   misleadingly low free cash flow. Should the net proceeds from the sale of the firm's own rental fleet be set against it?
+3. A tax collected for the state inside revenue, with no revenue after it on the statement: should revenue be shown after the tax, as rule 5 does
+   where both are printed? Nothing is changed. Counted over every income statement filed since 2025 (1,850 of 2,168 firms have one), tax as a
+   share of revenue in the year 2025 / the third quarter of 2026. Surely such a tax, four firms:
+
+   | Firm | Printed as | 2025 | Q3 2026 |
+   | --- | --- | --- | --- |
+   | Altria | cost row "Excise taxes on products" | 3,140 of 23,279 million, 13.5 % | 11.3 % |
+   | Murphy USA | note "Includes excise taxes" | 2,366 of 19,384 million, 12.2 % | 9.1 % |
+   | Valero | note "Includes excise taxes on sales by certain of our foreign operations" | 6,748 of 122,687 million, 5.5 % | 3.6 % |
+   | Imperial Oil | cost row "Federal excise tax and fuel charge" | 1,715 of 46,918 million, 3.7 % | 0 % |
+
+   Three rows name a tax that may be one or the firm's own: ExxonMobil "Other taxes and duties" (Q3 2026 4.6 %), Northwest Natural "Revenue taxes"
+   (3.7 %), WEC "Property and revenue taxes" (2.9 %). 42 more firms, mostly utilities and producers, print "taxes other than income taxes"
+   without saying which (Consolidated Edison 22.2 %, the others up to 9.5 % in the year); the statement does not settle them. Not counted: excise taxes on the income
+   of investment companies and fuel taxes that truckers pay themselves. Boston Beer prints a net revenue after the tax, but its revenue is empty
+   (`several-revenue-rows-without-a-total`).
+4. Purchases of oil and gas fields count as plant at every driller, also under the name "Property acquisitions". Diamondback's free cash flow of 2025
+   is so -703 million (8,758 less 3,523 of drilling and 5,938 of acquisitions). It stays as built unless decided otherwise.
+5. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
+6. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
+7. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
-6. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
-7. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
-8. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
+8. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
+9. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
+10. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
    income 1,336 / 1,316, operating income 1,148 / 1,131.
-9. Rule j, and who reads a new notice of withdrawal; until someone has, the firm is empty.
-10. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
-11. Changed registrants: 41 need a reader.
-12. PR 85 contains the same derivation; one of the two has to go.
+11. Rule j, and who reads a new notice of withdrawal; until someone has, the firm is empty.
+12. Quarters of 16 or 17 weeks (Kroger, PepsiCo, AutoZone, Costco), reports companyfacts lacks, new registrants without history (XOM, SYY).
+13. Changed registrants: 41 need a reader.
+14. PR 85 contains the same derivation; one of the two has to go.
 
 ## Noticed for the large check, not changed
 
@@ -389,3 +461,122 @@ per share series, so the diluted shares and their two growth rates are all that 
 
 A new split needs a new reading; until then the older cells stay empty. A split that neither a ratio tag nor a restated period
 shows is not seen.
+
+## Rows that only stand near a line (step 4b, 2026-12-22)
+
+A check of findash's company report against the filings found rows whose amount is filed as shown but belongs to another item.
+The reader now refuses them by name, tag or place; a line without its own row stays empty.
+
+- Capital expenditures: costs of removal (H2O America, CMS), loans granted, contributions to partnerships and customer relationships (the
+  pattern for ships hit both) are none; "Other, including capital expenditures" cannot be split. Alliant's utility business, Mattel's
+  tools, Host Hotels' renewals count. A printed total stands for its parts (Alaska Air). Where the main row is
+  filed only for parts of the firm, the line is empty as `printed-only-for-parts-of-the-firm` (CMS, years 2021 to 2025; Antero Midstream).
+- Dividends: payments to other owners of a subsidiary, to a parent, to holders of a firm taken over or as withholding tax are none.
+- Short-term investments: `printed-among-noncurrent-assets` when tag or place says so (Fair Isaac, Royal Gold, Eversource).
+- Debt: loan costs beside a loan printed net of them, and liabilities "other than long-term debt" (ONE Gas), are none.
+- Buybacks: shares of a subsidiary are not the firm's own (ACM Research).
+
+### A part of the debt never stands for the whole
+
+A second check found balance sheets where one kind of loan was shown as the debt. The census over 40,430 printed balance sheets
+(rows filed as debt that the reader passed over) gave the names below.
+
+- A printed total stands only for rows whose sum it is, or for smaller rows of its own term. Vulcan's "Total short-term debt" does not
+  cover the maturities above it.
+- Read as debt now: asset-backed and asset-based debt (Opendoor, Warner Music), securitization and warehouse facilities (TransDigm, Corpay,
+  JLL, Block), "Securities due within one year" (Southern, Dominion), "current maturities" alone (Grainger, Chesapeake Utilities),
+  subordinated, term, promissory and exchangeable notes.
+- A printed total takes the place of exactly the rows above it that add up to it, understood or not. Where leases or short-term debt are
+  among them, the rows stay and the total goes. A total of leases alone is `debt-together-with-leases` (Watsco).
+- `debt-row-not-understood`: a nonzero row is filed as debt, its name does not say what it is, and no printed total takes it up. A heading
+  of the loans above it says what it is (Ormat's "Full recourse"). Only the lines the row can belong to are empty (Thor: the short-term
+  ones). A filled debt line stands for the rows of its own term whose name or concept speaks of a loan;
+  it does not vouch for what the balance sheet calls otherwise, nor for the names below.
+- Where capital is printed first (American States Water, Essential Utilities), the current rows are those that add up to the total of the
+  current liabilities; the same name above them is long-term debt.
+- Rows of a page printed only below an axis (related party, kind of loan) make the lines `printed-only-for-parts-of-the-firm`, as the data
+  sets already did (RH, AutoNation). It empties only the lines of its term, and none of the current ones when the printed current rows add up
+  to their total (Air Products, Avista). Columns without an amount do not count, nor do statements of subsidiaries on the same page.
+- `only-the-due-part-on-statement`: a utility prints its long-term debt only within a total of the capitalization
+  (Chesapeake Utilities). Where it stands below the equity, it is read there (MGE).
+- Not debt by name, although some filers tag them so: royalty and revenue-interest obligations, tax receivable agreements, other liabilities.
+  Performance bonds and guaranty funds of clearing houses (CME, Miami International) and payables to loan owners (Figure) are none either.
+  Whether securities of consolidated securitization vehicles are debt of the firm is open; the line stays empty (SL Green).
+  Leases, sale-and-leaseback financing and repurchase agreements stay outside; whether they belong in is a definition question for the review.
+
+
+### Payments that are not understood, and two rows for one line
+
+- `investment-row-not-understood`: beside the purchases stands a payment that the reader cannot place by its name (NiSource's milestone payments,
+  nuclear fuel, deposits for sites, MARA's advances to vendors, Smithfield's breeding stock).
+  Then `investment` and the free cash flow are empty and `lines` names the rows; `capex` stays.
+- Capital expenditures of one subsidiary beside those of the others in a mixed row are `part-of-the-purchases` (NextEra), as is a row "other"
+  beside redevelopment (Federal Realty). Hangars (AAR) and computer hardware (IREN) count; solar systems for customers (Sunrun) count since step 4c.
+- Short-term investments are the sum of their printed rows among the current assets (Stryker, Axon, Varonis), where the printed total of
+  the current assets proves that each row counts once: all rows from the cash down to that total have an amount, add up to it, and no other
+  reading adds up too. The proof starts at the cash also where that is nothing; a page that prints no amount for the cash, or on which only a
+  part of the firm fills a row of current assets, proves nothing. Where the rows add up only without one, that row stands for the others if
+  its name says it is their total and covers their kind (securities hold no deposits, equity securities no "non-equity" ones). Everything else is `several-rows-of-this-name`, also a page that lacks a row or an amount (ACM
+  Research, other receivables: amounts that were right are empty since the third review; a sum that falls short proves nothing).
+- "Capital investments in ...": what stands behind it decides. Shares, interests and ventures are no plant; an object the reader does not
+  know is `investment-row-not-understood`.
+- Debt: a printed total stands for a loan only if its name covers it. It names no kind of loan, or both halves of a pair ("secured and
+  unsecured"), or the kind the loan names too; a word the reader does not know (a currency, a lender) counts as a kind. An equal amount
+  replaces none of that. Names are compared by whole words, brackets included, one form for singular and plural; "non-" belongs to its word.
+  What stands behind "excluding" is a loan that the total does not hold, unless it is a cost, a due part or a lease; it is read before the pairs and the
+  general words ("secured debt other than unsecured debt", "excluding notes payable"). Square brackets are read as well, but for footnotes and the
+  taxonomy's own words. Costs, discounts, dates
+  and a footnote's letter say nothing about the kind. A total filed under a concept for all loans (GATX), or one that lists several kinds, needs each of its words in one
+  of the rows it adds up. Names that contradict each other (secured and unsecured, recourse and nonrecourse, senior and subordinated, fixed
+  and floating) are never the same loan. Whatever fails here empties the line; it is never added on top.
+
+These three rules came out of the second to fifth review, whose examples were invented. Compared with the rules before the second, on the
+40,513 filings of SEC's data sets (1,835,690 cells), 43 cells of three firms change, all from short-term investments to a gap: ACM Research
+lacks a row, NAPCO (March 2024) and Dave (2022 to 2024) print a row without an amount. No debt cell and no purchase changes. In a full
+recalculation of all 2,168 firms the same three lose 12 amounts: ACM Research six, among them the newest, Dave five and NAPCO one, all older.
+What the fourth and the fifth review added (the cash, whole words, brackets, loans left out, deposits paid) changes none of the 1,835,690 cells and none of the 31,532 on the pages fetched
+one by one (1,858 of 3,659 filings; for the others the page files are not on disk), so the stored statements were not calculated again.
+
+Against the state before, 2,753 cells of 194 firms change (117 firms without investment and the free cash flow, which follow from other rows):
+552 cells of the purchases and 551 of the free cash flow become empty, mostly for payments that are not understood; of the five debt lines 769 are filled, 487
+corrected and 178 become empty.
+
+### Third reading: which term a loan has, and purchases passed over in silence
+
+- Floor plan payables are short-term borrowings, trade and non-trade together, also where the row does not say "notes" (AutoNation, Custom
+  Truck, Champion Homes, ePlus). "Accounts and notes payable" in either order is `debt-together-with-other-payables` (FedEx).
+- Convertible and senior notes that fall due are maturities of long-term debt, also as "Short-term convertible senior notes" (Palo Alto), and
+  so is a row filed as the current part of long-term debt under the name "Short-term debt" (MACOM, Booking, Mastercard).
+- A current row whose name and concept do not say of which term it is fills `debtCurrent` alone; the other lines are
+  `short-term-and-long-term-debt-in-one-row` (CoreWeave, Oracle, Adobe). With a row of its own for the maturities it is short-term.
+  A concept that says short-term is believed (Johnson & Johnson).
+- A row that the data prints behind the last total is read where its amount is just what the rows of a total lack (Crane, Seagate).
+- Capital expenditures beside building work on real estate are `part-of-the-purchases` (Howard Hughes, Ventas, Prologis),
+  as are Welltower's improvements beside its acquisitions. Beside aircraft, a rental fleet or bought property the general row stands.
+- Purchases are now: software to be sold, prepayments for plant, projects net of refunds, investments "in" land, buildings or technology,
+  acreage, water systems, distribution and product rights, and capitalized interest beside the building cost it belongs to.
+  Since step 4c equipment under operating leases counts, vehicles for rent stay undecided; investments in homesites (Millrose) stay empty. Not to be split: technology bought together with shares in firms (Boston Scientific, Baxter).
+- Payments for a contingent liability, a casualty, a sale or to former owners buy nothing.
+- The reason of an empty cash flow line comes from the longest column of the filing, not from the few figures of its three months.
+
+Against the state before, 2,847 cells of 205 firms change (180 firms without investment and the free cash flow): 705 filled, 516 corrected,
+1,626 emptied. The emptied ones are mostly `shortTermBorrowings` (771) and `longTermDebtTotal` (416) of firms whose current row names no term.
+In 3,098 further empty cells only the reason changes. In the newest periods 267 cells of 109 firms change; each was read on the statement.
+
+### Findings of the review of #224 that belong here (2026-12-23)
+
+- A row that is the total of the other rows of its line stands alone: it equals their sum in every printed column, or it says total and stands
+  behind them with at least their sum. Before, total and parts were added up.
+- The change in value of investments is no depreciation.
+- Share counts restated by the ratio of a small split or share dividend (5 for 4, 5 percent), in every period alike and with the earnings per share
+  moved against them, stand on another basis: the older cells are empty until someone has read the filing (`split-basis-unknown`; Southern Copper).
+- A current row called short-term debt but filed as due long-term debt can hold both (`short-term-and-long-term-debt-in-one-row`), and so can
+  "current debt" where the filing's cash flow moves commercial paper that no current row names (Tapestry).
+
+The whole step against #224 with the same reader (both full runs of 2026-12-23): 5,719 cells of 392 firms differ (322 firms without `investment` and the
+free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,204 emptied. Emptied are mostly `shortTermBorrowings` (764),
+`longTermDebtTotal` (655), `investment` (642) and the free cash flow (639). Revenue, gross profit, operating and net income keep their number of filled firms.
+
+Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
+improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
+divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
