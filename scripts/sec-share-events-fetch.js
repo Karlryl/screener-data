@@ -160,4 +160,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { allCovers, months, receiptsOf, filerFiles, listOf };
+module.exports = { allCovers, months, receiptsOf, filerFiles, listOf, events };

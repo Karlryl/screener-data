@@ -63,6 +63,16 @@ check('rounding: twelve months of investments take the free cash flow with them'
   const { ttm } = applyRounding(s, [change({ kind: 'twelve-months', end: c.end, amount: String(c.value) })]).statements.derived;
   assert.deepEqual([ttm.capex.value, ttm.freeCashFlow.value], [null, null]); assert.match(ttm.freeCashFlow.reason, /^rounding:.*\(capex\)$/);
 });
+check('rounding: a calculated gross profit is emptied in its quarter alone, and with its margin in the twelve months', () => {
+  const s = copy(statementsOf('AAPL')), q = s.quarters[0].grossProfit, c = s.derived.ttm.grossProfit, raw = F.raw.AAPL;
+  // Apple prints its gross profit; marked as calculated the cell has the form of Alphabet's or Meta's.
+  Object.assign(q, { calculated: true, derivation: 'revenue-less-cost-of-revenue', terms: [{ value: q.value + 1 }, { value: 1 }] }); c.calculated = true;
+  const load = (changes) => officialSnapshot(raw, { statements: applyRounding(s, changes).statements }), at = (r) => [r.snapshot.timeseries.grossProfitQ[0]?.value ?? null, Number.isFinite(r.snapshot.metrics.grossMargin?.value)];
+  assert.deepEqual(at(load([])), [q.value, true]);
+  const quarter = load([change({ line: 'grossProfit', end: s.quarters[0].end, amount: String(q.value) })]), year = load([change({ line: 'grossProfit', kind: 'twelve-months', end: c.end, amount: String(c.value) })]);
+  assert.deepEqual([at(quarter), at(year)], [[null, true], [q.value, false]]);
+  assert.match(quarter.empty['timeseries.grossProfitQ[0]'], /rounding:precision-unknown/);
+});
 check('rounding: a list of another run stops, a figure it would add is only counted', () => {
   const s = statementsOf('AAPL'), q = s.quarters[1], row = change({ line: 'revenue', end: q.end, amount: String(q.revenue.value) });
   assert.throws(() => applyRounding(s, [{ ...row, amount: '1' }]), /does not fit/); assert.throws(() => applyRounding(s, [{ ...row, end: '1999-12-31' }]), /does not fit/);

@@ -65,11 +65,12 @@ function drawSample(rows, covers) {
 function load(opt) {
   const covers = allCovers(opt.cache), tickers = JSON.parse(fs.readFileSync(path.join(opt.cache, 'tickers.json'), 'utf8')).ciks, byTicker = new Map();
   for (const [cik, list] of Object.entries(tickers)) for (const t of list) byTicker.set(t, cik);
-  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map();
-  for (const d of readGz(path.join(opt.cache, 'events.json.gz')).documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
+  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map(), unread = new Map(), read = readGz(path.join(opt.cache, 'events.json.gz'));
+  for (const d of read.documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
+  for (const d of read.missing || []) (unread.get(d.cik) || unread.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });
-  return { covers, tickers, byTicker, lists, older, documents, prices };
+  return { covers, tickers, byTicker, lists, older, documents, unread, prices };
 }
 
 /**
@@ -90,6 +91,8 @@ function firmValue(cik, data, asOf) {
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
   const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
+  // A document that was wanted and not loaded can hold any action: nothing is known of the time after the count.
+  if (cover?.asOf) for (const d of data.unread.get(cik) || []) if (d.filed >= cover.asOf && d.filed <= asOf) events.unshift({ kind: 'document-not-read', day: d.filed, accn: d.accn });
   const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf });
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
@@ -160,4 +163,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue };
