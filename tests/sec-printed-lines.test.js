@@ -120,7 +120,7 @@ test('net income: the parent\'s profit under the concept of the common sharehold
 });
 test('net income: a statement with one profit, or with the row of the common shareholders alone, proves it by its own sums (ITW, AEP, FTAI)', () => {
   const no = 'only-profit-before-minorities-on-statement', U = 1e6, sales = [[':Revenues', 'Total sales', 900 * U], [':IncomeTaxExpenseBenefit', 'Taxes', 9 * U]], total = (v = 100, label = 'Net income') => [':ProfitLoss', label, v * U];
-  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? a.rows[0].values[key] / U + ' ' + a.proof : a.reason; };
+  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? Math.round(a.rows.reduce((x, r) => x + r.values[key], 0) / U * 1e6) / 1e6 + ' ' + a.proof : a.reason; };
   const eps = (v) => [':EarningsPerShareBasic', 'Basic (in dollars per share)', v], shares = (v, label = 'Basic (in shares)') => [':WeightedAverageNumberOfSharesOutstandingBasic', label, v], yes = '100 earnings-per-share';
   const others = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v * U], common = (v, label = 'Net income available to common stockholders') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v * U], preferred = (v, label = 'Preferred stock dividends') => [':PreferredStockDividendsIncomeStatementImpact', label, v * U];
   // c. one profit and its earnings per share, kept in the scale of the page or not
@@ -158,7 +158,7 @@ test('net income: a statement with one profit, or with the row of the common sha
   assert.deepEqual([page([total(), others(8), common(92)]), page([total(), others(-8), common(92)]), page([total(100, 'Net income including noncontrolling interests'), common(100, 'Net income attributable to Antero Resources Corporation')])], ['92 profit-less-minorities', '92 profit-less-minorities', '100 profit-less-minorities']);
   assert.equal(page([total(), others(8), common(92)], { NetIncomeLoss: 100 * U }), '92 profit-less-minorities', 'LKQ files the profit before minorities under that concept');
   // d. minorities and the firm's own preferred dividends: the parent's profit is not printed, it is the profit less the printed share of others (Occidental, Sempra)
-  const both = '100 profit-less-the-share-of-others', sub = (v) => preferred(v, 'Preferred dividends of subsidiary');
+  const both = '92 profit-less-the-share-of-others', sub = (v) => preferred(v, 'Preferred dividends of subsidiary');
   assert.deepEqual([page([total(), others(8), preferred(3), common(89)]), page([total(), others(-8), preferred(-3), common(89)])], [both, both]);
   assert.equal(page([total(), others(8), preferred(3), common(92)]), no, 'the rows do not give it');
   assert.equal(page([total(), others(8), preferred(3), common(89, 'Net income attributable to the company after preferred dividends')]), no);
