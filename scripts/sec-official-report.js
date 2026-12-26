@@ -150,6 +150,20 @@ function printedSets(dir, cik) {
 }
 
 /**
+ * The statements of a data set with what the stored income page divides. A page that was never stored says nothing (Dow 2024); one that cannot be read
+ * only marks the statements, so that no gross profit is calculated from this filing: the set itself is whole.
+ */
+function withParts(statements, text, stored) {
+  const income = (more) => statements.map((x) => (/^(income|comprehensive)$/.test(x.kind) ? { ...x, ...more } : x));
+  try {
+    const names = statementPages(text('FilingSummary.xml')).income;
+    if (!names.every(stored)) return statements;
+    const divided = names.flatMap((n) => fromPage(readPage(text(n)), 'income').divided || []);
+    return divided.length ? income({ divided }) : statements;
+  } catch (e) { return income({ partsNotRead: e.message }); }
+}
+
+/**
  * The printed statements of every filing with figures: from SEC's data sets, and from its pages for the filings the sets do not hold yet
  * (scripts/sec-statement-fetch.js). The sets leave out what a filer divides by product; where the page is on disk too, its parts are added. A filing in neither is absent here and its lines stay empty as 'statement-not-read'; a filing that was
  * fetched in part is an error of the run, because its missing page would look like a missing line.
@@ -163,13 +177,10 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     const own = path.join(opt.sec, 'face', cik, doc.accn), dir = oldCik && !fs.existsSync(own) ? path.join(opt.predecessors, 'face', oldCik, doc.accn) : own, file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
+    if (sets[doc.accn]) { prints[doc.accn] = withParts(prints[doc.accn], text, (name) => fs.existsSync(file(name))); continue; }
     const found = statementPages(text('FilingSummary.xml'));
     const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
-    if (!sets[doc.accn]) { prints[doc.accn] = ['income', 'cash', 'balance'].flatMap(read); continue; }
-    // Beside a set a missing page only means that nothing is known about the parts (Dow 2024).
-    if (!found.income.every((n) => fs.existsSync(file(n)))) continue;
-    const divided = read('income').flatMap((x) => x.divided || []);
-    if (divided.length) prints[doc.accn] = prints[doc.accn].map((x) => (/^(income|comprehensive)$/.test(x.kind) ? { ...x, divided } : x));
+    prints[doc.accn] = ['income', 'cash', 'balance'].flatMap(read);
   }
   return prints;
 }

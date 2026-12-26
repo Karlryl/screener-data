@@ -51,7 +51,7 @@ Checked on 25 named firms: empty now are ADP, Paycom, Walmart, Macy's, BJ's, Inc
 
 - **Comparable or not:** a cost that holds depreciation is set beside firms whose printed gross profit leaves it out. That is so among printed ones already.
 - **Method question, other revenue without a cost** (Walmart's membership income 6,750 million, Macy's other revenue 857, BJ's membership fees 138.4 in a quarter): total revenue less cost of sales would count it as gross profit in full. Until the other AI has spoken it stays empty. Whether it belongs in decides about many drug makers with royalties beside their product sales too.
-- **Parts of the revenue** are only on the stored pages, never in the data sets. A firm without a stored page whose interest or membership income stands in one printed total is not recognised.
+- **Parts of the revenue** are only on the stored pages, never in the data sets. Where such a page cannot be read, the filing gives no calculated figure (`page-with-the-parts-of-the-revenue-not-read`); all its other lines stay. A firm without a stored page whose interest or membership income stands in one printed total is not recognised.
 - The rule on later cuts is strict: Target moved 77 of 82,229 million and loses its older years for it. A renamed row ("other operating income" against "other operating expense", Keysight) empties the fourth quarter although the cut is probably the same.
 - 192 of the 822 firms with a printed gross profit print depreciation or amortisation apart in some column; the refusal of point 4 is strict and may be wrong for some of the 51. A page with its footnotes could clear them, the row alone cannot.
 - Where the year prints a gross profit and the nine months do not, the fourth quarter stays empty.
