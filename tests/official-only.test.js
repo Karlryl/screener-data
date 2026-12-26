@@ -240,6 +240,29 @@ const child = (on, code) => {
     const cell = JSON.parse(fs.readFileSync(path.join((await corpus(records, { raw })).out, 'AAPL.json'), 'utf8')).metrics.fiftyTwoWeekHigh;
     assert.equal(cell.value, null); assert.match(cell.financialMissing.reason, /^Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
   });
+  await check('switch on: an old quote shows no distance on a listing with its name only; the state and the day pass, no word and no figure of the vendor', () => {
+    const code = `process.env.RUN_DATE_UTC='2026-12-18';const {namesOnly,NO_OFFICIAL}=require('./lib/official-only.js'),W=require('./scripts/write-filter-universe.js'),fresh='2026-12-18T15:30:00.000Z',old='2026-10-02T15:30:00.000Z';
+      const snap=(t,time,hold,value=1e9)=>({meta:{ticker:t,name:'Firma',country:'Germany',marketCapReason:'Yahoo sagt nichts.',...(hold&&{stalePriceHold:{priceDay:hold}})},price:{regularMarketPrice:100,currencyUnit:'EUR'},marketCap:{value,source:'yahoo_quote',yahooValue:7,...(time&&{regularMarketTime:time})},metrics:{fiftyTwoWeekHigh:{value:200}}});
+      const s=[snap('FRESH.X',fresh),snap('LIMIT.X','2026-12-09T15:30:00.000Z'),snap('BACK.X',fresh,'2026-02-05'),snap('OVER.X','2026-12-08T15:30:00.000Z'),snap('OLD.X',old),snap('EMPTY.X',old,null,null),snap('CLOSE.X',old),snap('HELD.X',null,'2026-02-05'),snap('BROKEN.X',null,'unknown')].map(x=>namesOnly(x));
+      const ath=Object.fromEntries(s.map(x=>[x.meta.ticker,{ath:200,athDate:'2026-10-01',refDate:'2026-10-01',refClose:200,lastClose:100,lastDate:x.meta.ticker==='CLOSE.X'?'2026-10-02':'2026-12-17',needsReseed:false,seededAt:'2026-10-01'}]));
+      console.log(JSON.stringify({s,feed:W.buildUniverse({snapshots:s,excluded:new Map(s.map(x=>[x.meta.ticker,[NO_OFFICIAL]])),athEntries:ath,generatedAt:'2026-12-18T22:00:00.000Z'})}))`;
+    const { s, feed } = child(true, code), rows = new Map(feed.rows.map((r) => [r.t, r])), d52 = (t) => rows.get(t).d52 ?? null, aus = (t) => rows.get(t).aus.join(' ');
+    for (const t of ['FRESH.X', 'LIMIT.X', 'BACK.X']) { assert.deepEqual([d52(t), rows.get(t).ath], [-50, -50], t); assert.doesNotMatch(aus(t), /Abstand zum/, t); }
+    for (const [t, when] of [['OVER.X', ' vom 08.12.2026'], ['OLD.X', ' vom 02.10.2026'], ['EMPTY.X', ' vom 02.10.2026'], ['CLOSE.X', ' vom 02.10.2026'], ['HELD.X', ' vom 05.02.2026'], ['BROKEN.X', '']]) {
+      assert.equal(d52(t), null, t); assert.ok(rows.get(t).aus.includes(`Abstand zum 52-Wochen-Hoch wird nicht gezeigt, die Kursmeldung${when} ist zu alt.`), t + ': ' + aus(t));
+      assert.equal(rows.get(t).ath ?? null, t === 'CLOSE.X' ? null : -50, t + ': the all-time high rests on our own closes');
+    }
+    assert.match(aus('CLOSE.X'), /Abstand zum Allzeithoch wird nicht gezeigt, weil der letzte eigene Tageskurs vom 02\.10\.2026 älter als 7 Wochentage ist\./);
+    assert.doesNotMatch(JSON.stringify(s), /yahoo/i); assert.ok(s.every((x) => x.marketCap.value === null));
+    assert.deepEqual(exported(undefined, { 'filter/universum.json': feed }).errors, []);
+    for (const x of child(false, code).s) assert.equal(x.marketCap.source, undefined, 'switch off: nothing is marked');
+  });
+  await check('switch on: a hold on a ratio of the vendor does not empty the official one', () => {
+    const code = `const K=require('./lib/financial-known-cases.js'),t=require('./configs/financial-known-cases.json').reviewHolds.filter(h=>h.metrics.includes('pe')).map(h=>h.ticker);
+      console.log(JSON.stringify(t.map(ticker=>[ticker,K.applyReviewHold({meta:{ticker},metrics:{pe:{value:9},fiftyTwoWeekHigh:{value:200}}},()=>{}).metrics.pe.value])))`;
+    const on = child(true, code); assert.ok(on.some(([t]) => t === 'HNGE')); assert.deepEqual(on.filter(([, v]) => v !== 9), []);
+    assert.ok(child(false, code).every(([, v]) => v === null), 'the ratio of the vendor stays held');
+  });
   await check('barrier: a filter row names the ends of its periods, the ones of the record and only beside a figure', () => {
     const { differences } = require('../scripts/official-export-check.js');
     const s = firms.find((f) => Number.isFinite(f.metrics.priceSales?.value)), end = s.meta.mostRecentQuarter.slice(0, 10), ps = s.metrics.priceSales.value, t = s.meta.ticker;

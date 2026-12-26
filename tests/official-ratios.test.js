@@ -62,7 +62,7 @@ check('both ratios of a clean record', () => {
   assert.equal(s.metrics.pe.asOf, '2026-12-18'); assert.match(s.metrics.pe.source, /^SEC/);
 });
 check('a loss has no P/E and no sentence, an unproven figure has a sentence', () => {
-  const s = record(); setRatios(s, { value: -1.2, shares: 878e6, end: AT.end });
+  const s = record(); setRatios(s, { value: -1.2, net: -1e9, profit: -1e9, common: null, most: -1e9, shares: 878e6, end: AT.end });
   assert.equal(s.metrics.pe.value, null); assert.equal(s.metrics.pe.financialMissing, undefined); assert.deepEqual([s.metrics.pe.loss, s.metrics.pe.periodEnd], [true, AT.end]);
   setRatios(s, { value: null, reason: 'number-of-shares-moved' });
   assert.match(s.metrics.pe.financialMissing.reason, /^P\/E wird nicht gezeigt, weil /);
@@ -120,6 +120,30 @@ check('no row in every part: a loss when every printed row says so, open when on
   // One more row that shows a profit for the months since: nobody can say which name counts.
   const open = split([-4404e6, 3e6, 86e6]); open.facts['us-gaap'].NetIncomeLossAvailableToCommonStockholdersBasic = { units: { USD: [fact(SINCE, 5e9, '2026-12-03', 'a1')] } };
   assert.equal(peOf(open).loss, undefined); assert.equal(peOf(open).financialMissing.caseId, 'official:income-under-different-names');
+});
+check('the subtracted part counts with its smallest row', () => {
+  // The months before stand as +86 m and as -5,000 m; taken off, the second gives the most: -4,404 + 3 + 5,000.
+  const f = facts({ eps: [-28, 0.02, 0.55], shares: [157e6, 158e6, 158e6], income: [-4404e6, 3e6, 86e6] }), g = f.facts['us-gaap'], [year, ...months] = g.NetIncomeLoss.units.USD;
+  g.ProfitLoss = { units: { USD: [year, fact(BEFORE, -5000e6, '2026-12-03', 'a2')] } }; g.NetIncomeLoss.units.USD = months;
+  assert.equal(epsTwelveMonths(f, AT).most, 599e6); assert.equal(peOf(f).financialMissing?.caseId, 'official:income-under-different-names');
+});
+check('one row of the common stock over all parts proves the loss per share', () => {
+  // The diluted row lacks the year, the basic one stands in every part: -12.9 + 2.0 + 9.9 = -1.0 m, beside a net income of 8.8 m.
+  const f = withCommon(BAND, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, 2, -9.9] }), r = epsTwelveMonths(f, AT);
+  assert.deepEqual([r.net, Math.round(r.common / 1e5), Math.round(r.profit / 1e5)], [null, -10, 88]);
+  assert.equal(peOf(f).loss, undefined); assert.equal(peOf(f).financialMissing.caseId, 'official:loss-per-share-after-deductions');
+  assert.equal(Math.round(epsTwelveMonths(withCommon(BAND, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, 11.8, -9.9] }), AT).common / 1e5), 88, 'Bandwidth itself: no loss in that row');
+});
+check('negative earnings per share: what the income behind them proves', () => {
+  const beside = 'loss-per-share-beside-a-profit', after = 'loss-per-share-after-deductions', open = 'income-under-different-names';
+  for (const [net, profit, common, most, want] of [
+    [-5, -5, -5, -5, 'loss'], [null, -5, null, 5, 'loss'], [null, null, null, -5, 'loss'], [5, 9, 5, 9, beside], [-24.4, 151.1, -24.4, 151.1, after],
+    [null, 3.6, -30.6, 43.9, after], // Pebblebrook to 2024-09-30: the firm made a profit, the common stock a loss
+    [null, null, -14.6, 15.8, 'loss'], // Dine Brands to 2011-09-30: no net income in the filings, the common stock with a loss
+    [null, 8.8, 8.8, 23.6, open], [null, null, null, 5, open],
+    [-5, null, null, 5, open], // the net income stands only in other filings than the earnings per share, and one row there shows a profit
+  ]) assert.equal(priceEarnings(record(), { ...eps, value: -0.1, net, profit, common, most }).reason, want, JSON.stringify([net, profit, common, most]));
+  for (const key of ['net', 'profit', 'common', 'most']) { const old = { ...eps, value: -0.1 }; delete old[key]; assert.throws(() => setRatios(record(), old), /build eps\.json again/, key); }
 });
 check('the net income of the firm goes before the one with the part of other owners', () => {
   // Adient as filed: -17 m for the firm, +65 m with the part of other owners.
