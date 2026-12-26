@@ -314,7 +314,7 @@ check('growth of the newest quarter reads the two columns of the newest report; 
   const shown = captureSnapshot(snapshot), [a, b] = shown.inputs;
   assert.deepEqual([a, b].map(i => [i.fieldPath, i.normalizedValue, i.periodEnd]), [['timeseries.revenueQ.0', 394820e3, '2026-09-30'], ['growthComparison.value', 315998e3, '2025-09-30']], 'the export names both operands');
   assert.deepEqual([a, b].map(i => [i.sourceType, i.provider, i.filingAccession]), Array(2).fill(['filing', 'SEC (company filing)', own.accn]), 'both stand in one filing');
-  assert.deepEqual(captureSnapshot(without).inputs.map(i => [i.sourceType, i.filingAccession]), Array(2).fill(['vendor', undefined]), 'no other pair changes its label');
+  assert.deepEqual(captureSnapshot(without).inputs.map(i => [i.sourceType, i.filingAccession]), Array(2).fill(['filing', undefined]), 'the switch names every official pair a filing; no other pair gets a number');
   assert.deepEqual([b.sourceType, b.provider, (a.normalizedValue / b.normalizedValue - 1) * 100], ['filing', 'SEC (company filing)', shown.leg.pct]);
   assert.deepEqual(g31Shadow(snapshot).v2, g31Shadow(without).v2);
   const moved = Object.keys(axes).filter(f => typeof axes[f] === 'function' && JSON.stringify(axes[f](snapshot)) !== JSON.stringify(axes[f](without)));
