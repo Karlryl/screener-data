@@ -248,6 +248,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(as('sic-sector-report.js', () => null), /part sector/, 'a killed script is no finished one');
     await assert.rejects(as('official-size-report.js', (a) => { put(path.join(arg(a, '--out'), 'report.json'), { asOf: D1 }); return 0; }), /part size is of 2026-12-16/);
     await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: undefined }), /part cash: --view is missing/);
+    const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, view: undefined }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
     await assert.rejects(parts(anew, D2, { sameFx: () => false }), /official-fx.json is not the table/);
     const bent = fresh('bent'); fs.cpSync(anew, bent, { recursive: true }); put(path.join(bent, 'sec/facts/0000000001.json.gz'), gz('{}'));
     await assert.rejects(parts(bent, D2), /differ from its manifest: 1, first facts\/0000000001/);

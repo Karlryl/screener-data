@@ -68,6 +68,7 @@ async function build(opt) {
   writeFileAtomic(path.join(out, 'universe.json'), JSON.stringify({ rows: kept }) + '\n');
   const run = opt.run || ((script, args) => spawnSync(process.execPath, ['--max-old-space-size=6000', path.join(__dirname, script), ...args], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true }).status);
   const exists = opt.scriptExists || ((script) => fs.existsSync(path.join(__dirname, script)));
+  const left = new Set(kept); let report = null;
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
     if (part === 'cash' && !(opt.view && fs.existsSync(opt.view))) throw new Error('part cash: --view is missing, the official-view.json of ' + asOf + ' (scripts/write-sec-official-view.js, #260); every other part is there, but without it there is no store');
@@ -75,10 +76,12 @@ async function build(opt) {
     if (code !== 0) throw new Error('part ' + part + ': ' + script + ' ended with ' + code);
     if (dated) { const day = asOfIn(part, path.join(out, dated)); if (day !== asOf) throw new Error('part ' + part + ' is of ' + day + ', not of ' + asOf); }
     (opt.log || console.log)('[official-store-build] ' + part + ' ' + Math.round((Date.now() - started) / 1000) + ' s');
+    if (part !== 'admission') continue;
+    // Written here, so that the lapsed readings are named also when a later part stops; a store without all parts is refused by the package.
+    report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length,
+      lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
+    writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
   }
-  const left = new Set(kept), report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length,
-    lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
-  writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
   return report;
 }
 
