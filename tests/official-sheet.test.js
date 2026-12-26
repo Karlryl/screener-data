@@ -59,6 +59,21 @@ test('a loan printed behind the last total is found, and equity above the debt i
   assert.deepEqual(beside([['OtherLiabilities', 'Other', 1]], DEBT, [...EQUITY, LOAN]).financing, []);
   assert.deepEqual(besideDebt(sheet(ASSETS, [...EQUITY.slice(0, 3), LOAN], EQUITY.slice(3)), DEBT).financing, []);
 });
+test('rows that add up by chance are no parts: a debt total holds a loan and nothing foreign', () => {
+  // AMC: leases, an agreement and deferred tax add up to its borrowings. Energizer: a lease as large as a small note.
+  const b = beside([['x:F', 'Finance lease liabilities', 43], ['x:O', 'Operating lease liabilities', 200], ['x:T', 'Deferred tax liability', 57], LOAN]);
+  assert.deepEqual(b.financeLeases.map((r) => r.value), [43]);
+  assert.deepEqual(beside([['x:F', 'Current portion of finance leases', 300], LOAN]).financeLeases.length, 1);
+  assert.deepEqual(names(beside([['x:N', 'Notes payable', 100], ['x:A', 'Accounts payable', 200], LOAN]).financing), ['Notes payable']);
+  // Flowers Foods: a total of the loan and the leases.
+  assert.deepEqual(beside([LOAN, ['x:O', 'Operating lease liabilities', 50], ['x:S', 'Total long-term debt and right-of-use lease liabilities', 350]]).financing, []);
+  assert.deepEqual(beside([['x:N', 'Senior notes', 310], ['x:C', 'Less unamortized debt issuance costs', -10], LOAN]).financing, []);
+});
+test('deposits of a bank, not those of customers, tenants or subscribers', () => {
+  const deposits = (label, concept = 'x:D') => names(beside([[concept, label, 60], LOAN]).deposits);
+  for (const label of ['Short-term deposits, net', 'Long-term deposits', 'Customer deposits at Pitney Bowes Bank', 'Bank deposits', 'Interest-bearing deposits', 'Total deposits', 'Deposits']) assert.deepEqual(deposits(label), [label], label);
+  for (const label of ['Customer deposits', 'Subscription deposits', 'Tenant security deposits', 'Deposits from customers', 'Deferred revenue and deposits']) assert.deepEqual(deposits(label, 'us-gaap:DepositLiabilityCurrent'), [], label);
+});
 test('rows that do not give the total debt prove nothing', () => {
   assert.equal(beside([['LongTermDebtNoncurrent', 'Long-term debt', 250]]), null);
   assert.equal(beside([['x:Other', 'Other', 300]]), null);
@@ -84,6 +99,13 @@ for (const label of ['Investments', 'Investment securities', 'Available for sale
   test('securities among the current assets: ' + label, () => assert.deepEqual([names(securities(current(label)).rows), securities(current(label)).divided], [[label], true]));
 for (const label of ['Restricted investments', 'Investments receivable', 'Assets held for sale: investments', 'Loans held for investment', 'Net investment in sales-type leases', 'Temporary cash investments', 'Investments in unconsolidated affiliates', 'Equity method investments', 'Beneficial interests in securitizations', 'Customer deposits', 'Derivative investments', 'Prepaid investment tax'])
   test('no securities of the firm: ' + label, () => assert.deepEqual(securities(current(label)).rows, []));
+test('a securities concept under another name is seen, and counted securities are not named again', () => {
+  assert.deepEqual(names(securities(current('Beneficial interests in securitizations', 'us-gaap:AvailableForSaleSecuritiesDebtSecurities')).rows), ['Beneficial interests in securitizations']);
+  assert.deepEqual(securities(current('Restricted assets', 'us-gaap:AvailableForSaleSecuritiesDebtSecurities')).rows, []);
+  assert.deepEqual(securities(current('Accrued investment income')).rows, []);
+  assert.deepEqual(besideCash(sheet(current('Investments'), [LOAN]), CASH, { value: 50, concept: 'x:Row' }).rows, []);
+  assert.equal(besideCash(sheet(current('Investments'), [LOAN]), CASH, { value: 51.9, concept: 'x:Other' }).rows.length, 1);
+});
 test('long-term investments above the current assets are not short-term ones', () => {
   const utility = [['x:Plant', 'Utility plant', 600], ['OtherLongTermInvestments', 'Other investments', 100], ...ASSETS.slice(0, 3), ASSETS[4]];
   assert.deepEqual(securities(utility).rows, []);

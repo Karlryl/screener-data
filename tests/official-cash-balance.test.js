@@ -161,7 +161,7 @@ test('securities the record did not count empty net debt, also where the sheet d
   const landlord = rowOf((p) => { p.printed = printed([['us-gaap:Cash', 'Cash', 50], ['x:Row', 'Available-for-sale securities', 30], ['us-gaap:Assets', 'Total assets', 900]]); }).row;
   reason(landlord.netDebt, 'shortTermInvestments:securities-row-of-unknown-term');
   // Securities the record did count are not looked for again.
-  assert.equal(rowOf((p) => { p.printed = printed(above(['x:Row', 'Investments', 30])); p.record.balance[0].shortTermInvestments = day(30); }).row.netDebt.value, -10);
+  assert.equal(rowOf((p) => { p.printed = printed(above(['x:Row', 'Investments', 30])); p.record.balance[0].shortTermInvestments = day(30, 'x:Row'); }).row.netDebt.value, -10);
 });
 test('cash printed only together with restricted cash has its own reason', () => {
   const without = (label) => rowOf((p) => { const rows = above(); rows[0] = ['x:Cash', label, 50]; p.printed = printed(rows); p.record.balance[0].cash = { value: null, reason: 'not-on-statement' }; }).row;
@@ -180,6 +180,44 @@ test('finance leases and redeemable claims are named beside net debt and never a
   assert.deepEqual([claim.value, claim.redeemableNotCounted], [20, { value: 25, rows: [{ label: 'Redeemable noncontrolling interests', concept: 'x:R', value: 25 }] }]);
   for (const k of ['financeLeasesNotCounted', 'redeemableNotCounted']) assert.equal(k in rowOf().row.netDebt, false);
 });
+test('securities beside counted ones empty both figures (Nvidia)', () => {
+  const { row } = rowOf((p) => { p.printed = printed(above(['us-gaap:DebtSecuritiesCurrent', 'Marketable debt securities', 30], ['us-gaap:EquitySecuritiesFvNi', 'Marketable equity securities', 44])); p.record.balance[0].shortTermInvestments = day(30, 'DebtSecuritiesCurrent'); });
+  reason(row.balance.shortTermInvestments, 'securities-row-not-counted'); reason(row.netDebt, 'shortTermInvestments:securities-row-not-counted');
+  assert.deepEqual(row.netDebt.rows.map((r) => r.value), [44]);
+});
+test('deposits of a bank empty net debt whatever the industry code', () => {
+  const { row } = rowOf((p) => { p.record.sic = '7389'; p.printed = printed(above(), below(['us-gaap:DepositLiabilityCurrent', 'Short-term deposits', 61])); });
+  reason(row.netDebt, 'bank-deposits-on-the-sheet');
+  assert.deepEqual([row.netDebt.rows[0].value, row.balance.totalDebt.value], [61, 70]);
+});
+test('counted rows that no word shows to be debt empty it (Innodata)', () => {
+  const own = (concept) => rowOf((p) => { p.printed = printed(above(), below().map((r) => (r[2] === 70 ? [concept, 'Long-term obligations, net of current portion', 70] : r))); p.record.balance[0].totalDebt = day(70, concept.replace('us-gaap:', '')); }).row;
+  reason(own('inod:NoncurrentPortionOfLongTermObligations').balance.totalDebt, 'debt-row-not-understood');
+  assert.equal(own('inod:NoncurrentPortionOfLongTermObligations').netDebt.rows.length, 1);
+  assert.equal(own('lkq:LongTermDebtandCapitalLeaseObligations').balance.totalDebt.value, 70); assert.equal(own('us-gaap:LongTermDebt').balance.totalDebt.value, 70);
+});
+test('no debt on the statement is untrue where a financing row stands there', () => {
+  const none = (...rows) => rowOf((p) => { p.printed = printed(above(), [below()[0], ...rows, ...below().slice(2)]); p.record.balance[0].totalDebt = { value: null, reason: 'no-debt-on-statement' }; }).row.balance.totalDebt;
+  reason(none(['x:Row', 'Vendor financing arrangements, current', 2]), 'financing-row-not-counted'); reason(none(), 'no-debt-on-statement');
+});
+test('cash that only parts of the firm print, or a row that names restricted cash too, has the true reason', () => {
+  const cash = (rows, why = 'not-on-statement') => rowOf((p) => { p.printed = printed([...rows, ...above().slice(1)]); p.printed[0].rows.push({ concept: 'us-gaap:Cash', label: 'Cash and equivalents', values: { '202609|0': null } }); p.record.balance[0].cash = { value: null, reason: why }; }).row.balance.cash;
+  reason(cash([]), 'printed-only-for-parts-of-the-firm');
+  const both = ['x:Cash', 'Cash, cash equivalents and restricted cash', 50];
+  reason(cash([both], 'label-names-another-line'), 'cash-together-with-restricted-cash'); reason(cash([['x:Cash', 'Cash and cash investments', 50]], 'label-names-another-line'), 'label-names-another-line');
+});
+test('a cover count that still holds treasury shares is empty (Accenture)', () => {
+  const count = (average, { held = '81 and 72,927,807', tagged, flow = '2026-07-01' } = {}) => rowOf((p) => {
+    p.listing.classes[0].value = 671264970; p.printed = printed(above(), below(['us-gaap:TreasuryStockValue', `Treasury shares, at cost: Ordinary, 40,000 shares; Class A ordinary, ${held} shares`, -157]));
+    const units = (val, start) => ({ units: { shares: [{ start, end: END, val, filed: '2026-11-01' }] } });
+    p.facts = { facts: { 'us-gaap': { WeightedAverageNumberOfSharesOutstandingBasic: units(average, flow), ...(tagged && { TreasuryStockCommonShares: units(tagged) }) } } };
+  }).row.shares;
+  reason(count(592344649, { held: '81,048,224 and 72,927,807' }), 'count-holds-treasury-shares');
+  reason(count(592344649, { tagged: 81048224 }), 'count-holds-treasury-shares');
+  // The gap has another cause, is small, or the average is that of a longer period.
+  assert.equal(count(592344649).count, 671264970); assert.equal(count(592344649, { tagged: 40000000 }).count, 671264970);
+  assert.equal(count(620000000, { tagged: 51264970 }).count, 671264970); assert.equal(count(592344649, { tagged: 81048224, flow: '2026-01-01' }).count, 671264970);
+});
 test('net debt is empty for banks, brokers and insurers and stays for real estate', () => {
   const net = (sic) => rowOf((p) => { p.record.sic = sic; }).row.netDebt;
   for (const sic of ['6000', '6022', '6211', '6411', '6499']) reason(net(sic), 'not-meant-for-banks-brokers-and-insurers');
@@ -192,7 +230,7 @@ test('net debt: borrowings minus cash and securities of the same day, and empty 
   const without = net();
   assert.deepEqual([without.value, without.shortTermInvestments], [20, 'none-on-the-statement']);
   reason(net((p) => { st(p).shortTermInvestments = { value: null, reason: 'several-rows-of-this-name' }; }), 'shortTermInvestments:several-rows-of-this-name');
-  reason(net((p) => { st(p).totalDebt = { value: null, reason: 'no-debt-on-statement' }; }), 'totalDebt:no-debt-on-statement');
+  reason(net((p) => { st(p).totalDebt = { value: null, reason: 'no-debt-on-statement' }; p.printed = printed(above(), [below()[0], ...below().slice(2)]); }), 'totalDebt:no-debt-on-statement');
   reason(net((p) => { st(p).cash = { value: null, reason: 'several-rows-of-this-name' }; }), 'cash:several-rows-of-this-name');
   assert.deepEqual([without.derivation, without.unit], ['debt-minus-cash-and-securities', 'USD']);
 });
@@ -282,6 +320,16 @@ test('a list of another day, schema or without twelve months stops', () => {
   assert.throws(bad((i) => { i.view.schema = 'x'; }), /unknown schema/);
   assert.throws(bad((i) => { delete i.view.rows[0].twelveMonths; }), /twelveMonths/);
   assert.throws(bad((i) => { i.shares.push(i.shares[0]); }), /twice/);
+});
+test('one of three printed sheets not found stops the run', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cash-balance-')), at = (n) => path.join(dir, n), i = input(), ciks = [CIK, '0000000801', '0000000802'], log = console.log, err = console.error, put = (n, x) => { fs.mkdirSync(path.dirname(at(n)), { recursive: true }); fs.writeFileSync(at(n), /gz$/.test(n) ? zlib.gzipSync(x) : x); };
+  const write = (found) => ciks.forEach((c, n) => put(`pr/${c}/2026q4.json.gz`, JSON.stringify({ [Q]: n < found ? printed() : [] })));
+  put('view.json', JSON.stringify(view(ciks.map((cik, n) => ({ ...parts().view, cik, ticker: 'AAA' + n }))))); put('st/report.json', JSON.stringify({ asOf: '2026-12-19' }));
+  put('st/statements.ndjson.gz', ciks.map((cik) => JSON.stringify({ ...parts().record, cik }) + '\n').join('')); put('ro/changes.csv', 'ticker,line,kind,end,change,amount,why\n');
+  put('sh/listings.json', JSON.stringify(i.shares)); put('si/listings.json', JSON.stringify(i.size)); put('fa/x', ''); put('fc/x', '');
+  const run = () => main(['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]);
+  console.log = console.error = () => {};
+  try { write(3); assert.equal(run(), 0); write(2); assert.equal(run(), 1); } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('command line: writes the file, and writes nothing when an input is broken', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cash-balance-')), i = input(), at = (n) => path.join(dir, n), log = console.log, err = console.error;
