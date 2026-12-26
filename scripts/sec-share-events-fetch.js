@@ -30,11 +30,11 @@ const SEARCHES = [
 const readGz = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
 const writeGz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); writeFileAtomic(file, zlib.gzipSync(JSON.stringify(data))); };
 
-/** Counts failures so that a source that refuses is left alone. */
+/** Counts failures so that a source that refuses is left alone; 404 is an answer about one file and none of them. */
 function getter(agent) {
   let failed = 0;
   return async (url) => {
-    try { const r = await fetchBuffer(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
+    try { const r = await fetchBuffer(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (!/ HTTP 404 /.test(e.message) && ++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
   };
 }
 const months = (from, to) => { const out = []; for (let d = from.slice(0, 7); d <= to.slice(0, 7);) { const [y, m] = d.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); out.push([d + '-01', last < to ? last : to]); d = m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); } return out; };

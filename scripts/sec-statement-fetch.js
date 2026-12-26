@@ -42,7 +42,7 @@ async function main(argv) {
     last = Date.now();
     let status = 0, body = null;
     try { const res = await fetch(base + name, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(60000) }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
-    if (!body) { failed.push(base + name + ' ' + status); if (++refused >= 3) throw new Error('three refusals in a row'); return null; }
+    if (!body) { failed.push(base + name + ' ' + status); if (status !== 404 && ++refused >= 3) throw new Error('three refusals in a row'); return null; }
     refused = 0; fetched++;
     const gz = zlib.gzipSync(body); bytes += gz.length;
     fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(target, gz);

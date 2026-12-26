@@ -3,7 +3,7 @@
  * scripts/sec-instance-fetch.js: fetches the XBRL instances of the 10-Q and 10-K filings that companyfacts leaves out (W17, shadow).
  *
  * Only for firms whose newest report is missing there (read from the listings of the last official report), only filings of the
- * last `--from` day on, at most four requests a second, one attempt each; it stops after three refusals in a row and before the
+ * last `--from` day on, at most four requests a second, one attempt each; it stops after three refusals in a row (a 404 is none) and before the
  * cache passes its size limit. A cached filing is not fetched again.
  *
  *   node scripts/sec-instance-fetch.js --sec <dir with facts/ and subs/> --listings <listings.json> --out <cache dir>
@@ -66,7 +66,7 @@ async function main(argv) {
       await new Promise((resolve) => setTimeout(resolve, 260));
       let status = 0, body = null;
       try { const res = await fetch(url, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(180000) }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
-      if (!body) { failed.push(ticker + ' ' + f.accn + ' ' + status); if (++refused >= 3) { console.error('three refusals in a row, stopped: ' + failed.join('; ')); return 1; } continue; }
+      if (!body) { failed.push(ticker + ' ' + f.accn + ' ' + status); if (status !== 404 && ++refused >= 3) { console.error('three refusals in a row, stopped: ' + failed.join('; ')); return 1; } continue; }
       refused = 0; fetched++;
       const gz = zlib.gzipSync(body); bytes += gz.length;
       fs.mkdirSync(path.dirname(target), { recursive: true });

@@ -1,7 +1,8 @@
 'use strict';
 // Run standalone: node tests/official-store-fetch.test.js (exit 0 green, 1 red).
-// Two fetch steps behind the daily official store (W17 step 10) as processes of their own, with a stand-in in place of https.get: the late cover
+// The fetch steps behind the daily official store (W17 step 10) as processes of their own, with a stand-in in place of https.get: the late cover
 // pages go on after an end and ask again for what failed, and the cutter of the filed precision keeps our firms and whole-registrant figures only.
+// A file SEC does not have ends no step; three refusals in a row do.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib'), { spawnSync } = require('node:child_process');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-store-fetch-')), WEB = path.join(TMP, 'web'), LOG = path.join(TMP, 'log.txt'), STUB = path.join(TMP, 'stub.js');
 let failed = 0;
@@ -12,7 +13,7 @@ put(STUB, `const https = require('node:https'), fs = require('node:fs'), { Reada
 https.get = (url, options, done) => { const name = String(url).split('/').pop(), file = ${JSON.stringify(WEB)} + '/' + name, range = /bytes=(\\d+)-(\\d+)/.exec(options.headers.Range || ''); fs.appendFileSync(${JSON.stringify(LOG)}, name + '\\n');
   const there = fs.existsSync(file), all = there ? fs.readFileSync(file) : Buffer.alloc(0), res = Readable.from([range ? all.subarray(Number(range[1]), Number(range[2]) + 1) : all]);
   res.statusCode = there ? (range ? 206 : 200) : 404; res.headers = { 'content-range': 'bytes */' + all.length }; setImmediate(() => done(res)); const req = new EventEmitter(); req.setTimeout = () => req; req.destroy = () => req; return req; };
-globalThis.fetch = async (url, o) => { const name = String(url).split('/').pop(), file = ${JSON.stringify(WEB)} + '/' + name; fs.appendFileSync(${JSON.stringify(LOG)}, name + (o.signal ? '' : ' without a time limit') + '\\n'); return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response('', { status: 404 }); };`);
+globalThis.fetch = async (url, o) => { const name = String(url).split('/').pop(), file = ${JSON.stringify(WEB)} + '/' + name; fs.appendFileSync(${JSON.stringify(LOG)}, name + (o.signal ? '' : ' without a time limit') + '\\n'); return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response('', { status: /BUSY/.test(name) ? 503 : 404 }); };`);
 const run = (script, args) => { fs.writeFileSync(LOG, ''); const r = spawnSync(process.execPath, ['-r', STUB, path.join(__dirname, '../scripts', script), ...args], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'Test Runner test@example.com' } }); return { ...r, asked: fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean) }; };
 
 const cache = path.join(TMP, 'cache'), subs = path.join(TMP, 'subs'), DAY = '2026-12-19';
@@ -36,6 +37,23 @@ check('late cover pages: a failed one is named and asked for again, one without 
 check('late cover pages: what a bulk month holds by now leaves the late file', () => {
   put(path.join(cache, 'fsn/2026-12.json.gz'), month([ACCN(2), ACCN(3), ACCN(4), ACCN(6)])); const r = late(); assert.equal(r.status, 0, r.stderr); assert.deepEqual(r.asked, []);
   const x = readGz(path.join(cache, 'late.json.gz')); assert.deepEqual([x.sub, x.num, x.withoutInstance], [[], [], []]);
+});
+
+check('files SEC does not have, one after another: every one is named and the step goes to its end; three refusals still stop it', () => {
+  const dir = path.join(TMP, 'gone'), at = (...x) => path.join(dir, ...x), firms = [1, 2, 3, 4], cik = (i) => String(i).padStart(10, '0'), accn = (i) => cik(i) + '-26-000001', last = (r) => JSON.parse(r.stdout.trim().split('\n').at(-1));
+  const lists = (form, name = 'gone.htm') => { for (const i of firms) { const s = JSON.parse(zlib.gunzipSync(filings([[form, '2026-12-03', accn(i)]]))); s.filings.recent.primaryDocument = [name]; put(at('sec/subs', cik(i) + '.json.gz'), gz(s)); } };
+  lists('10-Q'); put(at('cache/fsn/2026-11.json.gz'), month([ACCN(1)]));
+  let r = run('sec-share-events-fetch.js', ['--step', 'late', '--cache', at('cache'), '--subs', at('sec/subs'), '--as-of', DAY]); assert.deepEqual([r.status, r.asked.length, readGz(at('cache/late.json.gz')).withoutInstance.filter((x) => x.failed).length], [0, 4, 4], r.stderr);
+  put(at('filings.json'), JSON.stringify(firms.map((i) => ({ cik: cik(i), accn: accn(i) })))); const instances = () => run('sec-instance-fetch.js', ['--sec', at('sec'), '--filings', at('filings.json'), '--out', at('instances')]);
+  r = instances(); assert.deepEqual([r.status, r.asked.length, last(r).failed.length], [1, 4, 4], r.stderr);
+  lists('10-Q', 'BUSY.htm'); r = instances(); assert.deepEqual([r.status, r.asked.length, r.stdout], [1, 3, '']); assert.match(r.stderr, /three refusals in a row/);
+  for (const i of firms) put(at('sec/facts', cik(i) + '.json.gz'), gz({ cik: i, facts: { 'us-gaap': { Revenues: { units: { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 5, accn: accn(i), form: '10-Q', filed: '2026-12-03', fy: 2026, fp: 'Q3' }] } } } } }));
+  put(at('listings.json'), JSON.stringify(firms.map((i) => ({ ticker: 'T' + i, cik: cik(i), status: 'ok' })))); fs.mkdirSync(at('print'));
+  r = run('sec-statement-fetch.js', ['--sec', at('sec'), '--listings', at('listings.json'), '--as-of', DAY, '--print', at('print')]); assert.deepEqual([r.status, r.asked.length, last(r).failed.length], [1, 4, 4], r.stderr);
+  lists('424B5'); put(at('shares/listings.json'), JSON.stringify(firms.map((i) => ({ ticker: 'T' + i, name: 'T', board: 'b', cik: cik(i), asOf: '2026-11-01', value: 5 }))));
+  put(at('shares/shares.ndjson.gz'), zlib.gzipSync(firms.map((i) => JSON.stringify({ cik: cik(i), name: 'T', accn: accn(i), document: 'gone.htm', value: 5, classes: [{ class: 'A', value: 5 }] })).join('\n') + '\n'));
+  r = run('sec-cover-text-fetch.js', ['--shares', at('shares'), '--out', at('cover')]); assert.deepEqual([r.asked.length, last(r).errors], [4, 4], r.stderr);
+  r = run('sec-new-shares-report.js', ['--shares', at('shares'), '--subs', at('sec/subs'), '--as-of', DAY, '--cache', at('new.ndjson'), '--out', at('new'), '--fetch', 'yes']); assert.deepEqual([r.status, r.asked.length, last(r).unread], [1, 4, 4], r.stderr);
 });
 
 /** An archive as SEC publishes it, deflated. */

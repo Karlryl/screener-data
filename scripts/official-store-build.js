@@ -12,7 +12,7 @@
  * script and named in build.json, because the scripts refuse a whole run over one unread report.
  * Exit 0: every part is there. 1: the inputs are not complete, a script did not end with 0 or a part is of another day; what follows is not run.
  */
-const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { spawnSync } = require('node:child_process');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { loadManifest, unfinished, usableRows, changedFiles } = require('../lib/official-store-inputs.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
@@ -78,7 +78,8 @@ async function build(opt) {
     (opt.log || console.log)('[official-store-build] ' + part + ' ' + Math.round((Date.now() - started) / 1000) + ' s');
     if (part !== 'admission') continue;
     // Written here, so that the lapsed readings are named also when a later part stops; a store without all parts is refused by the package.
-    report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length,
+    report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length, fxSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(inputs, 'official-fx.json'))).digest('hex'),
+      daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: Object.fromEntries([...new Set(kept.map((r) => cikOf.get(r.t)))].sort().filter((cik) => m.firms[cik].notInFacts).map((cik) => [cik, m.firms[cik].notInFacts])),
       lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
     writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
   }

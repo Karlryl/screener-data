@@ -102,16 +102,16 @@ function scripts({ noPage = [], log = [], stopAt = null } = {}) {
     'sec-official-report.js': (a) => {
       const lines = [], rows = [], unread = [], asOf = arg(a, '--as-of');
       for (const r of universeOf(a)) {
-        const all = reports(arg(a, '--sec'), r.cik, asOf).sort((x, y) => (x.end < y.end ? 1 : -1)), top = all[0], filings = readGz(path.join(arg(a, '--sec'), 'subs', r.cik + '.json.gz')).filings.recent, own = filings.form.findIndex((f, i) => /^10-/.test(f) && filings.filingDate[i] <= asOf);
+        const all = reports(arg(a, '--sec'), r.cik, asOf).sort((x, y) => (x.end < y.end ? 1 : -1)), top = all[0], filings = readGz(path.join(arg(a, '--sec'), 'subs', r.cik + '.json.gz')).filings.recent, own = filings.form.findIndex((f, i) => /^10-/.test(f) && filings.filingDate[i] <= asOf);   // like the real one: only a report of a later period counts as unread
         if (top && !fs.existsSync(path.join(arg(a, '--sec'), 'face', r.cik, top.accn))) unread.push({ cik: r.cik, accn: top.accn, lacks: ['income'] });
-        if (own >= 0 && !all.some((x) => x.accn === filings.accessionNumber[own])) unread.push({ cik: r.cik, accn: filings.accessionNumber[own], lacks: ['figures'] });
+        if (own >= 0 && !(filings.reportDate[own] <= top?.end) && !all.some((x) => x.accn === filings.accessionNumber[own])) unread.push({ cik: r.cik, accn: filings.accessionNumber[own], lacks: ['figures'] });
         lines.push(JSON.stringify({ cik: r.cik, asOf, status: top ? 'ok' : 'no-companyfacts', newest: top ? { end: top.end, form: top.form, filed: top.filed, accn: top.accn } : null, filings: filings.accessionNumber.filter((_x, i) => filings.filingDate[i] <= asOf && filings.form[i] !== '4') }));
         rows.push({ ticker: r.t, cik: r.cik });
       }
       put(path.join(arg(a, '--out'), 'statements.ndjson.gz'), gz(lines.join('\n') + '\n')); put(path.join(arg(a, '--out'), 'listings.json'), rows); put(path.join(arg(a, '--out'), 'report.json'), { asOf, errors: [], newestNotRead: unread });
       return { ...done(), code: unread.length ? 1 : 0 };
     },
-    'filed-precision-report.js': (a) => { const o = (n) => path.join(arg(a, '--out'), n); put(o('report.json'), { input: { asOf: JSON.parse(fs.readFileSync(path.join(arg(a, '--statements'), 'report.json'))).asOf, files: list(arg(a, '--precision')) } }); put(o('missing-filings.json'), []); put(o('changes.csv'), 'ticker,line,kind,end,change,amount,why\n'); return done(); },
+    'filed-precision-report.js': (a) => { const o = (n) => path.join(arg(a, '--out'), n); put(o('report.json'), { input: { asOf: JSON.parse(fs.readFileSync(path.join(arg(a, '--statements'), 'report.json'))).asOf, firms: zlib.gunzipSync(fs.readFileSync(path.join(arg(a, '--statements'), 'statements.ndjson.gz'))).toString().trim().split('\n').length, files: list(arg(a, '--precision')) } }); put(o('missing-filings.json'), []); put(o('changes.csv'), 'ticker,line,kind,end,change,amount,why\n'); return done(); },
     'sec-official-shares-report.js': (a) => { put(path.join(arg(a, '--out'), 'listings.json'), JSON.parse(fs.readFileSync(arg(a, '--universe'))).rows); put(path.join(arg(a, '--out'), 'report.json'), { asOf: arg(a, '--as-of'), months: list(path.join(arg(a, '--cache'), 'fsn')) }); return done(); },
     'sec-cover-text-fetch.js': (a) => { for (const r of JSON.parse(fs.readFileSync(path.join(arg(a, '--shares'), 'listings.json')))) fs.mkdirSync(arg(a, '--out'), { recursive: true }), fs.appendFileSync(path.join(arg(a, '--out'), 'cover.ndjson'), JSON.stringify({ cik: r.t }) + '\n'); return done({ read: 1, errors: 0 }); },
     'sec-new-shares-report.js': (a) => { put(path.join(arg(a, '--out'), 'new-shares.json'), {}); if (a.includes('--fetch')) put(arg(a, '--cache'), ''); return done({ withoutList: [], unread: 0 }); },
@@ -122,7 +122,7 @@ function scripts({ noPage = [], log = [], stopAt = null } = {}) {
     'official-admission-report.js': (a) => { const ok = new Set(zlib.gunzipSync(fs.readFileSync(path.join(arg(a, '--statements'), 'statements.ndjson.gz'))).toString().trim().split('\n').map(JSON.parse).filter((s) => s.status === 'ok').map((s) => s.cik)); assert.equal(arg(a, '--fetched-at'), arg(a, '--as-of')); put(path.join(arg(a, '--out'), 'listings.json'), JSON.parse(fs.readFileSync(path.join(arg(a, '--dates'), 'listings.json'))).map((r) => ({ ...r, admitted: ok.has(r.cik) && r.ticker !== 'ALFA', failedPoints: r.ticker === 'ALFA' ? [{ point: 'board', reasons: ['reading-of-another-report'] }] : ok.has(r.cik) ? [] : [{ point: 'period', reasons: ['x'] }] }))); put(path.join(arg(a, '--out'), 'report.json'), { asOf: arg(a, '--as-of') }); return done(); },
     'official-snapshot-shadow.js': (a) => { put(path.join(arg(a, '--out'), 'records.ndjson.gz'), gz(fs.readFileSync(path.join(arg(a, '--admission'), 'listings.json'), 'utf8'))); put(path.join(arg(a, '--out'), 'report.json'), { asOf: arg(a, '--as-of') }); return done(); },
     'official-eps-report.js': (a) => { put(arg(a, '--out'), { asOf: arg(a, '--as-of'), firms: Object.fromEntries(readGz(arg(a, '--records')).filter((l) => l.admitted).map((l) => [l.ticker, { value: 1, price: 10 }])) }); return done(); },
-    'official-cash-balance.js': (a) => { put(arg(a, '--out'), { asOf: arg(a, '--as-of'), rows: list(path.dirname(arg(a, '--facts'))).length ? [] : null }); return done(); },
+    'official-cash-balance.js': (a) => { put(arg(a, '--out'), { asOf: arg(a, '--as-of'), rows: JSON.parse(fs.readFileSync(path.join(arg(a, '--statements'), 'listings.json'))) }); return done(); },
   };
   return async (name, args) => { log.push(name + (args.includes('--step') ? ' ' + arg(args, '--step') : '')); if (stopAt && log.length === stopAt) return { code: 3, out: '', err: 'budget' }; assert.ok(does[name], 'stand-in for ' + name); return does[name](args); };
 }
@@ -253,6 +253,43 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(input(dir, D2, { now: () => NOW(D2) }), /is not over/); await assert.rejects(input(delta, D1), /does not go back/);
     assert.deepEqual([dayIsOver('2026-12-19', Date.parse('2026-12-20T04:59:00Z')), dayIsOver('2026-12-19', Date.parse('2026-12-20T05:00:00Z'))], [false, true]);
   });
+  await check('an index that comes after that of the next day is read late, for ten days', async () => {
+    const dir = fresh('late-index'); fs.cpSync(whole, dir, { recursive: true }); const hidden = { noIndex: ['2026-12-17'] };
+    assert.equal((await input(dir, D2, { source: sec({ day: after(D2), ...hidden }) })).complete, true); assert.deepEqual(loadManifest(dir).notes.daysWithoutIndex, ['2026-12-17']); assert.equal(loadManifest(dir).firms[pad(2)].newest.accn, accn(2, 1), 'the report of that day is not known yet');
+    const b = JSON.parse(fs.readFileSync(path.join(await parts(dir, D2), 'build.json'))); assert.deepEqual(b.daysWithoutIndex, ['2026-12-17']);
+    const none = sec({ day: '2026-12-23', ...hidden }); await input(dir, '2026-12-22', { source: none }); assert.deepEqual(loadManifest(dir).notes.daysWithoutIndex, ['2026-12-17']);
+    const cut = await input(dir, '2026-12-23', { source: sec({ day: '2026-12-24', budget: 6 }) }); assert.equal(cut.complete, false); assert.deepEqual(loadManifest(dir).notes.daysWithoutIndex, ['2026-12-17'], 'kept until its firms are read');
+    assert.equal((await input(dir, '2026-12-23')).complete, true); assert.deepEqual(loadManifest(dir).notes.daysWithoutIndex, []); assert.equal(loadManifest(dir).firms[pad(2)].newest.accn, accn(2, 2));
+    const old = fresh('late-index'); fs.cpSync(whole, old, { recursive: true }); await input(old, D2, { source: sec({ day: after(D2), ...hidden }) }); const s = sec({ day: '2026-12-31' }); await input(old, '2026-12-30', { source: s }); assert.ok(!s.calls.some((u) => u.includes('20261217')));
+  });
+  await check('a correction the facts lack holds the firm for three days, then the store names it; one that arrives later comes in', async () => {
+    const accnOf = accn(1, 3); FIRMS[1].filings.push(['10-K/A', '2026-12-17', '2025-12-31']);
+    try {
+      const dir = fresh('correction'), lacks = [accnOf], go = async (asOf, more = {}) => input(dir, asOf, { source: sec({ day: after(asOf), ...more }) }); fs.cpSync(whole, dir, { recursive: true });
+      const r = await go(D2, { lacks }); assert.deepEqual(r.open, { [pad(1)]: { since: D2, reasons: { firms: '10-K/A ' + accnOf + ' not in the facts' } } });
+      assert.ok(!JSON.parse(fs.readFileSync(path.join(await parts(dir, D2), 'admission/listings.json'))).some((l) => l.ticker === 'ALFA'), 'no figure while it waits');
+      assert.deepEqual((await go('2026-12-22', { lacks })).open, {}); const named = { [pad(1)]: [{ form: '10-K/A', accn: accnOf, filed: '2026-12-17' }] };
+      const p = await parts(dir, '2026-12-22'); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(p, 'build.json'))).notInFacts, named);
+      const list_ = JSON.parse(fs.readFileSync(path.join(p, 'admission/listings.json'))), eps_ = JSON.parse(fs.readFileSync(path.join(p, 'eps.json'))); list_.find((l) => l.ticker === 'ALFA').admitted = true; eps_.firms.ALFA = { value: 1, price: 10 }; put(path.join(p, 'admission/listings.json'), list_); put(path.join(p, 'eps.json'), eps_);
+      const k = packed(p, dir); assert.deepEqual(k.reasons, []); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(unpack(k.out, k.pointer), 'store.json'))).notInFacts, named);
+      const s = sec({ day: '2026-12-24' }); await input(dir, '2026-12-23', { source: s }); assert.ok(s.calls.some((u) => u.includes('companyfacts/CIK' + pad(1)))); assert.equal(loadManifest(dir).firms[pad(1)].notInFacts, undefined);
+      const first = fresh('correction'); assert.deepEqual(Object.keys((await input(first, D2, { source: sec({ day: after(D2), lacks }) })).open), [pad(1)], 'also in a first reading');
+      const gone = fresh('correction'); fs.cpSync(whole, gone, { recursive: true }); await input(gone, '2026-12-22', { source: sec({ day: '2026-12-23', lacks }) }); const late = sec({ day: '2027-01-27', lacks }); await input(gone, '2027-01-26', { source: late }).catch((e) => { if (!/no cover pages/.test(e.message)) throw e; }); assert.ok(!late.calls.some((u) => u.includes('companyfacts/CIK' + pad(1))), 'not asked for ever');
+    } finally { FIRMS[1].filings.pop(); }
+  });
+  await check('an answer that is cut, has a strange status or is no index replaces nothing', async () => {
+    const bent = (match, how) => { const s = sec({ day: after(D2) }); return { source: { get: async (url, o) => { const r = await s.get(url, o); return match.test(url) ? how(r) : r; } } }; }, half = (r) => ({ ...r, body: r.body.subarray(0, r.body.length - 20) });
+    for (const [match, how, what] of [[/companyfacts\/CIK/, half, SyntaxError], [/submissions\/CIK/, half, SyntaxError], [/companyfacts\/CIK/, (r) => ({ ...r, status: 206 }), /status 206/], [/\.idx$/, (r) => ({ ...r, body: Buffer.from('<html>') }), /not readable/]]) {
+      const dir = fresh('bent'); fs.cpSync(whole, dir, { recursive: true }); const was = tree(path.join(dir, 'sec'));
+      await assert.rejects(input(dir, D2, bent(match, how)), what); const now = tree(path.join(dir, 'sec')); for (const [n, h] of Object.entries(now)) if (n.startsWith('facts')) assert.equal(h, was[n], n);
+      assert.notDeepEqual(unfinished(loadManifest(dir), D2), []); assert.equal((await input(dir, D2)).complete, true); assert.deepEqual(files(dir), files(anew));
+    }
+  });
+  await check('a filing that a data set holds by now is no longer read from its pages', async () => {
+    const dir = fresh('sets'), normal = scripts(), seen = []; fs.cpSync(whole, dir, { recursive: true }); fs.rmSync(path.join(dir, 'print/2026q3.done'));
+    await input(dir, D2, { run: async (n, a) => { if (n === 'sec-statement-fetch.js' && !a.includes('--breakdowns')) seen.push([1, 2].map((i) => fs.existsSync(path.join(dir, 'sec/face', pad(1), accn(1, i))))); const r = await normal(n, a); if (n === 'sec-statement-sets.js') put(path.join(arg(a, '--out'), pad(1), '2026q3.json.gz'), gz({ [accn(1, 1)]: {} })); return r; } });
+    assert.deepEqual(seen, [[false, true]]);
+  });
   await check('one ticker with two firms is left out, not guessed', () => assert.deepEqual(listOf([{ ticker: 'X', name: 'x' }, { ticker: 'Y', name: 'y' }], [{ cik_str: 1, ticker: 'X' }, { cik_str: 2, ticker: 'X' }, { cik_str: 3, ticker: 'Y' }]), { ciks: { '0000000003': ['Y'] }, rows: [{ t: 'Y', n: 'y', b: 'watch-list' }], unknown: ['X'], ambiguous: ['X'] }));
 
   await check('the limiter: a gap, one budget over two readers, a growing pause after refusals and an end', async () => {
@@ -267,6 +304,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(get('https://www.sec.gov/x'), (e) => e.why === 'refused'); assert.equal(sent, 7, 'four refusals in a row end the run');
     startBudget(file, { minutes: 1, requests: 99, now: t }); limiter(file, clock).answered(403); limiter(file, clock).answered(403); await assert.rejects(limiter(file, clock).slot(), /time of this run/, 'no waiting beyond the budget');
     startBudget(file, { minutes: 60, requests: 9, now: t }); await assert.rejects(reader(limiter(file, clock), 'agent', async () => ({ status: 200, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(3) }))('https://www.sec.gov/x', { range: [0, 0] }), /not delivered as asked/);
+    // Four lanes refused at once are one refusal, and an answer to an older request does not end the pause.
+    startBudget(file, { minutes: 60, requests: 99, now: t }); const four = limiter(file, clock), starts = []; for (let i = 0; i < 4; i++) starts.push(await four.slot()); t += 10; for (const s of starts.slice(0, 3)) four.answered(429, null, s);
+    assert.equal(four.state().refusals, 1); const until = four.state().blockedUntil; four.answered(200, null, starts[3]); assert.deepEqual([four.state().refusals, four.state().blockedUntil], [1, until]); four.answered(200, null, await four.slot()); assert.equal(four.state().refusals, 0);
     // The same limiter in a process of its own: an empty budget ends it with 3.
     startBudget(file, { minutes: 60, requests: 0 });
     const child = (code) => spawnSync(process.execPath, ['-r', path.join(__dirname, '../lib/official-store-net.js'), '-e', code], { env: { ...process.env, OFFICIAL_STORE_NET: file }, encoding: 'utf8' });
@@ -289,6 +329,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const own = "{ headers: { 'User-Agent': process.env.SEC_CONTACT } }";
     assert.deepEqual(child("fetch('https://other.example/', " + own + ")"), [1, '', false]); assert.deepEqual(child("require('node:https').get('https://other.example/', " + own + ", () => {})"), [1, '', false]);
     assert.deepEqual(child("fetch('https://www.sec.gov/x', " + own + ")"), [0, 'https://www.sec.gov/x manual', false]); assert.deepEqual(child("require('node:https').get('https://www.sec.gov/x', " + own + ", () => {})"), [0, 'get https://www.sec.gov/x', false]);
+    const slow = (code) => { startBudget(file, { minutes: 60, requests: 9 }); fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file)), blockedUntil: Date.now() + 2500 })); return spawnSync(process.execPath, ['-r', stub, '-r', path.join(__dirname, '../lib/official-store-net.js'), '-e', code], { env: { ...process.env, OFFICIAL_STORE_NET: file }, encoding: 'utf8' }).stdout; };
+    put(stub, "globalThis.fetch = async (u, o = {}) => { console.log(o.signal?.aborted ? 'over' : 'sent'); return new Response('x'); };"); assert.equal(slow("fetch('https://www.sec.gov/x', { signal: AbortSignal.timeout(300) })"), 'sent\n', 'the time limit starts when the request does');
+    put(stub, "globalThis.fetch = async (u, o = {}) => { console.log(String(u) + ' ' + (o.redirect || 'follow')); return new Response('x'); };");
     assert.deepEqual(child("fetch('https://www.ecb.europa.eu/x')"), [0, 'https://www.ecb.europa.eu/x follow', false], 'a request without the contact goes as before');
   });
 
@@ -310,6 +353,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: undefined }), /part cash: --view is missing/);
     const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, view: undefined }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
     await assert.rejects(parts(anew, D2, { sameFx: () => false }), /official-fx.json is not the table/);
+    await assert.rejects(parts(anew, D2, { out: good }), /the output folder is not empty/);
     const bent = fresh('bent'); fs.cpSync(anew, bent, { recursive: true }); put(path.join(bent, 'sec/facts/0000000001.json.gz'), gz('{}'));
     await assert.rejects(parts(bent, D2), /differ from its manifest: 1, first facts\/0000000001/);
     const less = fresh('snapshots'); fs.cpSync(SNAPS, less, { recursive: true }); fs.rmSync(path.join(less, 'ZETA.json'));
@@ -332,11 +376,37 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     delete m.steps.events; put(path.join(open, 'manifest.json'), m); assert.match(refused('inputs-not-complete', { inputs: open }).join(), /events/);
     refused('price-differs', { change: (edit) => edit('eps.json', (x) => { x.firms.DELTA.price = 10.01; }) }); refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').price.day = '2026-12-17'; }) }); // the market value cannot rest on a later close than the price
     refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { delete x.find((l) => l.ticker === 'DELTA').price; }) });
+    refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { const l = x.find((y) => y.ticker === 'DELTA'); l.price.day = null; l.evidence.marketCap = { value: null, priceDay: null }; }) });
+    refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').price.day = '2026-12-20'; }) });
+    refused('eps-of-other-firms', { change: (edit) => edit('eps.json', (x) => { x.firms.ALFA = { value: 1, price: 10 }; }) });
+    refused('part-not-complete', { change: (edit) => edit('cash.json', (x) => { x.rows.find((r) => r.ticker === 'DELTA').cik = '0000000001'; }) }); refused('part-not-complete', { change: (edit) => edit('cash.json', (x) => { x.rows = []; }) }); refused('part-not-complete', { change: (edit) => edit('dates/listings.json', () => []) });
+    refused('part-not-complete', { change: (edit) => edit('statements/report.json', (x) => { x.errors = [{}]; }) }); refused('part-not-complete', { change: (_e, p) => put(path.join(p, 'statements/statements.ndjson.gz'), 'no gzip') });
+    const lines = (how) => ({ change: (_e, p) => { const f = path.join(p, 'statements/statements.ndjson.gz'); put(f, gz(how(zlib.gunzipSync(fs.readFileSync(f)).toString().trim().split('\n')).join('\n') + '\n')); } });
+    assert.match(refused('part-not-complete', lines((x) => x.slice(0, 2))).join(), /rounding looked at 6 firms, the statements hold 2.*3 admitted listings without statements/); refused('part-not-complete', lines(() => [])); refused('part-of-another-day', lines((x) => x.map((l) => l.replace('"asOf":"' + D2, '"asOf":"' + D1))));
+    assert.match(refused('part-not-complete', lines((x) => x.map((l) => (l.includes('"cik":"0000000002"') ? l.replace('"status":"ok"', '"status":"withdrawn-by-issuer"') : l)))).join(), /1 admitted listings without statements or dates, first DELTA/);
+    const other = fresh('inputs'); fs.cpSync(anew, other, { recursive: true }); put(path.join(other, 'official-fx.json'), '{"rates":{"EUR":2}}'); refused('inputs-changed-since-the-build', { inputs: other });
+    put(path.join(other, 'official-fx.json'), fs.readFileSync(path.join(anew, 'official-fx.json'))); put(path.join(other, 'ciks.json'), { ...JSON.parse(fs.readFileSync(path.join(anew, 'ciks.json'))), fetchedAt: D1 + 'T23:59:59.000Z' }); refused('part-of-another-day', { inputs: other });
+    assert.match(refused('too-few-firms', { more: { min: undefined } }).join(), /at least 1000/);
     refused('eps-of-other-firms', { change: (edit) => edit('eps.json', (x) => { delete x.firms.DELTA; }) });
     refused('too-many-open-firms', { inputs: open, more: { maxOpen: 0.1 } }); refused('too-few-firms', { more: { min: 5 } }); refused('no-store-before', { more: { first: undefined } }); refused('commit-missing', { more: { commit: 'main' } }); refused('day-not-over', { more: { now: NOW(D2) } });
     const old = (change) => { const d = fresh('before'); fs.cpSync(before, d, { recursive: true }); const s = JSON.parse(fs.readFileSync(path.join(d, 'store.json'))); s.asOf = D1; change(s, d); put(path.join(d, 'store.json'), s); return { more: { first: undefined, before: d } }; };
     refused('older-than-the-store-before', old((s) => { s.asOf = D2; })); refused('far-fewer-firms-than-before', old((s) => { s.admitted = 5; }));
-    assert.match(refused('newest-period-went-back', old((_s, d) => { const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().replace('"end":"2026-11-30"', '"end":"2026-12-05"'))); })).join(), /0000000002 2026-12-05 -> 2026-11-30/);
+    const later = (how) => old((s, d) => { s.admitted = 3; const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(how(zlib.gunzipSync(fs.readFileSync(f)).toString()))); }).more;
+    assert.match(refused('newest-period-went-back', { more: later((x) => x.replace(/"end":"2026-(11-30|09-30)"/g, '"end":"2026-12-05"')) }).join(), /4 firms, first 0000000002 2026-12-05 -> 2026-11-30/);
+    // One firm alone goes out with its reason, and stays out until the period is reached again.
+    const back = packed(good, anew, later((x) => x.replace('"end":"2026-11-30"', '"end":"2026-12-05"'))); assert.deepEqual(back.reasons, []);
+    const without = unpack(back.out, back.pointer), at = (d, n) => JSON.parse(fs.readFileSync(path.join(d, n))), gone = { '0000000002': { since: D2, was: '2026-12-05', now: '2026-11-30' } }, admittedIn = (d) => at(d, 'admission/listings.json').filter((l) => l.admitted).map((l) => l.ticker);
+    assert.deepEqual([at(without, 'store.json').wentBack, at(without, 'store.json').admitted, admittedIn(without), Object.keys(at(without, 'eps.json').firms)], [gone, 3, ['HIKE', 'LATE', 'ZETA'], ['HIKE', 'LATE', 'ZETA']]); assert.deepEqual(at(without, 'admission/listings.json').find((l) => l.ticker === 'DELTA').failedPoints, [{ point: 'store', reasons: ['newest-period-went-back:2026-12-05:2026-11-30'] }]);
+    put(path.join(without, 'store.json'), { ...at(without, 'store.json'), asOf: D1 }); const next = packed(good, anew, { first: undefined, before: without }); assert.deepEqual(next.reasons, []); assert.deepEqual(at(unpack(next.out, next.pointer), 'store.json').wentBack, gone, 'the store before holds the older period by now; the firm stays out');
+    put(path.join(without, 'store.json'), { ...at(without, 'store.json'), wentBack: { '0000000002': { since: D1, was: '2026-11-30', now: '2026-09-30' } } }); const again = packed(good, anew, { first: undefined, before: without }); assert.deepEqual([at(unpack(again.out, again.pointer), 'store.json').wentBack, admittedIn(unpack(again.out, again.pointer)).length], [{}, 4]);
+    // A firm that was out for a day: the store before has no figures of it, only its last period.
+    const away = packed(good, anew, old((s, d) => { s.admitted = 3; s.lastPeriods = { '0000000002': '2026-12-05', '0000000009': '2026-09-30' }; const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().split('\n').filter((l) => !l.includes('"cik":"0000000002"')).join('\n'))); }).more); assert.deepEqual(away.reasons, []);
+    const awayStore = at(unpack(away.out, away.pointer), 'store.json'); assert.deepEqual([awayStore.wentBack, awayStore.lastPeriods], [gone, { '0000000009': '2026-09-30' }]);
+    // Scale and number of the figures against the store before.
+    const scaled = (n, how) => old((_s, d) => put(path.join(d, n), how(at(d, n))));
+    refused('figures-on-another-scale', scaled('size/listings.json', (x) => x.map((l) => ({ ...l, evidence: { marketCap: { ...l.evidence.marketCap, value: 1e6 } } })))); refused('figures-on-another-scale', scaled('eps.json', (x) => { for (const f of Object.values(x.firms)) f.value = 0.01; return x; }));
+    refused('far-fewer-figures-than-before', { change: (edit) => edit('eps.json', (x) => { for (const f of Object.values(x.firms)) f.value = null; }), ...old(() => {}) });
+    const jump = packed(good, anew, scaled('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').evidence.marketCap.value = 1e7; return x; }).more); assert.deepEqual(jump.reasons, []); assert.deepEqual(at(unpack(jump.out, jump.pointer), 'store.json').valueJumps, [{ ticker: 'DELTA', factor: 100 }]);
     assert.throws(() => packed(good, anew, old((s) => { delete s.admitted; }).more), /names no day or no number of admitted firms/);
     assert.deepEqual(packed(good, anew, old(() => {}).more).reasons, [], 'and the plain next store goes through');
     // WSO on 2026-12-19: the second share class was last traded a day before the first. The value names the older day, the listing its own.
@@ -361,10 +431,14 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const price = (t) => F.raw[t]?.price?.regularMarketPrice ?? null, admitted = F.admission.filter((l) => l.admitted);
     put(path.join(p, 'statements/statements.ndjson.gz'), gz(F.statements.map((s) => JSON.stringify(s)).join('\n') + '\n')); put(path.join(p, 'statements/report.json'), { asOf, errors: [], newestNotRead: [] });
     put(path.join(p, 'dates/listings.json'), F.dates); put(path.join(p, 'dates/report.json'), { asOf }); put(path.join(p, 'admission/listings.json'), F.admission); put(path.join(p, 'admission/report.json'), { asOf }); put(path.join(p, 'size/report.json'), { asOf });
-    put(path.join(p, 'size/listings.json'), F.size.map((l) => ({ ...l, price: { value: price(l.ticker), currency: 'USD', day: l.evidence.marketCap.priceDay || '2026-12-18' } }))); put(path.join(p, 'rounding/changes.csv'), 'ticker,line,kind,end,change,amount,why\n'); put(path.join(p, 'rounding/report.json'), { input: { asOf } });
+    put(path.join(p, 'size/listings.json'), F.size.map((l) => ({ ...l, price: { value: price(l.ticker), currency: 'USD', day: l.evidence.marketCap.priceDay || '2026-12-18' } }))); put(path.join(p, 'rounding/changes.csv'), 'ticker,line,kind,end,change,amount,why\n'); put(path.join(p, 'rounding/report.json'), { input: { asOf, firms: F.statements.length } });
     put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
-    put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [] });
-    const r = packed(p, inputs, { min: 20 }); assert.deepEqual(r.reasons, []);
+    put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [], notInFacts: {}, daysWithoutIndex: [], fxSha256: sha(fs.readFileSync(path.join(inputs, 'official-fx.json'))) });
+    // One firm had a later period in the store before: it goes out alone, and the real readers take the package without it.
+    const plain = packed(p, inputs, { min: 20, minCash: 0 }); assert.deepEqual(plain.reasons, []);
+    const past = unpack(plain.out, plain.pointer), f = path.join(past, 'statements/statements.ndjson.gz'), one = admitted[0], s_ = JSON.parse(fs.readFileSync(path.join(past, 'store.json')));
+    put(path.join(past, 'store.json'), { ...s_, asOf: D1 }); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().trim().split('\n').map((x) => { const s = JSON.parse(x); return s.cik === one.cik ? JSON.stringify({ ...s, newest: { ...s.newest, end: '2026-12-01' } }) : x; }).join('\n') + '\n')); admitted.splice(0, admitted.length, ...admitted.filter((l) => l.cik !== one.cik));
+    const r = packed(p, inputs, { min: 20, minCash: 0, first: undefined, before: past }); assert.deepEqual(r.reasons, []);
     const store = unpack(r.out, r.pointer), at = (n) => path.join(store, n); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
     const { records } = await assemble({ asOf, snapshots: raw, statements: at('statements'), dates: at('dates'), size: at('size'), admission: at('admission'), rounding: at('rounding'), ciks: at('ciks.json') });
     put(at('records.ndjson.gz'), gz(records.map((x) => JSON.stringify(x)).join('\n')));
@@ -392,6 +466,13 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual(holding('github.token'), ['Find the data day and its snapshots', 'Check and pack', 'Keep the two newest input folders', 'Publish the archive, read it back, then move the pointer']);
     assert.match(jobs.build, /--json databaseId,event --jq '\[\.\[\] \| select\(\.event == "schedule" or \.event == "workflow_dispatch"\)\]\[0\]/); assert.match(jobs.tidy, /gh cache list --ref "\$GITHUB_REF" --key official-store-inputs-v1- /);
     assert.match(jobs.build, /=~ \^\[0-9\]\{1,3\}\$ \]\] \|\| \[ "\$MINUTES" -gt 280 \]/); assert.ok(Number(/timeout-minutes: (\d+)/.exec(jobs.build)[1]) >= 280 + 60, 'an hour for build and saving');
+    // Each of these lines once and as it stands: what goes wrong without it is seen by nobody.
+    const once = (job, line) => assert.equal(jobs[job].split(line).length, 2, line), read = steps_.find((s) => s.startsWith('Read what is new'));
+    for (const line of ["awk -v t=\"$today\" '$0 < t'", '--status success --created "$as_of" --limit 20', '          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi\n          echo "complete=no" >> "$GITHUB_OUTPUT"\n', 'complete=yes', 'if [ "$FIRST" != yes ]; then', "if: steps.inputs.outputs.complete == 'yes'\n        env:\n          AS_OF",
+      'node scripts/official-store-pack.js --verify "$RUNNER_TEMP/last/$last" --pointer "$RUNNER_TEMP/last/official-store.json"\n            tar -xzf', '--out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}"\n']) once('build', line);
+    once('publish', 'node scripts/official-store-pack.js --verify "back/$NAME" --pointer package/official-store.json\n          gh release upload official-store package/official-store.json --clobber'); once('publish', 'gh release upload official-store "package/$NAME" "package/$NAME.sha256"\n');
+    once('tidy', "--json id --jq '.[2:][].id' | while read -r id; do gh cache delete \"$id\"; done"); assert.equal(yml.split('gh cache').length, 3);
+    assert.deepEqual(yml.match(/.*SEC_CONTACT.*/g).map((l) => l.trim()), ['SEC_CONTACT: ${{ secrets.SEC_CONTACT }}'], 'the contact is handed on and never named again'); assert.doesNotMatch(read, /set -\w*x|printenv|\benv\b(?!:)|\bexport\b/);
     assert.ok(jobs.publish.indexOf('--verify') < jobs.publish.lastIndexOf('official-store.json --clobber') && jobs.publish.split('--clobber').length === 2, 'the pointer goes last and is the only file written over');
   });
 
