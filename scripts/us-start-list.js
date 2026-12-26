@@ -34,7 +34,7 @@ function main(argv) {
     const file = path.join(opt.sec, 'facts', s.cik + '.json.gz');
     if (!fs.existsSync(file)) { s.notes.push('no-companyfacts-file'); continue; }   // not the same as "no revenue"
     const found = revenueInFacts(readGz(file), subsOf(s.cik), opt.asOf);
-    if (found === null) s.notes.push('no-reported-period-in-the-filing-list'); else if (!found) s.noRevenueInFacts = true;
+    if (found === null) s.notes.push('no-figures-for-the-newest-quarters'); else if (!found) s.noRevenueInFacts = true;
   }
   const starts = new Set(started.map((s) => s.ticker)), open = universe.rows.filter((r) => r.c === 'United States' && !/\.[A-Z]+$/.test(r.t) && !r.b);
   if (open.length !== started.length + out.length || new Set([...started, ...out].map((x) => x.ticker)).size !== open.length) throw new Error('started and out do not add up to the listings without a board');

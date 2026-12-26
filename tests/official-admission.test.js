@@ -373,6 +373,7 @@ test('report script: every listing once, every refusal named, no vendor field de
       ['dates lack a listing of the statements', json('statements/listings.json', (v) => [...v, extra]), /dates: EXTRA of statements listings missing/],
       ['dates lack a board listing of the size', json('size/listings.json', (v) => [...v, { ...cases.ADBE.size, ticker: 'EXTRA', board: 'x' }]), /dates: EXTRA of size missing/],
       ['dates lack a started listing of the size', json('size/listings.json', (v) => [...v, { ...cases.ADBE.size, ticker: 'EXTRA', board: null, start: true }]), /dates: EXTRA of size missing/],
+      ['a started listing stands in the size report without its mark', { ...json('dates/listings.json', (v) => v.map((x) => (x.ticker === 'ADBE' ? { ...x, board: null } : x))), ...json('size/listings.json', (v) => v.map((x) => (x.ticker === 'ADBE' ? { ...x, board: null } : x))) }, /size: ADBE without the start mark/],
       ['dates lack a board listing of the sector', { sector: [col.map((c) => ({ ticker: 'EXTRA', boardToday: 'x' })[c] || '')] }, /dates: EXTRA of sector missing/],
       ['dates lack a firm of the statements', { firms: (v) => [...v, { ...v[0], cik: '0000000009' }] }, /dates: firm 0000000009 of statements missing/],
       ['listings without a CIK not named', json('dates/report.json', (v) => { delete v.notLinked; }), /without a CIK/],

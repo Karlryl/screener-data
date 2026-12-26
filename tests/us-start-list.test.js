@@ -21,22 +21,23 @@ function decide(rows, subs, more = {}) {
   return { ...r, of: (t) => { const s = r.started.find((x) => x.ticker === t); return s ? 'start' : r.out.find((x) => x.ticker === t)?.reason; } };
 }
 const one = (t, edit) => decide([row(t)], [copy(t, edit)]);
+const bankCopy = (edit) => copy('ABCB', (s) => { s.sic = '6021'; edit?.(s); });   // Ameris itself files under 6022, which needs reading
 const add = (s, form, filingDate, fileNumber) => { const r = s.filings.recent; r.form.unshift(form); r.filingDate.unshift(filingDate); r.fileNumber.unshift(fileNumber); r.accessionNumber.unshift('x'); r.reportDate.unshift(''); };
 const drop = (s, re) => { const r = s.filings.recent, keep = r.form.map((f) => !re.test(f)); for (const k of Object.keys(r)) r[k] = r[k].filter((_, i) => keep[i]); };
 
 test('a bank, an insurer and a phone company are out by their code, with code and title', () => {
-  assert.deepEqual(['ABCB', 'ALL', 'T'].map((t) => one(t).of(t)), ['excluded-by-code:bank', 'excluded-by-code:insurer', 'excluded-by-code:telecom']);
-  const { sic, title } = one('ABCB').out[0].evidence;
-  assert.deepEqual([sic, title], ['6022', 'STATE COMMERCIAL BANKS']);
+  assert.deepEqual([decide([row('ABCB')], [bankCopy()]).of('ABCB'), one('ALL').of('ALL'), one('T').of('T')], ['excluded-by-code:bank', 'excluded-by-code:insurer', 'excluded-by-code:telecom']);
+  const { sic, title } = decide([row('ABCB')], [bankCopy()]).out[0].evidence;
+  assert.deepEqual([sic, title], ['6021', 'NATIONAL COMMERCIAL BANKS']);
 });
 test('a code that needs reading excludes nobody', () => {
-  for (const [t, sic] of [['AFL', '6321'], ['RITM', '6798'], ['T', '4822'], ['T', '4841'], ['T', '4899'], ['ABCB', '6141'], ['ABCB', '6199'], ['ABCB', '']]) assert.equal(one(t, (s) => { s.sic = sic; }).of(t), 'start', t + ' ' + sic);
+  for (const [t, sic] of [['ABCB', '6022'], ['ALL', '6311'], ['AFL', '6321'], ['RITM', '6798'], ['T', '4822'], ['T', '4841'], ['T', '4899'], ['ABCB', '6141'], ['ABCB', '6199'], ['ABCB', '']]) assert.equal(one(t, (s) => { s.sic = sic; }).of(t), 'start', t + ' ' + sic);
 });
 test('a changed title or a changed release takes the exclusion back', () => {
-  const titles = structuredClone(codeMap); titles.codes['6022'].title = 'BANKS AND OTHERS';
-  assert.throws(() => decide([row('ABCB')], [copy('ABCB')], { codeMap: titles }), /another title/);
-  const release = structuredClone(codeRelease); release.codes['6022'] = { ...release.codes['6282'], definitionRead: 'industry' };
-  assert.equal(decide([row('ABCB')], [copy('ABCB')], { codeRelease: release }).of('ABCB'), 'start');
+  const titles = structuredClone(codeMap); titles.codes['6021'].title = 'BANKS AND OTHERS';
+  assert.throws(() => decide([row('ABCB')], [bankCopy()], { codeMap: titles }), /another title/);
+  const release = structuredClone(codeRelease); release.codes['6021'] = { ...release.codes['6282'], definitionRead: 'industry' };
+  assert.equal(decide([row('ABCB')], [bankCopy()], { codeRelease: release }).of('ABCB'), 'start');
 });
 test('a fund is out by a fund form under its own number; a 10-K of the year 2000 does not save it', () => {
   assert.deepEqual([one('UTF').of('UTF'), one('NUV').of('NUV')], ['fund', 'fund']);
@@ -83,19 +84,20 @@ test('without a board one listing of a firm starts: exchange before over the cou
   const both = [row('GOOGL'), row('GOOG')];
   assert.deepEqual([pick(['Nasdaq', 'Nasdaq'], both), pick(['Nasdaq', 'Nasdaq'], [...both].reverse()), pick(['Nasdaq', 'OTC'], both), pick([null, 'NYSE'], both)], ['GOOG', 'GOOG', 'GOOGL', 'GOOG']);
   // A firm that is out is out with its reason for every listing, not as a second listing of one that is out.
-  const bank = decide([row('AAA'), row('AAB')], [copy('ABCB', (s) => { s.tickers = ['AAA', 'AAB']; })]);
+  const bank = decide([row('AAA'), row('AAB')], [bankCopy((s) => { s.tickers = ['AAA', 'AAB']; })]);
   assert.deepEqual(bank.out.map((x) => x.reason), ['excluded-by-code:bank', 'excluded-by-code:bank']);
 });
 test('a preferred series is no common stock and never the main listing', () => {
   const r = decide([row('T-PA'), row('T')], [copy('T', (s) => { s.sic = '7389'; })]);
   assert.deepEqual([r.of('T-PA'), r.of('T')], ['not-common-stock', 'start']);
+  assert.equal(decide([row('KEY-PK')], [], { earlier: { 'KEY-PK': { cik: '0000091576', name: 'KEYCORP' } } }).of('KEY-PK'), 'not-common-stock', 'also when the ticker list lacks it');
 });
 test('no CIK today: left the SEC list with its earlier CIK, or never on it', () => {
   const r = decide([row('AES'), row('ASBH')], [], { earlier: { AES: { cik: '0000874761', name: 'AES CORP' } } });
   assert.deepEqual([r.of('AES'), r.out[0].evidence.earlierCik, r.of('ASBH')], ['left-sec-ticker-list', '0000874761', 'no-cik']);
 });
 test('Fiserv and Trupanion start; the word of the vendor is not read', () => {
-  const rows = ['FISV', 'TRUP', 'ABCB', 'UTF'].map((t) => row(t)), subs = rows.map((r) => copy(r.t)), plain = decide(rows, subs);
+  const rows = ['FISV', 'TRUP', 'ALL', 'UTF'].map((t) => row(t)), subs = rows.map((r) => copy(r.t)), plain = decide(rows, subs);
   assert.deepEqual(plain.started.map((s) => s.ticker), ['FISV', 'TRUP']);
   assert.deepEqual([plain.started[0].annualReport.form, plain.started[0].annualReport.filed.slice(0, 4)], ['10-K', '2026']);
   const labelled = decide(rows.map((r) => ({ ...r, s: 'Insurance', aus: ['insurer'], mc: 1 })), subs);
@@ -107,11 +109,13 @@ test('only US listings without suffix and board are answered; a ticker twice, tw
   assert.throws(() => decide([row('KKR'), row('KKR')], [copy('KKR')]), /twice/);
   assert.throws(() => decide([row('KKR')], [copy('KKR'), copy('FISV', (s) => { s.tickers = ['KKR']; })]), /two CIKs/);
   assert.throws(() => one('KKR', (s) => { delete s.filings.recent.fileNumber; }), /not readable/);
+  assert.throws(() => one('KKR', (s) => { delete s.filings.files; }), /not readable/, 'a list that does not say whether it is cut');
 });
 test('revenue in the facts: positive within the newest five quarters, known on the data day', () => {
   assert.deepEqual([revenueInFacts(facts.FISV, firms.FISV, asOf), revenueInFacts(facts.CRVS, firms.CRVS, asOf)], [true, false]);
   const only = (x) => revenueInFacts({ facts: { 'us-gaap': { Revenues: { units: { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 5, filed: '2026-11-04', ...x }] } } } } }, firms.CRVS, asOf);
-  assert.deepEqual([only({}), only({ val: 0 }), only({ start: '2025-04-01', end: '2025-06-30' }), only({ start: '2025-07-01', end: '2025-09-30' }), only({ filed: '2026-12-20' })], [true, false, false, true, false]);
+  assert.deepEqual([only({}), only({ val: 0 }), only({ start: '2025-04-01', end: '2025-06-30' }), only({ start: '2025-07-01', end: '2025-09-30' }), only({ filed: '2026-12-20' })], [true, false, null, true, null]);
+  assert.deepEqual([revenueInFacts({}, firms.FISV, asOf), revenueInFacts(null, firms.FISV, asOf)], [null, null], 'no facts are not the same as no revenue');
   assert.equal(revenueInFacts(facts.FISV, { filings: { recent: { form: [], filingDate: [], accessionNumber: [], reportDate: [], fileNumber: [] }, files: [] } }, asOf), null);
 });
 test('the predicate: a board in either shape, or started', () => {
@@ -133,7 +137,7 @@ const read = (f) => JSON.parse(fs.readFileSync(p(f), 'utf8'));
 const run = (script, ...args) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...args], { cwd: ROOT, encoding: 'utf8' }); return { status: r.status, err: r.stderr }; };
 try {
   const used = ['FISV', 'CRVS', 'ABCB', 'KKR'];
-  for (const t of used) { put('sec/subs/' + firms[t].cik + '.json.gz', zlib.gzipSync(JSON.stringify(firms[t]))); if (facts[t]) put('sec/facts/' + firms[t].cik + '.json.gz', zlib.gzipSync(JSON.stringify(facts[t]))); }
+  for (const t of used) { put('sec/subs/' + firms[t].cik + '.json.gz', zlib.gzipSync(JSON.stringify(t === 'ABCB' ? bankCopy() : firms[t]))); if (facts[t]) put('sec/facts/' + firms[t].cik + '.json.gz', zlib.gzipSync(JSON.stringify(facts[t]))); }
   put('sec/ciks.json', { fetchedAt: '2026-12-22T05:48:28.870Z', ciks: Object.fromEntries(used.map((t) => [firms[t].cik, firms[t].tickers])) });
   const universe = { schema: 'findash-export/v1', rows: [row('KKR', { b: 'financials', sc: 50 }), row('FISV', { aus: ['no-sector'] }), row('ABCB', { aus: ['balance-sheet-bank'] }), row('CRVS', { aus: ['no-revenue'] }), row('ACA'), row('ADS.DE', { b: 'consumer-discretionary' }), row('NOCIK', { b: 'energy' })] };
   put('u.json', universe);

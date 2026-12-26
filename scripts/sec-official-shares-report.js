@@ -111,6 +111,15 @@ function summarise(rows) {
     byForm: Object.fromEntries(['10-K', '10-Q', '20-F', '40-F'].map((f) => { const list = compared.filter((r) => r.form.startsWith(f)); return [f, { compared: list.length, within1: list.filter((r) => off(r) <= 0.01).length, within5: list.filter((r) => off(r) <= 0.05).length }]; })) };
 }
 
+/**
+ * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own: a price without a
+ * day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19).
+ */
+function takeSnapshotPrice(prices, ticker, snap) {
+  const price = snap.price?.regularMarketPrice, day = (snap.marketCap?.regularMarketTime || '').slice(0, 10), key = symbolKey(ticker);
+  if (Number.isFinite(price) && (day || !prices.has(key))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
+}
+
 function main(argv) {
   const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
@@ -121,7 +130,7 @@ function main(argv) {
     const file = [r.t, '_' + r.t].map((n) => path.join(opt.snapshots, n + '.json')).find((f) => fs.existsSync(f)), snap = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     if (!snap) continue;
     vendor.set(r.t, { today: snap.marketCap?.value ?? null, price: snap.price?.regularMarketPrice ?? null, shares: snap.meta.sharesOutstanding ?? null, impliedShares: snap.meta.impliedSharesOutstanding ?? null });
-    if (Number.isFinite(snap.price?.regularMarketPrice)) data.prices.set(symbolKey(r.t), { price: snap.price.regularMarketPrice, currency: snap.price.currency || snap.meta.tradingCurrency, day: (snap.marketCap?.regularMarketTime || '').slice(0, 10), source: 'snapshot' });
+    takeSnapshotPrice(data.prices, r.t, snap);
   }
   const firms = new Map(), firm = (cik) => firms.get(cik) || firms.set(cik, firmValue(cik, data, opt.asOf)).get(cik);
   const rows = universe.map((r) => {
@@ -161,4 +170,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice };

@@ -118,6 +118,8 @@ function load(opt) {
   for (const [name, map, board] of [['statements listings', data.listed, () => true], ['size', data.size, inStartList], ['sector', data.sector, (r) => r.boardToday]]) {
     for (const r of map.values()) if (board(r) && !known.has(r.ticker)) throw new Error('dates: ' + r.ticker + ' of ' + name + ' missing');
   }
+  // The other way round: a size report made without the start list has not read cover and later share issues of a started listing.
+  for (const d of dates) if (!d.board && !inStartList(data.size.get(d.ticker))) throw new Error('size: ' + d.ticker + ' without the start mark');
   for (const cik of data.firms.keys()) if (!ciks.has(cik)) throw new Error('dates: firm ' + cik + ' of statements missing');
   if (reports.size.floorUsd !== mainUsd) throw new Error('size: its report has the floor ' + reports.size.floorUsd + ' instead of ' + mainUsd);
   const map = earlierMap(opt.earlierMap, opt.asOf);

@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
 const { months, receiptsOf } = require('../scripts/sec-share-events-fetch.js');
-const { skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
+const { skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 
@@ -13,6 +13,15 @@ test('bulk reader: rows survive any chunk border, a missing column stops it', ()
   const other = tsvReader(['dimh'], () => true);
   assert.throws(() => other.push(file), /column missing/);
   assert.throws(() => tsvReader(['adsh'], () => true).end(), /empty table/);
+});
+test('a snapshot price without a day never pushes out the dated one of the price file; a dated one does, and any fills a gap', () => {
+  const price = (day, before = [['UAN', { price: 92.7, currency: 'USD', day: '2026-12-18', source: 'price-file' }]]) => {
+    const prices = new Map(before);
+    takeSnapshotPrice(prices, 'UAN', { price: { regularMarketPrice: 93.52, currency: 'USD' }, marketCap: day ? { regularMarketTime: day + 'T21:00:00.000Z' } : null, meta: {} });
+    const p = prices.get('UAN'); return [p.price, p.day, p.source];
+  };
+  assert.deepEqual([price(null), price('2026-12-18')], [[92.7, '2026-12-18', 'price-file'], [93.52, '2026-12-18', 'snapshot']]);
+  assert.deepEqual(price(null, []), [93.52, '', 'snapshot']);
 });
 test('months end at the data day', () => assert.deepEqual(months('2026-11-01', '2026-12-19'), [['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-19']]));
 test('receipts: a cut filing list is no proof that none are registered', () => {
