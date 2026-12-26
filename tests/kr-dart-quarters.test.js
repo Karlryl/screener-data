@@ -85,7 +85,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(K.pickRevenue([rev('IS', '1', '1', { currency: '' })]).gap, 'currency-missing');
   });
 
-  await t('singleQuarters: printed quarters, Q4 = FY - 9M, and every withheld case is a named gap', () => {
+  await t('singleQuarters: printed quarters, Q4 = FY - 9M only as computed, and every withheld case is a named gap', () => {
     const o = (basis, value, ytd, account = 'ifrs-full_Revenue') => [{ basis, account, sjDiv: 'CIS', value, ytd, confirmedBy: [] }];
     const c = { accMt: '12', reports: {
       '2025-11013': o('CFS', 19000000000000, 19000000000000),
@@ -100,7 +100,14 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(q['2026-03-31'].value, 52576287000000);
     assert.equal(q['2026-06-30'].value, 79318746000000);
     assert.equal(q['2026-09-30'].value, 104615483000000);
-    assert.deepEqual([q['2025-12-31'].value, q['2025-12-31'].derived], [97146675000000 - 66000000000000, true]);
+    const q4 = K.singleQuarters(c, { scopeChecked: true })['2025-12-31'];
+    assert.deepEqual([q['2025-12-31'].value, q['2025-12-31'].gap, q['2025-12-31'].computed, q['2025-12-31'].derived], [null, 'scope-unconfirmed', 97146675000000 - 66000000000000, true]);
+    assert.deepEqual([q4.value, q4.gap, q4.computed], [97146675000000 - 66000000000000, undefined, undefined], 'only for a caller that checks the scope itself');
+    // REAL 097950.KS (CJ CheilJedang) 2025 as filed; the store has no Q1 report, its amount is half year minus second quarter.
+    // The annual report covers fewer businesses than the nine months, which the revenue rows alone cannot show.
+    const cj = K.singleQuarters({ accMt: '12', reports: { '2025-11013': o('CFS', 7208471055000, 7208471055000), '2025-11012': o('CFS', 7237175773000, 14445646828000),
+      '2025-11014': o('CFS', 7439500106000, 21885146934000), '2025-11011': o('CFS', 27342589100000, null) } })['2025-12-31'];
+    assert.deepEqual([cj.value, cj.gap, cj.computed], [null, 'scope-unconfirmed', 5457442166000]);
     const gapOf = (reports, end, accMt = '12') => K.singleQuarters({ accMt, reports })[end];
     assert.equal(gapOf({ '2025-11011': o('CFS', 100, null), '2025-11014': o('OFS', 10, 70) }, '2025-12-31').gap, 'basis-mixed');
     assert.equal(gapOf({ '2025-11011': o('CFS', 100, null), '2025-11014': o('CFS', 10, 70, '매출액') }, '2025-12-31').gap, 'account-mixed');
@@ -610,7 +617,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   const yr = (q1, h1, q3, fy) => Object.fromEntries([['2025-11013', q1], ['2025-11012', h1], ['2025-11014', q3], ['2025-11011', fy]].filter(([, v]) => v));
   const quartersOf = (reports) => K.singleQuarters({ accMt: '12', reports });
   const ENDS = ['2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31'];
-  const shown = (reports) => ENDS.map((e) => { const c = quartersOf(reports)[e]; return !c ? 'absent' : c.gap || c.value; });
+  const shown = (reports) => ENDS.map((e) => { const c = quartersOf(reports)[e]; return !c ? 'absent' : c.computed !== undefined ? 'computed ' + c.computed : c.gap || c.value; });
   const onBoard = (reports, vals, ends) => R.compare({ tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports } } },
     new Map([['000660.KS', { board: 's', pit: { revenueQ: vals, revenueQEnds: ends, reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]]), 0.01);
   const review = yr(ob5(100, 100), ob5(100, 250), ob5(100, 350), ob5(450, null));
@@ -663,8 +670,14 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.deepEqual(shown(q3Only), [100, 100, 'ytd-chain-differs', 'q3-ytd-chain-differs']);
     assert.equal(onBoard(q3Only, [100, 100], ['2025-03-31', '2025-06-30']).summary.categories.agree, undefined);
     const restated = (values) => yr(values.map((v) => ob5(v, v)[0]), ob5(100, 200), ob5(100, 300), ob5(400, null));
-    assert.deepEqual(shown(restated([90, 100])), [100, 100, 100, 100], 'the newest observation closes the chain');
+    assert.deepEqual(shown(restated([90, 100])), [100, 100, 100, 'computed 100'], 'the newest observation closes the chain');
     assert.deepEqual(shown(restated([100, 90])), [90, 'ytd-chain-differs', 'earlier-ytd-chain-differs', 'year-chain-contradiction']);
+    // an unconfirmed Q4 is compared with nothing, whatever the board shows
+    const sound = yr(ob5(100, 100), ob5(100, 200), ob5(100, 300), ob5(400, null));
+    for (const v of [100, 999]) {
+      const { summary } = onBoard(sound, [v], ['2025-12-31']);
+      assert.deepEqual([summary.quarterCells, summary.comparedFirms], [{ 'q4-unconfirmed': 1 }, 0]);
+    }
     // a contradiction stays inside its year
     const two = { ...review, '2026-11013': ob5(7, 7) };
     assert.equal(onBoard(two, [7], ['2026-03-31']).summary.categories.agree, 1);
@@ -673,7 +686,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   await t('R5 P1-2: Q4 only from a chain that was really checked (missing report, other basis, missing ytd, zero quarters)', () => {
     const q4 = (reports) => shown(reports)[3];
     const q1 = ob5(100, 100), h1 = ob5(100, 200), q3 = ob5(100, 300), fy = ob5(400, null);
-    assert.equal(q4(yr(q1, h1, q3, fy)), 100);
+    assert.equal(q4(yr(q1, h1, q3, fy)), 'computed 100');
     assert.equal(q4(yr(null, h1, q3, fy)), 'no-q1-report', 'without Q1 a restatement like the review example is invisible');
     assert.equal(q4(yr(null, ob5(100, 250), ob5(100, 350), ob5(450, null))), 'no-q1-report');
     assert.equal(q4(yr(q1, null, q3, fy)), 'no-half-year-report');
@@ -685,9 +698,9 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(q4(yr(q1, h1, ob5(100, 300, 'OFS'), ob5(400, null, 'OFS'))), 'h1-q3-chain-unchecked');
     assert.equal(q4(yr(q1, h1, ob5(100, null), fy)), 'missing-leg');
     assert.equal(q4(yr(q1, h1, ob5(null, 300), fy)), 'q3-empty-quarter-amount');
-    assert.equal(q4(yr(ob5(100, null), h1, q3, fy)), 100, 'a first quarter without year to date is its own year to date');
-    assert.deepEqual(shown(yr(ob5(0, 0), h1.map((o) => ({ ...o, ytd: 100 })), ob5(100, 200), ob5(300, null))), [0, 100, 100, 100], 'zero first quarter');
-    assert.deepEqual(shown(yr(q1, h1, ob5(0, 200), fy)), [100, 100, 0, 200], 'zero third quarter');
+    assert.equal(q4(yr(ob5(100, null), h1, q3, fy)), 'computed 100', 'a first quarter without year to date is its own year to date');
+    assert.deepEqual(shown(yr(ob5(0, 0), h1.map((o) => ({ ...o, ytd: 100 })), ob5(100, 200), ob5(300, null))), [0, 100, 100, 'computed 100'], 'zero first quarter');
+    assert.deepEqual(shown(yr(q1, h1, ob5(0, 200), fy)), [100, 100, 0, 'computed 200'], 'zero third quarter');
   });
 
   await t('R5: the window asks the whole chain (Q1, half year, Q3) of every year whose annual report is in it', () => {
