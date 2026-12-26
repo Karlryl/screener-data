@@ -7,7 +7,7 @@
  * tables, the stored SEC annual series (accepted against Yahoo) and every published path stay out. No network.
  *
  * node scripts/official-snapshot-shadow.js --snapshots <dir> --statements <dir> --dates <dir> --size <dir> --admission <dir>
- *   --ciks <file> --as-of 2026-12-19 --out <dir outside every repository> [--rounding <dir>] [--frozen <calibration.json>]
+ *   --ciks <file> --as-of 2026-12-19 --out <dir outside every repository> [--rounding <dir>] [--frozen <calibration.json>] [--fx <official-fx.json of the store>]
  * --rounding: folder with changes.csv of scripts/filed-precision-report.js, made from the same statements.
  * --frozen: calibration of a run on vendor figures; the growth boards are scored a second time against it, for comparison only.
  * Exit 0 ok, 1 input unreadable or inconsistent, 2 wrong arguments.
@@ -24,8 +24,8 @@ const { indexSicMap } = require('../lib/sic-sector.js');
 const { boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
 
 const OPTIONS = { '--snapshots': 'snapshots', '--statements': 'statements', '--dates': 'dates', '--size': 'size', '--admission': 'admission', '--ciks': 'ciks', '--as-of': 'asOf',
-  '--out': 'out', '--rounding': 'rounding', '--frozen': 'frozen' };
-const OPTIONAL = ['rounding', 'frozen'];
+  '--out': 'out', '--rounding': 'rounding', '--frozen': 'frozen', '--fx': 'fx' };
+const OPTIONAL = ['rounding', 'frozen', 'fx'];
 const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && new Date(s + 'T00:00:00Z').toJSON()?.slice(0, 10) === s;
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(f + ': ' + e.message); } };
 const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
@@ -71,7 +71,7 @@ async function assemble(opt) {
   const admissionReport = readJson(path.join(opt.admission, 'report.json')), ciks = readJson(opt.ciks), rounding = readRounding(opt.rounding);
   if (admissionReport.asOf !== opt.asOf) throw new Error(`the admission was decided for ${admissionReport.asOf}, not for ${opt.asOf}`);
   const directory = { source: 'SEC company_tickers.json', asOf: String(ciks.fetchedAt).slice(0, 10) }, cikOf = new Map(Object.entries(ciks.ciks).flatMap(([cik, ts]) => ts.map((t) => [t, cik])));
-  const table = readJson(path.join(ROOT, 'external-data', 'official-fx.json')), index = indexSicMap(readJson(path.join(ROOT, 'configs', 'sic-board-map.json')));
+  const table = readJson(opt.fx || path.join(ROOT, 'external-data', 'official-fx.json')), index = indexSicMap(readJson(path.join(ROOT, 'configs', 'sic-board-map.json')));
   for (const t of admission.keys()) if (!size.has(t)) throw new Error('admission: ' + t + ' is not in the list of listings');
 
   const input = { listings: size.size, withAdmission: admission.size, withoutSnapshot: [], rounding: { emptied: 0, notAdded: 0, listings: 0 }, currencies: {} };

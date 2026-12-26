@@ -13,6 +13,7 @@ const { assemble } = require('../scripts/official-snapshot-shadow.js');
 const { writeCorpus } = require('../scripts/official-corpus.js');
 const { SIDE, checkExport, sideErrors } = require('../scripts/official-export-check.js');
 const poisonExport = require('../scripts/official-poison-export.js');
+const { openStore } = require('./official-store-step.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
 const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
@@ -23,6 +24,7 @@ put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
 const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
 const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
+const storeOf = (more = {}) => ({ schema: 'official-store/v1', asOf: F.asOf, notInFacts: {}, notListed: {}, ...more }), STORE = put('store.json', storeOf());
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
 let failed = 0, folders = 0;
@@ -38,7 +40,7 @@ const child = (on, code) => {
 (async () => {
   const { records } = await assemble(INPUT);
   const pack = (list) => put(`records-${folders++}.ndjson.gz`, zlib.gzipSync(list.map((r) => JSON.stringify(r)).join('\n')));
-  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, eps: EPS, cash: CASH, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
+  const corpus = async (list, more = {}) => { const out = path.join(TMP, 'corpus-' + folders++); return { out, manifest: await writeCorpus({ records: pack(list), raw: path.join(TMP, 'raw'), out, store: STORE, eps: EPS, cash: CASH, day: F.asOf, asOf: F.asOf, min: 20, ...more }) }; };
   const good = await corpus(records), read = (t) => JSON.parse(fs.readFileSync(path.join(good.out, safeSnapshotFilename(t)), 'utf8'));
 
   await check('corpus: the admitted firms and nobody else, with a name and one known label of the margin source', () => {
@@ -78,6 +80,24 @@ const child = (on, code) => {
     const half = path.join(TMP, 'corpus-half');
     await assert.rejects(corpus(records, { min: 26, out: half }));
     assert.equal(fs.existsSync(path.join(half, '_manifest.json')), false, 'a refused folder carries no manifest');
+  });
+
+  await check('corpus: a firm whose correction or whose report the store has not read gets no record; an unread original in the facts is only counted', async () => {
+    const cik = (t) => records.find((r) => r.ticker === t).cik, one = (t, form, more) => ({ [cik(t)]: [...(more || []), { form, accn: '0000000001-26-000001', filed: '2026-12-01' }] });
+    const left = async (more) => { const c = await corpus(records, { store: put(`store-${folders++}.json`, storeOf(more)) }); return { ...c, gone: records.filter((r) => r.admitted && !fs.existsSync(path.join(c.out, safeSnapshotFilename(r.ticker)))).map((r) => r.ticker) }; };
+    for (const form of ['10-K/A', '10-Q/A', '10-KT/A', '20-F/A', '40-F/A']) {
+      const c = await left({ notInFacts: one('NVDA', form, [{ form: '10-Q', accn: 'x', filed: '2026-11-01' }]) });
+      assert.deepEqual([c.gone, c.manifest.reportMissing, c.manifest.n_eingang_snapshots, c.manifest.olderReportsNotInFacts], [['NVDA'], [{ ticker: 'NVDA', form, accn: '0000000001-26-000001' }], 24, 0]);
+    }
+    for (const form of ['10-Q', '10-K/A']) assert.deepEqual((await left({ notListed: one('AAPL', form) })).gone, ['AAPL']);
+    const stays = await left({ notInFacts: one('NVDA', '10-Q'), notListed: one('AAPL', '8-K/A') }); assert.deepEqual([stays.gone, stays.manifest.reportMissing, stays.manifest.olderReportsNotInFacts], [[], [], 1]);
+    assert.deepEqual([good.manifest.reportMissing, good.manifest.olderReportsNotInFacts], [[], 0]);
+    await assert.rejects(corpus(records, { min: 25, store: put('store-min.json', storeOf({ notInFacts: one('NVDA', '10-K/A') })) }), /only 24 admitted firms/);
+    const without = storeOf(); delete without.notListed; const filing = [{ form: '10-K/A', accn: 'x' }];
+    for (const [name, content, message] of [['schema', storeOf({ schema: 'official-store/v2' }), /no store this program knows/], ['day', storeOf({ asOf: '2026-12-18' }), /the store is of 2026-12-18/], ['no-list', without, /has no notListed/],
+      ['list', storeOf({ notInFacts: [] }), /has no notInFacts/], ['cik', storeOf({ notInFacts: { 1045810: filing } }), /notInFacts of 1045810 cannot be read/], ['form', storeOf({ notInFacts: { [cik('NVDA')]: [{ accn: 'x' }] } }), /cannot be read/], ['half', '{"schema":', /JSON/]]) await assert.rejects(corpus(records, { store: put(`store-${name}.json`, content) }), message, name);
+    await assert.rejects(corpus(records, { store: path.join(TMP, 'no-store.json') }), /ENOENT/);
+    await assert.rejects(corpus(records.map((r) => (r.ticker === 'NVDA' ? { ...r, cik: '1045810' } : r))), /no CIK of ten digits/);
   });
 
   await check('corpus: every quarterly series has the five quarters of today, more only when asked for', async () => {
@@ -123,6 +143,16 @@ const child = (on, code) => {
     for (const text of [...r.reasons, r.reason, ...r.old.aus, ...r.ctva.aus]) assert.doesNotMatch(text, /yahoo|anbieter|lieferant/i);
     assert.match(r.reasons.join(), /Die ausgelesenen Berichte zeigen die Zahlen der früheren Corteva samt Pflanzenschutz/); assert.doesNotMatch(r.reasons.join(), /negativem Umsatz/);
     assert.ok(off.length > 20 && off.some(([, reason]) => /Anbieter/.test(reason)), 'switch off: every hold with its own words');
+  });
+
+  await check('switch on: a held firm whose figures changed is reported and turns the summary into a warning, an unchanged one is only counted', () => {
+    const code = (changed) => `const lines=[];console.warn=console.error=(...a)=>lines.push(a.join(' '));const s=JSON.parse(require('fs').readFileSync(${JSON.stringify(path.join(good.out, 'AAPL.json'))})),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');
+      const q=require('./lib/financial-known-cases.js').table.quarantines.find(q=>q.ticker==='CTVA');s.meta.ticker='CTVA';
+      for(const {path:[a,b,i],expected} of q.fingerprint){if(a==='annual'){s.annual[b][0]={...s.annual[b][0],value:expected};s.annual[b+'Ends'][0]=q.annualPairPeriod}else if(a==='timeseries')s.timeseries[b][i]={...s.timeseries[b][i],value:expected};else s[a][b]=expected}
+      if(${changed})s.timeseries.revenueQ[0].value=905e6;prepareSnapshot(s);process.on('exit',()=>console.log(JSON.stringify(lines)))`;
+    const same = child(true, code(false)), changed = child(true, code(true)), stale = (lines) => lines.filter((l) => /"reasonCode":"quarantine-fingerprint-changed"/.test(l)).length, summary = (lines) => lines.find((l) => l.includes('[financial-hand-table-summary]')) || '';
+    assert.deepEqual([stale(same), stale(changed)], [0, 1]);
+    assert.match(summary(same), /^\[financial.*"stale":0,"quarantined":1/); assert.match(summary(changed), /^::warning::.*"stale":1,"quarantined":1/);
   });
 
   // A small export of three firms, built from the records themselves.
@@ -199,6 +229,59 @@ const child = (on, code) => {
     assert.deepEqual(exported(undefined, { 'filter/universum.json': { rows: [other] } }).errors, []);
     for (const more of [{ mc: 2e11 }, { g: 9.9 }, { sc: 80 }, { fpe: 20 }]) assert.match(exported(undefined, { 'filter/universum.json': { rows: [{ ...other, ...more }] } }).errors.join(), /SAP\.DE has no official record, but shows/);
     assert.match(exported(undefined, { 'filter/bewertung.json': { rows: [other] } }).errors.join(), /SAP\.DE has no official record/);
+  });
+  await check('switch on: a hold on prices acts on a listing with its name only, in words of our own, and the barrier lets the row through', async () => {
+    const holds = require('../configs/financial-known-cases.json').reviewHolds, held = holds.filter((h) => h.metrics.includes('fiftyTwoWeekHigh') || h.storeFields?.includes('ath'));
+    const code = (day) => `process.env.RUN_DATE_UTC=${JSON.stringify(day)};const {namesOnly,NO_OFFICIAL}=require('./lib/official-only.js'),W=require('./scripts/write-filter-universe.js'),holds=require('./configs/financial-known-cases.json').reviewHolds,events=[];
+      const snap=(t,cell)=>({meta:{ticker:t,name:'Firma',country:'Germany'},price:{regularMarketPrice:100,currencyUnit:'EUR'},marketCap:{value:1e9},metrics:{fiftyTwoWeekHigh:cell,pe:{value:9}}});
+      const stored=h=>({value:null,financialMissing:{reasonCode:'metric-held',reason:h.reason,caseId:h.caseId,originalVendorRow:{value:200},revision:h.revision}}),all=h=>[h.ticker,...(h.listingAliases||[])];
+      const feed=pulled=>{const s=[snap('FREE.X',{value:200}),snap('GONE.X',stored({reason:'Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil Yahoo falsche Kurse liefert.',caseId:'removed',revision:'x'})),...holds.flatMap(h=>all(h).map(t=>snap(t,pulled&&h.metrics.includes('fiftyTwoWeekHigh')?stored(h):{value:200})))].map(x=>namesOnly(x,e=>events.push(e.status+' '+e.reasonCode)));
+        const ath=Object.fromEntries(s.map(x=>[x.meta.ticker,{ath:200,athDate:'2026-10-01',refDate:'2026-10-01',refClose:200,lastClose:100,lastDate:'2026-12-18',needsReseed:false,seededAt:'2026-10-01'}]));
+        return W.buildUniverse({snapshots:s,excluded:new Map(s.map(x=>[x.meta.ticker,[NO_OFFICIAL]])),athEntries:ath,generatedAt:'2026-12-19T10:00:00.000Z'})};
+      const first=feed(false),second=feed(true);console.log(JSON.stringify({first,second,events}))`;
+    const got = child(true, code(F.asOf));
+    for (const feed of [got.first, got.second]) {
+      const rows = new Map(feed.rows.map((r) => [r.t, r])), aus = (t) => rows.get(t).aus.join(' ');
+      assert.ok(held.length >= 13); assert.deepEqual([rows.get('FREE.X').d52, rows.get('FREE.X').ath], [-50, -50], 'without a hold both prices stay');
+      for (const h of held) for (const t of [h.ticker, ...(h.listingAliases || [])]) for (const [on, key, label] of [[h.metrics.includes('fiftyTwoWeekHigh'), 'd52', '52-Wochen-Hoch'], [h.storeFields?.includes('ath'), 'ath', 'Allzeithoch']]) {
+        if (on) { assert.equal(rows.get(t)[key] ?? null, null, t + ' ' + key); assert.match(aus(t), new RegExp(label + '.* nicht gezeigt, weil nicht belegt ist, dass die früheren Kurse')); }
+        else assert.equal(rows.get(t)[key], -50, t + ' ' + key);
+      }
+      const r = exported(undefined, { 'filter/universum.json': feed }); assert.deepEqual(r.errors, []); assert.ok(r.rows >= feed.rows.length);
+      feed.rows[0].aus.push('Der Kurs stammt von Yahoo.'); assert.match(exported(undefined, { 'filter/universum.json': feed }).errors.join(), /names the vendor/, 'a vendor word elsewhere is still refused');
+    }
+    const left = got.second.rows.find((r) => r.t === 'GONE.X'); assert.equal(left.d52 ?? null, null); assert.match(left.aus.join(' '), /52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
+    assert.ok(got.events.length && got.events.every((e) => e === 'missing metric-held')); assert.ok(child(true, code('2027-07-01')).events.includes('stale metric-recheck-due'), 'a passed deadline is reported');
+    assert.match(fs.readFileSync(path.join(ROOT, 'scripts/write-filter-universe.js'), 'utf8'), /namesOnly\(readJson\(path\.join\(namesDir, file\)\), reportFinancial\)/);
+    // An official record takes the high from the stored snapshot too, with the hold of the pull.
+    const raw = path.join(TMP, 'raw-held'); fs.cpSync(path.join(TMP, 'raw'), raw, { recursive: true });
+    const s = JSON.parse(fs.readFileSync(path.join(raw, 'AAPL.json'), 'utf8')); s.metrics.fiftyTwoWeekHigh = { value: null, financialMissing: { reasonCode: 'metric-held', reason: holds[0].reason + ' Yahoo', caseId: 'x', originalVendorRow: null, revision: 'x' } };
+    fs.writeFileSync(path.join(raw, 'AAPL.json'), JSON.stringify(s));
+    const cell = JSON.parse(fs.readFileSync(path.join((await corpus(records, { raw })).out, 'AAPL.json'), 'utf8')).metrics.fiftyTwoWeekHigh;
+    assert.equal(cell.value, null); assert.match(cell.financialMissing.reason, /^Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
+  });
+  await check('switch on: an old quote shows no distance on a listing with its name only; the state and the day pass, no word and no figure of the vendor', () => {
+    const code = `process.env.RUN_DATE_UTC='2026-12-18';const {namesOnly,NO_OFFICIAL}=require('./lib/official-only.js'),W=require('./scripts/write-filter-universe.js'),fresh='2026-12-18T15:30:00.000Z',old='2026-10-02T15:30:00.000Z';
+      const snap=(t,time,hold,value=1e9)=>({meta:{ticker:t,name:'Firma',country:'Germany',marketCapReason:'Yahoo sagt nichts.',...(hold&&{stalePriceHold:{priceDay:hold}})},price:{regularMarketPrice:100,currencyUnit:'EUR'},marketCap:{value,source:'yahoo_quote',yahooValue:7,...(time&&{regularMarketTime:time})},metrics:{fiftyTwoWeekHigh:{value:200}}});
+      const s=[snap('FRESH.X',fresh),snap('LIMIT.X','2026-12-09T15:30:00.000Z'),snap('BACK.X',fresh,'2026-02-05'),snap('OVER.X','2026-12-08T15:30:00.000Z'),snap('OLD.X',old),snap('EMPTY.X',old,null,null),snap('CLOSE.X',old),snap('HELD.X',null,'2026-02-05'),snap('BROKEN.X',null,'unknown')].map(x=>namesOnly(x));
+      const ath=Object.fromEntries(s.map(x=>[x.meta.ticker,{ath:200,athDate:'2026-10-01',refDate:'2026-10-01',refClose:200,lastClose:100,lastDate:x.meta.ticker==='CLOSE.X'?'2026-10-02':'2026-12-17',needsReseed:false,seededAt:'2026-10-01'}]));
+      console.log(JSON.stringify({s,feed:W.buildUniverse({snapshots:s,excluded:new Map(s.map(x=>[x.meta.ticker,[NO_OFFICIAL]])),athEntries:ath,generatedAt:'2026-12-18T22:00:00.000Z'})}))`;
+    const { s, feed } = child(true, code), rows = new Map(feed.rows.map((r) => [r.t, r])), d52 = (t) => rows.get(t).d52 ?? null, aus = (t) => rows.get(t).aus.join(' ');
+    for (const t of ['FRESH.X', 'LIMIT.X', 'BACK.X']) { assert.deepEqual([d52(t), rows.get(t).ath], [-50, -50], t); assert.doesNotMatch(aus(t), /Abstand zum/, t); }
+    for (const [t, when] of [['OVER.X', ' vom 08.12.2026'], ['OLD.X', ' vom 02.10.2026'], ['EMPTY.X', ' vom 02.10.2026'], ['CLOSE.X', ' vom 02.10.2026'], ['HELD.X', ' vom 05.02.2026'], ['BROKEN.X', '']]) {
+      assert.equal(d52(t), null, t); assert.ok(rows.get(t).aus.includes(`Abstand zum 52-Wochen-Hoch wird nicht gezeigt, die Kursmeldung${when} ist zu alt.`), t + ': ' + aus(t));
+      assert.equal(rows.get(t).ath ?? null, t === 'CLOSE.X' ? null : -50, t + ': the all-time high rests on our own closes');
+    }
+    assert.match(aus('CLOSE.X'), /Abstand zum Allzeithoch wird nicht gezeigt, weil der letzte eigene Tageskurs vom 02\.10\.2026 älter als 7 Wochentage ist\./);
+    assert.doesNotMatch(JSON.stringify(s), /yahoo/i); assert.ok(s.every((x) => x.marketCap.value === null));
+    assert.deepEqual(exported(undefined, { 'filter/universum.json': feed }).errors, []);
+    for (const x of child(false, code).s) assert.equal(x.marketCap.source, undefined, 'switch off: nothing is marked');
+  });
+  await check('switch on: a hold on a ratio of the vendor does not empty the official one', () => {
+    const code = `const K=require('./lib/financial-known-cases.js'),t=require('./configs/financial-known-cases.json').reviewHolds.filter(h=>h.metrics.includes('pe')).map(h=>h.ticker);
+      console.log(JSON.stringify(t.map(ticker=>[ticker,K.applyReviewHold({meta:{ticker},metrics:{pe:{value:9},fiftyTwoWeekHigh:{value:200}}},()=>{}).metrics.pe.value])))`;
+    const on = child(true, code); assert.ok(on.some(([t]) => t === 'HNGE')); assert.deepEqual(on.filter(([, v]) => v !== 9), []);
+    assert.ok(child(false, code).every(([, v]) => v === null), 'the ratio of the vendor stays held');
   });
   await check('barrier: a filter row names the ends of its periods, the ones of the record and only beside a figure', () => {
     const { differences } = require('../scripts/official-export-check.js');
@@ -282,6 +365,20 @@ const child = (on, code) => {
     assert.match(barrier, /\n {8}if: env\.W17_OFFICIAL_ONLY == '1'\n/); assert.match(barrier, /--corpus snapshots --scoring outputs\/hypergrowth --side "\$RUNNER_TEMP\/bisherige-quellen"$/m);
     assert.match(turn, /\n {8}if: env\.W17_SWITCH == '1'\n/); assert.match(turn, /echo "W17_OFFICIAL_AS_OF=\$as_of" >> "\$GITHUB_ENV"/);
     for (const s of [barrier, turn]) assert.doesNotMatch(s, /continue-on-error|\|\| (?:true|echo|:)/);
+  });
+
+  await check('workflow: the store comes from the pointer and its dated archive only; whatever is missing, changed or of another day stops the step', async () => {
+    await assert.rejects(assemble({ ...INPUT, fx: path.join(TMP, 'no-rates.json') }), /no-rates\.json/, 'the rates come from the store');
+    const tarOf = (content) => { const dir = path.join(TMP, 'tar-' + folders++); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'store.json'), typeof content === 'string' ? content : JSON.stringify(content)); const r = spawnSync('tar', ['-czf', 'a.tar.gz', 'store.json'], { cwd: dir }); assert.equal(r.status, 0); return fs.readFileSync(path.join(dir, 'a.tar.gz')); };
+    const name = `official-store-${F.asOf}.tar.gz`, sha = (b) => require('node:crypto').createHash('sha256').update(b).digest('hex'), full = tarOf(storeOf());
+    const release = (archive, pointer = {}, as = name) => { const dir = path.join(TMP, 'release-' + folders++); fs.mkdirSync(dir); if (archive) fs.writeFileSync(path.join(dir, as), archive); if (pointer) fs.writeFileSync(path.join(dir, 'official-store.json'), typeof pointer === 'string' ? pointer : JSON.stringify({ schema: 'official-store-pointer/v1', name, asOf: F.asOf, sha256: archive ? sha(archive) : '0'.repeat(64), ...pointer })); return openStore(dir, TMP); };
+    const fine = release(full); assert.deepEqual([fine.status, fine.asOf], [0, F.asOf], fine.said); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(fine.store, 'store.json'), 'utf8')), storeOf());
+    const cut = full.subarray(0, full.length - 20), cases = { 'no pointer': [release(full, null), /the pointer official-store\.json is not there/], 'half a pointer': [release(full, '{"name":'), /the pointer cannot be read/], 'no checksum': [release(full, { sha256: undefined }), /names no checksum/],
+      'the name of before': [release(full, { name: 'store.tar.gz' }, 'store.tar.gz'), /names no store: store\.tar\.gz/], 'a path as name': [release(full, { name: '../' + name }), /names no store/], 'no archive': [release(null), /is not there/],
+      'other bytes': [release(full, { sha256: '0'.repeat(64) }), /is not the archive the pointer names/], 'half an archive': [release(cut), /cannot be unpacked/], 'no store.json that can be read': [release(tarOf('{"schema":')), /store\.json cannot be read/], 'another day': [release(tarOf(storeOf({ asOf: '2026-12-18' }))), /holds figures of 2026-12-18/] };
+    for (const [what, [r, message]] of Object.entries(cases)) { assert.deepEqual([r.status, r.asOf], [1, null], what + ': ' + r.said); assert.match(r.said, /::error::official store: /, what); assert.match(r.said, message, what); }
+    const step = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').split('name: Official figures only (')[1].split('- name:')[0];
+    assert.match(step, /official-corpus\.js --store "\$store\/store\.json" /); assert.match(step, /--fx "\$store\/official-fx\.json" /);
   });
 
   await check('workflow: every copy into the public tree is known, and the scored part passes the barrier first', () => {

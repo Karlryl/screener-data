@@ -35,28 +35,8 @@ The package does not compare other files of the input folder. The build compares
 ## The readings of annual reports expire
 806 of 1,424 admitted firms rest on two readings of their annual report, and a reading counts only for the newest one. Every build writes `lapsedReadings` into `build.json`: listing, firm, the report that was read, and whether this is the only reason against the firm. The firm is refused until its new report is read. No new rule was made; whether an old reading may carry over for a while is a question of method for the second AI.
 
-## Lines for the switch
-For the owner of #276. In the step "Official figures only" of `daily-pull.yml` these three lines
-
-```bash
-gh release download official-store --pattern store.tar.gz --pattern store.tar.gz.sha256 --dir "$RUNNER_TEMP"
-(cd "$RUNNER_TEMP" && sha256sum --check --strict store.tar.gz.sha256)
-tar -xzf "$RUNNER_TEMP/store.tar.gz" -C "$store"
-```
-
-become
-
-```bash
-gh release download official-store --pattern official-store.json --dir "$RUNNER_TEMP"
-name=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$RUNNER_TEMP/official-store.json")
-[[ "$name" =~ ^official-store-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$ ]]
-gh release download official-store --pattern "$name" --dir "$RUNNER_TEMP"
-node scripts/official-store-pack.js --verify "$RUNNER_TEMP/$name" --pointer "$RUNNER_TEMP/official-store.json"
-tar -xzf "$RUNNER_TEMP/$name" -C "$store"
-cp "$store/official-fx.json" external-data/official-fx.json   # the rates the store was built with, in this checkout only
-```
-
-The rest of the step stays. `official-new-reports.js` keeps guarding the days between the store and the run.
+## How the switch reads the package
+The step "Official figures only" of `daily-pull.yml` (#276) takes the pointer `official-store.json`, then the dated archive it names, and compares the checksum; without one of them, or with another, it stops and falls back on nothing. The rates come from `official-fx.json` of the package (`--fx` of `official-snapshot-shadow.js`). It relies on these names: in the pointer `name`, `asOf` and `sha256`; in `store.json` `schema` (`official-store/v1`), `asOf`, `notInFacts` (CIK with ten digits: list of `form`, `accn`, `filed`) and `notListed` (the same with `day` for `filed`). Both objects are always there, `{}` without a case. A firm with a correction in `notInFacts` or a periodic report in `notListed` gets no figures there. `official-new-reports.js` keeps guarding the days between the store and the run.
 
 ## When and how much
 The schedule is 05:11 UTC on Wednesday to Saturday and on Sunday, for the newest day of `board-history/` before today, because the index of a day appears during the night. A store of Tuesday is ready on Wednesday after the daily pull has started, so the pull uses it on Thursday: the store is usually two days old, on Tuesday three and on Wednesday four. The switch accepts five.
@@ -95,8 +75,7 @@ State of 2026-12-26: not finished. The build ran on the raw data of 2026-12-22 f
 9. A publishing job of an older day that is started again after a newer one moves the pointer back; nothing compares the two days.
 10. A single market value ten times too large in one firm is named, not stopped, and in the first store there is nothing to compare with.
 11. **The store and the daily pull must not read SEC at the same time:** 6.7 and 8 requests a second are more than the 10 SEC allows, and both send the same contact. The schedule does not keep them apart: the pull is set for 02:17 UTC and has started between 07:18 and 08:53, the store is set for 05:11 and may read for more than four hours. To be settled before the job is switched on (the store waits while a pull runs, or a slower limit).
-12. **A correction the facts still lack** lets its firm back after 3 days with the figures as they were before it. Only `build.json` and `store.json` say so (`notInFacts`, `notListed`); the switch (#276) does not read them, so the boards show no mark. For the newest report the admission gate refuses the firm.
-13. **The name of the archive** does not fit the switch as it stands: `daily-pull.yml` asks for `store.tar.gz`. #276 has to take the lines above ("Lines for the switch"); without them the download stops, loudly.
-14. A period end after the data day in an admitted firm is packed without a word (none in 1,805 firms on 2026-12-19).
-15. If SEC answers 403 and not 404 for a single missing file, three of them in a row still stop a run. An unread page of receipts gives an empty field without an entry on the open list.
-16. Second AI: on the programs, then on the switch.
+12. **An original report the facts still lack** (`notInFacts`, 91 admitted firms on 2026-12-19) leaves its firm in, here and in the switch, which takes out firms with a correction only. A missing report of a later period stops the package; an older quarter may be missing, or an older figure may stand whose restatement was only in that report. The 91 firms were not read one by one. Question for the second AI.
+13. A period end after the data day in an admitted firm is packed without a word (none in 1,805 firms on 2026-12-19).
+14. If SEC answers 403 and not 404 for a single missing file, three of them in a row still stop a run. An unread page of receipts gives an empty field without an entry on the open list.
+15. Second AI: on the programs, then on the switch.
