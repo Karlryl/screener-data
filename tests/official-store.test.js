@@ -472,17 +472,19 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     put(path.join(p, 'dates/listings.json'), F.dates); put(path.join(p, 'dates/report.json'), { asOf }); put(path.join(p, 'admission/listings.json'), F.admission); put(path.join(p, 'admission/report.json'), { asOf }); put(path.join(p, 'size/report.json'), { asOf });
     put(path.join(p, 'size/listings.json'), F.size.map((l) => ({ ...l, price: { value: price(l.ticker), currency: 'USD', day: l.evidence.marketCap.priceDay || '2026-12-18' } }))); put(path.join(p, 'rounding/changes.csv'), 'ticker,line,kind,end,change,amount,why\nNONE,revenue,quarter,2025-12-31,emptied,1,x\n'); put(path.join(p, 'rounding/report.json'), { input: { asOf, firms: F.statements.length } });
     put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
-    put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [], notInFacts: {}, notListed: {}, daysWithoutIndex: [], fxSha256: sha(fs.readFileSync(path.join(inputs, 'official-fx.json'))) });
+    const late = admitted.find((l) => l.cik !== admitted[0].cik).cik; // its correction is not read: the switch gives it no figures
+    put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [], notInFacts: { [late]: [{ form: '10-K/A', accn: late + '-26-000009', filed: '2026-12-15' }] }, notListed: {}, daysWithoutIndex: [], fxSha256: sha(fs.readFileSync(path.join(inputs, 'official-fx.json'))) });
     // One firm had a later period in the store before: it goes out alone, and the real readers take the package without it.
     const plain = packed(p, inputs, { min: 20, minCash: 0 }); assert.deepEqual(plain.reasons, []);
     const past = unpack(plain.out, plain.pointer), f = path.join(past, 'statements/statements.ndjson.gz'), one = admitted[0], s_ = JSON.parse(fs.readFileSync(path.join(past, 'store.json')));
     put(path.join(past, 'store.json'), { ...s_, asOf: D1 }); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().trim().split('\n').map((x) => { const s = JSON.parse(x); return s.cik === one.cik ? JSON.stringify({ ...s, newest: { ...s.newest, end: '2026-12-01' } }) : x; }).join('\n') + '\n')); admitted.splice(0, admitted.length, ...admitted.filter((l) => l.cik !== one.cik));
     const r = packed(p, inputs, { min: 20, minCash: 0, first: undefined, before: past }); assert.deepEqual(r.reasons, []);
     const store = unpack(r.out, r.pointer), at = (n) => path.join(store, n); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
-    const { records } = await assemble({ asOf, snapshots: raw, statements: at('statements'), dates: at('dates'), size: at('size'), admission: at('admission'), rounding: at('rounding'), ciks: at('ciks.json') });
+    const { records } = await assemble({ asOf, snapshots: raw, statements: at('statements'), dates: at('dates'), size: at('size'), admission: at('admission'), rounding: at('rounding'), ciks: at('ciks.json'), fx: at('official-fx.json') });
     put(at('records.ndjson.gz'), gz(records.map((x) => JSON.stringify(x)).join('\n')));
-    const manifest = await writeCorpus({ records: at('records.ndjson.gz'), raw, out: path.join(TMP, 'corpus'), eps: at('eps.json'), cash: at('cash.json'), day: asOf, asOf, min: 20 });
-    assert.equal(manifest.n_eingang_snapshots, admitted.length);
+    const manifest = await writeCorpus({ records: at('records.ndjson.gz'), store: at('store.json'), raw, out: path.join(TMP, 'corpus'), eps: at('eps.json'), cash: at('cash.json'), day: asOf, asOf, min: 20 });
+    const without = admitted.filter((l) => l.cik === late).map((l) => l.ticker); assert.ok(without.length);
+    assert.equal(manifest.n_eingang_snapshots, admitted.length - without.length); assert.deepEqual(manifest.reportMissing.map((x) => x.ticker).sort(), [...without].sort());
   });
 
   await check('readings: the step for the gate names the firms outside the list and gives the rest unchanged', () => {
