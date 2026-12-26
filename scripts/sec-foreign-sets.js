@@ -15,7 +15,8 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { eachRow } = require('./sec-statement-sets.js');
 
-const KINDS = { IS: 'income', CI: 'comprehensive', CF: 'cash', BS: 'balance' };
+// UN: SEC could not tell which statement it is. Among 297 firms that was the income statement of three (Global-E, Brookfield Business).
+const KINDS = { IS: 'income', CI: 'comprehensive', CF: 'cash', BS: 'balance', UN: 'unclassified' };
 const FORM = /^(20-F|40-F|6-K)(\/A)?$/;
 const day = (d) => d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8);
 
