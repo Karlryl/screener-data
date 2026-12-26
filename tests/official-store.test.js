@@ -11,6 +11,7 @@ const { check: checkParts, pack, tar, gzip, verify, FILES } = require('../script
 const { assemble } = require('../scripts/official-snapshot-shadow.js');
 const { writeCorpus } = require('../scripts/official-corpus.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+const { openStore } = require('./official-store-step.js');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-store-')), COMMIT = 'a'.repeat(40);
 let failed = 0, passed = 0, folders = 0;
@@ -479,11 +480,16 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const past = unpack(plain.out, plain.pointer), f = path.join(past, 'statements/statements.ndjson.gz'), one = admitted[0], s_ = JSON.parse(fs.readFileSync(path.join(past, 'store.json')));
     put(path.join(past, 'store.json'), { ...s_, asOf: D1 }); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().trim().split('\n').map((x) => { const s = JSON.parse(x); return s.cik === one.cik ? JSON.stringify({ ...s, newest: { ...s.newest, end: '2026-12-01' } }) : x; }).join('\n') + '\n')); admitted.splice(0, admitted.length, ...admitted.filter((l) => l.cik !== one.cik));
     const r = packed(p, inputs, { min: 20, minCash: 0, first: undefined, before: past }); assert.deepEqual(r.reasons, []);
-    const store = unpack(r.out, r.pointer), at = (n) => path.join(store, n); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
+    // The switch itself opens the package, with the lines of daily-pull.yml: pointer, name, checksum, day.
+    const opened = openStore(r.out, TMP); assert.deepEqual([opened.status, opened.asOf], [0, asOf], opened.said);
+    const { store } = opened, at = (n) => path.join(store, n); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
     const { records } = await assemble({ asOf, snapshots: raw, statements: at('statements'), dates: at('dates'), size: at('size'), admission: at('admission'), rounding: at('rounding'), ciks: at('ciks.json'), fx: at('official-fx.json') });
     put(at('records.ndjson.gz'), gz(records.map((x) => JSON.stringify(x)).join('\n')));
     const manifest = await writeCorpus({ records: at('records.ndjson.gz'), store: at('store.json'), raw, out: path.join(TMP, 'corpus'), eps: at('eps.json'), cash: at('cash.json'), day: asOf, asOf, min: 20 });
     const without = admitted.filter((l) => l.cik === late).map((l) => l.ticker); assert.ok(without.length);
+    const inPack = JSON.parse(fs.readFileSync(at('store.json'))), unlisted = fresh('unlisted'); put(path.join(unlisted, 'store.json'), { ...inPack, notInFacts: {}, notListed: { [late]: [{ form: '10-Q', accn: '0000000001-26-000002', day: '2026-11-02' }] } });
+    const other = await writeCorpus({ records: at('records.ndjson.gz'), store: path.join(unlisted, 'store.json'), raw, out: path.join(TMP, 'corpus-unlisted'), eps: at('eps.json'), cash: at('cash.json'), day: asOf, asOf, min: 20 });
+    assert.deepEqual(other.reportMissing.map((x) => [x.ticker, x.form]), without.map((t) => [t, '10-Q']), 'a report the filing list never showed');
     assert.equal(manifest.n_eingang_snapshots, admitted.length - without.length); assert.deepEqual(manifest.reportMissing.map((x) => x.ticker).sort(), [...without].sort());
   });
 
