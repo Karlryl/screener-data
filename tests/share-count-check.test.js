@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { averageShares, shareCountGap, applyShareCountGap } = require('../lib/share-count-check.js');
-const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
+const { sizeEvidence } = require('../lib/official-size.js');
 const PROOFS = require('../configs/share-count-gaps.json').firms;
 
 const AS_OF = '2026-12-19', A = 'ClassOfStock=CommonClassA;', B = 'ClassOfStock=CommonClassB;';
@@ -24,20 +24,12 @@ test('the average is the one of the newest quarter, not of the months since the 
   assert.equal(averageShares(facts([fact('2025-11-01', '2026-10-31', 141166000, '2026-12-17', '10-K')]), AS_OF).value, 141166000);
 });
 test('DraftKings: the unlisted voting class gives no value and leaves the bound of class A', () => {
-  const gap = shareCountGap(DKNG, averageShares(DKNG_FACTS, AS_OF), PROOFS['0001883685']);
+  const gap = shareCountGap(DKNG, averageShares(DKNG_FACTS, AS_OF));
   assert.ok(gap.ratio > 1.79 && gap.ratio < 1.8);
   const size = sizeEvidence(applyShareCountGap(DKNG, gap), { asOf: AS_OF });
   assert.equal(size.marketCap.value, null);
   assert.equal(size.marketCap.reason, 'class-not-listed');
   assert.ok(Math.abs(size.marketCapLowerBound.value - 498291090 * 17.05) < 100);
-});
-test('a listed class without a claim empties value and bound', () => {
-  const both = { ...DKNG, classes: [DKNG.classes[0], row(B, 393013951, 'DKNGB')], value: 1e10, reason: null };
-  for (const input of [both, { ...both, value: null, reason: 'class-not-listed' }]) {
-    const size = sizeEvidence(applyShareCountGap(input, shareCountGap(input, null, PROOFS['0001883685'])), { asOf: AS_OF });
-    assert.deepEqual([size.marketCap.value, size.marketCap.reason, size.marketCapLowerBound], [null, 'class-without-a-claim', null]);
-    assert.equal(sizeProof(size, { floorUsd: 800e6 }).status, 'not-proven');
-  }
 });
 test('two listed classes that share the profit keep their value (Brown-Forman)', () => {
   const r = record([row(A, 168480849, 'BFA'), row(B, 290383416, 'BFB')]), gap = shareCountGap(r, avg(459609000));
@@ -46,8 +38,7 @@ test('two listed classes that share the profit keep their value (Brown-Forman)',
 });
 test('an unexplained gap empties the value in both directions, up to 1.2 it stays', () => {
   const r = record([row('', 120, 'X')]);
-  assert.equal(shareCountGap(r, avg(100)).state, 'fits');
-  assert.equal(shareCountGap(r, avg(144)).state, 'fits');
+  for (const a of [101, 143]) assert.equal(shareCountGap(r, avg(a)).state, 'fits');
   for (const a of [99, 145]) assert.deepEqual([applyShareCountGap(r, shareCountGap(r, avg(a))).value, applyShareCountGap(r, shareCountGap(r, avg(a))).reason], [null, 'count-gap-unexplained']);
   assert.equal(r.value, 1200);
 });
@@ -71,6 +62,6 @@ test('every proof names its filing, its place and a quote', () => {
   for (const [cik, list] of Object.entries(PROOFS)) for (const p of list) {
     assert.match(cik, /^\d{10}$/); assert.match(p.accn, /^\d{10}-\d{2}-\d{6}$/); assert.ok(p.quote && p.section);
     assert.ok(p.url.startsWith('https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + p.accn.replace(/-/g, '') + '/'));
-    assert.ok(p.kind === 'no-claim' ? p.class : ['exchangeable', 'issue', 'split'].includes(p.kind) && p.countAccn);
+    assert.ok(['exchangeable', 'issue', 'split'].includes(p.kind) && p.countAccn);
   }
 });

@@ -21,7 +21,7 @@ DraftKings prints 498,291,090 class A and 393,013,951 class B shares on the cove
 | `fits` | count and average at most 1.2 times apart | stays |
 | `issue-in-the-quarter` | one class, and the balance sheet of the same day shows the count within 5 % | stays |
 | `proven-exchangeable`, `proven-issue`, `proven-split` | `configs/share-count-gaps.json` proves the gap for the count of this filing | stays |
-| `class-without-a-claim` | a listed class is proven to take no part in the profit | empty, no lower bound |
+| `fits-without-units` | a value by right of exchange (`lib/share-class-rights.js`) counts units that the average leaves out | stays |
 | `count-gap-unexplained` | any other gap, in both directions | empty, no lower bound |
 | `not-compared` | no average, or one more than 200 days from the count | stays, named in the report |
 
