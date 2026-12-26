@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Read the frozen official-share outputs and SEC monthly covers; write only a shadow size report.
- * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards.
+ * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards. One exception, only with --class-rights:
+ * it can empty a value by class rights (lib/share-class-rights.js), as an alarm. It never becomes one.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,6 +11,9 @@ const { coversOf } = require('../lib/sec-official-shares.js');
 const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
 const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
 const { applyNewShares } = require('../lib/sec-new-shares.js');
+const { averageShares, shareCountGap, applyShareCountGap } = require('../lib/share-count-check.js');
+const { valueByRights, labelByRights } = require('../lib/share-class-rights.js');
+const GAP_PROOFS = require('../configs/share-count-gaps.json').firms;
 
 const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
 const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
@@ -35,7 +39,7 @@ function coverCheck(file, records) {
 }
 
 function main(argv) {
-  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out'], ['--cover', 'cover'], ['--new-shares', 'newShares']]);
+  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out'], ['--cover', 'cover'], ['--new-shares', 'newShares'], ['--facts', 'facts'], ['--class-rights', 'classRights']]);
   const opt = {};
   if (argv.length % 2) { console.error('Incomplete arguments'); return 2; }
   for (let i = 0; i < argv.length; i += 2) {
@@ -43,6 +47,8 @@ function main(argv) {
     opt[names.get(argv[i])] = argv[i + 1];
   }
   if (['shares', 'fsn', 'asOf', 'floor', 'out'].some((key) => opt[key] === undefined) || !/^\d{4}-\d{2}-\d{2}$/.test(opt.asOf) || !Number.isFinite(Number(opt.floor)) || Number(opt.floor) < 0) { console.error('Required: --shares --fsn --as-of YYYY-MM-DD --floor USD --out'); return 2; }
+  // A value by class rights builds on the checks of own shares and of shares issued after the count; without them it could be too high or too low.
+  if (opt.classRights !== undefined && (opt.cover === undefined || opt.newShares === undefined)) { console.error('--class-rights needs --cover and --new-shares'); return 2; }
   const floor = Number(opt.floor);
   const source = JSON.parse(fs.readFileSync(path.join(opt.shares, 'listings.json'), 'utf8'));
   const previous = JSON.parse(fs.readFileSync(path.join(opt.shares, 'report.json'), 'utf8'));
@@ -66,18 +72,48 @@ function main(argv) {
   // Per CIK the result of lib/sec-new-shares.js combineFirm; a firm without an entry is left as it is.
   const issued = opt.newShares === undefined ? null : new Map(Object.entries(JSON.parse(fs.readFileSync(opt.newShares, 'utf8'))));
   const emptied = new Map();
+  // Count against the firm's own average of the newest quarter, from the company facts on disk; without --facts nothing is compared.
+  const gaps = opt.facts === undefined ? null : new Map();
+  if (gaps && !fs.readdirSync(opt.facts).some((file) => file.endsWith('.json.gz'))) throw new Error('No company facts in ' + opt.facts);
+  // Off without --class-rights <configs/share-class-rights.json>: a method Codex has not decided yet.
+  const proofs = opt.classRights === undefined ? null : JSON.parse(fs.readFileSync(opt.classRights, 'utf8')).firms, rights = new Map();
+  if (opt.classRights !== undefined && !Object.keys(proofs || {}).length) throw new Error('No firms in ' + opt.classRights);
+  // One firm, one answer: the other source is asked for every listing of a class with a price of its own, not for the listing at hand.
+  const othersOf = (record) => {
+    const rows = source.filter((row) => row.cik === record.cik), symbols = new Set((record.classes || []).filter((c) => c.price > 0).flatMap((c) => c.symbols || []));
+    const priced = rows.filter((row) => symbols.has(row.ticker));
+    return (priced.length ? priced : rows).map((row) => row.today);
+  };
+  const withRights = (record) => {
+    const valued = valueByRights(record, proofs[record.cik], opt.asOf, othersOf(record));
+    if (valued === record) return record;
+    const odd = Number.isFinite(valued.value) && gaps && gapOf(valued).state === 'count-gap-unexplained';
+    const why = odd ? 'count-gap-unexplained' : valued.rightsReason;
+    rights.set(record.cik, why || 'valued');
+    return why ? { ...record, rightsReason: why } : valued;   // without a value the reason and the lower bound of before stay
+  };
+  const gapOf = (record) => {
+    if (!gaps.has(record.cik)) {
+      const file = path.join(opt.facts, record.cik + '.json.gz');
+      const facts = fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null;
+      gaps.set(record.cik, facts ? shareCountGap(record, averageShares(facts, opt.asOf), GAP_PROOFS[record.cik]) : { state: 'no-facts-file', ratio: null });
+    }
+    return gaps.get(record.cik);
+  };
   const decisions = source.map((row) => {
     const firm = firmByCik.get(row.cik);
     if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
-    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs.
-    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns });
+    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs (today only as the alarm of withRights).
+    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns, ...(input.byRight && { byRight: input.byRight }) });
     const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
     if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
     const checked = covered?.get(row.cik)?.record || firm || row;
     const firmIssues = issued?.get(row.cik);
-    const current = firmIssues ? applyNewShares(checked, firmIssues) : checked;
-    if (Number.isFinite(checked.value) && current.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
-    const evidence = sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount });
+    const counted = firmIssues ? applyNewShares(checked, firmIssues) : checked;
+    const settled = proofs && counted.cik ? withRights(firmIssues ? counted : { ...counted, newShares: { result: 'not-checked', issues: [] } }) : counted;
+    const current = gaps && settled.cik && settled.classes?.length ? applyShareCountGap(settled, gapOf(settled)) : settled;
+    if (Number.isFinite(checked.value) && counted.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
+    const evidence = labelByRights(sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount }), current);
     if (evidence.cik !== (row.cik || null)) throw new Error('Size record of another firm: ' + row.ticker);
     if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
     return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }) };
@@ -114,6 +150,16 @@ function main(argv) {
     const firmsOnBoard = [...new Set(board.map((row) => row.cik))].filter((cik) => issued.has(cik));
     report.newShares = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (cik) => issued.get(cik).result), emptied: [...emptied.values()] };
     for (const row of emptied.values()) row.boundAfter = listings.find((l) => l.ticker === row.ticker).evidence.marketCapLowerBound?.value ?? null;
+  }
+  if (gaps) {
+    const firmsOnBoard = [...new Map(board.filter((row) => gaps.has(row.cik)).map((row) => [row.cik, row])).values()];
+    const held = firmsOnBoard.filter((row) => row.evidence.marketCap.reason === 'count-gap-unexplained');
+    report.shareCountCheck = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (row) => gaps.get(row.cik).state), held: held.map((row) => ({ ticker: row.ticker, name: row.name, board: row.board, state: gaps.get(row.cik).state, ratio: gaps.get(row.cik).ratio })),
+      notCompared: firmsOnBoard.filter((row) => ['not-compared', 'no-facts-file'].includes(gaps.get(row.cik).state)).map((row) => ({ ticker: row.ticker, state: gaps.get(row.cik).state })) };
+  }
+  if (proofs) {
+    const firmsOnBoard = [...new Map(board.filter((row) => rights.has(row.cik)).map((row) => [row.cik, row])).values()];
+    report.classRights = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (row) => rights.get(row.cik)), withoutValue: firmsOnBoard.filter((row) => rights.get(row.cik) !== 'valued').map((row) => ({ ticker: row.ticker, reason: rights.get(row.cik) })) };
   }
   fs.mkdirSync(opt.out, { recursive: true });
   fs.writeFileSync(path.join(opt.out, 'listings.json'), JSON.stringify(listings) + '\n');
