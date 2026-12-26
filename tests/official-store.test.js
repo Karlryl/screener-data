@@ -49,25 +49,26 @@ function zip(files) {
 }
 /**
  * SEC as it stands on `day` (the archives hold everything filed before it, the addresses of the firms everything filed up to it).
+ * built: day of an archive that is older than `day`, { facts, subs }.
  * lacks: accession numbers missing in the facts; unlisted: missing in the filing list; budget: requests until the run has to stop.
  */
-function sec({ day, lacks = [], unlisted = [], budget = Infinity, noIndex = [], refuse = null }) {
+function sec({ day, lacks = [], unlisted = [], budget = Infinity, noIndex = [], refuse = null, built = {} }) {
   const shown = (cik, to) => FIRMS[cik].filings.map(([form, filed, period], i) => ({ form, filed, period, accn: accn(cik, i + 1) })).filter((f) => f.filed <= to);
   const subs = (cik, to) => { const f = shown(cik, to).filter((x) => !unlisted.includes(x.accn)).reverse(); return JSON.stringify({ cik: pad(cik), name: FIRMS[cik].t, filings: { files: [], recent: { form: f.map((x) => x.form), filingDate: f.map((x) => x.filed), reportDate: f.map((x) => x.period), accessionNumber: f.map((x) => x.accn), isXBRL: f.map((x) => (/^10-/.test(x.form) ? 1 : 0)), isInlineXBRL: f.map((x) => (/^10-/.test(x.form) ? 1 : 0)), primaryDocument: f.map(() => 'd.htm'), items: f.map(() => '') } } }); };
   const facts = (cik, to) => { const f = shown(cik, to).filter((x) => /^10-/.test(x.form) && !lacks.includes(x.accn)); return f.length ? JSON.stringify({ cik, facts: { 'us-gaap': { Revenues: { units: { USD: f.map((x) => ({ end: x.period, val: 1000 + cik, accn: x.accn, form: x.form, filed: x.filed })) } } } } }) : null; };
-  const before = new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10), built = new Date(day + 'T06:00:00Z').toUTCString(), calls = [];
-  const archive = (text) => zip(Object.keys(FIRMS).map((c) => ['CIK' + pad(c) + '.json', text(Number(c), before)]).filter(([, x]) => x));
+  const before = (d) => new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10), calls = [];
+  const archive = (text, d) => zip(Object.keys(FIRMS).map((c) => ['CIK' + pad(c) + '.json', text(Number(c), before(d))]).filter(([, x]) => x));
   const index = (d) => 'Company Name'.padEnd(20) + 'Form Type   CIK         Date Filed  File Name\n' + '-'.repeat(60) + '\n' + Object.keys(FIRMS).flatMap((c) => shown(Number(c), d).filter((f) => f.filed === d).map((f) => FIRMS[c].t.padEnd(20) + f.form.padEnd(12) + c.padEnd(12) + d.replace(/-/g, '') + '    edgar/data/' + c + '/' + f.accn + '.txt\n')).join('');
   const days = []; for (let d = '2026-11-01'; d < day; d = new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10)) if (![0, 6].includes(new Date(d).getUTCDay()) && !noIndex.includes(d)) days.push(d);
   const get = async (url, { range } = {}) => {
     if (calls.length >= budget) throw new NetStop('budget', 'stand-in budget');
     calls.push(url);
     if (refuse && refuse.test(url)) throw new NetStop('refused', 'stand-in refusal');
-    const send = (body) => (range ? { status: 206, body: body.subarray(range[0], range[1] + 1), headers: { 'content-range': 'bytes */' + body.length, 'last-modified': built } } : { status: 200, body, headers: {} }), missing = { status: 404, body: Buffer.alloc(0), headers: {} };
+    const send = (body, d = day) => (range ? { status: 206, body: body.subarray(range[0], range[1] + 1), headers: { 'content-range': 'bytes */' + body.length, 'last-modified': new Date(d + 'T06:00:00Z').toUTCString() } } : { status: 200, body, headers: {} }), missing = { status: 404, body: Buffer.alloc(0), headers: {} };
     let m;
     if (url.endsWith('company_tickers.json')) return send(Buffer.from(JSON.stringify({ ...Object.entries(FIRMS).map(([c, f]) => ({ cik_str: Number(c), ticker: f.t })) })));
-    if (url.endsWith('companyfacts.zip')) return send(archive(facts));
-    if (url.endsWith('submissions.zip')) return send(archive(subs));
+    if (url.endsWith('companyfacts.zip')) return send(archive(facts, built.facts || day), built.facts);
+    if (url.endsWith('submissions.zip')) return send(archive(subs, built.subs || day), built.subs);
     if (url.endsWith('/index.json')) return send(Buffer.from(JSON.stringify({ directory: { item: days.filter((d) => url.includes('QTR' + Math.ceil(Number(d.slice(5, 7)) / 3))).map((d) => ({ name: 'company.' + d.replace(/-/g, '') + '.idx' })) } })));
     if ((m = /company\.(\d{4})(\d\d)(\d\d)\.idx$/.exec(url))) return days.includes(m.slice(1).join('-')) ? send(Buffer.from(index(m.slice(1).join('-')))) : missing;
     if ((m = /companyfacts\/CIK(\d+)\.json$/.exec(url))) { const x = facts(Number(m[1]), day); return x ? send(Buffer.from(x)) : missing; }
@@ -183,11 +184,16 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(store, 'store.json'))).lapsedReadings, [{ ticker: 'ALFA', cik: '0000000001', read: 'old', onlyReason: true }]);
   });
 
+  await check('an archive holds the filings up to the day before it was built, and the older of the two archives counts', async () => {
+    for (const built of [{ facts: '2026-12-17', subs: '2026-12-17' }, { subs: '2026-12-17' }, { facts: '2026-12-17' }]) { const dir = fresh('built'); assert.deepEqual((await input(dir, D2, { source: sec({ day: after(D2), built }) })).open, {}); assert.deepEqual(files(dir), files(anew), JSON.stringify(built)); }
+    const m = loadManifest(anew); assert.deepEqual(unfinished(m, D2), []); m.firms[pad(1)].through = D1; assert.deepEqual(unfinished(m, D2), ['firms not read: 1']);
+  });
+
   await check('a report in the index that the facts or the filing list lack: the firm alone is refused, and comes back when it arrives', async () => {
     for (const fault of [{ lacks: [accn(4, 2)] }, { unlisted: [accn(4, 2)] }]) {
       const dir = fresh('open'); fs.cpSync(whole, dir, { recursive: true });
       const r = await input(dir, D2, { source: sec({ day: after(D2), ...fault }) });
-      assert.equal(r.complete, true, 'one firm does not hold the store up'); assert.deepEqual(Object.keys(r.open), ['0000000004']); assert.match(r.open['0000000004'].reasons.firms, new RegExp('10-Q ' + accn(4, 2)));
+      assert.equal(r.complete, true, 'one firm does not hold the store up'); assert.deepEqual(Object.keys(r.open), ['0000000004']); assert.match(r.open['0000000004'].reasons.firms, new RegExp('10-Q ' + accn(4, 2))); assert.deepEqual(list(path.join(dir, 'instances')), [], 'SEC has three days for the facts');
       const p = packed(await parts(dir, D2), dir); assert.deepEqual(p.reasons, []);
       const store = unpack(p.out, p.pointer), names = JSON.parse(fs.readFileSync(path.join(store, 'admission/listings.json'))).map((l) => l.ticker);
       assert.deepEqual(names, ['ALFA', 'DELTA', 'HIKE', 'NIL', 'ZETA']); assert.ok(JSON.parse(fs.readFileSync(path.join(store, 'store.json'))).open['0000000004']);
@@ -203,8 +209,14 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const dir = fresh('page'); fs.cpSync(whole, dir, { recursive: true });
     const r = await input(dir, D2, { run: scripts({ noPage: [accn(2, 2)] }) });
     assert.deepEqual([r.complete, Object.keys(r.open)], [true, ['0000000002']]);
-    const again = await input(dir, D2);
+    const log = [], again = await input(dir, D2, { run: scripts({ log }) }); for (const n of ['filed-precision-report.js', 'sec-cover-text-fetch.js', 'sec-new-shares-report.js']) assert.ok(log.includes(n), n + ' looks at the firm that came back');
     assert.deepEqual([again.complete, again.open], [true, {}]); assert.deepEqual(files(dir), files(anew));
+  });
+  await check('a newest report that could not be read in full is fetched once more, and a cover month out of the window goes', async () => {
+    const dir = fresh('once-more'), normal = scripts(), mark = path.join(dir, 'sec/face', pad(1), accn(1, 2), 'R9.htm.gz');
+    const r = await input(dir, D1, { run: async (n, a) => { const x = await normal(n, a), f = path.join(arg(a, '--out') || '', 'report.json'); if (n !== 'sec-official-report.js') return x; put(f, { ...JSON.parse(fs.readFileSync(f)), newestNotRead: [{ cik: pad(1), accn: accn(1, 2), lacks: ['balance'] }] }); return { ...x, code: 1 }; } });
+    assert.deepEqual(r.open, { [pad(1)]: { since: D1, reasons: { statements: 'newest report ' + accn(1, 2) + ' lacks balance' } } }); put(mark, 'x'); put(path.join(dir, 'shares/fsn/2025-01.json.gz'), gz({}));
+    assert.deepEqual((await input(dir, D2)).open, {}); assert.equal(fs.existsSync(mark), false); assert.deepEqual(files(dir), files(anew));
   });
   await check('a filing whose printed pages are stored in part is read again, and the folder is not complete before', async () => {
     const dir = fresh('half'), source = sec({ day: after(D1) }), page = (cik, i, name) => path.join(dir, 'sec/face', pad(cik), accn(cik, i), name); await input(dir, D1, { source }); const whole = files(dir), facts = changedFiles(dir, loadManifest(dir), [pad(1)]);
@@ -226,7 +238,10 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(as('sec-statement-fetch.js', { out: out({ failed: [] }) }), /sec-statement-fetch.js ended with 1 and names no reason/);
     await assert.rejects(as('sec-new-shares-report.js', { out: out({ withoutList: [], unread: 0 }) }), /sec-new-shares-report.js ended with 1 and names no reason/);
     await assert.rejects(as('sec-cover-text-fetch.js', { out: out({ read: 1, errors: 2 }), err: '0000000001 acc HTTP 404\n' }), /2 cover texts not read, 1 named/);
-    const named = await as('sec-cover-text-fetch.js', { out: out({ read: 1, errors: 1 }), err: '0000000001 acc HTTP 404\n' }); assert.match(named.open['0000000001'].reasons['cover-texts'], /HTTP 404/);
+    const dir = fresh('cover'), asked = [], seeing = (answer) => async (n, a) => { if (n === 'sec-official-shares-report.js') asked.push(JSON.parse(fs.readFileSync(arg(a, '--universe'))).rows.some((r) => r.t === 'ALFA')); const r = await normal(n, a); return n === 'sec-cover-text-fetch.js' ? { ...r, ...answer } : r; };
+    const named = await input(dir, D1, { run: seeing({ code: 1, out: out({ read: 1, errors: 1 }), err: '0000000001 acc HTTP 404\n' }) }); assert.match(named.open['0000000001'].reasons['cover-texts'], /HTTP 404/); assert.deepEqual(asked, [true, false]);
+    assert.deepEqual((await input(dir, D1, { run: seeing({}) })).open, {}); assert.deepEqual(asked.slice(2), [true, true], 'it is asked for again before the reason goes');
+    const log = []; await input(dir, D1, { run: scripts({ log }) }); assert.deepEqual(log, [], 'and a finished folder is left alone');
   });
   await check('no index for the day: not complete; a day without index is believed only when a later one is there', async () => {
     const dir = fresh('index'); fs.cpSync(whole, dir, { recursive: true });
