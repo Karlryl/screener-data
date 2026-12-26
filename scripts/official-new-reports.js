@@ -43,8 +43,13 @@ function lateDays(file, asOf) {
 
 /** The newest report the store has read, per firm. @param {string} file store.json; the statements lie beside it. @returns {Map<string, {accn: string, filed: string}>} By CIK. */
 function readReports(file) {
-  const rows = zlib.gunzipSync(fs.readFileSync(path.join(path.dirname(file), 'statements', 'statements.ndjson.gz'))).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  return new Map(rows.filter((s) => s.status === 'ok' && s.newest?.accn && isDay(s.newest.filed)).map((s) => [s.cik, s.newest]));
+  const out = new Map();
+  for (const line of zlib.gunzipSync(fs.readFileSync(path.join(path.dirname(file), 'statements', 'statements.ndjson.gz'))).toString('utf8').split('\n')) {
+    if (!line) continue;
+    const { cik, status, newest } = JSON.parse(line); // `missing`: the report is known and its figures are not
+    if (status === 'ok' && newest?.accn && isDay(newest.filed) && !newest.missing) out.set(cik, newest);
+  }
+  return out;
 }
 
 /** Text of an address, or null when the SEC says it is not there. @param {string} url Address. @returns {Promise<string|null>} Body. */
@@ -69,10 +74,15 @@ async function get(url) {
  */
 async function newReports({ asOf, day, late, known = new Map(), read = get }) {
   const reports = {}, days = [], withoutIndex = [], rowsOf = (text) => (isDailyIndexText(text) ? parseFormIndex(text) : []);
-  const take = (rows, d) => { for (const r of rows) if (REPORT.test(r.form)) reports[r.cik] = { form: r.form, filed: d, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] ?? null }; };
+  const isRead = (r, has) => has && (has.accn === r.accn || (has.filed > r.filed && !r.form.endsWith('/A')));
+  const take = (rows, d) => {
+    for (const r of rows) {
+      const report = { form: r.form, filed: d, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] ?? null };
+      if (REPORT.test(r.form) && !isRead(report, known.get(r.cik))) reports[r.cik] = report; // a read one never takes the place of an unread one
+    }
+  };
   // First, so that a report of a later day stands in the list.
   for (const d of late) { const text = await read(companyIndexUrl(d)), rows = text === null ? [] : rowsOf(text); if (rows.length < MIN_ROWS) withoutIndex.push(d); else take(rows, d); }
-  for (const [cik, r] of Object.entries(reports)) { const has = known.get(cik); if (has && (has.accn === r.accn || (has.filed > r.filed && !r.form.endsWith('/A')))) delete reports[cik]; }
   let first = asOf;
   while (!isIndexDay(first) || late.includes(first)) first = new Date(Date.parse(first) - 86400000).toISOString().slice(0, 10);
   for (let d = first; d < day; d = nextDay(d)) if (isIndexDay(d) && !late.includes(d)) days.push(d);
