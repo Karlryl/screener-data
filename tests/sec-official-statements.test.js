@@ -107,6 +107,13 @@ test('net income: a consolidated profit in the parent line is refused when the f
   assert.equal(row(filedStatements(nci(1), { asOf: DAY }), '2025-12-31').netIncome.reason, 'net-income-includes-minorities');
   assert.equal(mio(row(filedStatements(nci(0.9), { asOf: DAY }), '2025-12-31').netIncome), 99);
 });
+test('net income: proven on the page by the share of others, though the filing files the profit of all as the parent\'s (NextDecade 2023)', () => {
+  const y = { start: '2025-01-01', end: '2025-12-31', accn: 'k25', form: '10-K', filed: '2026-02-20' }, gaap = {}, at = '202512|12';
+  const rows = [['Revenues', 'Total revenues', 500], ['ProfitLoss', 'Net (loss) income', -221.64], ['NetIncomeLossAttributableToNoncontrollingInterest', 'Less: net (loss) income attributable to non-controlling interest', -59.379], ['DividendsPreferredStock', 'Less: preferred stock dividends', 20.484], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net loss attributable to common stockholders', -182.745]];
+  for (const [c, , v] of [...rows, ['NetIncomeLoss', '', -221.64]]) gaap[c] = { units: { USD: [{ ...y, val: Math.round(v * 1e6) }] } };
+  const o = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints: { k25: [{ kind: 'income', tol: 0.01, rows: rows.map(([c, label, v]) => ({ concept: 'us-gaap:' + c, label, values: { [at]: Math.round(v * 1e6) } })) }] } });
+  assert.deepEqual([o.years[0].netIncome.value, o.years[0].netIncome.proof], [-162261000, 'profit-less-the-share-of-others'], '0001612720-26-000009');
+});
 
 test('two currencies in one filing and foreign annual reports: no figure, a named status', () => {
   const two = firm({ Revenues: YEAR() }); two.facts['us-gaap'].Assets = { units: { CAD: [{ end: '2025-12-31', val: 1, filed: '2026-02-20', accn: 'k25', form: '10-K' }] } };
