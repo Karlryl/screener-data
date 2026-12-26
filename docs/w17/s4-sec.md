@@ -579,3 +579,10 @@ free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
 divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
+
+### Printed zero above the costs (step 8, 2026-12-26)
+
+A firm that prints revenue of zero has the sum of its costs as the next total. The rule for a larger total took that for revenue and named the reason
+`larger-total-on-the-statement`. A row called total costs or total expenses is no total of revenue; the reason is now `zero-revenue`. No figure changes:
+on 111 firms (39 refused for their revenue, 12 on no board, 60 admitted) 105 cells of 22 firms carry the other reason, no value differs. Whether a printed zero may
+stand as the figure 0 stays open (`official-admission.md`, SLN and SSMR); it is a question of method.

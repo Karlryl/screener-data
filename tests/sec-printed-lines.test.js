@@ -24,6 +24,12 @@ test('revenue: a sum with other income is not revenue, hedging results are (plan
   assert.equal(own('income', [[':Revenues', 'Sales', 0], [':CostOfRevenue', 'Cost of sales', 5], [':OperatingIncomeLoss', 'Operating loss', -5]], 'revenue'), 'zero-revenue');
   assert.equal(own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Product sales', 90], [':OtherIncome', 'Service revenue', 30], [':CostOfRevenue', 'Cost of sales', 50]], 'revenue'), 'several-revenue-rows-without-a-total');
 });
+test('a printed zero is a zero: the total of the costs below it is no larger total of revenue', () => {
+  const costs = [[':ResearchAndDevelopmentExpense', 'Research and development', 344955], [':GeneralAndAdministrativeExpense', 'General and administrative', 48387], [':OperatingExpenses', 'Total operating expenses', 393342], [':OperatingIncomeLoss', 'Loss from operations', -393342]];
+  assert.equal(own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 0], ...costs], 'revenue'), 'zero-revenue', 'Viking 2025, 0001193125-26-046876');
+  const larger = (label) => own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Product sales', 90], ['x:A', 'Licences', 30], ['x:B', 'Royalties', 10], ['x:T', label, 130], [':CostOfRevenue', 'Cost of sales', 50]], 'revenue');
+  assert.deepEqual(['Total', 'Total noninterest income', 'Total income net of interest expense'].map(larger), Array(3).fill('larger-total-on-the-statement'), 'any other larger total still empties it');
+});
 test('depreciation and amortisation is what the cash flow statement adds back', () => {
   assert.deepEqual(['CRM', 'PBF', 'ARWR', 'CPRT'].map((t) => read(t + ' cash', 'depreciationAmortization')), [3631, 662.8, 26.622, 'depreciation-row-carries-other-items']);
   const parts = [[':Depreciation', 'Depreciation', 10], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 4], [':AmortizationOfDebtDiscountPremium', 'Amortization of debt discount', 2], [':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 90]];
