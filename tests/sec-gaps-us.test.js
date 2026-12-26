@@ -29,7 +29,11 @@ test('net assets bought with a company and filed as a business are a takeover', 
 test('a currency trade for the price of a takeover, publication rights and an acquisition of intangible assets alone say what they are', () => {
   assert.equal(kind('Settlement of foreign currency derivatives related to acquisition'), null, 'Wabtec');
   assert.equal(kind('Escrow (funding) release associated with acquisitions'), 'mixed', 'Verisk: stays undecided');
-  assert.equal(kind('Acquisitions of publication rights and other'), 'intangible', 'Wiley');
+  assert.equal(kind('Acquisitions of publishing rights'), 'intangible');
+  assert.equal(kind('Acquisitions of publication rights and other'), 'unknown', 'Wiley 0001628280-26-045111: a net row that turned positive in the half year to 10/2024');
+  assert.notEqual(kind('Settlement of foreign currency contracts and property acquisitions'), null, 'property stands in it');
+  for (const c of ['own:AdvancePaymentRelatedToPropertyPlantAndEquipment', 'uthr:AdvancePaymentRelatedToPropertyPlantAndEquipment']) assert.equal(kind('Deposits', c), 'plant', 'United Therapeutics in the data sets and on the page of 0001082554-26-000035');
+  assert.notEqual(kind('Deposits', ':AdvancePaymentRelatedToPropertyPlantAndEquipment'), 'plant');
   const TDOC = 'Asset acquisition resulting in net intangible assets', SOFT = ':PaymentsToAcquireIntangibleAssets';
   assert.deepEqual([kind(TDOC, SOFT), kind(TDOC), kind('Asset acquisitions', SOFT)], ['intangible', 'mixed', 'mixed']);
 });
@@ -51,7 +55,7 @@ const divided = (op, inv, fin, more, change, label = 'Net cash provided by opera
 test('continuing and discontinued operations together are the whole firm where the page adds up', () => {
   assert.equal(ask(divided(1237, -539, -1014, [[D_OP, 'Net cash used in operating activities from discontinued operations', -6], [D_INV, 'Investing activities from discontinued operations', 0], [D_FIN, 'Financing activities from discontinued operations', 0], [D_ALL, 'Net cash used in discontinued operations', -6]], -322)), 1231, 'News Corp 2026, 0001564708-26-000175');
   assert.equal(ask(divided(908, -3202, 694, [[FX, 'Effect of foreign exchange rate changes on cash', 16], [D_OP, 'Cash provided (used) by operating activities', -38], [D_FIN, 'Cash provided (used) by financing activities', -286], [D_ALL, 'Net cash provided (used) by discontinued operations', -324]], -1908)), 870, 'Liberty Media 2025, 0001104659-26-020653');
-  assert.equal(ask(divided(1987, -1047, 617, [[D_OP, 'Cash from (used for) operating activities - discontinued operations', 0], [FX, 'Effect of foreign currency rate changes', 66]], 1622)), 1987, 'GE HealthCare 2025, 0001932393-26-000007');
+  assert.equal(ask(divided(1987, -1047, 617, [[D_OP, 'Cash from (used for) operating activities - discontinued operations', 0], [FX, 'Effect of foreign currency rate changes', 66]], 1623)), 1987, 'GE HealthCare 2025, 0001932393-26-000007');
 });
 test('a total that carries the tag of continuing operations is the whole where the page adds up without other rows', () => {
   const inside = [['own:L', 'Loss from discontinued operations, net of tax', 1.0], [D_OP, 'Net cash used in operating activities of discontinued operations', -1.4]];
@@ -68,6 +72,21 @@ test('the parts stay unread where the discontinued operations invested, a row is
   assert.equal(ask(divided(100, -50, -20, [op, [D_ALL, 'Net cash of discontinued operations', 200]], 274)), PART, 'the printed sum is another one');
   assert.equal(ask(divided(100, -50, -20, [op, ['own:H', 'Cash of discontinued operations held for sale', 5]], 274)), PART, 'a row no name covers');
   assert.equal(ask(divided(100, -50, -20, [op, op], 518)), PART, 'two rows of one name');
+  assert.equal(ask(divided(4029, -900, -2500, [[D_OP, 'Net cash used by discontinued operations', -6]], 623)), PART, 'General Dynamics 2026: one amount for all three sections under the operating tag');
+});
+test('only the printed change in the cash of the whole firm proves the parts', () => {
+  const op = [D_OP, 'Operating activities of discontinued operations', 244], base = (more) => [...divided(100, -50, -20, [op], null), ...more], NOTHING = 'Net change in cash and cash equivalents';
+  assert.equal(ask(base([[CHANGE, NOTHING, 274]])), 344);
+  for (const label of ['Net change in cash from continuing operations', 'Change in cash before the effect of exchange rates', 'Change in cash held for sale', 'Net change in cash, excluding discontinued operations']) assert.equal(ask(base([[CHANGE, label, 274]])), PART, label);
+  assert.equal(ask([...divided(100, -50, -20, [], null), [CHANGE, 'Net change in cash from continuing operations', 30], ['own:D', 'Net cash used in operating activities of discontinued operations', -9]], undefined), PART, 'the other operations stand behind the change');
+  assert.equal(ask(base([[CHANGE, NOTHING, 274], [CHANGE, NOTHING, 250]])), PART, 'two changes that differ');
+  assert.equal(ask(base([[CHANGE, NOTHING, 274], [CHANGE, NOTHING, 274]])), 344, 'one change printed twice');
+  assert.equal(ask(base([[CHANGE, NOTHING, 274], [FX, 'Effect of exchange rate changes', 40]])), 344, 'a currency effect behind the change is not in it');
+  assert.equal(ask(base([[FX, 'Effect of exchange rate changes', 40], [CHANGE, NOTHING, 274]])), PART, 'before it, it is');
+  // Both totals are printed: the one of the whole firm counts, not the one of the continuing operations.
+  const both = [[OCF + GO, 'Net cash provided by operating activities from continuing operations', 100], [INV + GO, 'Investing activities, continuing', -50], [INV, 'Net cash used in investing activities', -60], [FIN, 'Net cash used in financing activities', -20], op];
+  assert.equal(ask([...both, [CHANGE, NOTHING, 264]]), 344);
+  assert.equal(ask([...both, [CHANGE, NOTHING, 274]]), PART);
 });
 
 test('a payment that lost its minus is turned where the section gives its total only that way (DigitalOcean, Artisan Partners)', () => {
