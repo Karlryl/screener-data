@@ -37,8 +37,17 @@ Joined to the list by `ticker`, `cik` and `end`. A cell is `{value, unit, ...evi
 - `regularTtm` is given only when no amount of the four quarters is followed by a lower one, the newest quarter rises by at most 25 %, and a rise in it does not come from a firm whose dividend fell in one of the up to 13 quarters read (year-end specials), or when a filing marks the special dividend (`specialTtm`). Otherwise both are empty with `special-not-excluded` and the total stays. For a yield use `regularTtm`.
 
 ## Result
-Of 1,602 listings: operating cash flow 1,432, free cash flow 997, cash 1,531, total debt 948, equity 1,475, share count 1,513 (every class priced 1,276), free cash flow margin 876, Rule of 40 787, three-year growth 1,437, net debt 902, declared dividend 440, regular dividend 413, paid dividend 164, marked special dividend 1.
+Of 1,602 listings: operating cash flow 1,432, free cash flow 997, cash 1,531, total debt 931, equity 1,475, share count 1,512 (every class priced 1,276), free cash flow margin 876, Rule of 40 773, three-year growth 1,437, net debt 819, declared dividend 440, regular dividend 408, paid dividend 164, marked special dividend 1.
 Main gaps: investment rows that cannot be split 122, only long-term debt on the sheet 261, no debt row 205, basis changed between reports 36 (three-year growth), sign rule of the margin 64.
+
+### What the second blind reading changed (2026-12-26, same inputs)
+No figure was newly filled. Three values changed, all share counts that held the total of the classes twice: GCT 35,624,024, KNSA 78,571,705, ZETA 255,458,977.
+- Total debt, 17 newly empty (financing row): AAOI, COIN, CURLF, DK, HUM, KDP, LQDA, LSTR, MHO, MOS, PEG, PLUG, TRLV, USFD, WCN, WEST, WTRG. CDW, GOLD, NSIT, PARR, VST and VSTM stay empty, now by the rule.
+- Net debt, 83 newly empty: 45 banks, brokers, insurers and firms the SEC files with them (also crypto miners such as CIFR, CLSK, IREN, MARA, RIOT, and the health insurers), 6 without an industry code (ARCC, BXSL, FSK, HTGC, MAIN, MFIC), 14 by the financing row, 11 by securities among the current assets (ANDG, ANIP, BBAI, BH-A, HALO, INTU, JAZZ, NHC, UROY, V, WYNN), 6 by securities of unknown term (ARE, CBL, IEP, IIPR, JOE, WLFC), NUTX because its leases turn the sign.
+- 78 net debt cells name finance leases beside the figure, 123 redeemable claims.
+- Rule of 40, 14 newly empty (13 against 14 weeks): AMTM, ARMK, AVT, BLBD, DE, DIS, SANM, SNDK, SONO, STX, SWKS, VIAV, VSTS, WDC. 38 margins and 37 Rule of 40 figures carry the mark of a sold business.
+- Regular dividend, 5 newly empty: BCC, NSSC, OUT, WOR, WPC. Share count, 1 newly empty: SAH.
+- Cash: 43 empty cells now say that the row holds restricted cash too, 2 (GBDC, STT) that the row was not understood.
 
 ## Blind readings of filings and company releases
 36 firms with usable figures in two samples of this step (2026-12-25), equal wherever both sides had a figure: operating cash flow 12, free cash flow 11, growth of the newest quarter 11, Rule of 40 8, share count 8, net debt 17, declared dividend 14, regular dividend 9. Three-year growth 11 of 14: twice the reader took the older year as first reported, once (AEO) the release and the 10-K give different revenue. Three firms with `special-not-excluded` did have a special or supplemental dividend (DRH, NOV, KRG).
@@ -47,6 +56,8 @@ Main gaps: investment rows that cannot be split 122, only long-term debt on the 
 - 766 listings have no declared dividend in companyfacts. That is not proof of a dividend of 0: some tag only the paid amount or an own word.
 - A firm may declare two dividends in one quarter and none in the next; the four quarters can then hold three or five payments (RTX).
 - The marks come from the quarterly SEC data sets up to 2026q3; newer reports are not in them.
-- Six firms (GOLD, CDW, PARR, NSIT, VST, VSTM) print a financing liability that the store leaves out of total debt; held empty by firm. Found by a word search over the printed sheets of all firms with a total debt; unusual wording can be missed. The rule belongs into the store.
+- The rules for printed rows know words. A financing row with a name none of them holds is still missed, and one that only the notes give is never seen. There is no lower bound: a row of 0.4 million empties the figure as one of a billion does.
+- A dividend that rises in the newest quarter in a firm that once cut it is emptied like a special until the next quarter confirms it (WPC).
+- LAMR adds 100 shares of a subsidiary to its count, BH-A two classes with unequal economic rights.
 - `no-debt-on-statement` is not 0. Whether a sheet without any debt row proves 0 is open.
 - The sign rule of the margin was made for vendor data. With official figures a real turn from one year to the next twelve months is emptied too.
