@@ -2,6 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
+const { printedLines } = require('../lib/sec-printed-lines.js');
 const { printedStatements, notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
@@ -202,6 +203,15 @@ test('a filing in the data sets gets from its stored page only what the page div
     const read = () => printedStatements({ sec: dir, print: path.join(dir, 'print'), asOf: '2026-12-19' }, '0000320193', facts, []).q;
     const [income, balance] = read();
     assert.deepEqual([income.rows, income.divided.filter((x) => /Revenue/.test(x.concept)).map((x) => [x.part, x.values['202606|3'] / 1e6]), balance.divided], [rows, [['Products', 78678], ['Services', 30739]], undefined]);
+    // A broken page leaves the statements of the set as they are and only refuses the cost of this filing.
+    const sales = [[':Revenues', 'Revenues', 1000], [':CostOfRevenue', 'Cost of revenue', 400], [':SellingGeneralAndAdministrativeExpense', 'Selling, general and administrative', 350], [':OperatingIncomeLoss', 'Operating income', 250]].map(([c, label, v]) => ({ concept: 'us-gaap' + c, label, values: { '202606|3': v * 1e6 } }));
+    gz(path.join(dir, 'print', '0000320193', '2026q3.json.gz'), JSON.stringify({ q: [{ kind: 'income', rows: sales }, { kind: 'balance', rows }] }));
+    const ask = (line) => { const x = printedLines(read())(line, '202606|3'); return x.rows ? x.rows[0].values['202606|3'] / 1e6 : x.reason; }, page = fs.readFileSync(path.join(d, 'R2.htm.gz'));
+    assert.equal(ask('costOfRevenue'), 400);
+    for (const broken of [zlib.gzipSync('<html>Access denied</html>'), page.subarray(0, 200)]) {
+      fs.writeFileSync(path.join(d, 'R2.htm.gz'), broken);
+      assert.deepEqual([ask('costOfRevenue'), ask('revenue'), ask('operatingIncome'), read()[1].rows], ['page-with-the-parts-of-the-revenue-not-read', 1000, 250, rows]);
+    }
     fs.rmSync(path.join(d, 'R2.htm.gz'));
     assert.equal(read()[0].divided, undefined, 'a page that was never stored stops nothing here');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
