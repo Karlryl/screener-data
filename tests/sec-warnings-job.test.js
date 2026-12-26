@@ -4,7 +4,8 @@
 // branch cannot be run here. Every property is broken once on a copy of the workflow text and must then be seen. Run: node tests/sec-warnings-job.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { publish, newState } = require('../scripts/sec-warnings.js');
+const { publish, newState, readState, READER } = require('../scripts/sec-warnings.js');
+const { fileErrors } = require('../lib/sec-warnings.js');
 const { leseJobErgebnisse, baueMarker, JOB_REIHENFOLGE } = require('../scripts/pipeline-status.js');
 
 const ROOT = path.resolve(__dirname, '..'), YML = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -103,7 +104,7 @@ const TODAY = new Date().toISOString().slice(0, 10), CIK = '0000320193';
 function file(signs) {
   const state = newState(TODAY), day = new Date(Date.parse(TODAY) - 30 * 86400000).toISOString().slice(0, 10), accn = CIK + '-26-000009';
   state.tickers = { AAPL: CIK };
-  state.firms[CIK] = { reader: 1, seen: TODAY, list: { complete: true, since: null, domestic: day, foreign: '', yearly: '', notice: '', ended: '', items: signs ? [{ kind: 'late-quarterly', form: 'NT 10-Q', filed: day, event: day, accn, document: 'main.htm', nameThen: null, nextReport: null }] : [] } };
+  state.firms[CIK] = { reader: READER, seen: TODAY, list: { complete: true, since: null, domestic: day, foreign: '', yearly: '', notice: '', ended: '', successor: '', names: ['AAPL'], items: signs ? [{ kind: 'late-quarterly', form: 'NT 10-Q', filed: day, event: day, accn, document: 'main.htm', nameThen: null, nextReport: null }] : [] } };
   return publish(state, TODAY);
 }
 const CHECK = script(step(YML, 'scoring', 'Check official warning signs'));
@@ -151,6 +152,14 @@ function deploy({ published, fresh, race, block = DEPLOY }) {
   const show = (rel) => { const s = spawnSync('git', ['--git-dir', remote, 'show', 'gh-pages:' + rel], { encoding: 'utf8' }); return s.status === 0 ? s.stdout : null; };
   return { ...r, warnings: show(FILE), boards: show('outputs/findash-export/v1/index.json'), gone: show('outputs/findash-export/v1/boards/gone.json') };
 }
+test('seed: it can be read, fits the readers of today and gives a good file for its own day', () => {
+  // Raising READER or TEXT_READER makes this red on purpose: the seed has to be built again.
+  const seed = readState(path.join(ROOT, 'external-data', 'sec-warnings-state.json.gz')), f = publish(seed, '2026-12-26');
+  assert.deepEqual([fileErrors(f, '2026-12-26'), f.indexedThrough, seed.gaps, seed.pending], [[], '2026-12-23', [], {}]);
+  assert.ok(f.counts.full > 2000 && f.rows.find((r) => r.ticker === 'HUBG').signs.length >= 5);
+  assert.ok(f.rows.filter((r) => r.unclear.some((u) => u.why === 'text-not-read')).length === 0);
+});
+
 test('deploy: a run without a new file keeps the published one, the boards go out as always', () => {
   for (const [name, o, expected] of [['new file', { published: 'old signs\n', fresh: 'new signs\n' }, 'new signs\n'], ['no new file', { published: 'old signs\n' }, 'old signs\n'], ['first run', { fresh: 'new signs\n' }, 'new signs\n'], ['never published, none built', {}, null],
     ['another run published in between, none built here', { published: 'old signs\n', race: 'signs of the other run\n' }, 'signs of the other run\n'], ['another run published in between, built here', { published: 'old signs\n', race: 'signs of the other run\n', fresh: 'new signs\n' }, 'new signs\n']]) {

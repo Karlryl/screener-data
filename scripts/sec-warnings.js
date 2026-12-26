@@ -3,7 +3,7 @@
  * scripts/sec-warnings.js: writes v1/warnzeichen/meldungen.json, the official warning signs of each US listing (rules: lib/sec-warnings.js).
  *
  * update: keeps one state per firm and fetches only what changed. SEC's daily index names the firms that filed; only their lists are read, and until
- * a list shows the filing the index names, nothing is said about that firm. Then the main document of each new 8-K item is read for its heading.
+ * a list shows the filing the index names, nothing is said about that firm. Then the main document of each new 8-K item is read: does it speak of the item?
  * New listings follow, then the lists of all firms not looked at for a week, or since a day whose index SEC never gave: whoever has waited longest
  * comes first. At most four requests a second. Both commands compare with the published file: a new one that is broken, that lost far too many rows or
  * a confirmed sign is not written (the state is), and the exit code is 1. All days are UTC days and never lie ahead of the clock.
@@ -20,16 +20,16 @@ const { RATE_LIMIT_BACKOFF_MS } = require('../lib/sec-rate-limit.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { companyIndexUrl, isIndexDay, isDailyIndexText, parseFormIndex } = require('../lib/sec-daily-index.js');
 const { guardTerms } = require('../lib/guard-terms.js');
-const { readList, judge, headingIn, olderPages, windowStart, filingUrl, buildFile, fileErrors, lossErrors, KINDS } = require('../lib/sec-warnings.js');
+const { readList, judge, itemSays, olderPages, windowStart, filingUrl, buildFile, fileErrors, lossErrors, KINDS } = require('../lib/sec-warnings.js');
 
 /** Raise it when readList changes: every list is read again, and until that the firm counts as not checked. */
-const READER = 1;
-/** Raise it when headingIn changes: every text is read again. */
-const TEXT_READER = 1;
+const READER = 2;
+/** Raise it when itemSays changes: every text is read again. */
+const TEXT_READER = 2;
 const STATE = 'sec-warnings-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
 const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, REDIRECTS = 3;
-/** The signs themselves, the reports that follow a late one, and the end of the duty to report. */
-const TRIGGER = /^(8-K|NT 10-[KQ]|NT 20-F|10-[KQ]|20-F|40-F|15F?-)/;
+/** The signs themselves, the reports that follow a late one, and the end of a foreign firm's duty to report. */
+const TRIGGER = /^(8-K|NT 10-[KQ]|NT 20-F|10-[KQ]|20-F|40-F|15F-)/;
 const today = () => new Date().toISOString().slice(0, 10), plus = (day, n) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10), age = (day, asOf) => (Date.parse(asOf) - Date.parse(day)) / DAY;
 
 /** The contact in the User-Agent belongs to SEC alone, so a redirect is followed only inside sec.gov. */
@@ -96,8 +96,10 @@ async function update(state, { asOf, universe, get, late }) {
   if (!listed) throw new Error('SEC ticker list not available');
   const ofSec = new Map(Object.values(JSON.parse(listed)).map((x) => [x.ticker, String(x.cik_str).padStart(10, '0')]));
   if (ofSec.size < 5000) throw new Error('SEC ticker list has only ' + ofSec.size + ' entries');
-  const tickers = {};
-  for (const r of universe || Object.keys(state.tickers).map((t) => ({ t }))) if (!r.t.includes('.')) tickers[r.t] = ofSec.get(r.t) || state.tickers[r.t] || null; // SEC drops a delisted ticker from its list; the firm and its filings are still there
+  // SEC's list loses a ticker now and then while the firm goes on. The number known before stays as long as the firm's own filing list names the ticker;
+  // a ticker that belongs to nobody or to somebody else now is not in it.
+  const tickers = {}, known = (t) => (state.firms[state.tickers[t]]?.list.names?.includes(t) ? state.tickers[t] : null);
+  for (const r of universe || Object.keys(state.tickers).map((t) => ({ t }))) if (!r.t.includes('.')) tickers[r.t] = ofSec.get(r.t) || known(r.t);
   const count = Object.keys(tickers).length, before = Object.keys(state.tickers).length;
   if (!count) throw new Error('no US listing to read');
   if (count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
@@ -133,9 +135,9 @@ async function update(state, { asOf, universe, get, late }) {
       if (stop()) return;
       await attempt(cik + ' ' + accn, async () => {
         const html = await get(filingUrl(cik, accn).replace(/[^/]+$/, document));
-        // A document that breaks off must not look like one without the heading.
+        // A document that breaks off must not look like one that says nothing of the item.
         if (!html || (/\.html?$/i.test(document) && !/<\/(?:html|body|document)\s*>/i.test(html.slice(-2000)))) throw new Error('main document missing or cut off');
-        texts[accn] = { ...texts[accn], ...Object.fromEntries(kinds.map((k) => [k, headingIn(html, k)])) };
+        texts[accn] = { ...texts[accn], ...Object.fromEntries(kinds.map((k) => [k, itemSays(html, k)])) };
         stats.texts++;
       });
     }

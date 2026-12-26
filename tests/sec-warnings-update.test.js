@@ -5,20 +5,20 @@ const { update, publish, newState, secFetcher, readState, writeState, main } = r
 const CIK = '0000320193', A = (n) => '0000320193-26-' + String(n).padStart(6, '0');
 const BASE = [{ form: '10-K', filed: '2020-10-30', event: '2020-09-26', accn: '0000320193-20-000001' }, { form: '10-Q', filed: '2026-07-31', event: '2026-06-27', accn: A(1) }];
 const EIGHT = { form: '8-K', filed: '2026-08-05', event: '2026-08-04', items: '4.02,9.01', accn: A(2) }, NT = { form: 'NT 10-Q', filed: '2026-08-05', event: '2026-06-27', accn: A(3) };
-const TEXT = '<html><body><p>Item 4.02 Non-Reliance on Previously Issued Financial Statements</p><p>On August 4 ...</p></body></html>';
+const TEXT = '<html><body><p>Item 4.02 Non-Reliance on Previously Issued Financial Statements</p><p>On August 4, 2026, the Board concluded that the financial statements should no longer be relied upon.</p></body></html>';
 
 const INDEX = (rows) => ['Company Name            Form Type   CIK         Date Filed  File Name', '-'.repeat(90), ...[...Array.from({ length: 200 }, () => ['4', '0000000777']), ...rows].map(([form, cik, accn = '0000000001-26-000001']) =>
   'SOME INC'.padEnd(24) + form.padEnd(12) + String(Number(cik)).padEnd(12) + '20260805    edgar/data/' + Number(cik) + '/' + accn + '.txt'), 'von Some One'.padEnd(24) + '4'.padEnd(12) + '888'.padEnd(12) + '20260805    edgar/data/888/0000000001-26-000002.txt'].join('\n');
 const page = (rows) => ({ accessionNumber: rows.map((r) => r.accn), form: rows.map((r) => r.form), filingDate: rows.map((r) => r.filed), reportDate: rows.map((r) => r.event), items: rows.map((r) => r.items || ''), primaryDocument: rows.map(() => 'main.htm') });
 
 /** A small SEC: `filed` is what the firm's list shows, `index` the daily index rows by day (absent = no index), `texts` the main documents by accession. */
-function sec({ filed = BASE, index = {}, texts = {}, files = [], pages = {}, change = (url, body) => body }) {
+function sec({ filed = BASE, index = {}, texts = {}, files = [], pages = {}, change = (url, body) => body, names = ['AAPL'] }) {
   const asked = [], list = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [i, { ticker: 'X' + i, cik_str: 9000000 + i }])); list.a = { ticker: 'AAPL', cik_str: 320193 };
   const get = async (url) => {
     asked.push(url.replace(/^https:\/\/(www|data)\.sec\.gov\//, ''));
     const day = /company\.(\d{4})(\d\d)(\d\d)\.idx/.exec(url), accn = Object.keys(texts).find((a) => url.includes(a.replace(/-/g, '')) && url.endsWith('/main.htm')), old = Object.keys(pages).find((p) => url.endsWith(p));
     const body = url.endsWith('company_tickers.json') ? JSON.stringify(list) : day ? (index[day.slice(1).join('-')] ? INDEX(index[day.slice(1).join('-')]) : null)
-      : old ? JSON.stringify(page(pages[old])) : url.endsWith('/submissions/CIK' + CIK + '.json') ? JSON.stringify({ cik: CIK, name: 'Firm', formerNames: [], filings: { files, recent: page(filed) } }) : accn ? texts[accn] : null;
+      : old ? JSON.stringify(page(pages[old])) : url.endsWith('/submissions/CIK' + CIK + '.json') ? JSON.stringify({ cik: CIK, name: 'Firm', tickers: names, formerNames: [], filings: { files, recent: page(filed) } }) : accn ? texts[accn] : null;
     const out = change(url, body);
     if (out instanceof Error) throw out;
     return out;
@@ -49,7 +49,7 @@ test('only the firm the index names is read, then the document of its new item',
 
 test('every form that matters makes the list be read: signs, corrections, the reports after a late one, the end of the duty', async () => {
   const state = await calm();
-  for (const [form, reads] of [['8-K', 1], ['8-K/A', 1], ['8-K12B', 1], ['NT 10-K', 1], ['NT 10-Q', 1], ['NT 10-Q/A', 1], ['NT 20-F', 1], ['10-K', 1], ['10-Q', 1], ['10-K/A', 1], ['20-F', 1], ['40-F', 1], ['15-12G', 1], ['15F-12B', 1], ['NT 11-K', 0], ['4', 0], ['S-8', 0], ['424B3', 0]]) {
+  for (const [form, reads] of [['8-K', 1], ['8-K/A', 1], ['8-K12B', 1], ['NT 10-K', 1], ['NT 10-Q', 1], ['NT 10-Q/A', 1], ['NT 20-F', 1], ['10-K', 1], ['10-Q', 1], ['10-K/A', 1], ['20-F', 1], ['40-F', 1], ['15F-12B', 1], ['15-12G', 0], ['NT 11-K', 0], ['4', 0], ['S-8', 0], ['424B3', 0]]) {
     const server = sec({ index: { '2026-08-05': [[form, CIK, A(7)]] } });
     await run(state, '2026-08-06', server);
     assert.equal(server.count('submissions'), reads, form);
@@ -68,7 +68,7 @@ test('until the list shows the filing the index names, nothing is said; what was
   for (const [gone, other] of [[false, true], [true, false]]) assert.deepEqual(await late(gone, other), { [CIK]: { [A(5)]: '2026-08-06' } }, 'it is still there, or SEC refuses everything');
 });
 
-test('a text that is missing, cut off or refused is unclear and asked for again; one without the heading stays unclear', async () => {
+test('a text that is missing, cut off or refused is unclear and asked for again; one that says nothing of the item stays unclear', async () => {
   const state = await calm(), index = { '2026-08-05': [['8-K', CIK, A(2)]] }, go = (texts, change) => run(state, '2026-08-06', sec({ filed: [...BASE, EIGHT], index, texts, change }));
   for (const [name, r] of Object.entries({ missing: await go({}), 'cut off': await go({ [A(2)]: TEXT.slice(0, 40) }), refused: await go({}, (url, body) => (url.endsWith('main.htm') ? net() : body)) })) {
     assert.deepEqual([row(r.state, '2026-08-06'), r.stats.failed.length], [['full', null, [], ['text-not-read']], 1], name);
@@ -212,9 +212,11 @@ test('a run that would take a sign away writes no file, leaves the published one
   } finally { globalThis.fetch = real; console.log = log; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('a state ahead of the data day stops the run; a ticker SEC no longer lists keeps its firm, a ticker given to another firm does not', async () => {
-  const state = await calm();
+test('a state ahead of the data day stops the run; a ticker missing in SEC\'s list keeps its firm only while the firm\'s own list names it', async () => {
+  const state = await calm(), nameless = (await run(null, '2026-08-05', sec({ names: ['AAPLW'] }))).state;
   await assert.rejects(run(state, '2026-08-04', sec({})), /ahead of the data day/);
-  const swap = (to) => (url, body) => (url.endsWith('company_tickers.json') ? (to ? body.replace('"cik_str":320193', '"cik_str":' + to) : body.replace('"AAPL"', '"OTHER"')) : body), cik = async (to) => (await run(state, '2026-08-06', sec({ index: days('05'), change: swap(to) }))).state.tickers;
-  assert.deepEqual([await cik(null), await cik(9000001)], [{ AAPL: CIK, NOCIK: null }, { AAPL: '0009000001', NOCIK: null }]);
+  const swap = (to) => (url, body) => (url.endsWith('company_tickers.json') ? (to ? body.replace('"cik_str":320193', '"cik_str":' + to) : body.replace('"AAPL"', '"OTHER"')) : body), cik = async (to, from = state) => (await run(from, '2026-08-06', sec({ index: days('05'), change: swap(to) }))).state.tickers;
+  assert.deepEqual([await cik(null), await cik(9000001), await cik(null, nameless), await cik(320193, nameless)], [{ AAPL: CIK, NOCIK: null }, { AAPL: '0009000001', NOCIK: null }, { AAPL: null, NOCIK: null }, { AAPL: CIK, NOCIK: null }]);
+  const back = await run({ ...state, tickers: { ...state.tickers, NOCIK: null } }, '2026-08-06', sec({ index: days('05'), change: swap(9000001) })), later = await run(back.state, '2026-08-07', sec({ index: days('06'), change: swap(null) }));
+  assert.equal(later.state.tickers.AAPL, null, 'a ticker another firm had in between does not fall back to the old number');
 });
