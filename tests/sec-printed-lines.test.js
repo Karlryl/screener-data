@@ -176,6 +176,19 @@ test('net income: a statement with one profit, or with the row of the common sha
   assert.equal(page([total(), others(8), [':NetIncomeLossAvailableToCommonStockholdersDiluted', 'Net income for diluted shares', 90 * U], common(92)]), no, 'something else stands in between');
   assert.equal(page([total(), [':OtherIncome', 'Income of the trust', 8 * U], common(92)]), no, 'taken off, but not for minorities');
   assert.equal(page([total(), others(3, 'Units of the Operating Partnership'), others(5, 'Interests in consolidated property partnerships'), others(8, 'Total net income attributable to noncontrolling interests'), common(92)]), '92 profit-less-minorities', 'the total of the minorities stands for its parts (Kilroy)');
+  // Which rows are a share of others is said by the name, by the concept, or by both (review of 2026-12-25: each of these decided real cells and no test held it).
+  assert.equal(page([total(26.542), [':NetIncomeLossAllocatedToLimitedPartners', 'Net income attributable to common unitholders', 26.011 * U], [':NetIncomeLossAllocatedToGeneralPartners', 'Net income attributable to the general partner', 0.531 * U]]), no, 'the share of the general partner is not the profit of the unitholders (Natural Resource Partners)');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NetIncomeLossAllocatedToLimitedPartners', 'Common units', 98 * U]]), no, 'limited partners named by the concept only');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable'.replace('Noncontrolling', ''), 'Common units', 1 * U]]), no, 'an operating partnership likewise');
+  assert.equal(page([total(49.794), [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable', 'Common units in CDPLP', -1.069 * U], ['cdp:MinorityInterestInNetIncomeLossOtherIncludingJointVenturesMinorityInterests', 'Other consolidated entities', -0.984 * U], ['cdp:NetIncomeLossAvailableToCommonStockholdersIncludingParticipatingSecurities', 'Net income attributable to common shareholders', 47.741 * U]]), '47.741 profit-less-minorities', 'COPT Defense');
+  assert.equal(page([[':IncomeLossIncludingPortionAttributableToNoncontrollingInterest', 'Income Before Taxes', 131 * U], total(), eps(2.5e6), shares(40e6)]), yes, 'the profit before taxes names minorities in its concept only (Illinois Tool Works)');
+  assert.equal(page([['osk:IncomeLossFromContinuingOperationsBeforeMinorityInterestAndIncomeLossFromEquityMethodInvestments', 'Income before earnings of unconsolidated affiliates', 99 * U], total(), eps(2.5e6), shares(40e6)]), yes, 'Oshkosh');
+  assert.equal(page([total(2999), ['bam:NetIncomeLossAttributableToPreferredRedeemableNoncontrollingInterest', 'Preferred shares redeemable non-controlling interest', -33 * U], ['bam:NetIncomeLossAttributableToRedeemableNoncontrollingInterestInConsolidatedFunds', 'Redeemable non-controlling interest in consolidated funds', -42 * U], others(-256, 'Non-controlling interest in consolidated entities'), ['bam:NetIncomeLossAttributableToNoncontrollingInterestInConsolidatedFunds', 'Non-controlling interests in consolidated funds', -23 * U], common(2645, 'Net income attributable to the common stockholders')]), '2645 profit-less-minorities', 'the last of several is their total only if the others add up to it (Brookfield)');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NetIncomeLossAttributableToParentDiluted', 'Net income attributable to Oceaneering', 100 * U]]), no, 'a row for the shareholders says that there are others');
+  // A row of the shareholders that repeats the profit, while minorities stand elsewhere or are filed.
+  assert.deepEqual([page([total(), common(100), others(8)]), page([others(8), total(), common(100)]), page([total(), common(100)], { NetIncomeLossAttributableToNoncontrollingInterest: 8 * U }), page([total(), common(100), others(0)])], [no, no, no, '100 undefined'], 'minorities of zero: the profit itself');
+  // 5.1 million shares are printed in tenths of a million: up to 3.2 percent of the profit could be hidden, not 2.3.
+  assert.deepEqual([page([total(1.8), eps(0.35e6), shares(5.1e6)]), page([total(18), eps(0.35e6), shares(51.1e6 + 1)])], [no, '18 earnings-per-share']);
   // b. preferred dividends alone lead to the row of the common shareholders
   assert.deepEqual([page([total(), preferred(3), common(97)]), page([total(), preferred(-3), common(97)])], Array(2).fill('100 profit-less-preferred-dividends'));
   assert.equal(page([total(), preferred(3), common(95)]), no);
@@ -414,6 +427,14 @@ test('a quarter whose earnings per share fail the proof does not come back from 
   assert.equal(read(9200).value, 9200 * K);
   assert.deepEqual([read(-2590).value, read(-2590).reason], [null, 'only-profit-before-minorities-on-statement']);
 });
+test('a quarter whose own row proves nothing comes back from longer periods for which the profit of the parent is filed (American Tower, Alliant)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const S = '2026-01-01', JUN = '0001193125-26-314184', SEP = '0001193125-26-428998', M = 1e6, fact = (start, end, val, accn, filed) => ({ start, end, val: val * M, accn, filed, form: '10-Q', fy: 2026, fp: 'Q3' });
+  const page = (q, m, a, b) => [{ kind: 'income', tol: 5e4, rows: [['Revenues', 'Total revenues', 3801, 11403], ['IncomeTaxExpenseBenefit', 'Taxes', 30, 90], ['ProfitLoss', 'Net income', a + 7, b + 7], ['OtherNonoperatingIncomeExpense', 'Other', 7, 7], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to common stockholders', a, b]].map(([c, label, x, y]) => ({ concept: 'us-gaap:' + c, label, values: { [q]: x * M, [m]: y * M } })) }];
+  const facts = { facts: { 'us-gaap': { NetIncomeLoss: { units: { USD: [fact(S, '2026-06-30', 200, JUN, '2026-07-30'), fact(S, '2026-09-30', 301.5, SEP, '2026-10-29')] } } } } };
+  const cell = officialStatements(facts, { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 90, 200), [SEP]: page('202609|3', '202609|9', 101.5, 301.5) } }).quarters[0].netIncome;
+  assert.equal(cell.value, 101.5 * M);
+});
 test('a fourth quarter calculated from two profits that stand on earnings per share carries what both could hide (Antero Midstream, 2025)', () => {
   const { officialStatements } = require('../lib/sec-official-statements.js');
   const SEP = '0001193125-25-000001', YEAR = '0001193125-26-000002', K = 1e3, S = '2025-01-01', fact = (end, val, accn, form, filed) => ({ start: S, end, val: val * K, accn, form, filed });
@@ -489,7 +510,7 @@ test('net income of the shareholders: a minority row named after comprehensive i
   const net = (...rows) => own('income', [...sales, ...rows], 'netIncome');
   assert.equal(net(all(100e6), less(8e6, 'Less: net income and comprehensive income attributable to noncontrolling interests'), parent(92e6)), 92e6);
   assert.deepEqual([net(all(-94e6), less(null), parent(-94e6)), net(all(-94e6), less(null), parent(-93e6)), net(all(-94e6), parent(-94e6))], [-94e6, no, -94e6], 'blank and equal; blank and unequal; no such row at all, and the row of the shareholders repeats the profit');
-  assert.equal(net(all(-94e6), less(null), parent(-94e6, 'Net loss available to common shareholders')), -94e6, 'nothing in between, no preferred shares');
+  assert.deepEqual(['Net loss available to common shareholders', 'Net loss attributable to common shareholders', 'Net loss of the group'].map((l) => net(all(-94e6), less(null), parent(-94e6, l))), [-94e6, -94e6, no], 'nothing in between, no preferred shares; a row that names no holders proves nothing');
   assert.equal(net(all(-94e6), less(null), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 5e6], parent(-94e6)), no);
   assert.equal(net(all(976.7e6), less(3.2e6), parent(973.4e6)), 973.4e6, 'printed in tenths of a million: 973.5 by the sum, 973.4 on the page');
   assert.equal(net(all(976.7e6), less(3.2e6), parent(973.3e6)), no, 'two units are no rounding');
@@ -504,6 +525,9 @@ test('net income of the shareholders: each word that keeps a row out, the filed 
   assert.equal(net([':NetIncomeLoss', 'Net loss attributable to Legacy unitholders prior to the business combination', -72e6]), 'profit-of-the-owners-before', 'Symbotic 2022');
   assert.equal(read([all, less(8e6), parent(92e6)]).proof, 'profit-less-minorities');
   assert.equal(net(all, less(0), parent(100e6)), 'taken', 'no minorities in this quarter: the profit of all');
+  // Thermo Fisher, third quarter 2024: 1,629, others 0 by rounding, the parent 1,630.
+  const tmo = (own, label) => read([all, less(0), parent(own, label)]).rows?.[0].values[Y];
+  assert.deepEqual([tmo(101e6), tmo(100e6), tmo(80e6), tmo(101e6, 'Net income available to common stockholders')], [101e6, 100e6, 100e6, 100e6], 'the parent\'s own row, but only one printed unit beside the profit of all');
   assert.equal(net(all, less(8e6, 'Accretion of redeemable noncontrolling interests to redemption value'), parent(92e6)), no, 'a redemption value named after the minorities');
   assert.equal(net(all, less(8e6), parent(91.5e6)), no, 'half a percent beside it');
   const filed = read([all, [':NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to Alliant', 92e6]], (c) => (c === 'NetIncomeLoss' ? 92e6 : null));

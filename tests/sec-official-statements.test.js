@@ -187,7 +187,7 @@ test('a derived quarter carries half the unit of each of its filings (CoreWeave:
 });
 test('a firm without 10-Q and 10-K is named after the foreign form it filed last (Agnico Eagle)', () => {
   const by = (...forms) => filedStatements(firm({ Revenues: forms.map(([form, filed]) => ({ ...YEAR()[0], form, filed })) }), { asOf: DAY }).status;
-  assert.deepEqual([by(['20-F', '2015-03-01'], ['40-F', '2026-03-01']), by(['40-F', '2015-03-01'], ['20-F', '2026-03-01']), by(['40-F/A', '2026-03-01'])], ['files-40-F', 'files-20-F', 'files-40-F']);
+  assert.deepEqual([by(['20-F', '2015-03-01'], ['40-F', '2026-03-01']), by(['40-F', '2015-03-01'], ['20-F', '2026-03-01']), by(['40-F/A', '2026-03-01']), by(['40-F', '2010-03-01'], ['20-F', '2015-03-01'], ['40-F', '2026-03-01'])], ['files-40-F', 'files-20-F', 'files-40-F', 'files-40-F']);
 });
 test('rounding: two printed versions of one period are a restatement, also when they lie one unit apart; the newest is only counted', () => {
   const q = second(251 * M, 150 * M, [f('2025-04-01', '2025-06-30', 151 * M, '2025-11-03', 'q3')]);
