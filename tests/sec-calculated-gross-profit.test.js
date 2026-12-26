@@ -2,7 +2,7 @@
 // tests/sec-calculated-gross-profit.test.js: revenue less the whole cost of revenue, where a statement prints no gross profit (rule 10, W17 step 8).
 // The rows are those of the filings named beside them, amounts in millions of dollars.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { printedLines } = require('../lib/sec-printed-lines.js');
+const { printedLines, fromPage } = require('../lib/sec-printed-lines.js');
 const { officialStatements, checkYearSums, quartersNearYear } = require('../lib/sec-official-statements.js');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
 const K = '202512|12';
@@ -38,7 +38,7 @@ const DNOW = [[SALES, 'Revenue', 606], [':CostOfGoodsAndServicesSold', 'Cost of 
 
 test('one row that is the whole cost of revenue, directly behind the revenue', () => {
   assert.deepEqual([cost(ALPHABET), proof(ALPHABET)], [162535, 'whole-cost-of-revenue']);
-  assert.equal(cost(MACYS), -13497, 'printed with a minus; other revenue has no cost of its own');
+  assert.equal(cost(but(MACYS, 'Other revenue', null)), -13497, 'printed with a minus');
   assert.equal(cost(TG), 100.714, 'a total of one kind of overhead stands for its rows');
   assert.equal(cost(TARGET), 75511, 'the row of the depreciation itself says that the cost of sales holds its own');
 });
@@ -54,6 +54,7 @@ test('a cost that leaves something out by name gives nothing', () => {
   assert.equal(cost(but(ALPHABET, 'Cost of revenues', [, 'Cost of revenues (exclusive of depreciation and amortization shown separately below)'])), 'cost-of-revenue-leaves-costs-out');
   assert.equal(cost([[SALES, 'Net sales', 4178.547], [':CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization', 'Cost of goods sold', 2966.083], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 68.561], [SGA, 'Selling, general, and administrative expense', 248.651], [':GainLossOnSaleOfOtherAssets', 'Gain on disposal of assets, net', -25.878], [':AssetImpairmentCharges', 'Impairment charges', 3.735], [':InsuredEventGainLoss', 'Gain on insurance proceeds', -41.147], [OI, 'Operating income', 958.542]]), 'cost-of-revenue-leaves-costs-out');
   assert.equal(cost([ALPHABET[0], [':CostsAndExpensesAbstract', 'Costs and expenses (exclusive of depreciation shown below):', null], ...ALPHABET.slice(1)]), 'cost-of-revenue-leaves-costs-out', 'a heading speaks for its rows');
+  assert.equal(cost(but(ALPHABET, 'Cost of revenues', [, 'Cost of revenues, net of amortization of acquired intangible assets'])), 'cost-of-revenue-leaves-costs-out');
 });
 test('depreciation or amortisation printed apart refuses the cost, whatever its name says', () => {
   assert.equal(cost(PFIZER), 'depreciation-or-amortization-printed-apart');
@@ -63,7 +64,9 @@ test('another cost of what was sold beside the row, or a row nobody knows', () =
   assert.equal(cost(AMAZON), 'other-costs-beside-the-cost-of-revenue', 'fulfillment');
   assert.equal(cost(DNOW), 'other-costs-beside-the-cost-of-revenue', 'warehousing: 2026 it was moved into the cost');
   assert.equal(cost(but(DNOW, 'Warehousing, selling and administrative', [, 'Selling and administrative'])), 471);
-  for (const label of ['Occupancy', 'Royalties', 'Cost of licenses', 'Shipping and handling', 'Flight equipment']) assert.equal(cost(but(ALPHABET, 'Research and development', ['own:X', label])), 'other-costs-beside-the-cost-of-revenue', label);
+  for (const label of ['Occupancy', 'Royalties', 'Cost of licenses', 'Shipping and handling']) assert.equal(cost(but(ALPHABET, 'Research and development', ['own:X', label])), 'other-costs-beside-the-cost-of-revenue', label);
+  assert.equal(cost(but(ALPHABET, 'Research and development', [':OtherCostOfOperatingRevenue', 'Other'])), 'other-costs-beside-the-cost-of-revenue', 'only the concept names a cost');
+  assert.equal(cost(but(ALPHABET, 'Research and development', ['own:X', 'Flight equipment'])), 'row-beside-the-cost-not-understood');
 });
 test('a cost of goods or of services alone needs a revenue that is nothing else', () => {
   const alnylam = [[SALES, 'Total revenues', 3713.937], [':CostOfGoodsAndServicesSold', 'Cost of goods sold', 677.166], [RD, 'Research and development', 1319.775], [SGA, 'Selling, general and administrative', 1210.713], [ALL, 'Total operating costs and expenses', 3207.654], [OI, 'Income (loss) from operations', 506.283]];
@@ -74,6 +77,28 @@ test('income of another kind in the revenue, costs above the cost, no overhead a
   assert.equal(cost([[':PremiumsEarnedNet', 'Premiums', 134751], [':NetInvestmentIncome', 'Net investment income', 2233], [':Revenues', 'Total revenues', 402067], [':CostOfGoodsAndServicesSold', 'Cost of products sold', 221167], [':PolicyholderBenefitsAndClaimsIncurredNet', 'Health care costs', 125538], [':OtherCostAndExpenseOperating', 'Operating expenses', 44977], [':GoodwillImpairmentLoss', 'Goodwill impairment', 5725], [ALL, 'Total operating costs', 397407], [OI, 'Operating income', 4660]]), 'revenue-holds-finance-income', 'CVS');
   assert.equal(cost([ALPHABET[0], ['own:Labor', 'Field compensation', 1000], ...ALPHABET.slice(1)]), 'costs-above-the-cost-of-revenue');
   assert.equal(cost([[SALES, 'Total revenue', 113.288], [':CostOfGoodsAndServicesSold', 'Cost of sales', 0.753], [RD, 'Research and development', null], [SGA, 'Selling, general and administrative', null], [ALL, 'Total operating costs and expenses', 369.315], [OI, 'Loss from operations', -256.027]]), 'cost-of-revenue-without-overhead', 'ImmunityBio');
+});
+test('income beside the sales in the revenue leaves the line empty', () => {
+  assert.equal(cost(MACYS), 'revenue-holds-other-income', 'credit cards');
+  // Walmart 0000104169-26-000055.
+  assert.equal(cost(but(MACYS, 'Other revenue', [, 'Membership and other income'])), 'revenue-holds-other-income');
+  // Only the page divides the revenue. ADP 0000008670-26-000044, BJ's 0001531152-26-000086, Cintas 0000723254-26-000028 (each part has its cost).
+  const divided = (rows, ...parts) => { const s = income(rows); s[0].divided = parts.map(([concept, part, v, axis = 'srt_ProductOrServiceAxis']) => ({ concept: 'us-gaap' + concept, part, axis, values: { [K]: v * 1e6 } })); const x = printedLines(s)('costOfRevenue', K); return x.rows ? x.rows[0].values[K] / 1e6 : [x.reason, x.label]; };
+  assert.deepEqual(divided(ALPHABET, [':Revenues', 'Revenues, other than interest on funds held for clients', 300000], [':Revenues', 'Interest on funds held for clients', 100000]), ['revenue-holds-finance-income', 'Revenues, other than interest on funds held for clients']);
+  assert.deepEqual(divided(ALPHABET, [':Revenues', 'Financial Services', 100000, 'us-gaap_StatementBusinessSegmentsAxis'])[0], 'revenue-holds-finance-income');
+  assert.deepEqual(divided(ALPHABET, [':Revenues', 'Net sales', 300000], [':Revenues', 'Membership fee income', 100000]), ['revenue-holds-other-income', 'Membership fee income']);
+  assert.equal(divided(ALPHABET, [':Revenues', 'Uniform Rental and Facility Services', 300000], [':Revenues', 'Other', 100000], [':CostOfRevenue', 'Other', 50000]), 162535);
+  assert.deepEqual(divided(ALPHABET, [':CostOfRevenue', 'Interest', 5]), 162535, 'a part of another row says nothing about the revenue');
+  // fromPage hands the parts on and makes no row of them; a subsidiary is no part.
+  const page = { unit: 1e6, columns: [K], rows: [{ concept: 'us-gaap:Revenues', label: 'Revenues', values: [5490.7], member: false }, { concept: 'us-gaap:Revenues', label: 'Revenues', values: [329.3], member: true, axis: 'srt_ProductOrServiceAxis', part: 'Interest on funds held for clients' }, { concept: 'us-gaap:Revenues', label: 'Revenues', values: [10], member: true, axis: 'dei_LegalEntityAxis', part: 'Interest Corp' }] };
+  assert.deepEqual([fromPage(page, 'income').rows.length, fromPage(page, 'income').divided.map((d) => [d.part, d.values[K]]), fromPage(page, 'cash').divided], [1, [['Interest on funds held for clients', 329.3e6]], undefined]);
+});
+test('a revenue after excise tax counts, a revenue under another definition does not', () => {
+  const taxed = [[':RevenueFromContractWithCustomerIncludingAssessedTax', 'Sales', 1100], [':ExciseAndSalesTaxes', 'Excise taxes', 100], [SALES, 'Net sales', 1000], [':CostOfGoodsAndServicesSold', 'Cost of sales', 400], [SGA, 'Selling, general and administrative', 350], [OI, 'Operating income', 250]];
+  const revenue = printedLines(income(taxed))('revenue', K);
+  assert.deepEqual([revenue.definition, cost(taxed)], ['after-excise-tax', 400]);
+  const lent = [[':Revenues', 'Total revenues', 1000], [':InterestExpense', 'Interest expense', 100], [':RevenuesNetOfInterestExpense', 'Net revenues', 900], [':CostOfRevenue', 'Cost of revenue', 400], [SGA, 'Selling, general and administrative', 350], [OI, 'Operating income', 150]];
+  assert.deepEqual([printedLines(income(lent))('revenue', K).definition, cost(lent)], ['before-interest-expense', 'revenue-under-another-definition']);
 });
 test('the statement must add up with the cost, so that no row stands beside it unread', () => {
   assert.equal(cost(CATERPILLAR), 'costs-do-not-add-up');
@@ -87,7 +112,7 @@ test('the statement must add up with the cost, so that no row stands beside it u
 
 const FILINGS = [['q225', '10-Q', '2025-08-05', [['2025-04-01', '2025-06-30', 3, 1], ['2025-01-01', '2025-06-30', 6, 2]]], ['q325', '10-Q', '2025-11-05', [['2025-07-01', '2025-09-30', 3, 1], ['2025-01-01', '2025-09-30', 9, 3]]], ['q125', '10-Q', '2025-05-05', [['2025-01-01', '2025-03-31', 3, 1]]], ['k25', '10-K', '2026-02-20', [['2025-01-01', '2025-12-31', 12, 4.2]]]];
 /** A firm with nine months and a year; `change(rows, accn, months)` alters the rows [concept, label, amount in millions] of one column of a filing. */
-function firm(change = (rows) => rows, more = []) {
+function firmInput(change = (rows) => rows, more = []) {
   const facts = {}, prints = {};
   const base = (scale) => [[':Revenues', 'Revenue', 1000 * scale], [':CostOfRevenue', 'Cost of revenue', 400 * scale], [SGA, 'Selling, general and administrative', 350 * scale], [ALL, 'Total costs and expenses', 750 * scale], [OI, 'Income from operations', 250 * scale], [':NetIncomeLoss', 'Net income', 200 * scale]];
   for (const [accn, form, filed, cols] of [...FILINGS, ...more]) {
@@ -98,8 +123,9 @@ function firm(change = (rows) => rows, more = []) {
     }
     prints[accn] = [{ kind: 'income', tol: 5e5, rows: [...rows.values()] }];
   }
-  return officialStatements({ cik: 1, facts: { 'us-gaap': facts } }, { asOf: '2026-03-31', prints });
+  return { facts: { 'us-gaap': facts }, prints };
 }
+const firm = (...a) => { const { facts, prints } = firmInput(...a); return officialStatements({ cik: 1, facts }, { asOf: '2026-03-31', prints }); };
 const gross = (row) => [row.grossProfit.value === null ? row.grossProfit.reason : row.grossProfit.value / 1e6, row.grossProfit.derivation, row.grossProfit.calculated];
 test('the figure of a year and of its quarters says that it is calculated, from the two rows of the same filings', () => {
   const o = firm(), y = o.years[0].grossProfit, [q4, q3] = o.quarters;
@@ -113,6 +139,11 @@ test('a printed gross profit wins and is never marked', () => {
   const o = firm((rows, accn) => (accn === 'k25' || accn === 'q325' ? [...rows.slice(0, 2), [':GrossProfit', 'Gross profit', rows[0][2] * 0.6], ...rows.slice(2)] : rows));
   assert.deepEqual([gross(o.years[0]), ...o.quarters.slice(0, 3).map(gross)], [[2520, 'reported-year', undefined], [720, 'year-minus-9M', undefined], [600, 'reported-3M', undefined], [600, 'revenue-less-cost-of-revenue', true]]);
   assert.deepEqual([o.derived.ttm.grossProfit.derivation, o.derived.ttm.grossProfit.calculated], ['printed-year', undefined]);
+  // Printed, but not as filed: that is no row that is missing.
+  const { facts, prints } = firmInput((rows, accn) => (accn === 'k25' ? [...rows.slice(0, 2), [':GrossProfit', 'Gross profit', 2520], ...rows.slice(2)] : rows));
+  facts['us-gaap'].GrossProfit.units.USD[0].val = 2600e6;
+  const bad = officialStatements({ cik: 1, facts }, { asOf: '2026-03-31', prints }).years[0].grossProfit;
+  assert.deepEqual([bad.value, bad.reason, bad.costOfRevenue], [null, 'printed-and-filed-figure-differ', undefined]);
 });
 test('a rounded difference that is too rough stays empty', () => {
   const o = firm((rows) => rows.map(([c, l, v]) => [c, l, c === ':CostOfRevenue' ? v * 2.4 : c === SGA ? v * 0.1 : c === ALL ? v / 750 * 995 : c === OI ? v / 50 : v]));
@@ -139,11 +170,56 @@ test('it falls with its revenue, and the newest report decides about the cost to
 test('no calculation for a firm of which one filing speaks against the cost', () => {
   const reason = (o) => [...new Set([...o.years, ...o.quarters].map((r) => r.grossProfit.costOfRevenue ?? r.grossProfit.derivation))];
   const named = firm((rows, accn) => (accn === 'q325' ? rows.map((r) => (r[0] === ':CostOfRevenue' ? [r[0], 'Cost of revenue, excluding amortization of acquired intangible assets', r[2]] : r)) : rows));
-  assert.deepEqual(new Set(reason(named)), new Set(['another-filing-names-costs-left-out', 'cost-of-revenue-leaves-costs-out']), 'Neurocrine');
+  assert.deepEqual(new Set(reason(named)), new Set(['another-filing:cost-of-revenue-leaves-costs-out', 'cost-of-revenue-leaves-costs-out']), 'Neurocrine');
+  // Aurinia printed the amortisation apart in one annual report only; Incyte called the same cost "Cost of product revenues"; a wait for another page says nothing.
+  const once = (edit) => reason(firm((rows, accn) => (accn === 'q125' ? edit(rows) : rows)));
+  assert.ok(once((rows) => [...rows.slice(0, 2), [SGA, 'Selling, general and administrative', rows[2][2] - 10], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 10], ...rows.slice(3)]).every((r) => /depreciation-or-amortization-printed-apart$/.test(r)));
+  assert.ok(once((rows) => rows.map((r) => (r[0] === ':CostOfRevenue' ? [r[0], 'Cost of product revenues', r[2]] : r))).every((r) => /cost-of-goods-or-services-only$/.test(r)));
+  assert.ok(once((rows) => rows.filter((r) => r[0] !== SGA)).includes('revenue-less-cost-of-revenue'), 'costs that do not add up are no word about the cost');
+  // Maravai restated the revenue of the period, 202.8 to 202.6: the printed gross profit is another one all the same.
+  const restated = (gp) => firm((rows, accn) => (accn === 'q226' ? [[':Revenues', 'Revenue', 998], [':CostOfRevenue', 'Cost of revenue', 998 - gp], [':GrossProfit', 'Gross profit', gp], [SGA, 'Selling, general and administrative', gp - 250], [OI, 'Income from operations', 250], [':NetIncomeLoss', 'Net income', 200]] : rows), [['q226', '10-Q', '2026-03-30', [['2025-04-01', '2025-06-30', 3, 1]]]]);
+  assert.deepEqual(reason(restated(585)).filter((r) => r && !/^reported|^year-minus/.test(r)), ['printed-gross-profit-is-another']);
   // DNOW: the next year prints a gross profit for the second quarter of 2025, 129 where revenue less the old cost gives 144.
   const later = (gp) => firm((rows, accn) => (accn === 'q226' ? [[':Revenues', 'Revenue', 1000], [':CostOfRevenue', 'Cost of revenue', 1000 - gp], [':GrossProfit', 'Gross profit', gp], [SGA, 'Selling, general and administrative', gp - 250], [OI, 'Income from operations', 250], [':NetIncomeLoss', 'Net income', 200]] : rows), [['q226', '10-Q', '2026-03-30', [['2025-04-01', '2025-06-30', 3, 1]]]]);
   assert.deepEqual(reason(later(585)).filter((r) => r !== 'reported-3M'), ['printed-gross-profit-is-another']);
   assert.deepEqual(reason(later(600)).filter((r) => r !== 'reported-3M'), ['revenue-less-cost-of-revenue']);
+});
+test('loans to the buyers that no page divides from the revenue leave the line empty', () => {
+  // D.R. Horton, quarter to 6/2026 (0000882184-26-000096): gains of 142.1 on sales of loans are filed, the page prints one revenue of 9,227.1.
+  const with1 = (concept, val, prints) => { const f = firmInput(); f.facts['us-gaap'][concept] = { units: { USD: [{ start: '2025-01-01', end: '2025-12-31', val, accn: 'k25', form: '10-K', filed: '2026-02-20' }] } }; if (prints) prints(f.prints); return gross(officialStatements({ cik: 1, facts: f.facts }, { asOf: '2026-03-31', prints: f.prints }).years[0])[0] ?? 'empty'; };
+  const why = (...a) => { const f = firmInput(); f.facts['us-gaap'][a[0]] = { units: { USD: [{ start: '2025-01-01', end: '2025-12-31', val: a[1], accn: 'k25', form: '10-K', filed: '2026-02-20' }] } }; return officialStatements({ cik: 1, facts: f.facts }, { asOf: '2026-03-31', prints: f.prints }).years[0].grossProfit.costOfRevenue; };
+  assert.equal(why('GainLossOnSalesOfLoansNet', 5e6), 'revenue-may-hold-income-from-loans');
+  assert.equal(with1('GainLossOnSalesOfLoansNet', 0), 2520, 'an amount of nothing');
+  assert.equal(with1('GainLossOnSalesOfLoansNet', 5e6, (p) => { p.k25[0].divided = [{ concept: 'us-gaap:Revenues', part: 'Homes', axis: 'srt_ProductOrServiceAxis', values: { '202512|12': 4200e6 } }]; }), 2520, 'the page divides the revenue');
+});
+test('a later filing that cuts the costs of a period otherwise ends the older figures', () => {
+  // Parker-Hannifin, year to 6/2022: cost of sales 11,387.3 in the report of that year (0000076334-22-000034), 10,550.3 a year later (0000076334-23-000042).
+  const cut = (cost) => firm((rows, accn) => (accn === 'k26' ? rows.map((r) => (r[0] === ':CostOfRevenue' ? [r[0], r[1], r[2] + cost] : r[0] === SGA ? [r[0], r[1], r[2] - cost] : r)) : rows), [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]]]);
+  const o = cut(-300);
+  assert.equal(o.quarters[0].grossProfit.value, null);
+  assert.deepEqual(gross(o.years[0]), [2820, 'revenue-less-cost-of-revenue', true]);
+  assert.deepEqual([...new Set(o.quarters.slice(1).map((q) => q.grossProfit.costOfRevenue))], ['costs-cut-otherwise-by-a-later-filing']);
+  assert.deepEqual(gross(cut(0).quarters[1]), [600, 'revenue-less-cost-of-revenue', true], 'the same cost again changes nothing');
+});
+test('a quarter that is a difference needs the same rows on both sides, both figures from one filing', () => {
+  // Constructed: the annual report moves cost into another overhead row, the nine months do not.
+  const moved = (label, sga = 'Selling, general and administrative') => firm((rows, accn) => (accn === 'k25' ? rows.map((r) => (r[0] === ':CostOfRevenue' ? [r[0], label, r[2] - 420] : r[0] === SGA ? [r[0], sga, r[2] + 420] : r)) : rows)).quarters[0].grossProfit;
+  assert.equal(moved('Cost of sales').costOfRevenue, 'costs-cut-differently-in-the-two-periods');
+  assert.equal(moved('Cost of revenue', 'Selling, general, administrative and technology expenses').costOfRevenue, 'costs-cut-differently-in-the-two-periods');
+  assert.equal(moved('Costs of revenue').value, 1140e6, 'plural is no other name; a shift under the same names is not to be seen here');
+});
+test('an older filing that prints the gross profit of the period wins over the calculation', () => {
+  // Deluxe: 0000027996-25-000051 prints 1,126.450 for 2024, 0000027996-26-000037 prints none any more.
+  const o = firm((rows, accn) => (accn === 'k25' ? [...rows.slice(0, 2), [':GrossProfit', 'Gross profit', 2520], ...rows.slice(2)] : rows), [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]]]), g = o.years[0].grossProfit;
+  assert.deepEqual([g.value / 1e6, g.derivation, g.calculated, g.accn, g.filed], [2520, 'reported-year', undefined, 'k25', '2026-02-20']);
+});
+test('filing and day of a calculated figure belong together; two figures got in different ways give none', () => {
+  // Cintas, year to 5/2025: the first filing that prints both rows, with its own day.
+  const y = firm(undefined, [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]]]).years[0].grossProfit;
+  assert.deepEqual([y.accn, y.form, y.filed], ['k25', '10-K', '2026-02-20']);
+  // The cost of the nine months has no row, so that of the fourth quarter is the year less three quarters.
+  const q = firm((rows, accn, months) => (accn === 'q325' && months === 9 ? rows.filter((r) => r[0] !== ':CostOfRevenue') : rows)).quarters[0];
+  assert.deepEqual([q.revenue.value / 1e6, q.grossProfit.costOfRevenue], [1200, 'derived-differently']);
 });
 
 test('the loader takes the figure and its label says calculated', () => {
