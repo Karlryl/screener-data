@@ -22,6 +22,10 @@ on:
         type: boolean
         required: false
         default: false
+      went_back:
+        description: 'Tickers that may go out together because their newest period went back, as the refusal names them: AAA,BBB,CCC'
+        required: false
+        default: ''
       publish:
         description: 'Publish the package as a release (main only)'
         type: boolean
@@ -128,10 +132,15 @@ jobs:
         if: steps.inputs.outputs.complete == 'yes'
         env:
           FIRST: ${{ inputs.first && 'yes' || 'no' }}
+          WENT_BACK: ${{ inputs.went_back }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          before=(--first yes)
+          before=(--first yes); went=()
+          if [ -n "$WENT_BACK" ]; then
+            if ! [[ "$WENT_BACK" =~ ^[A-Z0-9.-]+(,[A-Z0-9.-]+)*$ ]]; then echo "::error::went_back has to be tickers with commas between them"; exit 1; fi
+            went=(--went-back "$WENT_BACK")
+          fi
           if [ "$FIRST" != yes ]; then
             mkdir -p "$RUNNER_TEMP/last" "$RUNNER_TEMP/before"
             gh release download official-store --pattern official-store.json --dir "$RUNNER_TEMP/last"
@@ -142,7 +151,7 @@ jobs:
             tar -xzf "$RUNNER_TEMP/last/$last" -C "$RUNNER_TEMP/before"
             before=(--before "$RUNNER_TEMP/before")
           fi
-          node --max-old-space-size=6000 scripts/official-store-pack.js --parts "$RUNNER_TEMP/parts" --inputs official-store-inputs --out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}"
+          node --max-old-space-size=6000 scripts/official-store-pack.js --parts "$RUNNER_TEMP/parts" --inputs official-store-inputs --out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}" "${went[@]}"
           echo "name=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$RUNNER_TEMP/package/official-store.json")" >> "$GITHUB_OUTPUT"
 
       - name: Keep the package for the next job

@@ -68,6 +68,7 @@ async function build(opt) {
   writeFileAtomic(path.join(out, 'universe.json'), JSON.stringify({ rows: kept }) + '\n');
   const run = opt.run || ((script, args) => spawnSync(process.execPath, ['--max-old-space-size=6000', path.join(__dirname, script), ...args], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true }).status);
   const exists = opt.scriptExists || ((script) => fs.existsSync(path.join(__dirname, script)));
+  const named = (key) => Object.fromEntries([...new Set(kept.map((r) => cikOf.get(r.t)))].sort().filter((cik) => m.firms[cik][key]).map((cik) => [cik, m.firms[cik][key]]));
   const left = new Set(kept); let report = null;
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
@@ -79,7 +80,7 @@ async function build(opt) {
     if (part !== 'admission') continue;
     // Written here, so that the lapsed readings are named also when a later part stops; a store without all parts is refused by the package.
     report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length, fxSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(inputs, 'official-fx.json'))).digest('hex'),
-      daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: Object.fromEntries([...new Set(kept.map((r) => cikOf.get(r.t)))].sort().filter((cik) => m.firms[cik].notInFacts).map((cik) => [cik, m.firms[cik].notInFacts])),
+      daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: named('notInFacts'), notListed: named('notListed'),
       lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
     writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
   }
