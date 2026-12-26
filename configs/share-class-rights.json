@@ -206,6 +206,18 @@
    "symbol": "APAM",
    "accn": "0001517302-26-000047",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": 0.1416,
+    "cause": "the other source counts class A only and leaves out classes B and C with their partnership units",
+    "proof": [
+     {
+      "quote": "APAM held approximately 87% of the equity ownership interest in Holdings",
+      "section": "Nature of Business and Organization",
+      "accn": "0001517302-26-000047",
+      "url": "https://www.sec.gov/Archives/edgar/data/1517302/000151730226000047/R8.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassB;": {
      "result": "count-fixed",
@@ -297,6 +309,18 @@
    "symbol": "BATRA",
    "accn": "0001104659-26-020650",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": -0.0524,
+    "cause": "the other source values all three series at the price of series A; series C has its own, lower price",
+    "proof": [
+     {
+      "quote": "All series of our common stock participate on an equal basis with respect to dividends and distributions",
+      "section": "Stockholders' Equity",
+      "accn": "0001104659-26-020650",
+      "url": "https://www.sec.gov/Archives/edgar/data/1958140/000110465926020650/R17.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassB;": {
      "result": "count-fixed",
@@ -1492,6 +1516,18 @@
    "symbol": "FLNC",
    "accn": "0001868941-26-000057",
    "period": "2026-09-30",
+   "apart": {
+    "deviation": -0.0517,
+    "cause": "the other source counts class B-1 with the number of a year before (51,499,195) instead of the newest one (41,432,781)",
+    "proof": [
+     {
+      "quote": "Class B-1 common stock 41,432,781 51,499,195",
+      "section": "(Loss) Income per Share",
+      "accn": "0001868941-26-000057",
+      "url": "https://www.sec.gov/Archives/edgar/data/1868941/000186894126000057/R11.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassB1;": {
      "result": "count-fixed",
@@ -1932,6 +1968,30 @@
    "symbol": "KRP",
    "accn": "0001104659-26-020477",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": -0.158,
+    "cause": "the other source counts the class B units twice: the newest count (18,752,185) and the one right after the 9,500,000 units issued for an acquisition (13,807,606 + 9,500,000)",
+    "proof": [
+     {
+      "quote": "if at any time any record holder of one or more Class B units does not hold an equal number of Class B units and OpCo common units, we will issue additional Class B units to such holder or cancel Class B units held by such holder",
+      "section": "Exhibit 4 of the 10-K filed 2024-02-21",
+      "accn": "0001558370-24-001427",
+      "url": "https://www.sec.gov/Archives/edgar/data/1657788/000155837024001427/krp-20231231xex4d5.htm"
+     },
+     {
+      "quote": "the issuance of 9,500,000 common units representing limited liability company interests in OpCo (“OpCo common units”) and an equal number of Class B units",
+      "section": "ACQUISITIONS",
+      "accn": "0001104659-26-123313",
+      "url": "https://www.sec.gov/Archives/edgar/data/1657788/000110465926123313/R10.htm"
+     },
+     {
+      "quote": "13,807,606",
+      "section": "Cover 10-Q 2026-08-07",
+      "accn": "0001104659-26-092712",
+      "url": "https://www.sec.gov/Archives/edgar/data/1657788/000110465926092712/R1.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassB;": {
      "result": "count-fixed",
@@ -2067,6 +2127,18 @@
    "symbol": "LUNR",
    "accn": "0001628280-26-019865",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": 0.3103,
+    "cause": "the other source counts class A only and leaves out class C with the units of the earlier owners",
+    "proof": [
+     {
+      "quote": "the prior investors of Intuitive Machines, LLC owns 32.6% of the common units of Intuitive Machines, LLC",
+      "section": "Mezzanine Equity and Equity",
+      "accn": "0001628280-26-019865",
+      "url": "https://www.sec.gov/Archives/edgar/data/1844452/000162828026019865/R18.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassC;": {
      "result": "count-fixed",
@@ -2911,6 +2983,30 @@
    "symbol": "SEI",
    "accn": "0001628280-26-012501",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": -0.1972,
+    "cause": "the other source counts class B with two older cover counts added together (19,655,171 and 10,734,852) instead of the newest one (10,697,246)",
+    "proof": [
+     {
+      "quote": "the number of shares of Class B common stock outstanding and the number of Solaris LLC Units held by the holders of Class B common stock",
+      "section": "Equity and Non-controlling Interest",
+      "accn": "0001628280-26-012501",
+      "url": "https://www.sec.gov/Archives/edgar/data/1697500/000162828026012501/R22.htm"
+     },
+     {
+      "quote": "19,655,171",
+      "section": "Cover 10-Q 2025-11-06",
+      "accn": "0001697500-25-000042",
+      "url": "https://www.sec.gov/Archives/edgar/data/1697500/000169750025000042/R1.htm"
+     },
+     {
+      "quote": "10,734,852",
+      "section": "Cover 10-Q 2026-08-06",
+      "accn": "0001628280-26-054349",
+      "url": "https://www.sec.gov/Archives/edgar/data/1697500/000162828026054349/R1.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassB;": {
      "result": "count-fixed",
@@ -3242,6 +3338,18 @@
    "symbol": "TW",
    "accn": "0001758730-26-000015",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": 0.0841,
+    "cause": "the other source leaves out class C (18,000,000 shares), which belongs to the 50.9 % of the majority owner",
+    "proof": [
+     {
+      "quote": "owned 50.9% of the economic interest in TWM LLC",
+      "section": "Organization",
+      "accn": "0001758730-26-000015",
+      "url": "https://www.sec.gov/Archives/edgar/data/1758730/000175873026000015/R11.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassD;": {
      "result": "count-fixed",
@@ -3597,6 +3705,24 @@
    "symbol": "VIRT",
    "accn": "0001592386-26-000009",
    "period": "2025-12-31",
+   "apart": {
+    "deviation": -0.2836,
+    "cause": "the other source counts class D twice (60,091,740 each time) and class C with the older count of 7,970,185",
+    "proof": [
+     {
+      "quote": "The Company holds approximately a 58.3% interest in Virtu Financial at September 30, 2026",
+      "section": "Capital Structure",
+      "accn": "0001592386-26-000034",
+      "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238626000034/R26.htm"
+     },
+     {
+      "quote": "7,970,185",
+      "section": "Cover 10-Q 2026-05-01",
+      "accn": "0001592386-26-000016",
+      "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238626000016/R1.htm"
+     }
+    ]
+   },
    "classes": {
     "ClassOfStock=CommonClassD;": {
      "result": "count-fixed",

@@ -1,8 +1,13 @@
 'use strict';
-// Rule of lib/share-class-rights.js on cover counts of real filings (Mastercard, DraftKings, Restaurant Brands) and made-up edges; writes no files.
+// Rule of lib/share-class-rights.js on cover counts of real filings (Mastercard, DraftKings, Restaurant Brands) and made-up edges; the report test writes to a temporary folder only.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { valueByRights } = require('../lib/share-class-rights.js');
+const { valueByRights, sumByRights } = require('../lib/share-class-rights.js');
 const { shareCountGap } = require('../lib/share-count-check.js');
 const { sizeEvidence } = require('../lib/official-size.js');
 const { officialMarketValue } = require('../lib/sec-official-shares.js');
@@ -13,7 +18,7 @@ const row = (name, value, symbol, price = 10) => ({ class: name, value, asOf: '2
 const record = (classes, extra = {}) => ({ cik: '1', accn: Q3, form: '10-Q', filed: '2026-10-29', asOf: '2026-10-20', value: null, reason: 'class-not-listed', classes, ...extra });
 const proof = (classes) => ({ accn: ANNUAL, period: '2025-12-31', classes });
 const same = { result: 'count-fixed', into: A, per: 1, claim: 'same' }, unit = { ...same, claim: 'unit' };
-const value = (r, p, day = AS_OF) => valueByRights(r, p, day);
+const value = (r, p, day = AS_OF) => sumByRights(r, p, day);
 
 test('Mastercard: class B at one to one', () => {
   const r = record([row(A, 1000, 'MA'), row(B, 8)]), out = value(r, proof({ [B]: same }));
@@ -88,6 +93,39 @@ test('Kiniksa: the total of the classes on the cover is no class of its own', ()
   const off = value(record([row(A, 1000, 'X'), row(B, 8), row(T, 1009)]), p);
   assert.equal(off.value, null); assert.equal(off.rightsReason, 'total-is-not-the-sum-of-the-classes');
 });
+test('Legence: more than 5 % apart from the other source without a cause gives no value', () => {
+  const r = record([row(A, 1000, 'X'), row(B, 100)]), p = proof({ [B]: same }), at = (other, apart) => valueByRights(r, apart === undefined ? p : { ...p, apart: { deviation: apart } }, AS_OF, other);
+  for (const other of [11000, 11500, 10500]) assert.equal(at(other).value, 11000);
+  for (const other of [15700, 10000]) {
+    const out = at(other);
+    assert.deepEqual([out.value, out.reason, out.rightsReason, out.byRight], [null, 'class-not-listed', 'apart-from-the-other-source-without-a-cause', undefined]);
+    assert.equal(sizeEvidence(out, { asOf: AS_OF }).marketCapLowerBound.value, sizeEvidence(r, { asOf: AS_OF }).marketCapLowerBound.value);
+  }
+  // A cause holds for the deviation it was found for; it does no harm when the other source has corrected itself.
+  assert.equal(at(10000, 0.1).value, 11000); assert.equal(at(11000, 0.1).value, 11000);
+  assert.equal(at(8000, 0.1).rightsReason, 'apart-from-the-other-source-without-a-cause'); assert.equal(at(12500, 0.1).value, null);
+  for (const other of [undefined, null, 0, NaN]) assert.equal(at(other).rightsReason, 'no-other-value-to-compare');
+  assert.equal(valueByRights(r, undefined, AS_OF, 11000).rightsReason, 'class-rights-not-read');
+});
+test('the report with --class-rights hands the other value to the alarm', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'class-rights-report-'));
+  try {
+    const shares = path.join(dir, 'shares'), fsn = path.join(dir, 'fsn'), out = path.join(dir, 'out');
+    fs.mkdirSync(shares); fs.mkdirSync(fsn);
+    const listing = (ticker, cik, today) => ({ ...record([row(A, 1000, ticker), row(B, 100)], { cik }), ticker, name: ticker, board: 'b', today });
+    const rows = [listing('FITS', '1', 11000), listing('APART', '2', 15700), listing('ALONE', '3', null)];
+    fs.writeFileSync(path.join(shares, 'listings.json'), JSON.stringify(rows));
+    fs.writeFileSync(path.join(shares, 'report.json'), JSON.stringify({ asOf: AS_OF, board: { listings: 3 } }));
+    fs.writeFileSync(path.join(shares, 'shares.ndjson.gz'), zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n')));
+    fs.writeFileSync(path.join(fsn, '2026-11.json.gz'), zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
+    fs.writeFileSync(path.join(dir, 'rights.json'), JSON.stringify({ firms: Object.fromEntries(['1', '2', '3'].map((cik) => [cik, proof({ [B]: same })])) }));
+    const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', AS_OF, '--floor', '1', '--out', out, '--class-rights', path.join(dir, 'rights.json')], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const listed = JSON.parse(fs.readFileSync(path.join(out, 'listings.json'), 'utf8')), report = JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8'));
+    assert.deepEqual(listed.map((l) => l.evidence.marketCap.value), [11000, null, null]);
+    assert.deepEqual(report.classRights.withoutValue, [{ ticker: 'APART', reason: 'apart-from-the-other-source-without-a-cause' }, { ticker: 'ALONE', reason: 'no-other-value-to-compare' }]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('Newmark: units that no share on the cover stands for leave the value empty', () => {
   const r = record([row(A, 1000, 'X'), row(B, 8)]), out = value(r, { ...proof({ [B]: same }), unitsBeside: { what: 'limited partnership units' } });
   assert.equal(out.value, null); assert.equal(out.reason, 'class-not-listed'); assert.equal(out.byRight, undefined);
@@ -101,6 +139,7 @@ test('proof table: every entry names its filing, its sentence and a target that 
     assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
     assert.ok(Object.keys(firm.classes).length > 0, firm.symbol);
     if ('unitsBeside' in firm) { const u = firm.unitsBeside; assert.ok(u.what && u.quote.length > 20 && u.section && u.url.includes('/' + u.accn.replace(/-/g, '') + '/'), firm.symbol); }
+    if ('apart' in firm) { const { deviation, cause, proof: seen } = firm.apart; assert.ok(Math.abs(deviation) > 0.05 && cause && seen.length && seen.every((q) => q.quote && q.section && q.url.includes('/' + q.accn.replace(/-/g, '') + '/')), firm.symbol); }
     for (const [name, right] of Object.entries(firm.classes)) {
       const at = `${firm.symbol} ${name}`;
       assert.match(name, /^ClassOfStock=\w*;$/, at); assert.ok(RESULTS.includes(right.result), at); assert.ok(right.why, at);

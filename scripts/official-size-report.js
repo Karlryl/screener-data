@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Read the frozen official-share outputs and SEC monthly covers; write only a shadow size report.
- * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards.
+ * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards. One exception, only with --class-rights:
+ * it can empty a value by class rights (lib/share-class-rights.js), as an alarm. It never becomes one.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -73,8 +74,8 @@ function main(argv) {
   const gaps = opt.facts === undefined ? null : new Map();
   // Off without --class-rights <configs/share-class-rights.json>: a method Codex has not decided yet.
   const proofs = opt.classRights === undefined ? null : JSON.parse(fs.readFileSync(opt.classRights, 'utf8')).firms, rights = new Map();
-  const withRights = (record) => {
-    const valued = valueByRights(record, proofs[record.cik], opt.asOf);
+  const withRights = (record, other) => {
+    const valued = valueByRights(record, proofs[record.cik], opt.asOf, other);
     if (valued === record) return record;
     const odd = Number.isFinite(valued.value) && gaps && gapOf(valued).state === 'count-gap-unexplained';
     rights.set(record.cik, odd ? 'count-gap-unexplained' : valued.rightsReason || 'valued');
@@ -91,14 +92,14 @@ function main(argv) {
   const decisions = source.map((row) => {
     const firm = firmByCik.get(row.cik);
     if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
-    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs.
+    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs (today only as the alarm of withRights).
     const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns, ...(input.byRight && { byRight: input.byRight }) });
     const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
     if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
     const checked = covered?.get(row.cik)?.record || firm || row;
     const firmIssues = issued?.get(row.cik);
     const counted = firmIssues ? applyNewShares(checked, firmIssues) : checked;
-    const settled = proofs && counted.cik ? withRights(counted) : counted;
+    const settled = proofs && counted.cik ? withRights(counted, row.today) : counted;
     const current = gaps && settled.cik && settled.classes?.length ? applyShareCountGap(settled, gapOf(settled)) : settled;
     if (Number.isFinite(checked.value) && counted.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
     const evidence = sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount });

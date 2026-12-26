@@ -52,7 +52,7 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 
 1. Value = price of the listed class x (its shares + the shares the other classes can be exchanged into). Of several listed classes each keeps its own price; an unlisted class takes the price of the class it can be exchanged into.
 2. Each class has one of these results; every other one leaves the value empty. `count-fixed`: a constant rate stands in the report, and the holder may exchange at any time or has the same claim to dividends and liquidation. `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged; it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing. `sum-of-classes`: the line on the cover is the total of the other classes (Kiniksa); it adds nothing as long as it is exactly their sum.
-3. One class without a proof, or units outside the cover page, leaves the value empty. The lower bound stays as it is today.
+3. One class without a proof, units outside the cover page, or an alarm without a cause leaves the value empty. The lower bound stays as it is today.
 4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count.
 5. The source label names the calculation and the report with the rights.
 
@@ -62,20 +62,41 @@ Every unlisted class was read twice, the second reader without the first result;
 
 | Result | Firms | Names |
 | --- | ---: | --- |
-| every class proven, value can be formed | 83 | see the table |
+| every class proven, value can be formed | 80 | see the table |
 | empty: units outside the cover page | 10 | NMRK, SPG, HLNE, BROS, EVR, MC, PBF, OWL, CVNA, ACN |
 | empty: same claim, but no exchange named | 3 | TOP, SUN (class D), FHI (class A) |
 | empty: a class not proven | 4 | F, CME, CWEN, ANDG |
+| empty: more than 5 % apart from the other source, cause not found | 3 | LGN, YOU, RSI |
 
 - Ford: class B becomes common stock one for one only for a sale, and the order in a liquidation differs.
 - CME: classes B-1 to B-4 (3,138 shares) cannot be converted; the dividend is equal per share, the sentence on a liquidation names no share per share.
 - Clearway: class B leads into class A, and class A is not on the cover.
 - Andersen: about 1 % of class B stands beside option-like units with a hurdle price; no sentence covers the whole class.
 
-The other source was used as an alarm only. More than 5 % apart among the 83:
+### The alarm
 
-- Explained by the filings: YOU (classes B and D are at zero since 30.09.2026), TW (class C, 18.0 million shares, fits the 50.9 % of Refinitiv), VIRT (the 57.2 % held by the firm fit the cover), LUNR and APAM (the other source counts class A only).
-- Not explained: LGN (30 % lower, the sentence and the cover are clear), SEI (20 % lower), KRP (16 % lower; perhaps the convertible preferred units), BATRA, FLNC and RSI (about 5 % lower).
+The sentence proves the claim of a class, not that the cover names every share. So the sum is compared with the other source. It is an alarm only: it can empty a value, it never enters one. More than 5 % apart and no cause written down: no value (`apart-from-the-other-source-without-a-cause`). No value to compare: no value either. A cause holds for the deviation it was found for, give or take 5 points.
+
+A cause is written down only when the other source's number of shares can be rebuilt out of filed counts to within two shares, and the filings speak for the sum of the cover:
+
+| Firm | Apart | What the other source counts |
+| --- | ---: | --- |
+| LUNR | +31.0 % | class A only |
+| APAM | +14.2 % | class A only |
+| TW | +8.4 % | all but class C (18,000,000) |
+| FLNC | -5.2 % | class B-1 of a year before (51,499,195; now 41,432,781) |
+| BATRA | -5.2 % | all three series at the price of series A |
+| KRP | -15.8 % | class B twice: 18,752,185 and 23,307,606 (13,807,606 + 9,500,000 issued) |
+| SEI | -19.7 % | class B with two older counts together: 19,655,171 + 10,734,852 |
+| VIRT | -28.4 % | class D twice (60,091,740), class C with 7,970,185 |
+
+Not rebuilt, so empty. In all three the firm's own table of the partnership fits the cover, which speaks against units outside of it:
+
+- LGN, -30.1 %: the 10-Q for September 2026 lists all units, 77,037,919 of the firm and 31,171,134 of the others, together 100 %. The other source fits a second counting of class B (46,680,762 of the listing) only to about 60,000 shares.
+- YOU, -13.0 %: other owners 24.21 % by the 10-Q, 24.1 % by the cover.
+- RSI, -5.3 %: other owners 50.10 % by the 10-Q, 50.2 % by the cover. The other source's number of class V (128,620,693) lies between the covers of April and July 2026, so it is probably an older count.
+
+Questions for the decision: is 5 % the right line? And is the firm's own table of all units enough in place of a cause? Then LGN, YOU and RSI would have a value.
 
 ## Second question of method: the same claim without an exchange
 
