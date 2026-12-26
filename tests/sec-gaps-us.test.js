@@ -31,7 +31,9 @@ test('a currency trade for the price of a takeover, publication rights and an ac
   assert.equal(kind('Escrow (funding) release associated with acquisitions'), 'mixed', 'Verisk: stays undecided');
   assert.equal(kind('Acquisitions of publishing rights'), 'intangible');
   assert.equal(kind('Acquisitions of publication rights and other'), 'unknown', 'Wiley 0001628280-26-045111: a net row that turned positive in the half year to 10/2024');
-  assert.notEqual(kind('Settlement of foreign currency contracts and property acquisitions'), null, 'property stands in it');
+  for (const label of ['Settlement of foreign currency contracts and property acquisitions', 'Settlement of foreign currency forward contracts related to land acquisition', 'Settlement of foreign currency forwards for software license acquisitions']) assert.notEqual(kind(label), null, label);
+  for (const c of ['own:PaymentsForCapitalImprovementsAndDevelopments', 'wen:PaymentsForCapitalImprovementsAndDevelopments']) assert.equal(kind('Franchise development fund', c), kind('Franchise development fund', 'own:PaymentsForCapitalImprovementsAndDevelopments'), c);
+  assert.notEqual(kind('Franchise development fund', 'wen:PaymentsForCapitalImprovementsAndDevelopments'), kind('Franchise development fund', 'us-gaap:PaymentsForCapitalImprovementsAndDevelopments'), 'only a tag of the firm itself');
   for (const c of ['own:AdvancePaymentRelatedToPropertyPlantAndEquipment', 'uthr:AdvancePaymentRelatedToPropertyPlantAndEquipment']) assert.equal(kind('Deposits', c), 'plant', 'United Therapeutics in the data sets and on the page of 0001082554-26-000035');
   assert.notEqual(kind('Deposits', ':AdvancePaymentRelatedToPropertyPlantAndEquipment'), 'plant');
   const TDOC = 'Asset acquisition resulting in net intangible assets', SOFT = ':PaymentsToAcquireIntangibleAssets';
@@ -72,12 +74,14 @@ test('the parts stay unread where the discontinued operations invested, a row is
   assert.equal(ask(divided(100, -50, -20, [op, [D_ALL, 'Net cash of discontinued operations', 200]], 274)), PART, 'the printed sum is another one');
   assert.equal(ask(divided(100, -50, -20, [op, ['own:H', 'Cash of discontinued operations held for sale', 5]], 274)), PART, 'a row no name covers');
   assert.equal(ask(divided(100, -50, -20, [op, op], 518)), PART, 'two rows of one name');
-  assert.equal(ask(divided(4029, -900, -2500, [[D_OP, 'Net cash used by discontinued operations', -6]], 623)), PART, 'General Dynamics 2026: one amount for all three sections under the operating tag');
+  assert.equal(ask(divided(4029, -900, -2500, [[D_OP, 'Net cash used by discontinued operations', -6]], 623)), PART, 'one amount for all three sections under the operating tag, as General Dynamics prints it in 2026 (amounts constructed)');
+  for (const label of ['Net cash used in discontinued operations - operating, investing and financing activities', 'Net cash used by discontinued operating segments', 'Operations of discontinued businesses']) assert.equal(ask(divided(100, -50, -20, [[D_OP, label, -9]], 21)), PART, label);
+  assert.equal(ask(divided(100, -50, -20, [[D_OP, 'Cash provided by operations - discontinued operations', 9]], 39)), 109, 'Walt Disney 2022 and DuPont name the operations before the dash');
 });
 test('only the printed change in the cash of the whole firm proves the parts', () => {
   const op = [D_OP, 'Operating activities of discontinued operations', 244], base = (more) => [...divided(100, -50, -20, [op], null), ...more], NOTHING = 'Net change in cash and cash equivalents';
   assert.equal(ask(base([[CHANGE, NOTHING, 274]])), 344);
-  for (const label of ['Net change in cash from continuing operations', 'Change in cash before the effect of exchange rates', 'Change in cash held for sale', 'Net change in cash, excluding discontinued operations']) assert.equal(ask(base([[CHANGE, label, 274]])), PART, label);
+  for (const label of ['Net change in cash from continuing operations', 'Change in cash before the effect of exchange rates', 'Change in cash held for sale', 'Change in held-for-sale cash', 'Net change in cash, excluding the parts sold']) assert.equal(ask(base([[CHANGE, label, 274]])), PART, label);
   assert.equal(ask([...divided(100, -50, -20, [], null), [CHANGE, 'Net change in cash from continuing operations', 30], ['own:D', 'Net cash used in operating activities of discontinued operations', -9]], undefined), PART, 'the other operations stand behind the change');
   assert.equal(ask(base([[CHANGE, NOTHING, 274], [CHANGE, NOTHING, 250]])), PART, 'two changes that differ');
   assert.equal(ask(base([[CHANGE, NOTHING, 274], [CHANGE, NOTHING, 274]])), 344, 'one change printed twice');
