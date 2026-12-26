@@ -91,6 +91,9 @@ test('months never count twice: a quarter of the old fiscal calendar beside thos
   const moved = one((r) => { const at = (from, start, end) => { const q = clone(r.quarters[from]); q.end = end; for (const n of L.LINES) q[n] = { ...q[n], start, end, accn: '0000000009-26-000005', filed: '2026-08-30' }; return q; };
     r.quarters.splice(3, r.quarters.length, at(1, '2025-08-01', '2025-10-31'), at(1, '2025-07-01', '2025-09-30'), at(1, '2025-05-01', '2025-07-31'), at(1, '2025-04-01', '2025-06-30')); }).firm;
   assert.deepEqual(ends(moved), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-09-30', '2025-06-30']);
+  // J&J Snack Foods: the same quarter named a week apart. Both are on the calendar, so the newer one stays.
+  const week = one((r) => { const q = clone(r.quarters[1]); q.end = '2026-06-24'; for (const n of L.LINES) q[n] = { value: null, reason: 'x' }; r.quarters.splice(2, 0, q); }).firm;
+  assert.deepEqual(ends(week), ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']);
   // YETI: the year ends on 3 January, and the next quarter begins on that same day. The quarter stays.
   const touching = (day) => ends(one((r) => { const q = r.quarters[1]; q.end = day; for (const n of L.LINES) if (q[n].end) q[n].end = day; }).firm);
   assert.deepEqual([touching('2026-07-04')[1], touching('2026-07-05')[1]], ['2026-07-04', '2026-03-31']);
@@ -217,7 +220,7 @@ test('the reader sees one filing alone, whatever the others say', () => {
 test('the check refuses a comparison that is not the other column of the newest quarter', () => {
   const bad = (change) => { const c = JSON.parse(L.firmText('AAPL', TWICE())); change(c.comparison, c); return L.firmErrors(c).join('; '); };
   assert.equal(bad(() => {}), '');
-  for (const change of [(c) => { c.end = '2025-06-27'; }, (c) => { c.start = '2025-05-01'; }, (c) => { c.start = '2025-02-01'; }, (c) => { c.start = 'x'; }, (c) => { c.more = 1; }, (c) => { c.revenue.value = 0; }, (c) => { c.revenue.label = 'Products'; }, (c) => { c.revenue = { value: null, reason: 'x' }; }, (c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, (c, f) => { f.newestFiled = '2026-08-01'; },
+  for (const change of [(c) => { c.end = '2025-06-27'; }, (c) => { c.start = '2025-04-13'; }, (c) => { c.start = '2025-05-01'; }, (c) => { c.start = '2025-02-01'; }, (c) => { c.start = 'x'; }, (c) => { c.more = 1; }, (c) => { c.revenue.value = 0; }, (c) => { c.revenue.label = 'Products'; }, (c) => { c.revenue = { value: null, reason: 'x' }; }, (c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, (c, f) => { f.newestFiled = '2026-08-01'; },
     (c, f) => { const old = f.quarters[1].revenue; Object.assign(c.revenue, { accn: old.accn, url: old.url, filed: old.filed }); }, (c, f) => { f.quarters.find((q) => q.end === c.end).revenue = c.revenue; }, (c, f) => { f.quarters = f.quarters.filter((q) => q.end !== c.end); }]) assert.match(bad(change), /comparison/, String(change));
   for (const change of [(c) => { c.revenue.filed = '2026-08-14'; }, (c) => { c.revenue.form = '10-K'; }]) assert.match(bad(change), /with two filing days/, String(change));
 });

@@ -146,7 +146,7 @@ figure, data grade above D and one axis.
 | c. Free cash flow: operating cash flow less plant, less separately paid software and long-term intangibles, each once | Built. The rows taken off are named at the figure; a row that mixes them with company purchases empties free cash flow, operating cash flow stays |
 | d. Newest matching version, never mixed | As before |
 | h. The meaning of a row, for a filing a person read | Built for CARG (operating income), MTX and GBX (gross profit) in the read filings only. SPG, CPRI, GFF, MIDD stay empty |
-| i. Net income before minorities | Built: accepted where the statement prints minorities of zero. **Proposal of 2026-12-25, not reviewed:** also where the page itself proves the parent's profit, in three ways (`amtliche-ansicht.md`, last section); 46 more firms in the list. Where minorities and preferred dividends are both taken off it stays empty |
+| i. Net income before minorities | Built: accepted where the statement prints minorities of zero. **Proposal of 2026-12-25, not reviewed:** also where the page itself proves the parent's profit, in three ways (`amtliche-ansicht.md`, last section); 44 more firms in the list. Where minorities and preferred dividends are both taken off it stays empty |
 | j. Unaffected quarters of a withdrawn year | Not built. The stricter state stays: a named year empties all its quarters |
 
 Free cash flow empty because it is not decided how purchases of aircraft, rental or leased equipment and real estate count (134 in the newest

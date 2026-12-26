@@ -199,11 +199,12 @@ test('the row of the shareholders is found by the name it has in the older quart
 test('a sold business under rarer names, and one that lies whole before the twelve months (Hawaiian Electric, Louisiana-Pacific; ITT, Bunge)', () => {
   const D = 'us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTax', row = (i, concept, label, values) => (p) => p[accn(i)][0].rows.push({ concept, label, values }), marks = (...edits) => Object.values(soldBusiness(firm().quarters, prints((p) => edits.forEach((e) => e(p)))));
   const now = { '202609|3': 7, '202609|9': 7 };
-  for (const [c, l] of [['us-gaap:NetIncomeLossFromDiscontinuedOperationsAvailableToCommonShareholdersBasic', 'x'], ['us-gaap:ClosedBlockOperationsIncomeLossFromDiscontinuedOperationsNetOfTax', 'x'], ['own:X', 'Discontinued operations, net of tax'], ['own:X', 'Results of businesses held for sale, net of tax'], ['own:X', 'Result of discontinued operations']]) {
+  for (const [c, l] of [['us-gaap:NetIncomeLossFromDiscontinuedOperationsAvailableToCommonShareholdersBasic', 'x'], ['us-gaap:ClosedBlockOperationsIncomeLossFromDiscontinuedOperationsNetOfTax', 'x'], ['own:X', 'Discontinued operations, net of tax'], ['own:X', 'Results of businesses held for sale, net of tax'], ['own:X', 'Result of discontinued operations'], ['us-gaap:DiscontinuedOperationProvisionForLossGainOnDisposalNetOfTax', 'Impairment, net of tax']]) {
     assert.deepEqual(marks(row(0, c, l, now)), [true, true], c + ' ' + l);
     assert.equal(revenue(firm(), prints(row(0, c, l, now))), 'business-left-since-the-annual-report', c + ' ' + l);
   }
   for (const l of ['Loss on assets held for sale', 'Income from continuing and discontinued operations', 'Assets of discontinued operations']) assert.deepEqual(marks(row(0, 'own:X', l, now)), [false, false], l);
+  assert.deepEqual(marks(row(0, 'gel:AccumulatedDistributionsAttributableToClassAPreferredUnitholders', 'NET INCOME (LOSS) FROM DISCONTINUED OPERATIONS', now)), [false, false], 'Genesis Energy: the name belongs to the row above');
   const year = row(3, D, 'x', { '202512|12': 9 });
   assert.deepEqual(marks(year), [false, true]);
   assert.deepEqual(marks(year, row(0, D, 'x', { '202509|9': 9 })), [false, false], 'the first nine months of that year hold all of it');
