@@ -10,6 +10,8 @@ const { coversOf } = require('../lib/sec-official-shares.js');
 const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
 const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
 const { applyNewShares } = require('../lib/sec-new-shares.js');
+const { averageShares, shareCountGap, applyShareCountGap } = require('../lib/share-count-check.js');
+const GAP_PROOFS = require('../configs/share-count-gaps.json').firms;
 
 const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
 const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
@@ -35,7 +37,7 @@ function coverCheck(file, records) {
 }
 
 function main(argv) {
-  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out'], ['--cover', 'cover'], ['--new-shares', 'newShares']]);
+  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out'], ['--cover', 'cover'], ['--new-shares', 'newShares'], ['--facts', 'facts']]);
   const opt = {};
   if (argv.length % 2) { console.error('Incomplete arguments'); return 2; }
   for (let i = 0; i < argv.length; i += 2) {
@@ -66,6 +68,16 @@ function main(argv) {
   // Per CIK the result of lib/sec-new-shares.js combineFirm; a firm without an entry is left as it is.
   const issued = opt.newShares === undefined ? null : new Map(Object.entries(JSON.parse(fs.readFileSync(opt.newShares, 'utf8'))));
   const emptied = new Map();
+  // Count against the firm's own average of the newest quarter, from the company facts on disk; without --facts nothing is compared.
+  const gaps = opt.facts === undefined ? null : new Map();
+  const gapOf = (record) => {
+    if (!gaps.has(record.cik)) {
+      const file = path.join(opt.facts, record.cik + '.json.gz');
+      const facts = fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null;
+      gaps.set(record.cik, shareCountGap(record, averageShares(facts, opt.asOf), GAP_PROOFS[record.cik]));
+    }
+    return gaps.get(record.cik);
+  };
   const decisions = source.map((row) => {
     const firm = firmByCik.get(row.cik);
     if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
@@ -75,8 +87,9 @@ function main(argv) {
     if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
     const checked = covered?.get(row.cik)?.record || firm || row;
     const firmIssues = issued?.get(row.cik);
-    const current = firmIssues ? applyNewShares(checked, firmIssues) : checked;
-    if (Number.isFinite(checked.value) && current.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
+    const counted = firmIssues ? applyNewShares(checked, firmIssues) : checked;
+    const current = gaps && counted.cik && counted.classes?.length ? applyShareCountGap(counted, gapOf(counted)) : counted;
+    if (Number.isFinite(checked.value) && counted.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
     const evidence = sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount });
     if (evidence.cik !== (row.cik || null)) throw new Error('Size record of another firm: ' + row.ticker);
     if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
@@ -114,6 +127,11 @@ function main(argv) {
     const firmsOnBoard = [...new Set(board.map((row) => row.cik))].filter((cik) => issued.has(cik));
     report.newShares = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (cik) => issued.get(cik).result), emptied: [...emptied.values()] };
     for (const row of emptied.values()) row.boundAfter = listings.find((l) => l.ticker === row.ticker).evidence.marketCapLowerBound?.value ?? null;
+  }
+  if (gaps) {
+    const firmsOnBoard = [...new Map(board.filter((row) => gaps.has(row.cik)).map((row) => [row.cik, row])).values()];
+    const held = firmsOnBoard.filter((row) => ['class-without-a-claim', 'count-gap-unexplained'].includes(row.evidence.marketCap.reason));
+    report.shareCountCheck = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (row) => gaps.get(row.cik).state), held: held.map((row) => ({ ticker: row.ticker, name: row.name, board: row.board, state: gaps.get(row.cik).state, ratio: gaps.get(row.cik).ratio })) };
   }
   fs.mkdirSync(opt.out, { recursive: true });
   fs.writeFileSync(path.join(opt.out, 'listings.json'), JSON.stringify(listings) + '\n');

@@ -1,0 +1,35 @@
+# W17 s11: a share count that holds shares without a claim on the profit (shadow, draft)
+
+State: written on 2026-12-26 on base 200494f1. **The counts over all firms are not made yet.**
+
+## At a glance
+
+No wrong market value of this kind was found in the full values with several classes: 14 firms, 10 of them comparable, ratio of cover count to own average 0.94 to 1.07 (data day 2026-12-19). BEL FUSE, Biglari, Greif and U-Haul print their average per class or not at all under the names read here and are not compared. This rule closes the gap for the day such a class is listed or a count goes wrong in another way.
+
+## The case
+
+DraftKings prints 498,291,090 class A and 393,013,951 class B shares on the cover of its 10-Q for 2026-09-30 (0001883685-26-000041). Its average of that quarter is 496,932,000. The 10-K for 2025 (0001883685-26-000013) says why: note 2, Earnings (Loss) per share, leaves class B out of the average "as these shares have no economic or participating rights". Note 10 adds that the class takes no part in dividends and gets nothing in a liquidation.
+
+`officialMarketValue` needs a price for every class, so DraftKings had no market value before this rule either (`class-not-listed`). Its lower bound rests on class A alone: 498,291,090 x USD 17.05 = USD 8.50 billion. No ratio is built on the sum.
+
+## The rule
+
+`lib/share-count-check.js` compares the sum of the classes with the firm's own diluted average of the newest quarter (company facts). It runs only when `scripts/official-size-report.js` gets `--facts <dir>`; without it the output does not change.
+
+| State | When | Market value |
+| --- | --- | --- |
+| `fits` | count and average at most 1.2 times apart | stays |
+| `issue-in-the-quarter` | one class, and the balance sheet of the same day shows the count within 5 % | stays |
+| `proven-exchangeable`, `proven-issue`, `proven-split` | `configs/share-count-gaps.json` proves the gap for the count of this filing | stays |
+| `class-without-a-claim` | a listed class is proven to take no part in the profit | empty, no lower bound |
+| `count-gap-unexplained` | any other gap, in both directions | empty, no lower bound |
+| `not-compared` | no average, or one more than 200 days from the count | stays, named in the report |
+
+An empty market value leaves P/S, EV/sales and dividend yield empty, because they are built on it. A partnership whose second class can be exchanged for the first has the same words "no economic rights" in its report; the claim lies in the units beside the class. So these words alone prove nothing, and the proof is read per firm.
+
+## Not covered
+
+- An emptied value also takes the proof of the size floor, so the firm can leave the boards. How many are hit is not counted yet.
+- `not-compared` keeps the value. The number of these firms is in `shareCountCheck.states`.
+- The count of all shares in #275 (`shares.count`) still names 891 million for DraftKings. That is the number of shares, not the number that shares in the profit. That head is frozen and was not changed.
+- A market value for DraftKings out of class A alone would be possible with this proof. It is not built.
