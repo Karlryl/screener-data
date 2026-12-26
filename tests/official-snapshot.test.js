@@ -290,7 +290,8 @@ check('the loader takes the growth only when it follows from both columns of the
   assert.equal(snapshot.timeseries.revenueQ[4], null, 'the series keeps its gap');
   const two = 'refused:not-two-columns-of-the-newest-report', parts = 'refused:period-differs-from-its-parts';
   for (const [change, why] of [[(s) => { delete s.comparison; }, 'refused:a-part-of-it-is-empty'], [(s, c) => { c.revenue.value = null; }, 'refused:a-part-of-it-is-empty'], [(s, c) => { c.end = '2025-06-30'; }, 'refused:a-part-of-it-is-empty'],
-    [(s, c) => { c.revenue.accn = HL25; }, two], [(s, c) => { c.revenue.label = 'Total sales'; }, two], [(s, c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.quarters[0].revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.newest.accn = HL25; }, two],
+    [(s, c) => { c.revenue.accn = HL25; }, two], [(s, c) => { c.revenue.label = 'Total sales'; }, two], [(s, c) => { c.revenue.concept = 'Revenues'; }, two], [(s, c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.quarters[0].revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.newest.accn = HL25; }, two],
+    [(s, c, g) => { const row = s.quarters.find(q => q.end === '2025-09-30'); row.end = c.end = c.revenue.end = g.priorEnd = '2025-09-19'; }, parts], // 376 days before
     [(s, c) => { c.revenue.unit = 'CAD'; }, parts], [(s, c, g) => { g.priorEnd = '2025-09-29'; }, parts], [(s, c) => { c.revenue.value = -1; }, parts],
     [(s, c) => { c.revenue.value += 1e6; }, 'refused:does-not-follow-from-its-parts'], [(s, c, g) => { g.value += 1; }, 'refused:does-not-follow-from-its-parts']]) assert.deepEqual(growthAt(change).slice(0, 2), [null, why], String(change));
 });
@@ -306,12 +307,14 @@ const rate = leg => (leg.pct === null ? leg.reason : [leg.basis, Math.round(leg.
 
 check('growth of the newest quarter reads the two columns of the newest report; nothing else sees the comparison', () => {
   const { snapshot, sources, empty } = officialSnapshot(RAW.AIR, { statements: hecla() }), { growthComparison: own, ...without } = snapshot;
-  assert.deepEqual(own, { value: 315998e3, end: '2025-09-30', currentEnd: '2026-09-30', basis: 'official-statement' });
+  assert.deepEqual(own, { value: 315998e3, end: '2025-09-30', currentEnd: '2026-09-30', accn: '0001193125-26-445748', basis: 'official-statement' });
   for (const k of Object.keys(own)) assert.ok(sources['growthComparison.' + k].accns.length && !empty['growthComparison.' + k], k);
   assert.deepEqual(rate(g31Shadow(snapshot).v1), ['quarter', 24.9, '2026-09-30', '2025-09-30']);
   assert.equal(rate(g31Shadow(without).v1)[0], 'year', 'without it the board falls back to the year');
   const shown = captureSnapshot(snapshot), [a, b] = shown.inputs;
   assert.deepEqual([a, b].map(i => [i.fieldPath, i.normalizedValue, i.periodEnd]), [['timeseries.revenueQ.0', 394820e3, '2026-09-30'], ['growthComparison.value', 315998e3, '2025-09-30']], 'the export names both operands');
+  assert.deepEqual([a, b].map(i => [i.sourceType, i.provider, i.filingAccession]), Array(2).fill(['filing', 'SEC (company filing)', own.accn]), 'both stand in one filing');
+  assert.deepEqual(captureSnapshot(without).inputs.map(i => [i.sourceType, i.filingAccession]), Array(2).fill(['vendor', undefined]), 'no other pair changes its label');
   assert.deepEqual([b.sourceType, b.provider, (a.normalizedValue / b.normalizedValue - 1) * 100], ['filing', 'SEC (company filing)', shown.leg.pct]);
   assert.deepEqual(g31Shadow(snapshot).v2, g31Shadow(without).v2);
   const moved = Object.keys(axes).filter(f => typeof axes[f] === 'function' && JSON.stringify(axes[f](snapshot)) !== JSON.stringify(axes[f](without)));
@@ -340,6 +343,8 @@ check('no comparison goes along where the loader refuses its growth, or without 
   const of = fn => { const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements: change(hecla(), fn) }); return [snapshot.growthComparison, empty['growthComparison.value']]; };
   assert.deepEqual(of(s => { s.derived.growthYoY.value += 1; }), [undefined, 'refused:does-not-follow-from-its-parts']);
   assert.deepEqual(of(s => { s.derived.growthYoY = { value: null, reason: 'x' }; }), [undefined, 'statements:x']);
+  const both = of(s => { const r = s.comparison.revenue; s.quarters.find(q => q.end === '2025-09-30').revenue = r; s.derived.growthYoY = { ...s.derived.growthYoY, derivation: 'against-year-ago' }; });
+  assert.deepEqual(both, [undefined, 'growth-does-not-rest-on-it'], 'a growth of the series needs no comparison');
   for (const revenue of [{ value: null, reason: 'not-on-statement' }, { ...hecla().quarters[0].revenue, start: '2025-07-01', end: '2025-09-30' }]) assert.deepEqual(of(s => { s.quarters.find(q => q.end === '2025-09-30').revenue = revenue; }), [undefined, 'refused:year-ago-quarter-is-not-in-two-versions']);
   assert.deepEqual(of(s => { s.quarters = s.quarters.filter(q => q.end !== '2025-09-30'); }), [undefined, 'refused:year-ago-quarter-is-not-in-two-versions']);
   const cad = change(hecla(), s => { s.currency = 'CAD'; for (const c of [...s.quarters, ...s.years].flatMap(Object.values).concat(s.comparison.revenue)) if (c?.unit === 'USD') c.unit = 'CAD'; });
@@ -365,10 +370,14 @@ check('year growth of an official record needs two years of one length (Greif, e
   assert.deepEqual([axisPairBlocked(s, 'annualRev', 0, 1), axisPairBlocked(s, 'annualGP', 0, 1), axes.gpGrowth(s)], [true, true, null]);
   assert.match(g31Shadow(officialSnapshot(RAW.AIR, { statements: change(gef, x => { x.years[1].revenue = { value: null, reason: 'not-on-statement' }; }) }).snapshot).v1.reason, /^Kein gültiges Wertepaar/, 'an empty year keeps its own reason');
   const at = days => { const c = change(s, x => { x.meta.statementPeriods.annualRev[1].days = days; }); return [annualPairGateReason(c, 'annualRev', 0, 1), g31Shadow(c).v1.pct !== null]; };
-  for (const days of [358, 372]) assert.deepEqual(at(days), [null, true], 'a week more or less is the calendar: ' + days);
-  for (const days of [357, 373]) assert.equal(at(days)[1], false, String(days));
-  assert.deepEqual([at(undefined)[0], at(undefined)[1]], ['Die Länge eines der beiden Geschäftsjahre ist nicht belegt; Wachstum nicht gezeigt.', false]);
-  assert.equal(g31Shadow(change(s, x => { for (const m of x.meta.statementPeriods.annualRev) delete m.days; })).v1.pct, null, 'two unknown lengths prove nothing');
+  for (const days of [355, 357, 373, 375]) assert.deepEqual(at(days), [null, true], 'ten days more or less are the calendar (KBR 371 against 363): ' + days);
+  for (const days of [354, 376]) assert.equal(at(days)[1], false, String(days));
+  const older = change(s, x => { for (const list of Object.values(x.meta.statementPeriods)) for (const m of list) if (m) delete m.days; }), again = /write the records again/;
+  for (const read of [() => at(undefined), () => g31Shadow(older), () => axes.gpGrowth(older), () => axes.revAcceleration(older)]) assert.throws(read, again, 'a record of before the rule stops the run: ' + read);
+  assert.match(annualPairGateReason(change(s, x => { x.annual.annualRev[1] = null; x.meta.statementPeriods.annualRev[1] = null; }), 'annualRev', 0, 1), /nicht belegt|fehl/i, 'an empty year is no older record');
+  const { yearsOfOtherLength } = require('../lib/official-record.js');
+  assert.throws(() => yearsOfOtherLength(older, 'annualRev', 0, 1), again, 'the length rule itself, whoever calls it');
+  assert.deepEqual(yearsOfOtherLength(change(s, x => { x.annual.annualRev = [null, null]; x.meta.statementPeriods.annualRev = [null, null]; }), 'annualRev', 0, 1), [null, null], 'two empty years do not agree');
   const today = change(s, x => { delete x.officialRecord; for (const list of Object.values(x.meta.statementPeriods)) for (const m of list) if (m) { delete m.basis; delete m.days; } });
   assert.deepEqual([annualPairGateReason(today, 'annualRev', 0, 1), Math.round(g31Shadow(today).v1.pct * 10) / 10], [null, 11.3], 'a record of today is judged as before');
 });

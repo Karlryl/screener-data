@@ -9,7 +9,7 @@ The growth of the newest quarter comes from the newest report alone when all of 
 1. The newest report itself prints the newest quarter as three months. A fourth quarter calculated from a 10-K has no column of its own.
 2. The series leaves the quarter a year before empty with a `restatement-conflict:` reason, no other one.
 3. No other 10-Q, 10-K or amendment was received on that day or later, as known on the data day. Without the list of filings there is no comparison.
-4. The reader, run over that filing alone, gives the same newest quarter (period, value, row name) and beside it the quarter a year before as printed three months of the same row.
+4. The reader, run over that filing alone, gives the same newest quarter (period, value, row name) and beside it the quarter a year before as printed three months of the same row: one label and one concept (two rows may both be called "Sales").
 5. The printed rounding is at most one percent of the quarter a year before (the limit of derived quarters). Zero, negative and tiny amounts give no rate. The path without a conflict has no such limit; it refused none of the 54.
 
 **What is written.** `comparison { start, end, revenue }` on the record, absent elsewhere, as in the quarter series of step 2h; a producer (SIC 1311) also gets `comparison.revenueBeforeHedging`. `derived.growthYoY` has the new derivation `against-own-comparison`, one filing number and both columns in `parts`.
@@ -20,13 +20,13 @@ The growth of the newest quarter comes from the newest report alone when all of 
 
 The boards take growth from the revenue series (`lib/g31-recency.js`), not from `derived.growthYoY`. The loader therefore hands the pair on:
 
-- `growthComparison { value, end, currentEnd, basis }` in the record, only where the loader accepted the growth itself. Producers (SIC 1311) also get `beforeHedging`, null when it is not proven; growth then reads that figure or none (`lib/growth-revenue.js`).
+- `growthComparison { value, end, currentEnd, accn, basis }` in the record, only where the loader accepted the growth itself. Producers (SIC 1311) also get `beforeHedging`, null when it is not proven; growth then reads that figure or none (`lib/growth-revenue.js`).
 - `quarterCandidate(s, 'revenueQ', 0)` uses it when the newest quarter is there, ends on `currentEnd` and has no year-ago value in the series. Older quarters, gross profit, acceleration, four quarters and years never see it.
-- The export evidence (`lib/export-provenance.js`) names `growthComparison.value` as the second operand; for producers both operands are the figures before hedging.
+- The export evidence (`lib/export-provenance.js`) names `growthComparison.value` as the second operand and both operands as columns of that SEC filing (`accn`); for producers both operands are the figures before hedging.
 - What follows from this growth moves with it: the growth part of the sum of growth and margin and the growth components of the bonus. The check against a tiny base quarter of the Rule of 40 lists (`basisQuartal`) measures the comparison quarter as the base it is. The sales comparison page reads the series and leaves these firms out.
 - `printedComparison` of `lib/official-record.js` stops the run when the field stands in a record without the stamp or without its mark.
 
-**Years of one length.** Greif's fiscal year to 2025-09-30 has eleven months, yet its end lies 365 days before the next one, so the boards compared 4,376.8 with 3,933.1 million (11.3 percent). The marks of official annual series now carry `days`, and an annual pair of an official record counts only when the two lengths differ by at most seven days, as in the store (`durations-differ`). An unknown length gives no growth. The rule sits in the annual gate (`lib/annual-pairs.js`), so gross profit growth and the acceleration over years follow it too. Records of today are judged as before. Official records written before this step carry no `days` and lose every annual growth under the new code: load them again first.
+**Years of one length.** Greif's fiscal year to 2025-09-30 has eleven months, yet its end lies 365 days before the next one, so the boards compared 4,376.8 with 3,933.1 million (11.3 percent). The marks of official annual series now carry `days`, and an annual pair of an official record counts only when the two lengths differ by at most ten days. Seven days, the limit of the store (`durations-differ`), would refuse KBR (371 against 363 days: a 53rd week and a moved closing day); Greif lacks about thirty. The rule sits in the annual gate (`lib/annual-pairs.js`), so gross profit growth, the acceleration over years and the capital efficiency (its deduction for assets growing faster than revenue) go too. Records of today are judged as before. Official records written before this step carry no `days`; the first annual series read from one stops the run ("write the records again").
 
 ## Result, data day 2026-12-19
 
