@@ -1,8 +1,9 @@
 'use strict';
 // tests/sec-splits.test.js: one share basis per series across splits (W17 b6). The fixtures under fixtures/sec-splits are cut
-// from real companyfacts of O'Reilly, Lucid, CrowdStrike and Capital One; the split readings are those of configs/sec-splits.json.
+// from real companyfacts of O'Reilly, Lucid, CrowdStrike, Capital One, Southern Copper and Madrigal; the split readings are those of configs/sec-splits.json.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const { filedStatements } = require('../lib/sec-official-statements.js');
+const { openSplits } = require('../lib/sec-splits.js');
 const ENTRIES = require('../configs/sec-splits.json').entries;
 
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-splits', name + '.json'), 'utf8'));
@@ -56,6 +57,25 @@ test('a period restated with its earnings per share shows another basis even wit
   assert.deepEqual([q(o, '2024-06-30').reason, q(o, '2024-06-30').why, mio(q(o, '2026-09-30'))], ['split-basis-unknown', 'restated-without-a-read-split', 394.6]);
 });
 
+test('a smaller restatement empties what was filed before it when all periods change by one ratio and the earnings per share move against it', () => {
+  // Southern Copper pays dividends in shares: the report of 30 October 2026 restates the third quarter and the nine months of 2025 by 1.8 percent.
+  const o = filedStatements(real('scco'), { asOf: '2026-12-19' });
+  assert.deepEqual(['2026-09-30', '2026-06-30', '2026-03-31'].map((e) => mio(q(o, e))), [838.1, 'split-basis-unknown', 'split-basis-unknown']);
+  assert.deepEqual([q(o, '2026-06-30').why, q(o, '2026-06-30').splitRatio], ['restated-without-a-read-split', undefined]);
+  // Madrigal counts prefunded warrants since May 2026: every period changes by another ratio, so it is no split.
+  assert.deepEqual(['2024-09-30', '2024-06-30'].map((e) => mio(q(filedStatements(real('mdgl'), { asOf: '2026-12-19' }), e))), [21.7, 21.4]);
+});
+test('one restated period alone shows another basis only with the ratio of a usual split', () => {
+  const f = (year, val, filed, accn) => ({ start: year + '-01-01', end: year + '-03-31', val, filed, accn, form: '10-Q' });
+  const basis = (shares, eps, more = []) => {
+    const facts = { WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [f(2024, 80, '2024-05-01', 'O'), f(2025, 100, '2025-05-01', 'A'), f(2025, shares, '2026-05-01', 'B'), ...more] } }, EarningsPerShareDiluted: { units: { 'USD/shares': [f(2025, 2, '2025-05-01', 'A'), f(2025, eps, '2026-05-01', 'B')] } } };
+    const s = openSplits({ facts: (name, unit) => facts[name]?.units[unit] || [], gaap: facts, isKnown: () => true }, { unit: 'USD', docs: [{ filed: '2026-05-01' }], asOf: '2026-12-19' });
+    return s.apply({ value: 80, ...f(2024, 80, '2024-05-01', 'O') }).why || 80;
+  };
+  assert.deepEqual([basis(125, 1.6), basis(80, 2.5), basis(110, 1.82)], Array(3).fill('restated-without-a-read-split'), '5 for 4, 4 for 5, 11 for 10');
+  assert.deepEqual([basis(125, 2), basis(125, 2.5), basis(123, 1.63), basis(100.4, 1.99)], Array(4).fill(80), 'earnings per share unchanged or with it, no usual ratio, rounding');
+  assert.equal(basis(125, 1.6, [{ ...f(2024, 90, '2026-05-01', 'B') }]), 80, 'another period of the same report changes by another ratio');
+});
 test('data day: a split known only later changes nothing before it', () => {
   const o = run('crwd', CRWD, { asOf: '2026-08-01' });
   assert.deepEqual([mio(q(o, '2026-04-30')), mio(q(o, '2025-10-31')), o.splitAfterNewestReport], [257.9, 251.3, undefined]);

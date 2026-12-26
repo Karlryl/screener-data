@@ -36,6 +36,11 @@ for (const marketCap of [5e8, { value: 5e8 }, { value: 5e8, missing: true }]) {
   const candidates = loadCandidates(dir);
   assert.equal(candidates.get('B5DM').marketCap, 5e8); assert.equal(candidates.missingMcap, 0);
 }
+// W17: a lower bound of the size is no market value, so it gives no weight in a cap-weighted sum.
+snapshot = { ...snapshot, officialRecord: 'lib/official-snapshot.js v1', marketCap: { value: null }, marketCapLowerBound: { value: 9e11, currency: 'USD' } };
+assert.equal(loadCandidates(dir).get('B5DM').marketCap, null, 'the bound became a weight');
+snapshot.marketCap = { value: null, missing: true };
+assert.equal(loadCandidates(dir).size, 0);
 snapshot.meta._newestQtrSuspect = true;
 assert.equal(loadCandidates(dir).size, 0, 'existing data-suspect exclusion must remain');
 console.log('PASS breadth guard: 5 missing, 3 finite controls, existing suspect exclusion; diskWrites=0');

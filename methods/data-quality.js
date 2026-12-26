@@ -18,6 +18,7 @@
  * geroutete Namen: D aus Sparsity oder ohne marketCap wird ausgeschlossen; D nur wegen fehlendem revenueTTM bleibt, wenn
  * ein aktueller Umsatz vorhanden ist. Einen Tier-Cap für C gibt es nicht.
  */
+const { boundProof } = require('../lib/official-record.js');
 
 // Tag 232c-4 (audit F-DQ-001 CRITICAL): extended CRITICAL_FIELDS to cover the
 // Tag 211l / 219 / 220c schema additions. Pre-fix, a snapshot missing every
@@ -191,7 +192,10 @@ function gradeSnapshot(snapshot) {
   // builds snapshot.price (it exists only on the price-only fast-path, see pull-yahoo.js
   // ~line 343), so gating on it would force every full-pull snapshot to D.
   let criticalMissing = false;
-  if (!_hasMetric(snapshot.marketCap) || !_hasMetric(snapshot.metrics && snapshot.metrics.revenueTTM)) {
+  // W17 (plan 4.3): a proven lower bound of an official record answers the size question of this floor. marketCap stays in
+  // missingFields, because the market value itself is missing.
+  const sizeByBound = boundProof(snapshot) === 'proven';
+  if ((!_hasMetric(snapshot.marketCap) && !sizeByBound) || !_hasMetric(snapshot.metrics && snapshot.metrics.revenueTTM)) {
     criticalMissing = true;
     grade = 'D';
   }
@@ -200,6 +204,7 @@ function gradeSnapshot(snapshot) {
     nanRatio: Math.round(nanRatio * 1000) / 1000,
     missingFields: missing,
     criticalMissing,
+    ...(sizeByBound && { sizeBasis: 'lower-bound' }),
     computedAt: new Date().toISOString()
   };
 }

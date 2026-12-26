@@ -9,7 +9,7 @@
  * true (an) / false (aus) / null (nicht bewertbar).
  */
 
-const { norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
+const { norm, hasPresent, firstPresent, newestLevel, newestTwo, presentValues, metricVal, ratioSeries,
   jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic } = require('./snapshot.js');
 // U-SC-003: die ROIC-Quellenwahl der ACHSEN (SEC-Trio wo vollstaendig, sonst Yahoo) — lowRoic liest
 // sie, statt eine zweite Yahoo-Kopie zu pflegen. axes.js kennt lamps.js nicht -> kein Zyklus.
@@ -93,7 +93,7 @@ function highDilution(s) {
   const sbc = norm(s, 'annualSBC');
   if (!hasPresent(sbc)) return null;
   const r = ratioSeries(sbc, norm(s, 'annualRev')); // aligned SBC[i]/Rev[i], nicht unabh. firstPresent
-  const lvl = firstPresent(r);
+  const lvl = newestLevel(s, r);
   if (lvl === null) return null;
   return lvl > TH.HIGH_SBC_REV;
 }
@@ -159,8 +159,8 @@ function lowRoic(s) {
 
 // 7. AR-Divergenz (Forderungen wachsen schneller als Umsatz) -----------------
 function arDivergence(s) {
-  const ar = firstTwoPresent(norm(s, 'annualBalance', 'accountsReceivable'));
-  const rev = firstTwoPresent(norm(s, 'annualRev'));
+  const ar = newestTwo(s, norm(s, 'annualBalance', 'accountsReceivable'));
+  const rev = newestTwo(s, norm(s, 'annualRev'));
   if (!ar || !rev || ar[1] <= 0 || rev[1] <= 0) return null;
   const arG = ar[0] / ar[1] - 1;
   const revG = rev[0] / rev[1] - 1;

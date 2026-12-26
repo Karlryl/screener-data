@@ -56,6 +56,9 @@ const SPLIT_FIELDS = ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallc
 const RANG_GRUENDE = ['nicht-ausgeliefert', 'ohne-rang'];
 const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die Firma auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
+// Named only where it occurs, so a day without such a row keeps its bytes. Rows with only a lower bound of the size (W17) come here:
+// their market value is not known, which is not the same as below the floor.
+const OHNE_BOERSENWERT = 'ohneBoersenwert';
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(Date.parse(v + 'T00:00:00Z')).toISOString().slice(0, 10) === v;
@@ -102,7 +105,8 @@ function exclusionOf(row, day, source) {
   if (!isDay(q.sourceEnd) || !isDay(q.end) || [q.sourceEnd, q.end].some(e => days(day, e) > MAX_AGE_DAYS || days(day, e) < 0)) return 'quartalZuAlt';
   if (!pairOk(q.end, q.priorEnd) || !pairOk(q.sourceEnd, q.sourcePriorEnd)) return 'vorjahrAbstand';
   if (!(q.current > 0 && Number.isFinite(q.prior) && q.prior > 0)) return 'umsatzNichtPositiv';
-  if (!(Number.isFinite(row.marketCap) && row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
+  if (!Number.isFinite(row.marketCap)) return OHNE_BOERSENWERT;
+  if (!(row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
   return null;
 }
 
@@ -300,7 +304,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
       const source = quarterBoards?.[branch]?.[row.ticker];
       if (!source) throw new Error(`[umsatz-vergleich] missing quarterly source: ${branch}/${row.ticker}`);
       const why = exclusionOf(row, day, source);
-      if (why) ausgeschlossen[why]++;
+      if (why) ausgeschlossen[why] = (ausgeschlossen[why] ?? 0) + 1;
       else {
         const q = newestQuarter(source);
         const growth = (q.current / q.prior - 1) * 100;
@@ -382,7 +386,8 @@ function validate(feed, bytes) {
     const at = 'board ' + b.branch;
     if (!Array.isArray(b.rows)) { err(at + ': rows missing'); continue; }
     if (!Number.isInteger(b.poolZeilen) || !Number.isInteger(b.kohorteZeilen) || b.poolZeilen > b.kohorteZeilen) err(at + ': pool counts wrong');
-    const excl = EXCLUSION_KEYS.reduce((s, k) => s + (Number.isInteger(b.ausgeschlossen?.[k]) ? b.ausgeschlossen[k] : NaN), 0);
+    const exclKeys = b.ausgeschlossen && OHNE_BOERSENWERT in b.ausgeschlossen ? [...EXCLUSION_KEYS, OHNE_BOERSENWERT] : EXCLUSION_KEYS;
+    const excl = exclKeys.reduce((s, k) => s + (Number.isInteger(b.ausgeschlossen?.[k]) ? b.ausgeschlossen[k] : NaN), 0);
     if (excl + b.poolZeilen !== b.kohorteZeilen) err(at + ': cohort = pool + exclusions does not hold');
     if (b.poolZeilen < MIN_POOL) {
       if (b.rows.length || typeof b.hinweis !== 'string' || !b.hinweis) err(at + ': pool below minimum needs an empty list with a note');

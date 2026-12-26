@@ -1,0 +1,128 @@
+'use strict';
+/**
+ * Read the frozen official-share outputs and SEC monthly covers; write only a shadow size report.
+ * No vendor company figure enters sizeEvidence or sizeProof; today's vendor value is attached afterwards.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { coversOf } = require('../lib/sec-official-shares.js');
+const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
+const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
+const { applyNewShares } = require('../lib/sec-new-shares.js');
+
+const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
+const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
+const BOUND_REASONS = new Set(['class-not-listed', 'class-missing-on-cover']);
+const STATES = ['not-found', 'unclear', 'included', 'excluded', 'none'];   // a firm takes the first that one of its classes has
+
+/** Reads the passages of sec-cover-text-fetch.js and judges every firm whose amount depends on its cover count. */
+function coverCheck(file, records) {
+  const entries = new Map(fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)).map((entry) => [entry.cik, entry]));
+  const checked = new Map();
+  for (const [cik, record] of records) {
+    if (record.value === null && !BOUND_REASONS.has(record.reason)) continue;
+    const entry = entries.get(cik);
+    if (!entry) { checked.set(cik, { record: { ...record, value: null, reason: 'cover-not-read' }, state: 'not-read', own: [] }); continue; }
+    const own = (record.classes || []).map((row) => {
+      const read = entry.accn === record.accn && entry.classes.find((c) => c.class === row.class && c.value === row.value);
+      return read ? ownSharesOf(read.passage, entry.classes).find((o) => o.class === row.class) : { class: row.class, state: 'not-found' };
+    });
+    const state = STATES.find((name) => own.some((o) => o.state === name)) || 'not-found';
+    checked.set(cik, { record: applyOwnShares(record, own), state, own, url: entry.url, before: record });
+  }
+  return checked;
+}
+
+function main(argv) {
+  const names = new Map([['--shares', 'shares'], ['--fsn', 'fsn'], ['--as-of', 'asOf'], ['--floor', 'floor'], ['--out', 'out'], ['--cover', 'cover'], ['--new-shares', 'newShares']]);
+  const opt = {};
+  if (argv.length % 2) { console.error('Incomplete arguments'); return 2; }
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!names.has(argv[i]) || opt[names.get(argv[i])] !== undefined) { console.error('Wrong argument: ' + argv[i]); return 2; }
+    opt[names.get(argv[i])] = argv[i + 1];
+  }
+  if (['shares', 'fsn', 'asOf', 'floor', 'out'].some((key) => opt[key] === undefined) || !/^\d{4}-\d{2}-\d{2}$/.test(opt.asOf) || !Number.isFinite(Number(opt.floor)) || Number(opt.floor) < 0) { console.error('Required: --shares --fsn --as-of YYYY-MM-DD --floor USD --out'); return 2; }
+  const floor = Number(opt.floor);
+  const source = JSON.parse(fs.readFileSync(path.join(opt.shares, 'listings.json'), 'utf8'));
+  const previous = JSON.parse(fs.readFileSync(path.join(opt.shares, 'report.json'), 'utf8'));
+  const firms = zlib.gunzipSync(fs.readFileSync(path.join(opt.shares, 'shares.ndjson.gz'))).toString('utf8').trim().split('\n').map((line) => JSON.parse(line));
+  if (!Array.isArray(source) || !Array.isArray(firms) || previous.asOf !== opt.asOf || !Number.isInteger(previous.board?.listings)) throw new Error('Inconsistent share input or data day');
+  const wanted = new Set(source.map((row) => row.accn).filter(Boolean));
+  const decimalsByCount = new Map();
+  const months = fs.readdirSync(opt.fsn).filter((file) => /^\d{4}-\d{2}\.json\.gz$/.test(file)).sort();
+  if (!months.length) throw new Error('No FSN months found');
+  for (const month of months) {
+    const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(opt.fsn, month))));
+    if (!Array.isArray(data.sub) || !Array.isArray(data.num) || !Array.isArray(data.txt) || !Array.isArray(data.dim)) throw new Error('Invalid FSN month: ' + month);
+    for (const covers of coversOf(data).values()) for (const cover of covers) if (wanted.has(cover.accn)) for (const row of cover.counts) {
+      const key = [cover.accn, row.class, row.asOf, row.value].join('|');
+      if (decimalsByCount.has(key) && decimalsByCount.get(key) !== row.decimals) throw new Error('Contradictory filed decimals: ' + key);
+      decimalsByCount.set(key, row.decimals);
+    }
+  }
+  const firmByCik = new Map(firms.map((firm) => [firm.cik, firm]));
+  const covered = opt.cover === undefined ? null : coverCheck(opt.cover, new Map(source.filter((row) => row.cik).map((row) => [row.cik, firmByCik.get(row.cik) || row])));
+  // Per CIK the result of lib/sec-new-shares.js combineFirm; a firm without an entry is left as it is.
+  const issued = opt.newShares === undefined ? null : new Map(Object.entries(JSON.parse(fs.readFileSync(opt.newShares, 'utf8'))));
+  const emptied = new Map();
+  const decisions = source.map((row) => {
+    const firm = firmByCik.get(row.cik);
+    if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
+    // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs.
+    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns });
+    const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
+    if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
+    const checked = covered?.get(row.cik)?.record || firm || row;
+    const firmIssues = issued?.get(row.cik);
+    const current = firmIssues ? applyNewShares(checked, firmIssues) : checked;
+    if (Number.isFinite(checked.value) && current.value === null && row.board) emptied.set(row.cik, { ticker: row.ticker, board: row.board, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
+    const evidence = sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount });
+    if (evidence.cik !== (row.cik || null)) throw new Error('Size record of another firm: ' + row.ticker);
+    if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
+    return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }) };
+  });
+  // The decision is final before today's vendor value is read from the frozen listing rows.
+  const listings = decisions.map((decision, index) => ({ ...decision, today: source[index].today ?? null }));
+  const board = listings.filter((row) => row.board && row.cik);
+  if (board.length !== previous.board.listings) throw new Error('Board count differs from the frozen source report: ' + board.length);
+  const buckets = { fullAbove: 0, fullUnder: 0, boundAbove: 0, boundUnder: 0, withoutAmount: 0 };
+  for (const row of board) {
+    const cap = row.evidence.marketCap.value, bound = row.evidence.marketCapLowerBound?.value;
+    const key = cap !== null ? (cap >= floor ? 'fullAbove' : 'fullUnder') : bound !== undefined ? (bound >= floor ? 'boundAbove' : 'boundUnder') : 'withoutAmount';
+    buckets[key]++;
+  }
+  if (Object.values(buckets).reduce((a, b) => a + b, 0) !== board.length) throw new Error('Board categories do not add up');
+  const brief = (row) => ({ ticker: row.ticker, name: row.name, board: row.board, official: amount(row.evidence), kind: row.evidence.marketCap.value !== null ? 'market-value' : row.evidence.marketCapLowerBound ? 'lower-bound' : null, today: row.today, reason: row.proof.reason });
+  const inToday = (row) => Number.isFinite(row.today) && row.today >= floor;
+  const inOfficial = (row) => row.proof.status === 'proven-at-least-floor';
+  const comingIn = listings.filter((row) => !inToday(row) && inOfficial(row)).map(brief);
+  const droppingOut = listings.filter((row) => inToday(row) && row.proof.status === 'below-floor').map(brief);
+  const unproven = board.filter((row) => row.proof.status === 'not-proven');
+  const assumed = [...new Map(listings.filter((row) => row.evidence.marketCapLowerBound?.classes.some((part) => part.roundingBasis === 'trailing-zeros-assumed')).map((row) => [row.cik || row.ticker, row])).values()].map((row) => ({ ticker: row.ticker, name: row.name, bound: row.evidence.marketCapLowerBound.value, classes: row.evidence.marketCapLowerBound.classes.filter((part) => part.roundingBasis === 'trailing-zeros-assumed').map((part) => ({ class: part.class, count: part.count, countLow: part.countLow })) }));
+  const report = { asOf: opt.asOf, floorUsd: floor, inputListings: source.length, baselineValueReasonPreserved: decisions.length, board: { listings: board.length, ...buckets, notProvenTotal: unproven.length, notProvenByReason: count(unproven, (row) => row.proof.reason) }, transitions: { comingIn, droppingOut }, trailingZerosAssumed: { firms: assumed.length, list: assumed } };
+  if (covered) {
+    const onBoard = [...new Map(board.map((row) => [row.cik, row])).values()].filter((row) => covered.has(row.cik));
+    const deductions = onBoard.filter((row) => covered.get(row.cik).state === 'included' || covered.get(row.cik).own.some((o) => o.state === 'included')).map((row) => {
+      const { own, url, before, record } = covered.get(row.cik);
+      return { ticker: row.ticker, name: row.name, board: row.board, url, firmState: covered.get(row.cik).state, classes: own.filter((o) => o.state === 'included').map((o) => { const printed = before.classes.find((c) => c.class === o.class).value; return { class: o.class, printedCount: printed, ownShares: o.number, result: printed - o.number }; }), valueBefore: before.value, valueAfter: record.value, boundAfter: row.evidence.marketCapLowerBound?.value ?? null };
+    });
+    const firmsBy = (name) => onBoard.filter((row) => covered.get(row.cik).state === name).map((row) => row.ticker);
+    report.cover = { boardFirms: onBoard.length, states: count(onBoard, (row) => covered.get(row.cik).state), tickersByState: Object.fromEntries(['not-found', 'unclear', 'excluded'].map((name) => [name, firmsBy(name)])), offBoardNotRead: [...covered].filter(([cik, c]) => c.state === 'not-read' && !onBoard.some((row) => row.cik === cik)).length, deductions };
+  }
+  if (issued) {
+    const firmsOnBoard = [...new Set(board.map((row) => row.cik))].filter((cik) => issued.has(cik));
+    report.newShares = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (cik) => issued.get(cik).result), emptied: [...emptied.values()] };
+    for (const row of emptied.values()) row.boundAfter = listings.find((l) => l.ticker === row.ticker).evidence.marketCapLowerBound?.value ?? null;
+  }
+  fs.mkdirSync(opt.out, { recursive: true });
+  fs.writeFileSync(path.join(opt.out, 'listings.json'), JSON.stringify(listings) + '\n');
+  fs.writeFileSync(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(JSON.stringify({ board: report.board, transitions: { comingIn: comingIn.length, droppingOut: droppingOut.length }, trailingZerosAssumedFirms: assumed.length, baselineValueReasonPreserved: decisions.length }));
+  return 0;
+}
+
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+}
