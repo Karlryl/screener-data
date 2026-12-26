@@ -129,8 +129,13 @@ const JOB_REIHENFOLGE = [
   'feed-fill-waechter',
   // 14.12.2026 (PR #205): verdict on the board quarter lag watcher, own job behind scoring for the same reason.
   'quartals-rueckstand-waechter',
+  // 26.12.2026: official warning signs for findash, own job beside the pull; nothing waits for it and it never makes the run red.
+  'sec-warnings',
 ];
 const OPTIONAL_PLANNING_JOBS = new Set(['quarter-candidates', 'quarter-selection']);
+// Files of their own beside the boards: when such a job fails, findash keeps the published file. Its failure stands in `reason`
+// and in a warning, never in `status`: a red run would tell findash that the boards are old.
+const ADDITIVE_JOBS = new Set(['sec-warnings']);
 
 /**
  * Den `needs`-Kontext des Workflows (via `toJSON(needs)`) in die geordnete Ergebnisliste
@@ -164,13 +169,18 @@ function leseJobErgebnisse(needsJson) {
       + 'Entweder wurden sie umbenannt/entfernt oder das `needs:` des laufstatus-Jobs ist unvollstaendig — '
       + 'ein fehlender Job zaehlt sonst nie als Ausfall.');
   }
-  return JOB_REIHENFOLGE.map((name) => ({ name, result: String(needs[name].result || '') }));
+  return JOB_REIHENFOLGE.map((name) => {
+    const result = String(needs[name].result || '');
+    // continue-on-error hands `success` to needs whatever happened, so an additive job says itself whether its file is new, and scoring whether it went out.
+    const old = ADDITIVE_JOBS.has(name) && result === 'success' && (needs[name].outputs?.stand !== 'neu' || needs.scoring.outputs?.sec_warnings !== 'neu');
+    return { name, result: old ? 'failure' : result };
+  });
 }
 
 /**
  * REIN (kein Disk-Zugriff), damit der Selftest jeden Zweig pinnen kann.
  *
- * FAIL-CLOSED except optional quarter planning: every other job must report success. 'failure',
+ * FAIL-CLOSED except optional quarter planning and additive files: every other job must report success. 'failure',
  * 'cancelled', 'skipped' und ein leerer Wert zaehlen alle als roter Lauf. Ein
  * uebersprungener scoring-Job heisst, dass die Boards heute nicht deployt wurden —
  * fuer Karl ist das derselbe Schaden wie ein abgestuerzter, und genau der Ausgang,
@@ -178,7 +188,7 @@ function leseJobErgebnisse(needsJson) {
  */
 function baueMarker(e) {
   const jobs = e.jobErgebnisse;
-  const kaputt = jobs.find((j) => j.result !== 'success' && !OPTIONAL_PLANNING_JOBS.has(j.name)) || null;
+  const kaputt = jobs.find((j) => j.result !== 'success' && !OPTIONAL_PLANNING_JOBS.has(j.name) && !ADDITIVE_JOBS.has(j.name)) || null;
   const status = kaputt ? 'failure' : 'success';
   const marker = {
     schema: SCHEMA,
@@ -251,8 +261,10 @@ function run() {
   // meldet den zweiten per ::warning::; hier ist beides gleich: kein Datum zum Erben.
   const vorgaenger = vorgaengerPfad ? lesJson(vorgaengerPfad) : null;
 
+  const jobErgebnisse = leseJobErgebnisse(process.env.NEEDS_JSON);
+  for (const j of jobErgebnisse) if (ADDITIVE_JOBS.has(j.name) && j.result !== 'success') console.log(`::warning::Job ${j.name}: no new file went out in this run, findash keeps the last one. The boards are not affected.`);
   const marker = baueMarker({
-    jobErgebnisse: leseJobErgebnisse(process.env.NEEDS_JSON),
+    jobErgebnisse,
     runId: process.env.RUN_ID,
     runAttempt: process.env.RUN_ATTEMPT,
     headSha: process.env.HEAD_SHA,
