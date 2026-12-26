@@ -16,6 +16,8 @@ const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { foreignPages, readForeignPage } = require('../lib/sec-foreign-page.js');
 
 const SPACING_MS = 200; // five requests a second
+/** A whole file, not a refusal page or a cut-off answer: SEC can send both with status 200. */
+const whole = (name, body) => (name === 'FilingSummary.xml' ? /<FilingSummary[\s>]/.test(body) && /<\/FilingSummary>\s*$/.test(body) : /class="report"/.test(body) && /<\/html>/i.test(body));
 const FILE = /^(FilingSummary\.xml|R\d+\.htm)$/;
 
 /**
@@ -29,7 +31,11 @@ function loader(opt) {
   const get = async (filing, name) => {
     if (!FILE.test(name) || !/^\d{10}$/.test(filing.cik) || !/^\d{10}-\d{2}-\d{6}$/.test(filing.accn)) throw new Error('not a file of a filing: ' + filing.accn + ' ' + name);
     const dir = path.join(opt.pages, filing.cik, filing.accn), target = path.join(dir, name + '.gz');
-    if (fs.existsSync(target)) { stats.cached++; return zlib.gunzipSync(fs.readFileSync(target)).toString('utf8'); }
+    if (fs.existsSync(target)) {
+      const text = zlib.gunzipSync(fs.readFileSync(target)).toString('utf8');
+      if (!whole(name, text)) { stats.failed.push(filing.accn + ' ' + name + ' cached-file-not-whole'); return null; }
+      stats.cached++; return text;
+    }
     if (!opt.fetch) { stats.failed.push(filing.accn + ' ' + name + ' not-in-the-cache'); return null; }
     if (stats.fetched >= opt.max) throw new Error('limit of requests reached');
     const wait = last + SPACING_MS - Date.now();
@@ -39,6 +45,7 @@ function loader(opt) {
     try {
       const res = await fetch('https://www.sec.gov/Archives/edgar/data/' + Number(filing.cik) + '/' + filing.accn.replace(/-/g, '') + '/' + name, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(60000) });
       status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer());
+      if (body && !whole(name, body.toString('utf8'))) { body = null; status = 'not-the-file'; }
     } catch (e) { status = e.name; }
     if (!body) { stats.failed.push(filing.accn + ' ' + name + ' ' + status); if (++refused >= 3) throw new Error('three refusals in a row'); return null; }
     refused = 0; fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(target, zlib.gzipSync(body));

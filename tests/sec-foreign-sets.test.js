@@ -26,7 +26,7 @@ const files = {
     [A, '7', '1', 'UN', '0', REV, G, 'Not classified', '0'], ['a-2', '4', '1', 'IS', '0', REV, G, 'US form', '0'], ['b-1', '4', '1', 'IS', '0', REV, G, 'Other firm', '0']),
   'num.txt': table(['adsh', 'tag', 'version', 'ddate', 'qtrs', 'uom', 'segments', 'coreg', 'value'], [A, REV, G, '20251231', '4', 'CNY', '', '', '9790159000'], [A, REV, G, '20251231', '4', 'USD', '', '', '1399974000'], [A, REV, G, '20241231', '4', 'CNY', '', '', '7247932000'],
     [A, REV, G, '20251231', '4', 'CNY', 'ProductOrService=Hotels;', '', '5'], [A, REV, G, '20251231', '4', 'CNY', '', 'Sub', '6'], [A, REV, G, '20231231', '4', 'CNY', '', '', ''], [A, REV, G, '20251231', '4', 'shares', '', '', '7'],
-    [A, 'CostsAndExpenses', G, '20251231', '4', 'CNY', '', '', '7667571000'], [A, 'OwnLine', A, '20251231', '2', 'CNY', '', '', '1'], [A, 'NetIncomeLoss', G, '20251231', '4', 'CNY', '', '', '1620992000'], [A, 'NetIncomeLoss', G, '20251231', '4', 'CNY', '', '', '1620992001']),
+    [A, 'CostsAndExpenses', G, '20251231', '4', 'CNY', '', '', '7667571000'], [A, 'OwnLine', A, '20251231', '2', 'CNY', '', '', '1'], [A, 'OwnLine', A, '20251231', '0', 'CNY', '', '', '2'], [A, 'NetIncomeLoss', G, '20251231', '4', 'CNY', '', '', '1620992000'], [A, 'NetIncomeLoss', G, '20251231', '4', 'CNY', '', '', '1620992001']),
 };
 
 test('each figure keeps its currency, length and filed sign; no part of the firm, page in brackets, US form or other filer', async () => {
@@ -36,7 +36,7 @@ test('each figure keeps its currency, length and filed sign; no part of the firm
   assert.deepEqual(got, { '0001853717': { [A]: { form: '20-F', filed: '2026-04-17', period: '2025-12-31', fye: '1231', statements: [
     { kind: 'income', report: 4, rows: [{ concept: 'us-gaap:' + REV, label: 'Net revenues', cells: revenue },
       { concept: 'us-gaap:CostsAndExpenses', label: 'Total operating costs and expenses', cells: [['2025-12-31', 12, 'CNY', 7667571000]] },
-      { concept: 'own:OwnLine', label: 'Own line', cells: [['2025-12-31', 6, 'CNY', 1]] },
+      { concept: 'own:OwnLine', label: 'Own line', cells: [['2025-12-31', 6, 'CNY', 1], ['2025-12-31', 0, 'CNY', 2]] },
       { concept: 'us-gaap:NetIncomeLoss', label: 'Net income attributable to the Company', cells: [['2025-12-31', 12, 'CNY', 1620992000], ['2025-12-31', 12, 'CNY', 1620992001]] }] },
     { kind: 'unclassified', report: 7, rows: [{ concept: 'us-gaap:' + REV, label: 'Not classified', cells: revenue }] }] } } });
 });

@@ -2,7 +2,7 @@
 // tests/sec-foreign-statements.test.js: what a printed income statement of a foreign filer proves (W17, shadow). The fixtures are cut from real filings
 // (accession number in tests/fixtures/sec-foreign/statements.json); where a test changes a figure or a name it says "altered".
 const test = require('node:test'), assert = require('node:assert/strict');
-const { readForeignFiling, comparisonOf, monthOf } = require('../lib/sec-foreign-statements.js');
+const { readForeignFiling, comparisonOf, revenueOf, monthOf } = require('../lib/sec-foreign-statements.js');
 const REAL = require('./fixtures/sec-foreign/statements.json');
 
 const copy = (t) => structuredClone(REAL[t]), read = (x) => readForeignFiling(x.filing, x.accn), pair = (t) => comparisonOf(read(REAL[t]));
@@ -61,6 +61,63 @@ test('profit of the owners: under another tag when it and the minorities add up,
   assert.equal(pair('BBUC').now.netIncome.reason, 'profit-before-minorities', 'Brookfield Business 0001628280-26-053467, read from an unclassified statement');
   assert.equal(pair('FTS').now.netIncome.reason, 'profit-before-minorities', 'Fortis 0001666175-26-000031');
   assert.equal(pair('BEP').now.netIncome.reason, 'profit-of-one-class-of-owners', 'Brookfield Renewable 0001533232-26-000026');
+});
+test('Yalla 0001193125-26-168267: the profit of all under the tag of the owners is not the owners\' profit', () => {
+  assert.deepEqual([pair('YALA').now.netIncome.value, pair('YALA').before.netIncome.value], [149834991, 135684241]);
+  const x = copy('YALA'); x.filing.statements[0].rows = rows(x).filter((r) => !/AvailableToCommon/.test(r.concept)); // altered: the owners' row is missing
+  assert.equal(comparisonOf(read(x)).now.netIncome.reason, 'profit-before-minorities');
+  const y = copy('YALA'); y.filing.statements[0].rows = rows(y).filter((r) => !/oncontrolling/.test(r.concept)); // altered: no minorities at all
+  assert.equal(comparisonOf(read(y)).now.netIncome.value, 148139844);
+});
+test('minorities that stand only on another statement of the filing: the profit of all is not the owners\' (Cameco 0001193125-26-116229, Frontline 0001628280-26-021774)', () => {
+  for (const [t, kind] of [['CCJ', 'unclassified'], ['FRO', 'balance']]) {
+    assert.equal(pair(t).now.netIncome.reason, 'profit-before-minorities', t); assert.ok(REAL[t].filing.statements.some((s) => s.kind === kind));
+    const x = copy(t); x.filing.statements.slice(1).forEach((s) => { s.kind = 'cash'; }); // altered: only payments to minorities are left
+    assert.ok(comparisonOf(read(x)).now.netIncome.value > 0, t);
+  }
+});
+test('Copel 0002070979-26-000155: the sum of the items below the gross profit is no operating income; Silvercorp 0001104659-26-079021 has a real one', () => {
+  assert.equal(pair('ELPC').now.operatingIncome.reason, 'subtotal-below-the-gross-profit');
+  const { now } = pair('SVM'); assert.equal(now.operatingIncome.value, 82071000);
+  const at = (c) => row(REAL.SVM, c).cells.find((x) => x[0] === '2026-03-31')[3], own = (c) => at('own:' + c), ifrs = (c) => at('ifrs:' + c);
+  assert.equal(ifrs('GrossProfit') - own('CorporateGeneralAndAdministrativeExpense') - own('PropertyEvaluationAndBusinessDevelopment') + rows(REAL.SVM).find((r) => /^Foreign exchange/.test(r.label)).cells.find((x) => x[0] === '2026-03-31')[3]
+    + ifrs('GainsLossesOnDisposalsOfInvestments') - ifrs('LossesOnChangeInFairValueOfDerivatives') + rows(REAL.SVM).find((r) => /^Share of loss/.test(r.label)).cells.find((x) => x[0] === '2026-03-31')[3]
+    + rows(REAL.SVM).find((r) => /^Dilution/.test(r.label)).cells.find((x) => x[0] === '2026-03-31')[3] - rows(REAL.SVM).find((r) => /^Loss on disposal/.test(r.label)).cells.find((x) => x[0] === '2026-03-31')[3] + ifrs('OtherOperatingIncomeExpense'), 82071000, 'the rows above add up to it');
+  assert.equal(now.grossProfit.reason, 'label-names-another-line', '"Income from mine operations"');
+});
+test('a net row below: after commissions it is the revenue, after costs it is not, otherwise nothing is known', () => {
+  assert.deepEqual([pair('SB').now.revenue.value, pair('SB').before.revenue.value, pair('SB').now.revenue.label], [252887000, 203169000, 'Net revenues'], 'Safe Bulkers 0001628280-26-075734');
+  assert.deepEqual([pair('STN').now.revenue.value, pair('STN').now.revenue.label], [8144200000, 'Gross revenue'], 'Stantec 0001131383-26-000007: work passed on to subconsultants is a cost');
+  const x = copy('SB'); row(x, 'own:Commissions').label = 'Adjustments'; // altered
+  assert.deepEqual(comparisonOf(read(x)), blocked('net-revenue-below-for-an-unknown-reason'));
+  assert.equal(pair('RLX').now.revenue.note, 'excise-printed-below-not-deducted', 'RLX 0001104659-26-047278'); assert.equal(pair('DEO').now.revenue.note, undefined);
+});
+test('Bullish 0001437749-26-007417, XP 0002070979-26-000182, eToro 0001213900-26-022034: more revenue beside the total, or income inside it', () => {
+  assert.deepEqual(pair('BLSH'), blocked('further-revenue-beside-the-total')); assert.deepEqual(pair('XP'), blocked('further-revenue-beside-the-total')); assert.deepEqual(pair('ETOR'), blocked('total-includes-other-income'));
+});
+test('Embraer 0001628280-26-021824: "operating income before financial income" is another line', () => assert.equal(pair('EMBJ').now.operatingIncome.reason, 'label-names-another-line'));
+test('altered: names, lengths and amounts that prove nothing', () => {
+  const change = (f) => { const x = copy('ATAT'); f(x); return x; }, now = (f) => comparisonOf(read(change(f))).now;
+  assert.equal(now((x) => { row(x, 'us-gaap:NetIncomeLoss').label = 'Net income from continuing operations'; }).netIncome.reason, 'label-names-another-line');
+  assert.deepEqual(comparisonOf(read(change((x) => { rows(x)[0].cells.forEach((c) => { c[3] = 0; }); }))), blocked('revenue-zero-or-negative'));
+  assert.equal(read(change((x) => { for (const r of rows(x)) for (const c of r.cells) c[1] = 15; })).reason, 'no-figures-of-a-whole-period', 'fifteen months');
+  assert.deepEqual(comparisonOf(read(change((x) => { rows(x).splice(3, 0, { ...structuredClone(rows(x)[0]), concept: 'own:SalesOfTheGroup', label: 'Sales of the group' }); rows(x)[3].cells.forEach((c) => { c[3] *= 2; }); }))), blocked('larger-revenue-row-on-the-statement'));
+  const heading = change((x) => { const list = rows(x); row(x, 'us-gaap:NetIncomeLoss').cells = []; list.filter((r) => /oncontrolling/i.test(r.concept + r.label)).forEach((r) => { r.cells = []; }); });
+  assert.equal(comparisonOf(read(heading)).now.netIncome.reason, 'profit-before-minorities', 'minorities are named without an amount');
+  const equity = copy('IAG'); rows(equity).find((r) => /AttributableToOrdinary/.test(r.concept)).concept = 'ifrs:ProfitLossAttributableToOwnersOfParent'; rows(equity).filter((r) => r.concept === 'ifrs:ProfitLoss').forEach((r) => r.cells.forEach((c) => { c[3] = -c[3]; }));
+  assert.equal(comparisonOf(read(equity)).now.netIncome.reason, 'sign-not-proven', 'the owners gain what the firm loses');
+});
+test('altered: the first amount under an unknown name is the revenue only when no other sales stand on the statement', () => {
+  const line = (concept, label, v) => ({ concept, label, cells: [['2025-12-31', 12, 'USD', v]] }), fees = line('us-gaap:Revenues', 'Fees', 100), goods = line('own:SalesOfGoods', 'Sales of goods', 60), at = { end: '2025-12-31', months: 12 };
+  assert.equal(revenueOf([fees], at, 'USD').value, 100); assert.equal(revenueOf([fees, goods], at, 'USD').reason, 'no-total-of-the-revenue-rows');
+});
+test('altered: a gross profit whose cost row has no amount is not shown (as Hafnia 0001140361-26-034767)', () => {
+  const x = copy('EMBJ'), cost = rows(x).find((r) => r.concept === 'ifrs:CostOfSales'); assert.ok(comparisonOf(read(x)).now.grossProfit.value > 0);
+  cost.cells = []; assert.equal(comparisonOf(read(x)).now.grossProfit.reason, 'costs-without-an-amount');
+});
+test('altered: the income statement comes before the comprehensive one, whatever the order in the filing', () => {
+  const x = copy('ATAT'), other = structuredClone(x.filing.statements[0]); other.kind = 'comprehensive'; other.report = 1; row({ filing: { statements: [other] } }, 'us-gaap:OperatingIncomeLoss').cells = [];
+  assert.equal(readForeignFiling({ ...x.filing, statements: [other, ...x.filing.statements] }, x.accn).periods[0].operatingIncome.value, 2306677000);
 });
 test('Descartes 0001104659-26-106807: quarter and half-year in one 6-K stay apart', () => {
   const r = read(REAL.DSGX), { now, before } = comparisonOf(r);
