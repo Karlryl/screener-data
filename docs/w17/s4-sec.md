@@ -171,6 +171,9 @@ Counted at the step before the statement rule; not touched since.
 | 5 % | 1,002 | 1,405 | 1,196 | 1,390 |
 | none | 1,025 | 1,405 | 1,211 | 1,413 |
 
+## Twelve months beside a restated quarter (2026-12-26)
+Where the newest filing prints a quarter itself and an older filing does not fit to it, the printed quarter stands and the older ones are the disputed ones. They stay on the board side as filed then, but no sum of twelve months joins the two versions: it is empty with `later-filing-gives-another-sum`. Found by a blind reading: at Digital Turbine the sum was 75.5 instead of 73.6 million (operating income), at Compass Diversified 104.9 instead of 115.2. Measured on 2026-12-19: 27 sums of 15 firms are empty for it, among them revenue at RSG, GRBK and ABCL and the cash flow of McDonald's; most of them would be off by less than half a percent. A finer rule (empty only where the year to date of the newest filing gives another sum) would bring these back; it is not built.
+
 ## Changed registrants
 
 41 listings are held back: 38 by a change of name since October 2024 with an 8-K of item 2.01 or 5.01 within 45 days (all 38 are among
