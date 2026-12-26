@@ -50,7 +50,7 @@ const rule = (name, check, ...breaks) => t(name, () => {
 
 const fx = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', n + '.json'), 'utf8'));
 /** INVENTED row. c: {v, y, p, pq, py} as numbers or printed text. */
-const row = (sj, id, c, extra = {}) => ({ rcept_no: '20990101000001', sj_div: sj, account_id: id, account_nm: '', currency: 'KRW',
+const row = (sj, id, c, extra = {}) => ({ rcept_no: '20990101000001', thstrm_nm: '제 9 기', sj_div: sj, account_id: id, account_nm: '', currency: 'KRW',
   thstrm_amount: String(c.v ?? ''), thstrm_add_amount: String(c.y ?? ''), frmtrm_amount: String(c.p ?? ''), frmtrm_q_amount: String(c.pq ?? ''), frmtrm_add_amount: String(c.py ?? ''), ...extra });
 const by = (line, c, extra) => row(X.LINES[line].sj[0], X.LINES[line].ids[0], c, extra);
 /** INVENTED report: {line: columns}, or an array of rows. */
@@ -92,13 +92,13 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
       operatingIncome: ['IS', ['dart_OperatingIncomeLoss', 'ifrs-full_ProfitLossFromOperatingActivities'], ['영업이익'], 'signed'],
       netIncomeOwners: ['IS', ['ifrs-full_ProfitLossAttributableToOwnersOfParent'], ['지배기업의소유주에게귀속되는당기순이익'], 'signed'],
       netIncomeTotal: ['IS', ['ifrs-full_ProfitLoss'], ['당기순이익'], 'signed'],
-      sellingGeneralAdministrative: ['IS', ['dart_TotalSellingGeneralAdministrativeExpenses'], ['판매비와관리비']],
+      sellingGeneralAdministrative: ['IS', ['dart_TotalSellingGeneralAdministrativeExpenses'], ['판매비와관리비', '판매비및관리비', '판매비및일반관리비']],
       dilutedEps: ['IS', ['ifrs-full_DilutedEarningsLossPerShare'], ['희석주당이익'], 'signed perShare'],
       operatingCashFlow: ['CF', ['ifrs-full_CashFlowsFromUsedInOperatingActivities'], ['영업활동현금흐름', '영업활동으로인한현금흐름', '영업활동순현금흐름', '영업활동으로인한순현금흐름'], 'signed'],
       capex: ['CF', ['ifrs-full_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities'], ['유형자산의취득', '유형자산취득'], 'outflow parts'],
       intangiblesBought: ['CF', ['ifrs-full_PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities'], ['무형자산의취득', '무형자산취득'], 'outflow parts'],
-      dividendsPaid: ['CF', ['ifrs-full_DividendsPaidClassifiedAsFinancingActivities'], ['배당금의지급', '배당금지급', '배당금의지급액', '배당금지급액'], 'outflow'],
-      repurchases: ['CF', ['ifrs-full_PaymentsToAcquireOrRedeemEntitysShares'], ['자기주식의취득', '자기주식취득'], 'outflow'],
+      dividendsPaid: ['CF', ['ifrs-full_DividendsPaidClassifiedAsFinancingActivities'], ['배당금의지급', '배당금지급', '배당금의지급액', '배당금지급액'], 'outflow parts'],
+      repurchases: ['CF', ['ifrs-full_PaymentsToAcquireOrRedeemEntitysShares'], ['자기주식의취득', '자기주식취득'], 'outflow parts'],
       openingCash: ['CF', ['dart_CashAndCashEquivalentsAtBeginningOfPeriodCf'], ['기초현금및현금성자산', '기초의현금및현금성자산'], 'proof'],
       assets: ['BS', ['ifrs-full_Assets'], ['자산총계']],
       currentAssets: ['BS', ['ifrs-full_CurrentAssets'], ['유동자산']],
@@ -157,11 +157,42 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
 
   await rule('purchases printed in parts beside the line are a gap, by label or by id; an empty part is none', (S) => {
     const with_ = (line, ...rows) => pick(S, [by(line, { v: -40 }, { account_nm: 'x' }), ...rows])[line];
-    assert.deepEqual(with_('capex', own('CF', '건설중인자산의 취득', { v: -300 })), { gap: 'printed-in-parts', raw: { a: 'ifrs-full_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities', v: -40 } });
-    assert.equal(with_('capex', row('CF', 'dart_PurchaseOfLand', { y: -60 })).gap, 'printed-in-parts');
+    assert.deepEqual(with_('capex', own('CF', '건설중인자산의 취득', { v: -300 })), { gap: 'printed-in-parts', part: '건설중인자산의취득', raw: { a: 'ifrs-full_PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities', v: -40 } });
+    assert.equal(with_('capex', row('CF', 'dart_PurchaseOfLand', { y: -60 })).part, 'dart_PurchaseOfLand');
     assert.equal(with_('intangiblesBought', own('CF', '개발비의 증가', { v: -3 })).gap, 'printed-in-parts');
     assert.equal(with_('capex', own('CF', '토지의 취득', { v: 0 }), own('CF', '토지의 처분', { v: 9 }), own('CF', '개발비의 증가', { v: -3 })).v, -40);
-  }, ["? 'printed-in-parts' : null", '? null : null'], [' && /[1-9]/.test(r.thstrm_amount', ' || /[1-9]/.test(r.thstrm_amount']);
+    // unknown to every list: a gap for both kinds of purchase
+    for (const nm of ['금빛의 취득', '입목의 매입', '기타비유동자산의 구입']) for (const line of ['capex', 'intangiblesBought']) assert.equal(with_(line, own('CF', nm, { v: -60 })).gap, 'printed-in-parts', nm);
+    assert.equal(with_('capex', row('CF', 'dart_PurchaseOfShips', { v: -60 })).gap, 'printed-in-parts');
+    // every word and id of the lists, written out: its own line sees a part, the other one does not
+    const plant = '유형자산 토지 건물 구축물 기계 차량 공구 기구 비품 집기 시설 설비 금형 선박 항공기 건설중인자산'.split(' '), intangible = '무형자산 영업권 개발비 개발중인자산 산업재산권 특허권 저작권 소프트웨어 회원권'.split(' ');
+    const plantIds = 'Land Building Structure Machinery Vehicle Tool Fixture OfficeEquipment ConstructionInProgress OtherPropertyPlantAndEquipment'.split(' ');
+    const intangibleIds = 'Development IndustrialProperty Patent Software ComputerSoftware Membership OtherIntangibleAssets Goodwill'.split(' ');
+    const is = (words, make, yes, no) => { for (const w of words) assert.deepEqual([with_(yes, make(w)).gap, with_(no, make(w)).gap], ['printed-in-parts', undefined], w); };
+    const more = (w) => own('CF', '기타의' + w + '의 증가', { v: -60 }), bought = (w) => row('CF', 'dart_PurchaseOf' + w, { v: -60 });
+    is(plant, more, 'capex', 'intangiblesBought'); is(plantIds, bought, 'capex', 'intangiblesBought');
+    is(intangible, more, 'intangiblesBought', 'capex'); is(intangibleIds, bought, 'intangiblesBought', 'capex');
+    assert.equal(with_('capex', own('CF', '유무형자산의 취득', { v: -9 })).gap, 'printed-in-parts', 'both kinds in one row');
+    const else_ = ['기타포괄손익-공정가치측정금융자산의 취득', '단기금융상품의 취득', '파생상품의 취득', '투자자산의 취득', '투자부동산의 취득', '매도가능증권의 취득', '상장주식의 취득', '전환우선주의 취득', '출자금의 취득', '전환사채의 취득', '국공채의 취득',
+      '대출채권의 매입', '정기예금의 취득', '보증금의 취득', '대여금의 취득', '종속기업의 취득', '종속회사의 취득', '관계기업투자의 취득', '관계회사의 취득', '공동기업의 취득', '사업결합으로 인한 취득', '사업양수에 따른 취득', '비지배지분의 취득', '사용권자산의 취득',
+      '매입채무의 증가(감소)', '재고자산의 매입', '자기주식의 취득'].map((nm) => own('CF', nm, { v: -60 }))
+      .concat('FinancialAssets Securities InvestmentProperty InterestsAccountedForUsingEquityMethod Subsidiaries Associates JointVentures Businesses TreasuryShares RightofuseAssets Inventories'.split(' ').map(bought), row('CF', 'ifrs-full_PaymentsToAcquireOrRedeemEntitysShares', { v: -60 }));
+    for (const r of else_) for (const line of ['capex', 'intangiblesBought']) assert.equal(with_(line, r).v, -40, r.account_nm + r.account_id);
+    // a second row of the same payment
+    for (const r of [own('CF', '중간배당금의 지급', { v: -5 }), own('CF', '비지배지분에 대한 배당금 지급', { v: -5 }), row('CF', 'ifrs-full_DividendsPaidToNoncontrollingInterests', { v: -5 })]) assert.equal(with_('dividendsPaid', r).gap, 'printed-in-parts');
+    assert.equal(with_('dividendsPaid', own('CF', '배당금의 수취', { v: 5 })).v, -40);
+    for (const r of [own('CF', '자기주식 취득을 위한 신탁계약', { v: -5 }), own('CF', '자사주 매입', { v: -5 }), bought('TreasuryShares')]) assert.equal(with_('repurchases', r).gap, 'printed-in-parts');
+    assert.equal(with_('repurchases', own('CF', '자기주식의 처분', { v: 5 })).v, -40);
+    const c = at(read(S, { '2026-11013': filing(S, [by('capex', { v: -40 }), own('CF', '금형의 취득', { v: -60 })]) }).quarters, '2026-03-31', 'capex');
+    assert.deepEqual([c.value, c.gap, c.part], [null, 'printed-in-parts', '금형의취득'], 'the reader names the row');
+  }, ["part ? 'printed-in-parts' : null", 'null'], [' && /[1-9]/.test(r.thstrm_amount', ' || /[1-9]/.test(r.thstrm_amount'], ['|| !known.some((k) => k.test(text)))', '&& true)'], ['|| !known.some((k) => k.test(text)))', '|| true)'],
+    ['|금형|', '|'], ['|저작권|', '|'], ['Building|Structure|', ''], ['|Patent|', '|'], ['유[·ㆍ]?무형|', ''], ['parts: (text) => /배당', 'parts: (text) => /없음'], ['parts: (text) => /(자기주식|자사주)', 'parts: (text) => /(없음)']);
+
+  await rule('the right id under a label that names more than the line is a gap; "cash and cash equivalents" is one thing', (S) => {
+    const on = (line, nm) => { const x = pick(S, [by(line, { v: 5 }, { account_nm: nm })])[line]; return x.gap || x.v; };
+    for (const [line, nm] of [['receivables', '매출채권 및 기타채권'], ['receivables', '매출채권과 기타채권'], ['shortTermBorrowings', '단기차입금 및 유동성장기부채'], ['longTermBorrowings', '장기차입금ㆍ사채'], ['capex', '유형자산 및 무형자산의 취득']]) assert.equal(on(line, nm), 'label-names-more', nm);
+    for (const [line, nm] of [['receivables', '유동매출채권'], ['cash', '현금 및 현금성자산'], ['openingCash', '당기초의 현금 및 현금성자산'], ['sellingGeneralAdministrative', '판매비 및 관리비']]) assert.equal(on(line, nm), 5, nm);
+  }, ["{ gap: 'label-names-more', a }", '{ a, v: 5 }'], [".replace('현금및현금성자산', '')", '']);
 
   await rule('a line that cannot be negative is no value when filed negative; the printed amount stays as evidence', (S) => {
     const l = pick(S, [by('sellingGeneralAdministrative', { v: -20, y: -45 }), by('costOfSales', { v: 5, y: 9, pq: -4, py: 8 }), by('capex', { v: -7 }), by('equityTotal', { v: -8 }), by('operatingCashFlow', { v: -9 })]);
@@ -193,8 +224,9 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.equal(at(r.quarters, '2025-06-30', 'dilutedEps').value, -10);
     assert.equal(at(r.quarters, '2025-12-31', 'dilutedEps').gap, 'per-share-has-no-derived-quarter');
     assert.equal(at(read(S, { '2025-11012': filing(S, { dilutedEps: { v: 1300, y: 1300 } }) }).quarters, '2025-06-30', 'dilutedEps').gap, 'three-month-equals-ytd');
+    assert.equal(at(read(S, { '2025-11012': filing(S, { dilutedEps: { v: 1300 } }) }).quarters, '2025-06-30', 'dilutedEps').gap, 'no-year-to-date');
     assert.equal(at(r.years, '2025-12-31', 'dilutedEps').value, 2000);
-  }, ['def.perShare ? parsePerShare : K.parseAmount', 'K.parseAmount'], ['if (!perShare) return', 'return'], ['o.value === o.ytd && o.value !== 0', 'false']);
+  }, ['def.perShare ? parsePerShare : K.parseAmount', 'K.parseAmount'], ['if (!perShare) return', 'return'], ['o.value === o.ytd && o.value !== 0', 'false'], ["o.ytd === null ? 'no-year-to-date'", "false ? ''"]);
 
   // ── checks inside one report ───────────────────────────────────────────────────────────────────────────────
   const M = 1e6;
@@ -256,7 +288,38 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.equal(at(read(S, chain).quarters, '2025-03-31', 'operatingIncome').yearContradicted, true, 'the first quarter keeps its value and the mark');
     const c = at(read(S, { ...loss, '2026-11014': filing(S, { operatingIncome: { v: 1, y: 2, py: 30 } }) }).quarters, '2025-12-31', 'operatingIncome');
     assert.deepEqual([c.value, c.derived, c.basis, c.account, c.start, c.end, c.receipts], [-25, true, 'CFS', 'dart_OperatingIncomeLoss', '2025-10-01', '2025-12-31', ['r202511011', 'r202511014']]);
-  }, ['{ signed, step', '{ step'], ['step: coarsestUnit, ', ''], ['const finish = ({ reports, ...c }', 'const finish = ({ reports, yearContradicted, ...c }']);
+  }, ['{ signed, step', '{ step'], ['step: coarsestUnit, ', '']);
+
+  await rule('a contradicted year is marked on its quarters, on the year and on earnings per share; the values stay', (S) => {
+    const low = year(S, 2025, 'netIncomeOwners', [{ v: 10, y: 10 }, { v: 12, y: 90 }, { v: 1, y: 91 }, { v: 95 }], { extra: () => ({ dilutedEps: { v: 3, y: 7 }, revenue: { v: 5 } }) });
+    const r = read(S, { ...low, '2024-11011': filing(S, { netIncomeOwners: { v: 4 }, dilutedEps: { v: 4 } }) });
+    const seen = (rows, end, line) => { const c = at(rows, end, line); return [c.value, c.yearContradicted]; };
+    assert.deepEqual([seen(r.quarters, '2025-03-31', 'netIncome'), seen(r.years, '2025-12-31', 'netIncome')], [[10, true], [95, true]]);
+    assert.deepEqual([seen(r.quarters, '2025-03-31', 'dilutedEps'), seen(r.years, '2025-12-31', 'dilutedEps')], [[3, true], [3, true]]);
+    assert.deepEqual([seen(r.years, '2024-12-31', 'dilutedEps'), seen(r.years, '2025-12-31', 'revenue')], [[4, undefined], [5, undefined]], 'not another year, not another line');
+    const paid = read(S, year(S, 2025, 'revenue', [{ v: 10, y: 10 }, { v: 10, y: 20 }, { v: 10, y: 30 }, { v: 4 }]));
+    assert.deepEqual(seen(paid.years, '2025-12-31', 'revenue'), [4, true], 'an annual figure below its nine months');
+  }, ['contradicted(name, key) && {', 'false && {'], ["LINES[name].perShare ? ['netIncomeOwners', 'netIncomeTotal'] : [name]", '[name]'], ['end.slice(0, 4) === key.slice(0, 4) && ', '']);
+
+  await rule('first and second term: no year figure from a first term, no comparison with it; without a term number no growth of the year', (S) => {
+    const term = (n, lines) => filing(S, Object.entries(lines).map(([l, c]) => by(l, c, { thstrm_nm: n })));
+    const first = Object.fromEntries(Object.entries({ 11013: CHAIN[0], 11012: CHAIN[1], 11014: CHAIN[2], 11011: { v: 44 } }).map(([k, c]) => ['2025-' + k, term('제 1 기', { revenue: c, operatingCashFlow: { v: 4 }, capex: { v: 1 }, dilutedEps: { v: 2, y: 3 }, assets: { v: 7 } })]));
+    const r = read(S, { ...first, '2026-11014': term('제 2 기 3분기', { revenue: { v: 20, y: 50, pq: 10, py: 30 } }), '2026-11011': term('제 2 기', { revenue: { v: 88, p: 44 } }) });
+    const y = at(r.years, '2025-12-31', 'revenue'), gap = 'first-term-may-be-short';
+    assert.deepEqual([y.value, y.gap, y.growth], [null, gap, undefined]);
+    assert.deepEqual(['operatingCashFlow', 'capex', 'dilutedEps'].map((l) => at(r.years, '2025-12-31', l).gap), [gap, gap, gap]);
+    assert.equal(at(r.years, '2025-12-31', 'freeCashFlow').value, null);
+    assert.deepEqual([at(r.quarters, '2025-12-31', 'revenue').gap, at(r.quarters, '2025-12-31', 'revenue').computed], [gap, undefined]);
+    assert.deepEqual([at(r.quarters, '2025-09-30', 'revenue').value, at(r.balance, '2025-12-31', 'assets').value], [10, 7], 'printed quarters and the balance sheet stay');
+    for (const c of [at(r.years, '2026-12-31', 'revenue'), at(r.quarters, '2026-09-30', 'revenue')]) assert.deepEqual([c.value > 0, c.yearBefore.value, c.growth.gap], [true, null, 'year-before-may-be-short']);
+    const later = (n) => { const x = read(S, { '2026-11011': term(n, { revenue: { v: 88, p: 44 } }), '2026-11013': term(n, { revenue: { v: 9, y: 9, pq: 6, py: 6 } }) }); return [at(x.years, '2026-12-31', 'revenue').growth, at(x.quarters, '2026-03-31', 'revenue').growth.value]; };
+    assert.deepEqual(later('제 3 기'), [{ value: 100 }, 50]);
+    assert.deepEqual(later('제12(당)기'), [{ value: 100 }, 50]);
+    assert.deepEqual(later('2026년'), [{ value: null, gap: 'term-unread' }, 50], 'only the growth of the year');
+    assert.equal(S.pickStatements([by('assets', { v: 1 }), by('cash', { v: 1 }, { thstrm_nm: '제 8 기' })], 'CFS').term, undefined, 'two numbers are none');
+    assert.equal(S.pickStatements(fx('kr-dart/hynix-2026-11014-cfs').list, 'CFS').term, 79, 'REAL');
+  }, ['o.term === 1 && ', 'false && '], ["term <= 2 ? 'year-before-may-be-short'", "false ? ''"], ["months === 12 && !term ? 'term-unread'", "false ? ''"], ['terms.size === 1 &&', 'terms.size &&'], ['LINES[name].sj !== BALANCE) return { ...base, gap: ', 'true) return { ...base, gap: ']);
+
 
   await rule('cash flow: quarter = year to date minus the previous one; a missing report, another basis or account is a gap', (S) => {
     const cols = [{ v: 10 }, { v: 25 }, { v: 45 }, { v: 40 }];
@@ -275,9 +338,11 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
 
   await rule('cash flow period: a half-year or Q3 column counts only when its opening cash is the cash at the previous year end', (S) => {
     const cols = [{ v: 10 }, { v: 25 }, { v: 45 }, { v: 60 }], of = (extra) => shown(S, year(S, 2025, 'operatingCashFlow', cols, { extra }), 'operatingCashFlow');
-    const none = 'cash-flow-period-unproven', other = none + ':opening-cash-differs';
+    const none = 'cash-flow-period-unproven', other = none + ':opening-cash-differs', lost = none + ':opening-cash-not-found';
     assert.deepEqual(of(() => ({})), [10, 15, 20, 'computed 15']);
-    assert.deepEqual(of(() => ({ openingCash: {} })), [10, none, none, 'previous-' + none]);
+    assert.deepEqual(of(() => ({ openingCash: {} })), [10, none, none, 'previous-' + none], 'the row is there without an amount');
+    const { openingCash: _none, ...rest } = { ...PROVEN, revenue: CHAIN[1], operatingCashFlow: { v: 25 } }, rows = Object.entries(rest).map(([n, c]) => by(n, c));
+    for (const more of [[], [row('CF', 'ifrs-full_CashAndCashEquivalents', { v: 9 }, { account_nm: '기초현금및현금성자산' })]]) assert.equal(at(read(S, { '2025-11012': filing(S, [...rows, ...more]) }).quarters, '2025-06-30', 'operatingCashFlow').gap, lost);
     assert.deepEqual(of(() => ({ cash: { v: 5 } })), [10, none, none, 'previous-' + none], 'no previous year end on the balance sheet');
     assert.deepEqual(of(() => ({ openingCash: { y: 9 } })), [10, none, none, 'previous-' + none], 'the proof has to stand in the column of the amount');
     assert.deepEqual(of(() => ({ openingCash: { v: 0 }, cash: { v: 5, p: 0 } }))[1], none, 'zero cash proves nothing');
@@ -285,11 +350,11 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.deepEqual(of((i) => (i === 2 ? { openingCash: { v: 7 } } : {})), [10, 15, other, 'previous-' + other]);
     assert.deepEqual(of((i) => (i === 1 ? { openingCash: { v: 7 } } : {})), [10, other, 'previous-' + other, 'computed 15']);
     const r = read(S, year(S, 2025, 'operatingCashFlow', cols, { extra: () => ({ openingCash: {} }) }));
-    assert.deepEqual([at(r.years, '2025-12-31', 'operatingCashFlow').value, r.quarters[0].openingCash], [60, undefined], 'the year needs no proof, the proof is no line');
+    assert.deepEqual([at(r.years, '2025-12-31', 'operatingCashFlow').value, at(r.years, '2025-12-31', 'operatingCashFlow').start, r.quarters[0].openingCash], [60, '2025-01-01', undefined], 'the year needs no proof, the proof is no line');
     // rounding: opening cash in thousands, balance sheet in millions
     assert.equal(of(() => ({ openingCash: { v: 7000400000 }, cash: { v: 1, p: 7000000000 } }))[1], 15);
   }, ["if (!opening || yearEnd === undefined) return 'cash-flow-period-unproven';", 'if (!opening || yearEnd === undefined) return null;'], ['differs(opening, yearEnd) ?', 'false ?'],
-    ['if (!/-110(12|14)$/', 'if (!/-110(12)$/'], ['if (!/-110(12|14)$/', 'if (!/-110(14)$/'], ['opening = openingCash[column]', 'opening = openingCash.v ?? openingCash.y'], ['!LINES[n].proof && ', '']);
+    ['if (!/-110(12|14)$/', 'if (!/-110(12)$/'], ['if (!/-110(12|14)$/', 'if (!/-110(14)$/'], ['opening = openingCash[column]', 'opening = openingCash.v ?? openingCash.y'], ['!LINES[n].proof && ', ''], ["openingCash.gap === 'label-on-other-id') return 'cash-flow-period-unproven:opening-cash-not-found'", "false) return 'cash-flow-period-unproven:opening-cash-not-found'"]);
 
   await rule('cash flow: an amount paid that is lower than in the report before is no quarter', (S) => {
     const paid = (v) => shown(S, year(S, 2025, 'operatingCashFlow', [{ v: 10 }, { v: 25 }, { v: 45 }, { v: 60 }], { extra: (i) => (v[i] ? { capex: { v: -v[i] } } : {}) }), 'capex');
@@ -413,25 +478,27 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
   await rule('a past period: the figure as first filed and as restated one year later, when they differ by more than rounding', (S) => {
     const of = (pq) => at(read(S, { '2025-11013': filing(S, { revenue: { v: 80 * M, y: 80 * M } }), '2026-11013': filing(S, { revenue: { v: 90 * M, y: 90 * M, pq, py: pq } }, 'CFS', 'later') }).quarters, '2025-03-31', 'revenue');
     const c = of(70 * M);
-    assert.deepEqual([c.value, c.asFirstFiled, c.asRestated], [80 * M, 80 * M, { value: 70 * M, report: '2026-11013', receipts: ['later'] }]);
+    assert.deepEqual([c.value, c.firstSeen, c.asRestated], [80 * M, 80 * M, { value: 70 * M, report: '2026-11013', receipts: ['later'] }]);
     assert.equal(of(81 * M).asRestated, undefined, 'one printed unit is rounding');
     // filed in thousands, printed a year later in millions
     const unit = at(read(S, { '2025-11013': filing(S, { revenue: { v: 330001277000, y: 330001277000 } }), '2026-11013': filing(S, { revenue: { v: M, y: M, pq: 330001 * M, py: 330001 * M } }) }).quarters, '2025-03-31', 'revenue');
-    assert.deepEqual([unit.asRestated, unit.asFirstFiled], [undefined, undefined], 'the coarser of the two units is the rounding');
+    assert.deepEqual([unit.asRestated, unit.firstSeen], [undefined, undefined], 'the coarser of the two units is the rounding');
     const gone = at(read(S, { '2025-11013': filing(S, { revenue: { v: 5000, y: 5000 } }), '2026-11013': filing(S, { revenue: { v: 1, y: 1, pq: 0, py: 0 } }) }).quarters, '2025-03-31', 'revenue');
     assert.equal(gone.asRestated.value, 0, 'a zero has no unit');
-    // amended filing: value is the newest one, asFirstFiled the first
+    // amended filing: value is the newest one, firstSeen the first
     const amended = { '2025-11013': [...filing(S, { revenue: { v: 80 * M, y: 80 * M } }), ...filing(S, { revenue: { v: 75 * M, y: 75 * M } })] };
     const a = at(read(S, { ...amended, '2026-11013': filing(S, { revenue: { v: 90 * M, y: 90 * M, pq: 70 * M, py: 70 * M } }) }).quarters, '2025-03-31', 'revenue');
-    assert.deepEqual([a.value, a.asFirstFiled, a.asRestated.value], [75 * M, 80 * M, 70 * M]);
-    assert.deepEqual([at(read(S, amended).quarters, '2025-03-31', 'revenue')].map((x) => [x.asFirstFiled, x.asRestated]), [[80 * M, undefined]]);
+    assert.deepEqual([a.value, a.firstSeen, a.asRestated.value], [75 * M, 80 * M, 70 * M]);
+    const blank = at(read(S, { '2025-11013': [...filing(S, { revenue: { y: 80 * M } }), ...amended['2025-11013']] }).quarters, '2025-03-31', 'revenue');
+    assert.equal(blank.firstSeen, 80 * M, 'an observation without the amount is not the first');
+    assert.deepEqual([at(read(S, amended).quarters, '2025-03-31', 'revenue')].map((x) => [x.firstSeen, x.asRestated]), [[80 * M, undefined]]);
     // a per-share figure has no printed unit
     const eps = at(read(S, { '2025-11013': filing(S, { dilutedEps: { v: 2000, y: 2000 } }), '2026-11013': filing(S, { dilutedEps: { v: 1, y: 1, pq: 3000, py: 3000 } }) }).quarters, '2025-03-31', 'dilutedEps');
     assert.equal(eps.asRestated.value, 3000);
     const y = read(S, { '2025-11011': filing(S, { capex: { v: -80 } }), '2026-11011': filing(S, { capex: { v: -90, p: -70 } }) }).years[1].capex;
     assert.deepEqual([y.value, y.asRestated.value, y.asRestated.report], [80, 70, '2026-11011']);
   }, ['again.value !== null && differs(again.value, c.value, perShare)', 'false'], ['again.value !== null && differs(again.value, c.value, perShare)', 'again.value !== null && again.value !== c.value'],
-    ['> coarsestUnit([a, b]));', '> printedUnit([a, b]));'], ['amounts.filter((n) => n).map', 'amounts.map'], ['perShare ? a !== b : ', ''], ['.find((x) => !x.gap && sameSource(x, o)', '.reverse().find((x) => !x.gap && sameSource(x, o)']);
+    ['> coarsestUnit([a, b]));', '> printedUnit([a, b]));'], ['amounts.filter((n) => n).map', 'amounts.map'], ['perShare ? a !== b : ', ''], ['.find((x) => !x.gap && sameSource(x, o)', '.reverse().find((x) => !x.gap && sameSource(x, o)'], [' && amountOf(x, name) !== null), name)', '), name)']);
 
   await rule('balance sheet: the figure at the period end beside the previous year end; names as in lib/official-snapshot.js of branch amtlich/gesamt', (S) => {
     const r = read(S, { '2026-11014': filing(S, { assets: { v: 10, p: 7 }, equityOwners: { v: 6 }, equityTotal: { v: 8 } }) });
@@ -527,9 +594,29 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     fs.unlinkSync(s.second); s.calls.length = 0;
     await s.go('2026-12-20T13:00:00Z', (l) => l.map((x) => (x.account_id === 'ifrs-full_GrossProfit' ? { ...x, thstrm_amount: '1x' } : x)));
     assert.equal(s.calls.length, 4, 'the four stored reports');
+    // consolidated before, 013 on the re-read: the separate statements are not even asked, the stored ones stay
+    const kept = [s.file, s.second].map((f) => s.json(f).companies), asked = s.calls.length;
+    await s.go('2027-01-22T13:00:00Z', undefined, { fsDiv: 'OFS' });
+    assert.deepEqual([s.file, s.second].map((f) => s.json(f).companies), kept);
+    assert.equal(s.calls.length - asked, 8 + 4, 'separate ones only for the four reports never stored');
+    assert.equal(s.logs.filter((l) => /^::warning::.*answered with 013 now, the stored ones stay: 00164779 2026-11014, /.test(l)).length, 1);
     assert.equal(s.logs.filter((l) => /^::warning::.*\{"unreadable":4\}/.test(l)).length, 1);
     await s.go('2027-01-28T13:00:00Z', () => []);
     assert.equal(s.logs.filter((l) => /^::warning::kr-dart: 4 of \d+ calls failed/.test(l)).length, 1);
+  });
+
+  await t('fetch: reports that failed before wait behind all others, and an outage still ends the run with exit 1', async () => {
+    const s = setUp();
+    let fifth = 0;
+    const bad = (key, n) => ['2026-11014', '2026-11012', '2026-11013'].slice(0, n).includes(key);
+    const asking = (n) => ({ getJson: async (u) => { const q = new URL(u).searchParams, key = q.get('bsns_year') + '-' + q.get('reprt_code'); if (u.includes('company.json')) return { status: '000', acc_mt: '12' }; s.calls.push(key); if (bad(key, n)) { fifth += 1; return { status: '014' }; } return { status: '013' }; } });
+    await s.go('2026-12-19T13:00:00Z', undefined, asking(3));
+    s.calls.length = 0;
+    await s.go('2026-12-23T13:00:00Z', undefined, asking(3));
+    assert.deepEqual(s.calls.slice(-3).sort(), ['2026-11012', '2026-11013', '2026-11014'], 'the three failed ones come last');
+    assert.ok(fifth === 6 && s.calls.length > 3);
+    const down = await setUp().go('2026-12-19T13:00:00Z', undefined, { getJson: async (u) => { if (u.includes('company.json')) return { status: '000', acc_mt: '12' }; throw new Error('HTTP 500'); } });
+    assert.equal(down.exitCode, 1);
   });
 
   await t('fetch: --store-out moves both stores; the statements are on disk before the revenue store is written', async () => {
@@ -597,9 +684,20 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.deepEqual(run(again(25)), { 'q4-unconfirmed': 1 });
     assert.deepEqual(run(again(30)), { agree: 1 });
     assert.deepEqual(run({ ...again(30), '2025-11011': filing(X, { revenue: { v: 45 } }) }), { 'q4-unconfirmed': 1 }, 'the two stores hold another year');
+    // a quarter the statement store withholds is no official value in the revenue part either
+    pit.revenueQ = [10]; pit.revenueQEnds = ['2025-03-31'];
+    fs.writeFileSync(path.join(day, 'x.json'), JSON.stringify({ cohort: { p: [{ ticker: '000010.KS', pit }] } }));
+    assert.deepEqual(run(reports).agree, 1);
+    const twoRows = filing(X, [by('revenue', { v: 10, y: 10 }, { account_nm: '제품매출' }), own('IS', '매출액', { v: 100, y: 100 })]);
+    assert.deepEqual([run({ ...reports, '2025-11013': twoRows }).agree, logs.length > 0], [undefined, true]);
     run(again(30));
     const res = JSON.parse(fs.readFileSync(F.statementsFileOf(out), 'utf8'));
     assert.deepEqual([res.assumptions, res.unprovenIds, res.lines.revenue['2025-12-31'].value.listings], [X.ASSUMPTIONS, X.unprovenIds(), 1]);
+    assert.deepEqual(res.termUnread, []);
+    const noTerm = X.pickStatements([by('revenue', { v: 44 }, { thstrm_nm: '' })], 'CFS');
+    run({ ...again(30), '2025-11011': [{ ...noTerm, confirmedBy: [] }] });
+    assert.deepEqual(JSON.parse(fs.readFileSync(F.statementsFileOf(out), 'utf8')).termUnread, ['a']);
+    assert.ok(logs.some((l) => /no growth of the year: 1 firms a$/.test(l)));
     assert.ok(logs.some((l) => l.includes(X.ASSUMPTIONS[0])) && logs.some((l) => l.includes(X.LINES.capex.ids[0])));
   });
 

@@ -575,9 +575,9 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
         '100000.KQ': { corpCode: 'C' }, '200000.KQ': { corpCode: 'D' }, '300000.KQ': { corpCode: 'E' } },
       companies: {
         A: { accMt: '12', reports: { '2026-11014': o(1000, 3000), '2026-11012': o(1000, 2000), '2026-11013': o(1000, 1000) } },
-        B: { accMt: '12', reports: { '2026-11014': o(500, null) } },
+        B: { accMt: '12', reports: { '2026-11014': o(500, 1500) } },
         C: { accMt: '06', reports: {} },
-        D: { accMt: '12', reports: { '2026-11014': o(7, null) } },
+        D: { accMt: '12', reports: { '2026-11014': o(7, 21) } },
         E: { accMt: '12', reports: { '2026-11014': [{ basis: 'CFS', gap: 'no-revenue-line', confirmedBy: [] }] } },
       },
     };
@@ -601,7 +601,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     rows.delete('999990.KQ');   // from here on without the unmapped firm
     // E gets a comparable quarter: 3 of 3 covered, 2 of 3 agree = 0.67 < 0.70 -> judged and not passed; all agree -> passed
     const covered = JSON.parse(JSON.stringify(store));
-    covered.companies.E.reports['2026-11014'] = o(1000, null);
+    covered.companies.E.reports['2026-11014'] = o(1000, 3000);
     assert.equal(R.compare(covered, rows, 0.01).summary.passesThreshold, false);
     const agreeing = new Map(rows); agreeing.set('005935.KS', { board: 's', pit: pit([0.5], ['2026-09-30']) });
     assert.equal(R.compare(covered, agreeing, 0.01).summary.passesThreshold, true);
@@ -696,7 +696,9 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     assert.equal(q4(yr(q1, ob5(null, 200), q3, fy)), 'q1-h1-chain-unchecked');
     assert.equal(q4(yr(q1, [{ basis: 'CFS', gap: 'no-revenue-line', confirmedBy: [] }], q3, fy)), 'q1-h1-chain-unchecked');
     assert.equal(q4(yr(q1, h1, ob5(100, 300, 'OFS'), ob5(400, null, 'OFS'))), 'h1-q3-chain-unchecked');
-    assert.equal(q4(yr(q1, h1, ob5(100, null), fy)), 'missing-leg');
+    assert.equal(q4(yr(q1, h1, ob5(100, null), fy)), 'q3-no-year-to-date');
+    // a half-year or Q3 amount without a year to date may be the sum so far; a first quarter is its own
+    assert.deepEqual(shown(yr(ob5(10, null), ob5(25, null), ob5(38, null), ob5(50, null))), [10, 'no-year-to-date', 'no-year-to-date', 'q3-no-year-to-date']);
     assert.equal(q4(yr(q1, h1, ob5(null, 300), fy)), 'q3-empty-quarter-amount');
     assert.equal(q4(yr(ob5(100, null), h1, q3, fy)), 'computed 100', 'a first quarter without year to date is its own year to date');
     assert.deepEqual(shown(yr(ob5(0, 0), h1.map((o) => ({ ...o, ytd: 100 })), ob5(100, 200), ob5(300, null))), [0, 100, 100, 'computed 100'], 'zero first quarter');
@@ -898,8 +900,8 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
   });
 
   await t('round 6 P2-3 and P3-1: newer is measured against the newest board value, newer DART quarters are cells', () => {
-    const o = [{ basis: 'CFS', account: 'ifrs-full_Revenue', sjDiv: 'IS', value: 100, ytd: null, confirmedBy: [] }];
-    const store = { tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports: { '2026-11012': o, '2026-11014': o } } } };
+    const o = [{ basis: 'CFS', account: 'ifrs-full_Revenue', sjDiv: 'IS', value: 100, ytd: 200, confirmedBy: [] }];
+    const store = { tickers: { '000660.KS': { corpCode: 'A' } }, companies: { A: { accMt: '12', reports: { '2026-11012': o, '2026-11014': [{ ...o[0], ytd: 300 }] } } } };
     const of = (revenueQ, revenueQEnds) => R.compare(store, new Map([['000660.KS', { board: 's', pit: { revenueQ, revenueQEnds, reportingCurrencyOriginal: 'KRW', fxRateApplied: 1 } }]]));
     const cells = (res) => res.firms[0].rows[0].cells.map((c) => [c.periodEnd, c.cat, c.dartKrw]);
     const empty = of([null, 100], ['2026-09-30', '2026-06-30']);
