@@ -24,7 +24,7 @@ const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { checkedChanges } = require('../lib/official-registrant.js');
-const { readChange, joinFacts, joinFilings, joinWithdrawn, markRegistrant } = require('../lib/sec-registrant-join.js');
+const { readChange, reportsAlone, joinFacts, joinFilings, joinWithdrawn, markRegistrant } = require('../lib/sec-registrant-join.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
@@ -230,7 +230,12 @@ function predecessor(opt, cik, facts, changes = CHANGES) {
   const history = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
   const barred = history.unclear ? history.reason : withdrawn.hold;
   if (barred) return { found: { ...found, joined: false, reason: 'predecessor:' + barred } };
-  return { found, change, subs, withdrawn, facts: joined, reports: reportsOf(subs).filter((f) => f.filed <= change.date) };
+  const own = path.join(opt.sec, 'subs', cik + '.json.gz'), all = reportsOf(subs), listed = new Set(all.map((f) => f.accn)), from = String(change.date.slice(0, 4) - 3) + change.date.slice(4);
+  if (reportsAlone(change, all, fs.existsSync(own) ? reportsOf(readGz(own)) : [], opt.asOf)) return { found: { ...found, joined: false, reason: 'predecessor-still-reports-alone' } };
+  // Without its entry in the filing list an old report would count under the new CIK and link to a page that does not exist.
+  const taken = Object.values(joined.facts).flatMap((names) => Object.values(names)).flatMap((x) => Object.values(x.units)).flat();
+  if (taken.some((f) => /^10-[KQ]/.test(f.form) && f.filed > from && f.filed <= change.date && !listed.has(f.accn))) return { found: { ...found, joined: false, reason: 'predecessor-filing-list-too-short' } };
+  return { found, change, subs, withdrawn, facts: joined, reports: all.filter((f) => f.filed <= change.date) };
 }
 
 /**

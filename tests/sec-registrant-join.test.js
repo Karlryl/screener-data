@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { checkedChanges } = require('../lib/official-registrant.js');
-const { readChange, joinFacts, joinFilings, joinWithdrawn, markRegistrant } = require('../lib/sec-registrant-join.js');
+const { readChange, reportsAlone, joinFacts, joinFilings, joinWithdrawn, markRegistrant } = require('../lib/sec-registrant-join.js');
 const { predecessor, knownOf } = require('../scripts/sec-official-report.js');
 const precision = require('../scripts/filed-precision-report.js');
 
@@ -44,12 +44,25 @@ test('without the proof the two stay apart, each with its reason and without fig
   assert.throws(() => joinFacts(changeOf(XOM), facts('0000000009', old), facts(XOM, now), AS_OF), /companyfacts of 0000000009 instead of 0000034088/);
 });
 test('the day of the change decides whose report counts, not the accession number', () => {
-  const [, , , last] = exxonAssets.old, late = { ...last, accn: '0000034088-26-000099', filed: '2026-07-02', val: 1 }, early = { ...exxonAssets.now[0], accn: '0002115436-26-000001', filed: '2026-07-01', val: 2 };
-  const r = exxon([...exxonAssets.old, late], [...exxonAssets.now, early]), accns = r.facts.facts['us-gaap'].Assets.units.USD.map((f) => f.accn);
+  const [, , , last] = exxonAssets.old, onDay = { ...last, accn: '0000034088-26-000099', end: '2026-05-31', filed: '2026-07-01', val: 3 }, early = { ...exxonAssets.now[0], accn: '0002115436-26-000001', filed: '2026-07-01', val: 2 };
+  const r = exxon([...exxonAssets.old, onDay], [...exxonAssets.now, early]), accns = r.facts.facts['us-gaap'].Assets.units.USD.map((f) => f.accn);
   assert.equal(r.joined, true);
-  assert.deepEqual([accns.includes(late.accn), accns.includes(early.accn), accns.includes('0000034088-26-000093')], [false, false, true]);
+  assert.deepEqual([accns.includes(onDay.accn), accns.includes(early.accn), accns.includes('0000034088-26-000093')], [true, false, true], 'on the day itself the old one counts');
   const list = joinFilings(changeOf(XOM), [{ accn: 'o', filed: '2026-05-04' }, { accn: 'same', filed: '2026-08-03' }], [{ accn: 'same', filed: '2026-08-03' }, { accn: 'e', filed: '2026-06-30' }]);
   assert.deepEqual(list.map((f) => f.accn), ['same', 'o'], 'a report filed under both numbers stands there once');
+});
+test('a report the old registrant files alone after the change leaves the two apart, for nobody reads what it corrects', () => {
+  const [, , , last] = exxonAssets.old, late = { ...last, accn: '0000034088-26-000099', form: '10-K/A', filed: '2026-07-02' }, both = { ...late, accn: exxonAssets.now[0].accn };
+  assert.deepEqual([exxon([...exxonAssets.old, late], exxonAssets.now).reason, exxon([...exxonAssets.old, both], exxonAssets.now).joined], ['predecessor-still-reports-alone', true], 'one filed under both numbers is read under the new one');
+  assert.equal(exxon([...exxonAssets.old, { ...late, form: '8-K' }], exxonAssets.now).joined, true);
+  assert.equal(exxon([...exxonAssets.old, { ...late, filed: '2026-12-20' }], exxonAssets.now).joined, true, 'not known on the data day');
+  assert.equal(reportsAlone(changeOf(XOM), [{ accn: 'a', form: '10-Q', filed: '2026-08-04' }], [], AS_OF), true);
+});
+test('a merger or a fresh start is not joined, and two shells with total assets of zero prove nothing', () => {
+  const own = CHANGES.find((c) => c.newCik === NEW);
+  for (const kind of ['fresh-start', 'reorganization-with-acquisition']) assert.equal(readChange([{ ...own, kind }], NEW, AS_OF).refused.reason, 'kind-of-change-not-joined');
+  const none = (rows) => rows.map((f) => ({ ...f, val: 0 })); assert.equal(exxon(none(exxonAssets.old), none(exxonAssets.now)).reason, 'no-common-balance-date');
+  const twice = (rows, val) => [...rows, { ...rows[0], end: '2020-12-31', val }]; assert.equal(exxon(twice(exxonAssets.old, 1), twice(exxonAssets.now, 2)).proof.end, '2025-12-31', 'the newest common day proves');
 });
 test('withdrawal notices of both count, one filed under both only once', () => {
   const now = { hold: null, rules: [{ notice: 'n' }], notices: [{ accn: 'n' }] }, old = { hold: null, rules: [{ notice: 'n' }, { notice: 'o' }], notices: [{ accn: 'n' }, { accn: 'o' }] };
@@ -95,6 +108,13 @@ test('without the option, without the files and without agreement the firm keeps
   same(run(dir, { old: null }), 'predecessor-not-on-disk');
   const other = copy(expro.old); for (const f of other.facts.facts['us-gaap'].Assets.units.USD) f.val += 1000;
   same(run(dir, { old: other }), 'predecessor-figures-differ');
+}));
+test('the filing list of the old registrant must hold its reports and show none filed alone later', () => inDir((dir) => {
+  const listed = (fn) => { const old = copy(expro.old), r = old.subs.filings.recent; fn(r); return run(dir, { old }).firm; };
+  const short = listed((r) => { const i = r.accessionNumber.indexOf(FORTH); assert.ok(i >= 0); for (const k of Object.keys(r)) r[k].splice(i, 1); });
+  assert.deepEqual([short.predecessor.joined, short.predecessor.reason, short.years.length], [false, 'predecessor-filing-list-too-short', 0]);
+  const alone = listed((r) => { for (const [k, v] of Object.entries({ accessionNumber: 'x', form: '10-K/A', filingDate: '2026-09-01', reportDate: '2025-12-31', items: '', primaryDocument: 'x.htm' })) r[k].push(v); });
+  assert.deepEqual([alone.predecessor.reason, alone.years.length], ['predecessor-still-reports-alone', 0]);
 }));
 test('an old registrant whose own history is unclear, or whose reports were withdrawn, adds nothing', () => inDir((dir) => {
   const withEvent = (filed, items) => { const old = copy(expro.old), r = old.subs.filings.recent; for (const [k, v] of Object.entries({ accessionNumber: 'x-' + filed, form: '8-K', filingDate: filed, reportDate: filed, items, primaryDocument: 'x.htm' })) r[k].push(v); return old; };

@@ -124,6 +124,18 @@ test('an own row turned for its lost minus counts as a payment, and a page witho
   const plain = printedLines(pages([[OCF, 'Net cash provided by operating activities', 900], [PPE, 'Purchases of property and equipment', 300], ['own:PaymentsForLeaseholdImprovements', 'Improvements of leased offices', 100], [':PaymentsToAcquireInvestments', 'Purchase of investments', 50], [INV, 'Net cash used in investing activities', -450], [FIN, 'Net cash used in financing activities', -9]], 0.5))('investment', KEY);
   assert.deepEqual(plain.rows.map((r) => r.values[KEY]), [300, 100], 'no payment stands below zero: nothing lost its sign');
 });
+test('a row without a filed amount goes the way the section prints its payments, whatever the rows of the financing do', () => {
+  const FACT = (val) => [{ start: '2025-01-01', end: '2025-12-31', val, accn: 'k25', form: '10-K', filed: '2026-02-20' }], LOANS = ['RepaymentsOfDebt', 'PaymentsOfDividends', 'PaymentsForRepurchaseOfCommonStock'].map((c, i) => [':' + c, 'Paid ' + i, 10e6]);
+  const read = (rows, total, filed) => lineFacts({ accn: 'k25', form: '10-K', filed: '2026-02-20' }, pages([[OCF, 'Net cash provided by operating activities', 900e6], ...rows, [INV, 'Net cash used in investing activities', total], ...LOANS, [FIN, 'Net cash used in financing activities', -30e6]], 5e4), new Map(Object.entries({ NetCashProvidedByUsedInOperatingActivities: 900e6, ...filed }).map(([c, v]) => [c, FACT(v)])), [], 'USD').facts;
+  const turned = read([[PPE, 'Purchases of plant and machines', 100e6], ['own:PaymentsForSoftware', 'Software purchased', -30e6], [':PaymentsToAcquireInvestments', 'Bonds bought', -10e6]], -140e6, { PaymentsToAcquirePropertyPlantAndEquipment: 100e6, PaymentsToAcquireInvestments: 10e6 });
+  assert.equal(turned.investment[0].val, 130e6);
+  const OIL = 'PaymentsToExploreAndDevelopOilAndGasProperties', unpaidRow = ['own:W', 'Changes in working capital associated with crude oil and natural gas property additions', 6e6];
+  assert.equal(read([[':' + OIL, 'Additions to crude oil and natural gas properties', -100e6], unpaidRow], -94e6, { [OIL]: 100e6 }).investment[0].val, 94e6);
+  assert.equal(read([unpaidRow, [':' + OIL, 'Additions to crude oil and natural gas properties', -100e6]], -94e6, { [OIL]: 100e6 }).investment[0].val, 94e6, 'in either order');
+  assert.equal(read([[':' + OIL, 'Additions to crude oil and natural gas properties', 100e6], [...unpaidRow.slice(0, 2), -6e6]], 94e6, { [OIL]: 100e6 }).investment[0].val, 94e6, 'a page that prints payments with a plus');
+  const tag = [[PPE, 'us-gaap_PaymentsToAcquirePropertyPlantAndEquipment', 100e6], [':PaymentsToDevelopSoftware', 'Software', -10e6]];
+  assert.equal(read(tag, -110e6, { PaymentsToAcquirePropertyPlantAndEquipment: 100e6, PaymentsToDevelopSoftware: 10e6 }).investment, undefined, 'the name of the tag itself is no printed name');
+});
 test('what was added and not yet paid belongs to the additions with either sign (HighPeak)', () => {
   const ADD = 'Changes in working capital associated with crude oil and natural gas property additions', rows = (label, concept = 'own:W', v = 6.3) => [[':PaymentsToExploreAndDevelopOilAndGasProperties', 'Additions to crude oil and natural gas properties', -515.4], [concept, label, v], [':PaymentsToAcquireOilAndGasProperty', 'Acquisitions of crude oil and natural gas properties', -6.7]];
   const HPK = (...a) => year(flow(511.6, ...rows(...a)), 1381).freeCashFlow;
