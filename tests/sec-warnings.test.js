@@ -170,21 +170,31 @@ test('a denial, a filing taken back and standard clauses confirm nothing', () =>
   for (const [kind, title, ...lines] of [['auditor-change', T401, 'There has been no change of the Company&rsquo;s auditor; Example LLP was retained for fiscal 2026.'], ['auditor-change', T401, 'The Company has not dismissed its independent auditor.'],
     ['non-reliance', T402, 'The previously issued financial statements did not require restatement and can be relied upon.'], ['non-reliance', T402, 'No restatement of the financial statements was required.'], ['non-reliance', T402, 'The Company has not concluded that any of its financial statements should no longer be relied upon.'],
     ['bankruptcy', T103, 'The Company has not filed a petition for bankruptcy.'], ['bankruptcy', T103, 'No petition for bankruptcy was filed.'],
-    ['non-reliance', T402, 'The Company hereby withdraws its Current Report on Form 8-K filed under Item 4.02, which said that the financial statements should no longer be relied upon.', 'The previously issued financial statements remain reliable.'],
-    ['non-reliance', T402, 'The Original Form 8-K is hereby withdrawn.'], ['non-reliance', T402, 'The Original Form 8-K was filed under Item 4.02 in error.'], ['auditor-change', T401, 'The Company checked the box for Item 4.01 in error.']]) assert.equal(says(kind, title, ...lines), 'none', lines[0]);
-  assert.equal(says('non-reliance', 'Explanatory Note', 'This amendment withdraws the Original Form 8-K.', T402, 'The financial statements can be used.'), 'none', 'taken back in the note in front');
-  // Something else is withdrawn, or the event is reported all the same: a sentence that reports it wins.
-  for (const line of ['Example LLP advised the Company that it was withdrawing its audit report dated March 14, 2025 and that disclosure should be made to prevent future reliance on it.', 'The Company is also withdrawing its previously issued fiscal 2026 guidance furnished in its Current Report on Form 8-K dated May 5, 2026.',
-    'The Company withdraws the Original Form 8-K.', 'No restatement of the other periods is required.']) for (const order of [[line, NO_RELIANCE], [NO_RELIANCE, line]]) assert.equal(says('non-reliance', T402, ...order), 'confirmed', line);
-  assert.equal(says('non-reliance', T402, 'The Company is withdrawing its guidance furnished in its Current Report on Form 8-K under Item 2.02, and the financial statements should no longer be relied upon.'), 'confirmed', 'one sentence for both');
-  assert.equal(says('non-reliance', T402, 'Example LLP withdrew the audit report named in the Original Form 8-K, and the financial statements should no longer be relied upon.'), 'confirmed', 'the audit report is withdrawn');
-  assert.equal(says('non-reliance', T402, 'The Company withdraws its Current Report on Form 8-K with the results of May 5, 2026, because the financial statements in it should no longer be relied upon.'), 'confirmed', 'the report of another event');
-  assert.equal(says('auditor-change', T401, 'Example LLP withdrew as the Company&rsquo;s independent registered public accounting firm by written notice.'), 'confirmed');
+    ['non-reliance', T402, 'The Company withdraws the Original Form 8-K.', NO_RELIANCE], ['non-reliance', T402, 'The Original Form 8-K was filed under Item 4.02 in error.', NO_RELIANCE], ['auditor-change', T401, 'The Company checked Item 4.01 in error.', DISMISSED]]) assert.equal(says(kind, title, ...lines), 'none', lines[0]);
+  assert.equal(says('non-reliance', 'Explanatory Note', 'This amendment withdraws the Original Form 8-K.', T402, NO_RELIANCE), 'none', 'taken back in the note in front');
   for (const [kind, title, line] of [['non-reliance', T402, 'This report amends and restates the Original Form 8-K in its entirety, as filed.'], ['non-reliance', T402, 'The Third Restated Certificate of Incorporation was filed with this report.'], ['bankruptcy', T103, 'The administrator of the ESPP will be appointed by the Board and has full authority.'],
     ['bankruptcy', T103, 'The Indenture was entered into and contains certain events of bankruptcy, insolvency or reorganization.'], ['bankruptcy', T103, 'The agreement was approved and has customary events of default, including bankruptcy.']]) assert.equal(says(kind, title, line), 'mention', line);
   for (const line of [NO_RELIANCE, 'The financial statements should not be relied upon.', 'The statements have not been restated yet and should no longer be relied upon.', 'The Company withdrew its earnings release, and the financial statements in it should no longer be relied upon.']) assert.equal(says('non-reliance', T402, line), 'confirmed', line);
   assert.equal(says('bankruptcy', T103, 'The parent has not filed a petition for bankruptcy.', 'Its subsidiary filed a voluntary petition under Chapter 11.'), 'confirmed', 'another sentence reports the event');
   assert.equal(says('bankruptcy', T103, 'On May 5, 2026, joint administrators were appointed.'), 'confirmed');
+});
+
+test('a text that also speaks of withdrawing a report, notice, disclosure or conclusion is ambiguous: unclear, never a sign and never nothing', () => {
+  const kinds = { 'non-reliance': [T402, '4.02', NO_RELIANCE], 'auditor-change': [T401, '4.01', DISMISSED] };
+  for (const [kind, line] of [
+    // Real events beside it: a known limit.
+    ['non-reliance', 'Example LLP advised the Company that it was withdrawing its audit report dated March 14, 2025 and that disclosure should be made to prevent future reliance on it.'],
+    ['non-reliance', 'The Company is also withdrawing its previously issued fiscal 2026 guidance furnished in its Current Report on Form 8-K dated May 5, 2026.'],
+    ['auditor-change', 'Example LLP withdrew as the Company&rsquo;s independent registered public accounting firm by written notice.'],
+    // The firm takes back its own report.
+    ['non-reliance', 'The Audit Committee withdrew its prior conclusion that the financial statements for 2024 should no longer be relied upon.'],
+    ['non-reliance', 'The Company hereby withdraws its previously filed Current Report on Form 8-K under Item 4.02, which said that the financial statements should no longer be relied upon.']]) {
+    const [title, item, event] = kinds[kind];
+    for (const lines of [[line], [line, event], [event, line]]) {
+      const r = classify(list([OLD, Q3, ['8-K', '2026-11-10', '2026-11-09', item]]), { asOf: DAY, texts: { '0000000007-26-000003': { [kind]: says(kind, title, ...lines) } } });
+      assert.deepEqual([r.signs, r.unclear.map((u) => u.kind + ' ' + u.why)], [[], [kind + ' code-and-text-differ']], line);
+    }
+  }
 });
 
 test('real cases (cuts, 26.12.2026): what blind readers found in the originals', () => {
