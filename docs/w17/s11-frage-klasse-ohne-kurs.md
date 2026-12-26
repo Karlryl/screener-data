@@ -41,9 +41,9 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 
 - The unlisted class has no price of its own. The rule in `official-size.md` says so on purpose: "its listed neighbour's price is never assigned to it". The result would be a calculated value and would need that name.
 - One to one is not the rule everywhere. Visa converts its class B at a rate that changes with its litigation escrow; counted one to one, the sum would be wrong.
-- Some classes have no claim. DraftKings class B only votes (10-K 2025, notes 2 and 10): all classes at the listed price would be USD 15.2 billion instead of 8.5. Six more firms fit the other source only without the unlisted class: APAM, AVEX, BROS, CWEN, LUNR, MC. Their reports are not read yet.
+- Some classes have no claim. DraftKings class B only votes (10-K 2025, notes 2 and 10): all classes at the listed price would be USD 15.2 billion instead of 8.5. Six more firms fit the other source only without the unlisted class: APAM, AVEX, BROS, CWEN, LUNR, MC. Their reports were read since, except AVEX, which is not among the first 100: the results stand below.
 - "No economic rights" stands in the reports of partnership structures too, where the claim lies in units beside the class. The words alone decide nothing in either direction.
-- Shares held by a subsidiary may be a class of their own (Airbnb class H, 9.2 million; the reason is not read yet).
+- Shares held by the firm itself may stand on the cover as a class of their own (Airbnb class H: 9.0 million issued, none outstanding in the balance sheet of the 10-K for 2025).
 - Where units of a partnership are counted as shares, net income has to be the one before the part of other owners. EV/sales adds that part at book value today and would count it twice.
 
 ## Proposal
@@ -51,10 +51,31 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 `lib/share-class-rights.js` holds the rule. It is switched off: only `scripts/official-size-report.js --class-rights <file>` uses it.
 
 1. Value = price of the listed class x (its shares + the shares the other classes can be exchanged into). Of several listed classes each keeps its own price; an unlisted class takes the price of the class it can be exchanged into.
-2. Each class has one of four results. `count-fixed`: a constant rate stands in the report, and the holder may exchange at any time or has the same claim to dividends and liquidation. `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged; it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing.
-3. One class without a proof leaves the value empty. The lower bound stays as it is today.
+2. Each class has one of these results; every other one leaves the value empty. `count-fixed`: a constant rate stands in the report, and the holder may exchange at any time or has the same claim to dividends and liquidation. `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged; it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing. `sum-of-classes`: the line on the cover is the total of the other classes (Kiniksa); it adds nothing as long as it is exactly their sum.
+3. One class without a proof, or units outside the cover page, leaves the value empty. The lower bound stays as it is today.
 4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count.
 5. The source label names the calculation and the report with the rights.
+
+## What the reports say: the first 100 firms
+
+Every unlisted class was read twice, the second reader without the first result; differences were settled in the full text. Table: `s11-klassenrechte.csv` (sentence, section, accession number), for the code `configs/share-class-rights.json`.
+
+| Result | Firms | Names |
+| --- | ---: | --- |
+| every class proven, value can be formed | 83 | see the table |
+| empty: units outside the cover page | 10 | NMRK, SPG, HLNE, BROS, EVR, MC, PBF, OWL, CVNA, ACN |
+| empty: same claim, but no exchange named | 3 | TOP, SUN (class D), FHI (class A) |
+| empty: a class not proven | 4 | F, CME, CWEN, ANDG |
+
+- Ford: class B becomes common stock one for one only for a sale, and the order in a liquidation differs.
+- CME: classes B-1 to B-4 (3,138 shares) cannot be converted; the dividend is equal per share, the sentence on a liquidation names no share per share.
+- Clearway: class B leads into class A, and class A is not on the cover.
+- Andersen: about 1 % of class B stands beside option-like units with a hurdle price; no sentence covers the whole class.
+
+The other source was used as an alarm only. More than 5 % apart among the 83:
+
+- Explained by the filings: YOU (classes B and D are at zero since 30.09.2026), TW (class C, 18.0 million shares, fits the 50.9 % of Refinitiv), VIRT (the 57.2 % held by the firm fit the cover), LUNR and APAM (the other source counts class A only).
+- Not explained: LGN (30 % lower, the sentence and the cover are clear), SEI (20 % lower), KRP (16 % lower; perhaps the convertible preferred units), BATRA, FLNC and RSI (about 5 % lower).
 
 ## Second question of method: the same claim without an exchange
 
