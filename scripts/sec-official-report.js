@@ -151,18 +151,25 @@ function printedSets(dir, cik) {
 
 /**
  * The printed statements of every filing with figures: from SEC's data sets, and from its pages for the filings the sets do not hold yet
- * (scripts/sec-statement-fetch.js). A filing in neither is absent here and its lines stay empty as 'statement-not-read'; a filing that was
+ * (scripts/sec-statement-fetch.js). The sets leave out what a filer divides by product; where the page is on disk too, its parts are added. A filing in neither is absent here and its lines stay empty as 'statement-not-read'; a filing that was
  * fetched in part is an error of the run, because its missing page would look like a missing line.
+ * @param {{sec: string, print: string, asOf: string}} opt Folders and day. @param {string} cik Ten digits. @param {object} facts companyfacts. @param {object[]} withdrawn Withdrawn statements.
+ * @returns {Object<string, object[]>} accn -> statements.
  */
 function printedStatements(opt, cik, facts, withdrawn, oldCik) {
   const prints = {}, sets = { ...(oldCik && printedSets(path.join(opt.predecessors, 'print'), oldCik)), ...printedSets(opt.print, cik) };
   for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
-    if (sets[doc.accn]) { prints[doc.accn] = sets[doc.accn]; continue; }
+    if (sets[doc.accn]) prints[doc.accn] = sets[doc.accn];
     const own = path.join(opt.sec, 'face', cik, doc.accn), dir = oldCik && !fs.existsSync(own) ? path.join(opt.predecessors, 'face', oldCik, doc.accn) : own, file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
     const found = statementPages(text('FilingSummary.xml'));
-    prints[doc.accn] = ['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind)));
+    const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
+    if (!sets[doc.accn]) { prints[doc.accn] = ['income', 'cash', 'balance'].flatMap(read); continue; }
+    // Beside a set a missing page only means that nothing is known about the parts (Dow 2024).
+    if (!found.income.every((n) => fs.existsSync(file(n)))) continue;
+    const divided = read('income').flatMap((x) => x.divided || []);
+    if (divided.length) prints[doc.accn] = prints[doc.accn].map((x) => (/^(income|comprehensive)$/.test(x.kind) ? { ...x, divided } : x));
   }
   return prints;
 }
@@ -596,4 +603,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { predecessor, knownOf, notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { predecessor, printedStatements, knownOf, notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
