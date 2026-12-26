@@ -10,7 +10,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
-const { coverText, findCount, passageOf, printedCount } = require('../lib/sec-cover-own-shares.js');
+const { coverText, findCount, passageOf } = require('../lib/sec-cover-own-shares.js');
 
 const PAUSE_MS = 500, STEP = 48 * 1024, MAX_BYTES = 5 * 1024 * 1024, AFTER = 400, FAR = 20000;
 const SELECTED = new Set(['class-not-listed', 'class-missing-on-cover']);
@@ -29,13 +29,8 @@ function selectedFirms(dir) {
   return firms.filter((firm) => board.has(firm.cik) && (firm.value !== null || SELECTED.has(firm.reason)));
 }
 
-/**
- * Reads a response until the passages are complete.
- * @param {Response} response The main document. @param {object[]} rows Classes of an official-share result; each is looked for with its printed count.
- * @returns {Promise<{bytes: number, passages: Array<{class: string, value: number, passage: (string|null)}>}>} Passages with the printed count they belong to.
- */
-async function readCover(response, rows) {
-  const classes = rows.map((c) => ({ class: c.class, value: printedCount(c) }));
+/** Reads a response until the passages are complete. */
+async function readCover(response, classes) {
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let html = '', checked = 0, bytes = 0, text = '';
   for (;;) {
@@ -89,4 +84,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => { console.error(error.message); process.exitCode = 1; });
-module.exports = { selectedFirms, readCover };
+module.exports = { selectedFirms };

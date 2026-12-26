@@ -55,6 +55,17 @@ New refusals of the whole firm, on the same data day:
 
 A gross profit that an older filing prints stays (Ziff Davis 2020, 980.4 million). `terms` name the filing of the figure (381 calculated cells named another one). **Effect:** 51 of 1,468 calculated cells of the firms compared are empty now: Leidos 20, Western Union 20, Target 10, Ziff Davis 1, each firm with all of its cells. No other figure changed. The counts under "Result" are those before this step.
 
+### Narrowings after the third review
+
+The third reading found no wrong figure in 104 random cells, but gaps. Each change can only empty a calculated figure:
+
+- A row beside the printed total of the cost that names costs kept out of it, by its concept or its name, counts as another cost: "Operating expenses related to wholesale business" (Delek 0001628280-26-071515, Delek Logistics 0001552797-25-000019).
+- Other income inside the revenue is looked for on the segment axis too: Dutch Bros, "Franchising and other" 128.8 of 1,638.2 million in 2025 (0001866581-26-000006). A part whose own cost is printed stays covered.
+- The one percent of `revenue-not-from-customers` holds as well for the gap between the total and the revenue from customers of the same filing and period: Universal 1.35 percent in the year to 3/2026 (0001628280-26-039511), Freeport 2.8 percent in 2025 (0000831259-26-000012). A total that is itself filed as revenue from customers is not compared, the other concept differs by a tax.
+- A filing kept as pages only, whose list names no income statement or holds an error text, is marked like one beside a data set: `pagesNotRead` names it, the firm gets no calculated figure, the run stays red as before.
+- "Hedge and other income" and "Share of results of joint ventures" count as income beside the sales; a row that names hedges alone does not.
+- What speaks against the cost itself is asked first, the refusals that leave an older printed gross profit standing last. Until now the first filing decided: Applied Digital, year to 5/2023, showed 11.004 million (0001144879-23-000176) only because its newest report happens to rename the cost. It is empty again, as before the second review.
+
 ## Boards
 
 `gpGrowth` stands in every sector formula and in the quality board (weight 0.4 to 2.6), `marginLevel` (the gross margin itself) only in `tech-hardware` (2.6) and in the quality board (2.2). Of the 96 firms 82 have a gross profit for the newest year and 80 for the two newest. Without a shadow scoring run no change of a score or rank is claimed.
