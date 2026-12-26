@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REV = ['2026-12-25-handtabelle2', '2026-12-25-evsales'];
+const REV = ['2026-12-25-handtabelle2', '2026-12-25-evsales', '2026-12-26-vinhomes'];
 const F = require('../lib/financial-known-cases.js');
 if (process.argv.includes('--prove-red')) {
   for (const k of ['reviewHolds', 'cases']) F.table[k] = F.table[k].filter((x) => !REV.includes(x.revision));
@@ -42,6 +42,15 @@ test('filter: the wrong ratio is empty with one German sentence, every other rat
     assert.deepEqual([r.ps, r.evs, r.pe], [undefined, undefined, free.pe], t);
     assert.equal(r.aus.filter((a) => /^P\/S und EV\/Sales werden nicht gezeigt, weil Yahoo /.test(a)).length, 1, t);
   }
+});
+
+// 26.12.2026: bonus shares of August 2026, missing in the vendor's sales ratios and counted twice in one quarter's earnings per share.
+test('Vinhomes: both sales ratios, the P/E and the quarterly earnings per share are empty with one sentence', () => {
+  const free = row('KBH'), r = row('VHM.VN');
+  assert.deepEqual([r.ps, r.evs, r.pe, r.peSt], [undefined, undefined, undefined, 'unbekannt']);
+  assert.deepEqual([r.mc, r.g, r.dy], [free.mc, free.g, free.dy]);
+  assert.equal(r.aus.filter((a) => /^P\/S, EV\/Sales, P\/E und die Quartalsgewinne je Aktie werden nicht gezeigt, weil Yahoo /.test(a)).length, 1);
+  assert.deepEqual(F.reviewHold('VHM.VN').metrics, ['priceSales', 'enterpriseToRevenue', 'pe', 'quarterlyEps']);
 });
 
 // EV/Sales on an enterprise value that the annual report refutes; the sister listings of the same firms keep theirs.
