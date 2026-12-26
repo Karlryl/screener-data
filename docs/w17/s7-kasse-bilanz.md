@@ -57,6 +57,8 @@ No figure was newly filled. Three values changed, all share counts that held the
 - A firm may declare two dividends in one quarter and none in the next; the four quarters can then hold three or five payments (RTX).
 - The marks come from the quarterly SEC data sets up to 2026q3; newer reports are not in them.
 - The rules for printed rows know words. A financing row with a name none of them holds is still missed, and one that only the notes give is never seen. There is no lower bound: a row of 0.4 million empties the figure as one of a billion does.
+- A row that stands next to a counted row and has exactly its amount is taken as its part or total and not reported.
+- The rule for securities covers sheets that print no current assets apart as well. There it errs to the empty side: the rows of ARE, IIPR and JOE are probably long-term.
 - A dividend that rises in the newest quarter in a firm that once cut it is emptied like a special until the next quarter confirms it (WPC).
 - LAMR adds 100 shares of a subsidiary to its count, BH-A two classes with unequal economic rights.
 - `no-debt-on-statement` is not 0. Whether a sheet without any debt row proves 0 is open.

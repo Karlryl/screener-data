@@ -211,6 +211,11 @@ test('a total of all classes on the cover is counted once', () => {
   // Two equal members: one count only beside the common stock as a whole.
   assert.equal(cover([['CommonStock', 50], ['CommonClassA', 50]]).count, 50); assert.equal(cover([['', 50], ['CommonClassA', 50]]).count, null);
   reason(cover([['CommonClassA', 50], ['CommonClassB', 50]]), 'two-members-with-the-same-count');
+  // Real covers whose members only look alike: Charter, ReNew, Televisa keep their count; SQM prints two classes of one size and no common stock.
+  assert.equal(cover([['CommonClassA', 114454220], ['CommonClassB', 1], ['CommonClassC', 1]]).count, 114454222);
+  assert.equal(cover([['ClassBOrdinaryShares', 1], ['ClassCOrdinaryShares', 118363766], ['ClassAOrdinaryShares', 246038922], ['ClassDOrdinaryShares', 1]]).count, 364402690);
+  assert.equal(cover([['SeriesDShares', 76159694921], ['SeriesLShares', 76159694921], ['SeriesShares', 110923532639], ['SeriesBShares', 47871844833]]).count, 311114767314);
+  reason(cover([['SeriesACommonShares', 142818904], ['SeriesBCommonShares', 142818904]]), 'two-members-with-the-same-count');
   // A market value that was made with the total among the classes is not passed on as sound.
   const priced = cover([['CommonStock', 100], ['CommonClassA', 60], ['CommonClassB', 40]], { value: 1000, reason: null }, { value: 1000 });
   assert.deepEqual([priced.count, priced.everyClassPriced, priced.whyNotPriced], [100, false, 'cover-carries-a-total']);
