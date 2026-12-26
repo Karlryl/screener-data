@@ -1418,3 +1418,31 @@ Die Eigenkapitalrendite von Pasqal bleibt sichtbar und ist nicht nachgeprüft. D
 ## 26.12.2026: Vinhomes, KUV mit der halben Aktienzahl
 
 Vinhomes (VHM.VN) hat im August 2026 Gratisaktien im Verhältnis 1:1 ausgegeben; seitdem sind es 8.214.824.008 Aktien (Quartalsabschluss zum 30.09.2026, PDF-Seite 59). Der Anbieter rechnete beim Vollabruf vom 04.12.2026 noch mit der Hälfte. Der Börsenwert stimmt seit dem Lauf vom 26.12. wieder (15,96 Mrd. USD), P/S (0,75) und EV/Sales (2,15) stammen aber aus dem alten Vollabruf; aus dem Umsatz der zwölf Monate bis 30.09.2026 (305.444 Mrd. VND) ergibt sich ein P/S von rund 1,4. Beim Gewinn je Aktie des zweiten Quartals 2026 sind die Gratisaktien dagegen doppelt eingerechnet (1.374,5 statt rund 2.761 Dong; Abschluss: 8.395 Dong in neun Monaten, 2.523 im dritten Quartal, PDF-Seite 11), dadurch ist auch das P/E (5,12) falsch. P/S, EV/Sales, P/E und die Quartalsgewinne je Aktie bleiben leer (`reviewHolds`), bis die Zeile entfernt ist; nachprüfen nach dem nächsten Vollabruf Anfang Januar 2027.
+
+## 26.12.2026: koreanische Quartale
+
+Drei koreanische Firmen hatten beim Anbieter Quartalszahlen, die nicht zu ihren Berichten im amtlichen Register DART passen. Die falschen Zellen sind leer, ersetzt wird nichts. Beträge in Mrd. Won, Konzernabschluss.
+
+| Firma | Zelle | Anbieter | Bericht | Woher die falsche Zahl kommt |
+|---|---|---|---|---|
+| Hanmi Science 008930.KS | Umsatz 3. Quartal 2025 | 362,1 | 342,5 | gleich Umsatz plus Ergebnis aus Beteiligungen (19,6), bis auf wenige Won genau |
+| Hanmi Science | Umsatz 4. Quartal 2025 | 285,7 | 344,0 (Jahr minus neun Monate) | Jahresumsatz minus neun Monate, in denen das Ergebnis aus Beteiligungen (58,4) mitgezählt ist |
+| Hanmi Science | Umsatz 1. Quartal 2026 | 375,6 | 353,7 | gleich Umsatz plus Ergebnis aus Beteiligungen (21,9) |
+| Hanmi Science | Bruttogewinn 3. Quartal 2025 | 362,1 | keiner, der Umsatz ist 342,5 | gleich dem falschen Umsatz, also größer als der gemeldete |
+| CJ CheilJedang 097950.KS, 097955.KS | Umsatz 4. Quartal 2025 | 5.457,4 | 7.005,7 (Jahr minus angepasste neun Monate) | Jahresumsatz minus die neun Monate vor ihrer Anpassung (21.885,1 statt 20.336,9) |
+| Daewoong Pharmaceutical 069620.KS | Umsatz 2. Quartal 2026 | 400,2 | 448,5 | Umsatz der Muttergesellschaft allein, die anderen Quartale sind Konzernzahlen |
+
+Belege: DART, Gesamtergebnisrechnung des Konzerns, Adresse und Zitat je Zeile in `configs/financial-known-cases.json`. Der Text auf der Seite nennt bei Hanmi nur beide Zahlen und nicht die Herkunft.
+
+Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi zeigt 5,73 statt 0,22 Prozent Umsatzwachstum, der Score steigt von 52,2 auf 56,2. Wachstum, Score und Rang von CJ und Daewoong bleiben gleich.
+
+Grenzen:
+
+- Das Wachstum von Hanmi beruht jetzt auf dem Jahr 2025 gegen 2024, weil das Vorjahresquartal leer ist. Aus den Berichten ergeben sich für das dritte Quartal 2026 5,95 Prozent.
+- Die Margenachse von Hanmi rechnet mit weniger Quartalen und fällt deshalb von 19,0 auf 10,2 (Rangwert von 0 bis 100).
+- Die Prüfung auf einen Einmalertrag ist bei allen drei Firmen nicht mehr möglich, weil von den letzten vier Quartalen eines oder mehrere fehlen.
+- Die Zeilen für CJ und Daewoong sind Vorsorge: Heute verändern sie Wachstum und Score nicht, ohne sie würden die falschen Quartale später zur Vergleichsbasis.
+- Eine Zeile hebt sich nie selbst auf. Ändert der Anbieter den Wert, bleibt die Zelle leer, bis die Zeile geprüft und entfernt ist.
+- Nicht geändert: Bei Hanmi steht im zweiten und dritten Quartal 2026 ein Bruttogewinn in Höhe des Umsatzes. Die Firma weist im Konzernabschluss keine Umsatzkosten und keinen Bruttogewinn aus, deshalb ist kein richtiger Wert belegt. Bei CJ sind Bruttogewinn (1.177,4) und Betriebsergebnis (204,8) des vierten Quartals 2025 auf dieselbe Weise gerechnet wie der Umsatz und ebenfalls falsch.
+
+Offen, neue Quartale: Solange Yahoo keinen `totalRevenue` liefert, hält der Schutz vor verlorenem Umsatz in `pull-yahoo.js` jeden Vollabruf dieser vier Notierungen an, weil das geleerte Quartal wie ein verlorener Umsatz aussieht (dieselbe Lage wie bei Compass, nachgestellt am 26.12.2026). Kurs und Börsenwert laufen weiter, das vierte Quartal 2026 käme erst nach dem Ausfall oder nach einer Änderung dieses Schutzes. Liefert Yahoo den Umsatz wieder, kommt das neue Quartal, und die gesperrten Zellen bleiben leer.

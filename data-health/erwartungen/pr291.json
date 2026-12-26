@@ -1,0 +1,40 @@
+[
+  {
+    "id": "pr291-008930.KS-g",
+    "pr": 291,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "008930.KS",
+    "board": "filter/universum",
+    "feld": "g",
+    "op": "between",
+    "min": 5.2,
+    "max": 6.3,
+    "grund": "Hanmi Science wächst nach den Jahresberichten um 5,73 Prozent (2025 gegen 2024); am 26.12.2026 standen 0,22 Prozent auf einem falschen Vorjahresquartal."
+  },
+  {
+    "id": "pr291-097950.KS-g",
+    "pr": 291,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097950.KS",
+    "board": "filter/universum",
+    "feld": "g",
+    "op": "between",
+    "min": 6.9,
+    "max": 7.1,
+    "grund": "Das Wachstum von CJ CheilJedang bleibt bei 7,01 Prozent, weil nur das vierte Quartal 2025 geleert ist."
+  },
+  {
+    "id": "pr291-097955.KS-grund",
+    "pr": 291,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097955.KS",
+    "board": "excluded",
+    "feld": "financialDataReasons",
+    "op": "contains",
+    "wert": "5.457,4 Mrd. Won",
+    "grund": "Der Grund für das leere Quartal steht auch bei der Vorzugsaktie von CJ im Klartext."
+  }
+]
