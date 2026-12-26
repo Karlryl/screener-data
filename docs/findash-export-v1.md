@@ -1580,6 +1580,7 @@ with at least one exclusion code in `aus`. This feed has no own ranking.
 | `r40` | number or absent | `ruleOfX(snapshot,1,true,bounds)` only after valid FCF and shared Rule40 data/unit/base-period/freshness/sector gates |
 | `d52`, `ath` | number or absent | Percent distance from 52-week high and seeded ATH, negative below the high; missing price/high remains null; `d52` is clamped to at most 0 |
 | `asOf` | string or absent | UTC date (`YYYY-MM-DD`) of the oldest available metric/fundamentals/ATH source, not today's price-only refresh |
+| `aus` sentence for `g3` | (26.12.2026) | the hand table's reason for an emptied annual revenue (newest or fourth year), only when it speaks of three-year growth; `g3` is absent then. The form "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil …" names the field |
 | `aus` | string[] | Exclusion and warning codes, including `dup-issuer`, `data-suspect`, rank reasons, `mischwaehrung`, `umsatz-negativ` and `ev-negativ`; the rows remain present |
 
 Null-valued keys are omitted to reduce payload size; an absent key means null,

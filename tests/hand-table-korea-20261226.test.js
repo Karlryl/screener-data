@@ -2,11 +2,13 @@
 // 26.12.2026: three Korean firms whose stored quarters are not the filed ones (DART). Hanmi Science: three quarters of revenue carry the
 // share of profit of associates and one gross profit is larger than the filed revenue (growth 0.22 % on a wrong base). CJ CheilJedang:
 // the fourth quarter 2025 is the year minus nine months before their restatement. Daewoong: the second quarter 2026 is the parent company alone.
+// CJ also carries its years 2023 and 2022 with the feed business it sold, 2025 and 2024 without it: both older years are held (own revision).
 // Fixture: stored packets of data day 26.12.2026, cut to the cells the tests read.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { applyFinancialCases, financialReasons, table } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { preserveReloadHistory } = require('../lib/reload-history.js');
+const axes = require('../src/scoring/axes.js');
 const { buildUniverse } = require('../scripts/write-filter-universe.js');
 const { fixture, NOW } = require('./stale-quarter-reload.test.js');
 const stored = require('./fixtures/hand-table-korea-20261226.json');
@@ -16,6 +18,7 @@ const HELD = { '008930.KS': ['revenueQ 2025-09-30', 'revenueQ 2025-12-31', 'reve
   '097950.KS': ['revenueQ 2025-12-31'], '069620.KS': ['revenueQ 2026-06-30'] };
 const ROWS = table.cases.filter(c => c.revision === REVISION);
 const without = { ...table, cases: table.cases.filter(c => c.revision !== REVISION) };
+const YEARS = table.cases.filter(c => c.revision === '2026-12-26-cj-jahre'), withoutYears = { ...table, cases: table.cases.filter(c => !YEARS.includes(c)) };
 const v = x => (x && typeof x === 'object' ? x.value : x);
 const packet = ticker => structuredClone(stored[ticker]);
 const held = (s, options) => applyFinancialCases(s, options).snapshot;
@@ -33,7 +36,8 @@ test('the named cells are empty with their reason, every other cell stays; witho
       if (now == null && v(cell) != null) empty.push(`${f} ${end}`); else assert.equal(now ?? null, v(cell) ?? null, `${ticker} ${f} ${end}`);
     });
     assert.deepEqual(empty.sort(), cells.slice().sort(), ticker);
-    assert.deepEqual(s.annual, raw.annual, ticker + ': the years stay');
+    assert.deepEqual(held(packet(ticker), { table: withoutYears }).annual, raw.annual, ticker + ': the quarter rows leave the years alone');
+    if (ticker !== '097950.KS') assert.deepEqual(s.annual, raw.annual, ticker + ': the years stay');
     for (const c of ROWS.filter(x => x.ticker === ticker)) {
       assert.equal(native(raw, c.field, c.period), c.expectedBadValue, c.caseId);
       assert.ok(financialReasons(s).includes(c.reason), c.caseId);
@@ -61,6 +65,44 @@ test('Hanmi grows by the filed years, 5.73 instead of 0.22 percent; CJ and Daewo
   for (const [ticker, g] of [['097950.KS', 7.01], ['069620.KS', undefined]]) for (const options of [undefined, { table: without }]) {
     assert.equal(feed(held(packet(ticker), options)).g, g, ticker);
   }
+});
+
+test('CJ: the years up to 2023 count the feed business it sold, so three-year growth and acceleration are empty and the filter says why', () => {
+  assert.equal(YEARS.length, 1);
+  const [c] = YEARS, years = s => s.annual.annualRev.map(x => (v(x) == null ? null : Math.round(v(x) / s.meta.fxRateApplied / 1e3)));
+  assert.deepEqual([c.field, c.period, c.index, c.expectedBadValue, c.replacementValue], ['annualRev', '2023-12-31', 2, 29023472909000, null]);
+  for (const ticker of ['097950.KS', '097955.KS']) {
+    const raw = () => { const s = packet('097950.KS'); s.meta.ticker = ticker; return s; };
+    const s = held(raw()), open = held(raw(), { table: withoutYears });
+    assert.deepEqual(years(s), [27342589100, 27239748024, null, null], ticker);
+    assert.equal(s.annual.annualRev[3].financialMissing.reasonCode, 'annual-older-than-withheld', '2022 goes with 2023');
+    for (const f of ['annualGP', 'annualOpInc', 'annualNetIncome']) assert.deepEqual(s.annual[f], raw().annual[f], f + ' stays');
+    const row = feed(s), before = feed(open);
+    assert.equal(row.g3, undefined);
+    assert.equal(row.aus.filter(a => a === c.reason).length, 1, 'the sentence stands once');
+    assert.equal(axes.revAcceleration(s), null);
+    // The margin part of gross-profit growth compares 2025 with 2024 instead of 2022.
+    assert.ok(Math.abs(axes.gpGrowth(s) - (5908032721 / 6154591268 - 1 + 5908032721 / 27342589100 - 6154591268 / 27239748024)) < 1e-6);
+    // Break case: without the row both scopes are mixed again and no sentence explains anything.
+    assert.equal(before.g3, -3.13);
+    assert.ok(Math.abs(axes.revAcceleration(open) - 0.06523) < 1e-5);
+    assert.ok(!before.aus.includes(c.reason));
+    // Nothing else in the row moves, one-year growth included.
+    assert.equal(row.g, 7.01);
+    const { g3, ...rest } = before;
+    assert.deepEqual({ ...row, aus: row.aus.filter(a => a !== c.reason) }, rest);
+  }
+});
+
+test('the filter adds only annual reasons that speak of three-year growth, and none for a quarantined packet', () => {
+  const [c] = YEARS, s = held(packet('097950.KS')), other = structuredClone(s);
+  for (const x of other.annual.annualRev) for (const k of ['financialMissing', 'financialCorrection']) if (x[k]) x[k].reason = 'Jahresumsatz fehlt: Das Jahr 2023 steht auf einer anderen Grundlage.';
+  assert.deepEqual([feed(other).g3, feed(other).aus], [undefined, feed(s).aus.filter(a => a !== c.reason)]);
+  const quarantined = structuredClone(s); quarantined.meta.financialDataIssue = { reason: 'Testfall' };
+  assert.ok(!feed(quarantined).aus.includes(c.reason));
+  // The listings whose sentence the filter shows today; a new row that names three-year growth has to be added here on purpose.
+  const shown = table.cases.filter(x => x.field === 'annualRev' && x.replacementValue === null && /Dreijahreswachstum|wachstum über drei Jahre/i.test(x.reason));
+  assert.deepEqual(shown.flatMap(x => [x.ticker, ...(x.listingAliases || [])]).sort(), ['097950.KS', '097955.KS', '7672.HK', '9917.HK', 'CMPGF', 'COV.PA', 'COVI.VI', 'CPG.L', 'XGR2.DE']);
 });
 
 test('the preferred share of CJ carries the same packet and the same hold', () => {
