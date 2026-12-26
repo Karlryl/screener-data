@@ -69,6 +69,9 @@ test('finance leases and redeemable claims are named once, without their total',
   assert.deepEqual(b.redeemable.map((r) => r.value), [30, 5]);
   assert.deepEqual(b.financing, []);
   assert.deepEqual(beside([['x:R', 'Total liabilities and redeemable noncontrolling interests', 30], LOAN]).redeemable, []);
+  // Host Hotels prints the other kind beside it, Keurig Dr Pepper the number of shares.
+  assert.deepEqual(beside([['MinorityInterest', 'Non-redeemable non-controlling interests', 4], ['TemporaryEquitySharesAuthorized', 'Temporary equity, shares authorized', 5], LOAN]).redeemable, []);
+  assert.equal(beside([['x:RedeemablePerformanceSharesCarryingAmount', 'Contingently redeemable performance share awards', 76], LOAN]).redeemable.length, 1);
   assert.deepEqual(beside([['x:R', 'Operating and finance lease liabilities', 30], LOAN]).financeLeases, []);
 });
 

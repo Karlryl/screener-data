@@ -214,6 +214,7 @@ test('a total of all classes on the cover is counted once', () => {
   // A market value that was made with the total among the classes is not passed on as sound.
   const priced = cover([['CommonStock', 100], ['CommonClassA', 60], ['CommonClassB', 40]], { value: 1000, reason: null }, { value: 1000 });
   assert.deepEqual([priced.count, priced.everyClassPriced, priced.whyNotPriced], [100, false, 'cover-carries-a-total']);
+  reason(cover([['CommonStock', 100], ['CommonClassA', 60], ['CommonClassB', 40]], { value: 1000, reason: null }, { value: 900 }), 'share-reports-disagree-on-the-count');
 });
 test('a share count of a day far from the balance sheet is empty', () => {
   const on = (asOf) => rowOf((p) => { p.listing.asOf = asOf; }).row.shares;
