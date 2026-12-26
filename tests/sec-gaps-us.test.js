@@ -2,7 +2,7 @@
 // tests/sec-gaps-us.test.js: readings that give US firms a free cash flow or its sign where the statement proves it (W17 step s8).
 // The rows are those of the named firms' newest annual reports, in millions of dollars unless a comment says otherwise.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { printedLines, investmentKind } = require('../lib/sec-printed-lines.js');
+const { printedLines, investmentKind, lineFacts } = require('../lib/sec-printed-lines.js');
 const { officialStatements } = require('../lib/sec-official-statements.js');
 
 const KEY = '202512|12', G = (c) => (c.startsWith(':') ? 'us-gaap' + c : c);
@@ -89,18 +89,45 @@ test('only the printed change in the cash of the whole firm proves the parts', (
   assert.equal(ask([...both, [CHANGE, NOTHING, 274]]), PART);
 });
 
-test('a payment that lost its minus is turned where the section gives its total only that way (DigitalOcean, Artisan Partners)', () => {
-  const page = (soft, total) => year([[OCF, 'Net cash provided by operating activities', 309.6], [PPE, 'Capital expenditures - property and equipment', -129.1], [':PaymentsToDevelopSoftware', 'Capital expenditures - internal-use software', -10.8], [':PaymentsToAcquireEquipmentOnLease', 'Acquisition of equipment under financing arrangements', -126.8], [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets', soft], [':ProceedsFromSaleOfPropertyPlantAndEquipment', 'Proceeds from sale of equipment', 0.2], [INV, 'Net cash used in investing activities', total], [FIN, 'Net cash used in financing activities', -216.9]], 7370).freeCashFlow;
-  assert.equal(Math.round(page(1.8, -268.3).value / 1e5), 411, '0001582961-26-000019');
-  assert.equal(page(1.8, -264.7).reason, 'capex:purchases-with-opposite-signs', 'the page adds up with the plus: money came back');
-  assert.equal(page(0.1, -266.4).reason, 'capex:purchases-with-opposite-signs', 'too small to tell: the page adds up either way within its rounding');
-  assert.equal(page(1.8, -290).reason, 'capex:purchases-with-opposite-signs', 'neither way gives the total');
-  // An own concept has no filed amount: the turned one counts (Artisan 2025: 172.0 less 0.4 less 0.3).
-  const own = year([[OCF, 'Net cash provided by operating activities', 172], [PPE, 'Acquisition of property and equipment', -0.4], ['own:PaymentsForLeaseholdImprovements', 'Payments For Leasehold Improvements', 0.3], [':PaymentsToAcquireInvestments', 'Purchase of investment securities', -41.4], [':ProceedsFromSaleMaturityAndCollectionsOfInvestments', 'Proceeds from sale of investment securities', 77.3], [INV, 'Net cash provided by investing activities', 35.2], [FIN, 'Net cash used in financing activities', -183]], 6282).freeCashFlow;
-  assert.equal(Math.round(own.value / 1e5), 1713, '0001517302-26-000047');
+test('a payment that lost its minus is turned where the section gives its total only that way (DigitalOcean)', () => {
+  const page = (soft, total, label = 'Purchase of intangible assets', ppe = -129.1) => [[OCF, 'Net cash provided by operating activities', 309.6], [PPE, 'Capital expenditures - property and equipment', ppe], [':PaymentsToDevelopSoftware', 'Capital expenditures - internal-use software', -10.8], [':PaymentsToAcquireEquipmentOnLease', 'Acquisition of equipment under financing arrangements', -126.8], [':PaymentsToAcquireIntangibleAssets', label, soft], [':ProceedsFromSaleOfPropertyPlantAndEquipment', 'Proceeds from sale of equipment', 0.2], [INV, 'Net cash used in investing activities', total], [FIN, 'Net cash used in financing activities', -216.9]];
+  const fcf = (...a) => year(page(...a), 7370).freeCashFlow, AGAINST = 'capex:purchases-with-opposite-signs';
+  assert.equal(Math.round(fcf(1.8, -268.3).value / 1e5), 411, '0001582961-26-000019');
+  assert.equal(fcf(1.8, -264.7).reason, AGAINST, 'the page adds up with the plus: money came back');
+  assert.equal(fcf(0.1, -266.4).reason, AGAINST, 'too small to tell: the page adds up either way within its rounding');
+  assert.equal(fcf(1.8, -290).reason, AGAINST, 'neither way gives the total');
+  assert.equal(fcf(1.8, -268.3, 'Payments to Acquire Intangible Assets').reason, AGAINST, 'the words of the tag are not the printed name (EPR 0001045450-26-000042)');
+  assert.equal(Math.round(fcf(1.8, -268.2).value / 1e5), 411, 'a total rounded by itself');
+  const net = page(1.8, -267.3), at = net.findIndex(([c]) => c === INV); net.splice(at, 0, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', 1.0]);
+  assert.equal(Math.round(year(net, 7370).freeCashFlow.value / 1e5), 411, 'a net row above zero brought money in and is not turned');
+  // A refund the firm filed as a negative payment stays one, whatever the sum says.
+  const line = (filed) => printedLines(pages(page(1.8, -268.3), 0.05), [], (c) => (c === 'PaymentsToAcquireIntangibleAssets' ? filed : null), 7370)('investment', KEY);
+  assert.equal(line(-1.8).reason, 'purchases-with-opposite-signs');
+  assert.ok(line(1.8).rows);
+});
+test('an own row turned for its lost minus counts as a payment, and a page without minus signs stays as it was', () => {
+  const own = (label, a, b, total) => year([[OCF, 'Net cash provided by operating activities', 172], [PPE, 'Acquisition of property and equipment', a], ['own:PaymentsForLeaseholdImprovements', label, b], [':PaymentsToAcquireInvestments', 'Purchase of investment securities', -41.4 * Math.sign(-a)], [':ProceedsFromSaleMaturityAndCollectionsOfInvestments', 'Proceeds from sale of investment securities', 77.3], [INV, 'Net cash provided by investing activities', total], [FIN, 'Net cash used in financing activities', -183]], 6282).freeCashFlow;
+  assert.equal(Math.round(own('Improvements of leased offices', -0.4, 0.3, 35.2).value / 1e5), 1713);
+  const gaap = { NetCashProvidedByUsedInOperatingActivities: 172, PaymentsToAcquirePropertyPlantAndEquipment: 0.4 }, facts = Object.fromEntries(Object.entries(gaap).map(([c, v]) => [c, { units: { USD: [{ start: '2025-01-01', end: '2025-12-31', val: v * 1e6, filed: '2026-02-20', accn: 'k25', form: '10-K' }] } }]));
+  // Payments without a minus below the statement do not turn the row a second time.
+  const more = [[OCF, 'Net cash provided by operating activities', 172], [PPE, 'Acquisition of property and equipment', -0.4], ['own:PaymentsForLeaseholdImprovements', 'Improvements of leased offices', 0.3], [INV, 'Net cash used in investing activities', -0.7], [FIN, 'Net cash used in financing activities', -183], ...['Interest', 'Taxes', 'Rent'].map((l, i) => [':PaymentsFor' + l, l + ' paid', 5 + i])];
+  assert.equal(Math.round(officialStatements({ cik: 1, facts: { 'us-gaap': facts } }, { asOf: '2026-12-19', sic: 6282, prints: { k25: pages(more.map(([c, l, v]) => [c, l, v * 1e6]), 5e4) } }).years[0].freeCashFlow.value / 1e5), 1713);
+  // The turned row keeps the unit of its page also where it stands first.
+  const first = pages([[OCF, 'Net cash provided by operating activities', 172e6], [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property', 1e6], [':PaymentsToDevelopSoftware', 'Software', -9e6], [INV, 'Net cash used in investing activities', -10e6], [FIN, 'Net cash used in financing activities', -1e6]], 5e5);
+  const fact = (val) => [{ start: '2025-01-01', end: '2025-12-31', val, accn: 'k25', form: '10-K', filed: '2026-02-20' }], got = lineFacts({ accn: 'k25', form: '10-K', filed: '2026-02-20' }, first, new Map([['NetCashProvidedByUsedInOperatingActivities', fact(172e6)], ['PaymentsToAcquirePropertyPlantAndEquipment', fact(1e6)], ['PaymentsToDevelopSoftware', fact(9e6)]]));
+  assert.deepEqual([got.facts.investment[0].val, got.facts.investment[0].tol], [10e6, 1e6], 'two rows, each rounded to half a million');
+  assert.equal(own('Payments For Leasehold Improvements', -0.4, 0.3, 35.2).reason, 'capex:purchases-with-opposite-signs', 'Artisan Partners 0001517302-26-000047 has no printed name for it');
+  const plain = printedLines(pages([[OCF, 'Net cash provided by operating activities', 900], [PPE, 'Purchases of property and equipment', 300], ['own:PaymentsForLeaseholdImprovements', 'Improvements of leased offices', 100], [':PaymentsToAcquireInvestments', 'Purchase of investments', 50], [INV, 'Net cash used in investing activities', -450], [FIN, 'Net cash used in financing activities', -9]], 0.5))('investment', KEY);
+  assert.deepEqual(plain.rows.map((r) => r.values[KEY]), [300, 100], 'no payment stands below zero: nothing lost its sign');
 });
 test('what was added and not yet paid belongs to the additions with either sign (HighPeak)', () => {
-  const HPK = (label) => year(flow(511.6, [':PaymentsToExploreAndDevelopOilAndGasProperties', 'Additions to crude oil and natural gas properties', -515.4], ['own:W', label, 6.3], [':PaymentsToAcquireOilAndGasProperty', 'Acquisitions of crude oil and natural gas properties', -6.7]), 1381).freeCashFlow;
-  assert.equal(Math.round(HPK('Changes in working capital associated with crude oil and natural gas property additions').value / 1e5), -42, '0001437749-26-007770');
+  const ADD = 'Changes in working capital associated with crude oil and natural gas property additions', rows = (label, concept = 'own:W', v = 6.3) => [[':PaymentsToExploreAndDevelopOilAndGasProperties', 'Additions to crude oil and natural gas properties', -515.4], [concept, label, v], [':PaymentsToAcquireOilAndGasProperty', 'Acquisitions of crude oil and natural gas properties', -6.7]];
+  const HPK = (...a) => year(flow(511.6, ...rows(...a)), 1381).freeCashFlow;
+  assert.equal(Math.round(HPK(ADD).value / 1e5), -42, '0001437749-26-007770');
+  assert.equal(Math.round(HPK('Changes in working capital associated with additions to oil and natural gas properties').value / 1e5), -42, 'the words of Magnolia, 0001698990-26-000005');
   assert.equal(HPK('Refund of crude oil and natural gas property additions').value, null);
+  assert.equal(HPK(ADD, ':IncreaseDecreaseInAccountsPayable').value, null, 'the standard tag counts the other way round');
+  // The row for the unpaid part does not tell in which direction the purchases run, wherever it stands.
+  const [a, b, c] = rows(ADD), odd = ['own:X', 'Midstream project spending', -120];
+  assert.deepEqual([[a, b, c, odd], [b, a, c, odd]].map((x) => year(flow(511.6, ...x), 1381).freeCashFlow.value), [null, null]);
 });
