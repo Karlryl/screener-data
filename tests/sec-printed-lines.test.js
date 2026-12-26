@@ -24,6 +24,27 @@ test('revenue: a sum with other income is not revenue, hedging results are (plan
   assert.equal(own('income', [[':Revenues', 'Sales', 0], [':CostOfRevenue', 'Cost of sales', 5], [':OperatingIncomeLoss', 'Operating loss', -5]], 'revenue'), 'zero-revenue');
   assert.equal(own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Product sales', 90], [':OtherIncome', 'Service revenue', 30], [':CostOfRevenue', 'Cost of sales', 50]], 'revenue'), 'several-revenue-rows-without-a-total');
 });
+test('revenue: a row named only "Total" or "Revenues" is judged by the heading and by a sale of assets above it (blind reading of 2026-12-25)', () => {
+  const costs = [[':CostOfRevenue', 'Cost of sales', 50], [':OperatingIncomeLoss', 'Operating income', 40]], other = 'total-includes-other-income';
+  // Exxon Mobil: 113,164 under "Revenues and other income", its sales are 110,503.
+  assert.equal(own('income', [[':RevenuesAbstract', 'Revenues and other income', null], [':Revenues', 'Revenues', 113164], ...costs], 'revenue'), other);
+  assert.equal(own('income', [[':RevenuesAbstract', 'Revenues', null], [':Revenues', 'Revenues', 113164], ...costs], 'revenue'), 113164);
+  assert.equal(own('income', [[':RevenuesAbstract', 'Revenues and other income', null], [':Revenues', 'Total sales', 100], ...costs], 'revenue'), 100, 'a row that names its content speaks for itself');
+  // EOG: gains on sold assets inside "Total", with the heading of the page and without it, as in SEC's data sets.
+  const gain = (v) => [':GainLossOnDispositionOfAssets1', 'Gains (Losses) on Asset Dispositions, Net', v], total = [':Revenues', 'Total', 8549];
+  assert.equal(own('income', [[':RevenuesAbstract', 'Operating Revenues and Other', null], gain(242), total, ...costs], 'revenue'), other);
+  assert.deepEqual([242, -18, 0].map((v) => own('income', [gain(v), total, ...costs], 'revenue')), [other, other, 8549], 'without a sale nothing printed speaks against the total');
+  assert.equal(own('income', [[':RevenuesAbstract', 'Operating Revenues and Other', null], [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Oil sales', 8549], total, ...costs], 'revenue'), 8549, 'nothing but revenue above it');
+  assert.equal(own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Rental revenue', 90], gain(10), [':Revenues', 'Total revenues', 100], ...costs], 'revenue'), 100, 'the firm itself calls it revenue');
+  // The nearest heading above the row counts, not an earlier one, a later one or one that does not speak of revenue.
+  const mixed = [':RevenuesAbstract', 'Revenues and other income', null], plain = [':Revenues', 'Revenues', 100];
+  assert.equal(own('income', [mixed, [':SalesAbstract', 'Net sales', null], plain, ...costs], 'revenue'), 100);
+  assert.equal(own('income', [plain, mixed, ...costs], 'revenue'), 100);
+  assert.equal(own('income', [[':StatementAbstract', 'Costs and other', null], plain, ...costs], 'revenue'), 100);
+  for (const label of ['Total revenues', 'Net revenues', 'Total', 'Revenue']) assert.equal(own('income', [mixed, [':Revenues', label, 100], ...costs], 'revenue'), other, label);
+  assert.equal(own('income', [mixed, [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Oil sales', 90], [':IncomeLossFromEquityMethodInvestments', 'Income from affiliates', 10], plain, ...costs], 'revenue'), other, 'a row that is neither sales nor named as outside of them');
+  for (const c of ['GainLossOnSaleOfOilAndGasProperty', 'GainLossOnSaleOfPropertyPlantEquipment', 'GainLossOnSaleOfBusiness']) assert.deepEqual(['Oil sales', 'Sales and other income'].map((label) => own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', label, 90], [':' + c, 'Gain on sale', 10], [':Revenues', 'Total', 100], ...costs], 'revenue')), [90, other], c);
+});
 test('depreciation and amortisation is what the cash flow statement adds back', () => {
   assert.deepEqual(['CRM', 'PBF', 'ARWR', 'CPRT'].map((t) => read(t + ' cash', 'depreciationAmortization')), [3631, 662.8, 26.622, 'depreciation-row-carries-other-items']);
   const parts = [[':Depreciation', 'Depreciation', 10], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 4], [':AmortizationOfDebtDiscountPremium', 'Amortization of debt discount', 2], [':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 90]];
@@ -73,10 +94,108 @@ test('gross profit and operating income under a name of the firm, proven by the 
 });
 test('net income: before minorities only with proof (plan 7a, i); equity likewise', () => {
   const files = (values) => (concept) => values[concept] ?? null;
-  assert.deepEqual([read('SHAK income', 'netIncome'), read('SHAK income', 'netIncome', [], files({ NetIncomeLoss: 45725000 }))], ['only-profit-before-minorities-on-statement', 45.725]);
-  assert.deepEqual([read('LSTR income', 'netIncome'), read('LSTR income', 'netIncome', [], files({ NetIncomeLoss: 1 }))], Array(2).fill('only-profit-before-minorities-on-statement'));
+  assert.deepEqual([read('SHAK income', 'netIncome'), read('SHAK income', 'netIncome', [], files({ NetIncomeLoss: 45725000 }))], [45.725, 45.725], 'the statement proves it, with or without the filed amount');
+  assert.deepEqual([read('LSTR income', 'netIncome'), read('LSTR income', 'netIncome', [], files({ NetIncomeLoss: 1 }))], [115.007, 'only-profit-before-minorities-on-statement'], 'Landstar prints one profit, and it is that of its earnings per share; another filed amount speaks against it');
   const all = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest';
   assert.deepEqual([read('LII balance', 'equity'), read('LII balance', 'equity', [], files({ StockholdersEquity: 1316.9e6, [all]: 1316.9e6 }))], ['only-equity-with-minorities-on-statement', 1316.9]);
+});
+test('net income: the parent\'s profit under the concept of the common shareholders, only where the statement proves it (Caterpillar, Cummins)', () => {
+  const no = 'only-profit-before-minorities-on-statement', sales = [[':Revenues', 'Total sales', 900], [':IncomeTaxExpenseBenefit', 'Taxes', 9]], all = [':ProfitLoss', 'Net income', 100];
+  const less = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v], parent = (v, label = 'Net income attributable to the company') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v];
+  const net = (...rows) => own('income', [...sales, ...rows], 'netIncome');
+  assert.deepEqual([net(all, less(8), parent(92)), net(all, less(-8), parent(92)), net(all, less(-2, 'Less: Profit (loss) attributable to noncontrolling interests'), parent(102, 'Profit'))], [92, 92, 102], 'minorities printed with either sign; Caterpillar calls the row just "Profit"');
+  assert.equal(net(all, less(8), less(3, 'Net income attributable to noncontrolling interests in the operating partnership'), parent(89)), 89, 'two rows of minorities');
+  assert.equal(net(all, less(8), parent(80)), no, 'the step is not the minorities');
+  assert.equal(net(all, parent(92)), no, 'no minorities printed');
+  assert.equal(net(all, parent(100), less(8)), no, 'the minorities are not taken off between the two rows');
+  assert.equal(net(all, less(8), parent(92, 'Net income available to common shareholders')), 92, 'nothing goes to preferred shares: the same amount');
+  assert.equal(net(all, less(8), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 0], parent(92)), 92);
+  assert.equal(net(all, less(8), parent(92), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 5]), no, 'preferred shares take part');
+  // SiteOne: a redemption value is taken off as well, so the row is no longer the parent's profit.
+  assert.equal(net(all, less(8), [':TemporaryEquityAccretionToRedemptionValueAdjustment', 'Adjustment of non-controlling interest to redemption value', 2], parent(90)), no);
+  assert.equal(net(all, less(8), [':TemporaryEquityAccretionToRedemptionValueAdjustment', 'Adjustment of non-controlling interest to redemption value', 0], parent(92)), 92);
+  const diluted = (v, label = 'Net income attributable to the company') => [':NetIncomeLossAvailableToCommonStockholdersDiluted', label, v];
+  assert.deepEqual([net(all, less(8), diluted(92), parent(92)), net(all, less(8), diluted(91), parent(92)), net(all, less(8), diluted(92, 'Diluted income'), parent(92))], [92, no, no], 'Tetra Tech prints the same row twice');
+  assert.equal(net(all, less(8), [':IncomeLossFromDiscontinuedOperationsNetOfTax', 'Discontinued operations', 8], parent(92)), no, 'another amount stands in between');
+});
+test('net income: a statement with one profit, or with the row of the common shareholders alone, proves it by its own sums (ITW, AEP, FTAI)', () => {
+  const no = 'only-profit-before-minorities-on-statement', U = 1e6, sales = [[':Revenues', 'Total sales', 900 * U], [':IncomeTaxExpenseBenefit', 'Taxes', 9 * U]], total = (v = 100, label = 'Net income') => [':ProfitLoss', label, v * U];
+  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? a.rows[0].values[key] / U + ' ' + a.proof : a.reason; };
+  const eps = (v) => [':EarningsPerShareBasic', 'Basic (in dollars per share)', v], shares = (v, label = 'Basic (in shares)') => [':WeightedAverageNumberOfSharesOutstandingBasic', label, v], yes = '100 earnings-per-share';
+  const others = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v * U], common = (v, label = 'Net income available to common stockholders') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v * U], preferred = (v, label = 'Preferred stock dividends') => [':PreferredStockDividendsIncomeStatementImpact', label, v * U];
+  // c. one profit and its earnings per share, kept in the scale of the page or not
+  assert.deepEqual([page([total(), eps(2.5e6), shares(40e6)]), page([total(), eps(2.5), shares(40e12)]), page([total(), eps(2.5), shares(40)]), page([total(), eps(2.5e6)], { '#sharesWeightedAverageNumberOfSharesOutstandingBasic': 40e6 })], Array(4).fill(yes));
+  const part = (v, w) => [[':IncomeLossFromContinuingOperationsPerBasicShare', 'Continuing', v], [':IncomeLossFromDiscontinuedOperationsNetOfTaxPerBasicShare', 'Discontinued', w]];
+  assert.deepEqual([page([total(), ...part(2.51e6, -1e4), shares(40e6)]), page([total(), ...part(2.6e6, -1e4), shares(40e6)])], [yes, no], 'without a total the two parts are added (Advanced Energy)');
+  assert.equal(page([total(110.1), eps(2.75e6), shares(40e6)]), '110.1 earnings-per-share', 'a page in millions with one decimal');
+  assert.equal(page([total(), eps(2.47e6), shares(40e6)]), no, 'the earnings per share stand for less than this profit');
+  assert.deepEqual([100.2, 100.1].map((v) => page([total(v), eps(2.51e6), shares(40e6)])), ['100.2 earnings-per-share', no], 'half a cent is the rounding, more is not');
+  // Small earnings per share: the half cent of the printed figure and the distance to it are together at most 2.5 percent of the profit (Gentherm, Navitas).
+  const many = 40e6 + 1;
+  assert.deepEqual([[10, 0.25], [8.4, 0.21], [8, 0.2]].map(([v, e]) => page([total(v), eps(e * 1e6), shares(many)])), ['10 earnings-per-share', '8.4 earnings-per-share', no]);
+  // The number of shares is rounded too: 40 million, half a million more or less, is another 1.25 percent (Ashland).
+  assert.deepEqual([40e6, 40, 40.1, 400e6].map((n) => page([total(n === 400e6 ? 100 : 10), eps(0.25e6), shares(n)])), [no, no, '10 earnings-per-share', '100 earnings-per-share']);
+  assert.deepEqual([page([total(10.04), eps(0.25e6), shares(many)]), page([total(10.08), eps(0.25e6), shares(many)])], ['10.04 earnings-per-share', no], 'an EPS rounded down leaves less room');
+  // An amount like 16.4 million is not a whole number once the unit is multiplied in: the page still counts in tenths of a million (Fortune Brands).
+  assert.equal(page([[':OtherNonoperatingIncomeExpense', 'Other income', 16399999.999999998], total(100.2), eps(2.51e6), shares(40e6)]), '100.2 earnings-per-share');
+  // 14.62 on a page in thousands is printed as it is; the scale of the page must not widen what counts as rounding.
+  assert.deepEqual([14.62, 14.95].map((v) => page([total(146.2 + 0.001), eps(v), shares(10e6)])), ['146.201 earnings-per-share', no]);
+  assert.equal(page([total(), eps(-2.5e6), shares(40e6)]), no, 'a profit beside a loss per share');
+  assert.equal(page([total(), eps(2.5e6)]), no, 'no number of shares');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(0.1)]), no, 'minorities further down');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(1).with(2, null)]), no, 'a row of minorities with an empty cell');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), preferred(0.1)]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6)], { NetIncomeLossAttributableToNoncontrollingInterest: 5e4 }), no, 'the filing files minorities it does not print');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6)], { NetIncomeLoss: 90 * U }), no, 'another amount filed as the profit of the parent');
+  assert.equal(page([total(100, 'Net income including noncontrolling interests'), eps(2.5e6), shares(40e6)]), no);
+  assert.equal(page([total(100, 'Income from continuing operations'), eps(2.5e6), shares(40e6)]), no);
+  assert.equal(page([total(), total(99), eps(2.5e6), shares(40e6)]), no, 'two profits');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(0.1, 'Noncontrolling interests')]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), others(1, 'Noncontrolling interests').with(2, null)]), no);
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), common(99, 'Net income to common stock')]), no, 'another profit of the common shareholders');
+  assert.equal(page([total(), part(0, 2.5e6)[1], shares(40e6)]), no, 'only the earnings per share of what was sold');
+  // a. the row of the common shareholders after the minorities alone
+  assert.deepEqual([page([total(), others(8), common(92)]), page([total(), others(-8), common(92)]), page([total(100, 'Net income including noncontrolling interests'), common(100, 'Net income attributable to Antero Resources Corporation')])], ['92 profit-less-minorities', '92 profit-less-minorities', '100 profit-less-minorities']);
+  assert.equal(page([total(), others(8), common(92)], { NetIncomeLoss: 100 * U }), '92 profit-less-minorities', 'LKQ files the profit before minorities under that concept');
+  assert.equal(page([total(), others(8), preferred(3), common(89)]), no, "the parent's profit is not printed");
+  assert.equal(page([total(), others(8), common(92), preferred(3)]), no);
+  assert.equal(page([[':InterestAndDividendIncomeSecurities', 'Interest on loans and preferred equity investments', 3 * U], total(), others(8), common(92)]), '92 profit-less-minorities', 'income from preferred shares of others');
+  assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), common(92)]), no, 'an adjustment is no share of the profit (SiteOne)');
+  assert.equal(page([total(), others(8), common(90)]), no);
+  assert.equal(page([total(), others(8), common(92, 'Net income attributable to the LLC prior to the reorganization')]), no, 'the profit of a predecessor (Intuitive Machines)');
+  assert.equal(page([total(), others(8), ['inr:NetIncomePredecessor', 'Net income attributable to the LLC prior to the reorganization', 92 * U]]), no);
+  assert.equal(page([total(), others(-1.295), ['be:NetIncomeLossAttributableToParentIncludingRedeemableNoncontrollingInterest', 'Net income attributable to common stockholders', 101.295 * U]]), '101.295 profit-less-minorities', 'the row of the parent names minorities in its concept only (Bloom Energy)');
+  assert.deepEqual([page([total(), others(8), common(92), total(), [':OtherComprehensiveIncome', 'Currency', 5 * U]]), page([[':OtherIncome', 'Gain', 5 * U], total(), [':OtherIncome', 'Gain', 5 * U], total(), others(8), common(92)])], Array(2).fill('92 profit-less-minorities'), 'the profit printed twice (Realty Income)');
+  assert.equal(page([total(), others(8), [':NetIncomeLossAvailableToCommonStockholdersDiluted', 'Net income for diluted shares', 90 * U], common(92)]), no, 'something else stands in between');
+  assert.equal(page([total(), [':OtherIncome', 'Income of the trust', 8 * U], common(92)]), no, 'taken off, but not for minorities');
+  assert.equal(page([total(), others(3, 'Units of the Operating Partnership'), others(5, 'Interests in consolidated property partnerships'), others(8, 'Total net income attributable to noncontrolling interests'), common(92)]), '92 profit-less-minorities', 'the total of the minorities stands for its parts (Kilroy)');
+  // Which rows are a share of others is said by the name, by the concept, or by both (review of 2026-12-25: each of these decided real cells and no test held it).
+  assert.equal(page([total(26.542), [':NetIncomeLossAllocatedToLimitedPartners', 'Net income attributable to common unitholders', 26.011 * U], [':NetIncomeLossAllocatedToGeneralPartners', 'Net income attributable to the general partner', 0.531 * U]]), no, 'the share of the general partner is not the profit of the unitholders (Natural Resource Partners)');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NetIncomeLossAllocatedToLimitedPartners', 'Common units', 98 * U]]), no, 'limited partners named by the concept only');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable'.replace('Noncontrolling', ''), 'Common units', 1 * U]]), no, 'an operating partnership likewise');
+  assert.equal(page([total(49.794), [':NoncontrollingInterestInNetIncomeLossOperatingPartnershipsNonredeemable', 'Common units in CDPLP', -1.069 * U], ['cdp:MinorityInterestInNetIncomeLossOtherIncludingJointVenturesMinorityInterests', 'Other consolidated entities', -0.984 * U], ['cdp:NetIncomeLossAvailableToCommonStockholdersIncludingParticipatingSecurities', 'Net income attributable to common shareholders', 47.741 * U]]), '47.741 profit-less-minorities', 'COPT Defense');
+  assert.equal(page([[':IncomeLossIncludingPortionAttributableToNoncontrollingInterest', 'Income Before Taxes', 131 * U], total(), eps(2.5e6), shares(40e6)]), yes, 'the profit before taxes names minorities in its concept only (Illinois Tool Works)');
+  assert.equal(page([['osk:IncomeLossFromContinuingOperationsBeforeMinorityInterestAndIncomeLossFromEquityMethodInvestments', 'Income before earnings of unconsolidated affiliates', 99 * U], total(), eps(2.5e6), shares(40e6)]), yes, 'Oshkosh');
+  assert.equal(page([total(2999), ['bam:NetIncomeLossAttributableToPreferredRedeemableNoncontrollingInterest', 'Preferred shares redeemable non-controlling interest', -33 * U], ['bam:NetIncomeLossAttributableToRedeemableNoncontrollingInterestInConsolidatedFunds', 'Redeemable non-controlling interest in consolidated funds', -42 * U], others(-256, 'Non-controlling interest in consolidated entities'), ['bam:NetIncomeLossAttributableToNoncontrollingInterestInConsolidatedFunds', 'Non-controlling interests in consolidated funds', -23 * U], common(2645, 'Net income attributable to the common stockholders')]), '2645 profit-less-minorities', 'the last of several is their total only if the others add up to it (Brookfield)');
+  assert.equal(page([total(), eps(2.5e6), shares(40e6), [':NetIncomeLossAttributableToParentDiluted', 'Net income attributable to Oceaneering', 100 * U]]), no, 'a row for the shareholders says that there are others');
+  // A row of the shareholders that repeats the profit, while minorities stand elsewhere or are filed.
+  assert.deepEqual([page([total(), common(100), others(8)]), page([others(8), total(), common(100)]), page([total(), common(100)], { NetIncomeLossAttributableToNoncontrollingInterest: 8 * U }), page([total(), common(100), others(0)])], [no, no, no, '100 undefined'], 'minorities of zero: the profit itself');
+  // 5.1 million shares are printed in tenths of a million: up to 3.2 percent of the profit could be hidden, not 2.3.
+  assert.deepEqual([page([total(1.8), eps(0.35e6), shares(5.1e6)]), page([total(18), eps(0.35e6), shares(51.1e6 + 1)])], [no, '18 earnings-per-share']);
+  // b. preferred dividends alone lead to the row of the common shareholders
+  assert.deepEqual([page([total(), preferred(3), common(97)]), page([total(), preferred(-3), common(97)])], Array(2).fill('100 profit-less-preferred-dividends'));
+  assert.equal(page([total(), preferred(3), common(95)]), no);
+  assert.equal(page([total(), preferred(3, 'Preferred stock dividends of subsidiary'), common(97)]), no, 'they go to others than the shareholders');
+});
+test('revenue without a settlement; grants, losses on loans and gross commodity sales wait for a decision and stay empty (X-Energy, Vicor, OppFi, StoneX)', () => {
+  const costs = [[':CostOfRevenue', 'Cost of sales', 50], [':OperatingIncomeLoss', 'Operating income', 10]], other = 'total-includes-other-income', sales = (v, label = 'Services revenue') => [':RevenueFromContractWithCustomerExcludingAssessedTax', label, v];
+  const rev = (...rows) => own('income', [...rows, ...costs], 'revenue');
+  assert.equal(rev(sales(52), [':GovernmentGrantIncome', 'Grant income', 15], [':Revenues', 'Total revenues and grant income', 67]), other);
+  assert.equal(rev(sales(52), [':GovernmentGrantIncome', 'Grant income', 0], [':Revenues', 'Total revenues and grant income', 52]), 52, 'no grant in this quarter');
+  assert.equal(rev(sales(96, 'Revenue'), [':PatentSettlement', 'Patent litigation settlement', 45], [':Revenues', 'Total net revenues and patent litigation settlement', 141]), 96);
+  assert.equal(rev([':InterestIncome', 'Interest and other income', 149], [':FairValueChange', 'Change in fair value of finance receivables', -56], [':Revenues', 'Net revenue', 93]), 'revenue-after-credit-losses');
+  assert.equal(own('income', [[':Revenues', 'Total revenues', 900], [':CostOfRevenue', 'Cost of sales of physical commodities', 800], [':RevenuesNet', 'Operating revenues', 100], [':InterestExpense', 'Interest expense', 40], [':RevenuesNetOfInterestExpense', 'Net operating revenues', 60], [':IncomeTaxExpenseBenefit', 'Taxes', 5]], 'revenue'), 'two-revenue-totals-on-the-statement');
+  assert.equal(rev([':Revenues', 'Net operating revenues', 100]), 100, 'the only total, as at Coca-Cola');
 });
 test('a page: odd period lengths never take the place of a quarter, a row of a segment is not read', () => {
   const page = { unit: 1000, columns: ['202609|3', '202609|4', '202609|0'], rows: [{ concept: 'us-gaap:Revenues', label: 'Revenue', values: [5, 7, null] }, { concept: 'us-gaap:Revenues', label: 'Segment', values: [1, 1, 1], member: true }] };
@@ -291,6 +410,36 @@ test('a quarter that is printed but refused does not come back as a difference o
   assert.equal(read(40e6).value, 40e6);
   assert.deepEqual([read(-188e3).value, read(-188e3).reason], [null, 'negative-revenue']);
 });
+test('a quarter whose earnings per share fail the proof does not come back from longer periods that pass it (Gentherm, Q3 2026)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const fact = (start, end, val, accn, filed) => ({ start, end, val, accn, filed, form: '10-Q', fy: 2026, fp: 'Q3' }), S = '2026-01-01', JUN = '0001193125-26-314184', SEP = '0001193125-26-428998', K = 1e3;
+  const all = (q3) => [fact('2026-04-01', '2026-06-30', 9000 * K, JUN, '2026-07-30'), fact(S, '2026-06-30', 20000 * K, JUN, '2026-07-30'), fact('2026-07-01', '2026-09-30', q3 * K, SEP, '2026-10-29'), fact(S, '2026-09-30', (20000 + q3) * K, SEP, '2026-10-29')];
+  const page = (q, m, a, b) => [{ kind: 'income', tol: 500, rows: [['Revenues', 'Total revenues', 380010 * K, 1140030 * K], ['IncomeTaxExpenseBenefit', 'Taxes', 3001 * K, 9001 * K], ['ProfitLoss', 'Net income', a * K, b * K],
+    ['EarningsPerShareBasic', 'Basic', Math.round(a / 306.7) / 100, Math.round(b / 306.7) / 100], ['WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 30670 * K, 30670 * K]].map(([c, label, x, y]) => ({ concept: 'us-gaap:' + c, label, values: { [q]: x, [m]: y } })) }];
+  const read = (q3) => officialStatements({ facts: { 'us-gaap': { ProfitLoss: { units: { USD: all(q3) } } } } }, { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 9000, 20000), [SEP]: page('202609|3', '202609|9', q3, 20000 + q3) } }).quarters[0].netIncome;
+  assert.equal(read(9200).value, 9200 * K);
+  assert.deepEqual([read(-2590).value, read(-2590).reason], [null, 'only-profit-before-minorities-on-statement']);
+});
+test('a quarter whose own row proves nothing comes back from longer periods for which the profit of the parent is filed (American Tower, Alliant)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const S = '2026-01-01', JUN = '0001193125-26-314184', SEP = '0001193125-26-428998', M = 1e6, fact = (start, end, val, accn, filed) => ({ start, end, val: val * M, accn, filed, form: '10-Q', fy: 2026, fp: 'Q3' });
+  const page = (q, m, a, b) => [{ kind: 'income', tol: 5e4, rows: [['Revenues', 'Total revenues', 3801, 11403], ['IncomeTaxExpenseBenefit', 'Taxes', 30, 90], ['ProfitLoss', 'Net income', a + 7, b + 7], ['OtherNonoperatingIncomeExpense', 'Other', 7, 7], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to common stockholders', a, b]].map(([c, label, x, y]) => ({ concept: 'us-gaap:' + c, label, values: { [q]: x * M, [m]: y * M } })) }];
+  const facts = { facts: { 'us-gaap': { NetIncomeLoss: { units: { USD: [fact(S, '2026-06-30', 200, JUN, '2026-07-30'), fact(S, '2026-09-30', 301.5, SEP, '2026-10-29')] } } } } };
+  const cell = officialStatements(facts, { asOf: '2026-12-19', prints: { [JUN]: page('202606|3', '202606|6', 90, 200), [SEP]: page('202609|3', '202609|9', 101.5, 301.5) } }).quarters[0].netIncome;
+  assert.equal(cell.value, 101.5 * M);
+});
+test('a fourth quarter calculated from two profits that stand on earnings per share carries what both could hide (Antero Midstream, 2025)', () => {
+  const { officialStatements } = require('../lib/sec-official-statements.js');
+  const SEP = '0001193125-25-000001', YEAR = '0001193125-26-000002', K = 1e3, S = '2025-01-01', fact = (end, val, accn, form, filed) => ({ start: S, end, val: val * K, accn, form, filed });
+  const page = (key, v, others) => [{ kind: 'income', tol: 500, rows: [['Revenues', 'Total revenues', 1140031 * K], ['IncomeTaxExpenseBenefit', 'Taxes', 9001 * K], ['ProfitLoss', 'Net income', v * K], ...(others ? [['NetIncomeLossAttributableToNoncontrollingInterest', 'Noncontrolling interests', 0]] : [['EarningsPerShareBasic', 'Basic', Math.round(v / 4780) / 100], ['WeightedAverageNumberOfSharesOutstandingBasic', 'Basic', 478001 * K]])].map(([c, label, x]) => ({ concept: 'us-gaap:' + c, label, values: { [key]: x } })) }];
+  const read = (year, nine, others, ofNine = others) => officialStatements({ facts: { 'us-gaap': { ProfitLoss: { units: { USD: [fact('2025-09-30', nine, SEP, '10-Q', '2025-10-29'), fact('2025-12-31', year, YEAR, '10-K', '2026-02-20')] } } } } }, { asOf: '2026-03-19', prints: { [SEP]: page('202509|9', nine, ofNine), [YEAR]: page('202512|12', year, others) } }).quarters.find((q) => q.end === '2025-12-31').netIncome;
+  assert.deepEqual([read(413163, 361234).value, read(413163, 361234).reason], [null, 'only-profit-before-minorities-on-statement'], '52 million, up to 5 more or less unseen');
+  assert.equal(read(4131630, 361234 * 5).value, (4131630 - 361234 * 5) * K, 'a large quarter stands');
+  const not = 'only-profit-before-minorities-on-statement';
+  assert.deepEqual([read(661234, 361234).reason, read(-661234, -361234).reason], [not, not], '300 million: each period alone could hide 1.5 percent, both together 2.8; a loss likewise');
+  assert.equal(read(413163, 361234, false, true).reason, not, 'one of the two on earnings per share is enough');
+  assert.equal(read(413163, 361234, true).value, 51929 * K, 'minorities of zero are printed: nothing is hidden');
+});
 test('all periods of a firm keep one definition of revenue, and growth never crosses two', () => {
   const { officialStatements } = require('../lib/sec-official-statements.js'), IN = 'RevenueFromContractWithCustomerIncludingAssessedTax', OUT = 'RevenueFromContractWithCustomerExcludingAssessedTax', TAX = 'ExciseAndSalesTaxes';
   // Fiscal years 2023 to 2026, each filing with its year and the one before; amounts in millions, the tax is a tenth.
@@ -337,6 +486,50 @@ test('no quarter is derived from a year whose payment is filed the other way rou
   };
   assert.deepEqual([read(906002).value, read(906002).derivation], [500001, 'year-minus-9M']);
   assert.deepEqual([read(-243001).value, read(-243001).reason], [null, 'negative']);
+});
+
+test('a revenue of zero is named so, although the costs below it add up to a larger total (Kymera)', () => {
+  const rev = (v) => own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Collaboration revenue', v], [':ResearchAndDevelopmentExpense', 'Research and development', 128], [':GeneralAndAdministrativeExpense', 'General and administrative', 19], [':OperatingExpenses', 'Total operating expenses', 147], [':OperatingIncomeLoss', 'Loss from operations', -147]], 'revenue');
+  assert.deepEqual([rev(0), rev(-3)], ['zero-revenue', 'negative-revenue']);
+});
+test('a total that says it holds other income or a gain is no revenue (Ligand, Antero, XE)', () => {
+  const rev = (label, gain = 28, heading = []) => own('income', [...heading, [':RevenueFromContractWithCustomerExcludingAssessedTax', 'Royalties', 80], [':GainLossOnSaleOfBusiness', 'Income from the business sold', gain], [':Revenues', label, 80 + gain], [':OperatingExpenses', 'Total operating costs', 60], [':OperatingIncomeLoss', 'Operating income', 20 + gain]], 'revenue');
+  const other = 'total-includes-other-income';
+  assert.deepEqual([rev('Total revenues and income'), rev('Total revenues & income'), rev('Total revenue and other'), rev('Total revenue and other:'), rev('Total revenues and income', 0)], [other, other, other, other, 80]);
+  assert.equal(rev('Total revenue', 28, [['x:RevenueAbstract', 'Revenue and other:', null]]), other, 'the heading says it, with a colon');
+});
+test('net income of the shareholders: a minority row named after comprehensive income, a blank one, and amounts without a named unit (Antero, Ball, Southern Copper)', () => {
+  const no = 'only-profit-before-minorities-on-statement', sales = [[':Revenues', 'Total sales', 9e9], [':IncomeTaxExpenseBenefit', 'Taxes', 9e6]], all = (v) => [':ProfitLoss', 'Net income', v], less = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v], parent = (v, label = 'Net income attributable to the company') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v];
+  const net = (...rows) => own('income', [...sales, ...rows], 'netIncome');
+  assert.equal(net(all(100e6), less(8e6, 'Less: net income and comprehensive income attributable to noncontrolling interests'), parent(92e6)), 92e6);
+  assert.deepEqual([net(all(-94e6), less(null), parent(-94e6)), net(all(-94e6), less(null), parent(-93e6)), net(all(-94e6), parent(-94e6))], [-94e6, no, -94e6], 'blank and equal; blank and unequal; no such row at all, and the row of the shareholders repeats the profit');
+  assert.deepEqual(['Net loss available to common shareholders', 'Net loss attributable to common shareholders', 'Net loss of the group'].map((l) => net(all(-94e6), less(null), parent(-94e6, l))), [-94e6, -94e6, no], 'nothing in between, no preferred shares; a row that names no holders proves nothing');
+  assert.equal(net(all(-94e6), less(null), [':PreferredStockDividendsIncomeStatementImpact', 'Preferred dividends', 5e6], parent(-94e6)), no);
+  assert.equal(net(all(976.7e6), less(3.2e6), parent(973.4e6)), 973.4e6, 'printed in tenths of a million: 973.5 by the sum, 973.4 on the page');
+  assert.equal(net(all(976.7e6), less(3.2e6), parent(973.3e6)), no, 'two units are no rounding');
+  assert.equal(net(all(976701e3), less(3200e3), parent(973400e3)), no, 'a statement in thousands');
+});
+
+test('net income of the shareholders: each word that keeps a row out, the filed amount and the proof by name (review of 2026-12-25)', () => {
+  const no = 'only-profit-before-minorities-on-statement', sales = [[':Revenues', 'Total sales', 9e9], [':IncomeTaxExpenseBenefit', 'Taxes', 9e6]], all = [':ProfitLoss', 'Net income', 100e6];
+  const less = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v], parent = (v, label = 'Net income attributable to the company') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v];
+  const read = (rows, filed) => printedLines([statement('income', Y, [...sales, ...rows])], [], filed)('netIncome', Y), net = (...rows) => read(rows).reason ?? 'taken';
+  for (const [name, is] of [['ordinary shareholders', 'taken'], ['unitholders', 'taken'], ['unit holders', 'taken'], ['common stockholders', 'taken'], ['participating securities', no], ['the company, after preferred dividends', no], ['the company per share', no], ['the owners prior to the merger', no]]) assert.equal(net(all, less(8e6), parent(92e6, 'Net income attributable to ' + name)), is, name);
+  assert.equal(net([':NetIncomeLoss', 'Net loss attributable to Legacy unitholders prior to the business combination', -72e6]), 'profit-of-the-owners-before', 'Symbotic 2022');
+  assert.equal(read([all, less(8e6), parent(92e6)]).proof, 'profit-less-minorities');
+  assert.equal(net(all, less(0), parent(100e6)), 'taken', 'no minorities in this quarter: the profit of all');
+  // Thermo Fisher, third quarter 2024: 1,629, others 0 by rounding, the parent 1,630.
+  const tmo = (own, label) => read([all, less(0), parent(own, label)]).rows?.[0].values[Y];
+  assert.deepEqual([tmo(101e6), tmo(100e6), tmo(80e6), tmo(101e6, 'Net income available to common stockholders')], [101e6, 100e6, 100e6, 100e6], 'the parent\'s own row, but only one printed unit beside the profit of all');
+  assert.equal(net(all, less(8e6, 'Accretion of redeemable noncontrolling interests to redemption value'), parent(92e6)), no, 'a redemption value named after the minorities');
+  assert.equal(net(all, less(8e6), parent(91.5e6)), no, 'half a percent beside it');
+  const filed = read([all, [':NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to Alliant', 92e6]], (c) => (c === 'NetIncomeLoss' ? 92e6 : null));
+  assert.deepEqual([filed.rows?.[0].values[Y], filed.proof], [92e6, 'filed-as-the-parents-profit']);
+});
+test('losses on loans above the total: only losses, only on loans (Upstart, OppFi)', () => {
+  const rev = (label, v) => own('income', [[':InterestIncome', 'Interest and fees', 149], ['x:Line', label, v], [':Revenues', 'Total net revenue', 149 + v], [':OperatingExpenses', 'Total operating costs', 80], [':OperatingIncomeLoss', 'Operating income', 13]], 'revenue'), out = 'revenue-after-credit-losses';
+  assert.deepEqual([rev('Provision for credit losses', -20), rev('Net charge-offs on loans', -20), rev('Change in fair value of loans', -20)], [out, out, out]);
+  assert.deepEqual([rev('Change in fair value of loans', 20), rev('Loss on hedges', -20), rev('Change in fair value of warrants', -20)], [169, 129, 129]);
 });
 test('rare rows that only stand near a line are not that line (findash report check, 2026-12-22)', () => {
   const PPE = ':PaymentsToAcquirePropertyPlantAndEquipment', OTHER = ':PaymentsForProceedsFromOtherInvestingActivities', capex = (...rows) => own('cash', flow('investing', ...rows), 'capex');

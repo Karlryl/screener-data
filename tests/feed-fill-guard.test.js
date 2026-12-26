@@ -313,7 +313,8 @@ const others = yml.split('\n').filter(line => /^ {4}needs:/.test(line) && line.i
 assert.equal(others.length, 1, 'only laufstatus waits for this job: ' + others.join(' | '));
 
 // The job reads the published file, and a run that publishes nothing never measures an older feed.
-const job = yml.slice(yml.indexOf(`\n  ${JOB}:\n`), yml.indexOf('\n  laufstatus:\n'));
+// Up to the next job, whichever it is: a job inserted in between once took this step away while the test stayed green (22.12.2026).
+const job = yml.slice(yml.indexOf(`\n  ${JOB}:\n`) + 1).split(/\n {2}(?=[\w-]+:\n)/)[0];
 const publishCheck = job.indexOf('if [ "$VEROEFFENTLICHEN" != "true" ]; then');
 const fetchFeed = job.indexOf('/contents/outputs/findash-export/v1/filter/universum.json?ref=gh-pages"');
 const runGuard = job.indexOf('node scripts/feed-fill-guard.js --feed "$RUNNER_TEMP/universum.json"');

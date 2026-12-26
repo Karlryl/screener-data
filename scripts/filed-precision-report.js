@@ -104,6 +104,9 @@ function twelveMonths(quarters, years, line, { sum, confirms, printed }) {
   if (bad >= 0) return { value: null, reason: 'quarter-' + (bad + 1) + ':' + rows[bad][line].reason };
   const cells = rows.map((r) => r[line]);
   for (let i = 0; i < 3; i++) { const gap = dayNo(cells[i].start) - dayNo(cells[i + 1].end); if (gap < 0 || gap > END_TOL) return { value: null, reason: 'quarters-do-not-adjoin' }; }
+  // As in the statements: no sum joins a quarter of the newest filing with older ones it speaks against; a printed year of the same end stands for itself.
+  const late = cells.findIndex((c, i) => i < 3 && c.settledByNewestFiling);
+  if (late >= 0 && !(has(years[0]?.[line]) && years[0].end === quarters[0].end)) return { value: null, reason: 'quarter-' + (late + 2) + ':later-filing-gives-another-sum' };
   const total = sum(cells), year = years[0]?.[line];
   if (!has(year) || years[0].end !== quarters[0].end) return total;
   const answer = confirms(year, cells, total);

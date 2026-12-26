@@ -3,7 +3,12 @@
 // daily may load the module or read its store before the visible cut; only the files named here may mention them.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
-const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.js', 'lib/sec-xbrl-instance.js', 'lib/sec-registrant-history.js', 'lib/sec-withdrawn-statements.js', 'tests/sec-withdrawn-statements.test.js', 'lib/sec-statement-page.js', 'lib/sec-printed-lines.js', 'tests/sec-printed-lines.test.js', 'scripts/sec-statement-sets.js', 'tests/sec-statement-sets.test.js', 'scripts/sec-statement-fetch.js', 'tests/sec-statement-page.test.js', 'tests/sec-registrant-history.test.js', 'scripts/sec-official-report.js', 'scripts/sec-instance-fetch.js', 'scripts/sec-official-boards.js',
+// The box and the quarters on findash's company page (display only, no board reads them) are the one place where the reader leaves the shadow:
+// docs/w17/letzte-meldung.md and docs/w17/firmenreihen.md.
+const BOX = ['lib/sec-latest-report.js', 'scripts/sec-latest-report.js', 'tests/sec-latest-report.test.js',
+  'lib/sec-quarter-series.js', 'scripts/write-sec-quarter-series.js', 'scripts/sec-quarter-series-seed.js', 'tests/sec-quarter-series.test.js'];
+// The list sec-official-view (docs/w17/amtliche-ansicht.md) reads only the published quarters, never the reader: its name is no hit, a call of the reader from it is one.
+const OWN = new Set([...BOX, 'lib/sec-official-statements.js', 'lib/sec-single-quarters.js', 'lib/sec-xbrl-instance.js', 'lib/sec-registrant-history.js', 'lib/sec-withdrawn-statements.js', 'tests/sec-withdrawn-statements.test.js', 'lib/sec-statement-page.js', 'lib/sec-printed-lines.js', 'tests/sec-printed-lines.test.js', 'lib/sec-twelve-months.js', 'scripts/sec-statement-sets.js', 'tests/sec-statement-sets.test.js', 'scripts/sec-statement-fetch.js', 'tests/sec-statement-page.test.js', 'tests/sec-registrant-history.test.js', 'scripts/sec-official-report.js', 'scripts/sec-instance-fetch.js', 'scripts/sec-official-boards.js',
   'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js', 'lib/sec-splits.js', 'tests/sec-splits.test.js',
   'lib/filed-precision.js', 'scripts/filed-precision-report.js', 'tests/filed-precision.test.js',
   // The other shadow parts of W17, each with a guard of its own.
@@ -12,7 +17,7 @@ const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.
   'lib/sec-hedge-revenue.js', 'tests/sec-hedge-revenue.test.js', 'tests/sec-cash-sign.test.js', 'tests/sec-cash-scope.test.js', 'tests/sec-total-debt.test.js',
   'lib/us-start-list.js', 'tests/us-start-list.test.js',
   'lib/official-parts.js', 'tests/official-snapshot.test.js']); // the last one only names this test in its own guard
-const MARK = /sec-official|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits|sec-hedge-revenue/;
+const MARK = /sec-official(?!-view)|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits|sec-hedge-revenue/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
 
 /** Every code, workflow and package file under a folder that mentions the shadow and is not one of its own files. */

@@ -146,7 +146,7 @@ figure, data grade above D and one axis.
 | c. Free cash flow: operating cash flow less plant, less separately paid software and long-term intangibles, each once | Built. The rows taken off are named at the figure; a row that mixes them with company purchases empties free cash flow, operating cash flow stays |
 | d. Newest matching version, never mixed | As before |
 | h. The meaning of a row, for a filing a person read | Built for CARG (operating income), MTX and GBX (gross profit) in the read filings only. SPG, CPRI, GFF, MIDD stay empty |
-| i. Net income before minorities | Built: accepted only where the statement prints minorities of zero. 116 firms stay empty; profit after preferred dividends stays empty too (10) |
+| i. Net income before minorities | Built: accepted where the statement prints minorities of zero. **Proposal of 2026-12-25, not reviewed:** also where the page itself proves the parent's profit, in three ways (`amtliche-ansicht.md`, last section); 44 more firms in the list. Where minorities and preferred dividends are both taken off it stays empty |
 | j. Unaffected quarters of a withdrawn year | Not built. The stricter state stays: a named year empties all its quarters |
 
 Until step 4c free cash flow was empty at these firms, because it was not decided how purchases of aircraft, rental or leased equipment and real
@@ -170,6 +170,9 @@ Counted at the step before the statement rule; not touched since.
 | 2 % | 973 | 1,402 | 1,180 | 1,352 |
 | 5 % | 1,002 | 1,405 | 1,196 | 1,390 |
 | none | 1,025 | 1,405 | 1,211 | 1,413 |
+
+## Twelve months beside a restated quarter (2026-12-26)
+Where the newest filing prints a quarter itself and an older filing does not fit to it, the printed quarter stands and the older ones are the disputed ones. They stay on the board side as filed then, but no sum of twelve months joins the two versions: it is empty with `later-filing-gives-another-sum`. Found by a blind reading: at Digital Turbine the sum was 75.5 instead of 73.6 million (operating income), at Compass Diversified 104.9 instead of 115.2. Measured on 2026-12-19: 26 sums of 14 firms are empty for it, among them revenue at RSG, GRBK and ABCL and the cash flow of McDonald's, and with them 12 margins. At a fiscal year end the printed year joins nothing and stands as before if its quarters fit to it (BitMine). The rule is coarse: at RSG (net income) and Xometry (operating income) the quarters add up to the nine months of the newest filing, so the sum was right and is empty all the same. A finer rule (empty only where the year to date of the newest filing gives another sum) would bring those back; it is not built. `scripts/filed-precision-report.js` follows the same rule.
 
 ## Changed registrants
 
@@ -418,7 +421,7 @@ purchase or work 248 / 148, payments for leases 224 / 127, vehicles for rent 65 
 6. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
 7. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
-8. Net income before minorities: 116 firms, see rule i. Net income after preferred dividends only: 10.
+8. Net income before minorities: 116 firms at the time, see rule i; a later proposal proves part of them from the page itself (`amtliche-ansicht.md`). Net income after preferred dividends only: 10.
 9. Diluted shares not on the statement: 295 newest quarters. The notes hold them; the rule forbids taking them from there.
 10. Two filed versions of one quarter stay empty. If the newest printed version won, eight quarters of revenue would be 1,470 instead of 1,434, net
    income 1,336 / 1,316, operating income 1,148 / 1,131.

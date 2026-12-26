@@ -350,9 +350,14 @@ test('report: the rules of one firm', () => {
   assert.deepEqual([quarter(far), ...year(far)], ['quarters-do-not-add-up-to-the-year', 'does-not-fit', 'precision-unknown:filing-not-in-input']);
   const printed = judge((f) => { cell(f, LINE, '2025-06-30').accn = 'not-downloaded'; delete cell(f, LINE, Q4).parts; });
   assert.deepEqual([year(printed)[0], printed.eight[LINE].now], ['not-checkable', 'basis-changed-between-filings'], 'only the gap that was there before');
+  // A quarter the newest filing prints against older ones: the statements hold no sum across it, and the report must not call that a contradiction.
+  const mark = (at, stored) => judge((f) => { f.quarters[at][LINE].settledByNewestFiling = true; if (stored) f.derived.ttm[LINE] = { value: null, reason: stored }; }), other = ':later-filing-gives-another-sum';
+  for (const at of [0, 2]) { const j = mark(at, 'quarter-' + (at + 2) + other); assert.deepEqual([sum(j), j.inconsistent], ['quarter-' + (at + 2) + other, []]); }
+  assert.deepEqual([sum(mark(3)), mark(3).inconsistent, mark(1).inconsistent.length], [213289000, [], 1], 'the oldest of the four has no older one in the sum; a store of the old rule is noticed');
   // The newest year stands for its four quarters unless they contradict it; the start of this one keeps it out of the year checks above.
-  const newest = (more) => sum(judge((f) => { f.quarters = f.quarters.filter((q) => q.end <= Q4); const y = cell(f, LINE, Q4, 'years'); y.start = '2025-01-11'; y.value += more; }));
+  const newest = (more, also = () => {}) => sum(judge((f) => { f.quarters = f.quarters.filter((q) => q.end <= Q4); also(f); const y = cell(f, LINE, Q4, 'years'); y.start = '2025-01-11'; y.value += more; }));
   assert.deepEqual([newest(0), newest(5000000)], [45911000, 'quarters-do-not-add-up-to-the-year']);
+  assert.equal(newest(0, (f) => { f.quarters[1][LINE].settledByNewestFiling = true; }), 45911000, 'a printed year joins no quarters');
   // A part whose concept no cell names: the coarsest answer of the firm's concepts counts, and an amount as filed goes before a turned one.
   const nine = cell(firm('HUBS'), LINE, Q4).parts[1], row = factsOf(FIRMS).find((x) => x.accn === nine.accn && x.concept === 'NetIncomeLoss' && x.start === nine.start && x.end === nine.end && x.value === nine.val);
   const second = (more) => { const p = judge((f) => { cell(f, LINE, '2024-09-30').concept = 'ProfitLoss'; }, [{ ...row, concept: 'ProfitLoss', ...more }]).facts.find((x) => x.line === LINE && x.accn === nine.accn && x.start === nine.start && x.end === nine.end).precision; return [p.halfUnit, !!p.turned]; };
