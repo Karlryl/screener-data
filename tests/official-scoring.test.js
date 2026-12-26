@@ -211,6 +211,13 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(with_(AAPL).action, 'route'); assert.equal(with_(gap).action, 'route');
     assert.deepEqual([with_(later).action, with_(later).reason], ['exclude', 'newest-report-without-growth']);
     assert.notEqual(with_(none).reason, 'newest-report-without-growth', 'a firm without any growth is not held for an older one');
+    // The newest report prints the quarter a year ago beside its own: that growth is the newest there is (Hecla).
+    const prior = new Date(Date.parse(end) - 364 * 864e5).toISOString().slice(0, 10);
+    const printed = (currentEnd, more = () => {}) => change(later, (s) => { s.growthComparison = { value: 9e10, end: prior, currentEnd, basis: 'official-statement' }; more(s); });
+    assert.equal(newestWithoutGrowth(printed(end)), null); assert.equal(with_(printed(end)).action, 'route');
+    assert.equal(newestWithoutGrowth(printed('2026-06-27')), end, 'the comparison of another quarter');
+    // A producer whose comparison is not proven before price hedges has no growth of the newest quarter (Occidental).
+    assert.equal(newestWithoutGrowth(printed(end, (s) => { s.growthRevenue = { annualRev: s.annual.annualRev, revenueQ: s.timeseries.revenueQ }; })), end);
     assert.equal(S.routeEntry(later, formulas).action, 'route', 'switch off: unchanged');
     const newer = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
     assert.deepEqual([with_(newer).action, with_(newer).reason], ['exclude', 'report-not-read']); assert.equal(S.routeEntry(newer, formulas).action, 'route');
