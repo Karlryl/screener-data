@@ -26,7 +26,7 @@ A split after the count emptied the market value, because nobody knew whether th
 - no document after the count speaks of fewer shares ("reverse", "combined", "into one"), of preferred stock, a subsidiary or another firm beside a split, of a further split or of a dividend in shares, and none filed after the proof names a split again. This refuses harmless texts too;
 - nothing else is open: no merger paid in shares, no change in control, no successor, no document that was wanted and not loaded (`document-not-read`; no firm on 2026-12-19);
 - the firm has one class of shares, and the price is of a day from which the shares trade adjusted for the split. That day must stand with the split-adjusted trading itself; a day of an announcement in the same sentence, two days or "on or about" leave it open. Where no filing speaks of that trading, the day after the additional shares were handed out counts;
-- the price has fallen with the split: times the ratio it lies within 40 % of the last price from before that day, read from the daily price files (`price-did-not-fall-with-the-split`). Without such a file `split.priceBefore` is null, which means not checked. The vendor's long series is no help, it is adjusted backwards. The test compares with the price of today, so a firm that moves by more than 40 % afterwards loses its value again.
+- the price fell with the split: the first price at hand from the first ten trading days (a holiday counts as one), times the ratio, lies within 40 % of the last price before them, else `price-did-not-fall-with-the-split`. Both come from the daily price files, which keep a price as it was noted then; the vendor's long series is adjusted backwards. Where no file holds a price of those ten days, the price in use counts if it is one of them. The price of today is never the measure otherwise. If a price is lacking, the check is not possible: `split.priceCheck` names what is lacking, and the value stands.
 
 Then the count is multiplied by the ratio. The printed count stays in `split.countBefore`, and the cover is searched for it (`printedCount`), the filing of the split goes along to the size step (`marketCap.splits`), and the label of the market value names ratio, day and 8-K. Own shares on the cover and the filed precision belong to the printed count and are taken before the ratio.
 
@@ -37,7 +37,7 @@ The report that a split is in force is now also a sign by itself. Its sentence n
 | Sandisk (SNDK) | 142,289,365, 2026-10-26, 0001628280-26-068601 | 8, 2026-11-19, 0001628280-26-075127 | 2026-11-20 | 92.32 | USD 105.09 billion |
 | SiTime (SITM) | 30,209,731, 2026-11-01, 0001451809-26-000077 | 3, 2026-12-04, 0001193125-26-488538 | 2026-12-07 | 175.14 | USD 15.87 billion |
 
-Price before the split: SiTime 424.31 on 2026-12-04, times the ratio the price of today is 24 % above it. Sandisk: no daily file from before 2026-11-20 is at hand, not checked.
+Price check: SiTime 424.31 on 2026-12-04, first price 132.28 on 2026-12-08, times three 6 % below. Sandisk: not possible, no daily file from before 2026-11-20 is at hand.
 
 A split or a dividend in shares is a sign in more wordings than before ("two-for-one split", "dividend of one additional share", "100% common stock dividend", a declared stock dividend). Over the 1,317 documents of 2026-12-19 value and reason of all 3,015 firms stay the same.
 

@@ -75,15 +75,20 @@ function load(opt) {
 }
 
 /**
- * The last price from before a day, out of the daily price files beside the one of the data day. Each keeps the price as it was noted then; the vendor's long price
- * series does not, it is divided by the ratio backwards, so a split leaves no trace in it.
- * @param {string} priceFile Price file of the data day, <dir>/YYYY-MM-DD.json. @param {string} ticker As in the files. @param {string} day First day that no longer counts.
- * @returns {{price: number, day: string}|null} null when no file holds one in dollars.
+ * The prices on both sides of a day, out of the daily price files up to the one of the data day. Each keeps the price as it was noted then; the vendor's long price series
+ * does not, it is divided by the ratio backwards, so a split leaves no trace in it.
+ * @param {string} priceFile Price file of the data day, <dir>/YYYY-MM-DD.json. @param {string} ticker As in the files. @param {string} day First day of split-adjusted trading.
+ * @returns {{before: ({price: number, day: string}|null), first: ({price: number, day: string}|null)}} The last price before that day and the first one from it on; null when no file holds one in dollars.
  */
-function priceBeforeDay(priceFile, ticker, day) {
-  const dir = path.dirname(priceFile), files = fs.readdirSync(dir).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && n < path.basename(priceFile)).sort().reverse();
-  for (const n of files) { const p = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'))[ticker]; if (p && p.asOf < day && p.close > 0 && p.currency === 'USD') return { price: p.close, day: p.asOf }; }
-  return null;
+function pricesAround(priceFile, ticker, day) {
+  const dir = path.dirname(priceFile), files = fs.readdirSync(dir).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && n <= path.basename(priceFile)).sort().reverse(), out = { before: null, first: null };
+  for (const n of files) {
+    const p = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'))[ticker];
+    if (!p || !(p.close > 0) || p.currency !== 'USD' || !p.asOf) continue;
+    if (p.asOf < day) { out.before = { price: p.close, day: p.asOf }; break; }
+    out.first = { price: p.close, day: p.asOf };
+  }
+  return out;
 }
 
 /**
@@ -107,7 +112,7 @@ function firmValue(cik, data, asOf) {
   // A document that was wanted and not loaded can hold any action: nothing is known of the time after the count.
   if (cover?.asOf) for (const d of data.unread.get(cik) || []) if (d.filed >= cover.asOf && d.filed <= asOf) events.unshift({ kind: 'document-not-read', day: d.filed, accn: d.accn });
   const split = cover?.asOf ? settledSplit({ cover, asOf, covers, documents, events }) : null, [listing] = data.tickers[cik] || [];
-  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, split, priceBefore: split && listing ? priceBeforeDay(data.priceFile, listing, split.priceFrom) : null, asOf });
+  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, split, splitPrices: split && listing ? pricesAround(data.priceFile, listing, split.priceFrom) : null, asOf });
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
 
@@ -177,4 +182,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue, priceBeforeDay };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue, pricesAround };

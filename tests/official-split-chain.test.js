@@ -2,7 +2,7 @@
 // A settled split through every step of the size chain on frozen Sandisk filings (10-Q 0001628280-26-068601, 8-K 0001628280-26-068243 and 0001628280-26-075127): events, value, cover, size report.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { events } = require('../scripts/sec-share-events-fetch.js');
-const { load, firmValue, priceBeforeDay } = require('../scripts/sec-official-shares-report.js');
+const { load, firmValue, pricesAround } = require('../scripts/sec-official-shares-report.js');
 const { readCover } = require('../scripts/sec-cover-text-fetch.js');
 const { coverCheck, main } = require('../scripts/official-size-report.js');
 
@@ -43,16 +43,16 @@ const gz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true 
       assert.equal(old.value, firm.value, 'filed before the count');
       gz(cache, whole);
     });
-    await test('the price before the split comes from the daily files, as it was noted then', () => {
-      const day = (n, p) => fs.writeFileSync(at(n + '.json'), JSON.stringify({ SNDK: p })), file = at('2026-12-19.json'), ask = () => priceBeforeDay(file, 'SNDK', '2026-11-20');
-      day('2026-12-19', { close: 92.32, currency: 'USD', asOf: '2026-12-18' }); day('2026-11-21', { close: 95, currency: 'USD', asOf: '2026-11-20' });
-      assert.equal(ask(), null);
-      day('2026-11-19', { close: 690, currency: 'USD', asOf: '2026-11-18' }); day('2026-11-20', { close: 700, currency: 'USD', asOf: '2026-11-19' });
-      assert.deepEqual(ask(), { price: 700, day: '2026-11-19' });
+    await test('the prices around the split come from the daily files, as they were noted then', () => {
+      const day = (n, close, asOf, currency = 'USD') => fs.writeFileSync(at(n + '.json'), JSON.stringify({ SNDK: { close, currency, asOf } })), file = at('2026-12-19.json'), ask = () => pricesAround(file, 'SNDK', '2026-11-20');
       const value = () => firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: file }), AS_OF);
-      assert.deepEqual([value().value, value().classes[0].split.priceBefore.price], [firm.value, 700]);
-      day('2026-12-19', { close: 700, currency: 'USD', asOf: '2026-12-18' });
-      assert.equal(value().reason, 'price-did-not-fall-with-the-split');
+      day('2026-12-19', 92.32, '2026-12-18'); day('2026-12-20', 1, '2026-11-19');
+      assert.deepEqual(ask(), { before: null, first: { price: 92.32, day: '2026-12-18' } }, 'a file after the data day is not read');
+      day('2026-11-24', 97, '2026-11-23'); day('2026-11-21', 95, '2026-11-20'); day('2026-11-20', 700, '2026-11-19'); day('2026-11-19', 690, '2026-11-18');
+      assert.deepEqual(ask(), { before: { price: 700, day: '2026-11-19' }, first: { price: 95, day: '2026-11-20' } });
+      assert.deepEqual([value().value, value().classes[0].split.priceCheck.state], [firm.value, 'fell']);
+      day('2026-11-20', 700, '2026-11-19', 'EUR'); assert.equal(ask().before.price, 690, 'only dollars');
+      day('2026-11-21', 700, '2026-11-20'); assert.equal(value().reason, 'price-did-not-fall-with-the-split');
     });
 
     const size = async (html) => {
