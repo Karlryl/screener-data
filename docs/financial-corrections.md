@@ -1434,15 +1434,46 @@ Drei koreanische Firmen hatten beim Anbieter Quartalszahlen, die nicht zu ihren 
 
 Belege: DART, Gesamtergebnisrechnung des Konzerns, Adresse und Zitat je Zeile in `configs/financial-known-cases.json`. Der Text auf der Seite nennt bei Hanmi nur beide Zahlen und nicht die Herkunft.
 
-Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi zeigt 5,73 statt 0,22 Prozent Umsatzwachstum, der Score steigt von 52,2 auf 56,2. Wachstum, Score und Rang von CJ und Daewoong bleiben gleich.
+Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi zeigt 5,73 statt 0,22 Prozent Umsatzwachstum, der Score steigt von 52,2 auf 56,2. Wachstum, Score und Rang von CJ und Daewoong bleiben durch diese sechs Zeilen gleich.
+
+**CJ CheilJedang, Jahresumsätze.** Die Firma hat ihr Futtermittelgeschäft (CJ Feed&Care und 13 weitere Gesellschaften) verkauft, der Vertrag ist vom Oktober 2025, abgeschlossen war der Verkauf im März 2026. Seit dem Jahresbericht 2025 steht es als aufgegebenes Geschäft außerhalb des Umsatzes. Der Anbieter mischt beide Fassungen in einer Reihe:
+
+| Jahr | Anbieter | Jahresbericht 2025, ohne Futtermittel | Jahresbericht 2023, mit Futtermittel |
+|---|---|---|---|
+| 2025 | 27.342,6 | 27.342,6 | |
+| 2024 | 27.239,7 | 27.239,7 | |
+| 2023 | 29.023,5 | 26.822,4 | 29.023,5 |
+| 2022 | 30.079,5 | nicht ausgewiesen | 30.079,5 |
+
+Eine Zeile leert deshalb das Jahr 2023, das ältere Jahr 2022 fällt nach der Regel für Jahresreihen mit weg. Folgen für beide Notierungen:
+
+- Das Umsatzwachstum über drei Jahre (bisher minus 3,13 Prozent im Jahr) ist leer, und der Filter nennt den Grund. Mit 2023 ohne Futtermittel wäre das Wachstum 2024 gegen 2023 plus 1,6 statt minus 6,1 Prozent.
+- Die Achse Beschleunigung ist leer. Sie verglich das Wachstum 2025 gegen 2024 mit dem Wachstum 2024 gegen 2023.
+- Die Achse Bruttogewinnwachstum vergleicht die Marge 2025 jetzt mit 2024 statt mit 2022, von Hand gerechnet minus 5,0 statt minus 4,2 Prozent.
+- Das Umsatzwachstum von 7,01 Prozent (drittes Quartal 2026 gegen drittes Quartal 2025), die Jahre 2025 und 2024 und das P/S bleiben. Score und Rang bewegen sich über die beiden Achsen, die Messung steht am 26.12.2026 noch aus.
+- Bruttogewinn und Betriebsergebnis für 2023 und 2022 enthalten das Futtermittelgeschäft ebenfalls (2023: 6.052,6 statt 5.896,5 und 1.291,6 statt 1.369,9). Der Bruttogewinn dieser Jahre wird nur im Verhältnis zum Umsatz gelesen und fällt damit von selbst weg. Das Betriebsergebnis bleibt stehen: Die Achse Kapitalrendite teilt es durch das Kapital desselben Jahres, das 2023 und 2022 auch noch mit Futtermittel gerechnet ist.
+- Ändert der Anbieter den Wert für 2023, wird die ganze Jahresreihe zurückgehalten, bis die Zeile geprüft ist.
+
+Der Filter nennt den Grund einer leeren Jahreszelle nur, wenn er vom Wachstum über drei Jahre spricht. Das betrifft außer CJ auch Covivio (COV.PA, COVI.VI), Compass (CPG.L, CMPGF, XGR2.DE), Denglin (9917.HK) und Xinde (7672.HK). Die Gründe der übrigen gesperrten Jahre handeln vom Wachstum über ein Jahr oder von einem fehlenden Umsatz und würden dort in die Irre führen.
 
 Grenzen:
 
 - Das Wachstum von Hanmi beruht jetzt auf dem Jahr 2025 gegen 2024, weil das Vorjahresquartal leer ist. Aus den Berichten ergeben sich für das dritte Quartal 2026 5,95 Prozent.
-- Die Margenachse von Hanmi rechnet mit weniger Quartalen und fällt deshalb von 19,0 auf 10,2 (Rangwert von 0 bis 100).
+- Die Margenachse von Hanmi vergleicht jetzt das dritte Quartal 2026 mit dem zweiten Quartal 2026 statt mit dem Vorjahresquartal, weil die drei Quartale davor keinen Umsatz mehr haben. Sie fällt deshalb von 19,0 auf 10,2 (Rangwert von 0 bis 100).
 - Die Prüfung auf einen Einmalertrag ist bei allen drei Firmen nicht mehr möglich, weil von den letzten vier Quartalen eines oder mehrere fehlen.
-- Die Zeilen für CJ und Daewoong sind Vorsorge: Heute verändern sie Wachstum und Score nicht, ohne sie würden die falschen Quartale später zur Vergleichsbasis.
+- Die Quartalszeilen für CJ und Daewoong sind Vorsorge: Heute verändern sie Wachstum und Score nicht, ohne sie würden die falschen Quartale später zur Vergleichsbasis.
 - Eine Zeile hebt sich nie selbst auf. Ändert der Anbieter den Wert, bleibt die Zelle leer, bis die Zeile geprüft und entfernt ist.
-- Nicht geändert: Bei Hanmi steht im zweiten und dritten Quartal 2026 ein Bruttogewinn in Höhe des Umsatzes. Die Firma weist im Konzernabschluss keine Umsatzkosten und keinen Bruttogewinn aus, deshalb ist kein richtiger Wert belegt. Bei CJ sind Bruttogewinn (1.177,4) und Betriebsergebnis (204,8) des vierten Quartals 2025 auf dieselbe Weise gerechnet wie der Umsatz und ebenfalls falsch.
+- Nicht geändert: Bei Hanmi steht im zweiten und dritten Quartal 2026 ein Bruttogewinn in Höhe des Umsatzes. Die Firma weist im Konzernabschluss keine Umsatzkosten und keinen Bruttogewinn aus, deshalb ist kein richtiger Wert belegt.
 
-Offen, neue Quartale: Solange Yahoo keinen `totalRevenue` liefert, hält der Schutz vor verlorenem Umsatz in `pull-yahoo.js` jeden Vollabruf dieser vier Notierungen an, weil das geleerte Quartal wie ein verlorener Umsatz aussieht (dieselbe Lage wie bei Compass, nachgestellt am 26.12.2026). Kurs und Börsenwert laufen weiter, das vierte Quartal 2026 käme erst nach dem Ausfall oder nach einer Änderung dieses Schutzes. Liefert Yahoo den Umsatz wieder, kommt das neue Quartal, und die gesperrten Zellen bleiben leer.
+Offen bis Februar 2027: Diese vier Werte sind ebenfalls falsch, heute aber auf keiner Seite zu sehen. Sie müssen leer sein, bevor das vierte Quartal 2026 kommt, denn dann werden sie zur Vergleichsbasis. Das gehört zusammen mit der Änderung am Umsatzschutz (nächster Absatz).
+
+| Firma | Zelle | Anbieter | Richtig | Rechnung |
+|---|---|---|---|---|
+| Hanmi Science | Bruttogewinn 4. Quartal 2025 | 26,4 | 84,8 | Anbieterwert plus das Ergebnis aus Beteiligungen der neun Monate (58,4) |
+| Hanmi Science | Bruttogewinn 1. Quartal 2026 | 103,1 | 81,2 | Anbieterwert minus das Ergebnis aus Beteiligungen (21,9) |
+| CJ CheilJedang | Bruttogewinn 4. Quartal 2025 | 1.177,4 | 1.435,0 | Jahr minus angepasste neun Monate |
+| CJ CheilJedang | Betriebsergebnis 4. Quartal 2025 | 204,8 | 295,9 | Jahr minus angepasste neun Monate |
+
+Die beiden Werte für Hanmi sind abgeleitet und stehen so in keinem Bericht, weil die Firma im Konzernabschluss keinen Bruttogewinn ausweist.
+
+Offen, neue Quartale: Solange Yahoo keinen `totalRevenue` liefert, hält der Schutz vor verlorenem Umsatz in `pull-yahoo.js` jeden Vollabruf dieser vier Notierungen an, weil das geleerte Quartal wie ein verlorener Umsatz aussieht (dieselbe Lage wie bei Compass, nachgestellt am 26.12.2026). Die geleerten Jahre 2023 und 2022 von CJ zählen nach dem Code genauso. Kurs und Börsenwert laufen weiter, das vierte Quartal 2026 käme erst nach dem Ausfall oder nach einer Änderung dieses Schutzes. Liefert Yahoo den Umsatz wieder, kommt das neue Quartal, und die gesperrten Zellen bleiben leer.

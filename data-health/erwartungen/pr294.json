@@ -1,0 +1,86 @@
+[
+  {
+    "id": "pr294-097950.KS-g3",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097950.KS",
+    "board": "filter/universum",
+    "feld": "g3",
+    "op": "null",
+    "grund": "Das Dreijahreswachstum von CJ CheilJedang ist leer, weil 2022 und 2023 noch das verkaufte Futtermittelgeschäft enthalten; am 26.12.2026 standen minus 3,13 Prozent."
+  },
+  {
+    "id": "pr294-097955.KS-g3",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097955.KS",
+    "board": "filter/universum",
+    "feld": "g3",
+    "op": "null",
+    "grund": "Die Vorzugsaktie von CJ zeigt aus demselben Grund kein Dreijahreswachstum."
+  },
+  {
+    "id": "pr294-097950.KS-g",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097950.KS",
+    "board": "filter/universum",
+    "feld": "g",
+    "op": "between",
+    "min": 6.9,
+    "max": 7.1,
+    "grund": "Das Wachstum über ein Jahr bleibt bei 7,01 Prozent."
+  },
+  {
+    "id": "pr294-097955.KS-g",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097955.KS",
+    "board": "filter/universum",
+    "feld": "g",
+    "op": "between",
+    "min": 6.9,
+    "max": 7.1,
+    "grund": "Das Wachstum über ein Jahr bleibt auch bei der Vorzugsaktie bei 7,01 Prozent."
+  },
+  {
+    "id": "pr294-097950.KS-aus",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "097950.KS",
+    "board": "filter/universum",
+    "feld": "aus",
+    "op": "contains",
+    "wert": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil",
+    "grund": "Der Filter nennt den Grund für das leere Dreijahreswachstum."
+  },
+  {
+    "id": "pr294-9917.HK-aus",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "9917.HK",
+    "board": "filter/universum",
+    "feld": "aus",
+    "op": "contains",
+    "wert": "Dadurch erschien ein Dreijahreswachstum",
+    "grund": "Denglin: Seit dem Abruf in CNY nennt der Filter den eigenen Grund für das leere Dreijahreswachstum. Fehlt er, steht das Paket noch in HKD."
+  },
+  {
+    "id": "pr294-7672.HK-aus",
+    "pr": 294,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "7672.HK",
+    "board": "filter/universum",
+    "feld": "aus",
+    "op": "contains",
+    "wert": "Dadurch erschien ein Dreijahreswachstum",
+    "grund": "Xinde: Seit dem Abruf in CNY nennt der Filter den eigenen Grund für das leere Dreijahreswachstum. Fehlt er, steht das Paket noch in HKD."
+  }
+]
