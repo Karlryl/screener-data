@@ -1,0 +1,16 @@
+name: Test files one by one (temporary)
+on: { push: { branches: [amtlich/pruefung-einzeln] } }
+permissions: { contents: read }
+env: { SEC_CONTACT: Test Runner test@example.com }
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: 4732f73fe0f7873793638ee0611b890643b3d494, fetch-depth: 0, filter: "blob:none" }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          set +e; bad=0; for t in tests/official-store.test.js tests/official-store-fetch.test.js tests/official-fx.test.js tests/sic-release.test.js tests/official-parts.test.js; do echo "ROW $t"; node --test-reporter=tap $t > /tmp/o 2>&1; rc=$?; [ $rc = 0 ] || bad=1; echo "rc=$rc"; grep -vE '^ +at ' /tmp/o | grep -E "FAIL|not ok|passed|FAILED|fail |Error" ; [ $rc = 0 ] || tail -n 40 /tmp/o; done; exit $bad
