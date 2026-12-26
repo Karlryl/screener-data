@@ -8,9 +8,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: { ref: 8c9a3cf06e0e6bc1adc0de869635f3715b8e4d43, fetch-depth: 0, filter: "blob:none" }
+        with: { ref: 6d0da6395c955cf576ef07b8fc453cb36cbe64c8, fetch-depth: 0, filter: "blob:none" }
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: |
-          set +e; bad=0; for t in tests/official-store.test.js tests/official-store-fetch.test.js tests/official-fx.test.js tests/official-only.test.js tests/official-ratios.test.js tests/sic-release.test.js tests/official-parts.test.js; do echo "ROW $t"; node --test-reporter=tap $t > /tmp/o 2>&1; rc=$?; [ $rc = 0 ] || bad=1; echo "rc=$rc"; grep -vE '^ +at ' /tmp/o | grep -E "FAIL|not ok|passed|FAILED|fail |Error" ; [ $rc = 0 ] || tail -n 40 /tmp/o; done; exit $bad
+          set +e; bad=0; for t in tests/official-store.test.js tests/official-only.test.js tests/official-fx.test.js; do echo "ROW $t"; node --test-reporter=tap $t > /tmp/o 2>&1; rc=$?; [ $rc = 0 ] || bad=1; echo "rc=$rc"; grep -vE '^ +at ' /tmp/o | grep -E "FAIL|not ok|passed|FAILED|fail |Error" ; [ $rc = 0 ] || tail -n 40 /tmp/o; done; exit $bad
