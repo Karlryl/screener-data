@@ -12,7 +12,7 @@ What a US listing itself filed with SEC in the last 24 months. Codes, days and S
 | `late-annual` | NT 10-K, NT 20-F | the form itself |
 | `late-quarterly` | NT 10-Q | the form itself |
 
-A title alone confirms nothing: SHAZ (0001493152-26-043802) put the title of item 4.01 above a press release notice. The title may be the firm's own words (JOBY, SYBT), and the text may take in another part of the same report by reference (WOLF); exhibits, other reports, lists of contents and forward-looking boilerplate do not count. A sentence that denies the event, a filing that is taken back and standard clauses (events of default, "amends and restates the Original Form 8-K") confirm nothing either.
+A title alone confirms nothing: SHAZ (0001493152-26-043802) put the title of item 4.01 above a press release notice. The title may be the firm's own words (JOBY, SYBT), and the text may take in another part of the same report by reference (WOLF); exhibits, other reports, lists of contents and forward-looking boilerplate do not count. The usual denials ("has not filed", "no restatement", "has not concluded that"), a sentence by which the firm takes back its own report of this event and standard clauses (events of default, "amends and restates the Original Form 8-K") confirm nothing either. One other sentence that reports the event wins over them.
 
 `auditor-change` means that item 4.01 was reported and its text speaks of the auditor. It also covers a first or new appointment without a reported departure (VYLR, OBX, PNFP, SUNC), so the page must not claim that the auditor was replaced. A petition of a subsidiary is a sign of the listing too: ECHO (0001415404-26-000038) reports the bankruptcy of Hughes Satellite Systems, not of EchoStar. The machine does not tell the two apart, the page has to say that a firm of the group may be meant.
 
@@ -48,12 +48,14 @@ The step "Update warning signs" names what is missing. If SEC really took a fili
 
 ## When SEC refuses
 
-SEC answers a busy caller with 429, 503 or 403. The job waits 30 seconds and asks once more; after five failed requests in a row it stops, keeps what it read and says so in a warning. Only for a daily index 403 counts as "not there". A refusal never ends the wait for a filing that the index names.
+SEC answers a busy caller with 429, 503 or 403. The job waits 30 seconds and asks once more; after five failed requests for lists and texts in a row it stops, keeps what it read and says so in a warning. The ticker list and the daily indexes come first: when SEC refuses one of them (for an index 429, 503 or another error), the run ends red at once and keeps nothing; the published file stays. Only for a daily index 403 counts as "not there". A refusal never ends the wait for a filing that the index names.
 
 ## Known limits
 
 - Real events in other words are `unclear`, not lost: "cannot be relied upon", "no reliance should be placed", a heading "Item No. 4.02", a Canadian CCAA case.
-- A filing whose text says that a Form 8-K or a current report was "in error" counts as taken back, also when it means an earlier report with wrong numbers. It is then `unclear`, not lost.
+- Denials in other words still confirm a sign when the item was reported: "will not be restated", "does not intend to restate", "neither the Company nor any subsidiary has filed a petition".
+- An event and a denial in one sentence ("the subsidiary filed a petition; the Company itself has not filed") count as a denial. When no other sentence reports the event, it is `unclear`, not lost.
+- A correction that takes its original back but repeats the sentence that reported the event stays confirmed.
 - Still confirmed under the right number although nothing happened to the firm: a ratified reappointment, a new audit partner, an officer who once worked for an auditor, the bankruptcy of a customer, "not to rely on non-GAAP measures". SECZ is confirmed although its text only points to the prospectus.
 - An 8-K whose item column is empty or written in another way is not seen; the firm then stays `full`.
 - The loss guard compares signs. An `unclear` entry or an entry in `amended` can go without a refusal.
@@ -69,4 +71,4 @@ SEC answers a busy caller with 429, 503 or 403. The job waits 30 seconds and ask
 
 ## State
 
-One gzip file per run in the actions cache (`sec-warnings-<run id>`), saved only from main. Without a cache the seed `external-data/sec-warnings-state.json.gz` is brought up to date from SEC's daily index. The seed was built on 26.12.2026 from the filing lists of 22.12.2026, the daily indexes up to 23.12.2026 and the texts of all signs, each read by one of three readers who did not know the result. The rule for the texts was made on these same texts, so how it does on new ones is not measured yet. The contact for SEC comes only from the secret `SEC_CONTACT` and only into the update step.
+One gzip file per run in the actions cache (`sec-warnings-<run id>`), saved only from main. Without a cache the seed `external-data/sec-warnings-state.json.gz` is brought up to date from SEC's daily index. The seed was built on 26.12.2026 from the filing lists of 22.12.2026, the daily indexes up to 23.12.2026 and the texts of all signs, each read by one of three readers who did not know the result. The rule for the texts was made on these same texts, so how it does on new ones is not measured yet. The number of the text reader in the seed was raised from 2 to 3 without a rebuild, after the 207 originals of the 8-K signs had been classed again with the rule of commit `c38f7b13` and none had changed. The rule for withdrawn reports changed once more after that. The seed is right for the final rule only if the same check, repeated with it, changes nothing; its result belongs into pull request 285 before the merge. The contact for SEC comes only from the secret `SEC_CONTACT` and only into the update step.

@@ -221,7 +221,7 @@ test('a run that would take a sign away writes no file, leaves the published one
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-warnings-')), at = (n) => path.join(dir, n), real = globalThis.fetch, contact = process.env.SEC_CONTACT, log = console.log, said = [];
   const state = (await run(await calm(), '2026-08-06', sec({ filed: [...BASE, EIGHT], index: { '2026-08-05': [['8-K', CIK, A(2)]] }, texts: { [A(2)]: TEXT } }))).state;
   const go = async (server, asOf, ...more) => {
-    globalThis.fetch = async (url) => { const body = await server.get(url); return new Response(body, { status: body === null ? 404 : 200 }); };
+    globalThis.fetch = async (url) => { const body = await server.get(url); return new Response(body, { status: body !== null ? 200 : /\/company\.\d{8}\.idx/.test(url) ? 403 : 404 }); };
     said.length = 0; console.log = (s) => said.push(s);
     try { return await main(['update', '--universe', at('universe.json'), '--state', at('state'), '--out', at('out.json'), '--as-of', asOf, ...more]); } finally { console.log = log; }
   };
@@ -243,6 +243,9 @@ test('a run that would take a sign away writes no file, leaves the published one
     await assert.rejects(go(half, '2026-08-08', ...old), /only 1 US listings after 2/);
     assert.equal(await go(half, '2026-08-08', ...old, '--accept-shrink', 'yes'), 0, 'the release reaches the universe too');
     assert.equal(JSON.parse(fs.readFileSync(at('out.json'), 'utf8')).counts.listings, 1);
+    // Monday has no index yet, and SEC says so with 403: the run goes on and waits for the day.
+    assert.equal(await go(sec({ filed: BASE }), '2026-08-11', ...old), 0, 'a daily index that SEC answers with 403 is not there yet');
+    assert.deepEqual([readState(at('state')).indexedThrough, readState(at('state')).gaps], ['2026-08-09', []]);
   } finally { globalThis.fetch = real; console.log = log; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
