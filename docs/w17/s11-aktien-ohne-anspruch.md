@@ -4,7 +4,7 @@ State: written on 2026-12-26 on base 200494f1. **The counts over all firms are n
 
 ## At a glance
 
-No wrong market value of this kind was found in the full values with several classes: 14 firms, 10 of them comparable, ratio of cover count to own average 0.94 to 1.07 (data day 2026-12-19). BEL FUSE, Biglari, Greif and U-Haul print their average per class or not at all under the names read here and are not compared. This rule closes the gap for the day such a class is listed or a count goes wrong in another way.
+No wrong market value of this kind was found in the full values with several classes: 14 firms, 10 of them comparable, ratio of cover count to own average 0.94 to 1.07 (data day 2026-12-19). Bel Fuse, Biglari, Greif and U-Haul are not compared: three have no average under the names read here, for one it is too old. This rule closes the gap for the day such a class is listed or a count goes wrong in another way.
 
 ## The case
 
