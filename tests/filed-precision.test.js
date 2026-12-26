@@ -364,6 +364,89 @@ test('report: the rules of one firm', () => {
   assert.deepEqual([second({ decimals: -5 }), second({ decimals: 0 }), second({ value: -row.value, decimals: -5 })], [[50000, false], [500, false], [500, false]]);
 });
 
+/* Meta Platforms (CIK 1326801), in millions, every amount filed with decimals -6: revenue and cost of revenue of seven quarters and of 2025. The fourth quarter is the year less nine months. */
+const META_SALES = 'RevenueFromContractWithCustomerExcludingAssessedTax', META = [['2026-07-01', '2026-09-30', '0001628280-26-066773', 64601, 13369], ['2026-04-01', '2026-06-30', '0001628280-26-050705', 60801, 11330], ['2026-01-01', '2026-03-31', '0001628280-26-028526', 56311, 10218],
+  [['2025-01-01', '2025-12-31', '0001628280-26-003942', 200966, 36175], ['2025-01-01', '2025-09-30', '0001628280-25-047240', 141073, 25269]], ['2025-07-01', '2025-09-30', '0001628280-25-047240', 51242, 9206], ['2025-04-01', '2025-06-30', '0001628280-25-036791', 47516, 8491], ['2025-01-01', '2025-03-31', '0001326801-25-000054', 42314, 7572]];
+/** A calculated gross profit as the statements hold it, from rows [start, end, accn, revenue, cost]; several rows are the longer period less the others. */
+function calculatedCell(rows, scale = 1e6) {
+  const [first, ...less] = rows, start = less.length ? new Date(Date.parse(less[0][1]) + 86400000).toISOString().slice(0, 10) : first[0];
+  const term = (i, concept) => ({ start, end: first[1], accn: first[2], concept, step: scale, value: rows.reduce((a, r, k) => a + (k ? -1 : 1) * r[i] * scale, 0), ...(less.length && { parts: rows.map((r) => ({ start: r[0], end: r[1], accn: r[2], val: r[i] * scale })) }) });
+  const terms = [term(3, META_SALES), term(4, 'CostOfRevenue')], value = terms[0].value - terms[1].value, uncertainty = scale * rows.length, rough = uncertainty > 0.01 * Math.abs(value);
+  return { value: rough ? null : value, ...(rough && { derived: value, reason: 'rounding-uncertainty-too-large' }), start, end: first[1], accn: first[2], filed: '2026-11-01', unit: 'USD', concept: META_SALES + ' - CostOfRevenue', derivation: 'revenue-less-cost-of-revenue', calculated: true, terms, step: scale, uncertainty };
+}
+/** A firm with calculated gross profits; the other lines are empty. */
+function calculatedFirm(quarters = META, years = [META[3][0]], scale = 1e6, ttm = undefined) {
+  const row = (rows) => { const cell = calculatedCell(Array.isArray(rows[0]) ? rows : [rows], scale); return { end: cell.end, ...Object.fromEntries(['revenue', 'operatingIncome', 'netIncome', 'operatingCashFlow', 'capex'].map((l) => [l, { value: null, reason: 'left-out' }])), grossProfit: cell }; };
+  const f = { cik: '0001326801', status: 'ok', asOf: '2026-12-19', quarters: quarters.map(row), years: years.map(row) }, four = f.quarters.slice(0, 4).map((q) => q.grossProfit), sum = four.reduce((a, c) => a + (c.value ?? c.derived), 0);
+  f.derived = { ttm: { grossProfit: ttm === undefined ? { value: sum } : ttm } };
+  return f;
+}
+/** The filed facts behind such rows; decimals(concept, row) may differ from the usual ones. */
+const filedRows = (rows, decimals = () => -6, scale = 1e6) => rows.flatMap((r) => (Array.isArray(r[0]) ? r : [r])).flatMap((r) => [[META_SALES, r[3]], ['CostOfRevenue', r[4]]].map(([concept, v]) => ({ accn: r[2], concept, start: r[0], end: r[1], unit: 'USD', value: v * scale, decimals: decimals(concept, r) })));
+const grossOf = (f, rows, filings = META.flat(2).filter((x) => /^\d{10}-/.test(x))) => { const j = S.judgeFirm(f, P.precisionStore(rows, { filings })), sum = j.sums.find((x) => x.line === 'grossProfit'); return { j, sum, quarters: j.quarters.filter((q) => q.line === 'grossProfit'), year: j.years.find((y) => y.line === 'grossProfit') }; };
+
+test('a calculated gross profit, Meta, real: every filed fact behind both terms counts with its own sign, concept and filing', () => {
+  const { j, sum, quarters, year } = grossOf(calculatedFirm(), filedRows(META));
+  assert.deepEqual([sum.now, sum.amount / 1e6, sum.uncertainty / 1e6, sum.parts.length, j.inconsistent], [true, 195783, 5, 10, []], 'ten facts of half a million each');
+  assert.deepEqual(quarters.map((q) => [q.fresh.value / 1e6, q.fresh.uncertainty / 1e6]), [[51232, 1], [49471, 1], [46093, 1], [48987, 2], [42036, 1], [39025, 1], [34742, 1]]);
+  assert.deepEqual([year.state, year.difference / 1e6, year.allowed / 1e6], ['fits', 1, 4], 'the two facts of the year stand on both sides and cancel');
+  assert.deepEqual(sum.parts.slice(-4).map((p) => [p.sign, p.concept, p.accn, p.value / 1e6]), [[1, META_SALES, '0001628280-26-003942', 200966], [-1, META_SALES, '0001628280-25-047240', 141073], [-1, 'CostOfRevenue', '0001628280-26-003942', 36175], [1, 'CostOfRevenue', '0001628280-25-047240', 25269]]);
+  // Each fact with its own decimals: one cost filed in hundreds of millions moves only what rests on it.
+  const coarse = grossOf(calculatedFirm(), filedRows(META, (c, r) => (c === 'CostOfRevenue' && r[1] === '2026-06-30' ? -8 : -6)));
+  assert.deepEqual([coarse.quarters[1].fresh.uncertainty / 1e6, coarse.quarters[0].fresh.uncertainty / 1e6, coarse.sum.uncertainty / 1e6], [50.5, 1, 54.5]);
+});
+
+test('a calculated gross profit without the precision of one fact is empty with that cause', () => {
+  const without = (drop, change = () => {}) => { const f = calculatedFirm(); change(f); return grossOf(f, filedRows(META).filter((r) => !drop(r))); }, june = (r) => r.concept === 'CostOfRevenue' && r.end === '2026-06-30';
+  assert.deepEqual((({ sum, quarters }) => [sum.now, sum.reason, quarters[1].reason, quarters[0].now])(without(june)), [false, 'precision-unknown:concept-not-in-filing', 'precision-unknown:concept-not-in-filing', true]);
+  assert.equal(without(() => false, (f) => { f.quarters[1].grossProfit.terms[1].concept = 'CostOfGoodsSold + CostOfServices'; }).sum.reason, 'precision-unknown:rows-not-carried', 'a cost of several rows');
+  // The nine months can stand under a name of the revenue that only the revenue itself shows.
+  const renamed = (named) => { const f = calculatedFirm(); if (named) f.quarters[4].revenue = { value: 51242e6, start: '2025-07-01', end: '2025-09-30', accn: '0001628280-25-047240', unit: 'USD', concept: 'Revenues', step: 1e6 };
+    return grossOf(f, filedRows(META).map((r) => (r.accn === '0001628280-25-047240' && r.concept === META_SALES && r.start === '2025-01-01' ? { ...r, concept: 'Revenues' } : r))).quarters[3]; };
+  assert.deepEqual([renamed(true).now, renamed(false).reason], [true, 'precision-unknown:concept-of-the-part-not-carried']);
+});
+
+test('a calculated gross profit, Pulse Biosciences (CIK 1625101), real: too rough stays empty in quarters and sum, under both rules', () => {
+  // Thousands: 395 - 191, 434 - 273, 401 - 370 and the year 350 - 539 less nine months 86 - 279; two facts are filed with decimals -4.
+  const rows = [['2026-07-01', '2026-09-30', '0001437749-26-035267', 395, 191], ['2026-04-01', '2026-06-30', '0001437749-26-026288', 434, 273], ['2026-01-01', '2026-03-31', '0001437749-26-016897', 401, 370], [['2025-01-01', '2025-12-31', '0001437749-26-004724', 350, 539], ['2025-01-01', '2025-09-30', '0001437749-25-033354', 86, 279]]];
+  const decimals = (c, r) => ((c === 'CostOfRevenue' && r[4] === 370) || (c === META_SALES && r[3] === 350) ? -4 : -3), f = calculatedFirm(rows, [], 1e3, { value: null, reason: 'rounding-uncertainty-too-large', derived: 400e3 });
+  const { j, sum, quarters } = grossOf(f, filedRows(rows, decimals, 1e3), rows.flat(2).filter((x) => /^\d{10}-/.test(x)));
+  assert.deepEqual([sum.old, sum.now, sum.reason, sum.amount, sum.uncertainty, j.inconsistent], [false, false, 'rounding-uncertainty-too-large', 400000, 14000, []]);
+  assert.deepEqual(quarters.map((q) => [q.old, q.now, q.amount]), [[true, true, 204000], [true, true, 161000], [false, false, 31000], [false, false, 4000]]);
+});
+
+test('a calculated year: checked against its quarters, judged on its own two facts as twelve months', () => {
+  const at = (rows, change = () => {}) => { const f = calculatedFirm(META.slice(3)); change(f); f.derived.ttm.grossProfit = { value: f.years[0].grossProfit.value }; return grossOf(f, rows); };
+  const good = at(filedRows(META));
+  assert.deepEqual([good.sum.now, good.sum.amount / 1e6, good.sum.uncertainty / 1e6, good.sum.unchecked, good.j.inconsistent], [true, 164791, 1, false, []]);
+  assert.deepEqual([good.year.state, good.year.difference / 1e6, good.year.allowed / 1e6], ['fits', 1, 4]);
+  // Without the precision of a cost behind the second quarter the year proves nothing: the difference of periods goes, what is printed for its period stays.
+  const open = at(filedRows(META).filter((r) => !(r.concept === 'CostOfRevenue' && r.end === '2025-06-30')));
+  assert.deepEqual([open.year.state, open.year.reason, open.quarters.map((q) => q.reason)], ['not-checkable', 'precision-unknown:concept-not-in-filing', ['year-not-checkable', null, 'precision-unknown:concept-not-in-filing', null]]);
+  // And without that of the year's own cost there are no twelve months.
+  const bare = at(filedRows(META).filter((r) => !(r.concept === 'CostOfRevenue' && r.end === '2025-12-31')));
+  assert.deepEqual([bare.sum.now, bare.sum.reason], [false, 'precision-unknown:concept-not-in-filing']);
+});
+
+test('equal facts of one filing cancel in the sum of calculated quarters; a cost filed with a minus is no mixture', () => {
+  const X = '0001628280-25-047240', K = '0001628280-26-003942', H = '0001628280-25-036791', Q1 = META[6], quarters = [META[3], [['2025-01-01', '2025-09-30', X, 141073, 25269], ['2025-01-01', '2025-06-30', H, 89830, 16063]], [['2025-01-01', '2025-06-30', H, 89830, 16063], Q1], Q1];
+  const { sum } = grossOf(calculatedFirm(quarters, []), filedRows(quarters));
+  assert.deepEqual([sum.now, sum.amount / 1e6, sum.uncertainty / 1e6], [true, 164791, 1], 'only the two facts of the year are left');
+  const minus = filedRows(META).map((r) => (r.concept === 'CostOfRevenue' ? { ...r, value: -r.value } : r)), turned = grossOf(calculatedFirm(), minus);
+  assert.deepEqual([turned.sum.now, turned.sum.amount / 1e6], [true, 195783]);
+  assert.equal(P.calculatedFigure([{ accn: K, concept: 'A', line: 'a', start: '2025-01-01', end: '2025-12-31', unit: 'USD', value: 100, sign: 1, precision: { decimals: 0, halfUnit: 0.5 } }, { accn: K, concept: 'B', line: 'b', start: '2025-01-01', end: '2025-12-31', unit: 'USD', value: 40, sign: -1, precision: { decimals: 0, halfUnit: 0.6 } }]).state, 'too-rough', '1.1 of 60');
+});
+
+test('report: the filings and tags behind a calculated gross profit are read, printed figures stay as they are', () => {
+  const plain = run('without-meta'), cik = '0001326801', accns = [...new Set(META.flat(2).filter((x) => /^\d{10}-/.test(x)))];
+  const xml = (accn) => '<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2026"><unit id="u"><measure>iso4217:USD</measure></unit>' + filedRows(META).filter((r) => r.accn === accn).map((r, i) => '<context id="c' + i + '"><entity><identifier scheme="x">' + cik + '</identifier></entity><period><startDate>' + r.start + '</startDate><endDate>' + r.end + '</endDate></period></context><us-gaap:' + r.concept + ' contextRef="c' + i + '" decimals="-6" unitRef="u">' + r.value + '</us-gaap:' + r.concept + '>').join('') + '</xbrl>';
+  const meta = run('with-meta', (x) => { x.listings.push({ ticker: 'META', cik }); x.firms.push(calculatedFirm()); x.instances = Object.fromEntries(accns.map((a) => [cik + '/' + a + '.xml.gz', xml(a)])); });
+  assert.equal(meta.code, 0, meta.err);
+  const [a, b] = [plain, meta].map((r) => r.report.twelveMonths.grossProfit);
+  assert.deepEqual([b.old - a.old, b.now - a.now, b.filledToEmpty - a.filledToEmpty], [1, 1, 0]);
+  for (const line of ['revenue', 'operatingIncome', 'netIncome', 'operatingCashFlow', 'capex']) assert.deepEqual(meta.report.derivedQuarters[line], plain.report.derivedQuarters[line], line);
+});
+
 test('report: filings the data sets lack come from their instance, the rest is listed to be fetched', () => {
   const cik = firm('ORCL').cik, cells = ['revenue', 'operatingIncome', 'netIncome', 'operatingCashFlow', 'capex'].map((l) => cellOf('ORCL', l, '2026-11-30')), accn = cells[0].accn, known = FIRMS.sub.find((s) => Number(s[1]) === Number(cik))[0];
   const xml = '<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2026"><unit id="u"><measure>iso4217:USD</measure></unit>' + cells.map((c, i) => { const p = c.parts ? c.parts[0] : { ...c, val: c.value };
