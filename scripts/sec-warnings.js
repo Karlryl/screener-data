@@ -172,7 +172,7 @@ async function update(state, { asOf, universe, get, late }) {
   // file back for good: they were asked in this run without success, so they alone count as not read until their list comes.
   state.gaps = gaps.filter((day) => {
     const behind = [...ours].filter((cik) => !(firms[cik]?.seen > day));
-    if (behind.length > MAX_UNREAD * ours.size || behind.some((cik) => asked[cik] !== asOf) || (behind.length && age(day, asOf) < GAP_LOOK_DAYS)) return true;
+    if (behind.length > MAX_UNREAD * ours.size || behind.some((cik) => asked[cik] !== asOf)) return true;
     for (const cik of behind) if (firms[cik]) firms[cik].reader = 0;
     return false;
   });
