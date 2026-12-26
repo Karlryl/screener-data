@@ -60,6 +60,22 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 
 TOP Financial: class A and class B "rank pari passu with one another and have the same rights, preferences, privileges and restrictions" except for voting and conversion (exhibit 4 of the annual report), but class B cannot be converted into class A. Sunoco: the class D units are "economically equivalent" to the common units, and no exchange is mentioned. May such a class be counted at the price of the listed one? Until this is decided the result is `same-claim-not-convertible` and the value stays empty.
 
+## Third question of method: units that stand outside the cover page
+
+Some firms have units of the partnership below that can be exchanged for shares, but no share on the cover stands for them. The cover then proves every class and the sum is still too low.
+
+Found in the reports of the first 100 firms: Newmark (limited partnership units, 69.8 million on average in 2025), Simon Property (units of the operating partnership), Hamilton Lane (class C units of HLA), Dutch Bros (units the co-founder kept after surrendering 23 million class B shares), Evercore, Moelis, PBF Energy (862,780 units, 0.7 %), Blue Owl (29.5 million incentive units), Carvana (2 million class B units as adjusted), Accenture (579,052 exchangeable shares of Accenture Canada, under 0.1 %).
+
+**Rule until Codex decides:** the value stays empty with the reason `units-outside-the-cover-page`; no ratio is built on it. The proof table names the sentence in the report (`unitsBeside`).
+
+Open for the decision:
+
+1. May the units be added when the same report prints their number and their exchange rate? For Newmark only averages were found in the pages read, for Hamilton Lane the class C units are not printed apart from class B.
+2. If not: may the sum of the cover be shown as a lower bound? For Newmark and Simon Property it lies 26 % and 15 % below the other source.
+3. Is there a size below which units do not matter (Accenture under 0.1 %, PBF 0.7 %)? Without a rule from Codex these firms stay empty as well.
+
+Options, restricted share units and warrants are not part of this question: they are no claim today, and the market value of a firm with one class leaves them out too.
+
 ## What has to change in the ratios before it is switched on
 
 They stand in `lib/official-ratios.js` of #276 and were not touched here.

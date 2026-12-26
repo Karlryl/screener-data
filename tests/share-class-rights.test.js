@@ -88,6 +88,11 @@ test('Kiniksa: the total of the classes on the cover is no class of its own', ()
   const off = value(record([row(A, 1000, 'X'), row(B, 8), row(T, 1009)]), p);
   assert.equal(off.value, null); assert.equal(off.rightsReason, 'total-is-not-the-sum-of-the-classes');
 });
+test('Newmark: units that no share on the cover stands for leave the value empty', () => {
+  const r = record([row(A, 1000, 'X'), row(B, 8)]), out = value(r, { ...proof({ [B]: same }), unitsBeside: { what: 'limited partnership units' } });
+  assert.equal(out.value, null); assert.equal(out.reason, 'class-not-listed'); assert.equal(out.byRight, undefined);
+  assert.equal(out.rightsReason, 'units-outside-the-cover-page');
+});
 test('proof table: every entry names its filing, its sentence and a target that can be valued', () => {
   const { firms } = require('../configs/share-class-rights.json'), ACCN = /^\d{10}-\d{2}-\d{6}$/;
   const RESULTS = ['count-fixed', 'count-published', 'no-claim', 'held-by-firm', 'sum-of-classes', 'same-claim-not-convertible', 'not-proven'];
@@ -95,6 +100,7 @@ test('proof table: every entry names its filing, its sentence and a target that 
   for (const [cik, firm] of Object.entries(firms)) {
     assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
     assert.ok(Object.keys(firm.classes).length > 0, firm.symbol);
+    if ('unitsBeside' in firm) { const u = firm.unitsBeside; assert.ok(u.what && u.quote.length > 20 && u.section && u.url.includes('/' + u.accn.replace(/-/g, '') + '/'), firm.symbol); }
     for (const [name, right] of Object.entries(firm.classes)) {
       const at = `${firm.symbol} ${name}`;
       assert.match(name, /^ClassOfStock=\w*;$/, at); assert.ok(RESULTS.includes(right.result), at); assert.ok(right.why, at);
