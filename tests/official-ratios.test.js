@@ -72,11 +72,44 @@ check('price and earnings of different shares, no market value, other currency, 
   assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps).reason, 'price-and-earnings-per-share-of-different-shares');
   assert.equal(priceEarnings(record(), { ...eps, end: '2026-06-30' }).reason, 'earnings-end-on-another-day');
   assert.equal(priceEarnings(record({ marketCap: null }), eps).reason, 'no-market-value');
-  assert.ok(eps.net > 0); assert.equal(priceEarnings(record(), { ...eps, value: -0.01 }).reason, 'loss-per-share-beside-a-profit'); assert.equal(priceEarnings(record(), { ...eps, value: -0.01, net: -5e6 }).reason, 'loss');
+  assert.ok(eps.net > 0); assert.equal(priceEarnings(record(), { ...eps, value: -0.01 }).reason, 'loss-per-share-beside-a-profit'); assert.equal(priceEarnings(record(), { ...eps, value: -0.01, net: -5e6, profit: -5e6 }).reason, 'loss');
   assert.equal(priceSales(record({ marketCap: null })).reason, 'no-market-value');
   assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps).reason, 'no-price-in-the-currency-of-the-report');
   assert.equal(priceSales(record({ metrics: { revenueTTM: { value: -5 } } })).reason, 'revenue-not-positive');
   assert.equal(priceSales(record({ metrics: {} })).reason, 'no-revenue-of-twelve-months');
+});
+
+/** Company facts with the income available to the common stock beside the net income; NaN = the period is not printed. */
+function withCommon(printed, more = {}) {
+  const f = facts(printed), g = f.facts['us-gaap'], days = [YEAR, SINCE, BEFORE], filed = ['2026-03-11', '2026-12-03', '2026-12-03'];
+  for (const [concept, list] of Object.entries(more)) g['NetIncomeLossAvailableToCommonStockholders' + concept] = { units: { USD: days.map((p, i) => fact(p, list[i] * 1e6, filed[i], 'a' + i)).filter((x) => Number.isFinite(x.val)) } };
+  return f;
+}
+const peOf = (f) => { const s = record(); setRatios(s, epsTwelveMonths(f, AT)); return s.metrics.pe; };
+// As filed. Live Nation: other owners' claims turn a net income of 151.1 m into -24.4 m. Bandwidth: the year has a basic row only, the nine months a diluted one of 0.
+const LYV = { eps: [-0.24, 0.95, 0.82], shares: [231.8e6, 235.1e6, 234.7e6], income: [496.0e6, 353.2e6, 698.1e6] }, LYV_ROWS = { Diluted: [-54.8, 222.8, 192.3], Basic: [-54.8, 222.8, 192.3] };
+const BAND = { eps: [-0.43, 0, -0.33], shares: [30.0e6, 38.0e6, 29.7e6], income: [-12.9e6, 11.8e6, -9.9e6] };
+check('a loss per share after deductions, beside a net income above zero, is not called a loss of the firm', () => {
+  const r = epsTwelveMonths(withCommon(LYV, LYV_ROWS), AT), pe = peOf(withCommon(LYV, LYV_ROWS));
+  assert.deepEqual([r.value, Math.round(r.net / 1e5), Math.round(r.profit / 1e5)], [-0.11, -243, 1511]);
+  assert.equal(pe.value, null); assert.equal(pe.loss, undefined); assert.match(pe.financialMissing.reason, /^P\/E wird nicht gezeigt, weil nach Abzügen, .* ein Verlust je Aktie bleibt, obwohl die Firma .* einen Gewinn ausweist\.$/);
+  assert.equal(peOf(withCommon({ ...LYV, income: [-40e6, 230e6, 200e6] }, LYV_ROWS)).loss, true, 'a net loss of the firm stays a loss');
+});
+check('income under two concepts is never added up', () => {
+  const mixed = withCommon(BAND, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, 11.8, -9.9] }), r = epsTwelveMonths(mixed, AT);
+  assert.deepEqual([r.value, r.net, Math.round(r.profit / 1e5)], [-0.1, null, 88]);
+  assert.equal(peOf(mixed).loss, undefined); assert.equal(peOf(mixed).financialMissing.caseId, 'official:earnings-per-share-and-net-income-disagree');
+  assert.equal(peOf(withCommon({ ...BAND, income: [-12.9e6, -4e6, -9.9e6] }, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, -4, -9.9] })).loss, true, 'the net income alone proves the loss');
+});
+check('the net income of the firm comes from the filing of the earnings per share, not from a later one in another unit', () => {
+  const later = fact(YEAR, 18963e9, '2026-04-30', 'proxy'), f = withCommon({ eps: [0.14, -0.8, 0.32], shares: Array(3).fill(125.3e6), income: [19.0e6, -100.9e6, 44.2e6] }, { Diluted: [17.2, -100.9, 40.1] });
+  f.facts['us-gaap'].NetIncomeLoss.units.USD.push(later);
+  assert.equal(Math.round(epsTwelveMonths(f, AT).profit / 1e5), -1261); assert.equal(peOf(f).loss, true);
+  const g = f.facts['us-gaap']; g.ProfitLoss = g.NetIncomeLoss; delete g.NetIncomeLoss;
+  assert.equal(Math.round(epsTwelveMonths(f, AT).profit / 1e5), -1261, 'a firm that prints only the net income with the part of other owners');
+});
+check('earnings per share of exactly zero are no loss', () => {
+  for (const more of [{}, { net: -5e6, profit: -5e6 }]) assert.equal(priceEarnings(record(), { ...eps, ...more, value: 0 }).reason, 'rounding-uncertainty-too-large');
 });
 
 // Equity rows of a balance sheet: 200 for the owners, 260 with the other owners, a redeemable part of 5 and preferred stock of 40.

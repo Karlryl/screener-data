@@ -125,6 +125,16 @@ const child = (on, code) => {
     assert.ok(off.length > 20 && off.some(([, reason]) => /Anbieter/.test(reason)), 'switch off: every hold with its own words');
   });
 
+  await check('switch on: a held firm whose figures changed is reported and turns the summary into a warning, an unchanged one is only counted', () => {
+    const code = (changed) => `const lines=[];console.warn=console.error=(...a)=>lines.push(a.join(' '));const s=JSON.parse(require('fs').readFileSync(${JSON.stringify(path.join(good.out, 'AAPL.json'))})),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');
+      const q=require('./lib/financial-known-cases.js').table.quarantines.find(q=>q.ticker==='CTVA');s.meta.ticker='CTVA';
+      for(const {path:[a,b,i],expected} of q.fingerprint){if(a==='annual'){s.annual[b][0]={...s.annual[b][0],value:expected};s.annual[b+'Ends'][0]=q.annualPairPeriod}else if(a==='timeseries')s.timeseries[b][i]={...s.timeseries[b][i],value:expected};else s[a][b]=expected}
+      if(${changed})s.timeseries.revenueQ[0].value=905e6;prepareSnapshot(s);process.on('exit',()=>console.log(JSON.stringify(lines)))`;
+    const same = child(true, code(false)), changed = child(true, code(true)), stale = (lines) => lines.filter((l) => /"reasonCode":"quarantine-fingerprint-changed"/.test(l)).length, summary = (lines) => lines.find((l) => l.includes('[financial-hand-table-summary]')) || '';
+    assert.deepEqual([stale(same), stale(changed)], [0, 1]);
+    assert.match(summary(same), /^\[financial.*"stale":0,"quarantined":1/); assert.match(summary(changed), /^::warning::.*"stale":1,"quarantined":1/);
+  });
+
   // A small export of three firms, built from the records themselves.
   const firms = fs.readdirSync(good.out).filter((f) => f !== '_manifest.json').map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')))
     .filter((s) => Number.isFinite(s.marketCap?.value) && s.timeseries.revenueQ?.[4]?.value > 0 && !s.growthRevenue).slice(0, 3);
