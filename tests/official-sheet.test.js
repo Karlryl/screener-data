@@ -88,7 +88,7 @@ test('long-term investments above the current assets are not short-term ones', (
   const utility = [['x:Plant', 'Utility plant', 600], ['OtherLongTermInvestments', 'Other investments', 100], ...ASSETS.slice(0, 3), ASSETS[4]];
   assert.deepEqual(securities(utility).rows, []);
   // The rows do not add up to the total: then the current assets begin at cash.
-  assert.deepEqual(securities([['x:Plant', 'Utility plant', 600], ['OtherLongTermInvestments', 'Other investments', 100], ASSETS[0], ['x:Row', 'Investments', 50], ['x:Row2', 'Other', 1], ASSETS[2], ASSETS[4]]).rows.length, 1);
+  assert.deepEqual(names(securities([['x:Plant', 'Utility plant', 600], ['OtherLongTermInvestments', 'Other investments', 110], ASSETS[0], ['x:Row', 'Investments', 50], ['x:Row2', 'Other', 1], ASSETS[2], ASSETS[4]]).rows), ['Investments']);
   assert.deepEqual(names(securities([['x:Row', 'Investments', 50], ASSETS[0], ['x:Row2', 'Other', 150], ASSETS[2], ASSETS[3], ASSETS[4]]).rows), ['Investments']);
 });
 test('a sheet without current assets proves nothing about the term of a row', () => {
