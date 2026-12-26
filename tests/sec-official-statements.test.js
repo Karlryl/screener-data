@@ -193,6 +193,10 @@ test('twelve months never join a quarter of the newest filing with older quarter
   assert.equal(ttm({ NetIncomeLoss: [...rows(170), third] }).netIncome.reason, 'quarter-3:later-filing-gives-another-sum', 'one quarter further back');
   assert.equal(ttm({ NetIncomeLoss: [...rows(170), third, fourth] }).netIncome.reason, 'quarter-4:later-filing-gives-another-sum');
   assert.equal(mio(ttm({ NetIncomeLoss: [...rows(170), third, fourth, first] }).netIncome), 168, 'the quarters it speaks against are no longer in the sum');
+  // At the fiscal year end the printed year joins nothing: it stands if the four quarters fit to it, and only then.
+  const ending = (year) => ttm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 220 * M, '2025-08-01', 'q2'), f('2025-01-01', '2025-09-30', 330 * M, '2025-11-03', 'q3'), f('2025-10-01', '2025-12-31', 133 * M, '2026-02-20', 'k25', '10-K'), f('2025-01-01', '2025-12-31', year * M, '2026-02-20', 'k25', '10-K')] }).netIncome;
+  assert.deepEqual([mio(ending(460)), ending(460).derivation], [460, 'printed-year'], 'three million between the year and its quarters');
+  assert.equal(ending(500).value, null);
   // The cash flow left for the firm takes its mark from either part.
   const flows = (a, b) => ttm({ [OCF]: rows(a), [CAPEX]: rows(b, 0.1) }).freeCashFlow;
   assert.equal(mio(flows(250, 250)), 396);
