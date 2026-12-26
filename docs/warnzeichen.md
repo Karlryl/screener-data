@@ -53,6 +53,7 @@ SEC answers a busy caller with 429, 503 or 403. The job waits 30 seconds and ask
 ## Known limits
 
 - Real events in other words are `unclear`, not lost: "cannot be relied upon", "no reliance should be placed", a heading "Item No. 4.02", a Canadian CCAA case.
+- A filing whose text says that a Form 8-K or a current report was "in error" counts as taken back, also when it means an earlier report with wrong numbers. It is then `unclear`, not lost.
 - Still confirmed under the right number although nothing happened to the firm: a ratified reappointment, a new audit partner, an officer who once worked for an auditor, the bankruptcy of a customer, "not to rely on non-GAAP measures". SECZ is confirmed although its text only points to the prospectus.
 - An 8-K whose item column is empty or written in another way is not seen; the firm then stays `full`.
 - The loss guard compares signs. An `unclear` entry or an entry in `amended` can go without a refusal.

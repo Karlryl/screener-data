@@ -238,6 +238,11 @@ test('a run that would take a sign away writes no file, leaves the published one
     assert.equal(await go(lost, '2026-08-07', ...old, '--accept-lost', A(2)), 0);
     assert.deepEqual(JSON.parse(fs.readFileSync(at('out.json'), 'utf8')).rows[0].signs, []);
     assert.equal(await main(['check', '--file', at('out.json'), ...old, '--as-of', '2999-01-01']), 2, 'a day ahead of the clock');
+    fs.writeFileSync(at('universe.json'), JSON.stringify({ rows: UNIVERSE.slice(0, 1) }));
+    const half = sec({ filed: BASE, index: { '2026-08-07': [['8-K', CIK, A(1)]] } });
+    await assert.rejects(go(half, '2026-08-08', ...old), /only 1 US listings after 2/);
+    assert.equal(await go(half, '2026-08-08', ...old, '--accept-shrink', 'yes'), 0, 'the release reaches the universe too');
+    assert.equal(JSON.parse(fs.readFileSync(at('out.json'), 'utf8')).counts.listings, 1);
   } finally { globalThis.fetch = real; console.log = log; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
