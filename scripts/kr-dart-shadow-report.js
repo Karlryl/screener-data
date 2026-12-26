@@ -104,10 +104,10 @@ function compareTicker(pit, quarters, tol, field = 'revenueQ') {
     cells.push(cell);
   });
   const boardNewest = boardEnds.length ? boardEnds.sort()[boardEnds.length - 1] : null;
-  // DART quarters after the newest board value that the board has no cell for
-  for (const end of boardNewest ? dartEnds : []) {
-    if (end > boardNewest && !cells.some((c) => c.periodEnd === end)) {
-      cells.push({ periodEnd: end, boardKrw: null, dartKrw: quarters[end].value, cat: 'dart-only', reason: 'newer than the newest board value',
+  // DART quarters after the newest board value that the board has no cell for; a board without any value is older than all
+  for (const end of dartEnds) {
+    if (end > (boardNewest || '') && !cells.some((c) => c.periodEnd === end)) {
+      cells.push({ periodEnd: end, boardKrw: null, dartKrw: quarters[end].value, cat: 'dart-only', reason: boardNewest ? 'newer than the newest board value' : 'the board has no value',
         ...(quarters[end].derived ? { derived: true } : {}) });
     }
   }
@@ -138,7 +138,9 @@ function compare(store, rows, tol = 0.01) {
     if (company.yearEnd) {
       if (f.category !== 'financials-board') {
         f.category = 'fiscal-year-end-changed';
-        f.reason = 'fiscal year end changed: stored month ' + company.accMt + ', OpenDART now says ' + company.yearEnd.seen[company.yearEnd.seen.length - 1].accMt;
+        const seen = company.yearEnd.seen.map((s) => s.accMt), now = seen[seen.length - 1];
+        f.reason = now === company.accMt ? `fiscal year end changed to ${seen.filter((m) => m !== now).pop()} and back to the stored month ${now}: check the store`
+          : 'fiscal year end changed: stored month ' + company.accMt + ', OpenDART now says ' + now;
       }
       continue;
     }
@@ -164,7 +166,7 @@ function compare(store, rows, tol = 0.01) {
       f.reason = cells.some((c) => String(c.cat).startsWith('contradicted-year')) ? 'only quarters of a year with a contradictory year-to-date chain'
         : f.rows.map((r) => r.boardError).filter(Boolean)[0] || 'no quarter with a value on both sides';
     }
-    if (f.rows.some((r) => r.dartNewest && r.boardNewest && r.dartNewest > r.boardNewest)) { f.dartNewer = true; freshDart += 1; }
+    if (f.rows.some((r) => !r.boardError && r.dartNewest && r.dartNewest > (r.boardNewest || ''))) { f.dartNewer = true; freshDart += 1; }
   }
   const byCat = {};
   for (const f of firms.values()) byCat[f.category] = (byCat[f.category] || 0) + 1;

@@ -31,7 +31,10 @@
  * Failure behaviour: no key -> exit 0, nothing written. A key or access status (010, 011, 012, 101, 901) or a
  * request limit (020) stops asking; what was read before is written. 020 and 800 (maintenance) exit 0 with a
  * warning (the next run continues the queue), a key problem exits 1. 10 failed calls in a row, or at least 5 that
- * are more than 20 % of the calls, stop the run with exit 1 after writing what passed. The workflow step has
+ * are more than 20 % of the calls, stop the run with exit 1 after writing what passed. Failed company.json calls do not
+ * count there: a firm without an answer must not keep the reports of all others from being asked. They are named in one
+ * warning line; at least 10 that are more than 20 % of the firms asked end the asking for fiscal year ends, and the run
+ * goes on with the reports and exits 1 (the endpoint is down). The workflow step has
  * continue-on-error, so no DART error can turn another job red.
  *
  * The key travels only in the request URL (OpenDART has no header auth). Every message from a request is passed
@@ -242,12 +245,12 @@ async function main(opts = {}) {
     if (QUOTA_STATUS.has(status)) stop = { reason: `OpenDART status ${status} at ${what} (${K.redactKey(message || '', key)}): continue next run`, exitCode: 0 };
     else stop = { reason: `OpenDART status ${status} at ${what} (${K.redactKey(message || '', key)}): key or access problem`, exitCode: 1 };
   };
-  const api = async (endpoint, params, what) => {
+  const api = async (endpoint, params, what, failed = fail) => {
     calls += 1;
     const r = await safe(() => getJson(url(endpoint, params)));
-    if (!r.ok) { fail(what, r.err); return null; }
+    if (!r.ok) { failed(what, r.err); return null; }
     const j = r.v;
-    if (!j || typeof j !== 'object') { fail(what, 'answer is not a JSON object'); return null; }
+    if (!j || typeof j !== 'object') { failed(what, 'answer is not a JSON object'); return null; }
     if (K.FATAL_STATUS.has(String(j.status))) { statusStop(String(j.status), j.message, what); return null; }
     // failStreak is reset only by a caller that used the answer (Codex review P2-2)
     return j;
@@ -315,45 +318,68 @@ async function main(opts = {}) {
     lastCheckpoint = calls;
     say(`[kr-dart] checkpoint: ${calls} calls, asked ${stats.asked}, new ${stats.new}, failures ${failures}, written`);
   };
-  // 3. fiscal year end: new companies first
+  // 3. fiscal year end: new companies first. Failures are counted here, not in `fail` (see the header), per loop: new
+  // firms that never answer must not use up the patience for the stored ones.
   fsr.yearEnd = fsr.yearEnd || {};
+  let yearEndFailures = 0, yearEndDown = false, round = null;
+  const newRound = () => { round = { asked: 0, failed: 0, down: false }; };
+  const yearEndFailed = (what, err) => {
+    yearEndFailures += 1; round.failed += 1;
+    say(`[kr-dart] ${what}: ${err}`);
+    if (round.failed >= 10 && round.failed > round.asked * 0.2) round.down = yearEndDown = true;
+  };
   const askYearEnd = async (corp) => {
-    const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp);
+    round.asked += 1;
+    const j = await api('company.json', { corp_code: corp }, 'company.json ' + corp, yearEndFailed);
     if (j && j.status === '000' && /^(0[1-9]|1[0-2])$/.test(String(j.acc_mt || ''))) {
       failStreak = 0;
       fsr.yearEnd[corp] = { at: nowIso };
       return String(j.acc_mt);
     }
-    if (j) fail('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt));
+    if (j) yearEndFailed('company.json ' + corp, 'status ' + j.status + ', acc_mt ' + JSON.stringify(j.acc_mt));
+    // a key or quota status says nothing about this firm
+    if (!stop) fsr.yearEnd[corp] = { ...fsr.yearEnd[corp], tried: nowIso };
     return null;
   };
-  for (const corp of corps) {
-    if (stop || calls >= cap || outOfTime()) break;
-    if (store.companies[corp] && store.companies[corp].accMt) continue;
+  // a firm that failed before goes to the back
+  const lastAsked = (corp) => { const s = fsr.yearEnd[corp] || {}; return Date.parse(s.tried || s.at || 0) || 0; };
+  const longestUnasked = (a, b) => lastAsked(a) - lastAsked(b);
+  newRound();
+  for (const corp of corps.filter((c) => !(store.companies[c] && store.companies[c].accMt)).sort(longestUnasked)) {
+    if (stop || round.down || calls >= cap || outOfTime()) break;
     const accMt = await askYearEnd(corp);
     if (accMt) store.companies[corp] = { accMt, reports: {} };
     checkpoint();
   }
-  // then the stored ones that are due again, before any report of theirs is read. A failed refresh goes to the back.
-  const lastAsked = (corp) => { const s = fsr.yearEnd[corp] || {}; return Date.parse(s.tried || s.at || 0) || 0; };
+  // then the stored ones that are due again, before any report of theirs is read
   const due = corps.filter((corp) => {
     const s = fsr.yearEnd[corp] || {};
     return store.companies[corp] && nowMs - (Date.parse(s.at || 0) || 0) >= YEAR_END_REFRESH_MS
       && (!s.tried || nowMs - Date.parse(s.tried) >= RETRY_FAIL_MS);
-  }).sort((a, b) => lastAsked(a) - lastAsked(b)).slice(0, YEAR_END_PER_RUN);
+  }).sort(longestUnasked).slice(0, YEAR_END_PER_RUN);
+  newRound();
   for (const corp of due) {
-    if (stop || calls >= cap || outOfTime()) break;
+    if (stop || round.down || calls >= cap || outOfTime()) break;
     const accMt = await askYearEnd(corp);
     const c = store.companies[corp];
-    if (!accMt) fsr.yearEnd[corp] = { ...fsr.yearEnd[corp], tried: nowIso };
-    else if (accMt !== c.accMt || c.yearEnd) {
+    if (accMt && (accMt !== c.accMt || c.yearEnd)) {
       // append-only next to accMt, which stays: the stored quarters keep their period ends
       c.yearEnd = c.yearEnd || { seen: [] };
       S.mergeObservation(c.yearEnd.seen, { accMt }, { src: 'opendart', fetchedAt: nowIso, updateDate: null });
-      say(`::warning::kr-dart company.json ${corp}: fiscal year end month is ${accMt}, stored ${c.accMt}: firm marked, no reports asked`);
+      const other = c.yearEnd.seen.map((s) => s.accMt).filter((m) => m !== c.accMt).pop();
+      say(`::warning::kr-dart company.json ${corp}: ` + (accMt === c.accMt
+        ? `fiscal year end month changed to ${other} and back to the stored ${c.accMt}: firm stays marked, no reports asked, check the store`
+        : `fiscal year end month is ${accMt}, stored ${c.accMt}: firm marked, no reports asked`));
     }
     checkpoint();
   }
+  const unconfirmed = corps.filter((corp) => (fsr.yearEnd[corp] || {}).tried);
+  if (unconfirmed.length) {
+    const nameOf = (corp) => corp + ' ' + (Object.values(store.tickers).find((m) => m.corpCode === corp) || {}).name;
+    say(`::warning::kr-dart company.json gives no fiscal year end for ${unconfirmed.length} firm(s), asked again next run: `
+      + unconfirmed.slice(0, 30).map(nameOf).join(', ') + (unconfirmed.length > 30 ? ' and more' : ''));
+  }
+  if (yearEndDown) say('::warning::kr-dart company.json fails for most firms (endpoint down?): no more fiscal year ends asked this run, the run ends with exit 1');
 
   // 4. report queue
   const keys = K.reportWindow(today, WINDOW_QUARTERS, LEAD_DAYS);
@@ -433,14 +459,14 @@ async function main(opts = {}) {
   if (changedSomething) persist(false);
   say(`[kr-dart] ${calls} calls (cap ${cap}), queue ${queue.length}, asked ${stats.asked}: new ${stats.new}, changed ${stats.changed}, `
     + `confirmed ${stats.confirmed}, gaps ${stats.gaps}, no data yet ${stats.nodata}, failures ${failures}`
-    + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
+    + (yearEndFailures ? `, company.json failures ${yearEndFailures}` : '') + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
   if (changedSomething) say(`[kr-dart] statements: new ${statementStats.new}, changed ${statementStats.changed}, confirmed ${statementStats.confirmed}; written ${statementsFile}`);
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
-  const exitCode = stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
+  const exitCode = yearEndDown ? 1 : stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
   if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');
   // a limit or maintenance stop exits 0 (the next run continues) but must still be seen in the run (round 2, P3-1)
   if (stop && stop.exitCode === 0) say('::warning::kr-dart stopped early: ' + stop.reason);
-  return { exitCode, calls, failures, stats, stop, outFile, timeUp };
+  return { exitCode, calls, failures, yearEndFailures, stats, stop, outFile, timeUp };
 }
 
 if (require.main === module) {

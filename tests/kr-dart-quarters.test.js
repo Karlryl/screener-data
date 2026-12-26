@@ -763,9 +763,10 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
       tickers: { '110000.KS': { corpCode: '00000001', name: 'march' }, '120000.KS': { corpCode: '00000002', name: 'december' } },
       companies: { '00000001': { accMt: '03', reports: {} }, '00000002': { accMt: '12', reports: q1 } } }));
     const now = { '00000001': '12', '00000002': '03' };
+    const warned = [];
     const onDay = async (iso) => {
       const calls = [];
-      await F.main({ argv: [], key: FAKE_KEY, liveStore: file, boardDir: day, pauseMs: 0, now: () => new Date(iso), log: () => {},
+      await F.main({ argv: [], key: FAKE_KEY, liveStore: file, boardDir: day, pauseMs: 0, now: () => new Date(iso), log: (m) => warned.push(m),
         getJson: async (u) => { const q = new URL(u).searchParams, ep = new URL(u).pathname.split('/').pop(); calls.push(ep + ' ' + q.get('corp_code'));
           return ep === 'company.json' ? { status: '000', acc_mt: now[q.get('corp_code')] } : { status: '013' }; },
         getBuffer: async () => { throw new Error('complete mapping must stay cached'); } });
@@ -784,12 +785,84 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     R.main(['--store=' + file, '--board-dir=' + day], (m) => logs.push(m));
     assert.match(logs.join(' '), /fiscal year end changed.*march.*december/);
     assert.deepEqual(await onDay('2027-03-21T13:00:00Z'), [], '89 days: not yet');
+    assert.ok(warned.some((l) => l.startsWith('::warning::') && /00000002: fiscal year end month is 03, stored 12: firm marked/.test(l)), 'the change is a warning in the run');
+    // a marked firm gives no quarters, whoever reads the store (N7)
+    assert.deepEqual(K.singleQuarters(s.companies['00000002']), {});
+    assert.equal(K.singleQuarters({ ...s.companies['00000002'], yearEnd: undefined })['2026-03-31'].value, 100);
+    // changed and changed back: recorded, still marked, and both texts say so (N2)
+    now['00000002'] = '12';
+    warned.length = 0;
     assert.deepEqual(await onDay('2027-03-22T13:00:00Z'), ['company.json 00000001', 'company.json 00000002']);
+    const back = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(back.companies['00000002'].yearEnd.seen.map((x) => x.accMt), ['03', '12']);
+    assert.ok(warned.some((l) => l.startsWith('::warning::') && /00000002: .*changed to 03 and back to the stored 12: firm stays marked/.test(l)));
+    const again = R.compare(back, R.boardRows(day));
+    assert.deepEqual(again.summary.categories, { 'fiscal-year-end-changed': 2 });
+    assert.match(again.firms[1].reason, /changed to 03 and back to the stored month 12/);
+  });
+
+  // N1: `count` stored or new firms, `silent` of them never get a fiscal year end; every report but Q3 2026 is there
+  const market = (count, silent, { stored = true, answer = () => ({ status: '013' }) } = {}) => {
+    const dir = tmp(), day = path.join(dir, 'board', '2026-10-20'), file = path.join(dir, 'kr.json');
+    const corp = (i) => String(10000000 + i), codes = Array.from({ length: count }, (_, i) => String(100000 + i));
+    boardDay(day, codes.map((code) => ({ ticker: code + '.KS', pit: null })));
+    fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, market: 'KR', sources: {},
+      tickers: Object.fromEntries(codes.map((code, i) => [code + '.KS', { corpCode: corp(i), name: 'firm' + i }])),
+      companies: stored ? Object.fromEntries(codes.map((code, i) => [corp(i), { accMt: '12', reports: {} }])) : {} }));
+    const logs = [];
+    const run1 = (n, filed = n >= 20) => F.main({ argv: [], key: FAKE_KEY, liveStore: file, boardDir: day, pauseMs: 0, log: (m) => logs.push(m), clock: () => 0,
+      now: () => new Date(Date.parse('2026-10-21T13:00:00Z') + n * 86400000),
+      getJson: async (u) => {
+        const q = new URL(u).searchParams, c = q.get('corp_code'), y = q.get('bsns_year'), code = q.get('reprt_code');
+        if (u.includes('company.json')) return Number(c) - 10000000 < silent ? answer() : { status: '000', acc_mt: '12' };
+        if (y === '2026' && code === '11014' && !filed) return { status: '013' };
+        return { status: '000', list: [{ ...rev('IS', '10', '10'), corp_code: c, bsns_year: y, reprt_code: code }] };
+      },
+      getBuffer: async () => { throw new Error('complete mapping must stay cached'); } });
+    const q3 = () => Object.values(JSON.parse(fs.readFileSync(file, 'utf8')).companies).filter((x) => x.reports['2026-11014']).length;
+    return { run: run1, q3, logs };
+  };
+
+  await t('N1: five of 230 stored firms without a fiscal year end never stop the reports of the others', async () => {
+    const m = market(230, 5);
+    let r;
+    for (let n = 0; n <= 40; n += 1) { r = await m.run(n); assert.equal(r.exitCode, 0, 'day ' + n); }
+    assert.equal(m.q3(), 230, 'the Q3 report filed on day 20 is stored for every firm on day 40');
+    assert.deepEqual([r.failures, r.yearEndFailures], [0, 5]);
+    const named = m.logs.filter((l) => l.startsWith('::warning::') && /no fiscal year end for 5 firm/.test(l)).at(-1);
+    for (let i = 0; i < 5; i += 1) assert.ok(named.includes(`${10000000 + i} firm${i}`), 'firm' + i + ' is named');
+  });
+
+  await t('N1: the same for new firms; ten that never answer do not keep the ones behind them from being asked', async () => {
+    const m = market(30, 5, { stored: false });
+    await m.run(20);
+    for (const n of [21, 22]) assert.equal((await m.run(n)).exitCode, 0);
+    assert.equal(m.q3(), 25);
+    const many = market(30, 12, { stored: false });
+    assert.equal((await many.run(20)).exitCode, 1, 'ten in a row are loud');
+    await many.run(21);
+    assert.equal(many.q3(), 18, 'the failed ones went to the back');
+  });
+
+  await t('N1: an outage of the whole endpoint stays loud, but the reports of stored firms are still asked; a key status stops', async () => {
+    for (const answer of [() => { throw new Error('HTTP 500'); }, () => ({ status: '900' })]) {
+      const m = market(30, 30, { answer });
+      const r = await m.run(20);
+      assert.deepEqual([r.exitCode, r.yearEndFailures, m.q3()], [1, 10, 30]);
+      assert.ok(m.logs.some((l) => l.startsWith('::warning::') && /endpoint down/.test(l)));
+      assert.equal((await market(30, 30, { answer, stored: false }).run(20)).exitCode, 1, 'first run');
+    }
+    for (const [status, code] of [['020', 0], ['010', 1]]) {
+      const m = market(30, 30, { answer: () => ({ status }) });
+      const r = await m.run(20);
+      assert.deepEqual([r.calls, r.exitCode, m.q3()], [1, code, 0], status);
+      assert.ok(!m.logs.some((l) => /no fiscal year end for/.test(l)), 'says nothing about the firm');
+    }
   });
 
   await t('round 6 P2-2: at most 20 fiscal year ends are asked again per run, the longest unasked first', async () => {
     const dir = tmp(), day = path.join(dir, 'board', '2026-12-18'), file = path.join(dir, 'kr.json');
-    const codes = Array.from({ length: 45 }, (_, i) => String(100000 + i));
+    const codes = Array.from({ length: 60 }, (_, i) => String(100000 + i));
     boardDay(day, codes.map((code) => ({ ticker: code + '.KS', pit: null })));
     fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, market: 'KR', sources: {},
       tickers: Object.fromEntries(codes.map((code, i) => [code + '.KS', { corpCode: String(10000000 + i) }])),
@@ -806,8 +879,9 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     };
     assert.equal(await onDay('2026-12-22T13:00:00Z'), 20);
     assert.equal(await onDay('2026-12-23T13:00:00Z'), 20);
-    await onDay('2026-12-24T13:00:00Z');
-    assert.equal(seen.size, 45, 'every firm was asked within three runs');
+    assert.equal(await onDay('2026-12-24T13:00:00Z'), 20);
+    assert.equal(seen.size, 60, 'every firm was asked within three runs');
+    assert.equal(await onDay('2026-12-25T13:00:00Z'), 1, 'only the failed one, again');
   });
 
   await t('round 6 P2-3 and P3-1: newer is measured against the newest board value, newer DART quarters are cells', () => {
@@ -821,6 +895,15 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     const older = of([100], ['2026-06-30']);
     assert.deepEqual(cells(older), [['2026-06-30', 'agree', 100], ['2026-09-30', 'dart-only', 100]]);
     assert.deepEqual([older.summary.firmsWhereDartIsNewer, older.summary.quarterCells['dart-only'], older.summary.categories.agree], [1, 1, 1]);
+    // an older DART quarter that the board does not carry is no cell
+    assert.deepEqual(cells(of([100], ['2026-09-30'])), [['2026-09-30', 'agree', 100]]);
+    // N3: a board without any value is older than every DART quarter; a row that cannot be read is not
+    for (const row of [[[], []], [[null], ['2026-06-30']]]) {
+      const none = of(...row);
+      assert.deepEqual([none.summary.firmsWhereDartIsNewer, cells(none).map((c) => c[0]).sort()], [1, ['2026-06-30', '2026-09-30']]);
+    }
+    const usd = R.compare(store, new Map([['000660.KS', { board: 's', pit: { revenueQ: [], revenueQEnds: [], reportingCurrencyOriginal: 'USD', fxRateApplied: 1 } }]]));
+    assert.deepEqual([usd.summary.firmsWhereDartIsNewer, cells(usd)], [0, []]);
   });
 
   await t('round 6 P2-4: a failed comparison step is said in the run and in the step summary', () => {
@@ -828,6 +911,7 @@ const rev = (sj, value, ytd, extra = {}) => ({ rcept_no: '20261114000001', sj_di
     const steps = wf.split(/^      - /m);
     const at = steps.findIndex((x) => x.startsWith('name: Compare with the board'));
     assert.match(steps[at], /\n {8}id: report\n/);
+    assert.match(steps[at], /\n {8}timeout-minutes: \d\b/, 'a hanging comparison must end before the job does');
     const say = steps[at + 1];
     assert.match(say, /^name: Say when the comparison failed\n/);
     assert.match(say, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.gate\.outputs\.has_key == 'true' && steps\.report\.outcome != 'success' \}\}\n/);
