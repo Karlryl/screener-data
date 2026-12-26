@@ -99,9 +99,9 @@ function filesOf(dir) {
 }
 
 async function main(argv) {
-  const names = { '--snapshots': 'snapshots', '--statements': 'statements', '--dates': 'dates', '--size': 'size', '--admission': 'admission', '--ciks': 'ciks', '--as-of': 'asOf', '--out': 'out', '--rounding': 'rounding' }, opt = {};
+  const names = { '--snapshots': 'snapshots', '--statements': 'statements', '--dates': 'dates', '--size': 'size', '--admission': 'admission', '--ciks': 'ciks', '--as-of': 'asOf', '--out': 'out', '--rounding': 'rounding', '--fx': 'fx' }, opt = {};
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: see the head of scripts/official-poison-run.js'); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
-  if (Object.values(names).some((k) => !opt[k] && k !== 'rounding') || checkoutOf(opt.out)) { console.error('an option is missing, or --out lies inside a checkout'); return 2; }
+  if (Object.values(names).some((k) => !opt[k] && !['rounding', 'fx'].includes(k)) || checkoutOf(opt.out)) { console.error('an option is missing, or --out lies inside a checkout'); return 2; }
   // One pass over the parts: every record is built from the stored snapshot and again from each falsified copy.
   const reached = Object.fromEntries(NAMES.map((n) => [n, {}])), differs = Object.fromEntries([...NAMES, 'no-snapshot'].map((n) => [n, []])), mixed = new Map(), none = new Map();
   let donor = null, listings = 0;

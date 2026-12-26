@@ -24,7 +24,7 @@ put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
 const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
 const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
-const storeOf = (more = {}) => ({ schema: 'official-store/v1', asOf: F.asOf, notInFacts: {}, notListed: {}, ...more }), STORE = put('store.json', storeOf());
+const storeOf = (more = {}) => ({ schema: 'official-store/v1', asOf: F.asOf, notInFacts: {}, notListed: {}, daysWithoutIndex: [], ...more }), STORE = put('store.json', storeOf());
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 
 let failed = 0, folders = 0;
@@ -57,14 +57,14 @@ const child = (on, code) => {
 
   await check('corpus: old figures, figures of the future, too few firms, a lost stamp, a double firm and a used folder stop the run', async () => {
     const bent = (fn) => { const c = structuredClone(records); fn(c.filter((r) => r.admitted)); return c; };
-    const fresh = (more = {}) => put(`new-${folders++}.json`, JSON.stringify({ asOf: F.asOf, day: '2026-12-24', through: '2026-12-23', reports: { [records.find((r) => r.ticker === 'NVDA').cik]: { form: '10-Q', filed: '2026-12-22', accn: null } }, ...more }));
+    const fresh = (more = {}) => put(`new-${folders++}.json`, JSON.stringify({ asOf: F.asOf, day: '2026-12-24', through: '2026-12-23', withoutIndex: ['2026-12-17'], reports: { [records.find((r) => r.ticker === 'NVDA').cik]: { form: '10-Q', filed: '2026-12-22', accn: null } }, ...more }));
     const then = records.find((r) => r.ticker === 'AAPL').snapshot.marketCap.asOf.slice(0, 10), store = (close) => { const dir = path.join(TMP, 'prices-' + folders++); fs.mkdirSync(path.join(dir, 'history'), { recursive: true }); fs.writeFileSync(path.join(dir, 'history', 'history-0.json'), JSON.stringify({ AAPL: [{ date: then, close }] })); return dir; };
     const old = JSON.parse(fs.readFileSync(EPS, 'utf8')).firms.AAPL.price, day = '2026-12-24';
     await assert.rejects(corpus(records, { day }), /needs the price store of today and the list of new reports/);
     await assert.rejects(corpus(records, { day, prices: store(old), newReports: fresh({ asOf: '2026-12-01' }) }), /the list of new reports is of 2026-12-01/);
     const split = await corpus(records, { day, prices: store(old * 0.8), newReports: fresh() });
     assert.equal(JSON.parse(fs.readFileSync(path.join(split.out, 'AAPL.json'), 'utf8')).marketCap.value, null, 'a split of 5 for 4 since the store day'); assert.ok(split.manifest.marketValueWithheld.includes('AAPL'));
-    assert.deepEqual(split.manifest.notRead, ['NVDA']); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(split.out, 'NVDA.json'), 'utf8')).meta.reportNotRead, { form: '10-Q', filed: '2026-12-22' });
+    assert.deepEqual(split.manifest.daysWithoutIndex, ['2026-12-17']); assert.deepEqual(split.manifest.notRead, ['NVDA']); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(split.out, 'NVDA.json'), 'utf8')).meta.reportNotRead, { form: '10-Q', filed: '2026-12-22' });
     const later = await corpus(records, { day, prices: store(old), newReports: fresh() }), value = (dir, t) => JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')).marketCap.value;
     assert.ok(Math.abs(value(later.out, 'AAPL') / value(good.out, 'AAPL') - 1.1) < 1e-9, 'the market value follows the price of the run day');
     assert.equal(value(later.out, 'AMD'), null, 'without the price of the store there is no market value of the run day');
@@ -91,12 +91,17 @@ const child = (on, code) => {
     }
     for (const form of ['10-Q', '10-K/A']) assert.deepEqual((await left({ notListed: one('AAPL', form) })).gone, ['AAPL']);
     const stays = await left({ notInFacts: one('NVDA', '10-Q'), notListed: one('AAPL', '8-K/A') }); assert.deepEqual([stays.gone, stays.manifest.reportMissing, stays.manifest.olderReportsNotInFacts], [[], [], 1]);
+    const both = await left({ notInFacts: one('NVDA', '10-Q'), notListed: one('NVDA', '10-K') }); assert.deepEqual([both.gone, both.manifest.olderReportsNotInFacts], [['NVDA'], 0]);
+    const twin = records.map((r) => (r.ticker === 'AMD' ? { ...r, cik: cik('NVDA') } : r)), pair = await corpus(twin, { store: put('store-twin.json', storeOf({ notInFacts: one('NVDA', '10-K/A') })), cash: put('cash-none.json', { asOf: F.asOf, rows: [] }) });
+    assert.deepEqual(pair.manifest.reportMissing.map((x) => x.ticker).sort(), ['AMD', 'NVDA'], 'every listing of the firm goes');
     assert.deepEqual([good.manifest.reportMissing, good.manifest.olderReportsNotInFacts], [[], 0]);
     await assert.rejects(corpus(records, { min: 25, store: put('store-min.json', storeOf({ notInFacts: one('NVDA', '10-K/A') })) }), /only 24 admitted firms/);
     const without = storeOf(); delete without.notListed; const filing = [{ form: '10-K/A', accn: 'x' }];
     for (const [name, content, message] of [['schema', storeOf({ schema: 'official-store/v2' }), /no store this program knows/], ['day', storeOf({ asOf: '2026-12-18' }), /the store is of 2026-12-18/], ['no-list', without, /has no notListed/],
-      ['list', storeOf({ notInFacts: [] }), /has no notInFacts/], ['cik', storeOf({ notInFacts: { 1045810: filing } }), /notInFacts of 1045810 cannot be read/], ['form', storeOf({ notInFacts: { [cik('NVDA')]: [{ accn: 'x' }] } }), /cannot be read/], ['half', '{"schema":', /JSON/]]) await assert.rejects(corpus(records, { store: put(`store-${name}.json`, content) }), message, name);
+      ['list', storeOf({ notInFacts: [] }), /has no notInFacts/], ['cik', storeOf({ notInFacts: { 1045810: filing } }), /notInFacts of 1045810 cannot be read/], ['empty', storeOf({ notInFacts: { [cik('NVDA')]: [] } }), /cannot be read/], ['form', storeOf({ notInFacts: { [cik('NVDA')]: [{ accn: 'x' }] } }), /cannot be read/], ['half', '{"schema":', /JSON/]]) await assert.rejects(corpus(records, { store: put(`store-${name}.json`, content) }), message, name);
     await assert.rejects(corpus(records, { store: path.join(TMP, 'no-store.json') }), /ENOENT/);
+    const line = (more) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/official-corpus.js'), '--records', pack(records), '--raw', path.join(TMP, 'raw'), '--out', path.join(TMP, 'corpus-' + folders++), '--eps', EPS, '--cash', CASH, '--day', F.asOf, '--as-of', F.asOf, '--min', '20', ...more], { encoding: 'utf8' });
+    assert.equal(line([]).status, 2, 'the command needs the store'); const said = line(['--store', put('store-line.json', storeOf({ notInFacts: one('NVDA', '10-K/A') }))]); assert.equal(said.status, 0, said.stderr); assert.match(said.stdout, /^::warning::.*: NVDA 10-K\/A$/m);
     await assert.rejects(corpus(records.map((r) => (r.ticker === 'NVDA' ? { ...r, cik: '1045810' } : r))), /no CIK of ten digits/);
   });
 
@@ -292,16 +297,25 @@ const child = (on, code) => {
     for (const row of [{ t, ps }, { t, ps, zb: '2026-01-31' }, { t, zb: end }, { t, dy: s.metrics.dividendYield?.value ?? 1, zb: end }]) assert.ok(differences(row, s).some((d) => /beside/.test(d)), JSON.stringify(row));
   });
   await check('new reports: the newest report per firm after the store day; a gap, a block and half a file stop, the last day may still be missing', async () => {
-    const { newReports } = require('../scripts/official-new-reports.js');
+    const { newReports, lateDays, readReports } = require('../scripts/official-new-reports.js');
     const text = (rows) => ['Description:           Daily Index of EDGAR Dissemination Feed by Company Name', '', 'Company Name                                                  Form Type   CIK         Date Filed  File Name', '-'.repeat(140),
       ...rows.map(([form, cik]) => 'SOME FIRM'.padEnd(62) + form.padEnd(12) + String(cik).padEnd(12) + '20261222    edgar/data/' + cik + '/0000000001-26-000001.txt')].join('\n');
     const many = Array.from({ length: 120 }, (_, i) => ['4', 9000 + i]), index = { 20261218: text([...many, ['10-Q', 1]]), 20261221: text([...many, ['10-Q', 2], ['8-K', 3], ['NT 10-Q', 4]]), 20261222: text([...many, ['10-K/A', 2]]), 20261223: null };
-    const run = (more = {}, opt = {}) => newReports({ asOf: '2026-12-19', day: '2026-12-24', read: async (url) => { const d = /company\.(\d+)\.idx/.exec(url)[1], all = { ...index, ...more }; assert.ok(d in all, d); return all[d]; }, ...opt });
+    const run = (more = {}, opt = {}) => newReports({ asOf: '2026-12-19', day: '2026-12-24', late: [], read: async (url) => { const d = /company\.(\d+)\.idx/.exec(url)[1], all = { ...index, ...more }; assert.ok(d in all, d); return all[d]; }, ...opt });
     const got = await run();
     assert.deepEqual(Object.entries(got.reports).map(([cik, r]) => [cik, r.form, r.filed, r.accn]), [['0000000002', '10-K/A', '2026-12-22', '0000000001-26-000001']]); assert.equal(got.through, '2026-12-22');
     await assert.rejects(run({ 20261221: null }), /2026-12-21 was not read in full/);
     await assert.rejects(run({ 20261218: null }, { day: '2026-12-22' }), /2026-12-18 was not read in full/);
     await assert.rejects(run({ 20261222: text(many.slice(0, 20)) }), /20 rows/);
+    const late = await run({ 20261216: text([...many, ['10-Q', 5], ['10-Q', 2]]), 20261217: null, 20261215: text(many.slice(0, 20)) }, { late: ['2026-12-15', '2026-12-16', '2026-12-17'] });
+    assert.deepEqual([late.withoutIndex, got.withoutIndex], [['2026-12-15', '2026-12-17'], []]); assert.deepEqual([late.reports['0000000005'].filed, late.reports['0000000002'].filed], ['2026-12-16', '2026-12-22'], 'a report on a day the store read without an index, and the later one of two');
+    const on16 = { 20261216: text([...many, ['10-Q', 5], ['10-K/A', 6], ['10-Q', 7], ['10-Q', 8]]) }, has = (filed, accn = 'other') => ({ filed, accn }), known = new Map([['0000000005', has('2026-12-18')], ['0000000006', has('2026-12-18')], ['0000000007', has('2026-12-16', '0000000001-26-000001')], ['0000000008', has('2026-12-14')], ['0000000002', has('2026-12-18')]]);
+    assert.deepEqual(Object.keys((await run(on16, { late: ['2026-12-16'], known })).reports).sort(), ['0000000002', '0000000006', '0000000008'], 'what the store has read is no unread report; a correction and a later day stay');
+    assert.equal((await run({ 20261218: null, 20261217: index[20261218] }, { late: ['2026-12-18'] })).through, '2026-12-22', 'a late day is not the day that has to be there');
+    await assert.rejects(run({ 20261218: null, 20261217: null }, { late: ['2026-12-18'] }), /2026-12-17 was not read in full/);
+    const read_ = readReports(STORE); assert.equal(read_.size, F.statements.filter((s) => s.status === 'ok').length); assert.equal(read_.get(F.statements[0].cik).accn, F.statements[0].newest.accn);
+    const days = (more) => lateDays(put(`late-${folders++}.json`, storeOf(more)), F.asOf); assert.deepEqual(days({ daysWithoutIndex: ['2026-12-17', '2026-12-16'] }), ['2026-12-16', '2026-12-17']);
+    for (const bad of [{ daysWithoutIndex: undefined }, { daysWithoutIndex: ['17.12.'] }, { daysWithoutIndex: ['2026-12-22'] }]) assert.throws(() => days(bad), /which days had no index/); assert.throws(() => days({ asOf: '2026-12-18' }), /no store of/);
   });
   await check('names only: no company figure of the vendor is taken', () => {
     const { namesOnly } = require('../lib/official-only.js');
@@ -369,15 +383,18 @@ const child = (on, code) => {
 
   await check('workflow: the store comes from the pointer and its dated archive only; whatever is missing, changed or of another day stops the step', async () => {
     await assert.rejects(assemble({ ...INPUT, fx: path.join(TMP, 'no-rates.json') }), /no-rates\.json/, 'the rates come from the store');
-    const tarOf = (content) => { const dir = path.join(TMP, 'tar-' + folders++); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'store.json'), typeof content === 'string' ? content : JSON.stringify(content)); const r = spawnSync('tar', ['-czf', 'a.tar.gz', 'store.json'], { cwd: dir }); assert.equal(r.status, 0); return fs.readFileSync(path.join(dir, 'a.tar.gz')); };
+    const shadow = spawnSync(process.execPath, [path.join(ROOT, 'scripts/official-snapshot-shadow.js'), '--snapshots', path.join(TMP, 'raw'), ...['statements', 'dates', 'size', 'admission'].flatMap((k) => ['--' + k, INPUT[k]]), '--ciks', INPUT.ciks, '--as-of', F.asOf, '--fx', path.join(TMP, 'no-rates.json'), '--out', path.join(TMP, 'shadow-rates')], { encoding: 'utf8' });
+    assert.equal(shadow.status, 1); assert.match(shadow.stderr, /no-rates\.json/, 'on the command line too');
+    const tarOf = (content, file = 'store.json') => { const dir = path.join(TMP, 'tar-' + folders++); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, file), typeof content === 'string' ? content : JSON.stringify(content)); const r = spawnSync('tar', ['-czf', 'a.tar.gz', file], { cwd: dir }); assert.equal(r.status, 0); return fs.readFileSync(path.join(dir, 'a.tar.gz')); };
     const name = `official-store-${F.asOf}.tar.gz`, sha = (b) => require('node:crypto').createHash('sha256').update(b).digest('hex'), full = tarOf(storeOf());
     const release = (archive, pointer = {}, as = name) => { const dir = path.join(TMP, 'release-' + folders++); fs.mkdirSync(dir); if (archive) fs.writeFileSync(path.join(dir, as), archive); if (pointer) fs.writeFileSync(path.join(dir, 'official-store.json'), typeof pointer === 'string' ? pointer : JSON.stringify({ schema: 'official-store-pointer/v1', name, asOf: F.asOf, sha256: archive ? sha(archive) : '0'.repeat(64), ...pointer })); return openStore(dir, TMP); };
     const fine = release(full); assert.deepEqual([fine.status, fine.asOf], [0, F.asOf], fine.said); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(fine.store, 'store.json'), 'utf8')), storeOf());
     const cut = full.subarray(0, full.length - 20), cases = { 'no pointer': [release(full, null), /the pointer official-store\.json is not there/], 'half a pointer': [release(full, '{"name":'), /the pointer cannot be read/], 'no checksum': [release(full, { sha256: undefined }), /names no checksum/],
       'the name of before': [release(full, { name: 'store.tar.gz' }, 'store.tar.gz'), /names no store: store\.tar\.gz/], 'a path as name': [release(full, { name: '../' + name }), /names no store/], 'no archive': [release(null), /is not there/],
-      'other bytes': [release(full, { sha256: '0'.repeat(64) }), /is not the archive the pointer names/], 'half an archive': [release(cut), /cannot be unpacked/], 'no store.json that can be read': [release(tarOf('{"schema":')), /store\.json cannot be read/], 'another day': [release(tarOf(storeOf({ asOf: '2026-12-18' }))), /holds figures of 2026-12-18/] };
+      'other bytes': [release(full, { sha256: '0'.repeat(64) }), /is not the archive the pointer names/], 'half an archive': [release(cut), /cannot be unpacked/], 'an archive without store.json': [release(tarOf(storeOf(), 'other.json')), /store\.json cannot be read/], 'no store.json that can be read': [release(tarOf('{"schema":')), /store\.json cannot be read/], 'another day': [release(tarOf(storeOf({ asOf: '2026-12-18' }))), /holds figures of 2026-12-18/] };
     for (const [what, [r, message]] of Object.entries(cases)) { assert.deepEqual([r.status, r.asOf], [1, null], what + ': ' + r.said); assert.match(r.said, /::error::official store: /, what); assert.match(r.said, message, what); }
-    const step = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').split('name: Official figures only (')[1].split('- name:')[0];
+    const flow = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8'), step = flow.split('name: Official figures only (')[1].split('- name:')[0];
+    assert.equal(flow.split('official-fx').length, step.split('official-fx').length, 'the rates are read behind the switch only'); assert.match(step, /official-new-reports\.js --store "\$store\/store\.json" /);
     assert.match(step, /official-corpus\.js --store "\$store\/store\.json" /); assert.match(step, /--fx "\$store\/official-fx\.json" /);
   });
 

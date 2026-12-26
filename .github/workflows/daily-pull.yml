@@ -2307,7 +2307,7 @@ jobs:
           prices="$RUNNER_TEMP/official-prices"; mkdir -p "$prices"
           git fetch --quiet --no-tags origin main
           git archive --format=tar FETCH_HEAD prices/history | tar -x -C "$prices"
-          node scripts/official-new-reports.js --as-of "$as_of" --day "$RUN_DATE_UTC" --out "$RUNNER_TEMP/new-reports.json"
+          node scripts/official-new-reports.js --store "$store/store.json" --as-of "$as_of" --day "$RUN_DATE_UTC" --out "$RUNNER_TEMP/new-reports.json"
           node scripts/official-corpus.js --store "$store/store.json" --prices "$prices/prices" --new-reports "$RUNNER_TEMP/new-reports.json" --records "$records/records.ndjson.gz" --raw snapshots --eps "$store/eps.json" --cash "$store/cash.json" --out "$corpus" --day "$RUN_DATE_UTC" --as-of "$as_of"
           mv snapshots "$RUNNER_TEMP/vendor-snapshots"
           if [ -d snapshots-smallcap ]; then mv snapshots-smallcap "$RUNNER_TEMP/vendor-snapshots-smallcap"; fi

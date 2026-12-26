@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Runs the lines of daily-pull.yml that fetch and unpack the official store (W17 switch), as they stand there, against a folder in place of the
- * release. Used by tests/official-only.test.js and, with a package of the real packing program, by the test of the daily store.
+ * release. Used by tests/official-only.test.js; the test of the daily store can hand it a package of the real packing program.
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..'), slash = (p) => p.replace(/\\/g, '/');
@@ -19,7 +19,7 @@ function openStore(folder, base = os.tmpdir()) {
   // Like the real command it takes what the pattern names and fails when nothing is there.
   const gh = 'gh() { [ "$1 $2 $3 $4 $6" = "release download official-store --pattern --dir" ] && cp "$PACKAGE/$5" "$7/"; }\n';
   fs.writeFileSync(script, gh + lines.slice(0, last).join('\n') + '\necho "as_of=$as_of"\n');
-  const r = spawnSync(process.env.BASH || 'bash', ['--noprofile', '--norc', slash(script)], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: slash(work), PACKAGE: slash(path.resolve(folder)) } });
+  const r = spawnSync(process.env.BASH || 'bash', ['--noprofile', '--norc', slash(script)], { encoding: 'utf8', env: { ...process.env, ...(process.platform === 'win32' && { TAR_OPTIONS: '--force-local' }), RUNNER_TEMP: slash(work), PACKAGE: slash(path.resolve(folder)) } });
   return { status: r.status, said: r.stdout + r.stderr, store: path.join(work, 'official-store'), asOf: /^as_of=(.+)$/m.exec(r.stdout)?.[1] ?? null };
 }
 module.exports = { openStore };

@@ -20,9 +20,10 @@
  *
  * A report the store itself names as not read: store.json lists reports SEC has and the figures lack (`notInFacts`) and filings missing in the
  * list of the firm (`notListed`). A correction may replace figures of any earlier report, and nobody knows which. So a firm with a correction in
- * either list, or with any report in the second, gets no record: it stays in the filter by name and price, with the sentence for firms without
- * official figures, until the store has read it. Original reports in `notInFacts` do not count: the store reads the newest one from the filing
- * itself, older ones are mostly filed jointly with another registrant; they are counted in the manifest.
+ * either list, or with a periodic report in the second, gets no record: it stays in the filter by name and price, with the sentence for firms without
+ * official figures, as long as the store names the report (at most 400 days, then it is dropped unread). Original reports in `notInFacts` are only
+ * counted: the store reads the newest one from the filing itself, older ones are mostly filed jointly with another registrant. Nobody has looked at
+ * these firms one by one; an older quarter may be missing, or an older figure whose restatement stood only in that report.
  *
  * Fails (exit 1, no usable folder) when store.json is missing, of another kind or day or without its two lists, when the official figures
  * are older than --max-age days on the run day, when a record does not carry the stamp of the loader, or when fewer than --min firms are
@@ -141,7 +142,7 @@ async function writeCorpus({ records, raw, out, store, eps, cash, day, asOf, pri
     seen.add(r.ticker);
   }
   if (seen.size < min) throw new Error(`only ${seen.size} admitted firms of ${read} records (at least ${min})`);
-  const manifest = { basis: 'official-statements', asOf, day, quarters, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity, reportMissing, olderReportsNotInFacts: older.size, ...(later && { reportsReadThrough: filed.through, notRead, marketValueWithheld: splitOrNoClose }) };
+  const manifest = { basis: 'official-statements', asOf, day, quarters, n_eingang_snapshots: seen.size, records: read, ratios, withoutIdentity, reportMissing, olderReportsNotInFacts: older.size, ...(later && { reportsReadThrough: filed.through, daysWithoutIndex: filed.withoutIndex, notRead, marketValueWithheld: splitOrNoClose }) };
   // Last, so that a folder without it is an unfinished one.
   fs.writeFileSync(path.join(out, '_manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   return manifest;
@@ -160,7 +161,8 @@ async function main(argv) {
   }
   try {
     const m = await writeCorpus(opt);
-    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; P/S ${m.ratios.ps}, P/E ${m.ratios.pe}, EV/sales ${m.ratios.evs}, dividend yield ${m.ratios.dy}; ${m.withoutIdentity.length} without a name; ${m.reportMissing.length} left out for a report the store has not read${m.reportMissing.length ? ' (' + m.reportMissing.map((x) => x.ticker).join(', ') + ')' : ''}${m.notRead ? `; ${m.notRead.length} with a report we have not read, ${m.marketValueWithheld.length} market values withheld` : ''}`);
+    console.log(`[official-corpus] ${m.n_eingang_snapshots} admitted firms of ${m.records} records, official figures of ${m.asOf}; P/S ${m.ratios.ps}, P/E ${m.ratios.pe}, EV/sales ${m.ratios.evs}, dividend yield ${m.ratios.dy}; ${m.withoutIdentity.length} without a name; ${m.reportMissing.length} left out for a report the store has not read, ${m.olderReportsNotInFacts} firms with an unread original report kept${m.notRead ? `; ${m.notRead.length} with a report we have not read, ${m.marketValueWithheld.length} market values withheld` : ''}`);
+    if (m.reportMissing.length) console.log('::warning::[official-corpus] no official figures because of a report the store has not read: ' + m.reportMissing.map((x) => `${x.ticker} ${x.form}`).join(', '));
     return 0;
   } catch (e) { console.error('::error::[official-corpus] ' + e.message); return 1; }
 }
