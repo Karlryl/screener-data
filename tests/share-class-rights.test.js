@@ -7,7 +7,7 @@ const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { valueByRights, sumByRights } = require('../lib/share-class-rights.js');
+const { valueByRights, sumByRights, labelByRights } = require('../lib/share-class-rights.js');
 const { shareCountGap } = require('../lib/share-count-check.js');
 const { sizeEvidence } = require('../lib/official-size.js');
 const { officialMarketValue } = require('../lib/sec-official-shares.js');
@@ -23,7 +23,8 @@ const value = (r, p, day = AS_OF) => sumByRights(r, p, day);
 test('Mastercard: class B at one to one', () => {
   const r = record([row(A, 1000, 'MA'), row(B, 8)]), out = value(r, proof({ [B]: same }));
   assert.equal(out.value, 10080); assert.equal(out.reason, null); assert.equal(r.value, null);
-  const size = sizeEvidence(out, { asOf: AS_OF });
+  const plain = sizeEvidence(out, { asOf: AS_OF }), size = labelByRights(plain, out);
+  assert.equal(labelByRights(plain, r), plain, 'a record without rights keeps its label');
   assert.equal(size.marketCap.value, 10080); assert.equal(size.marketCap.priceDay, '2026-12-18'); assert.equal(size.marketCapLowerBound, null);
   assert.match(size.marketCap.source, /right of exchange/);
 });
@@ -142,7 +143,7 @@ test('proof table: every entry names its filing, its sentence and a target that 
     if ('apart' in firm) { const { deviation, cause, proof: seen } = firm.apart; assert.ok(Math.abs(deviation) > 0.05 && cause && seen.length && seen.every((q) => q.quote && q.section && q.url.includes('/' + q.accn.replace(/-/g, '') + '/')), firm.symbol); }
     for (const [name, right] of Object.entries(firm.classes)) {
       const at = `${firm.symbol} ${name}`;
-      assert.match(name, /^ClassOfStock=\w*;$/, at); assert.ok(RESULTS.includes(right.result), at); assert.ok(right.why, at);
+      assert.match(name, /^ClassOfStock=[\w=]*;$/, at); assert.ok(RESULTS.includes(right.result), at); assert.ok(right.why, at);
       if (['same-claim-not-convertible', 'not-proven'].includes(right.result)) { assert.equal(right.per, undefined, at); continue; }
       assert.ok(right.proof.length > 0, at);
       for (const p of right.proof) {
