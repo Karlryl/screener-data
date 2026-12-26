@@ -1,0 +1,49 @@
+name: Test files one by one (temporary)
+# Names every red test file of one commit. The log of the PR check loses the rest of its output after a large file. No secrets, read only.
+on:
+  push:
+    branches: [amtlich/pruefung-einzeln]
+permissions:
+  contents: read
+env:
+  SEC_CONTACT: Test Runner test@example.com
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: 6a801beddf2b300a83ec29c6f77071a11fd5e387, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12.13' }
+      - run: python -m pip install --quiet numpy==2.3.5
+      - run: |
+          set +e; red=0; i=0
+          for t in $(ls tests/*test.js tests/*/*test.js | sort -u); do
+            i=$((i+1)); [ $((i % 6)) = ${{ matrix.shard }} ] || continue
+            timeout 600 node --test-reporter=tap "$t" > /tmp/out.txt 2>&1; rc=$?
+            if [ $rc != 0 ]; then red=$((red+1)); echo "ROT $t rc=$rc"; sed 's/^[[:space:]]*::/ :/' /tmp/out.txt | grep -nEi 'fail|not ok|error|expected|actual' | cut -c1-600 | head -40; echo "--- last lines"; tail -n 25 /tmp/out.txt | sed 's/^[[:space:]]*::/ :/' | cut -c1-600; fi
+          done; echo "SHARD ${{ matrix.shard }} red files: $red"; [ $red = 0 ]
+  cash-red-before:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: 0d35bf02c897a77817e8a6277d0485b92cca3d91, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          set +e; bad=0
+          for t in real-filings sheet dividends cash-balance; do echo "NOW $t"; node tests/official-$t.test.js | tail -n 12 || bad=1; [ ${PIPESTATUS[0]} = 0 ] || bad=1; done
+          for c in fa58919c dd7c62db; do
+            for f in sheet cash-balance dividends; do git show $c:lib/official-$f.js > lib/official-$f.js; done
+            echo "BEFORE with the programs of $c (red is expected)"; node tests/official-real-filings.test.js 2>&1 | grep -vE '^ +at ' | cut -c1-500
+          done; git checkout -q -- lib; exit $bad
