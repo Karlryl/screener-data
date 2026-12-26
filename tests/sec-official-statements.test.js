@@ -361,6 +361,23 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
     assert.deepEqual([now.comparison, now.derived.growthYoY.value], [undefined, null], 'a calculated newest quarter has no column of its own');
   });
 
+  test('two rows of one label are two rows: another concept in the year-ago column gives no comparison', () => {
+    // Hecla's report changed: the column of 2025 stands in a second row "Sales" under another concept, with its own amount or with 50 million.
+    const split = (amount) => (x) => {
+      for (const p of x.prints[HL]) for (const r of p.rows.filter((q) => /Revenue/.test(q.concept)).slice(0, 1)) {
+        const other = { ...structuredClone(r), concept: 'us-gaap:Revenues' };
+        for (const k of Object.keys(r.values)) delete (k.startsWith('2025') ? r : other).values[k];
+        if (amount) other.values[AGO] = amount;
+        p.rows.splice(p.rows.indexOf(r) + 1, 0, other);
+      }
+      const nodes = x.facts['us-gaap'], node = Object.entries(nodes).find(([c, n]) => /Revenue/.test(c) && n.units.USD.some((f) => f.accn === HL))[1];
+      const moved = node.units.USD.filter((f) => f.accn === HL && f.end < '2026');
+      node.units.USD = node.units.USD.filter((f) => !moved.includes(f));
+      (nodes.Revenues ||= { units: { USD: [] } }).units.USD.push(...moved.map((f) => (amount && f.start === '2025-07-01' && f.end === '2025-09-30' ? { ...f, val: amount } : f)));
+    };
+    for (const amount of [null, 50e6]) { const o = read('HL', split(amount)); assert.deepEqual([o.quarters[0].revenue.value, o.comparison, o.derived.growthYoY.value], [394820e3, undefined, null], String(amount)); }
+  });
+
   test('every condition of the comparison refuses by itself', () => {
     const o = read('HL'), c = o.comparison, q = o.quarters, filings = JSON.parse(TEXT).HL.filings, alone = [q[0], { start: c.start, end: c.end, revenue: c.revenue }];
     const of = (rows, own, tol = 500, newest = o.newest) => ownComparison(rows, (accn) => { assert.equal(accn, HL); return own; }, { asOf: DAY, newest, filings, tolOf: () => tol });
@@ -373,7 +390,7 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
     assert.ok(then({ value: null, reason: 'restatement-conflict:more-than-rounding' }));
     assert.equal(of(q.filter((r) => r.end !== '2025-09-30'), alone), null, 'no quarter a year before');
     for (const more of [{ value: 1 }, { start: '2026-07-05' }, { end: '2026-09-26' }, { label: 'Total sales' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [cell(q[0], more), alone[1]]), null, 'newest ' + JSON.stringify(more));
-    for (const more of [{ value: null }, { value: 0 }, { value: -1 }, { accn: HL25 }, { label: 'Total sales' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [alone[0], cell(alone[1], more)]), null, 'year before ' + JSON.stringify(more));
+    for (const more of [{ value: null }, { value: 0 }, { value: -1 }, { accn: HL25 }, { label: 'Total sales' }, { concept: 'Revenues' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [alone[0], cell(alone[1], more)]), null, 'year before ' + JSON.stringify(more));
     assert.equal(of(q, [alone[0], { ...cell(alone[1], { end: '2025-09-22' }), end: '2025-09-22' }]), null, 'another quarter end');
     assert.equal(of(q, []), null);
     assert.equal(of(q, alone, 500, { ...o.newest, accn: 'later' }), null, 'the newest quarter stands in the newest report itself');

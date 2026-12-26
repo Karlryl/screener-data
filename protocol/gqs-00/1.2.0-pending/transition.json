@@ -610,7 +610,7 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "8b1d14127ffeecdcc78af73042bf2423ac2f2d7ac1f888ac6572d4545c0822d5",
+    "lib/official-record.js": "c0109d328f05044844805b38dff005974517e6d5e80f423be3c6b3f39bd0ed99",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
     "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
     "lib/margin-gap.js": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
@@ -1019,7 +1019,7 @@
   "w17OwnComparison20261226": {
     "date": "2026-12-26",
     "authority": "W17 step s8 (formula DRAFT for the Codex blind review): the newest report's own comparison quarter, and annual pairs of one length. Build change on a local branch; no release or ratification is claimed.",
-    "scope": "Acts only on records stamped by lib/official-snapshot.js. The growth of the newest revenue quarter takes the year-ago quarter the newest report prints beside it where the series has none; it reaches revGrowthLevel, the growth part of ruleOfX and the growth components of the boost. An annual pair whose two years differ by more than seven days in length, or whose lengths are unknown, gives no growth: revenue growth, gross profit growth, the annual acceleration and the overview. No weight, threshold or cohort changes; a record of today carries neither field nor stamp.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js. The growth of the newest revenue quarter takes the year-ago quarter the newest report prints beside it where the series has none; it reaches revGrowthLevel, the growth part of ruleOfX and the growth components of the boost. An annual pair whose two years differ by more than ten days in length gives no growth: revenue growth, gross profit growth, the annual acceleration, the capital efficiency (its asset growth penalty) and the overview. A stamped year without its length stops the run. No weight, threshold or cohort changes; a record of today carries neither field nor stamp.",
     "fingerprints": {
       "lib/g31-recency.js": {
         "from": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
@@ -1031,7 +1031,7 @@
       },
       "lib/official-record.js": {
         "from": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed",
-        "to": "8b1d14127ffeecdcc78af73042bf2423ac2f2d7ac1f888ac6572d4545c0822d5"
+        "to": "c0109d328f05044844805b38dff005974517e6d5e80f423be3c6b3f39bd0ed99"
       },
       "lib/growth-revenue.js": {
         "from": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
