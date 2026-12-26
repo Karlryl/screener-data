@@ -474,6 +474,36 @@ check('nothing in the scoring or export chain uses the loader yet', () => {
   // break once
   assert.deepEqual(usersOf(new Map([...files, ['src/scoring/run-screener.js', "const { officialSnapshot } = require('../../lib/official-snapshot.js');"]])), ['src/scoring/run-screener.js']);
 });
+check('margin trajectory: only quarters proven to be on the basis of the newest one stay in opIncQ', () => {
+  const { marginTrajectory } = require('../src/scoring/axes.js'), WHY = 'not-proven-on-the-basis-of-the-newest-quarter', LINES = ['revenue', 'operatingIncome'];
+  // Seven quarters: the five of the record and two older ones made from the last of them.
+  const seven = change(STATEMENTS.air, s => {
+    for (const [start, end] of [['2025-03-01', '2025-05-31'], ['2024-12-01', '2025-02-28']]) {
+      const q = copy(s.quarters.at(-1)); q.end = end;
+      for (const c of Object.values(q)) if (c && typeof c === 'object' && c.end) Object.assign(c, { end, ...(c.start && { start }) });
+      s.quarters.push(q);
+    }
+    for (const q of s.quarters) for (const l of LINES) q[l].yearAgo = 'unchanged';
+  });
+  const run = fn => { const r = officialSnapshot(RAW.AIR, { statements: change(seven, fn) }); return { ...r, kept: r.snapshot.timeseries.opIncQ.map(x => (x ? 1 : 0)).join('') }; };
+  const all = run(() => {});
+  assert.deepEqual([all.kept, all.empty['timeseries.opIncQ[6]']], ['1111111', undefined]);
+  assert.ok(Number.isFinite(marginTrajectory(all.snapshot)));
+  // S&P Global 2026: the newest filing prints the quarter of a year ago without the business that left.
+  for (const l of LINES) {
+    const moved = run(s => { s.quarters[0][l].yearAgo = 'moved'; });
+    assert.deepEqual([moved.kept, moved.empty['timeseries.opIncQ[1]'], marginTrajectory(moved.snapshot)], ['1000000', WHY, null], l);
+    assert.ok(moved.snapshot.timeseries.revenueQ.every(x => x), 'the revenue of the quarters stays');
+  }
+  for (const state of ['not-checkable', undefined]) assert.equal(run(s => { s.quarters[0].revenue.yearAgo = state; }).kept, '1000000', 'no proof is no yes: ' + state);
+  const gap = run(s => { s.quarters[4].operatingIncome = { value: null, reason: 'restatement-conflict:two-versions-of-one-period' }; });
+  assert.deepEqual([gap.kept, gap.empty['timeseries.opIncQ[4]'], gap.empty['timeseries.opIncQ[3]']], ['1000000', 'statements:restatement-conflict:two-versions-of-one-period', WHY], 'an own reason stays');
+  assert.equal(run(s => { s.quarters[2].revenue.yearAgo = 'moved'; }).kept, '1111110', 'the quarter two years back is proven by the one a year after it');
+  assert.equal(run(s => { s.quarters[1].revenue.yearAgo = 'moved'; }).kept, '1111100');
+  assert.equal(run(s => { s.quarters[3].revenue.yearAgo = 'moved'; }).kept, '1111111', 'nothing in the record hangs on that one');
+  assert.equal(run(s => { s.quarters[1].operatingIncome.settledByNewestFiling = true; }).kept, '1100000', 'the older filings do not fit to this quarter');
+  assert.equal(run(s => { s.quarters.length = 4; }).kept, '1000', 'a newly listed firm has no quarter of a year ago');
+});
 check('the leaf walk of this test and the one of the class list see the same fields', () => {
   const a = new Set(), b = new Set([...leaves(RAW.AIR).keys()].map(p => p.replace(/\[\d+\]/g, '[]')));
   eachLeaf(RAW.AIR, p => a.add(p));
