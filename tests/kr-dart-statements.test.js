@@ -305,7 +305,10 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.equal(of([{ v: 10 * M, y: 10 * M }, { v: 10 * M, y: 21 * M }])[1], 15, 'one printed unit is rounding');
     assert.equal(of([{ v: 10 * M, y: 10 * M }, { v: 10 * M, y: 22 * M }])[1], 'scope-changed-in-year');
     for (const chain of [[], [CHAIN[0]], [null, CHAIN[1]], [CHAIN[0], { v: 10 }], [CHAIN[0], { y: 20 }], [{ v: 0, y: 0 }, { v: 0, y: 0 }]]) assert.equal(of(chain)[1], 'scope-unchecked-in-year', JSON.stringify(chain));
-  }, ["? 'scope-changed-in-year' : null", '? null : null'], ["return 'scope-unchecked-in-year'", 'return null'], [" || !now.ytd) return", ') return']);
+    const label = year(S, 2025, 'operatingCashFlow', [{ v: 10 }, { v: 25 }]);
+    label['2025-11012'] = filing(S, [own('IS', '영업수익', CHAIN[1]), ...Object.entries({ ...PROVEN, operatingCashFlow: { v: 25 } }).map(([n, c]) => by(n, c))]);
+    assert.equal(shown(S, label, 'operatingCashFlow')[1], 'scope-unchecked-in-year', 'revenue under another account');
+  }, ["? 'scope-changed-in-year' : null", '? null : null'], ["return 'scope-unchecked-in-year'", 'return null'], [" || !now.ytd) return", ') return'], ['now.account !== prev.account || now.value', 'now.value']);
 
   await rule('signs: stored as filed, purchases, dividends and repurchases read as positive amounts paid', (S) => {
     for (const n of ['capex', 'intangiblesBought', 'dividendsPaid', 'repurchases']) {
