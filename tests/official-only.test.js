@@ -98,7 +98,7 @@ const child = (on, code) => {
     await assert.rejects(corpus(records, { min: 25, store: put('store-min.json', storeOf({ notInFacts: one('NVDA', '10-K/A') })) }), /only 24 admitted firms/);
     const without = storeOf(); delete without.notListed; const filing = [{ form: '10-K/A', accn: 'x' }];
     for (const [name, content, message] of [['schema', storeOf({ schema: 'official-store/v2' }), /no store this program knows/], ['day', storeOf({ asOf: '2026-12-18' }), /the store is of 2026-12-18/], ['no-list', without, /has no notListed/],
-      ['list', storeOf({ notInFacts: [] }), /has no notInFacts/], ['cik', storeOf({ notInFacts: { 1045810: filing } }), /notInFacts of 1045810 cannot be read/], ['form', storeOf({ notInFacts: { [cik('NVDA')]: [{ accn: 'x' }] } }), /cannot be read/], ['half', '{"schema":', /JSON/]]) await assert.rejects(corpus(records, { store: put(`store-${name}.json`, content) }), message, name);
+      ['list', storeOf({ notInFacts: [] }), /has no notInFacts/], ['cik', storeOf({ notInFacts: { 1045810: filing } }), /notInFacts of 1045810 cannot be read/], ['empty', storeOf({ notInFacts: { [cik('NVDA')]: [] } }), /cannot be read/], ['form', storeOf({ notInFacts: { [cik('NVDA')]: [{ accn: 'x' }] } }), /cannot be read/], ['half', '{"schema":', /JSON/]]) await assert.rejects(corpus(records, { store: put(`store-${name}.json`, content) }), message, name);
     await assert.rejects(corpus(records, { store: path.join(TMP, 'no-store.json') }), /ENOENT/);
     const line = (more) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/official-corpus.js'), '--records', pack(records), '--raw', path.join(TMP, 'raw'), '--out', path.join(TMP, 'corpus-' + folders++), '--eps', EPS, '--cash', CASH, '--day', F.asOf, '--as-of', F.asOf, '--min', '20', ...more], { encoding: 'utf8' });
     assert.equal(line([]).status, 2, 'the command needs the store'); const said = line(['--store', put('store-line.json', storeOf({ notInFacts: one('NVDA', '10-K/A') }))]); assert.equal(said.status, 0, said.stderr); assert.match(said.stdout, /^::warning::.*: NVDA 10-K\/A$/m);
@@ -297,7 +297,7 @@ const child = (on, code) => {
     for (const row of [{ t, ps }, { t, ps, zb: '2026-01-31' }, { t, zb: end }, { t, dy: s.metrics.dividendYield?.value ?? 1, zb: end }]) assert.ok(differences(row, s).some((d) => /beside/.test(d)), JSON.stringify(row));
   });
   await check('new reports: the newest report per firm after the store day; a gap, a block and half a file stop, the last day may still be missing', async () => {
-    const { newReports, lateDays } = require('../scripts/official-new-reports.js');
+    const { newReports, lateDays, readReports } = require('../scripts/official-new-reports.js');
     const text = (rows) => ['Description:           Daily Index of EDGAR Dissemination Feed by Company Name', '', 'Company Name                                                  Form Type   CIK         Date Filed  File Name', '-'.repeat(140),
       ...rows.map(([form, cik]) => 'SOME FIRM'.padEnd(62) + form.padEnd(12) + String(cik).padEnd(12) + '20261222    edgar/data/' + cik + '/0000000001-26-000001.txt')].join('\n');
     const many = Array.from({ length: 120 }, (_, i) => ['4', 9000 + i]), index = { 20261218: text([...many, ['10-Q', 1]]), 20261221: text([...many, ['10-Q', 2], ['8-K', 3], ['NT 10-Q', 4]]), 20261222: text([...many, ['10-K/A', 2]]), 20261223: null };
@@ -309,6 +309,11 @@ const child = (on, code) => {
     await assert.rejects(run({ 20261222: text(many.slice(0, 20)) }), /20 rows/);
     const late = await run({ 20261216: text([...many, ['10-Q', 5], ['10-Q', 2]]), 20261217: null, 20261215: text(many.slice(0, 20)) }, { late: ['2026-12-15', '2026-12-16', '2026-12-17'] });
     assert.deepEqual([late.withoutIndex, got.withoutIndex], [['2026-12-15', '2026-12-17'], []]); assert.deepEqual([late.reports['0000000005'].filed, late.reports['0000000002'].filed], ['2026-12-16', '2026-12-22'], 'a report on a day the store read without an index, and the later one of two');
+    const on16 = { 20261216: text([...many, ['10-Q', 5], ['10-K/A', 6], ['10-Q', 7], ['10-Q', 8]]) }, has = (filed, accn = 'other') => ({ filed, accn }), known = new Map([['0000000005', has('2026-12-18')], ['0000000006', has('2026-12-18')], ['0000000007', has('2026-12-16', '0000000001-26-000001')], ['0000000008', has('2026-12-14')], ['0000000002', has('2026-12-18')]]);
+    assert.deepEqual(Object.keys((await run(on16, { late: ['2026-12-16'], known })).reports).sort(), ['0000000002', '0000000006', '0000000008'], 'what the store has read is no unread report; a correction and a later day stay');
+    assert.equal((await run({ 20261218: null, 20261217: index[20261218] }, { late: ['2026-12-18'] })).through, '2026-12-22', 'a late day is not the day that has to be there');
+    await assert.rejects(run({ 20261218: null, 20261217: null }, { late: ['2026-12-18'] }), /2026-12-17 was not read in full/);
+    const read_ = readReports(STORE); assert.equal(read_.size, F.statements.filter((s) => s.status === 'ok').length); assert.equal(read_.get(F.statements[0].cik).accn, F.statements[0].newest.accn);
     const days = (more) => lateDays(put(`late-${folders++}.json`, storeOf(more)), F.asOf); assert.deepEqual(days({ daysWithoutIndex: ['2026-12-17', '2026-12-16'] }), ['2026-12-16', '2026-12-17']);
     for (const bad of [{ daysWithoutIndex: undefined }, { daysWithoutIndex: ['17.12.'] }, { daysWithoutIndex: ['2026-12-22'] }]) assert.throws(() => days(bad), /which days had no index/); assert.throws(() => days({ asOf: '2026-12-18' }), /no store of/);
   });
@@ -378,6 +383,8 @@ const child = (on, code) => {
 
   await check('workflow: the store comes from the pointer and its dated archive only; whatever is missing, changed or of another day stops the step', async () => {
     await assert.rejects(assemble({ ...INPUT, fx: path.join(TMP, 'no-rates.json') }), /no-rates\.json/, 'the rates come from the store');
+    const shadow = spawnSync(process.execPath, [path.join(ROOT, 'scripts/official-snapshot-shadow.js'), '--snapshots', path.join(TMP, 'raw'), ...['statements', 'dates', 'size', 'admission'].flatMap((k) => ['--' + k, INPUT[k]]), '--ciks', INPUT.ciks, '--as-of', F.asOf, '--fx', path.join(TMP, 'no-rates.json'), '--out', path.join(TMP, 'shadow-rates')], { encoding: 'utf8' });
+    assert.equal(shadow.status, 1); assert.match(shadow.stderr, /no-rates\.json/, 'on the command line too');
     const tarOf = (content, file = 'store.json') => { const dir = path.join(TMP, 'tar-' + folders++); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, file), typeof content === 'string' ? content : JSON.stringify(content)); const r = spawnSync('tar', ['-czf', 'a.tar.gz', file], { cwd: dir }); assert.equal(r.status, 0); return fs.readFileSync(path.join(dir, 'a.tar.gz')); };
     const name = `official-store-${F.asOf}.tar.gz`, sha = (b) => require('node:crypto').createHash('sha256').update(b).digest('hex'), full = tarOf(storeOf());
     const release = (archive, pointer = {}, as = name) => { const dir = path.join(TMP, 'release-' + folders++); fs.mkdirSync(dir); if (archive) fs.writeFileSync(path.join(dir, as), archive); if (pointer) fs.writeFileSync(path.join(dir, 'official-store.json'), typeof pointer === 'string' ? pointer : JSON.stringify({ schema: 'official-store-pointer/v1', name, asOf: F.asOf, sha256: archive ? sha(archive) : '0'.repeat(64), ...pointer })); return openStore(dir, TMP); };

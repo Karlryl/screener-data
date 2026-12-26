@@ -13,12 +13,15 @@
  * it) is read all the same: it is surely there, so a refusal by the SEC (403 for a missing file and for a blocked reader alike) cannot pass as "nothing new".
  * Only the last day before the run may still be missing, because the SEC writes it at night; `through` names the last day read.
  * store.json names the days up to the store day whose index SEC had not published when the store was built (`daysWithoutIndex`). They are asked
- * for here again, and a firm with a report on such a day is marked like one with a later report. A day that is still not there, or holds a stub, is
- * named in the file and as a warning; it cannot stop the run, because SEC may never publish it.
+ * for here again, and a firm with a report on such a day is marked like one with a later report, unless the statements of the store hold that report
+ * or one filed after it. For a correction only the first counts: nobody can say whether the store has read it. A day whose index cannot be read, or
+ * holds a stub, is named in the file and as a warning; a missing index of such a day does not stop the run, because SEC may never publish it.
  * NOT seen: a notice that old figures can no longer be relied on (8-K item 4.02) and reports on form 6-K; the index names no items.
  * Exit 0 ok, 1 the index could not be read in full (the run then stops), 2 wrong arguments.
  */
 const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
 const { companyIndexUrl, isIndexDay, isDailyIndexText, parseFormIndex } = require('../lib/sec-daily-index.js');
 const { RATE_DELAY_MS, RATE_LIMIT_BACKOFF_MS } = require('../lib/sec-rate-limit.js');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
@@ -38,6 +41,12 @@ function lateDays(file, asOf) {
   return [...days].sort();
 }
 
+/** The newest report the store has read, per firm. @param {string} file store.json; the statements lie beside it. @returns {Map<string, {accn: string, filed: string}>} By CIK. */
+function readReports(file) {
+  const rows = zlib.gunzipSync(fs.readFileSync(path.join(path.dirname(file), 'statements', 'statements.ndjson.gz'))).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  return new Map(rows.filter((s) => s.status === 'ok' && s.newest?.accn && isDay(s.newest.filed)).map((s) => [s.cik, s.newest]));
+}
+
 /** Text of an address, or null when the SEC says it is not there. @param {string} url Address. @returns {Promise<string|null>} Body. */
 async function get(url) {
   for (let turn = 1; ; turn++) {
@@ -55,17 +64,18 @@ async function get(url) {
 
 /**
  * Reads the days.
- * @param {{asOf: string, day: string, late: string[], read?: function(string): Promise<string|null>}} opt Store day, run day, the days of lateDays() and, in a test, the reader.
+ * @param {{asOf: string, day: string, late: string[], known?: Map<string, object>, read?: function(string): Promise<string|null>}} opt Store day, run day, the days of lateDays(), the reports of readReports() and, in a test, the reader.
  * @returns {Promise<{asOf: string, day: string, through: string, withoutIndex: string[], reports: object}>} Per CIK the newest report { form, filed, accn }, and the days still without an index.
  */
-async function newReports({ asOf, day, late, read = get }) {
+async function newReports({ asOf, day, late, known = new Map(), read = get }) {
   const reports = {}, days = [], withoutIndex = [], rowsOf = (text) => (isDailyIndexText(text) ? parseFormIndex(text) : []);
   const take = (rows, d) => { for (const r of rows) if (REPORT.test(r.form)) reports[r.cik] = { form: r.form, filed: d, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] ?? null }; };
   // First, so that a report of a later day stands in the list.
   for (const d of late) { const text = await read(companyIndexUrl(d)), rows = text === null ? [] : rowsOf(text); if (rows.length < MIN_ROWS) withoutIndex.push(d); else take(rows, d); }
-  let known = asOf;
-  while (!isIndexDay(known)) known = new Date(Date.parse(known) - 86400000).toISOString().slice(0, 10);
-  for (let d = known; d < day; d = nextDay(d)) if (isIndexDay(d)) days.push(d);
+  for (const [cik, r] of Object.entries(reports)) { const has = known.get(cik); if (has && (has.accn === r.accn || (has.filed > r.filed && !r.form.endsWith('/A')))) delete reports[cik]; }
+  let first = asOf;
+  while (!isIndexDay(first) || late.includes(first)) first = new Date(Date.parse(first) - 86400000).toISOString().slice(0, 10);
+  for (let d = first; d < day; d = nextDay(d)) if (isIndexDay(d) && !late.includes(d)) days.push(d);
   let through = asOf;
   for (const d of days) {
     const text = await read(companyIndexUrl(d));
@@ -84,13 +94,13 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: see the head of scripts/official-new-reports.js'); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   if (!isDay(opt.asOf) || !isDay(opt.day) || !opt.store || !opt.out) { console.error('usage: see the head of scripts/official-new-reports.js'); return 2; }
   try {
-    const found = await newReports({ ...opt, late: lateDays(opt.store, opt.asOf) });
+    const late = lateDays(opt.store, opt.asOf), found = await newReports({ ...opt, late, known: late.length ? readReports(opt.store) : new Map() });
     writeFileAtomic(opt.out, JSON.stringify(found) + '\n');
     console.log(`[official-new-reports] ${Object.keys(found.reports).length} firms with a report the store has not read, read through ${found.through}`);
-    if (found.withoutIndex.length) console.log(`::warning::[official-new-reports] SEC still has no index of ${found.withoutIndex.join(', ')}; a report filed there is not seen`);
+    if (found.withoutIndex.length) console.log(`::warning::[official-new-reports] no index could be read for ${found.withoutIndex.join(', ')}; a report filed there is not seen`);
     return 0;
   } catch (e) { console.error('::error::[official-new-reports] ' + e.message); return 1; }
 }
 
-module.exports = { newReports, lateDays, main };
+module.exports = { newReports, lateDays, readReports, main };
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
