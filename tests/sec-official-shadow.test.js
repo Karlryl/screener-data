@@ -10,7 +10,7 @@ const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.
   'lib/official-snapshot.js', 'lib/sec-business-pack.js', 'lib/sec-official-shares.js', 'scripts/official-size-report.js', 'scripts/report-dates-report.js', 'scripts/sec-official-shares-report.js',
   'scripts/sec-share-events-fetch.js', 'scripts/sic-sector-report.js', 'tests/official-size.test.js', 'tests/sec-official-shares-report.test.js', 'tests/sec-official-shares.test.js',
   'lib/sec-hedge-revenue.js', 'tests/sec-hedge-revenue.test.js', 'tests/sec-cash-sign.test.js', 'tests/sec-cash-scope.test.js', 'tests/sec-total-debt.test.js',
-  'lib/official-parts.js', 'lib/official-store-inputs.js', 'scripts/official-store-build.js', 'tests/official-store.test.js', 'tests/official-snapshot.test.js']); // the last one only names this test in its own guard
+  'lib/official-parts.js', 'lib/official-store-inputs.js', 'scripts/official-store-build.js', 'tests/official-store.test.js', 'tests/official-store-fetch.test.js', 'tests/official-snapshot.test.js']); // the last one only names this test in its own guard
 const MARK = /sec-official|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits|sec-hedge-revenue/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
 

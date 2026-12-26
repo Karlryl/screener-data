@@ -15,6 +15,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { isAccession } = require('../lib/sec-names.js');
 const { statementPages } = require('../lib/sec-statement-page.js');
 const { newestReports } = require('../lib/sec-official-statements.js');
 const { isProducer } = require('../lib/sec-hedge-revenue.js');
@@ -55,6 +56,7 @@ async function main(argv) {
       const held = new Set(opt.breakdowns ? [] : Object.keys(printedSets(opt.print, cik)));
       const old = opt.breakdowns ? new Date(Date.parse(opt.asOf) - BREAKDOWN_DAYS * 864e5).toISOString().slice(0, 10) : '0000';
       for (const { accn } of reports.all.filter((r) => r.filed >= opt.since && r.filed >= old && !held.has(r.accn))) {
+        if (!isAccession(accn)) { failed.push('https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/ unusable accession number ' + JSON.stringify(accn)); continue; }
         const dir = path.join(opt.sec, opt.breakdowns ? 'breakdown' : 'face', cik, accn), base = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/';
         filings++;
         const summary = await get(dir, base, 'FilingSummary.xml');

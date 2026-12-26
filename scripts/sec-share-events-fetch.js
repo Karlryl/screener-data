@@ -19,6 +19,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { fetchBuffer } = require('../lib/fetch-retry.js');
+const { isAccession, isFileName } = require('../lib/sec-names.js');
 const { coverRowsFromInstance, coversOf, newestCover } = require('../lib/sec-official-shares.js');
 const { plainText, splitSentences } = require('../lib/sec-share-events.js');
 
@@ -64,10 +65,12 @@ async function late(opt, get) {
     const subs = readGz(file);
     for (const f of listOf(subs)) {
       if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || read.has(f.accn) || done.has(f.accn)) continue;
-      const body = f.inline ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
+      const usable = isAccession(f.accn) && (!f.inline || isFileName(f.document));
+      if (!usable) console.error(cik + ' unusable name in the filing list: ' + JSON.stringify([f.accn, f.document]));
+      const body = f.inline && usable ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
       let found = null;
       try { found = body && coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name }); } catch (e) { console.error(e.message); }
-      if (!found) { done.add(f.accn); rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed, ...(f.inline && { failed: true }) }); continue; }
+      if (!found) { done.add(f.accn); rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed, ...((f.inline || !usable) && { failed: true }) }); continue; }
       for (const k of ['sub', 'num', 'txt', 'dim']) rows[k].push(...found[k]);
       read.add(f.accn);
       if (++fresh % 50 === 0) keep();   // so that an interrupted run goes on from here
@@ -128,7 +131,7 @@ async function receipts(opt, get) {
     const subs = readGz(file);
     if (receiptsOf(subs) !== null) continue;
     found[cik] = false;
-    for (const page of subs.filings.files) { const body = await get('https://data.sec.gov/submissions/' + page.name); if (!body) { found[cik] = null; break; } if (JSON.parse(body.toString('utf8')).form.some((f) => f.startsWith('F-6'))) { found[cik] = true; break; } }
+    for (const page of subs.filings.files) { const usable = /^CIK\d{10}-submissions-\d+\.json$/.test(page.name); if (!usable) console.error(cik + ' unusable name of a page of the filing list: ' + JSON.stringify(page.name)); const body = usable ? await get('https://data.sec.gov/submissions/' + page.name) : null; if (!body) { found[cik] = null; break; } if (JSON.parse(body.toString('utf8')).form.some((f) => f.startsWith('F-6'))) { found[cik] = true; break; } }
   }
   writeFileAtomic(path.join(opt.cache, 'receipts.json'), JSON.stringify(found, null, 1) + '\n');
   console.log(JSON.stringify({ checked: Object.keys(found).length, withReceipts: Object.values(found).filter(Boolean).length }));
@@ -146,6 +149,7 @@ async function events(opt, get) {
   }
   const documents = [], missing = [];
   for (const w of wanted) {
+    if (!isAccession(w.accn) || !isFileName(w.file)) { console.error(w.cik + ' unusable name of a report: ' + JSON.stringify([w.accn, w.file])); missing.push(w); continue; }
     const file = path.join(opt.cache, 'texts', w.accn, w.file.replace(/[^\w.-]/g, '_') + '.gz');
     if (!fs.existsSync(file)) {
       const body = await get(documentUrl(w.cik, w.accn, w.file));

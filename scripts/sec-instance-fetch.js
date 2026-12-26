@@ -13,6 +13,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { isAccession, isFileName } = require('../lib/sec-names.js');
 
 const readGz = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
 
@@ -57,13 +58,14 @@ async function main(argv) {
   for (const [cik, ticker] of [...firms].sort()) {
     const file = (d) => path.join(opt.sec, d, cik + '.json.gz');
     for (const f of named ? named.found.get(cik) : missingFilings(fs.existsSync(file('facts')) ? readGz(file('facts')) : null, readGz(file('subs')), opt.from, opt.asOf)) {
+      if (!isAccession(f.accn) || !isFileName(f.document)) { failed.push(ticker + ' ' + f.accn + ' unusable name in the filing list, document ' + JSON.stringify(f.document)); continue; }
       const target = path.join(opt.out, cik, f.accn + '.xml.gz');
       if (fs.existsSync(target)) { cached++; bytes += fs.statSync(target).size; continue; }
       if (bytes > Number(opt.maxMb) * 1e6) { console.error('size limit reached before ' + ticker + ' ' + f.accn); return 1; }
       const url = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + f.accn.replace(/-/g, '') + '/' + f.document.replace(/\.htm$/, '_htm.xml');
       await new Promise((resolve) => setTimeout(resolve, 260));
       let status = 0, body = null;
-      try { const res = await fetch(url, { headers: { 'User-Agent': agent } }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
+      try { const res = await fetch(url, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(180000) }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
       if (!body) { failed.push(ticker + ' ' + f.accn + ' ' + status); if (++refused >= 3) { console.error('three refusals in a row, stopped: ' + failed.join('; ')); return 1; } continue; }
       refused = 0; fetched++;
       const gz = zlib.gzipSync(body); bytes += gz.length;

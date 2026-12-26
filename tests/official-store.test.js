@@ -237,14 +237,40 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     a.answered(200); await b.slot(); await b.slot(); await assert.rejects(a.slot(), (e) => e instanceof NetStop && e.why === 'budget');
     startBudget(file, { minutes: 60, requests: 99, now: t }); waits.length = 0; let sent = 0;
     const answers = [403, 429, 200, 503, 0, 500, 403], get = reader(limiter(file, clock), 'agent', async () => { const status = answers[sent++]; if (!status) throw new Error('no line'); return { status, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) }; });
-    assert.equal((await get('https://x/')).status, 200); assert.deepEqual(waits.slice(0, 2), [30000, 60000]);
-    await assert.rejects(get('https://x/'), (e) => e.why === 'refused'); assert.equal(sent, 7, 'four refusals in a row end the run');
+    assert.equal((await get('https://www.sec.gov/x')).status, 200); assert.deepEqual(waits.slice(0, 2), [30000, 60000]);
+    await assert.rejects(get('https://www.sec.gov/x'), (e) => e.why === 'refused'); assert.equal(sent, 7, 'four refusals in a row end the run');
     startBudget(file, { minutes: 1, requests: 99, now: t }); limiter(file, clock).answered(403); limiter(file, clock).answered(403); await assert.rejects(limiter(file, clock).slot(), /time of this run/, 'no waiting beyond the budget');
-    startBudget(file, { minutes: 60, requests: 9, now: t }); await assert.rejects(reader(limiter(file, clock), 'agent', async () => ({ status: 200, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(3) }))('https://x/', { range: [0, 0] }), /not delivered as asked/);
+    startBudget(file, { minutes: 60, requests: 9, now: t }); await assert.rejects(reader(limiter(file, clock), 'agent', async () => ({ status: 200, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(3) }))('https://www.sec.gov/x', { range: [0, 0] }), /not delivered as asked/);
     // The same limiter in a process of its own: an empty budget ends it with 3.
     startBudget(file, { minutes: 60, requests: 0 });
     const child = (code) => spawnSync(process.execPath, ['-r', path.join(__dirname, '../lib/official-store-net.js'), '-e', code], { env: { ...process.env, OFFICIAL_STORE_NET: file }, encoding: 'utf8' });
     assert.equal(child("fetch('http://127.0.0.1:9/')").status, 3); assert.equal(child("require('node:https').get('https://127.0.0.1:9/', {}, () => {}).setTimeout(5, () => {})").status, 3);
+  });
+
+  await check('the contact goes to SEC only, over no redirect, and into no message', async () => {
+    const file = path.join(fresh('net'), 'net.json'), seen = [], answer = (status) => async (url, o) => { seen.push([url, o.redirect]); return { status, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) }; };
+    startBudget(file, { minutes: 60, requests: 99 }); const quick = () => limiter(file, { now: Date.now, sleep: async () => { startBudget(file, { minutes: 60, requests: 99 }); } });
+    for (const url of ['https://other.example/x', 'http://www.sec.gov/x', 'https://sec.gov.other.example/', 'https://notsec.gov/', 'https://www.sec.gov@other.example/']) await assert.rejects(reader(quick(), 'agent', answer(200))(url), /the contact goes to sec.gov only/, url);
+    assert.deepEqual(seen, [], 'nothing was sent');
+    await assert.rejects(reader(quick(), 'agent', answer(302))('https://data.sec.gov/x'), /redirect refused/); assert.deepEqual(seen, [['https://data.sec.gov/x', 'manual']]);
+    startBudget(file, { minutes: 600, requests: 99, now: 1 }); let t = 1; const secret = 'Dummy PROBE\nsecond';
+    await assert.rejects(reader(limiter(file, { now: () => t += 1, sleep: async (ms) => { t += ms; } }), secret)('https://www.sec.gov/x'), (e) => e.why === 'refused' && !e.message.includes('PROBE') && /TypeError/.test(e.message)); assert.ok(!fs.readFileSync(file, 'utf8').includes('PROBE'));
+    const { assertSecContact } = require('../lib/sec-user-agent.js'), was = process.env.SEC_CONTACT;
+    try { process.env.SEC_CONTACT = 'Dummy PROBE@example.com\nsecond'; assert.throws(assertSecContact, (e) => /Steuerzeichen/.test(e.message) && !e.message.includes('PROBE')); process.env.SEC_CONTACT = ' Dummy PROBE@example.com\n'; assert.equal(assertSecContact(), 'Dummy PROBE@example.com'); } finally { if (was === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = was; }
+    // The scripts behind the limiter: a stand-in for the line below it says what would have been sent.
+    const stub = path.join(fresh('stub'), 's.js'), child = (code) => { startBudget(file, { minutes: 60, requests: 9 }); const r = spawnSync(process.execPath, ['-r', stub, '-r', path.join(__dirname, '../lib/official-store-net.js'), '-e', code], { env: { ...process.env, OFFICIAL_STORE_NET: file, SEC_CONTACT: 'Dummy PROBE@example.com' }, encoding: 'utf8' }); return [r.status, r.stdout.trim(), /PROBE/.test(r.stderr)]; };
+    put(stub, "globalThis.fetch = async (u, o = {}) => { console.log(String(u) + ' ' + (o.redirect || 'follow')); return new Response('x'); }; require('node:https').get = (u) => { console.log('get ' + u); process.exit(0); };");
+    const own = "{ headers: { 'User-Agent': process.env.SEC_CONTACT } }";
+    assert.deepEqual(child("fetch('https://other.example/', " + own + ")"), [1, '', false]); assert.deepEqual(child("require('node:https').get('https://other.example/', " + own + ", () => {})"), [1, '', false]);
+    assert.deepEqual(child("fetch('https://www.sec.gov/x', " + own + ")"), [0, 'https://www.sec.gov/x manual', false]); assert.deepEqual(child("require('node:https').get('https://www.sec.gov/x', " + own + ", () => {})"), [0, 'get https://www.sec.gov/x', false]);
+    assert.deepEqual(child("fetch('https://www.ecb.europa.eu/x')"), [0, 'https://www.ecb.europa.eu/x follow', false], 'a request without the contact goes as before');
+  });
+
+  await check('a name of SEC that is none: the firm is refused alone and named, a bad CIK ends the reading', async () => {
+    const dir = fresh('names'), source = sec({ day: after(D1) }), evil = '../../../x', bent = { ...source, get: async (url, o) => { const r = await source.get(url, o); return /submissions\/CIK0000000002/.test(url) ? { ...r, body: Buffer.from(r.body.toString().replaceAll(accn(2, 1), evil)) } : r; } };
+    const first = await input(dir, D1, { source: bent, bulkFrom: 99 }); assert.match(first.open['0000000002'].reasons.names, /unusable accession numbers in the filing list: \["\.\.\/\.\.\/\.\.\/x"\]/); assert.deepEqual(Object.keys(first.open), ['0000000002']); assert.equal(loadManifest(dir).firms['0000000002'].newest, null);
+    assert.deepEqual((await input(dir, D1, { source })).open, {}, 'and comes back with a sound list');
+    assert.throws(() => listOf([], [{ cik_str: '../1', ticker: 'X' }]), /unusable CIK for "X"/); assert.throws(() => listOf([], [{ cik_str: 12345678901, ticker: 'X' }]), /unusable CIK/);
   });
 
   const good = await parts(anew, D2).catch((e) => { failed++; console.log('FAIL parts ' + e.stack); });
@@ -335,6 +361,11 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual([...yml.matchAll(/^ +(contents|actions): write/gm)].map((x) => x[1]), ['actions', 'contents']); assert.match(jobs.tidy, /actions: write/); assert.match(jobs.publish, /contents: write/);
     const uses = [...yml.matchAll(/uses: (\S+)/g)].map((x) => x[1]); assert.ok(uses.length >= 7 && uses.every((u) => /^actions\/[\w/-]+@[0-9a-f]{40}$/.test(u))); assert.doesNotMatch(yml, /git (push|commit)/);
     const daily = fs.readFileSync(path.join(__dirname, '../.github/workflows/daily-pull.yml'), 'utf8'); for (const u of uses) assert.ok(daily.includes(u), u + ' is the pin of the daily pull');
+    const steps_ = Object.values(jobs).flatMap((j) => j.split(/^ {6}- name: /m).slice(1)), holding = (what) => steps_.filter((s) => s.includes(what)).map((s) => s.split('\n')[0]);
+    assert.ok(Object.values(jobs).every((j) => !/^ {4}env:/m.test(j)) && !/^env:/m.test(yml), 'no secret for a whole job'); assert.deepEqual(holding('secrets.'), ['Read what is new']);
+    assert.deepEqual(holding('github.token'), ['Find the data day and its snapshots', 'Check and pack', 'Keep the two newest input folders', 'Publish the archive, read it back, then move the pointer']);
+    assert.match(jobs.build, /--json databaseId,event --jq '\[\.\[\] \| select\(\.event == "schedule" or \.event == "workflow_dispatch"\)\]\[0\]/); assert.match(jobs.tidy, /gh cache list --ref "\$GITHUB_REF" --key official-store-inputs-v1- /);
+    assert.match(jobs.build, /=~ \^\[0-9\]\{1,3\}\$ \]\] \|\| \[ "\$MINUTES" -gt 280 \]/); assert.ok(Number(/timeout-minutes: (\d+)/.exec(jobs.build)[1]) >= 280 + 60, 'an hour for build and saving');
     assert.ok(jobs.publish.indexOf('--verify') < jobs.publish.lastIndexOf('official-store.json --clobber') && jobs.publish.split('--clobber').length === 2, 'the pointer goes last and is the only file written over');
   });
 

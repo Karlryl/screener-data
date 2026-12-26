@@ -43,9 +43,6 @@ jobs:
     permissions:
       contents: read
       actions: read   # the snapshots artifact of the daily pull
-    env:
-      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-      GH_TOKEN: ${{ github.token }}
     outputs:
       complete: ${{ steps.inputs.outputs.complete }}
       name: ${{ steps.pack.outputs.name }}
@@ -66,13 +63,15 @@ jobs:
         id: day
         env:
           AS_OF_INPUT: ${{ inputs.as_of }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           today=$(date -u +%Y-%m-%d); as_of="$AS_OF_INPUT"
           if [ -z "$as_of" ]; then as_of=$(ls board-history | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | awk -v t="$today" '$0 < t' | tail -1); fi
           if ! [[ "$as_of" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error::no data day"; exit 1; fi
           for f in "board-history/$as_of" "prices/$as_of.json"; do if [ ! -e "$f" ]; then echo "::error::$f is missing; $as_of is no day of the daily pull"; exit 1; fi; done
-          run=$(gh run list --workflow daily-pull.yml --branch main --status success --created "$as_of" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          # A branch called main of a fork counts as main here; only these two events are sure to be ours.
+          run=$(gh run list --workflow daily-pull.yml --branch main --status success --created "$as_of" --limit 20 --json databaseId,event --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].databaseId // empty')
           if [ -z "$run" ]; then echo "::error::no finished daily pull of $as_of"; exit 1; fi
           gh run download "$run" --name snapshots --dir "$RUNNER_TEMP/snapshots"
           count=$(find "$RUNNER_TEMP/snapshots" -name '*.json' | wc -l)
@@ -93,9 +92,10 @@ jobs:
         env:
           AS_OF: ${{ steps.day.outputs.as_of }}
           MINUTES: ${{ inputs.minutes || '240' }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
         run: |
           set -uo pipefail
-          if ! [[ "$MINUTES" =~ ^[0-9]+$ ]] || [ "$MINUTES" -gt 280 ]; then echo "::error::minutes has to be a number up to 280, so that build and saving fit into the job"; exit 1; fi
+          if ! [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] || [ "$MINUTES" -gt 280 ]; then echo "::error::minutes has to be a number up to 280, so that build and saving fit into the job"; exit 1; fi
           node --max-old-space-size=6000 scripts/official-store-inputs.js --dir official-store-inputs --work "$RUNNER_TEMP/work" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" --minutes "$MINUTES"
           code=$?
           if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -128,6 +128,7 @@ jobs:
         if: steps.inputs.outputs.complete == 'yes'
         env:
           FIRST: ${{ inputs.first && 'yes' || 'no' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           before=(--first yes)
@@ -161,14 +162,14 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write   # deletes caches, and only those with the prefix below
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - name: Keep the two newest input folders
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh cache list --key official-store-inputs-v1- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' | while read -r id; do gh cache delete "$id"; done
+          gh cache list --ref "$GITHUB_REF" --key official-store-inputs-v1- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' | while read -r id; do gh cache delete "$id"; done
 
   publish:
     needs: build
@@ -177,9 +178,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write   # release assets
-    env:
-      GH_TOKEN: ${{ github.token }}
-      NAME: ${{ needs.build.outputs.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -192,6 +190,9 @@ jobs:
 
       # The dated archive first and never over an older one; the pointer last, once the published bytes are proven to be ours.
       - name: Publish the archive, read it back, then move the pointer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
         run: |
           set -euo pipefail
           gh release view official-store > /dev/null || gh release create official-store --prerelease --title "Official store" --notes "Input of the daily pull, see docs/w17/s8-daily-store.md"
