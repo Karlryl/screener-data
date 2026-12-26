@@ -56,22 +56,29 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count.
 5. The source label names the calculation and the report with the rights.
 
-## What the reports say: the first 100 firms
+## What the reports say: all 189 firms
 
 Every unlisted class was read twice, the second reader without the first result; differences were settled in the full text. Table: `s11-klassenrechte.csv` (sentence, section, accession number), for the code `configs/share-class-rights.json`.
 
-| Result | Firms | Names |
-| --- | ---: | --- |
-| every class proven, value can be formed | 80 | see the table |
-| empty: units outside the cover page | 10 | NMRK, SPG, HLNE, BROS, EVR, MC, PBF, OWL, CVNA, ACN |
-| empty: same claim, but no exchange named | 3 | TOP, SUN (class D), FHI (class A) |
-| empty: a class not proven | 4 | F, CME, CWEN, ANDG |
-| empty: more than 5 % apart from the other source, cause not found | 3 | LGN, YOU, RSI |
+| Result | First 100 | Other 89 | Names of the empty ones |
+| --- | ---: | ---: | --- |
+| every class proven, value can be formed | 80 | 76 | see the table |
+| empty: units outside the cover page | 10 | 6 | NMRK, SPG, HLNE, BROS, EVR, MC, PBF, OWL, CVNA, ACN; AMH, ESRT, LAMR, MDLN, PJT, RYAN |
+| empty: same claim, but no exchange with a rate | 3 | 3 | TOP, SUN (class D), FHI (class A); BAM, OPY, ROAD |
+| empty: a class not proven | 4 | 3 | F, CME, CWEN, ANDG; STZ, WTTR, ARXS |
+| empty: more than 5 % apart from the other source, cause not found | 3 | 1 | LGN, YOU, RSI; KNTK |
+
+"First 100" are the firms in the first 50 of an industry board.
 
 - Ford: class B becomes common stock one for one only for a sale, and the order in a liquidation differs.
 - CME: classes B-1 to B-4 (3,138 shares) cannot be converted; the dividend is equal per share, the sentence on a liquidation names no share per share.
 - Clearway: class B leads into class A, and class A is not on the cover.
 - Andersen: about 1 % of class B stands beside option-like units with a hurdle price; no sentence covers the whole class.
+- Constellation Brands: class 1 becomes class A one for one, but only when the share received is sold at once, and its cash dividend is lower.
+- Select Water: the small documents name neither the exchange of class B with its unit nor a rate.
+- Arxis: the "Convertible Common Stock" (one share) becomes class B by a rate that no document read prints.
+- Red Rock: the rate moves; the annual report prints 0.908, the newest quarterly report prints none. The class counts as proven, but the value stays empty until a report with the count prints the rate.
+- Universal Health: the report does not say "at any time". Classes A, C and D are convertible share for share and "substantially similar except that each class has different voting rights"; that is read as the same claim.
 
 ### The alarm
 
@@ -83,6 +90,9 @@ A cause is written down only when the other source's number of shares can be reb
 | --- | ---: | --- |
 | LUNR | +31.0 % | class A only |
 | APAM | +14.2 % | class A only |
+| AVEX | +83.2 % | class A only |
+| TRLV | +13.0 % | class B one for one; the report says 100 listed shares for each |
+| CENT | -8.6 % | all three classes at the price of the common stock (35.00; class A 31.33) |
 | TW | +8.4 % | all but class C (18,000,000) |
 | FLNC | -5.2 % | class B-1 of a year before (51,499,195; now 41,432,781) |
 | BATRA | -5.2 % | all three series at the price of series A |
@@ -90,23 +100,26 @@ A cause is written down only when the other source's number of shares can be reb
 | SEI | -19.7 % | class B with two older counts together: 19,655,171 + 10,734,852 |
 | VIRT | -28.4 % | class D twice (60,091,740), class C with 7,970,185 |
 
-Not rebuilt, so empty. In all three the firm's own table of the partnership fits the cover, which speaks against units outside of it:
+Not rebuilt, so empty. In the first three the firm's own table of the partnership fits the cover, which speaks against units outside of it:
 
 - LGN, -30.1 %: the 10-Q for September 2026 lists all units, 77,037,919 of the firm and 31,171,134 of the others, together 100 %. The other source fits a second counting of class B (46,680,762 of the listing) only to about 60,000 shares.
 - YOU, -13.0 %: other owners 24.21 % by the 10-Q, 24.1 % by the cover.
 - RSI, -5.3 %: other owners 50.10 % by the 10-Q, 50.2 % by the cover. The other source's number of class V (128,620,693) lies between the covers of April and July 2026, so it is probably an older count.
+- KNTK, -5.7 %: 79,936,866 class C shares on the cover of November 2026; the other source has 9.8 million more shares than the cover, no filed count fits. Units are still being redeemed one for one.
 
-Questions for the decision: is 5 % the right line? And is the firm's own table of all units enough in place of a cause? Then LGN, YOU and RSI would have a value.
+Questions for the decision: is 5 % the right line? And is the firm's own table of all units enough in place of a cause? Then LGN, YOU and RSI would have a value, and KNTK as well (its notes print an equal number of units and class C shares).
 
 ## Second question of method: the same claim without an exchange
 
 TOP Financial: class A and class B "rank pari passu with one another and have the same rights, preferences, privileges and restrictions" except for voting and conversion (exhibit 4 of the annual report), but class B cannot be converted into class A. Sunoco: the class D units are "economically equivalent" to the common units, and no exchange is mentioned. May such a class be counted at the price of the listed one? Until this is decided the result is `same-claim-not-convertible` and the value stays empty.
 
+The same holds for Brookfield Asset Management (class B, equal in dividends and in a liquidation), Oppenheimer (class B, equal but for the vote) and Construction Partners (class B, convertible, but the documents read print no rate). Federated Hermes belongs here too.
+
 ## Third question of method: units that stand outside the cover page
 
 Some firms have units of the partnership below that can be exchanged for shares, but no share on the cover stands for them. The cover then proves every class and the sum is still too low.
 
-Found in the reports of the first 100 firms: Newmark (limited partnership units, 69.8 million on average in 2025), Simon Property (units of the operating partnership), Hamilton Lane (class C units of HLA), Dutch Bros (units the co-founder kept after surrendering 23 million class B shares), Evercore, Moelis, PBF Energy (862,780 units, 0.7 %), Blue Owl (29.5 million incentive units), Carvana (2 million class B units as adjusted), Accenture (579,052 exchangeable shares of Accenture Canada, under 0.1 %).
+Found in the first 100 firms: Newmark (limited partnership units, 69.8 million on average in 2025), Simon Property (units of the operating partnership), Hamilton Lane (class C units of HLA), Dutch Bros (units the co-founder kept after surrendering 23 million class B shares), Evercore, Moelis, PBF Energy (862,780 units, 0.7 %), Blue Owl (29.5 million incentive units), Carvana (2 million class B units as adjusted), Accenture (579,052 exchangeable shares of Accenture Canada, under 0.1 %). In the other 89: American Homes 4 Rent and Empire State Realty (units of the operating partnership; Empire State owns 61.4 % of them), Lamar (1.4 % of the units with others), Medline (incentive units), PJT Partners (its 128 class B shares are votes only and do not count the units), Ryan Specialty (class C incentive units).
 
 **Rule until Codex decides:** the value stays empty with the reason `units-outside-the-cover-page`; no ratio is built on it. The proof table names the sentence in the report (`unitsBeside`).
 
