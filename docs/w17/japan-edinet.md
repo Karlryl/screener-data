@@ -50,7 +50,7 @@ Growth is formed only where the rounding of the two figures cannot move it by on
 Unproven figures appear in `readings.json` for the check and never in the draft list (`to-be-proven-on-the-first-real-run`). On a day in late December nearly every firm with a fiscal year to March has a half-year report as its newest one. **The first draft list will therefore be short, and that is intended.**
 
 ## First real run
-1. Karl adds the repository secret `EDINET_KEY`. Without it the run stops red before any request.
+1. The owner of the repository adds the secret `EDINET_KEY`. Without it the run stops red before any request.
 2. The workflow must be on main (GitHub starts only those by hand). Start "JP EDINET official figures (shadow)" with mode `sample`. It reads about 400 lists at one request every three seconds (20 minutes or more), then the reports of 20 firms.
 3. Result: artifact `jp-edinet-shadow` with `summary.md`, `index.json`, `readings.json` and, when nothing failed, `official-view-draft.json`. Nothing is committed.
 4. Up to five firms of the sample have yearly figures already stored from the same source. Where the document is the same, any difference holds the list back.
