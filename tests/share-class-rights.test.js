@@ -16,7 +16,7 @@ const AS_OF = '2026-12-19', ANNUAL = '0000000001-26-000001', Q3 = '0000000001-26
 const A = 'ClassOfStock=CommonClassA;', B = 'ClassOfStock=CommonClassB;', C = 'ClassOfStock=CommonClassC;';
 const row = (name, value, symbol, price = 10) => ({ class: name, value, asOf: '2026-10-20', symbols: symbol ? [symbol] : [], price: symbol ? price : null, currency: symbol ? 'USD' : null, priceDay: symbol ? '2026-12-18' : null, decimals: 0 });
 const record = (classes, extra = {}) => ({ cik: '1', accn: Q3, form: '10-Q', filed: '2026-10-29', asOf: '2026-10-20', value: null, reason: 'class-not-listed', classes, ...extra });
-const proof = (classes) => ({ accn: ANNUAL, period: '2025-12-31', classes });
+const proof = (classes) => ({ accn: ANNUAL, form: '10-K', period: '2025-12-31', classes });
 const same = { result: 'count-fixed', into: A, per: 1, claim: 'same' }, unit = { ...same, claim: 'unit' };
 const value = (r, p, day = AS_OF) => sumByRights(r, p, day);
 
@@ -63,13 +63,24 @@ test('the proof ends with the next annual report', () => {
   assert.equal(value(record(classes, { form: '10-K', asOf: '2026-10-01' }), p).rightsReason, 'class-rights-of-an-older-report');
   assert.equal(value(record(classes, { asOf: '2027-01-15' }), p, '2027-01-20').rightsReason, 'class-rights-of-an-older-report');
 });
+test('a proof read in a 10-Q ends with the first annual report and does not come back with the 10-Q after it', () => {
+  const p = { accn: Q3, form: '10-Q', period: '2026-09-30', classes: { [B]: same } }, classes = [row(A, 1000, 'X'), row(B, 100)], at = (asOf, day, extra) => value(record(classes.map((c) => ({ ...c, priceDay: c.priceDay && day })), { asOf, ...extra }), p, day);
+  assert.equal(at('2026-10-20', '2026-12-19').value, 11000);
+  assert.equal(at('2027-02-20', '2027-03-10', { form: '10-K', accn: '0000000001-27-000001' }).rightsReason, 'class-rights-of-an-older-report');
+  for (const count of ['2027-04-01', '2027-05-05', '2027-08-05']) assert.equal(at(count, '2027-08-10', { accn: '0000000001-27-000002' }).rightsReason, 'class-rights-of-an-older-report');
+});
 test('shares issued after the count, an old price and an old count give no value', () => {
   const p = proof({ [B]: same }), classes = [row(A, 1000, 'X'), row(B, 100)];
   assert.equal(value(record(classes, { newShares: { result: 'new-shares' } }), p).rightsReason, 'new-shares-after-count');
   assert.equal(value(record(classes, { newShares: { result: 'no-new-shares' } }), p).value, 11000);
+  for (const result of ['not-checked', 'fetch-failed']) assert.equal(value(record(classes, { newShares: { result } }), p).rightsReason, 'new-shares-not-checked');
   assert.equal(value(record([{ ...classes[0], priceDay: '2026-12-01' }, classes[1]]), p).rightsReason, 'price-too-old');
   assert.equal(value(record([{ ...classes[0], currency: 'EUR' }, classes[1]]), p).rightsReason, 'no-usd-price-of-the-listed-class');
   assert.equal(value(record(classes, { asOf: '2026-05-01' }), p).rightsReason, 'count-too-old');
+});
+test('a class named twice and a cover without a listed class give no value', () => {
+  assert.equal(value(record([row(A, 1000, 'X'), row(B, 100), row(B, 100)]), proof({ [B]: same })).rightsReason, 'one-class-twice');
+  assert.equal(value(record([row(A, 1000), row(B, 100)]), proof({ [B]: same })).rightsReason, 'no-listed-class');
 });
 test('any other record passes unchanged', () => {
   for (const r of [record([row(A, 1, 'X')], { value: 10, reason: null }), record([row(A, 1, 'X')], { reason: 'own-shares-unclear' })]) assert.equal(value(r, proof({})), r);
@@ -107,24 +118,43 @@ test('Legence: more than 5 % apart from the other source without a cause gives n
   assert.equal(at(8000, 0.1).rightsReason, 'apart-from-the-other-source-without-a-cause'); assert.equal(at(12500, 0.1).value, null);
   for (const other of [undefined, null, 0, NaN]) assert.equal(at(other).rightsReason, 'no-other-value-to-compare');
   assert.equal(valueByRights(r, undefined, AS_OF, 11000).rightsReason, 'class-rights-not-read');
+  // Several listings: each value of the other source has to fit, and one that is missing decides nothing.
+  assert.equal(at([11000, 11300, null]).value, 11000); assert.equal(at([11000, 10000]).rightsReason, 'apart-from-the-other-source-without-a-cause');
+  assert.equal(at([null, undefined]).rightsReason, 'no-other-value-to-compare');
 });
-test('the report with --class-rights hands the other value to the alarm', () => {
+test('the report: one answer per firm, a reason beside every empty value, and no run without the checks it builds on', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'class-rights-report-'));
   try {
-    const shares = path.join(dir, 'shares'), fsn = path.join(dir, 'fsn'), out = path.join(dir, 'out');
-    fs.mkdirSync(shares); fs.mkdirSync(fsn);
-    const listing = (ticker, cik, today) => ({ ...record([row(A, 1000, ticker), row(B, 100)], { cik }), ticker, name: ticker, board: 'b', today });
-    const rows = [listing('FITS', '1', 11000), listing('APART', '2', 15700), listing('ALONE', '3', null)];
-    fs.writeFileSync(path.join(shares, 'listings.json'), JSON.stringify(rows));
-    fs.writeFileSync(path.join(shares, 'report.json'), JSON.stringify({ asOf: AS_OF, board: { listings: 3 } }));
-    fs.writeFileSync(path.join(shares, 'shares.ndjson.gz'), zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n')));
-    fs.writeFileSync(path.join(fsn, '2026-11.json.gz'), zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
-    fs.writeFileSync(path.join(dir, 'rights.json'), JSON.stringify({ firms: Object.fromEntries(['1', '2', '3'].map((cik) => [cik, proof({ [B]: same })])) }));
-    const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', AS_OF, '--floor', '1', '--out', out, '--class-rights', path.join(dir, 'rights.json')], { encoding: 'utf8' });
-    assert.equal(run.status, 0, run.stderr);
-    const listed = JSON.parse(fs.readFileSync(path.join(out, 'listings.json'), 'utf8')), report = JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8'));
-    assert.deepEqual(listed.map((l) => l.evidence.marketCap.value), [11000, null, null]);
-    assert.deepEqual(report.classRights.withoutValue, [{ ticker: 'APART', reason: 'apart-from-the-other-source-without-a-cause' }, { ticker: 'ALONE', reason: 'no-other-value-to-compare' }]);
+    const [shares, fsn, facts, none] = ['shares', 'fsn', 'facts', 'none'].map((name) => { fs.mkdirSync(path.join(dir, name)); return path.join(dir, name); });
+    const two = (ticker, cik, today, classes = [row(A, 1000, ticker), row(B, 100)]) => ({ ...record(classes, { cik }), ticker, name: ticker, board: 'b', today });
+    const plain = (ticker, cik) => ({ ...record([row('', 1000, ticker)], { cik }), value: 10000, reason: null, ticker, name: ticker, board: 'b', today: 10000 });
+    const series = [row(A, 1000, 'SERA'), row(B, 100)];
+    const rows = [two('FITS', '1', 11000), two('APART', '2', 15700), two('ALONE', '3', null), two('UNCHECKED', '4', 11000), two('SERB', '5', 99000, series), two('SERA', '5', 11000, series),
+      two('ODD', '6', 11000), plain('GAP', '7'), plain('NOFACTS', '8'), plain('KEEPS', '9')];
+    const firms = [...new Map(rows.map((r) => [r.cik, r])).values()], write = (name, text) => { fs.writeFileSync(path.join(dir, name), text); return path.join(dir, name); };
+    write('shares/listings.json', JSON.stringify(rows)); write('shares/report.json', JSON.stringify({ asOf: AS_OF, board: { listings: rows.length } }));
+    write('shares/shares.ndjson.gz', zlib.gzipSync(firms.map((r) => JSON.stringify(r)).join('\n'))); write('fsn/2026-11.json.gz', zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
+    const average = (cik, val) => write(`facts/${cik}.json.gz`, zlib.gzipSync(JSON.stringify({ facts: { 'us-gaap': { WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [{ start: '2026-07-01', end: '2026-09-30', val, filed: '2026-10-29', form: '10-Q', accn: Q3 }] } } } } })));
+    for (const cik of ['1', '2', '3', '4', '5']) average(cik, 1100); average('6', 500); average('7', 500); average('9', 1000);
+    const rights = write('rights.json', JSON.stringify({ firms: Object.fromEntries(['1', '2', '3', '4', '5', '6'].map((cik) => [cik, proof({ [B]: same })])) }));
+    const cover = write('cover.ndjson', firms.map((r) => JSON.stringify({ cik: r.cik, accn: r.accn, url: 'u', classes: r.classes.map((c) => ({ class: c.class, value: c.value, passage: `There were ${c.value.toLocaleString('en-US')} shares outstanding.` })) })).join('\n'));
+    const issued = write('issued.json', JSON.stringify(Object.fromEntries(firms.filter((r) => r.cik !== '4').map((r) => [r.cik, { result: 'no-new-shares', issues: [] }]))));
+    const run = (out, ...more) => { const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', AS_OF, '--floor', '1', '--out', path.join(dir, out), ...more], { encoding: 'utf8' }); const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, out, name), 'utf8')); return { status: r.status, stderr: r.stderr, read }; };
+    const all = ['--cover', cover, '--new-shares', issued, '--class-rights', rights], full = run('full', ...all, '--facts', facts);
+    assert.equal(full.status, 0, full.stderr);
+    const caps = Object.fromEntries(full.read('listings.json').map((l) => [l.ticker, l.evidence.marketCap])), report = full.read('report.json');
+    assert.deepEqual(Object.entries(caps).map(([t, m]) => [t, m.value]), [['FITS', 11000], ['APART', null], ['ALONE', null], ['UNCHECKED', null], ['SERB', 11000], ['SERA', 11000], ['ODD', null], ['GAP', null], ['NOFACTS', 10000], ['KEEPS', 10000]]);
+    const whys = { APART: 'apart-from-the-other-source-without-a-cause', ALONE: 'no-other-value-to-compare', UNCHECKED: 'new-shares-not-checked', ODD: 'count-gap-unexplained' };
+    for (const [t, why] of Object.entries(whys)) assert.deepEqual([caps[t].reason, caps[t].rightsReason], ['class-not-listed', why], t);
+    assert.equal(caps.GAP.reason, 'count-gap-unexplained'); assert.equal(caps.FITS.rightsReason, undefined);
+    assert.deepEqual(report.classRights.withoutValue, Object.entries(whys).map(([ticker, reason]) => ({ ticker, reason })));
+    assert.deepEqual([report.shareCountCheck.held.map((r) => r.ticker), report.shareCountCheck.notCompared], [['GAP'], [{ ticker: 'NOFACTS', state: 'no-facts-file' }]]);
+    // Without the switches: the values of before and no word on rights.
+    const off = run('off'); assert.equal(off.status, 0, off.stderr);
+    assert.deepEqual(off.read('listings.json').filter((l) => l.evidence.marketCap.value !== null).map((l) => l.ticker), ['GAP', 'NOFACTS', 'KEEPS']);
+    assert.doesNotMatch(JSON.stringify(off.read('listings.json')), /rightsReason|byRight/);
+    for (const args of [['--class-rights', rights], ['--class-rights', rights, '--cover', cover], ['--class-rights', rights, '--new-shares', issued]]) assert.equal(run('stop', ...args).status, 2);
+    for (const args of [['--facts', none], ['--facts', path.join(dir, 'missing')], [...all.slice(0, 5), write('empty.json', '{"entries":{}}')]]) assert.equal(run('stop', ...args).status, 1, args.at(-1));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('Newmark: units that no share on the cover stands for leave the value empty', () => {
@@ -135,9 +165,11 @@ test('Newmark: units that no share on the cover stands for leave the value empty
 test('proof table: every entry names its filing, its sentence and a target that can be valued', () => {
   const { firms } = require('../configs/share-class-rights.json'), ACCN = /^\d{10}-\d{2}-\d{6}$/;
   const RESULTS = ['count-fixed', 'count-published', 'no-claim', 'held-by-firm', 'sum-of-classes', 'same-claim-not-convertible', 'not-proven'];
+  // The claim beside an exchange at will may be unknown or another one; these firms stand on the list of questions of method, and no other joins them by itself.
+  const NOT_SAME = ['AOS', 'ATRO', 'BATRA', 'CLOV', 'COKE', 'CRCL', 'DOCS', 'ERIE', 'EVER', 'FRVO', 'FWONK', 'HSY', 'IMKTA', 'RBLX', 'TSN'], notSame = [];
   assert.ok(Object.keys(firms).length > 0);
   for (const [cik, firm] of Object.entries(firms)) {
-    assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
+    assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.form, /^(10-K|10-Q)$/, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
     assert.ok(Object.keys(firm.classes).length > 0, firm.symbol);
     if ('unitsBeside' in firm) { const u = firm.unitsBeside; assert.ok(u.what && u.quote.length > 20 && u.section && u.url.includes('/' + u.accn.replace(/-/g, '') + '/'), firm.symbol); }
     if ('apart' in firm) { const { deviation, cause, proof: seen } = firm.apart; assert.ok(Math.abs(deviation) > 0.05 && cause && seen.length && seen.every((q) => q.quote && q.section && q.url.includes('/' + q.accn.replace(/-/g, '') + '/')), firm.symbol); }
@@ -152,8 +184,10 @@ test('proof table: every entry names its filing, its sentence and a target that 
         assert.match(p.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\//, at); assert.equal(p.url.split('/')[7], p.accn.replace(/-/g, ''), at);
       }
       if (!right.result.startsWith('count')) { assert.equal(right.per, undefined, at); continue; }
+      assert.ok(['same', 'unit', 'open', 'different'].includes(right.claim), at); if (['open', 'different'].includes(right.claim)) notSame.push(firm.symbol);
       assert.ok(right.per > 0 && right.per < 1e6, at); assert.ok(right.into && right.into !== name && !firm.classes[right.into], at);
       if (right.result === 'count-published') assert.match(right.rateAccn, ACCN, at);
     }
   }
+  assert.deepEqual(notSame.sort(), NOT_SAME);
 });

@@ -59,9 +59,14 @@ test('without an average nothing is compared and nothing changes', () => {
   for (const a of [null, { ...avg(100), end: '2026-01-31' }]) { const gap = shareCountGap(r, a); assert.equal(gap.state, 'not-compared'); assert.equal(applyShareCountGap(r, gap), r); }
 });
 test('every proof names its filing, its place and a quote', () => {
-  for (const [cik, list] of Object.entries(PROOFS)) for (const p of list) {
+  const check = (table) => { for (const [cik, list] of Object.entries(table)) for (const p of list) {
     assert.match(cik, /^\d{10}$/); assert.match(p.accn, /^\d{10}-\d{2}-\d{6}$/); assert.ok(p.quote && p.section);
     assert.ok(p.url.startsWith('https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + p.accn.replace(/-/g, '') + '/'));
     assert.ok(['exchangeable', 'issue', 'split'].includes(p.kind) && p.countAccn);
-  }
+  } };
+  check(PROOFS);
+  // The table is empty today, so the check itself is shown on a made-up entry.
+  const good = { kind: 'issue', countAccn: 'q3', accn: '0000000001-26-000009', quote: 'q', section: 's', url: 'https://www.sec.gov/Archives/edgar/data/1/000000000126000009/R1.htm' };
+  check({ '0000000001': [good] });
+  for (const bad of [{ kind: 'guess' }, { accn: 'x' }, { quote: '' }, { countAccn: undefined }, { url: good.url.replace('data/1/', 'data/2/') }]) assert.throws(() => check({ '0000000001': [{ ...good, ...bad }] }), assert.AssertionError);
 });

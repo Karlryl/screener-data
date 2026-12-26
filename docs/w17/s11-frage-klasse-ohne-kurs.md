@@ -51,9 +51,9 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 `lib/share-class-rights.js` holds the rule. It is switched off: only `scripts/official-size-report.js --class-rights <file>` uses it.
 
 1. Value = price of the listed class x (its shares + the shares the other classes can be exchanged into). Of several listed classes each keeps its own price; an unlisted class takes the price of the class it can be exchanged into.
-2. Each class has one of these results; every other one leaves the value empty. `count-fixed`: a constant rate stands in the report, and the holder may exchange at any time or has the same claim to dividends and liquidation. `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged; it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing. `sum-of-classes`: the line on the cover is the total of the other classes (Kiniksa); it adds nothing as long as it is exactly their sum.
-3. One class without a proof, units outside the cover page, or an alarm without a cause leaves the value empty. The lower bound stays as it is today.
-4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count.
+2. Each class has one of these results; every other one leaves the value empty. `count-fixed`: a constant rate stands in the report, and the holder may exchange when he wants or has the same claim to dividends and liquidation. A class that has no claim itself counts when it is given up together with a unit at that rate (`unit`, 46 classes); some of these exchanges are open on fixed dates only (Ares, Core & Main, SOLV Energy, TPG). `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged, or only against a payment like an option (ANI, USD 90.00 a share); it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing. `sum-of-classes`: the line on the cover is the total of the other classes (Kiniksa); it adds nothing as long as it is exactly their sum.
+3. One class without a proof, units outside the cover page, or an alarm without a cause leaves the value empty. The reason stands beside the old one (`rightsReason`). The lower bound stays as it is today.
+4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count. Seven firms have no annual report yet and were read in a 10-Q; their proof ends after 180 days, before the first 10-Q behind their first annual report. The switch needs the checks of own shares and of new shares (`--cover`, `--new-shares`); a firm that was not checked gets no value.
 5. The source label names the calculation and the report with the rights.
 
 ## What the reports say: all 189 firms
@@ -62,7 +62,8 @@ Every unlisted class was read twice, the second reader without the first result;
 
 | Result | First 100 | Other 89 | Names of the empty ones |
 | --- | ---: | ---: | --- |
-| every class proven, value can be formed | 80 | 76 | see the table |
+| every class proven, value can be formed | 80 | 75 | see the table |
+| every class proven, but the value waits for a report that prints the rate | 0 | 1 | RRR |
 | empty: units outside the cover page | 10 | 6 | NMRK, SPG, HLNE, BROS, EVR, MC, PBF, OWL, CVNA, ACN; AMH, ESRT, LAMR, MDLN, PJT, RYAN |
 | empty: same claim, but no exchange with a rate | 3 | 3 | TOP, SUN (class D), FHI (class A); BAM, OPY, ROAD |
 | empty: a class not proven | 4 | 3 | F, CME, CWEN, ANDG; STZ, WTTR, ARXS |
@@ -77,12 +78,12 @@ Every unlisted class was read twice, the second reader without the first result;
 - Constellation Brands: class 1 becomes class A one for one, but only when the share received is sold at once, and its cash dividend is lower.
 - Select Water: the small documents name neither the exchange of class B with its unit nor a rate.
 - Arxis: the "Convertible Common Stock" (one share) becomes class B by a rate that no document read prints.
-- Red Rock: the rate moves; the annual report prints 0.908, the newest quarterly report prints none. The class counts as proven, but the value stays empty until a report with the count prints the rate.
+- Red Rock: the rate moves; the annual report prints 0.908, the newest quarterly report prints none. The class is proven, but the value stays empty until a report with the count prints the rate.
 - Universal Health: the report does not say "at any time". Classes A, C and D are convertible share for share and "substantially similar except that each class has different voting rights"; that is read as the same claim.
 
 ### The alarm
 
-The sentence proves the claim of a class, not that the cover names every share. So the sum is compared with the other source. It is an alarm only: it can empty a value, it never enters one. More than 5 % apart and no cause written down: no value (`apart-from-the-other-source-without-a-cause`). No value to compare: no value either. A cause holds for the deviation it was found for, give or take 5 points.
+The sentence proves the claim of a class, not that the cover names every share. So the sum is compared with the other source. It is an alarm only: it can empty a value, it never enters one. More than 5 % apart and no cause written down: no value (`apart-from-the-other-source-without-a-cause`). No value to compare: no value either. A firm with several listings is compared once for each class with a price of its own, and every comparison has to pass; all its listings get the same answer. A cause holds for the deviation it was found for, give or take 5 points.
 
 A cause is written down only when the other source's number of shares can be rebuilt out of filed counts to within two shares, and the filings speak for the sum of the cover:
 
@@ -130,6 +131,22 @@ Open for the decision:
 3. Is there a size below which units do not matter (Accenture under 0.1 %, PBF 0.7 %)? Without a rule from Codex these firms stay empty as well.
 
 Options, restricted share units and warrants are not part of this question: they are no claim today, and the market value of a firm with one class leaves them out too.
+
+## Fourth question of method: an exchange without the same claim
+
+15 classes are counted because the holder can exchange them at a fixed rate, although the texts do not prove the same claim. Whoever can exchange when he wants owns at least the listed share; that is the reason. It is looser than "same claim to dividends and liquidation", so it needs a decision.
+
+- The texts name another claim (6): Astronics, Coca-Cola Consolidated, Hershey, Ingles and Tyson (lower cash dividend on the unlisted class or none higher), Erie (2,400 class A shares for one class B share, dividends at another ratio).
+- The texts leave a part open (9): A. O. Smith, Atlanta Braves, Clover, Circle, Doximity, EverQuote, Fervo, Liberty Formula One, Roblox.
+- For Atlanta Braves, Circle, Erie, Liberty Formula One and Tyson the text says "at the option of the holder" or "may convert", but not "at any time".
+
+If the answer is no, these 15 firms stay empty. A test holds the list, so no further firm joins it unseen.
+
+## Fifth question of method: preferred shares that convert into the listed class
+
+Visa prints three series of preferred stock beside its common classes, as converted 6, 1 and 2 million class A shares of 1,867 million (10-K for September 2026, note 15). The cover does not name them, and the value here leaves them out: 9 million shares, about USD 3.9 billion or 0.5 %. Hinge Health, Intuitive Machines and RingCentral have convertible preferred stock as well.
+
+The value leaves preferred stock out for every firm, also for those with one class; EV/sales adds it at book value. So Visa keeps its value here. But exchangeable units of a similar size empty Accenture (under 0.1 %) and PBF (0.7 %). Should preferred stock that takes part as converted be treated like such units?
 
 ## What has to change in the ratios before it is switched on
 

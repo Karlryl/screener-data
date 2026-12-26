@@ -21,15 +21,16 @@ DraftKings prints 498,291,090 class A and 393,013,951 class B shares on the cove
 | `fits` | count and average at most 1.2 times apart | stays |
 | `issue-in-the-quarter` | one class, and the balance sheet of the same day shows the count within 5 % | stays |
 | `proven-exchangeable`, `proven-issue`, `proven-split` | `configs/share-count-gaps.json` proves the gap for the count of this filing | stays |
-| `fits-without-units` | a value by right of exchange (`lib/share-class-rights.js`) counts units that the average leaves out | stays |
+| `fits-without-units` | a value by right of exchange (`lib/share-class-rights.js`) counts units that the average leaves out; only the shares without units are compared, so a wrong number of units is not found here | stays |
 | `count-gap-unexplained` | any other gap, in both directions | empty, no lower bound |
 | `not-compared` | no average, or one more than 200 days from the count | stays, named in the report |
+| `no-facts-file` | no company facts of the firm on disk | stays, named in the report |
 
 An empty market value leaves P/S, EV/sales and dividend yield empty, because they are built on it. A partnership whose second class can be exchanged for the first has the same words "no economic rights" in its report; the claim lies in the units beside the class. So these words alone prove nothing, and the proof is read per firm.
 
 ## Not covered
 
 - An emptied value also takes the proof of the size floor, so the firm can leave the boards. How many are hit is not counted yet.
-- `not-compared` keeps the value. The number of these firms is in `shareCountCheck.states`.
+- `not-compared` and `no-facts-file` keep the value. The firms are listed in `shareCountCheck.notCompared`. A folder without any company facts stops the run.
 - The count of all shares in #275 (`shares.count`) still names 891 million for DraftKings. That is the number of shares, not the number that shares in the profit. That head is frozen and was not changed.
-- A market value for DraftKings out of class A alone would be possible with this proof. It is not built.
+- A market value for DraftKings out of class A alone comes only with the switch `--class-rights` (`s11-frage-klasse-ohne-kurs.md`).
