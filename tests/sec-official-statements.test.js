@@ -307,6 +307,14 @@ test('a parents profit proven on the page stands, although the filing gives the 
   const read = (more) => { const c = row(withPages({ q: { filed: '2025-11-03', end: '2025-09-30', rows } }, more), '2025-09-30').netIncome; return c.value ?? c.reason; };
   assert.deepEqual([read({}), read({ NetIncomeLoss: [{ accn: 'q', form: '10-Q', filed: '2025-11-03', start: '2025-01-01', end: '2025-09-30', val: 300 }] })], [92, 92]);
 });
+test('the printed line is compared with the year before under any filed name', () => {
+  const now = '202609|3', before = '202509|3', page = (name, values, costs, net) => [[name, 'Sales', values], ['CostsAndExpenses', 'Costs', costs], ['NetIncomeLoss', 'Net income', net]];
+  const read = (again) => { const o = withPages({ q25: { filed: '2025-11-03', end: '2025-09-30', rows: page('RevenueFromContractWithCustomerExcludingAssessedTax', { [before]: 700 }, { [before]: 600 }, { [before]: 100 }) },
+    q26: { filed: '2026-11-03', end: '2026-09-30', rows: page('Revenues', { [now]: 880, [before]: again }, { [now]: 780, [before]: again - 100 }, { [now]: 100, [before]: 100 }) } }); return [row(o, '2026-09-30').revenue, row(o, '2025-09-30').revenue]; };
+  const [newer, older] = read(700);
+  assert.deepEqual([newer.value, older.value, newer.yearAgo, newer.line, older.line, newer.concept === older.concept], [880, 700, 'unchanged', '@revenue', '@revenue', false]);
+  assert.equal(read(620)[0].yearAgo, 'moved');
+});
 test('a quarter no filing on disk ends with: the row beside the next year says why it is empty (Exxon Mobil)', () => {
   const now = '202609|3', before = '202509|3', page = (sales) => ({ q: { filed: '2026-11-03', end: '2026-09-30', rows: [['RevenueFromContractWithCustomerExcludingAssessedTax', sales, { [now]: 880, [before]: 700 }], ['IncomeLossFromEquityMethodInvestments', 'Income from equity affiliates', { [now]: 20, [before]: 30 }], ['Revenues', 'Total revenues and other income', { [now]: 900, [before]: 730 }], ['CostsAndExpenses', 'Costs and expenses', { [now]: 700, [before]: 600 }], ['NetIncomeLoss', 'Net income', { [now]: 100, [before]: 90 }]] } });
   const both = (sales) => { const o = withPages(page(sales), { NetIncomeLoss: [] }); return ['2026-09-30', '2025-09-30'].map((d) => row(o, d)?.revenue).map((c) => c?.value ?? c?.reason); };
@@ -370,4 +378,19 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
   const read = o(filings('2025-11-01', 'q325')), other = o(filings('2025-12-31', 'zz', '2026-02-10'));
   assert.deepEqual([read.newest.end, read.quarters[0].end, read.quarters.filter((q) => q.end > '2025-09-30').length], ['2025-09-30', '2025-09-30', 0]);
   assert.equal(other.newest.missing, 'filing-not-in-companyfacts', 'a filing that was not read stays the newest');
+});
+test('a quarter says whether its filing gives the figure of a year ago unchanged (S&P Global 2026: 3,443 where 3,888 had been reported)', () => {
+  const state = (then, again, name = 'NetIncomeLoss') => {
+    const rows = [...(then === null ? [] : [f('2025-07-01', '2025-09-30', then, '2025-11-04', 'q325')]), ...(again === null ? [] : [f('2025-07-01', '2025-09-30', again, '2026-10-28', 'q326')]), f('2026-07-01', '2026-09-30', 3678 * M, '2026-10-28', 'q326')];
+    return row(filedStatements(firm({ [name]: rows }, 'USD', 1e9), { asOf: DAY }), '2026-09-30').netIncome.yearAgo;
+  };
+  assert.deepEqual([state(3888 * M, 3443 * M), state(3888 * M, 3888 * M), state(3888 * M, null), state(null, 3888 * M)], ['moved', 'unchanged', 'not-checkable', 'not-checkable']);
+  assert.deepEqual([state(12 * M, 12.4 * M), state(12 * M, 14 * M)], ['unchanged', 'moved'], 'rounding anew is no other basis, two millions are');
+  // The newest filing before counts, not the first: a correction in between already gave the new figure.
+  const between = [f('2025-07-01', '2025-09-30', 3888 * M, '2025-11-04', 'q325'), f('2025-07-01', '2025-09-30', 3443 * M, '2026-03-02', 'q325a'), f('2025-07-01', '2025-09-30', 3443 * M, '2026-10-28', 'q326'), f('2026-07-01', '2026-09-30', 3678 * M, '2026-10-28', 'q326')];
+  const corrected = filedStatements(firm({ NetIncomeLoss: between }, 'USD', 1e9), { asOf: DAY });
+  assert.deepEqual([row(corrected, '2026-09-30').netIncome.yearAgo, row(corrected, '2025-09-30').netIncome.value], ['unchanged', null]);
+  // A fourth quarter is a difference: the year decides.
+  const q4 = (prior) => row(filedStatements(firm({ Revenues: YEAR(1, prior) }), { asOf: DAY }), '2025-12-31').revenue.yearAgo;
+  assert.deepEqual([q4(1), q4(1.0005)], ['unchanged', 'moved']);
 });

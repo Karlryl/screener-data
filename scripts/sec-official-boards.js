@@ -24,6 +24,8 @@ const SCALARS = new Set(['annualSBC', 'annualRnD', 'annualSGA', 'annualDepreciat
 const MARKET = new Set(['insidersOwnership', 'fiftyTwoWeekHigh', 'beta', 'targetMeanPrice', 'targetMedianPrice', 'numberOfAnalystOpinions', 'recommendationMean', 'recommendationKey']);
 
 /**
+ * An older comparison with eight quarters: it does not check whether they are on one basis (quartersOnOneBasis in lib/official-snapshot.js),
+ * so its margin trajectory only counts as covered here and is no figure to use.
  * Today's snapshot with the vendor's company figures replaced by the official ones; what is not official is null.
  * @param {object} snapshot Today's snapshot, not changed.
  * @param {object} official One entry of the official store.
@@ -85,7 +87,7 @@ function main(argv) {
     }
   }
   for (const s of [total, ...Object.values(boards)]) for (const x of [s, s.today]) { x.meanWeight = x.kept ? Math.round(x.weightSum / x.kept * 1000) / 1000 : null; delete x.weightSum; }
-  const report = { total, boards, rows };
+  const report = { note: 'marginTrajectory counts as covered without a check that its quarters are on one basis; use official-snapshot-shadow.js for that', total, boards, rows };
   writeFileAtomic(opt.out || path.join(opt.store, 'boards.json'), JSON.stringify(report) + '\n');
   console.log(JSON.stringify({ total, boards }, null, 1));
   return 0;

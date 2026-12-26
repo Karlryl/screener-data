@@ -16,6 +16,9 @@ const { assemble, score } = require('../scripts/official-snapshot-shadow.js');
 const { NAMES, poison, filesOf } = require('../scripts/official-poison-run.js');
 
 const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
+// The stored statements are older than the mark of the year before. Without it the margin trajectory is empty everywhere, and a vendor value in the older
+// quarters would be cut away unseen; so the mark is set here. It says nothing about the real basis of these firms.
+for (const s of F.statements) for (const q of s.quarters || []) for (const line of ['revenue', 'operatingIncome']) if (q[line]) q[line].yearAgo = 'unchanged';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-poison-'));
 const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, value); };
 put('size/listings.json', JSON.stringify(F.size)); put('dates/listings.json', JSON.stringify(F.dates)); put('admission/listings.json', JSON.stringify(F.admission)); put('admission/report.json', JSON.stringify({ asOf: F.asOf }));
@@ -66,6 +69,7 @@ function withoutEmptying() {
     assert.deepEqual([of('INTC').admitted, of('ATVK').admitted, of('ATVK').cik], [false, false, null]);
     assert.ok(clean.rows.filter((r) => Number.isFinite(r.score)).length >= 15);
     assert.equal(row('AAPL').formulaId, 'tech-hardware');
+    assert.ok(of('AAPL').snapshot.timeseries.opIncQ[4]?.value > 0, 'the control set has a margin trajectory');
   });
   await check('unit and sign against the printed statements of six firms', () => {
     // Read by hand from the filed pages (R files), in the unit of the page: revenue, operating income, net income, operating cash flow, investments.
