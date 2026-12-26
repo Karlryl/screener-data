@@ -95,7 +95,7 @@ jobs:
           MINUTES: ${{ inputs.minutes || '240' }}
         run: |
           set -uo pipefail
-          if ! [[ "$MINUTES" =~ ^[0-9]+$ ]]; then echo "::error::minutes is no number"; exit 1; fi
+          if ! [[ "$MINUTES" =~ ^[0-9]+$ ]] || [ "$MINUTES" -gt 280 ]; then echo "::error::minutes has to be a number up to 280, so that build and saving fit into the job"; exit 1; fi
           node --max-old-space-size=6000 scripts/official-store-inputs.js --dir official-store-inputs --work "$RUNNER_TEMP/work" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" --minutes "$MINUTES"
           code=$?
           if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi

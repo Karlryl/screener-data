@@ -209,6 +209,14 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const dir = fresh('never'), r = await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', lacks: [accn(4, 2)] }) });
     assert.ok(fs.existsSync(path.join(dir, 'instances/0000000004', accn(4, 2) + '.xml.gz'))); assert.match(r.open['0000000004'].reasons.statements, /lacks figures/, 'the stand-in reader takes no XBRL file, so it says so');
   });
+  await check('a failure that no firm can be found for, or that a script does not name, stops the run', async () => {
+    const normal = scripts(), as = (script, answer) => input(fresh('mute'), D1, { run: async (n, a) => { const r = await normal(n, a); return n === script ? { code: 1, out: '', err: '', ...answer } : r; } }), out = (o) => JSON.stringify(o) + '\n';
+    await assert.rejects(as('sec-statement-fetch.js', { out: out({ failed: ['https://www.sec.gov/other 404'] }) }), /names no firm of the list: https/);
+    await assert.rejects(as('sec-statement-fetch.js', { out: out({ failed: [] }) }), /sec-statement-fetch.js ended with 1 and names no reason/);
+    await assert.rejects(as('sec-new-shares-report.js', { out: out({ withoutList: [], unread: 0 }) }), /sec-new-shares-report.js ended with 1 and names no reason/);
+    await assert.rejects(as('sec-cover-text-fetch.js', { out: out({ read: 1, errors: 2 }), err: '0000000001 acc HTTP 404\n' }), /2 cover texts not read, 1 named/);
+    const named = await as('sec-cover-text-fetch.js', { out: out({ read: 1, errors: 1 }), err: '0000000001 acc HTTP 404\n' }); assert.match(named.open['0000000001'].reasons['cover-texts'], /HTTP 404/);
+  });
   await check('no index for the day: not complete; a day without index is believed only when a later one is there', async () => {
     const dir = fresh('index'); fs.cpSync(whole, dir, { recursive: true });
     const r = await input(dir, '2026-12-18', { source: sec({ day: '2026-12-19', noIndex: ['2026-12-18'] }) });
@@ -276,6 +284,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const old = (change) => { const d = fresh('before'); fs.cpSync(before, d, { recursive: true }); const s = JSON.parse(fs.readFileSync(path.join(d, 'store.json'))); s.asOf = D1; change(s, d); put(path.join(d, 'store.json'), s); return { more: { first: undefined, before: d } }; };
     refused('older-than-the-store-before', old((s) => { s.asOf = D2; })); refused('far-fewer-firms-than-before', old((s) => { s.admitted = 5; }));
     assert.match(refused('newest-period-went-back', old((_s, d) => { const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().replace('"end":"2026-11-30"', '"end":"2026-12-05"'))); })).join(), /0000000002 2026-12-05 -> 2026-11-30/);
+    assert.throws(() => packed(good, anew, old((s) => { delete s.admitted; }).more), /names no day or no number of admitted firms/);
     assert.deepEqual(packed(good, anew, old(() => {}).more).reasons, [], 'and the plain next store goes through');
     assert.match(pack({ parts: good, inputs: anew, out: first.out, commit: COMMIT, first: 'yes', min: 1, now: NOW('2027-01-15') }).reasons.join(), /archive-already-there/);
   });

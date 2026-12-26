@@ -101,6 +101,7 @@ function check({ parts, inputs, before, first, min = MIN_ADMITTED, now = Date.no
   if (!before && !first) no('no-store-before', 'name the store before with --before, or say --first yes');
   if (before) {
     const store = JSON.parse(fs.readFileSync(path.join(before, 'store.json'), 'utf8')), was = newestPeriods(fs.readFileSync(path.join(before, 'statements', 'statements.ndjson.gz')));
+    if (!isDay(store.asOf) || !Number.isInteger(store.admitted)) throw new Error('the store before names no day or no number of admitted firms');
     if (!(store.asOf < asOf)) no('older-than-the-store-before', store.asOf);
     if (admitted.length < store.admitted * SHARE_OF_BEFORE) no('far-fewer-firms-than-before', admitted.length + ' admitted, before ' + store.admitted);
     const back = [...newest].filter(([cik, end]) => was.has(cik) && end < was.get(cik)).map(([cik, end]) => cik + ' ' + was.get(cik) + ' -> ' + end);
