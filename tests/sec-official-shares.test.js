@@ -3,8 +3,8 @@
 // 2026 and one XBRL instance. Prices are the closes of 18.12.2026.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { symbolKey, titleKind, adrRatio, coversOf, coverRowsFromInstance, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
+const { actionsAfter, splitSentences } = require('../lib/sec-share-events.js');
 
-const { sizeEvidence } = require('../lib/official-size.js'), { applyOwnShares } = require('../lib/sec-cover-own-shares.js');
 const DIR = path.join(__dirname, 'fixtures', 'sec-official-shares'), AS_OF = '2026-12-19';
 const rows = () => JSON.parse(fs.readFileSync(path.join(DIR, 'covers.json'), 'utf8'));
 const covers = coversOf(rows());
@@ -52,43 +52,6 @@ test('a corporate action after the count empties the value, an included one does
   const cik = [...covers].find(([, l]) => l[0].accn === '0001628280-26-068601')[0], event = { kind: 'split-ratio-in-report', day: '2026-11-19', accn: 'x' };
   assert.equal(value(cik, ['SNDK'], [['SNDK', 92.32]], { events: [event] }).reason, 'corporate-action-after-count:split-ratio-in-report');
   assert.ok(value(cik, ['SNDK'], [['SNDK', 92.32]], { events: [{ ...event, included: true }] }).value > 0);
-});
-test('Sandisk: a settled split multiplies the printed count, other actions stay open', () => {
-  const cik = [...covers].find(([, l]) => l[0].accn === '0001628280-26-068601')[0], split = { factor: 8, effective: '2026-11-19', priceFrom: '2026-11-20', accn: '0001628280-26-075127', filed: '2026-11-19' };
-  const events = [{ kind: 'split-ratio-in-report', day: '2026-10-29', accn: 'x' }, { kind: 'split-in-8-K', day: '2026-10-29', accn: 'y' }], ask = (more, p = ['SNDK', 92.32]) => value(cik, ['SNDK'], [p], { events, split, ...more });
-  const r = ask();
-  assert.deepEqual([r.reason, r.classes[0].value, r.classes[0].split.countBefore], [null, 142289365 * 8, 142289365]);
-  assert.equal(r.value, 142289365 * 8 * 92.32);
-  assert.equal(ask().value, r.value, 'asked twice, multiplied once');
-  assert.equal(ask({ split: null }).reason, 'corporate-action-after-count:split-ratio-in-report');
-  assert.equal(ask({ events: [...events, { kind: 'change-in-control', day: '2026-12-01', accn: 'z' }] }).reason, 'corporate-action-after-count:change-in-control');
-  assert.equal(ask({ asOf: '2026-11-20' }, ['SNDK', 700, 'USD', '2026-11-18']).reason, 'price-from-before-the-split');
-  const late = { split: { ...split, priceFrom: '2026-12-22' } }, midnight = { asOf: '2026-11-20', split: { ...split, priceFrom: '2026-11-19' } };
-  assert.equal(ask(late).reason, 'price-before-split-adjusted-trading', 'in force, but the price is still one of old shares');
-  assert.equal(ask(midnight, ['SNDK', 92, 'USD', '2026-11-19']).reason, null, 'in force and traded adjusted on the same day');
-  assert.equal(ask({ split: { ...split, priceFrom: undefined } }).reason, 'price-before-split-adjusted-trading', 'without a first day no price fits');
-  const p = (price, day) => ({ price, day }), told = (splitPrices, more, own) => { const x = ask({ splitPrices, ...more }, own); return [x.reason, (x.classes[0].split || x.split).priceCheck]; }, old = p(800, '2026-11-19');
-  assert.deepEqual(r.classes[0].split.priceCheck, { state: 'not-possible', lacks: 'price-before-the-split' }, 'named as open, not refused');
-  assert.deepEqual(told({ before: old, first: p(100, '2026-11-20') }), [null, { state: 'fell', before: old, first: p(100, '2026-11-20'), ofExpected: 1 }]);
-  for (const [price, reason] of [[139, null], [141, 'price-did-not-fall-with-the-split'], [61, null], [59, 'price-did-not-fall-with-the-split'], [800, 'price-did-not-fall-with-the-split']]) assert.equal(told({ before: old, first: p(price, '2026-11-20') })[0], reason, 'first price ' + price);
-  assert.equal(told({ before: old, first: p(100, '2026-11-20') }, {}, ['SNDK', 500])[0], null, 'the price of today may have moved');
-  assert.equal(told({ before: old, first: p(800, '2026-12-03') })[0], 'price-did-not-fall-with-the-split', 'the tenth trading day still counts');
-  for (const first of [p(800, '2026-12-04'), null]) assert.deepEqual(told({ before: old, first }), [null, { state: 'not-possible', lacks: 'price-of-the-first-days', before: old }], 'later prices tell of the market');
-  assert.equal(told({ before: old, first: null }, { asOf: '2026-12-03' }, ['SNDK', 800, 'USD', '2026-12-03'])[0], 'price-did-not-fall-with-the-split', 'the price in use, where it is one of the first days');
-  assert.equal(told({ before: old, first: null }, { asOf: '2026-12-03' }, ['SNDK', 100, 'USD', '2026-12-03'])[1].state, 'fell');
-  assert.equal(told({ before: old, first: p(100, '2026-11-20') }, { asOf: '2026-12-03' }, ['SNDK', 200, 'USD', '2026-12-03'])[1].first.price, 100, 'the first price goes before the price in use');
-  assert.equal(told({ before: p(800, '2026-11-20'), first: p(100, '2026-11-20') })[1].lacks, 'price-before-the-split', 'a price of the first adjusted day is none from before');
-  const evidence = sizeEvidence({ ...r, cik }, { asOf: AS_OF });
-  assert.deepEqual([evidence.marketCap.value, evidence.marketCap.splits[0].accn], [r.value, split.accn], 'the size step carries the filing of the split');
-  const bound = sizeEvidence({ ...r, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound;
-  assert.deepEqual([bound.value, bound.classes[0].decimals], [142289365 * 8 * 92.32, 32767], 'the filed precision belongs to the printed count, the ratio comes after it');
-  const own = applyOwnShares(r, [{ class: r.classes[0].class, state: 'included', number: 1000000 }]);
-  assert.deepEqual([own.value, own.classes[0].printedCount], [(142289365 - 1000000) * 8 * 92.32, 142289365], 'own shares on the cover are old shares');
-  assert.equal(sizeEvidence({ ...own, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound.value, (142289365 - 1000000) * 8 * 92.32);
-});
-test('Berkshire: a split of a firm with two classes stays open', () => {
-  const r = value('0001067983', ['BRK-B', 'BRK-A'], [['BRK-A', 863237], ['BRK-B', 575]], { events: [{ kind: 'split-in-8-K', day: '2026-11-19', accn: 'x' }], split: { factor: 8, effective: '2026-11-19' } });
-  assert.equal(r.reason, 'corporate-action-after-count:split-in-8-K');
 });
 test('price: other currency, too old, missing', () => {
   const both = (a, b) => value('0000014693', ['BF-B', 'BF-A'], [a, b]).reason;
@@ -157,6 +120,14 @@ test('printed receipt ratio is read only when it is plain', () => {
   assert.equal(adrRatio('American Depositary Shares, each representing 10 Ordinary Shares, par value 1p'), 10);
   assert.equal(adrRatio('American Depositary Shares, each representing one-half of one ordinary share'), 0.5);
   assert.equal(adrRatio('American Depositary Shares (evidenced by American Depositary Receipts)'), null);
+});
+test('a split after the count empties the size, whatever the filings say of it', () => {
+  const PLAN = 'On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock.';
+  const FILED = 'On November 19, 2026, Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock. The Amendment, which became effective at 4:01 p.m. Eastern Time on November 19, 2026, is filed as Exhibit 3.1.';
+  const covers = [{ accn: 'r', form: '10-Q', filed: '2026-10-30', asOf: '2026-10-26', counts: [{ class: '', value: 142289365, asOf: '2026-10-26', decimals: 0 }], legalEntityCounts: 0, securities: [{ class: '', symbols: ['SNDK'], title: 'Common Stock' }], balance: [], splits: [], splitText: [] }];
+  const ask = (texts) => { const events = actionsAfter({ countDay: '2026-10-26', asOf: '2026-12-19', covers, filings: [], documents: texts.map((t, i) => ({ filed: '2026-11-19', form: '8-K', accn: 'd' + i, items: '5.03', ...splitSentences(t) })) }); return officialMarketValue({ covers, tickers: ['SNDK'], prices: new Map([['SNDK', { price: 92.32, currency: 'USD', day: '2026-12-18' }]]), events, asOf: '2026-12-19' }); };
+  assert.equal(ask([]).value, 142289365 * 92.32);
+  for (const texts of [[PLAN], [FILED], [PLAN, FILED], [FILED.replace('Sandisk Corporation', 'Sandisk, Inc.')], [FILED.replace('8-for-1 forward', '1-for-8 reverse')], [FILED.replace('became effective at 4:01 p.m. Eastern Time on', 'became effective as of')]]) { const r = ask(texts); assert.deepEqual([r.value, r.reason], [null, 'corporate-action-after-count:split-in-8-K'], texts[0].slice(0, 80)); }
 });
 
 console.log('sec-official-shares: ' + passed + ' passed, ' + failed + ' failed');

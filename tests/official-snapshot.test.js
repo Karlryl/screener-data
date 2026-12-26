@@ -343,9 +343,6 @@ check('the market value of the real size record passes; without one of its four 
   assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
   assert.equal(snapshot.marketCap.asOf, PARTS.share.priceDay, 'the time beside an official value is its own price day, not that of the vendor value');
   assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].end], [[PARTS.share.accn], PARTS.share.asOf]);
-  const split = { factor: 8, effective: '2026-11-19', accn: '0001628280-26-075127' }, told = (x) => officialSnapshot(RAW.AIR, { size: change(SIZE, s => { s.marketCap.splits = [x]; }), listing: LISTING });
-  assert.deepEqual([told(split).sources['marketCap.value'].accns, told(split).sources['marketCap.value'].concepts[1]], [[PARTS.share.accn, split.accn], 'count x 8 after the split in force from 2026-11-19, 8-K 0001628280-26-075127']);
-  for (const bad of [{ ...split, accn: null }, { ...split, factor: 1 }, { ...split, effective: undefined }]) assert.equal(told(bad).empty['marketCap.value'], 'refused:label-incomplete:splits');
   assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }), listing: LISTING }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
 });
 check('a price whose quote currency was only assumed stays empty: the mapper with no quote currency and statements in CNY', () => {
