@@ -160,6 +160,27 @@ test('the newest filing prints the quarter: older filings that do not fit to it 
   const both = row(filedStatements(firm({ NetIncomeLoss: [f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', 170 * M, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M, '2025-08-01', 'q2'), f('2025-07-01', '2025-09-30', 5 * M, '2025-11-03', 'q3')] }, 'USD', 1e9), { asOf: DAY }), '2025-06-30').netIncome;
   assert.equal(mio(both), 150, 'a newer filing that says nothing about this half year changes nothing');
 });
+test('twelve months never join a quarter of the newest filing with older quarters it speaks against (Digital Turbine, Compass Diversified)', () => {
+  // The first quarter was 100; the half year of the newer filing leaves `half` less 150 for it.
+  const rows = (half, by = 1) => [f('2024-07-01', '2024-09-30', 90 * M * by, '2024-11-04', 'q324'), f('2024-01-01', '2024-09-30', 280 * M * by, '2024-11-04', 'q324'), f('2024-01-01', '2024-12-31', 380 * M * by, '2025-02-20', 'k24', '10-K'),
+    f('2025-01-01', '2025-03-31', 100 * M * by, '2025-05-02', 'q1'), f('2025-01-01', '2025-06-30', half * M * by, '2025-08-01', 'q2'), f('2025-04-01', '2025-06-30', 150 * M * by, '2025-08-01', 'q2')];
+  const ttm = (gaap) => filedStatements(firm(gaap), { asOf: DAY }).derived.ttm;
+  assert.equal(mio(ttm({ NetIncomeLoss: rows(250) }).netIncome), 440);
+  assert.equal(ttm({ NetIncomeLoss: rows(170) }).netIncome.reason, 'quarter-2:later-filing-gives-another-sum');
+  const third = f('2025-07-01', '2025-09-30', 5 * M, '2025-11-03', 'q3'), fourth = f('2025-10-01', '2025-12-31', 6 * M, '2026-02-20', 'k25', '10-K'), first = f('2026-01-01', '2026-03-31', 7 * M, '2026-05-02', 'q126');
+  assert.equal(ttm({ NetIncomeLoss: [...rows(170), third] }).netIncome.reason, 'quarter-3:later-filing-gives-another-sum', 'one quarter further back');
+  assert.equal(ttm({ NetIncomeLoss: [...rows(170), third, fourth] }).netIncome.reason, 'quarter-4:later-filing-gives-another-sum');
+  assert.equal(mio(ttm({ NetIncomeLoss: [...rows(170), third, fourth, first] }).netIncome), 168, 'the quarters it speaks against are no longer in the sum');
+  // The cash flow left for the firm takes its mark from either part.
+  const flows = (a, b) => ttm({ [OCF]: rows(a), [CAPEX]: rows(b, 0.1) }).freeCashFlow;
+  assert.equal(mio(flows(250, 250)), 396);
+  assert.equal(flows(170, 250).reason, 'quarter-2:later-filing-gives-another-sum');
+  assert.equal(flows(250, 170).reason, 'quarter-2:later-filing-gives-another-sum');
+});
+test('twelve months never reach over a missing quarter', () => {
+  const months = [['2024-04-01', '2024-06-30'], ['2024-07-01', '2024-09-30'], ['2025-01-01', '2025-03-31'], ['2025-04-01', '2025-06-30']].map(([a, b], i) => f(a, b, (100 + i) * M, b.slice(0, 8).replace(/-(\d\d)-$/, (x, m) => '-' + String(Number(m) + 2).padStart(2, '0') + '-') + '04', 'q' + i));
+  assert.equal(filedStatements(firm({ NetIncomeLoss: months }), { asOf: DAY }).derived.ttm.netIncome.reason, 'quarters-do-not-adjoin');
+});
 test('without a printed quarter of the newest filing nothing decides between two ways', () => {
   const q1 = f('2025-01-01', '2025-03-31', 100 * M, '2025-05-02', 'q1'), at = (end, ...rows) => row(filedStatements(firm({ NetIncomeLoss: rows }, 'USD', 1e9), { asOf: DAY }), end).netIncome.reason;
   const months = [q1, f('2025-04-01', '2025-06-30', 100 * M, '2025-08-01', 'q2'), f('2025-07-01', '2025-09-30', 90 * M, '2025-11-03', 'q3'), f('2025-01-01', '2025-09-30', 300 * M, '2025-11-03', 'q3'), f('2025-01-01', '2025-12-31', 400 * M, '2026-02-20', 'k', '10-K')];
