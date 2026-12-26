@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const { coversOf } = require('../lib/sec-official-shares.js');
+const { coversOf, symbolKey } = require('../lib/sec-official-shares.js');
 const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
 const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
 const { applyNewShares } = require('../lib/sec-new-shares.js');
@@ -15,6 +15,15 @@ const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); 
 const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
 const BOUND_REASONS = new Set(['class-not-listed', 'class-missing-on-cover']);
 const STATES = ['not-found', 'unclear', 'included', 'excluded', 'none'];   // a firm takes the first that one of its classes has
+
+/** The one price of a listing in the store: value, currency and day of its own share class; the day stays empty where the cover names no such class. */
+function listingPrice(row) {
+  const own = (row.classes || []).find((c) => c.symbols?.includes(symbolKey(row.ticker)) && c.price === row.price);
+  return Number.isFinite(row.price) ? { value: row.price, currency: own?.currency || row.currency || null, day: own?.priceDay || row.priceDay || null } : null;
+}
+
+/** What the inputs show about a share count that changed between its own day and the data day; null fields mean not looked at, never "unchanged". */
+const sinceCount = (row, issues) => ({ countDay: row.asOf || null, corporateAction: /^corporate-action-after-count:(.+)$/.exec(row.reason || '')?.[1] || null, newShares: issues?.result || null, filings: row.issueSigns || null });
 
 /** Reads the passages of sec-cover-text-fetch.js and judges every firm whose amount depends on its cover count. */
 function coverCheck(file, records) {
@@ -83,7 +92,7 @@ function main(argv) {
     return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }) };
   });
   // The decision is final before today's vendor value is read from the frozen listing rows.
-  const listings = decisions.map((decision, index) => ({ ...decision, today: source[index].today ?? null }));
+  const listings = decisions.map((decision, index) => ({ ...decision, today: source[index].today ?? null, price: listingPrice(source[index]), sinceCount: sinceCount(source[index], issued?.get(source[index].cik)) }));
   const board = listings.filter((row) => row.board && row.cik);
   if (board.length !== previous.board.listings) throw new Error('Board count differs from the frozen source report: ' + board.length);
   const buckets = { fullAbove: 0, fullUnder: 0, boundAbove: 0, boundUnder: 0, withoutAmount: 0 };

@@ -52,21 +52,29 @@ function filerFiles(dirs) { const out = new Map(); for (const dir of dirs.split(
 const listOf = (subs) => { const r = subs.filings.recent; return r.form.map((form, i) => ({ form, filed: r.filingDate[i], accn: r.accessionNumber[i], items: r.items[i] || '', document: r.primaryDocument[i], reportDate: r.reportDate[i], inline: r.isInlineXBRL[i] })); };
 
 async function late(opt, get) {
-  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), rows = fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [], withoutInstance: [] };
-  for (const list of allCovers(opt.cache).values()) for (const c of list) known.add(c.accn);
-  const newest = fs.readdirSync(path.join(opt.cache, 'fsn')).sort().pop().slice(0, 7), done = new Set([...rows.withoutInstance.map((x) => x.accn)]);
+  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), files = fs.readdirSync(path.join(opt.cache, 'fsn')).sort(), newest = files.at(-1).slice(0, 7), rows = fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [], withoutInstance: [] };
+  for (const file of files) for (const list of coversOf(readGz(path.join(opt.cache, 'fsn', file))).values()) for (const c of list) known.add(c.accn);
+  // A filing that a bulk month holds by now goes; one that could not be read is asked for again, one without an instance is not.
+  const read = new Set(rows.sub.map((s) => s.adsh).filter((accn) => !known.has(accn)));
+  rows.withoutInstance = rows.withoutInstance.filter((x) => !x.failed && x.filed.slice(0, 7) > newest);
+  const done = new Set(rows.withoutInstance.map((x) => x.accn)), byFiling = (a, b) => ((a.adsh || '') < (b.adsh || '') ? -1 : (a.adsh || '') > (b.adsh || '') ? 1 : 0);
+  const keep = () => { for (const k of ['sub', 'num', 'txt']) rows[k] = rows[k].filter((r) => read.has(r.adsh)).sort(byFiling); const used = new Set([...rows.num, ...rows.txt].map((r) => r.dimh)); rows.dim = [...new Map(rows.dim.filter((d) => used.has(d.dimhash)).map((d) => [d.dimhash, d])).values()].sort((a, b) => (a.dimhash < b.dimhash ? -1 : 1)); rows.withoutInstance.sort((a, b) => (a.accn < b.accn ? -1 : 1)); writeGz(target, rows); };
+  let fresh = 0;
   for (const [cik, file] of filerFiles(opt.subs)) {
     const subs = readGz(file);
     for (const f of listOf(subs)) {
-      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || done.has(f.accn)) continue;
+      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || read.has(f.accn) || done.has(f.accn)) continue;
       const body = f.inline ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
-      if (!body) { rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed }); continue; }
-      const read = coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name });
-      for (const k of ['sub', 'num', 'txt', 'dim']) rows[k].push(...read[k]);
+      let found = null;
+      try { found = body && coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name }); } catch (e) { console.error(e.message); }
+      if (!found) { done.add(f.accn); rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed, ...(f.inline && { failed: true }) }); continue; }
+      for (const k of ['sub', 'num', 'txt', 'dim']) rows[k].push(...found[k]);
+      read.add(f.accn);
+      if (++fresh % 50 === 0) keep();   // so that an interrupted run goes on from here
     }
   }
-  writeGz(target, rows);
-  console.log(JSON.stringify({ lateFilings: rows.sub.length, withoutInstance: rows.withoutInstance.length }));
+  keep();
+  console.log(JSON.stringify({ lateFilings: rows.sub.length, withoutInstance: rows.withoutInstance.length, failed: rows.withoutInstance.filter((x) => x.failed).length }));
 }
 
 async function search(opt, get) {
