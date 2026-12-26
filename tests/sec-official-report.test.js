@@ -72,6 +72,10 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const list = p('sec/face/0000320193/0000320193-26-000026/FilingSummary.xml.gz'), full = fs.readFileSync(list);
     fs.writeFileSync(list, zlib.gzipSync('<Report><HtmlFileName>R3.htm</HtmlFileName><ShortName>Statements of Cash Flows</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
     assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'balance']], []]);
+    // A list that holds an error text: red as before, and the page is named.
+    fs.writeFileSync(list, zlib.gzipSync('<html>Request rate threshold exceeded</html>'));
+    assert.deepEqual(red(), [1, [['0000320193-26-000026', 'income', 'cash', 'balance']], []]);
+    assert.deepEqual(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).pagesNotRead.map((x) => [x.cik, x.accn, x.page]), [['0000320193', '0000320193-26-000026', 'FilingSummary.xml']]);
     fs.writeFileSync(list, full);
     // Third to sixth review of 2026-12-23: the filing's own amounts must stand on the page as read, in the column of the same length.
     const sheet = p('sec/face/0000320193/0000320193-26-000026/R2.htm.gz'), page = fs.readFileSync(sheet), html = zlib.gunzipSync(page).toString('utf8');
@@ -228,6 +232,10 @@ test('a filing in the data sets gets from its stored page only what the page div
     fs.writeFileSync(path.join(d, 'R2.htm.gz'), page); assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() })], [400, []]);
     gz(path.join(d, 'FilingSummary.xml.gz'), '<html>Request rate threshold exceeded</html>');
     assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() }).map((x) => [x.accn, x.page])], ['page-with-the-parts-of-the-revenue-not-read', [['q', 'FilingSummary.xml']]]);
+    // The same list where the filing is in no data set: no statement at all, but the mark.
+    fs.renameSync(path.join(dir, 'print', '0000320193', '2026q3.json.gz'), path.join(dir, 'kept'));
+    assert.deepEqual([read().map((x) => x.rows.length), brokenPages({ q: read() }).map((x) => [x.accn, x.page]), ask('revenue')], [[0], [['q', 'FilingSummary.xml']], 'statement-not-read']);
+    fs.renameSync(path.join(dir, 'kept'), path.join(dir, 'print', '0000320193', '2026q3.json.gz'));
     fs.rmSync(d, { recursive: true });
     assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() })], [400, []], 'a filing without a folder: nobody asked for its pages');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

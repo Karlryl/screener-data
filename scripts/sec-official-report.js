@@ -181,7 +181,9 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     if (sets[doc.accn]) { prints[doc.accn] = withParts(prints[doc.accn], text); continue; }
     const found = statementPages(text('FilingSummary.xml'));
     const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
-    prints[doc.accn] = ['income', 'cash', 'balance'].flatMap(read);
+    // A list that names no income statement (or holds an error text) is a page not read: it stands as an income statement without rows, marked like those of withParts.
+    const unlisted = found.income.length ? [] : [{ kind: 'income', rows: [], partsNotRead: { page: 'FilingSummary.xml', why: 'no income statement listed' } }];
+    prints[doc.accn] = [...unlisted, ...['income', 'cash', 'balance'].flatMap(read)];
   }
   return prints;
 }
@@ -267,7 +269,7 @@ function notRead(newest, read, prints) {
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
 
-/** The stored income pages beside a data set that could not be read. @param {object} prints Printed statements by filing. @returns {{accn: string, page: string, why: string}[]} One entry per filing. */
+/** The stored income pages, or lists without one, that could not be read, beside a data set or alone. @param {object} prints Printed statements by filing. @returns {{accn: string, page: string, why: string}[]} One entry per filing. */
 const brokenPages = (prints) => Object.entries(prints).flatMap(([accn, statements]) => { const s = statements.find((x) => x.partsNotRead); return s ? [{ accn, ...s.partsNotRead }] : []; });
 
 /** The four lines whose filed amounts must stand on the printed pages, with the names they are filed under. */
