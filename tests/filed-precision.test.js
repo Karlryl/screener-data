@@ -394,6 +394,11 @@ test('a calculated gross profit, Meta, real: every filed fact behind both terms 
   // Each fact with its own decimals: one cost filed in hundreds of millions moves only what rests on it.
   const coarse = grossOf(calculatedFirm(), filedRows(META, (c, r) => (c === 'CostOfRevenue' && r[1] === '2026-06-30' ? -8 : -6)));
   assert.deepEqual([coarse.quarters[1].fresh.uncertainty / 1e6, coarse.quarters[0].fresh.uncertainty / 1e6, coarse.sum.uncertainty / 1e6], [50.5, 1, 54.5]);
+  // The mark of a quarter that the newest filing settled stays with the calculated figure: no sum across it, and no contradiction to the statements.
+  const reason = 'quarter-2:later-filing-gives-another-sum', f = calculatedFirm(META, undefined, 1e6, { value: null, reason });
+  f.quarters[0].grossProfit.settledByNewestFiling = true;
+  const marked = grossOf(f, filedRows(META));
+  assert.deepEqual([marked.sum.reason, marked.sum.now, marked.j.inconsistent], [reason, false, []]);
 });
 
 test('a calculated gross profit without the precision of one fact is empty with that cause', () => {

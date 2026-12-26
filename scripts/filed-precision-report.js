@@ -179,7 +179,7 @@ function judgeFirm(firm, store) {
     if (before.stands !== has(cell) || (!has(cell) && cell.reason !== ROUGH)) out.inconsistent.push([firm.cik, row.end, line, cell.reason || 'filled'].join(' '));
     // The old rule settled two ways to this quarter with a unit it guessed; the ways are not in the input, but the guess can be held against the filed one.
     const settledWith = !cell.settledRounding ? null : parts.some((p) => !p.precision) ? 'unknown' : parts.some((p) => 2 * p.precision.halfUnit < cell.step) ? 'unit-was-too-large' : 'unit-confirmed';
-    row[line] = { start: cell.start, end: cell.end, unit: cell.unit, ...(settledWith === 'unit-was-too-large' && has(fresh) ? P.refuseFigure(fresh, WAYS_OPEN) : fresh) };
+    row[line] = { start: cell.start, end: cell.end, unit: cell.unit, ...(cell.settledByNewestFiling && { settledByNewestFiling: true }), ...(settledWith === 'unit-was-too-large' && has(fresh) ? P.refuseFigure(fresh, WAYS_OPEN) : fresh) };
     out.quarters.push({ line, end: row.end, amount: amount(cell), old: has(cell), oldReason: cell.reason || null, was: before.uncertainty, row, derivation: cell.derivation,
       settledWith, fresh });
   }
