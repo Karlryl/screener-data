@@ -15,7 +15,7 @@ const { route } = require('../src/scoring/router.js');
 const { trackOf } = require('../src/scoring/score.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
-const { checkoutOf, newestOf, recorded } = require('../scripts/official-snapshot-shadow.js');
+const { basisCounts, checkoutOf, newestOf, recorded } = require('../scripts/official-snapshot-shadow.js');
 const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
 const INDEX = indexSicMap(JSON.parse(fs.readFileSync(path.join(ROOT, 'configs/sic-board-map.json'), 'utf8')));
 const statementsOf = (ticker) => F.statements.find((s) => s.cik === F.size.find((r) => r.ticker === ticker).cik);
@@ -108,6 +108,18 @@ check('the script writes into no checkout and says when an input is missing', ()
   assert.equal(missing.status, 1); assert.match(missing.stderr, /listings\.json/); assert.ok(fs.existsSync(path.join(dir, 'out', 'NOT-CURRENT.txt')));
 });
 fs.rmSync(dir, { recursive: true, force: true });
+
+check('the count of the margin trajectory keeps apart: no quarters, no newest margin, all kept, shortened, none left', () => {
+  const v = (...a) => a.map((x) => (x === null ? null : { value: x })), mark = 'not-proven-on-one-basis-with-the-newest-quarter:';
+  const firm = (op, { rev = op.map(() => 100), why = {}, year = 1 } = {}) => ({ snapshot: { timeseries: { opIncQ: v(...op), revenueQ: v(...rev) }, annual: { annualOpInc: v(year) } }, empty: Object.fromEntries(Object.entries(why).map(([i, w]) => [`timeseries.opIncQ[${i}]`, w])) });
+  const cut = (w, ...at) => ({ why: Object.fromEntries(at.map((i) => [i, mark + w])) });
+  assert.deepEqual(basisCounts([{ snapshot: { timeseries: {} }, empty: {} }, firm([]), firm([null, 4]), firm([5, 4], { rev: [0, 100] }), firm([5, 4, 3, 2, 1]), firm([5, 4, 3, 2, 1, null], cut('no-quarter-of-a-year-ago', 5)),
+    firm([5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([-5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([5, null], { why: { 1: 'statements:x' } })]),
+  { noQuarters: 2, noNewestMargin: 2, keptAll: 1, keptQuarters: { 1: 3, 5: 2 }, lossYearOneQuarter: { newestPositive: 1, newestNegative: 1 }, shortened: { 'no-quarter-of-a-year-ago': 1 }, without: { 'year-ago-moved': 2, 'no-older-quarter-with-a-figure': 1 } });
+  // Real records, older than the mark of the year before: the count has to know the reason as the loader writes it.
+  const real = basisCounts(F.statements.map((statements) => officialSnapshot({}, { statements })));
+  assert.ok(real.without['statements-without-this-check'] > 0, JSON.stringify(real));
+});
 
 const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
