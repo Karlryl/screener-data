@@ -82,6 +82,11 @@ test('income beside the sales in the revenue leaves the line empty', () => {
   assert.equal(cost(MACYS), 'revenue-holds-other-income', 'credit cards');
   // Walmart 0000104169-26-000055.
   assert.equal(cost(but(MACYS, 'Other revenue', [, 'Membership and other income'])), 'revenue-holds-other-income');
+  // Constructed: rows above the total, and the total's own name.
+  const total = [':Revenues', 'Total revenue', 23863], with1 = (name) => [[SALES, 'Net sales', 23006], ['own:Row', name, 857], total, ...MACYS.slice(3)];
+  for (const name of ['Credit card revenues, net', 'Equity in earnings', 'Gain on sale', 'Membership fees', 'Net gains on sales of assets']) assert.equal(cost(with1(name)), 'revenue-holds-other-income', name);
+  assert.equal(cost(but(ALPHABET, 'Revenues', [, 'Revenues, including membership fees'])), 'revenue-holds-other-income');
+  assert.equal(cost(but(ALPHABET, 'Revenues', [, 'Sales and other operating revenues'])), 162535, 'LyondellBasell 0001489393-26-000012');
   // Only the page divides the revenue. ADP 0000008670-26-000044, BJ's 0001531152-26-000086, Cintas 0000723254-26-000028 (each part has its cost).
   const divided = (rows, ...parts) => { const s = income(rows); s[0].divided = parts.map(([concept, part, v, axis = 'srt_ProductOrServiceAxis']) => ({ concept: 'us-gaap' + concept, part, axis, values: { [K]: v * 1e6 } })); const x = printedLines(s)('costOfRevenue', K); return x.rows ? x.rows[0].values[K] / 1e6 : [x.reason, x.label]; };
   assert.deepEqual(divided(ALPHABET, [':Revenues', 'Revenues, other than interest on funds held for clients', 300000], [':Revenues', 'Interest on funds held for clients', 100000]), ['revenue-holds-finance-income', 'Revenues, other than interest on funds held for clients']);
@@ -184,6 +189,56 @@ test('no calculation for a firm of which one filing speaks against the cost', ()
   assert.deepEqual(reason(later(585)).filter((r) => r !== 'reported-3M'), ['printed-gross-profit-is-another']);
   assert.deepEqual(reason(later(600)).filter((r) => r !== 'reported-3M'), ['revenue-less-cost-of-revenue']);
 });
+test('each word against the cost or the revenue in one filing speaks for the firm', () => {
+  // Constructed: the first quarter's report alone is changed, the year must fall with it.
+  const AT = { ':Revenues': 0, ':CostOfRevenue': 1, [SGA]: 2 }, one = (edit) => firm((rows, accn) => (accn === 'q125' ? edit(rows) : rows)).years[0].grossProfit;
+  const label = (concept, to) => (rows) => rows.map((r, i) => (i === AT[concept] ? [r[0], to, r[2]] : r)), aside = (name, concept = 'x:Row') => (rows) => [...rows.slice(0, 2), [':' + concept.slice(2), name, 10], [SGA, rows[2][1], rows[2][2] - 10], ...rows.slice(3)];
+  const above = (name) => (rows) => [[':Part', 'Product sales', rows[0][2] - 10], [':More', name, 10], ...rows];
+  for (const [reason, edit] of [
+    ['cost-of-revenue-leaves-costs-out', label(':CostOfRevenue', 'Cost of revenue, excluding depreciation')],
+    ['depreciation-or-amortization-printed-apart', aside('Depreciation and amortization')],
+    ['other-costs-beside-the-cost-of-revenue', aside('Fulfillment')],
+    ['costs-above-the-cost-of-revenue', (rows) => [rows[0], [':Labor', 'Field compensation', 10], rows[1], [SGA, rows[2][1], rows[2][2] - 10], ...rows.slice(3)]],
+    ['cost-of-goods-or-services-only', label(':CostOfRevenue', 'Cost of product revenues')],
+    ['only-part-of-the-cost-of-revenue-on-statement', label(':CostOfRevenue', 'Cost of subscriptions')],
+    ['cost-of-revenue-under-another-name', label(':CostOfRevenue', 'Direct costs')],
+    ['total-cost-holds-overhead', (rows) => [rows[0], [':Goods', 'Goods', rows[1][2] - 10], [':Admin', 'General and administrative, stores', 10], [rows[1][0], 'Total cost of revenue', rows[1][2]], ...rows.slice(2)]],
+    ['revenue-holds-finance-income', above('Interest on funds held for clients')],
+    ['revenue-holds-other-income', above('Membership fees')],
+  ]) assert.deepEqual([one(edit).value, one(edit).costOfRevenue], [null, 'another-filing:' + reason], reason);
+});
+test('a cost filed as the cost of revenue under another name refuses the firm, a gross profit that an older filing prints stays', () => {
+  // Ziff Davis, quarter to 9/2023: "Cost of revenues" 55.526 in 0001084048-23-000087, "Direct costs" 55.5 in 0001084048-24-000079; 0001084048-26-000052 prints depreciation and amortization of 45.682 apart.
+  const ZIFF = [[':Revenues', 'Total revenues', 340.985], [':CostOfRevenue', 'Cost of revenues', 55.526], [':SellingAndMarketingExpense', 'Sales and marketing', 125.1], [RD, 'Research, development, and engineering', 17.6], [':GeneralAndAdministrativeExpense', 'General and administrative', 99.3], [':GoodwillImpairmentLoss', 'Goodwill impairment on business', 56.9], [':OperatingCostsAndExpenses', 'Total operating costs and expenses', 354.426], [OI, '(Loss) income from operations', -13.441]];
+  assert.deepEqual([cost(ZIFF), cost(but(ZIFF, 'Cost of revenues', [, 'Direct costs']))], [55.526, 'cost-of-revenue-under-another-name']);
+  const direct = (rows, accn) => (accn === 'k26' ? rows : rows.map((r) => (accn === 'q325' && r[0] === ':CostOfRevenue' ? [r[0], 'Direct costs', r[2]] : r)));
+  const printed = (gp) => firm((rows, accn) => (accn === 'k25' ? [...rows.slice(0, 2), [':GrossProfit', 'Gross profit', gp], ...rows.slice(2)] : direct(rows, accn)), [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]]]);
+  const o = printed(2520);
+  assert.deepEqual([gross(o.years[0]), o.years[0].grossProfit.accn, o.quarters.some((q) => q.grossProfit.calculated)], [[2520, 'reported-year', undefined], 'k25', false]);
+});
+test('a total of revenue that another filing calls sales, or a revenue filed as not from customers, gives none', () => {
+  // Target, year to 2/2024: 107,412 is "Total revenue" in 0000027419-24-000032 and "Net sales" in 0000027419-26-000016.
+  const why = (first, second) => [...new Set(firm((rows, accn) => rows.map((r) => (r[0] === ':Revenues' ? [r[0], accn === 'k26' ? second : first, r[2]] : r)), [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]]]).years.map((y) => y.grossProfit.costOfRevenue ?? y.grossProfit.value / 1e6))];
+  assert.deepEqual([why('Total revenue', 'Net sales'), why('Net sales', 'Total revenue')], Array(2).fill(['revenue-total-called-sales-elsewhere']));
+  assert.deepEqual([why('Total revenue', 'Revenue'), why('Total net sales', 'Net sales'), why('Revenue', 'Net sales')], Array(3).fill([2520]));
+  // Western Union, 2025 (0001193125-26-061340): 171.1 of 4,050.7 are RevenueNotFromContractWithCustomerOther. Alphabet, 2025: hedges of -127 of 402,836.
+  const filed = (share, concept) => { const f = firmInput(); f.facts['us-gaap'][concept] = { units: { USD: [{ start: '2025-01-01', end: '2025-12-31', val: Math.round(4200e6 * share), accn: 'k25', form: '10-K', filed: '2026-02-20' }] } }; const y = officialStatements({ cik: 1, facts: f.facts }, { asOf: '2026-03-31', prints: f.prints }).years[0].grossProfit; return y.costOfRevenue ?? y.value / 1e6; };
+  assert.deepEqual([filed(171.1 / 4050.7, 'RevenueNotFromContractWithCustomerOther'), filed(171.1 / 4050.7, 'RevenueNotFromContractWithCustomer'), filed(-127 / 402836, 'RevenueNotFromContractWithCustomer')], ['revenue-not-from-customers', 'revenue-not-from-customers', 2520]);
+});
+test('a page with the parts of the revenue that was not read refuses every filing of the firm', () => {
+  // ADP: the interest on client funds stands on two pages only; with one of them broken the figures of the other filings must not come back.
+  const f = firmInput(); f.prints.q125[0].partsNotRead = { page: 'R4.htm', why: 'no table' };
+  const o = officialStatements({ cik: 1, facts: f.facts }, { asOf: '2026-03-31', prints: f.prints });
+  assert.deepEqual([...new Set([...o.years, ...o.quarters].map((r) => r.grossProfit.value ?? r.grossProfit.costOfRevenue))], ['page-with-the-parts-of-the-revenue-not-read']);
+  assert.deepEqual([o.years[0].revenue.value / 1e6, o.years[0].operatingIncome.value / 1e6], [4200, 1050]);
+});
+test('the terms of a calculated figure name its own filing', () => {
+  // Target, quarter to 11/2025: figure and cost from 0000027419-26-000053, the revenue was named after 0000027419-25-000126. Air Products, year to 9/2024: figure 0000002969-24-000056, both terms 0000002969-26-000050.
+  const again = [['k26', '10-K', '2026-03-25', [['2025-01-01', '2025-12-31', 12, 4.2]]], ['a325', '10-Q/A', '2025-11-20', [['2025-07-01', '2025-09-30', 3, 1], ['2025-01-01', '2025-09-30', 9, 3]]]];
+  const o = firm(undefined, again), cells = [...o.years, ...o.quarters].map((r) => r.grossProfit).filter((g) => g.calculated);
+  assert.deepEqual([o.years[0].revenue.accn, o.years[0].grossProfit.accn, cells.length > 3, cells.some((g) => g.terms[0].parts)], ['k26', 'k25', true, true]);
+  for (const g of cells) assert.deepEqual(g.terms.map((t) => [t.accn, t.parts?.map((p) => p.accn)]), Array(2).fill([g.accn, g.terms[0].parts && g.pairs]));
+});
 test('loans to the buyers that no page divides from the revenue leave the line empty', () => {
   // D.R. Horton, quarter to 6/2026 (0000882184-26-000096): gains of 142.1 on sales of loans are filed, the page prints one revenue of 9,227.1.
   const with1 = (concept, val, prints) => { const f = firmInput(); f.facts['us-gaap'][concept] = { units: { USD: [{ start: '2025-01-01', end: '2025-12-31', val, accn: 'k25', form: '10-K', filed: '2026-02-20' }] } }; if (prints) prints(f.prints); return gross(officialStatements({ cik: 1, facts: f.facts }, { asOf: '2026-03-31', prints: f.prints }).years[0])[0] ?? 'empty'; };
@@ -191,6 +246,7 @@ test('loans to the buyers that no page divides from the revenue leave the line e
   assert.equal(why('GainLossOnSalesOfLoansNet', 5e6), 'revenue-may-hold-income-from-loans');
   assert.equal(with1('GainLossOnSalesOfLoansNet', 0), 2520, 'an amount of nothing');
   assert.equal(with1('GainLossOnSalesOfLoansNet', 5e6, (p) => { p.k25[0].divided = [{ concept: 'us-gaap:Revenues', part: 'Homes', axis: 'srt_ProductOrServiceAxis', values: { '202512|12': 4200e6 } }]; }), 2520, 'the page divides the revenue');
+  assert.equal(with1('GainLossOnSalesOfLoansNet', 5e6, (p) => { p.k25[0].divided = [{ concept: 'us-gaap:Revenues', part: 'United States', axis: 'srt_StatementGeographicalAxis', values: { '202512|12': 4200e6 } }]; }), 'not-on-statement', 'a split by country does not show the loans');
 });
 test('a later filing that cuts the costs of a period otherwise ends the older figures', () => {
   // Parker-Hannifin, year to 6/2022: cost of sales 11,387.3 in the report of that year (0000076334-22-000034), 10,550.3 a year later (0000076334-23-000042).
