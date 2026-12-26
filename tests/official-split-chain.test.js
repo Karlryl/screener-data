@@ -2,7 +2,7 @@
 // A settled split through every step of the size chain on frozen Sandisk filings (10-Q 0001628280-26-068601, 8-K 0001628280-26-068243 and 0001628280-26-075127): events, value, cover, size report.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { events } = require('../scripts/sec-share-events-fetch.js');
-const { load, firmValue } = require('../scripts/sec-official-shares-report.js');
+const { load, firmValue, pricesAround } = require('../scripts/sec-official-shares-report.js');
 const { readCover } = require('../scripts/sec-cover-text-fetch.js');
 const { coverCheck, main } = require('../scripts/official-size-report.js');
 
@@ -34,6 +34,26 @@ const gz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true 
       assert.deepEqual([d.accn, d.ratios, d.effective, d.trading], [NOTICE, [8], '2026-11-19', ['2026-11-20']]);
     });
     await test('the shares step hands the split over and multiplies once', () => assert.deepEqual([firm.reason, firm.classes[0].value, firm.classes[0].split.countBefore, firm.value], [null, COUNT * 8, COUNT, COUNT * 8 * 92.32]));
+
+    await test('a document that was wanted and not loaded empties the size', () => {
+      const cache = at('cache', 'events.json.gz'), whole = JSON.parse(zlib.gunzipSync(fs.readFileSync(cache))), ask = (e) => { gz(cache, e); return firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json') }), AS_OF); };
+      const [plan] = whole.documents.filter((d) => d.accn === PLANNED), lost = ask({ ...whole, documents: whole.documents.filter((d) => d !== plan), missing: [{ cik: CIK, accn: PLANNED, filed: '2026-10-29' }] });
+      const old = ask({ ...whole, missing: [{ cik: CIK, accn: 'x', filed: '2026-10-01' }] });
+      assert.deepEqual([lost.value, lost.reason], [null, 'corporate-action-after-count:document-not-read']);
+      assert.equal(old.value, firm.value, 'filed before the count');
+      gz(cache, whole);
+    });
+    await test('the prices around the split come from the daily files, as they were noted then', () => {
+      const day = (n, close, asOf, currency = 'USD') => fs.writeFileSync(at(n + '.json'), JSON.stringify({ SNDK: { close, currency, asOf } })), file = at('2026-12-19.json'), ask = () => pricesAround(file, 'SNDK', '2026-11-20');
+      const value = () => firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: file }), AS_OF);
+      day('2026-12-19', 92.32, '2026-12-18'); day('2026-12-20', 1, '2026-11-19');
+      assert.deepEqual(ask(), { before: null, first: { price: 92.32, day: '2026-12-18' } }, 'a file after the data day is not read');
+      day('2026-11-24', 97, '2026-11-23'); day('2026-11-21', 95, '2026-11-20'); day('2026-11-20', 700, '2026-11-19'); day('2026-11-19', 690, '2026-11-18');
+      assert.deepEqual(ask(), { before: { price: 700, day: '2026-11-19' }, first: { price: 95, day: '2026-11-20' } });
+      assert.deepEqual([value().value, value().classes[0].split.priceCheck.state], [firm.value, 'fell']);
+      day('2026-11-20', 700, '2026-11-19', 'EUR'); assert.equal(ask().before.price, 690, 'only dollars');
+      day('2026-11-21', 700, '2026-11-20'); assert.equal(value().reason, 'price-did-not-fall-with-the-split');
+    });
 
     const size = async (html) => {
       const read = await readCover(new Response(html), firm.classes);

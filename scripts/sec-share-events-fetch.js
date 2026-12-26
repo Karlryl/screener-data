@@ -127,14 +127,15 @@ async function receipts(opt, get) {
 }
 
 async function events(opt, get) {
-  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), found = readGz(path.join(opt.cache, 'search.json.gz')).hits, byCik = new Map(), wanted = [];
+  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), found = readGz(path.join(opt.cache, 'search.json.gz')).hits, byCik = new Map(), names = new Map(), wanted = [];
   for (const h of found) for (const cik of h.ciks) (byCik.get(cik) || byCik.set(cik, []).get(cik)).push(h);
   for (const [cik, file] of filerFiles(opt.subs)) {
     const cover = newestCover(covers.get(cik), opt.asOf);
     if (!cover?.asOf) continue;
-    const seen = new Set();
+    const seen = new Set(), subs = readGz(file);
+    names.set(cik, subs.name);
     for (const h of byCik.get(cik) || []) if (h.filed >= cover.asOf && !seen.has(h.accn + h.file)) { seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null }); }
-    for (const f of listOf(readGz(file))) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
+    for (const f of listOf(subs)) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
   }
   const documents = [], missing = [];
   for (const w of wanted) {
@@ -145,7 +146,7 @@ async function events(opt, get) {
       writeGz(file, plainText(body.toString('utf8')));
     }
     const text = readGz(file);
-    documents.push({ ...w, ...splitSentences(text), ...splitFacts(text) });
+    documents.push({ ...w, ...splitSentences(text), ...splitFacts(text, names.get(w.cik)) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
   writeGz(target, { asOf: opt.asOf, documents, missing });

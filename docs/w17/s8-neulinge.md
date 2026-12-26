@@ -20,14 +20,15 @@ Result, data day 2026-12-19: CECO was the only firm of the store with this statu
 
 A split after the count emptied the market value, because nobody knew whether the count contained it. `settledSplit` (`lib/sec-share-events.js`) settles it from the filings alone. All of this must hold:
 
-- an 8-K says that the firm filed the amendment to effect the split of its own common stock and, there or in the next sentence, that this "became effective" on one day, after the count and not after the filing itself. A plan, a proxy statement or an amendment for more authorised shares proves nothing;
+- an 8-K says, with the filer as subject at the head of the sentence, that it filed the amendment to effect the split of its own common stock and, there or in the next sentence, that this "became effective" on one day, after the count and not after the filing itself. The filer is "the Company", "we" or its name in SEC's list. A plan, a proxy statement or an amendment for more authorised shares proves nothing;
 - the report with the count was filed before that day, so its count cannot contain the split;
-- every ratio named after the count is the same whole number, in the texts and in the XBRL of the reports. Numbers are read whole ("thirty-five", "1,500") or count as unread, and an unread one keeps the split open. A tag may give the added shares (Sandisk: 7) only where a text names them ("seven additional shares for each share held");
-- it is a forward split into whole shares. No filing after the count speaks of a reverse split or a consolidation, however the ratio is written, nor of a split of preferred stock or of a subsidiary; three for two pays out fractions, so count times ratio is not exact;
-- nothing else is open: no merger paid in shares, no change in control, no successor;
-- the firm has one class of shares, and the price is of a day from which the shares trade adjusted for the split. The filings must name that one day; where none speaks of it, the day after the new shares were handed out counts. A record day alone is not enough.
+- every ratio named after the count is the same whole number, in the texts and in the XBRL of the reports. Numbers are read whole ("thirty-five", "1,500") or count as unread, and an unread one keeps the split open. A tag may give the added shares (Sandisk: 7) only where a text names them;
+- no document after the count speaks of fewer shares ("reverse", "combined", "into one"), of preferred stock, a subsidiary or another firm beside a split, of a further split or of a dividend in shares, and none filed after the proof names a split again. This refuses harmless texts too;
+- nothing else is open: no merger paid in shares, no change in control, no successor, no document that was wanted and not loaded (`document-not-read`; no firm on 2026-12-19);
+- the firm has one class of shares, and the price is of a day from which the shares trade adjusted for the split. That day must stand with the split-adjusted trading itself; a day of an announcement in the same sentence, two days or "on or about" leave it open. Where no filing speaks of that trading, the day after the additional shares were handed out counts;
+- the price fell with the split: the first price at hand from the first ten trading days (a holiday counts as one), times the ratio, lies within 40 % of the last price before them, else `price-did-not-fall-with-the-split`. Both come from the daily price files, which keep a price as it was noted then; the vendor's long series is adjusted backwards. Where no file holds a price of those ten days, the price in use counts if it is one of them. The price of today is never the measure otherwise. If a price is lacking, the check is not possible: `split.priceCheck` names what is lacking, and the value stands.
 
-Then the count is multiplied by the ratio. The printed count stays in `split.countBefore`, and the cover is searched for it (`printedCount`), the filing of the split goes along to the size step (`marketCap.splits`). Own shares on the cover and the filed precision belong to the printed count and are taken before the ratio.
+Then the count is multiplied by the ratio. The printed count stays in `split.countBefore`, and the cover is searched for it (`printedCount`), the filing of the split goes along to the size step (`marketCap.splits`), and the label of the market value names ratio, day and 8-K. Own shares on the cover and the filed precision belong to the printed count and are taken before the ratio.
 
 The report that a split is in force is now also a sign by itself. Its sentence names the "Restated Certificate", which the reader took for an adjusted figure; without an earlier announcement the split would have been missed.
 
@@ -35,6 +36,10 @@ The report that a split is in force is now also a sign by itself. Its sentence n
 | --- | --- | --- | --- | --- | --- |
 | Sandisk (SNDK) | 142,289,365, 2026-10-26, 0001628280-26-068601 | 8, 2026-11-19, 0001628280-26-075127 | 2026-11-20 | 92.32 | USD 105.09 billion |
 | SiTime (SITM) | 30,209,731, 2026-11-01, 0001451809-26-000077 | 3, 2026-12-04, 0001193125-26-488538 | 2026-12-07 | 175.14 | USD 15.87 billion |
+
+Price check: SiTime 424.31 on 2026-12-04, first price 132.28 on 2026-12-08, times three 6 % below. Sandisk: not possible, no daily file from before 2026-11-20 is at hand.
+
+A split or a dividend in shares is a sign in more wordings than before ("two-for-one split", "dividend of one additional share", "100% common stock dividend", a declared stock dividend). Over the 1,317 documents of 2026-12-19 value and reason of all 3,015 firms stay the same.
 
 30 firms have an open sign of a split; the other 28 stay as they were (reverse splits, proposals, foreign reports, receipts, two classes).
 
@@ -63,6 +68,7 @@ The rounding step (`scripts/filed-precision-report.js`) looks for the instance o
 
 ## Limits
 
+- An 8-K filed before the count day is not read, although its split or dividend in shares can be carried out after it (Southern Copper, ServisFirst). A completed split told only with the day of an announcement before the count is no sign either.
 - The pages with the revenue before hedging (`breakdown`, industry code 1311) are read only under the new CIK. Neither firm joined here has that code.
 - Section 2 admits neither firm: both lack a board reading (SNDK: the two readers disagree; SITM: nobody has read its annual report).
 - Size evidence of the two, made from documents on disk: the cover passages name each count without own shares, and the step for new shares picks neither firm, because no filing after the count is a priced prospectus or an 8-K with item 3.02 or 2.01. The size report then proves both amounts in full.
