@@ -53,14 +53,24 @@ test('ratio in a report, successor and change in control; nothing before the cou
 // Sandisk, 8-K of 29.10.2026 (0001628280-26-068243) and of 19.11.2026 (0001628280-26-075127); SiTime, 8-K of 4.12.2026 (0001193125-26-488538).
 const PLAN = 'On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock. In connection with the Stock Split, each of the Company\'s stockholders of record as of the close of business on November 9, 2026 will receive seven additional shares for each share held, which will be issued after market close on Thursday, November 19, 2026.';
 const DONE = 'On November 19, 2026 , Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock. The Amendment, which became effective at 4:01 p.m. Eastern Time on November 19, 2026 , is filed as Exhibit 3.1 to this Current Report on Form 8-K. Trading is expected to commence on a split-adjusted basis at market open on Friday, November 20, 2026.';
-const SITIME = 'On November 4, 2026, SiTime Corporation announced a three-for-one forward stock split (the "Stock Split") of the Company\'s issued common stock. The Company filed the Amendment to effect the Stock Split and proportionately increase the number of shares. The Amendment, which became effective at 4:01 p.m. Eastern Time on December 4, 2026, is filed as Exhibit 3.1.';
-test('a document names the ratio, the added shares and the day in force; a plan has no day', () => {
-  assert.deepEqual(splitFacts(PLAN), { ratios: [8], added: [7], effective: null });
-  assert.deepEqual(splitFacts(DONE), { ratios: [8], added: [], effective: '2026-11-19' });
-  assert.deepEqual(splitFacts(SITIME), { ratios: [3], added: [], effective: '2026-12-04' });
-  assert.equal(splitFacts(DONE.replace('which became effective', 'which will become effective')).effective, null);
-  assert.equal(splitFacts(DONE + ' The Amendment became effective on November 20, 2026.').effective, null, 'two days');
-  assert.equal(splitFacts('The Amendment, which became effective on November 19, 2026, declassifies the Board.').effective, null, 'a change of the charter without a split');
+const SITIME = 'On November 4, 2026, SiTime Corporation announced a three-for-one forward stock split (the "Stock Split") of the Company\'s issued common stock. The Company filed the Amendment to effect the Stock Split and proportionately increase the number of shares. The Amendment, which became effective at 4:01 p.m. Eastern Time on December 4, 2026, is filed as Exhibit 3.1. Trading is expected to commence on a split-adjusted basis at market open on December 7, 2026.';
+const facts = (more) => ({ ratios: [], added: [], reverse: false, others: false, inForce: [], effective: null, trading: [], distributed: [], ...more });
+test('a document names the ratio, the added shares, the day in force and the days of trading; a plan is not in force', () => {
+  assert.deepEqual(splitFacts(PLAN), facts({ ratios: [8], added: [7], distributed: ['2026-11-19'] }));
+  assert.deepEqual(splitFacts(DONE), facts({ ratios: [8], inForce: ['2026-11-19'], effective: '2026-11-19', trading: ['2026-11-20'] }));
+  assert.deepEqual(splitFacts(SITIME), facts({ ratios: [3], inForce: ['2026-12-04'], effective: '2026-12-04', trading: ['2026-12-07'] }));
+  assert.deepEqual([splitFacts(DONE.replace('which became effective', 'which will become effective'))].map((x) => [x.effective, x.inForce]), [[null, []]]);
+  assert.deepEqual([splitFacts(DONE + ' The Amendment became effective on November 20, 2026.')].map((x) => [x.effective, x.inForce]), [[null, ['2026-11-19', '2026-11-20']]], 'two days');
+  assert.deepEqual(splitFacts('The Amendment, which became effective on November 19, 2026, declassifies the Board.'), facts(), 'a change of the charter without a split');
+});
+test('a ratio is read whole or not at all', () => {
+  const ratio = (words) => splitFacts('The Board approved a ' + words + ' forward stock split.').ratios;
+  for (const [words, k] of [['thirty-five-for-one', 35], ['1,500-for-1', 1500], ['one hundred fifty-for-one', 150], ['three-for-two', 1.5], ['eight (8)-for-one (1)', 8], ['two for one', 2], ['4:1', 4], ['20-to-1', 20], ['three hundred and five-for-one', 305]]) assert.deepEqual(ratio(words), [k], words);
+  assert.deepEqual(ratio('eight (9)-for-one'), [null], 'words and digits differ');
+  assert.deepEqual(ratio('five three-for-one'), [null], 'not one number');
+  assert.deepEqual(splitFacts('The stock split was approved at a ratio of 5-for-1.').ratios, [5], 'the ratio behind the words');
+  assert.deepEqual(splitFacts('The stock split took effect at 12:01 a.m. and raised the authorized shares from 450,000,000 to 3,600,000,000.').ratios, []);
+  assert.deepEqual(splitFacts('Holders will receive thirty-four additional shares for each share held.').added, [34]);
 });
 test('a split is settled only by one filed ratio, a day in force after the count, and nothing else open', () => {
   const doc = (text, filed, accn, form = '8-K') => ({ form, filed, accn, items: '5.03', ...splitSentences(text), ...splitFacts(text) });
@@ -68,7 +78,7 @@ test('a split is settled only by one filed ratio, a day in force after the count
   const ask = ({ documents = [doc(PLAN, '2026-10-29', 'a'), doc(DONE, '2026-11-19', 'b')], splits = tags, filings = [], asOf = '2026-12-19', count = cover } = {}) => {
     const covers = [{ ...count, accn: 'r', splits }]; return settledSplit({ cover: count, asOf, covers, documents, events: actionsAfter({ countDay: count.asOf, asOf, covers, documents, filings }) });
   };
-  assert.deepEqual(ask(), { factor: 8, effective: '2026-11-19', accn: 'b', filed: '2026-11-19' });
+  assert.deepEqual(ask(), { factor: 8, effective: '2026-11-19', priceFrom: '2026-11-20', accn: 'b', filed: '2026-11-19' });
   assert.equal(ask({ documents: [doc(PLAN, '2026-10-29', 'a')] }), null, 'only announced');
   assert.equal(ask({ asOf: '2026-11-18' }), null, 'not yet in force on the data day');
   assert.equal(ask({ count: { ...cover, filed: '2026-11-20' } }), null, 'the report with the count came after the split and may contain it');
@@ -80,6 +90,47 @@ test('a split is settled only by one filed ratio, a day in force after the count
   assert.equal(ask({ documents: [doc(PLAN, '2026-10-29', 'a', '6-K'), doc(DONE, '2026-11-19', 'b', '6-K')] }), null, 'no 8-K');
   assert.deepEqual(actionsAfter(input({ countDay: '2026-10-26', documents: [doc(DONE, '2026-11-19', 'b')] })).map((e) => e.kind), ['split-in-8-K'], 'the report that it is in force is a sign by itself');
   assert.equal(settledSplit({ cover, asOf: '2026-12-19', covers: [], documents: [doc(DONE, '2026-11-19', 'b')], events: [] }), null);
+});
+
+
+test('what the blind review found: each case leaves the split open', () => {
+  const doc = (text, filed, accn, form = '8-K') => ({ form, filed, accn, items: '5.03', ...splitSentences(text), ...splitFacts(text) });
+  const cover = { asOf: '2026-10-26', filed: '2026-10-30' };
+  const ask = (...documents) => settledSplit({ cover, asOf: '2026-12-19', covers: [], documents, events: actionsAfter({ countDay: cover.asOf, asOf: '2026-12-19', covers: [], documents, filings: [] }) });
+  const one = (text, filed = '2026-11-19') => ask(doc(text, filed, 'b')), told = doc(PLAN, '2026-10-29', 'a');
+  assert.equal(one(DONE).factor, 8, 'the unchanged document settles it');
+  assert.equal(one(DONE.replace('8-for-1 forward', '10-for-1 reverse')), null, 'a reverse split written with the large number first');
+  assert.equal(ask(doc(DONE, '2026-11-19', 'b'), doc('The Company effected a share consolidation.', '2026-12-01', 'c')), null, 'a consolidation beside it');
+  for (const words of ['3-for-2', '5-for-2']) assert.equal(one(DONE.replace('8-for-1', words)), null, words + ' pays out fractions');
+  assert.equal(ask(doc(DONE, '2026-11-19', 'b'), doc('Our subsidiary completed an 8-for-1 stock split.', '2026-12-01', 'c')), null, 'the same ratio of a subsidiary beside it');
+  assert.equal(one(DONE.replace("of the Company's common stock", "of the Company's Series A preferred stock")), null, 'a split of preferred stock');
+  assert.equal(one(DONE.replace("of the Company's common stock", 'of the common stock of its subsidiary')), null, 'a split of a subsidiary');
+  assert.equal(one(DONE.replace("of the Company's common stock", 'of the common stock of Acme')), null, 'a split of another firm');
+  const authorised = "On November 19, 2026, the Company filed an amendment to increase its authorized shares. The Amendment, which became effective on November 19, 2026, is Exhibit 3.1. The Company intends to file a further amendment to effect an 8-for-1 stock split of the Company's common stock in January. Trading is expected to begin on a split-adjusted basis on January 5, 2027.";
+  assert.equal(one(authorised), null, 'more authorised shares now, the split later');
+  assert.equal(ask(doc(authorised, '2026-11-19', 'b'))?.factor, undefined);
+  assert.equal(one(DONE.replace('filed a Certificate', 'will file a Certificate')), null, 'the filing itself is planned');
+  assert.equal(one(DONE.replace('filed a Certificate', 'filed a proxy statement on a proposed Certificate')), null, 'a proposal was filed, not the amendment');
+  assert.equal(one(DONE, '2026-11-18'), null, 'the day in force lies after the filing that names it');
+  assert.equal(ask(told, doc(DONE, '2026-11-19', 'b'), doc(DONE.replaceAll('November 19', 'November 23'), '2026-11-24', 'c')), null, 'two 8-K with two days');
+  assert.equal(ask(doc(DONE.replace('eight-for-one', '').replace('8-for-1 forward ', ''), '2026-11-19', 'b'), { ...told, trading: ['2026-11-20'] }), null, 'the proof names no ratio');
+  assert.equal(ask(told, doc(DONE, '2026-11-19', 'b'), doc('Holders will receive two additional shares for each share held.', '2026-11-20', 'c')), null, 'other added shares');
+});
+test('the price counts from the day of split-adjusted trading, else from the day after the shares were handed out', () => {
+  const doc = (text, filed, accn) => ({ form: '8-K', filed, accn, items: '5.03', ...splitSentences(text), ...splitFacts(text) });
+  const cover = { asOf: '2026-10-26', filed: '2026-10-30' }, trade = ' Trading is expected to commence on a split-adjusted basis at market open on Friday, November 20, 2026.', bare = DONE.replace(trade, '');
+  const from = (...texts) => { const documents = texts.map((t, n) => doc(t, '2026-11-19', String(n))); return settledSplit({ cover, asOf: '2026-12-19', covers: [], documents, events: actionsAfter({ countDay: cover.asOf, asOf: '2026-12-19', covers: [], documents, filings: [] }) })?.priceFrom ?? null; };
+  assert.notEqual(bare, DONE);
+  assert.equal(from(DONE), '2026-11-20');
+  assert.equal(from(DONE.replace('November 20, 2026', 'December 22, 2026')), '2026-12-22', 'trading starts a month after the day in force');
+  assert.equal(from(DONE.replaceAll('at 4:01 p.m. Eastern Time on November 19', 'at 12:01 a.m. Eastern Time on November 19').replace('November 20', 'November 19')), '2026-11-19', 'in force just after midnight, traded adjusted the same day');
+  assert.equal(from(bare), null, 'no day of trading and none of distribution');
+  assert.equal(from(bare + ' The record date of the stock split is November 9, 2026.'), null, 'a record day alone does not say when the price changes');
+  assert.equal(from(bare + ' The additional shares of the stock split will be distributed on December 21, 2026.'), '2026-12-22', 'the day after the distribution');
+  assert.equal(from(DONE + ' The additional shares of the stock split will be distributed on December 21, 2026.'), null, 'handed out after the trading day: they contradict each other');
+  assert.equal(from(DONE, 'Trading will begin on a split-adjusted basis on November 24, 2026.'), null, 'two days of trading');
+  for (const vague of ['on or about November 20, 2026', 'after the close of business on November 20, 2026', 'soon']) assert.equal(from(bare + ' Trading is expected to commence on a split-adjusted basis ' + vague + '.'), null, vague);
+  assert.equal(from(DONE.replace('November 20, 2026', 'November 18, 2026')), null, 'adjusted trading before the day in force');
 });
 
 console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');

@@ -20,21 +20,21 @@ Result, data day 2026-12-19: CECO was the only firm of the store with this statu
 
 A split after the count emptied the market value, because nobody knew whether the count contained it. `settledSplit` (`lib/sec-share-events.js`) settles it from the filings alone. All of this must hold:
 
-- an 8-K says that the change of the charter was filed to effect the split and "became effective" on one day, after the count and not after the filing itself;
+- an 8-K says that the firm filed the amendment to effect the split of its own common stock and, there or in the next sentence, that this "became effective" on one day, after the count and not after the filing itself. A plan, a proxy statement or an amendment for more authorised shares proves nothing;
 - the report with the count was filed before that day, so its count cannot contain the split;
-- every ratio named after the count is the same, in the texts and in the XBRL of the reports. A tag may give the added shares (Sandisk: 7) only where a text names them ("seven additional shares for each share held");
-- it is a forward split; a reverse split pays out fractions, so count times ratio is not exact;
+- every ratio named after the count is the same whole number, in the texts and in the XBRL of the reports. Numbers are read whole ("thirty-five", "1,500") or count as unread, and an unread one keeps the split open. A tag may give the added shares (Sandisk: 7) only where a text names them ("seven additional shares for each share held");
+- it is a forward split into whole shares. No filing after the count speaks of a reverse split or a consolidation, however the ratio is written, nor of a split of preferred stock or of a subsidiary; three for two pays out fractions, so count times ratio is not exact;
 - nothing else is open: no merger paid in shares, no change in control, no successor;
-- the firm has one class of shares, and the price is of a day after the split.
+- the firm has one class of shares, and the price is of a day from which the shares trade adjusted for the split. The filings must name that one day; where none speaks of it, the day after the new shares were handed out counts. A record day alone is not enough.
 
-Then the count is multiplied by the ratio. The printed count stays in `split.countBefore`, the filing of the split goes along to the size step (`marketCap.splits`). Own shares on the cover and the filed precision belong to the printed count and are taken before the ratio.
+Then the count is multiplied by the ratio. The printed count stays in `split.countBefore`, and the cover is searched for it (`printedCount`), the filing of the split goes along to the size step (`marketCap.splits`). Own shares on the cover and the filed precision belong to the printed count and are taken before the ratio.
 
 The report that a split is in force is now also a sign by itself. Its sentence names the "Restated Certificate", which the reader took for an adjusted figure; without an earlier announcement the split would have been missed.
 
-| Firm | Count, day, report | Ratio, in force, 8-K | Price 2026-12-18 | Value |
-| --- | --- | --- | --- | --- |
-| Sandisk (SNDK) | 142,289,365, 2026-10-26, 0001628280-26-068601 | 8, 2026-11-19, 0001628280-26-075127 | 92.32 | USD 105.09 billion |
-| SiTime (SITM) | 30,209,731, 2026-11-01, 0001451809-26-000077 | 3, 2026-12-04, 0001193125-26-488538 | 175.14 | USD 15.87 billion |
+| Firm | Count, day, report | Ratio, in force, 8-K | Trades adjusted from | Price 2026-12-18 | Value |
+| --- | --- | --- | --- | --- | --- |
+| Sandisk (SNDK) | 142,289,365, 2026-10-26, 0001628280-26-068601 | 8, 2026-11-19, 0001628280-26-075127 | 2026-11-20 | 92.32 | USD 105.09 billion |
+| SiTime (SITM) | 30,209,731, 2026-11-01, 0001451809-26-000077 | 3, 2026-12-04, 0001193125-26-488538 | 2026-12-07 | 175.14 | USD 15.87 billion |
 
 30 firms have an open sign of a split; the other 28 stay as they were (reverse splits, proposals, foreign reports, receipts, two classes).
 
