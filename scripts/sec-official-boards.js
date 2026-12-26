@@ -87,7 +87,7 @@ function main(argv) {
     }
   }
   for (const s of [total, ...Object.values(boards)]) for (const x of [s, s.today]) { x.meanWeight = x.kept ? Math.round(x.weightSum / x.kept * 1000) / 1000 : null; delete x.weightSum; }
-  const report = { total, boards, rows };
+  const report = { note: 'marginTrajectory counts as covered without a check that its quarters are on one basis; use official-snapshot-shadow.js for that', total, boards, rows };
   writeFileAtomic(opt.out || path.join(opt.store, 'boards.json'), JSON.stringify(report) + '\n');
   console.log(JSON.stringify({ total, boards }, null, 1));
   return 0;

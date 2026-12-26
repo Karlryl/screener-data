@@ -111,13 +111,16 @@ fs.rmSync(dir, { recursive: true, force: true });
 
 check('the count of the margin trajectory keeps apart: no quarters, no newest margin, all kept, shortened, none left', () => {
   const v = (...a) => a.map((x) => (x === null ? null : { value: x })), mark = 'not-proven-on-one-basis-with-the-newest-quarter:';
-  const firm = (op, { rev = op.map(() => 100), why = {}, year = 1 } = {}) => ({ snapshot: { timeseries: { opIncQ: v(...op), revenueQ: v(...rev) }, annual: { annualOpInc: v(year) } }, empty: Object.fromEntries(Object.entries(why).map(([i, w]) => [`timeseries.opIncQ[${i}]`, w])) });
+  const firm = (op, { rev = op.map(() => 100), why = {}, year = 1, net = null } = {}) => ({ snapshot: { timeseries: { opIncQ: v(...op), revenueQ: v(...rev) }, annual: { annualOpInc: v(year), annualNetIncome: v(net) } }, empty: Object.fromEntries(Object.entries(why).map(([i, w]) => [`timeseries.opIncQ[${i}]`, w])) });
   const cut = (w, ...at) => ({ why: Object.fromEntries(at.map((i) => [i, mark + w])) });
   assert.deepEqual(basisCounts([{ snapshot: { timeseries: {} }, empty: {} }, firm([]), firm([null, 4]), firm([5, 4], { rev: [0, 100] }), firm([5, 4, 3, 2, 1]), firm([5, 4, 3, 2, 1, null], cut('no-quarter-of-a-year-ago', 5)),
-    firm([5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([-5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([5, null], { why: { 1: 'statements:x' } })]),
-  { noQuarters: 2, noNewestMargin: 2, keptAll: 1, keptQuarters: { 1: 3, 5: 2 }, lossYearOneQuarter: { newestPositive: 1, newestNegative: 1 }, shortened: { 'no-quarter-of-a-year-ago': 1 }, without: { 'year-ago-moved': 2, 'no-older-quarter-with-a-figure': 1 } });
-  // Real records, older than the mark of the year before: the count has to know the reason as the loader writes it.
-  const real = basisCounts(F.statements.map((statements) => officialSnapshot({}, { statements })));
+    firm([5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([-5, null], { ...cut('year-ago-moved', 1), year: -9 }), firm([5, null], { why: { 1: 'statements:x' } }),
+    // The loss stands in the net income alone; and a loss with one quarter that the rule did not cut.
+    firm([5, null], { ...cut('year-ago-moved', 1), year: null, net: -9 }), firm([5, null], { why: { 1: 'statements:x' }, year: -9 })]),
+  { noQuarters: 2, noNewestMargin: 2, keptAll: 1, keptQuarters: { 1: 5, 5: 2 }, lossYearOneQuarter: { newestPositive: 2, newestNegative: 1 }, shortened: { 'no-quarter-of-a-year-ago': 1 }, without: { 'year-ago-moved': 3, 'no-older-quarter-with-a-figure': 2 } });
+  // Real records without the mark of the year before: the count has to know the reason as the loader writes it.
+  const unmarked = (s) => ({ ...s, quarters: (s.quarters || []).map((q) => Object.fromEntries(Object.entries(q).map(([k, c]) => { if (!c || typeof c !== 'object') return [k, c]; const { yearAgo, ...rest } = c; return [k, rest]; }))) });
+  const real = basisCounts(F.statements.map((statements) => officialSnapshot({}, { statements: unmarked(statements) })));
   assert.ok(real.without['statements-without-this-check'] > 0, JSON.stringify(real));
 });
 

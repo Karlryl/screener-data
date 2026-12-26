@@ -178,16 +178,16 @@ function fieldCounts(records, readers) {
 /** How many quarters of operating income the admitted firms with a newest margin keep for the margin trajectory, and what ended the window of the others. */
 function basisCounts(records) {
   const mark = 'not-proven-on-one-basis-with-the-newest-quarter:', out = { noQuarters: 0, noNewestMargin: 0, keptAll: 0, keptQuarters: {}, lossYearOneQuarter: { newestPositive: 0, newestNegative: 0 }, shortened: {}, without: {} };
-  const num = (x) => x?.value ?? x ?? null;
+  const { profitTierOf } = require('../src/scoring/profit-tier.js'), num = (x) => x?.value ?? x ?? null;
   for (const r of records) {
     const series = r.snapshot.timeseries?.opIncQ || [], kept = series.findLastIndex((x) => x !== null) + 1;
     if (!series.length) { out.noQuarters++; continue; }
     // Without a newest margin there is no trajectory, and nothing was cut.
     if (series[0] === null || !(num(r.snapshot.timeseries.revenueQ?.[0]) > 0)) { out.noNewestMargin++; continue; }
     add(out.keptQuarters, String(kept));
-    // src/scoring/profit-tier.js calls these not-profitable for lack of a second quarter.
-    if (kept === 1 && num(r.snapshot.annual?.annualOpInc?.[0]) < 0) out.lossYearOneQuarter[num(series[0]) >= 0 ? 'newestPositive' : 'newestNegative']++;
     const cut = Object.entries(r.empty).find(([p, why]) => /^timeseries\.opIncQ\[\d+\]$/.test(p) && why.startsWith(mark));
+    // The cut left them one quarter, and src/scoring/profit-tier.js calls them not profitable for lack of a second one. An upper limit: some would be called so with all quarters.
+    if (cut && kept === 1 && profitTierOf(r.snapshot) === 'nicht-profitabel') out.lossYearOneQuarter[num(series[0]) >= 0 ? 'newestPositive' : 'newestNegative']++;
     if (cut) add(kept > 1 ? out.shortened : out.without, cut[1].slice(mark.length));
     else if (kept > 1) out.keptAll++;
     else add(out.without, 'no-older-quarter-with-a-figure');
