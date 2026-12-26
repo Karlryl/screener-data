@@ -371,3 +371,14 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
   assert.deepEqual([read.newest.end, read.quarters[0].end, read.quarters.filter((q) => q.end > '2025-09-30').length], ['2025-09-30', '2025-09-30', 0]);
   assert.equal(other.newest.missing, 'filing-not-in-companyfacts', 'a filing that was not read stays the newest');
 });
+test('a quarter says whether its filing gives the figure of a year ago unchanged (S&P Global 2026: 3,443 where 3,888 had been reported)', () => {
+  const state = (then, again, name = 'NetIncomeLoss') => {
+    const rows = [...(then === null ? [] : [f('2025-07-01', '2025-09-30', then, '2025-11-04', 'q325')]), ...(again === null ? [] : [f('2025-07-01', '2025-09-30', again, '2026-10-28', 'q326')]), f('2026-07-01', '2026-09-30', 3678 * M, '2026-10-28', 'q326')];
+    return row(filedStatements(firm({ [name]: rows }, 'USD', 1e9), { asOf: DAY }), '2026-09-30').netIncome.yearAgo;
+  };
+  assert.deepEqual([state(3888 * M, 3443 * M), state(3888 * M, 3888 * M), state(3888 * M, null), state(null, 3888 * M)], ['moved', 'unchanged', 'not-checkable', 'not-checkable']);
+  assert.deepEqual([state(12 * M, 12.4 * M), state(12 * M, 14 * M)], ['unchanged', 'moved'], 'rounding anew is no other basis, two millions are');
+  // A fourth quarter is a difference: the year decides.
+  const q4 = (prior) => row(filedStatements(firm({ Revenues: YEAR(1, prior) }), { asOf: DAY }), '2025-12-31').revenue.yearAgo;
+  assert.deepEqual([q4(1), q4(1.0005)], ['unchanged', 'moved']);
+});
