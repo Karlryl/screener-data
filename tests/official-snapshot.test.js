@@ -503,9 +503,9 @@ check('margin trajectory: the window ends a year, or two or three, before the ne
     assert.deepEqual([gone.kept, gone.why(1)], ['1000000000000', '~year-ago-quarter-empty'], l);
     // The older filings do not fit to a quarter that its own filing speaks for: the window ends at the last full year on this side of it.
     for (const [at, kept] of [[1, '1000000000000'], [6, '1111100000000'], [8, '1111111110000']]) { const r = run(s => { s.quarters[at][l].settledByNewestFiling = true; }); assert.deepEqual([r.kept, r.why(12)], [kept, '~newest-filing-disagrees-with-older-ones'], l + at); }
-    const other = run(s => { s.quarters[4][l].concept = 'AnotherConcept'; });
+    const other = run(s => { delete s.quarters[4][l].line; s.quarters[4][l].concept = 'AnotherConcept'; });
     assert.deepEqual([other.kept, other.why(1)], ['1000000000000', '~year-ago-under-another-concept']);
-    assert.equal(run(s => { s.quarters[4][l].concept = 'AnotherConcept'; s.quarters[0][l].line = s.quarters[4][l].line = '@' + l; }).kept, '1111111111111', 'the reader compared the printed line, not its name');
+    assert.equal(run(s => { s.quarters[4][l].concept = 'AnotherConcept'; assert.equal(s.quarters[4][l].line, '@' + l); }).kept, '1111111111111', 'the reader compared the printed line, not its name');
     // Two causes: what ended the window is named, not the rough quarter before it.
     const both = run(s => { rough(s.quarters[4], l); s.quarters[4][l].yearAgo = 'moved'; });
     assert.deepEqual([both.kept[4], both.why(8)], ['0', '~year-ago-moved'], l);
