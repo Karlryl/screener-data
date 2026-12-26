@@ -1261,6 +1261,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
       kind: r.overview.kind,           // 'gp'|'revenue-badge'|'ffo-badge'|'runway-badge'
       value: r.overview.value,         // number|null, CAN be negative (YoY shrink)
       companion: r.overview.companion, // number|null (Rule-of-X companion)
+      ...(r.overview.companionNote && { companionNote: r.overview.companionNote }), // which margin is in it, or why it is empty (W17_MARGIN_GAP)
     },
     overviewPeriod: r.overview == null ? null : r.overview.period ?? null, // P267: label of exactly this value (trailing key)
   };
@@ -1290,6 +1291,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     overviewValue: r.overviewValue,         // number|null, CAN be negative
     overviewCompanion: r.overviewCompanion, // number|null
     lamps: r.lamps || [],
+    ...(r.overviewCompanionNote && { overviewCompanionNote: r.overviewCompanionNote }),
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);

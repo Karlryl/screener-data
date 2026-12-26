@@ -15,6 +15,8 @@ const { route } = require('./router.js');
 const { q, signTrack } = require('./engine.js');
 const { norm } = require('./snapshot.js');
 const { evaluateLamps } = require('./lamps.js');
+const { ruleOfX } = require('./axes.js');
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
 const { trackOf, rawAxisValue, learnWinsorBounds, winsorTailBounds, growthYoYComponents, isDataSuspect, issuerDedupComparator, issuerDedupGroups, scoreUniverse, rankBy, MIN_COHORT_N, EINMALERTRAG_BLIND } = require('./score.js');
 
 // Baut pro (formulaId|track) die Perzentil-Matrix: rows[{ticker, pct:{axis:0-100}, lamps}].
@@ -98,7 +100,11 @@ function buildCalibMatrix(universe, formulas, opts = {}) {
         ? null
         : rawAxisValue(e.s, ax.key, formula, track, winsorBounds, growthBounds)));
     }
-    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign };
+    // Missing free cash flow margins: the same rule and the same switch as in score.js.
+    const gaps = (opts.marginGap ?? marginGapOn()) && rawByAxis.ruleOfX
+      ? entries.map((e, i) => axisInput(e.s, rawByAxis.ruleOfX[i], ruleOfX(e.s, formula.alpha, false, growthBounds))) : null;
+    if (gaps) rawByAxis.ruleOfX = gaps.map((g) => g.raw);
+    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign, gaps };
   }
   // audit/fix (R2.2): Eltern-Kohorten-Basis (Branche ueber beide Tracks) fuer eine Achse — KONKATENATION
   // der bereits pro-Kohorte-unter-eigenem-track berechneten rawByAxis-Arrays aller Geschwister-Kohorten
@@ -120,7 +126,9 @@ function buildCalibMatrix(universe, formulas, opts = {}) {
 
   const matrix = {};
   for (const [key, cr] of Object.entries(cohortRaw)) {
-    const { formula, track, formulaId, entries, rawByAxis, profitSign } = cr;
+    const { formula, track, formulaId, entries, rawByAxis, profitSign, gaps } = cr;
+    const settled = (list) => (list || []).filter((g) => g.settled).map((g) => g.growth);
+    const allGrowth = gaps && Object.values(cohortRaw).filter((c) => c.formulaId === formulaId).flatMap((c) => settled(c.gaps));
     const axisKeys = formula.axes.map((a) => a.key);
     // audit/fix (R2.2): PASS 2 — Basis-Wahl je Kohorte. duenne Kohorte (n < MIN_COHORT_N) perzentiliert gegen
     // die ELTERN-Basis (beide Tracks), NICHT gegen die eigene duenne Stichprobe — spiegelt score.js:606-638
@@ -149,7 +157,8 @@ function buildCalibMatrix(universe, formulas, opts = {}) {
           // die Eltern-Basis beide Tracks mit ggf. null-signBasis -> diesen Pfad dann neu pruefen.
           cohort = cohort.filter((_, j) => signBasis[j] === profitSign[i]);
         }
-        pct[k] = q(rawByAxis[k][i], cohort);
+        pct[k] = k === 'ruleOfX' && gaps && gaps[i].note?.standIn === 'growth-rank'
+          ? growthRank(gaps[i].growth, settled(gaps), allGrowth, MIN_COHORT_N).pct : q(rawByAxis[k][i], cohort);
       }
       return { ticker: e.ticker, pct, lamps: e.lamps };
     });
