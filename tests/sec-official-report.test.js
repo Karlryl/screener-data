@@ -2,8 +2,9 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { printedLines } = require('../lib/sec-printed-lines.js');
-const { printedStatements, notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { printedLines, fromPage } = require('../lib/sec-printed-lines.js');
+const { readPage } = require('../lib/sec-statement-page.js');
+const { printedStatements, brokenPages, notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -52,6 +53,14 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     const torn = spawnSync(process.execPath, args, { encoding: 'utf8' });
     assert.deepEqual([torn.status, /page missing: 0000320193-26-000020 R3\.htm/.test(JSON.stringify(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors))], [1, true]);
     fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000020/R3.htm.gz'));
+    // The same filing in a data set: a missing income page no longer stops the run, the report names firm and page.
+    fs.mkdirSync(p('sec/print/0000320193'), { recursive: true });
+    const inSet = ['income', 'cash', 'balance'].map((kind, i) => fromPage(readPage(zlib.gunzipSync(fs.readFileSync(p('sec/face/0000320193/0000320193-26-000020/R' + (i + 2) + '.htm.gz'))).toString('utf8')), kind));
+    fs.writeFileSync(p('sec/print/0000320193/2026q3.json.gz'), zlib.gzipSync(JSON.stringify({ '0000320193-26-000020': inSet })));
+    fs.renameSync(p('sec/face/0000320193/0000320193-26-000020/R2.htm.gz'), p('sec/kept'));
+    const gap = spawnSync(process.execPath, args, { encoding: 'utf8' }), g = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([gap.status, g.errors, g.pagesNotRead.map((x) => [x.cik, x.accn, x.page]), /0000320193 0000320193-26-000020 R2\.htm/.test(gap.stderr), r.pagesNotRead], [0, [], [['0000320193', '0000320193-26-000020', 'R2.htm']], true, []]);
+    fs.renameSync(p('sec/kept'), p('sec/face/0000320193/0000320193-26-000020/R2.htm.gz')); fs.rmSync(p('sec/print/0000320193'), { recursive: true });
     // Without the printed 10-K its lines and the quarter taken from it are empty, the report names the firm and the run is red.
     fs.renameSync(p('sec/face/0000320193/0000320193-26-000026'), p('sec/kept'));
     const unread = spawnSync(process.execPath, args, { encoding: 'utf8' }), u = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
@@ -212,8 +221,15 @@ test('a filing in the data sets gets from its stored page only what the page div
       fs.writeFileSync(path.join(d, 'R2.htm.gz'), broken);
       assert.deepEqual([ask('costOfRevenue'), ask('revenue'), ask('operatingIncome'), read()[1].rows], ['page-with-the-parts-of-the-revenue-not-read', 1000, 250, rows]);
     }
+    // The filing has a folder, so its page was asked for: a missing page or a list that holds an error text is a page not read, not one that divides nothing.
+    assert.deepEqual(brokenPages({ q: read() }).map((x) => [x.accn, x.page, !!x.why]), [['q', 'R2.htm', true]]);
     fs.rmSync(path.join(d, 'R2.htm.gz'));
-    assert.equal(read()[0].divided, undefined, 'a page that was never stored stops nothing here');
+    assert.deepEqual([ask('costOfRevenue'), ask('revenue'), brokenPages({ q: read() }).map((x) => [x.accn, x.page])], ['page-with-the-parts-of-the-revenue-not-read', 1000, [['q', 'R2.htm']]]);
+    fs.writeFileSync(path.join(d, 'R2.htm.gz'), page); assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() })], [400, []]);
+    gz(path.join(d, 'FilingSummary.xml.gz'), '<html>Request rate threshold exceeded</html>');
+    assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() }).map((x) => [x.accn, x.page])], ['page-with-the-parts-of-the-revenue-not-read', [['q', 'FilingSummary.xml']]]);
+    fs.rmSync(d, { recursive: true });
+    assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() })], [400, []], 'a filing without a folder: nobody asked for its pages');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('single firms that print another total do not stop the run, many do', () => {
