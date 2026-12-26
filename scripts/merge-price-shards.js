@@ -33,7 +33,7 @@
  *     Neustempeln stuende dort die Tickerzahl eines einzelnen Runners.
  *
  * Usage:
- *   node scripts/merge-price-shards.js --prices prices --date 2026-08-18 --expected-shards 4
+ *   node scripts/merge-price-shards.js --prices prices --date 2026-08-18 --expected-shards 4 [--reports price-shards-in]
  *   node scripts/merge-price-shards.js --selftest
  */
 
@@ -80,6 +80,7 @@ function parseArgs(argv) {
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === '--prices' && argv[i + 1]) args.prices = argv[++i];
     else if (argv[i] === '--date' && argv[i + 1]) args.date = argv[++i];
+    else if (argv[i] === '--reports' && argv[i + 1]) args.reports = argv[++i];
     else if (argv[i] === '--expected-shards') i++;
   }
   return args;
@@ -105,6 +106,46 @@ function mergeAusschnitte(ausschnitte) {
     }
   }
   return { merged, kollisionen };
+}
+
+// Share of a market's fetched listings without the close of their last finished session above which the run warns.
+const CLOSE_GAP_WARN_SHARE = 0.2;
+// The same share of a market's filled closes resting on a quote from long before the close warns too. Neither below 5.
+const CLOSE_GAP_MIN_COUNT = 5;
+
+/**
+ * Add up the close gaps of all runners (closeGaps in prices-shard-report-<i>.json) and phrase one line per market.
+ * One runner alone sees only a few listings of a small market, so the share is taken over all of them.
+ * @param {object[]} reports Parsed runner reports.
+ * @returns {string[]} Largest market first: one line per market with a gap, `::warning::` above the threshold, and one
+ *   more warning when too many of its filled closes are early. Never red.
+ */
+function closeGapLines(reports) {
+  const total = {};
+  for (const r of reports) for (const [market, m] of Object.entries(r?.closeGaps || {})) {
+    const t = total[market] ||= { fetched: 0, before: 0, after: 0, early: 0, refused: {} };
+    // A report without `after` proves no fill: its gaps count as open.
+    for (const k of ['fetched', 'before', 'after', 'early']) t[k] += (m[k] ?? (k === 'after' ? m.before : 0)) || 0;
+    for (const [why, n] of Object.entries(m.refused || {})) t.refused[why] = (t.refused[why] || 0) + n;
+  }
+  return Object.entries(total).filter(([, t]) => t.before > 0).sort(([a, x], [b, y]) => y.fetched - x.fetched || (a < b ? -1 : 1)).flatMap(([market, t]) => [
+    (t.fetched >= CLOSE_GAP_MIN_COUNT && t.after / t.fetched > CLOSE_GAP_WARN_SHARE ? '::warning::' : '')
+    + `Schlusskurs des letzten abgeschlossenen Handelstags, Markt ${market}: fehlte bei ${t.before} von ${t.fetched} abgerufenen Notierungen, `
+    + `nach dem Ersatz durch den Einzelkurs derselben Antwort bei ${t.after}` + (t.after ? ` ${JSON.stringify(t.refused)}` : ''),
+    ...(t.early >= CLOSE_GAP_MIN_COUNT && t.early / (t.before - t.after) > CLOSE_GAP_WARN_SHARE
+      ? [`::warning::Ersatz-Schlusskurse, Markt ${market}: ${t.early} von ${t.before - t.after} stammen von mehr als 30 Minuten vor Handelsschluss. `
+        + 'Nach einem halben Handelstag ist das normal, sonst koennen es stehengebliebene Kurse sein.'] : [])]);
+}
+
+// Reports are the runners' own trace and never decide over the store: any problem here is a warning.
+function printCloseGaps(dir, expected) {
+  const reports = [];
+  for (let i = 0; i < expected; i++) {
+    try { reports.push(JSON.parse(fs.readFileSync(path.join(dir, `prices-shard-report-${i}.json`), 'utf8'))); }
+    catch (e) { console.log(`::warning::Schlusskurs-Luecken ohne Preis-Shard ${i} gezaehlt: ${e.message}`); }
+  }
+  try { for (const line of closeGapLines(reports)) console.log(line); }
+  catch (e) { console.log(`::warning::Schlusskurs-Luecken nicht zaehlbar: ${e.message}`); }
 }
 
 function main() {
@@ -176,6 +217,7 @@ function main() {
     const p = path.join(args.prices, `${args.date}.shard-${i}.json`);
     if (fs.existsSync(p)) fs.unlinkSync(p);
   }
+  if (args.reports) printCloseGaps(args.reports, args.expected);
 }
 
 // --- runnable self-check: node scripts/merge-price-shards.js --selftest ------
@@ -221,7 +263,7 @@ function selftest() {
   process.exit(fail === 0 ? 0 : 1);
 }
 
-module.exports = { MAX_EXPECTED_SHARDS, mergeAusschnitte, parseArgs, parseExpectedShards };
+module.exports = { MAX_EXPECTED_SHARDS, closeGapLines, mergeAusschnitte, parseArgs, parseExpectedShards };
 
 if (process.argv.includes('--selftest')) selftest();
 else if (require.main === module) main();
