@@ -50,5 +50,30 @@ test('ratio in a report, successor and change in control; nothing before the cou
   for (const filings of [filing('2026-12-15', '8-K', '2.01,9.01'), filing('2026-12-15', '8-K', '3.02'), filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
 });
 
+const FILED = 'On November 19, 2026, Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock. The Amendment, which became effective at 4:01 p.m. Eastern Time on November 19, 2026, is filed as Exhibit 3.1.';
+const kinds = (text, countDay = '2026-10-26', filed = '2026-11-19') => actionsAfter(input({ countDay, documents: [{ filed, form: '8-K', accn: 'b', items: '5.03', ...splitSentences(text) }] })).map((e) => e.kind);
+test('a split told without the words "stock split" is a sign', () => {
+  for (const text of ['The Board declared a two-for-one split of the common stock.', 'The Board declared a dividend of one additional share on every share held.', 'The Board approved a 100% common stock dividend.', 'The Board declared a stock dividend.', 'The Company paid a stock dividend.',
+    'Holders will receive seven additional shares for each share held.', 'Upon effectiveness every eight shares of common stock will be exchanged for one new share.']) assert.deepEqual(kinds(text), ['split-in-8-K'], text);
+  for (const text of ['The Board declared a dividend of $0.24 per share of common stock.', 'The Conversion Rate will be adjusted if the Company pays a stock dividend.', 'The Company issued 8,000 additional shares under the plan.']) assert.deepEqual(kinds(text), [], text);
+});
+test('the day on which a split is in force stands in another sentence', () => {
+  const undated = FILED.replace('On November 19, 2026, ', '');
+  assert.deepEqual([splitSentences(undated).inForce, kinds(undated)], [['2026-11-19'], ['split-in-8-K']]);
+  for (const words of ['became effective as of November 19, 2026', 'will become effective on November 19, 2026', 'is effective as of 5:00 p.m. on November 19, 2026']) assert.deepEqual(kinds(undated.replace('became effective at 4:01 p.m. Eastern Time on November 19, 2026', words)), ['split-in-8-K'], words);
+  assert.deepEqual(kinds(undated, '2026-11-20', '2026-11-21'), [], 'in force before the count');
+  // Strategy, 8-K 0001193125-26-437776: terms of a preferred stock, which name splits only as a reason to adjust the conversion rate.
+  assert.deepEqual(kinds('The Certificate of Designations is hereby amended. "Amendment and Restatement Effective Time" means January 1, 2027. If the Company effects a stock split of the Class A Common Stock without giving effect to such stock split, or decides not to effect such stock split, the rate changes.'), []);
+  assert.deepEqual(kinds('The Company told holders of an 8-for-1 stock split. The Certificate of Amendment is effective as of November 19, 2026.'), ['split-in-8-K'], 'a ratio is enough');
+  assert.deepEqual(kinds('Class B shares carry ten-for-one votes. The Certificate of Amendment is effective as of November 19, 2026.'), [], 'a ratio of votes');
+  assert.deepEqual(kinds('The Certificate of Amendment, which became effective on November 19, 2026, declassifies the Board.'), [], 'an amendment without a split');
+});
+test('a split of the very day of the count: nobody knows on which side the count stands', () => {
+  assert.deepEqual(kinds(FILED, '2026-11-19'), ['split-in-8-K']);
+  assert.deepEqual(kinds('On November 19, 2026, the Company effected a 1-for-15 reverse stock split.', '2026-11-19'), ['split-in-8-K']);
+  // Klarna, 6-K of 27.05.2026: the annual report names an old split beside the balance sheet day.
+  assert.deepEqual(kinds('The Board also oversaw a twelve-for-one share split and amounts have been converted at the closing rate at November 19, 2026.', '2026-11-19'), []);
+});
+
 console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

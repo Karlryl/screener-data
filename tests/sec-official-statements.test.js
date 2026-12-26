@@ -107,6 +107,13 @@ test('net income: a consolidated profit in the parent line is refused when the f
   assert.equal(row(filedStatements(nci(1), { asOf: DAY }), '2025-12-31').netIncome.reason, 'net-income-includes-minorities');
   assert.equal(mio(row(filedStatements(nci(0.9), { asOf: DAY }), '2025-12-31').netIncome), 99);
 });
+test('net income: proven on the page by the share of others, though the filing files the profit of all as the parent\'s (NextDecade 2023)', () => {
+  const y = { start: '2025-01-01', end: '2025-12-31', accn: 'k25', form: '10-K', filed: '2026-02-20' }, gaap = {}, at = '202512|12';
+  const rows = [['Revenues', 'Total revenues', 500], ['ProfitLoss', 'Net (loss) income', -221.64], ['NetIncomeLossAttributableToNoncontrollingInterest', 'Less: net (loss) income attributable to non-controlling interest', -59.379], ['DividendsPreferredStock', 'Less: preferred stock dividends', 20.484], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net loss attributable to common stockholders', -182.745]];
+  for (const [c, , v] of [...rows, ['NetIncomeLoss', '', -221.64]]) gaap[c] = { units: { USD: [{ ...y, val: Math.round(v * 1e6) }] } };
+  const o = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints: { k25: [{ kind: 'income', tol: 0.01, rows: rows.map(([c, label, v]) => ({ concept: 'us-gaap:' + c, label, values: { [at]: Math.round(v * 1e6) } })) }] } });
+  assert.deepEqual([o.years[0].netIncome.value, o.years[0].netIncome.proof], [-162261000, 'profit-less-the-share-of-others'], '0001612720-26-000009');
+});
 
 test('two currencies in one filing and foreign annual reports: no figure, a named status', () => {
   const two = firm({ Revenues: YEAR() }); two.facts['us-gaap'].Assets = { units: { CAD: [{ end: '2025-12-31', val: 1, filed: '2026-02-20', accn: 'k25', form: '10-K' }] } };
@@ -115,6 +122,21 @@ test('two currencies in one filing and foreign annual reports: no figure, a name
   assert.equal(filedStatements(null, { asOf: DAY }).status, 'no-companyfacts');
   const cad = filedStatements(firm({ Revenues: YEAR() }, 'CAD'), { asOf: DAY });
   assert.deepEqual([cad.currency, cad.quarters[0].revenue.unit], ['CAD', 'CAD'], 'another currency is kept as reported');
+});
+
+test('CECO, real: 750 million euros filed as revenue in a note do not hide the statements, which stand in dollars', () => {
+  const { facts, prints } = real('ceco'), NEW = '0001193125-26-453470', read = (p, g = facts) => officialStatements({ facts: g }, { asOf: DAY, sic: 3564, prints: p });
+  assert.deepEqual(facts['us-gaap'].Revenues.units.EUR.map((x) => x.val), [750e6, 750e6], 'one fact in euros in each report');
+  const o = read(prints), q = o.quarters[0];
+  assert.deepEqual([o.status, o.currency, q.end, mio(q.revenue), mio(q.operatingIncome), mio(q.netIncome)], ['ok', 'USD', '2026-09-30', 404.4, 10.5, -2]);
+  assert.equal(mio(row(o, '2025-09-30').revenue), 197.6);
+  const changed = (fn) => { const p = structuredClone(prints); p[NEW] = fn(p[NEW]) || p[NEW]; return read(p).status; }, NO = 'several-currencies-in-one-filing';
+  assert.equal(filedStatements({ facts }, { asOf: DAY }).status, NO, 'without the statements nothing settles it');
+  for (const kind of ['income', 'cash', 'balance']) assert.equal(changed((s) => s.filter((x) => x.kind !== kind)), NO, kind + ' not read');
+  assert.equal(changed((s) => { s[2].rows[0].unit = 'EUR'; }), NO, 'a statement with a row in euros');
+  assert.equal(changed((s) => { for (const x of s) for (const r of x.rows) r.unit = 'CHF'; }), NO, 'printed in a currency the filing files nothing in');
+  const old = structuredClone(facts); for (const n of Object.values(old['us-gaap'])) for (const x of n.units.USD || []) if (x.accn === NEW && x.end === '2026-09-30') x.end = '2026-06-30';
+  assert.equal(read(prints, old).status, NO, 'the dollars are of an older period than the euros');
 });
 
 const judge = (concept, o, sic = 3000) => { const v = judgeRevenue(concept, new Map([['s', o]]), sic); return v.state + ':' + (v.why || v.proof); };
@@ -371,3 +393,123 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
   assert.deepEqual([read.newest.end, read.quarters[0].end, read.quarters.filter((q) => q.end > '2025-09-30').length], ['2025-09-30', '2025-09-30', 0]);
   assert.equal(other.newest.missing, 'filing-not-in-companyfacts', 'a filing that was not read stays the newest');
 });
+
+// Growth against the year before out of the newest report's own two columns (W17 s8). The fixture is cut from real companyfacts and printed income
+// statements of Hecla, CoreWeave and Martin Marietta: revenue, profit and assets of the filings since 2025.
+{
+  const { ownComparison, onlyFiling } = require('../lib/sec-official-statements.js');
+  const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
+  const TEXT = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'own-comparison.json'), 'utf8');
+  const HL = '0001193125-26-445748', HL25 = '0001193125-25-267093', NOW = '202609|3', AGO = '202509|3';
+  /** The reader over one firm of the fixture; change may alter facts, printed rows and the list of filings before. */
+  const read = (ticker, change = () => {}, more = {}) => {
+    const { facts, prints, filings, sic, cik } = JSON.parse(TEXT)[ticker], x = { facts, prints, filings };
+    change(x);
+    return officialStatements({ cik, facts: x.facts }, { asOf: DAY, sic, filings: x.filings, prints: x.prints, ...more });
+  };
+  const sales = (prints, accn) => prints[accn].flatMap((p) => p.rows).filter((r) => /Revenue/.test(r.concept));
+  const facts = (x) => Object.entries(x.facts['us-gaap']).filter(([c]) => /Revenue/.test(c)).flatMap(([, n]) => n.units.USD);
+  /** Another report or correction with the rows of an older one. */
+  const file = (of, accn, form, filed) => (x) => {
+    for (const n of Object.values(x.facts['us-gaap'])) n.units.USD.push(...n.units.USD.filter((f) => f.accn === of).map((f) => ({ ...f, accn, form, filed })));
+    x.prints[accn] = structuredClone(x.prints[of]);
+    x.filings.push({ ...x.filings.find((f) => f.accn === of), accn, form, filed });
+  };
+
+  test('two versions of the quarter a year before: growth comes from the two columns of the newest report (Hecla, CoreWeave, Martin Marietta)', () => {
+    // Hecla 10-Q of 2025-11-05 prints 409.542 for that quarter, the one of 2026-11-04 prints 315.998; CoreWeave 1,364.676 and 1,365; Martin Marietta 1,846 twice, only other quarters changed.
+    for (const [ticker, accn, now, ago, percent] of [['HL', HL, 394820e3, 315998e3, 24.9], ['CRWV', '0001769628-26-000465', 3661e6, 1365e6, 168.2], ['MLM', '0001193125-26-447418', 2369e6, 1846e6, 28.3]]) {
+      const o = read(ticker), g = o.derived.growthYoY, c = o.comparison;
+      assert.deepEqual([c.start, c.end, c.revenue.value, c.revenue.accn, c.revenue.derivation, c.revenue.label], ['2025-07-01', '2025-09-30', ago, accn, 'reported-3M', o.quarters[0].revenue.label], ticker);
+      assert.deepEqual([Math.round(g.value * 10) / 10, g.derivation, g.accns, g.priorEnd], [percent, 'against-own-comparison', [accn], '2025-09-30'], ticker);
+      assert.deepEqual(g.parts, [{ start: '2026-07-01', end: '2026-09-30', accn, val: now }, { start: '2025-07-01', end: '2025-09-30', accn, val: ago }], ticker);
+    }
+  });
+
+  test('the disputed quarter stays empty in the series, and nothing but this growth rests on the comparison', () => {
+    const o = read('HL'), old = read('HL', () => {}, { filings: undefined });
+    assert.equal(old.comparison, undefined, 'without the list of filings nobody knows whether a later report came');
+    assert.equal(old.derived.growthYoY.reason, 'year-ago:restatement-conflict:two-versions-of-one-period');
+    const { comparison, ...rest } = o;
+    assert.deepEqual({ ...rest, derived: { ...rest.derived, growthYoY: old.derived.growthYoY } }, old);
+    assert.equal(o.quarters.find((q) => q.end === '2025-09-30').revenue.reason, 'restatement-conflict:two-versions-of-one-period');
+    assert.equal(o.derived.ttm.revenue.value, null, 'no sum over the disputed fourth quarter');
+  });
+
+  test('one version: the series gives the growth as before, without a comparison', () => {
+    // Hecla with the older version taken away (invented): only the filings of 2026 speak of 2025.
+    const o = read('HL', (x) => { for (const r of sales(x.prints, HL25)) { r.values[AGO] = 315998e3; r.values['202509|9'] = 740324e3; }
+      for (const f of facts(x)) if (f.accn === HL25 && f.end === '2025-09-30') f.val = f.start === '2025-07-01' ? 315998e3 : 740324e3;
+      x.filings = x.filings.filter((f) => f.filed >= '2025-11-01'); const kept = new Set(x.filings.map((f) => f.accn));
+      for (const n of Object.values(x.facts['us-gaap'])) n.units.USD = n.units.USD.filter((f) => kept.has(f.accn) && !(f.end === '2025-12-31' && f.start)); });
+    assert.deepEqual([o.comparison, o.derived.growthYoY.derivation, Math.round(o.derived.growthYoY.value * 10) / 10], [undefined, 'against-year-ago', 24.9]);
+    assert.equal(filedStatements({ facts: JSON.parse(TEXT).HL.facts }, { asOf: DAY, filings: JSON.parse(TEXT).HL.filings }).comparison, undefined, 'without printed rows there is no column to show');
+  });
+
+  test('a report or correction received on that day or later forbids the comparison, one of a day not yet known does not', () => {
+    const late = (form, filed, more) => read('HL', file(HL25, 'late', form, filed), more).comparison;
+    for (const [form, filed] of [['10-Q/A', '2026-12-01'], ['10-K', '2026-12-01'], ['10-Q', '2026-11-04']]) assert.equal(late(form, filed), undefined, form + ' ' + filed);
+    assert.ok(late('10-Q/A', '2026-11-03'), 'the newest report was written after it');
+    assert.ok(late('10-Q/A', '2026-12-21'), 'a filing of a later day is not known on the data day');
+    assert.ok(read('HL', (x) => x.filings.push({ form: '8-K', filed: '2026-12-01', accn: 'note' })).comparison, 'only periodic reports');
+  });
+
+  test('no comparison without the newest report\'s own two printed quarters', () => {
+    const without = (key, start) => (x) => { for (const r of sales(x.prints, HL)) delete r.values[key]; for (const n of Object.values(x.facts['us-gaap'])) n.units.USD = n.units.USD.filter((f) => !(f.accn === HL && f.start === start)); };
+    const ago = read('HL', without(AGO, '2025-07-01')), now = read('HL', without(NOW, '2026-07-01'));
+    assert.deepEqual([ago.comparison, ago.derived.growthYoY.value], [undefined, null], 'the quarter a year before is not printed; no older filing steps in');
+    assert.deepEqual([now.comparison, now.derived.growthYoY.value], [undefined, null], 'a calculated newest quarter has no column of its own');
+  });
+
+  test('two rows of one label are two rows: another concept in the year-ago column gives no comparison', () => {
+    // Hecla's report changed: the column of 2025 stands in a second row "Sales" under another concept, with its own amount or with 50 million.
+    const split = (amount) => (x) => {
+      for (const p of x.prints[HL]) for (const r of p.rows.filter((q) => /Revenue/.test(q.concept)).slice(0, 1)) {
+        const other = { ...structuredClone(r), concept: 'us-gaap:Revenues' };
+        for (const k of Object.keys(r.values)) delete (k.startsWith('2025') ? r : other).values[k];
+        if (amount) other.values[AGO] = amount;
+        p.rows.splice(p.rows.indexOf(r) + 1, 0, other);
+      }
+      const nodes = x.facts['us-gaap'], node = Object.entries(nodes).find(([c, n]) => /Revenue/.test(c) && n.units.USD.some((f) => f.accn === HL))[1];
+      const moved = node.units.USD.filter((f) => f.accn === HL && f.end < '2026');
+      node.units.USD = node.units.USD.filter((f) => !moved.includes(f));
+      (nodes.Revenues ||= { units: { USD: [] } }).units.USD.push(...moved.map((f) => (amount && f.start === '2025-07-01' && f.end === '2025-09-30' ? { ...f, val: amount } : f)));
+    };
+    for (const amount of [null, 50e6]) { const o = read('HL', split(amount)); assert.deepEqual([o.quarters[0].revenue.value, o.comparison, o.derived.growthYoY.value], [394820e3, undefined, null], String(amount)); }
+  });
+
+  test('every condition of the comparison refuses by itself', () => {
+    const o = read('HL'), c = o.comparison, q = o.quarters, filings = JSON.parse(TEXT).HL.filings, alone = [q[0], { start: c.start, end: c.end, revenue: c.revenue }];
+    const of = (rows, own, tol = 500, newest = o.newest) => ownComparison(rows, (accn) => { assert.equal(accn, HL); return own; }, { asOf: DAY, newest, filings, tolOf: () => tol });
+    assert.deepEqual(of(q, alone), c);
+    const cell = (row, more) => ({ ...row, revenue: { ...row.revenue, ...more } });
+    for (const more of [{ derivation: 'YTD-minus-YTD' }, { value: null }]) assert.equal(of([cell(q[0], more), ...q.slice(1)], alone), null, JSON.stringify(more));
+    const then = (revenue) => of(q.map((r) => (r.end === '2025-09-30' ? { ...r, revenue } : r)), alone);
+    assert.equal(then({ value: null, reason: 'not-on-statement' }), null, 'only for two versions, not for any other empty quarter');
+    assert.equal(then({ value: 409542e3 }), null, 'a figure in the series is never replaced');
+    assert.ok(then({ value: null, reason: 'restatement-conflict:more-than-rounding' }));
+    assert.equal(of(q.filter((r) => r.end !== '2025-09-30'), alone), null, 'no quarter a year before');
+    for (const more of [{ value: 1 }, { start: '2026-07-05' }, { end: '2026-09-26' }, { label: 'Total sales' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [cell(q[0], more), alone[1]]), null, 'newest ' + JSON.stringify(more));
+    for (const more of [{ value: null }, { value: 0 }, { value: -1 }, { accn: HL25 }, { label: 'Total sales' }, { concept: 'Revenues' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [alone[0], cell(alone[1], more)]), null, 'year before ' + JSON.stringify(more));
+    assert.equal(of(q, [alone[0], { ...cell(alone[1], { end: '2025-09-22' }), end: '2025-09-22' }]), null, 'another quarter end');
+    assert.equal(of(q, []), null);
+    assert.equal(of(q, alone, 500, { ...o.newest, accn: 'later' }), null, 'the newest quarter stands in the newest report itself');
+    assert.equal(of(q, alone, 3159981), null, 'printed rounding above one percent of the quarter a year before: no rate');
+    assert.ok(of(q, alone, 3159979));
+  });
+
+  test('the reader sees one filing alone, whatever the others say', () => {
+    const { cik, facts: own, prints, filings } = JSON.parse(TEXT).HL, [f, x] = onlyFiling({ cik, facts: own }, HL, { asOf: DAY, sic: 1040, filings, prints });
+    const rows = Object.values(f.facts['us-gaap']).flatMap((n) => Object.values(n.units).flat());
+    assert.ok(rows.length > 0 && rows.every((r) => r.accn === HL));
+    assert.deepEqual([Object.keys(x.prints), x.filings.map((r) => r.accn), x.asOf, x.sic, f.cik], [[HL], [HL], DAY, 1040, cik]);
+  });
+
+  test('a producer gets the comparison before its price hedges too, or a reason', () => {
+    const o = read('HL'), seen = [];
+    const p = withRevenueBeforeHedging(o, '1311', (accn) => { seen.push(accn); return []; });
+    assert.ok(p.comparison.revenueBeforeHedging && 'value' in p.comparison.revenueBeforeHedging && seen.includes(HL));
+    assert.equal(p.comparison.revenue, o.comparison.revenue);
+    assert.equal(withRevenueBeforeHedging(o, '1000', () => []), o);
+  });
+}

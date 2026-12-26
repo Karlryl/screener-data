@@ -16,6 +16,8 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const P = require('../lib/filed-precision.js');
 
 const LINES = Object.freeze(['revenue', 'grossProfit', 'operatingIncome', 'netIncome', 'operatingCashFlow', 'capex']);
+/** The two lines behind a calculated gross profit (rule 10 of the statements: revenue less the whole cost of revenue) with the sign each counts with; facts of their own, so the line revenue stays as it is. */
+const TERM_LINES = Object.freeze([['grossProfit:revenue', 1], ['grossProfit:cost', -1]]);
 const SET_LINES = Object.freeze(['revenue', 'operatingIncome', 'netIncome']);
 const SET_QUARTERS = 8, MAX_GAP = 125, END_TOL = 3; // as the report of the official statements counts eight quarters
 const OLD_SHARE = 0.01, OLD_SHARE_SUM = 0.005, OLD_YEAR_SHARE = 0.01;
@@ -31,7 +33,16 @@ const bump = (o, key, n = 1) => { o[key] = (o[key] || 0) + n; };
 class InputError extends Error {}
 
 /** The facts behind a cell: its parts, or the cell itself when it is printed. */
-const factsOf = (cell) => (cell?.parts ? cell.parts : has(cell) && cell.accn ? [{ start: cell.start, end: cell.end, accn: cell.accn, val: cell.value }] : []);
+const factsOf = (cell) => (cell?.parts ? cell.parts : has(cell) && cell.accn ? [{ start: cell.start, end: cell.end, accn: cell.accn, val: cell.value, ...(cell.cik && { cik: cell.cik }) }] : []);
+/** The filed facts behind a cell with their line, their sign and the concept the statements name for them: those of the cell, or of both terms of a calculated one, also when it is empty as too rough. */
+const partsOf = (line, cell) => {
+  const signed = (name, c, sign) => factsOf(c).map((p, i) => ({ line: name, p, sign: i ? -sign : sign, first: i === 0 && c }));
+  if (!cell?.terms) return signed(line, cell, 1);
+  if (cell.terms.length !== TERM_LINES.length) throw new InputError('a calculated figure without its two terms: ' + line + ' ' + cell.end);
+  return cell.terms.flatMap((t, i) => signed(TERM_LINES[i][0], t, TERM_LINES[i][1]));
+};
+/** Whether a cell is a difference of periods; a calculated one is where its terms are. */
+const isDifference = (cell) => !!(cell.parts || cell.terms?.some((t) => t.parts));
 const factKey = (line, p) => [line, p.accn, p.start || '', p.end, p.val].join('|');
 
 /**
@@ -39,19 +50,21 @@ const factKey = (line, p) => [line, p.accn, p.start || '', p.end, p.val].join('|
  * the cell whose first part they are, and otherwise any concept the firm uses for this line may answer, if the filing carries exactly
  * this amount for exactly this period under it.
  * @param {object} firm One line of statements.ndjson.
- * @returns {{facts: Map<string, object>, concepts: Object<string, Set<string>>}} Fact key -> fact with its named concept or null; line -> concepts of the firm.
+ * @returns {{facts: Map<string, object>, concepts: Object<string, Set<string>>}} Fact key -> fact with its named concept or null, and the CIK it was filed under where two
+ *   registrants were joined (lib/sec-registrant-join.js); line -> concepts of the firm.
  */
 function firmFacts(firm) {
-  const facts = new Map(), concepts = Object.fromEntries(LINES.map((l) => [l, new Set()]));
+  const facts = new Map(), concepts = Object.fromEntries([...LINES, ...TERM_LINES.map(([l]) => l)].map((l) => [l, new Set()]));
   for (const table of ['quarters', 'years']) for (const row of firm[table] || []) for (const line of LINES) {
     const cell = row[line];
-    factsOf(cell).forEach((p, i) => {
-      const key = factKey(line, p), named = i === 0 && cell.concept && !cell.concept.startsWith('@') ? cell.concept : null;
-      const f = facts.get(key) || facts.set(key, { line, accn: p.accn, start: p.start, end: p.end, value: p.val, unit: cell.unit, concept: null, filed: null, tables: new Set() }).get(key);
-      f.concept ||= named; f.filed ||= (i === 0 && cell.accn === p.accn && cell.filed) || null; f.tables.add(table);
-      if (cell.parts) f.derives = true;
-      if (named) concepts[line].add(named);
-    });
+    for (const { line: own, p, first } of partsOf(line, cell)) {
+      const key = factKey(own, p), named = first && first.concept && !first.concept.startsWith('@') ? first.concept : null;
+      const f = facts.get(key) || facts.set(key, { line: own, accn: p.accn, start: p.start, end: p.end, value: p.val, unit: cell.unit, concept: null, filed: null, ...(p.cik && { cik: p.cik }), tables: new Set() }).get(key);
+      f.concept ||= named; f.filed ||= (first && cell.accn === p.accn && cell.filed) || null; f.tables.add(table);
+      if (isDifference(cell)) f.derives = true;
+      if (named) concepts[own].add(named);
+      if (named && own === 'revenue') concepts[TERM_LINES[0][0]].add(named); // the nine months behind a term can stand under a name that only the revenue itself shows
+    }
   }
   return { facts, concepts };
 }
@@ -75,14 +88,16 @@ function settle(store, fact, concepts) {
   return none(answers.some((a) => a.cause === 'rows-not-carried') ? 'rows-not-carried' : 'concept-of-the-part-not-carried');
 }
 
-/** The old rule for a derived quarter, from the stored step: 0.5 x smallest unit x parts (x printed rows). */
+/** The old rule for a derived quarter, from the stored step: 0.5 x smallest unit x parts (x printed rows); for a calculated one that of both terms added up. */
 function oldQuarter(cell) {
+  if (cell.terms) { const uncertainty = cell.terms.reduce((a, t) => a + 0.5 * t.step * (t.parts?.length || 1), 0); return { stands: !(uncertainty > OLD_SHARE * Math.abs(amount(cell))), uncertainty }; }
   const plain = 0.5 * cell.step * cell.parts.length, rows = plain ? Math.max(1, Math.round(cell.uncertainty / plain)) : 1;
   return { stands: !(plain * rows > OLD_SHARE * Math.abs(amount(cell))), uncertainty: plain * rows };
 }
 
 /** The old rounding of a sum: half the largest step of the cells for every part left; parts of equal period and amount cancel whatever their filing. */
-function oldSumUncertainty(cells) {
+function oldSumUncertainty(all) {
+  const cells = all.flatMap((c) => c.terms || [c]); // a calculated gross profit is rounded as its revenue and its cost are
   const left = new Map(), step = Math.max(0, ...cells.map((c) => c.step || 0));
   for (const c of cells) (c.parts || [{ start: c.start, end: c.end, val: c.value }]).forEach((p, i) => { const k = p.start + '|' + p.end + '|' + p.val; left.set(k, (left.get(k) || 0) + (i ? -1 : 1)); });
   return 0.5 * step * [...left.values()].reduce((a, k) => a + Math.abs(k), 0);
@@ -110,7 +125,7 @@ function twelveMonths(quarters, years, line, { sum, confirms, printed }) {
   const total = sum(cells), year = years[0]?.[line];
   if (!has(year) || years[0].end !== quarters[0].end) return total;
   const answer = confirms(year, cells, total);
-  return answer === 'does-not-fit' ? { value: null, reason: NO_YEAR_SUM } : { ...printed(year), state: 'printed-year', unchecked: answer !== 'fits' };
+  return answer === 'does-not-fit' ? { value: null, reason: NO_YEAR_SUM } : { ...printed(year), ...(!year.terms && { state: 'printed-year' }), unchecked: answer !== 'fits' };
 }
 
 /** The first gap in eight quarters of a line, or null when all stand. */
@@ -148,15 +163,19 @@ function ratesOf(quarters, sums) {
  */
 function judgeFirm(firm, store) {
   const { facts, concepts } = firmFacts(firm), settled = new Map([...facts].map(([k, f]) => [k, settle(store, f, concepts[f.line])]));
-  const factOf = (line, p) => settled.get(factKey(line, p));
+  const signedOf = (line, cell) => partsOf(line, cell).map(({ line: own, p, sign }) => ({ ...settled.get(factKey(own, p)), sign }));
+  /** A figure the statements give for itself: printed, or calculated from the printed figures of one period. */
+  const ownFigure = (line, cell) => { const parts = signedOf(line, cell); return cell.terms ? P.calculatedFigure(parts) : P.printedFigure(parts[0]); };
+  /** The year check needs the amount also where the year itself is too rough to be shown. */
+  const forCheck = (figure) => ({ ...figure, value: amount(figure) });
   const out = { facts: [...settled.values()], quarters: [], years: [], sums: [], rates: [], eight: {}, inconsistent: [] };
   const oldQ = (firm.quarters || []).map((q) => ({ ...q })), oldY = firm.years || [];
   const newQ = oldQ.map((q) => ({ ...q }));
   for (const row of newQ) for (const line of LINES) {
-    const cell = row[line], parts = factsOf(cell).map((p) => factOf(line, p));
+    const cell = row[line], parts = signedOf(line, cell);
     if (!parts.length) continue;
-    if (!cell.parts) { row[line] = { ...cell, ...P.printedFigure(parts[0]) }; continue; }
-    const fresh = P.deriveFigure(parts[0], parts.slice(1)), before = oldQuarter(cell);
+    if (!cell.parts && !cell.terms) { row[line] = { ...cell, ...P.printedFigure(parts[0]) }; continue; }
+    const fresh = cell.terms ? P.calculatedFigure(parts) : P.deriveFigure(parts[0], parts.slice(1)), before = oldQuarter(cell);
     if (before.stands !== has(cell) || (!has(cell) && cell.reason !== ROUGH)) out.inconsistent.push([firm.cik, row.end, line, cell.reason || 'filled'].join(' '));
     // The old rule settled two ways to this quarter with a unit it guessed; the ways are not in the input, but the guess can be held against the filed one.
     const settledWith = !cell.settledRounding ? null : parts.some((p) => !p.precision) ? 'unknown' : parts.some((p) => 2 * p.precision.halfUnit < cell.step) ? 'unit-was-too-large' : 'unit-confirmed';
@@ -172,16 +191,16 @@ function judgeFirm(firm, store) {
     const year = y[line], at = oldQ.indexOf(four[0]), mine = newQ.slice(at, at + 4);
     const total = four.reduce((a, q) => a + amount(q[line]), 0), size = Math.max(Math.abs(year.value), ...four.map((q) => Math.abs(amount(q[line]))));
     const old = Math.abs(total - year.value) <= Math.max(OLD_YEAR_SHARE * size, oldSumUncertainty(four.map((q) => q[line]))) ? 'fits' : 'does-not-fit';
-    const check = P.yearCheck(P.printedFigure(factOf(line, factsOf(year)[0])), mine.map((q) => q[line]));
+    const check = P.yearCheck(forCheck(ownFigure(line, year)), mine.map((q) => q[line]));
     out.years.push({ line, end: y.end, year: year.value, old, ...check });
-    if (check.state === 'not-checkable') mine.forEach((q, i) => { if (four[i][line].parts) q[line] = { ...P.refuseFigure(q[line], YEAR_OPEN), byYear: y.end }; });
+    if (check.state === 'not-checkable') mine.forEach((q, i) => { if (isDifference(four[i][line])) q[line] = { ...P.refuseFigure(q[line], YEAR_OPEN), byYear: y.end }; });
     if (check.state !== 'does-not-fit') return;
     for (const q of mine) q[line] = { value: null, reason: NO_YEAR_SUM, byYear: y.end };
   }));
   for (const q of out.quarters) { const now = q.row[q.line]; delete q.row; q.now = has(now); q.reason = q.now ? null : now.reason; }
   const oldRule = { sum(cells) { const value = cells.reduce((a, c) => a + amount(c), 0), u = oldSumUncertainty(cells); return u > OLD_SHARE_SUM * Math.abs(value) ? { value: null, reason: ROUGH, derived: value } : { value }; },
     confirms: (year, cells) => (Math.abs(year.value - cells.reduce((a, c) => a + amount(c), 0)) <= Math.max(OLD_YEAR_SHARE * Math.abs(year.value), oldSumUncertainty(cells)) ? 'fits' : 'does-not-fit'), printed: ({ value }) => ({ value }) };
-  const newRule = (line) => { const printed = (year) => P.printedFigure(factOf(line, factsOf(year)[0])); return { sum: P.sumFigures, printed, confirms: (year, cells) => P.yearCheck(printed(year), cells).state }; };
+  const newRule = (line) => { const printed = (year) => ownFigure(line, year); return { sum: P.sumFigures, printed, confirms: (year, cells) => P.yearCheck(forCheck(printed(year)), cells).state }; };
   const newest = {};
   for (const line of LINES) {
     if (!oldQ.length) continue;
@@ -312,7 +331,7 @@ function main(argv) {
   if (!opt.statements || !opt.precision) { console.error(usage); return 2; }
   try {
     const { listings, firms } = readStatements(opt.statements), wanted = new Map();
-    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, Object.assign(new Set(), { cik: firm.cik })).get(f.accn); tags.filed ||= f.filed; for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
+    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, Object.assign(new Set(), { cik: f.cik || firm.cik })).get(f.accn); tags.filed ||= f.filed; for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
     const { store, files, filings, rows, fromInstances, firstDay, missing } = readPrecision(opt.precision, wanted, opt.instances), judged = new Map(firms.map((f) => [f.cik, judgeFirm(f, store)]));
     const all = [...judged.values()], inconsistent = all.flatMap((f) => f.inconsistent), named = all.flatMap((f) => f.facts);
     if (inconsistent.length) throw new InputError('the old rule does not give what the statements hold, ' + inconsistent.length + ' cells, first: ' + inconsistent.slice(0, 3).join('; '));

@@ -3,6 +3,7 @@
 // 2026 and one XBRL instance. Prices are the closes of 18.12.2026.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { symbolKey, titleKind, adrRatio, coversOf, coverRowsFromInstance, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
+const { actionsAfter, splitSentences } = require('../lib/sec-share-events.js');
 
 const DIR = path.join(__dirname, 'fixtures', 'sec-official-shares'), AS_OF = '2026-12-19';
 const rows = () => JSON.parse(fs.readFileSync(path.join(DIR, 'covers.json'), 'utf8'));
@@ -119,6 +120,14 @@ test('printed receipt ratio is read only when it is plain', () => {
   assert.equal(adrRatio('American Depositary Shares, each representing 10 Ordinary Shares, par value 1p'), 10);
   assert.equal(adrRatio('American Depositary Shares, each representing one-half of one ordinary share'), 0.5);
   assert.equal(adrRatio('American Depositary Shares (evidenced by American Depositary Receipts)'), null);
+});
+test('a split after the count empties the size, whatever the filings say of it', () => {
+  const PLAN = 'On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock.';
+  const FILED = 'On November 19, 2026, Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock. The Amendment, which became effective at 4:01 p.m. Eastern Time on November 19, 2026, is filed as Exhibit 3.1.';
+  const covers = [{ accn: 'r', form: '10-Q', filed: '2026-10-30', asOf: '2026-10-26', counts: [{ class: '', value: 142289365, asOf: '2026-10-26', decimals: 0 }], legalEntityCounts: 0, securities: [{ class: '', symbols: ['SNDK'], title: 'Common Stock' }], balance: [], splits: [], splitText: [] }];
+  const ask = (texts) => { const events = actionsAfter({ countDay: '2026-10-26', asOf: '2026-12-19', covers, filings: [], documents: texts.map((t, i) => ({ filed: '2026-11-19', form: '8-K', accn: 'd' + i, items: '5.03', ...splitSentences(t) })) }); return officialMarketValue({ covers, tickers: ['SNDK'], prices: new Map([['SNDK', { price: 92.32, currency: 'USD', day: '2026-12-18' }]]), events, asOf: '2026-12-19' }); };
+  assert.equal(ask([]).value, 142289365 * 92.32);
+  for (const texts of [[PLAN], [FILED], [PLAN, FILED], [FILED.replace('Sandisk Corporation', 'Sandisk, Inc.')], [FILED.replace('8-for-1 forward', '1-for-8 reverse')], [FILED.replace('became effective at 4:01 p.m. Eastern Time on', 'became effective as of')]]) { const r = ask(texts); assert.deepEqual([r.value, r.reason], [null, 'corporate-action-after-count:split-in-8-K'], texts[0].slice(0, 80)); }
 });
 
 console.log('sec-official-shares: ' + passed + ' passed, ' + failed + ' failed');
