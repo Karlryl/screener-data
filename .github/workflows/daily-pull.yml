@@ -2423,7 +2423,7 @@ jobs:
       # "heute kein Filter-Stand" statt einer ungeprueften Datei.
       - name: Build and check filter universe (additive, fail-soft)
         env:
-          EVS_MARK: '0' # '1' once findash#302 is live: the filter rows then carry evsSt (25.12.2026)
+          EVS_MARK: '1' # findash#302 is live since 26.12.2026: the filter rows carry evsSt
         run: |
           set -o pipefail
           {
