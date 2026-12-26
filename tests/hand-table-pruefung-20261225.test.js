@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REV = ['2026-12-25-handtabelle2', '2026-12-25-evsales'];
+const REV = ['2026-12-25-handtabelle2', '2026-12-25-evsales', '2026-12-26-vinhomes'];
 const F = require('../lib/financial-known-cases.js');
 if (process.argv.includes('--prove-red')) {
   for (const k of ['reviewHolds', 'cases']) F.table[k] = F.table[k].filter((x) => !REV.includes(x.revision));
@@ -25,7 +25,7 @@ const row = (ticker) => {
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
 };
-const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T'], NO_PS = ['PEXIP.OL', 'PXPHF'];
+const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T'], NO_PS = ['PEXIP.OL', 'PXPHF', 'VHM.VN'];
 
 test('filter: the wrong ratio is empty with one German sentence, every other ratio stays', () => {
   const free = row('KBH');
