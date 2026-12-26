@@ -15,7 +15,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { loadManifest, unfinished, dayIsOver } = require('../lib/official-store-inputs.js');
 
-const POINTER = 'official-store.json', MIN_ADMITTED = 1000, SHARE_OF_BEFORE = 0.9;
+const POINTER = 'official-store.json', MIN_ADMITTED = 1000, SHARE_OF_BEFORE = 0.9, OPEN_AT_MOST = 0.1;
 /** What the switch unpacks: [file in the package, file in the parts folder]. */
 const FILES = [['admission/listings.json'], ['admission/report.json'], ['cash.json'], ['ciks.json'], ['dates/listings.json'], ['dates/report.json'], ['eps.json'], ['official-fx.json'], ['rounding/changes.csv'], ['rounding/report.json'],
   ['size/listings.json'], ['size/report.json'], ['statements/report.json'], ['statements/statements.ndjson.gz']].map(([f]) => f);
@@ -50,10 +50,10 @@ function newestPeriods(packed) {
 
 /**
  * Reads and checks all parts.
- * @param {object} opt parts, inputs, before, first, min, now.
+ * @param {object} opt parts, inputs, before, first, min, maxOpen (share of the firms), now.
  * @returns {{reasons: string[], files: Array<[string, Buffer]>, store: object|null}} Every reason against packing; without one the files and the content of store.json.
  */
-function check({ parts, inputs, before, first, min = MIN_ADMITTED, now = Date.now() }) {
+function check({ parts, inputs, before, first, min = MIN_ADMITTED, maxOpen = OPEN_AT_MOST, now = Date.now() }) {
   const reasons = [], files = [], data = {};
   const no = (key, text) => reasons.push(key + ': ' + text);
   const build = path.join(parts, 'build.json');
@@ -93,6 +93,9 @@ function check({ parts, inputs, before, first, min = MIN_ADMITTED, now = Date.no
     else if (worth && worth < s.price.day) olderClassPrice.push(l.ticker);
   }
   if (bad.length) no('price-differs', bad.length + ' listings with another price or price day in eps.json than in size, first ' + bad.slice(0, 5).join(', '));
+  // One firm whose report or page does not come goes out alone; many at once are a fault of the reading.
+  const listed = Object.keys(m.list.ciks).length, waiting = Object.keys(m.open).length;
+  if (waiting > listed * maxOpen) no('too-many-open-firms', waiting + ' of ' + listed + ' firms are on the open list');
   if (admitted.length < min) no('too-few-firms', admitted.length + ' admitted, at least ' + min);
   const cikOf = new Map(admitted.map((l) => [l.ticker, l.cik]));
   const foreign = data['cash.json'].rows?.filter((r) => cikOf.has(r.ticker) && cikOf.get(r.ticker) !== r.cik) ?? null;

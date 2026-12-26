@@ -4,7 +4,7 @@
 // index, one address per firm), and stand-ins for the existing scripts write small files from what lies in the input folder. The last
 // block packs 32 real listings of 2026-12-19 and hands the package to the real readers.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto'), { spawnSync } = require('node:child_process');
-const { collect, loadManifest, unfinished, listOf, dayIsOver } = require('../lib/official-store-inputs.js');
+const { collect, loadManifest, unfinished, listOf, dayIsOver, changedFiles, halfStored } = require('../lib/official-store-inputs.js');
 const { NetStop, limiter, startBudget, reader } = require('../lib/official-store-net.js');
 const { build, steps } = require('../scripts/official-store-build.js');
 const { check: checkParts, pack, tar, gzip, verify, FILES } = require('../scripts/official-store-pack.js');
@@ -81,6 +81,7 @@ function sec({ day, lacks = [], unlisted = [], budget = Infinity, noIndex = [], 
 
 /* ---------- stand-ins for the existing fetch scripts and calculations ---------- */
 const arg = (args, name) => args[args.indexOf(name) + 1];
+const SUMMARY = '<Report><HtmlFileName>R2.htm</HtmlFileName><ShortName>Statements of Operations</ShortName><MenuCategory>Statements</MenuCategory></Report>';
 const reports = (secDir, cik, asOf) => { const f = path.join(secDir, 'facts', cik + '.json.gz'); return fs.existsSync(f) ? readGz(f).facts['us-gaap'].Revenues.units.USD.filter((x) => x.filed <= asOf) : []; };
 const universeOf = (args) => { const cikOf = new Map(Object.entries(JSON.parse(fs.readFileSync(path.join(arg(args, '--sec'), 'ciks.json'))).ciks).flatMap(([c, ts]) => ts.map((t) => [t, c]))); return JSON.parse(fs.readFileSync(arg(args, '--universe'))).rows.map((r) => ({ ...r, cik: cikOf.get(r.t) })); };
 function scripts({ noPage = [], log = [], stopAt = null } = {}) {
@@ -93,7 +94,7 @@ function scripts({ noPage = [], log = [], stopAt = null } = {}) {
     'sec-instance-fetch.js': (a) => { for (const f of JSON.parse(fs.readFileSync(arg(a, '--filings')))) put(path.join(arg(a, '--out'), f.cik, f.accn + '.xml.gz'), gz('<xbrl/>')); return done({ failed: [] }); },
     'sec-statement-fetch.js': (a) => {
       const bad = [], broken = a.includes('--breakdowns');
-      if (!broken) for (const l of JSON.parse(fs.readFileSync(arg(a, '--listings')))) for (const r of reports(arg(a, '--sec'), l.cik, arg(a, '--as-of'))) { if (noPage.includes(r.accn)) bad.push('https://www.sec.gov/Archives/edgar/data/' + Number(l.cik) + '/x/R2.htm 404'); else put(path.join(arg(a, '--sec'), 'face', l.cik, r.accn, 'R2.htm.gz'), gz('page ' + r.accn)); }
+      if (!broken) for (const l of JSON.parse(fs.readFileSync(arg(a, '--listings')))) for (const r of reports(arg(a, '--sec'), l.cik, arg(a, '--as-of'))) { if (noPage.includes(r.accn)) bad.push('https://www.sec.gov/Archives/edgar/data/' + Number(l.cik) + '/x/R2.htm 404'); else { const d = path.join(arg(a, '--sec'), 'face', l.cik, r.accn); put(path.join(d, 'FilingSummary.xml.gz'), gz(SUMMARY)); put(path.join(d, 'R2.htm.gz'), gz('page ' + r.accn)); } }
       return { ...done({ failed: bad }), code: bad.length ? 1 : 0 };
     },
     'sec-share-events-fetch.js': (a) => { const s = arg(a, '--step'), f = (n) => path.join(arg(a, '--cache'), n); if (s === 'late') put(f('late.json.gz'), gz({ withoutInstance: [] })); if (s === 'search') put(f('search.json.gz'), gz({ asOf: arg(a, '--as-of') })); if (s === 'receipts') put(f('receipts.json'), '{}'); if (s === 'events') put(f('events.json.gz'), gz({ missing: [] })); return done(); },
@@ -130,7 +131,7 @@ const SNAPS = fresh('snapshots'); for (const f of Object.values(FIRMS)) put(path
 const input = (dir, asOf, more = {}) => { const { source, ...rest } = more, s = source || sec({ day: after(asOf) }); return collect({ dir, work: fresh('work'), asOf, now: () => NOW(after(asOf)), watch: WATCH, get: s.get, run: scripts(), snapshots: SNAPS, prices: 'prices.json', bulkFrom: 3, minTickers: 1, ...rest }); };
 const files = (dir) => tree(dir, (n) => n === 'manifest.json');
 const parts = async (inputs, asOf, more = {}) => { const out = path.join(TMP, 'parts-' + folders++), view = path.join(TMP, 'view.json'); put(view, '{}'); const run = scripts(more.scripts); await build({ inputs, out, asOf, snapshots: SNAPS, prices: 'prices.json', history: 'h', calendar: 'c', view, run: async (n, a) => (await run(n, a)).code, scriptExists: () => true, sameFx: () => true, log: () => {}, ...more }); return out; };
-const packed = (partsDir, inputs, more = {}) => { const out = path.join(TMP, 'package-' + folders++); return { out, ...pack({ parts: partsDir, inputs, out, commit: COMMIT, first: 'yes', min: 1, now: NOW('2027-01-15'), ...more }) }; };
+const packed = (partsDir, inputs, more = {}) => { const out = path.join(TMP, 'package-' + folders++); return { out, ...pack({ parts: partsDir, inputs, out, commit: COMMIT, first: 'yes', min: 1, maxOpen: 1, now: NOW('2027-01-15'), ...more }) }; };
 /** Unpacks with the tar of the system, as the switch does. */
 const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSync('tar', ['-xzf', pointer.name, '-C', path.relative(dir, to).split(path.sep).join('/')], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return to; };
 
@@ -204,6 +205,16 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual([r.complete, Object.keys(r.open)], [true, ['0000000002']]);
     const again = await input(dir, D2);
     assert.deepEqual([again.complete, again.open], [true, {}]); assert.deepEqual(files(dir), files(anew));
+  });
+  await check('a filing whose printed pages are stored in part is read again, and the folder is not complete before', async () => {
+    const dir = fresh('half'), source = sec({ day: after(D1) }), page = (cik, i, name) => path.join(dir, 'sec/face', pad(cik), accn(cik, i), name); await input(dir, D1, { source }); const whole = files(dir), facts = changedFiles(dir, loadManifest(dir), [pad(1)]);
+    assert.deepEqual([facts, halfStored(dir, pad(1))], [[], []]);
+    fs.rmSync(page(1, 2, 'R2.htm.gz')); fs.rmSync(page(2, 1, 'FilingSummary.xml.gz')); put(path.join(dir, 'sec/breakdown', pad(3), accn(3, 1), 'FilingSummary.xml.gz'), gz(SUMMARY));   // the loader would take a breakdown in part for a whole one
+    assert.deepEqual([1, 2, 3].map((c) => halfStored(dir, pad(c))), [[['face', accn(1, 2)]], [['face', accn(2, 1)]], [['breakdown', accn(3, 1)]]]); assert.deepEqual(changedFiles(dir, loadManifest(dir), [pad(1)]), ['face/' + pad(1) + '/' + accn(1, 2)], 'the build refuses it as well');
+    const cut = await input(dir, D1, { source, run: scripts({ stopAt: 1 }) }); assert.equal(cut.complete, false); assert.ok(cut.missing.includes('pages')); assert.equal((await input(dir, D1, { source })).complete, true); assert.deepEqual(files(dir), whole);
+    // A page that never comes: the script calls the filing read, the reading does not.
+    const lying = scripts(), run = async (n, a) => { const r = await lying(n, a); if (n === 'sec-statement-fetch.js' && fs.existsSync(page(1, 2, 'R2.htm.gz'))) fs.rmSync(page(1, 2, 'R2.htm.gz')); return r; }; fs.rmSync(page(1, 2, 'R2.htm.gz'));
+    const r = await input(dir, D1, { source, run }); assert.deepEqual([r.complete, r.open], [true, { [pad(1)]: { since: D1, reasons: { pages: 'printed pages stored in part: ' + accn(1, 2) } } }], 'the firm alone goes out, with its reason');
   });
   await check('a report that never reaches the facts is read from its own XBRL file after three days', async () => {
     const dir = fresh('never'), r = await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', lacks: [accn(4, 2)] }) });
@@ -307,7 +318,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     refused('price-differs', { change: (edit) => edit('eps.json', (x) => { x.firms.DELTA.price = 10.01; }) }); refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').price.day = '2026-12-17'; }) }); // the market value cannot rest on a later close than the price
     refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { delete x.find((l) => l.ticker === 'DELTA').price; }) });
     refused('eps-of-other-firms', { change: (edit) => edit('eps.json', (x) => { delete x.firms.DELTA; }) });
-    refused('too-few-firms', { more: { min: 5 } }); refused('no-store-before', { more: { first: undefined } }); refused('commit-missing', { more: { commit: 'main' } }); refused('day-not-over', { more: { now: NOW(D2) } });
+    refused('too-many-open-firms', { inputs: open, more: { maxOpen: 0.1 } }); refused('too-few-firms', { more: { min: 5 } }); refused('no-store-before', { more: { first: undefined } }); refused('commit-missing', { more: { commit: 'main' } }); refused('day-not-over', { more: { now: NOW(D2) } });
     const old = (change) => { const d = fresh('before'); fs.cpSync(before, d, { recursive: true }); const s = JSON.parse(fs.readFileSync(path.join(d, 'store.json'))); s.asOf = D1; change(s, d); put(path.join(d, 'store.json'), s); return { more: { first: undefined, before: d } }; };
     refused('older-than-the-store-before', old((s) => { s.asOf = D2; })); refused('far-fewer-firms-than-before', old((s) => { s.admitted = 5; }));
     assert.match(refused('newest-period-went-back', old((_s, d) => { const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().replace('"end":"2026-11-30"', '"end":"2026-12-05"'))); })).join(), /0000000002 2026-12-05 -> 2026-11-30/);
