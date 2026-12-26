@@ -281,6 +281,20 @@ check('growth is refused when the quarter of the year before stands in a row of 
   assert.deepEqual(at({ statements: change(STATEMENTS.air, s => { s.quarters[then].end = moved(s.quarters[then].end, -20); }) }, p), [null, 'refused:a-part-of-it-is-empty']);
 });
 
+check('the loader takes the growth only when it follows from both columns of the newest report', () => {
+  const own = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'own-comparison.json'), 'utf8')).HL, HL = '0001193125-26-445748', HL25 = '0001193125-25-267093';
+  const store = require('../lib/sec-official-statements.js').officialStatements({ cik: own.cik, facts: own.facts }, { asOf: '2026-12-19', sic: own.sic, filings: own.filings, prints: own.prints });
+  const growthAt = (change = () => {}) => { const s = copy(store); change(s, s.comparison, s.derived.growthYoY); const { snapshot, sources, empty } = officialSnapshot(RAW.AIR, { statements: s }), p = 'metrics.revenueGrowthYoY.value'; return [snapshot.metrics.revenueGrowthYoY.value, empty[p] || sources[p], snapshot]; };
+  const [value, label, snapshot] = growthAt();
+  assert.deepEqual([Math.round(value * 10) / 10, label.accns, label.derivation, label.parts], [24.9, [HL], 'against-own-comparison', ['quarters[0].revenue', 'comparison.revenue']]);
+  assert.equal(snapshot.timeseries.revenueQ[4], null, 'the series keeps its gap');
+  const two = 'refused:not-two-columns-of-the-newest-report', parts = 'refused:period-differs-from-its-parts';
+  for (const [change, why] of [[(s) => { delete s.comparison; }, 'refused:a-part-of-it-is-empty'], [(s, c) => { c.revenue.value = null; }, 'refused:a-part-of-it-is-empty'], [(s, c) => { c.end = '2025-06-30'; }, 'refused:a-part-of-it-is-empty'],
+    [(s, c) => { c.revenue.accn = HL25; }, two], [(s, c) => { c.revenue.label = 'Total sales'; }, two], [(s, c) => { c.revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.quarters[0].revenue.derivation = 'YTD-minus-YTD'; }, two], [(s) => { s.newest.accn = HL25; }, two],
+    [(s, c) => { c.revenue.unit = 'CAD'; }, parts], [(s, c, g) => { g.priorEnd = '2025-09-29'; }, parts], [(s, c) => { c.revenue.value = -1; }, parts],
+    [(s, c) => { c.revenue.value += 1e6; }, 'refused:does-not-follow-from-its-parts'], [(s, c, g) => { g.value += 1; }, 'refused:does-not-follow-from-its-parts']]) assert.deepEqual(growthAt(change).slice(0, 2), [null, why], String(change));
+});
+
 check('amounts are converted once with a dated rate; growth, margins and share counts are not', () => {
   const s = STATEMENTS.cp, rate = PARTS.usdPerUnit.CAD, { snapshot, sources } = officialSnapshot(RAW.AIR, { statements: s, fx: FX });
   assert.equal(snapshot.timeseries.revenueQ[0].value, s.quarters[0].revenue.value * rate.usdPerUnit);
@@ -463,7 +477,7 @@ check('an unknown path does not pass, at the top, inside a block and inside a ro
 const SHADOW_RUN = ['scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js', 'tests/official-scoring.test.js',
   'tests/official-fx.test.js', 'tests/sec-official-shadow.test.js']; // the last two only list the loader in their own guards
 /** Files that name the loader, apart from the loader, its test, the shadow run and texts. */
-const usersOf = files => [...files].filter(([f, src]) => !['lib/official-snapshot.js', 'tests/official-snapshot.test.js', 'tests/sec-hedge-revenue.test.js', 'tests/sec-cash-sign.test.js', 'tests/sec-cash-scope.test.js', 'tests/sec-total-debt.test.js', ...SHADOW_RUN].includes(f) && /official-snapshot(?:\.js)?['"`]/.test(src)).map(([f]) => f);
+const usersOf = files => [...files].filter(([f, src]) => !['lib/official-snapshot.js', 'tests/official-snapshot.test.js', 'tests/sec-hedge-revenue.test.js', 'tests/sec-cash-sign.test.js', 'tests/sec-cash-scope.test.js', 'tests/sec-total-debt.test.js', 'tests/sec-calculated-gross-profit.test.js', ...SHADOW_RUN].includes(f) && /official-snapshot(?:\.js)?['"`]/.test(src)).map(([f]) => f);
 check('nothing in the scoring or export chain uses the loader yet', () => {
   const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', '*.json', ':!tests/fixtures', ':!external-data'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   assert.equal(ls.status, 0, 'git ls-files failed: ' + (ls.stderr || ls.error));

@@ -14,7 +14,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
-const { actionsAfter } = require('../lib/sec-share-events.js');
+const { actionsAfter, settledSplit } = require('../lib/sec-share-events.js');
 const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
@@ -89,8 +89,8 @@ function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
-  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
-  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf });
+  const documents = (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents, filings }) : [];
+  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, split: cover?.asOf ? settledSplit({ cover, asOf, covers, documents, events }) : null, asOf });
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
 
