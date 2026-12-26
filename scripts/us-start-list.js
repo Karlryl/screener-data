@@ -28,8 +28,10 @@ function main(argv) {
   if (!opt.sec || !opt.universe || !/^\d{4}-\d{2}-\d{2}$/.test(opt.asOf || '')) { console.error('missing arguments: --sec --universe --as-of YYYY-MM-DD'); return 2; }
 
   const universe = readJson(opt.universe), list = readJson(path.join(opt.sec, 'ciks.json')), earlier = readJson(opt.earlierMap), codeMap = readJson(opt.codeMap), codeRelease = readJson(opt.codeRelease);
+  // An older or empty list would answer every newer ticker with "left"; that is no proof.
+  if (!((list.fetchedAt || '').slice(0, 10) >= opt.asOf) || !Array.isArray(list.noCik) || !Object.keys(list.ciks || {}).length) throw new Error('ciks.json is empty, without noCik or fetched before the data day: ' + list.fetchedAt);
   const subsOf = (cik) => readGz(path.join(opt.sec, 'subs', cik + '.json.gz'));
-  const { started, out } = startList({ rows: universe.rows, ciks: list.ciks, subsOf, earlier: earlier.byTicker, codeMap, codeRelease, asOf: opt.asOf });
+  const { started, out } = startList({ rows: universe.rows, ciks: list.ciks, noCik: list.noCik, subsOf, earlier: earlier.byTicker, codeMap, codeRelease, asOf: opt.asOf });
   for (const s of started) {
     const file = path.join(opt.sec, 'facts', s.cik + '.json.gz');
     if (!fs.existsSync(file)) { s.notes.push('no-companyfacts-file'); continue; }   // not the same as "no revenue"
@@ -41,9 +43,12 @@ function main(argv) {
   const rows = universe.rows.map(({ start, ...r }) => (starts.has(r.t) ? { ...r, start: true } : r));
 
   // The vendor's reason is read only here, to describe the difference.
-  const vendor = new Map(open.map((r) => [r.t, r.aus?.[0] || 'none'])), answer = (x) => (x.start ? 'start' : x.reason);
+  const known = new Set(Object.values(list.ciks).flat()), vendor = new Map(open.map((r) => [r.t, r.aus?.[0] || 'none'])), answer = (x) => (x.start ? 'start' : x.reason);
   const report = { asOf: opt.asOf, tickerListFetchedAt: list.fetchedAt || null, earlierMapFetchedAt: earlier.fetchedAt || null, codeMap: codeMap.mapVersion, codeRelease: codeRelease.releaseVersion,
     listingsWithoutBoard: open.length, started: started.length, startedFirms: new Set(started.map((s) => s.cik)).size, out: out.length, outByReason: tally(out, (x) => x.reason),
+    alsoOnBoardAbroad: started.filter((s) => s.alsoOnBoard).map((s) => s.ticker + ': ' + s.alsoOnBoard.map((x) => x.ticker + ' on ' + x.board).join(', ')),
+    // Asked for are US listings only; the vendor's country may be wrong or the firm may sit abroad and still file with the SEC.
+    notAskedOtherCountryWithCik: universe.rows.filter((r) => r.c !== 'United States' && !r.b && !r.t.includes('.') && known.has(r.t)).length,
     startedWithoutRevenueInFacts: started.filter((s) => s.noRevenueInFacts).map((s) => s.ticker), startedWithNotes: started.filter((s) => s.notes.length).map((s) => s.ticker + ': ' + s.notes.join(', ')),
     byVendorReason: tally([...started, ...out], (x) => vendor.get(x.ticker) + ' -> ' + answer(x)), startedTickers: started.map((s) => s.ticker) };
   fs.mkdirSync(opt.out, { recursive: true });

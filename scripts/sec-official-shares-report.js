@@ -112,12 +112,12 @@ function summarise(rows) {
 }
 
 /**
- * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own: a price without a
- * day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19).
+ * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own that is not older and
+ * not after the data day: a price without a day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19).
  */
-function takeSnapshotPrice(prices, ticker, snap) {
-  const price = snap.price?.regularMarketPrice, day = (snap.marketCap?.regularMarketTime || '').slice(0, 10), key = symbolKey(ticker);
-  if (Number.isFinite(price) && (day || !prices.has(key))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
+function takeSnapshotPrice(prices, ticker, snap, asOf) {
+  const price = snap.price?.regularMarketPrice, day = (snap.marketCap?.regularMarketTime || '').slice(0, 10), key = symbolKey(ticker), known = prices.get(key);
+  if (Number.isFinite(price) && (!known || (day && day <= asOf && day >= (known.day || '')))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
 }
 
 function main(argv) {
@@ -130,7 +130,7 @@ function main(argv) {
     const file = [r.t, '_' + r.t].map((n) => path.join(opt.snapshots, n + '.json')).find((f) => fs.existsSync(f)), snap = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     if (!snap) continue;
     vendor.set(r.t, { today: snap.marketCap?.value ?? null, price: snap.price?.regularMarketPrice ?? null, shares: snap.meta.sharesOutstanding ?? null, impliedShares: snap.meta.impliedSharesOutstanding ?? null });
-    takeSnapshotPrice(data.prices, r.t, snap);
+    takeSnapshotPrice(data.prices, r.t, snap, opt.asOf);
   }
   const firms = new Map(), firm = (cik) => firms.get(cik) || firms.set(cik, firmValue(cik, data, opt.asOf)).get(cik);
   const rows = universe.map((r) => {
@@ -142,7 +142,7 @@ function main(argv) {
   const board = rows.filter(inStartList), linked = board.filter((r) => r.cik), figure = (r) => r.value ?? r.estimate ?? null, below = rows.filter((r) => figure(r) !== null && figure(r) < FLOOR && r.today >= FLOOR), above = rows.filter((r) => figure(r) !== null && figure(r) >= FLOOR && Number.isFinite(r.today) && r.today < FLOOR);
   const brief = (r) => ({ ticker: r.ticker, name: r.name, board: r.board, official: Math.round(figure(r)), kind: r.value === null ? 'estimate, count too old' : 'value', today: r.today, difference: figure(r) / r.today - 1, cause: r.cause || (r.value === null ? causeOf(r) : 'within-5-percent'), asOf: r.asOf, form: r.form, issueSigns: r.issueSigns });
   const unlisted = [...new Map(linked.filter((r) => r.reason === 'class-not-listed' || r.reason === 'class-missing-on-cover').map((r) => [r.cik, r])).values()].map((r) => { const all = r.classes.reduce((s, c) => s + c.value, 0), off = r.classes.filter((c) => !c.symbols.length).reduce((s, c) => s + c.value, 0); return { ticker: r.ticker, name: r.name, today: r.today, share: r.reason === 'class-not-listed' ? off / all : null, allAtListedPrice: r.reason === 'class-not-listed' && r.today > 0 ? all * r.price / r.today - 1 : null, classes: r.unlisted || r.hidden }; }).sort((a, b) => b.today - a.today);
-  const signs = (list) => ({ compared: list.length, outside: list.filter((r) => r.cause).length }), compared = linked.filter((r) => r.difference !== null), report = { asOf: opt.asOf, board: summarise(linked), boardWithoutCik: board.filter((r) => !r.cik).map((r) => r.ticker), usListings: summarise(rows),
+  const signs = (list) => ({ compared: list.length, outside: list.filter((r) => r.cause).length }), compared = linked.filter((r) => r.difference !== null), started = board.filter((r) => !r.board).length, report = { asOf: opt.asOf, ...(started && { startedListings: started }), board: summarise(linked), boardWithoutCik: board.filter((r) => !r.cik).map((r) => r.ticker), usListings: summarise(rows),
     unlistedClasses: { firms: unlisted.length, vendorValuesThemAtListedPrice: unlisted.filter((r) => r.allAtListedPrice !== null && Math.abs(r.allAtListedPrice) <= OUTSIDE).length, byShareOfCount: count(unlisted, (r) => (r.share === null ? 'not on cover' : r.share <= 0.001 ? 'up to 0.1 %' : r.share <= 0.01 ? 'up to 1 %' : r.share <= 0.05 ? 'up to 5 %' : r.share <= 0.2 ? 'up to 20 %' : 'above 20 %')), largest: unlisted.slice(0, 30) },
     actions: linked.filter((r) => /^corporate-action/.test(r.reason || '')).map((r) => ({ ticker: r.ticker, today: r.today, asOf: r.asOf, events: r.events })),
     outside: linked.filter((r) => r.cause).map((r) => ({ ...brief(r), counted: r.classes.reduce((s, c) => s + c.value, 0), vendorCount: Math.round(r.today / r.price), shares: r.shares, impliedShares: r.impliedShares, ageDays: r.ageDays, accn: r.accn })).sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)),
