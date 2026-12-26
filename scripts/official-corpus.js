@@ -27,6 +27,7 @@ const readline = require('node:readline');
 const zlib = require('node:zlib');
 const { isOfficialRecord } = require('../lib/official-record.js');
 const { setRatios, toPriceOfDay } = require('../lib/official-ratios.js');
+const { storedHigh } = require('../lib/official-only.js');
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 
 const IDENTITY = ['name', 'country', 'exchange', 'exchangeName', 'fullExchangeName', 'quoteType'];
@@ -85,7 +86,7 @@ async function writeCorpus({ records, raw, out, eps, cash, day, asOf, prices, ne
     if (seen.has(r.ticker)) throw new Error(`${r.ticker}: twice in the records`);
     const stored = storedSnapshot(raw, r.ticker);
     for (const key of IDENTITY) r.snapshot.meta[key] ??= stored?.meta?.[key] ?? null;
-    if (stored?.metrics?.fiftyTwoWeekHigh) r.snapshot.metrics.fiftyTwoWeekHigh = stored.metrics.fiftyTwoWeekHigh; // a price
+    if (stored?.metrics?.fiftyTwoWeekHigh) r.snapshot.metrics.fiftyTwoWeekHigh = storedHigh(stored.metrics.fiftyTwoWeekHigh); // a price
     if (!r.snapshot.meta.name) withoutIdentity.push(r.ticker);
     // The export knows two names for the source of this margin; the loader's names are the forms it took it from.
     const margin = r.snapshot.metrics?.fcfMarginTTM;

@@ -7,7 +7,7 @@ const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { fileMark, officialOnly, namesOnly, sourceText, NO_OFFICIAL } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
-const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { prepareSnapshot, reportFinancial } = require('../lib/yahoo-q4-known-cases.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { annualPeriodEnds, staleReason, _tagesnummer, dataDay } = require('../lib/annual-pairs.js');
@@ -588,7 +588,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   if (officialOnly()) {
     if (!namesDir) throw new Error('official figures only: --names-dir with the stored snapshots is missing');
     for (const file of snapshotFiles(namesDir)) {
-      const other = namesOnly(readJson(path.join(namesDir, file)));
+      const other = namesOnly(readJson(path.join(namesDir, file)), reportFinancial);
       if (!text(other.meta.ticker) || tickers.has(other.meta.ticker)) continue;
       tickers.add(other.meta.ticker); snapshots.push(other); excluded.set(other.meta.ticker, [NO_OFFICIAL]);
     }

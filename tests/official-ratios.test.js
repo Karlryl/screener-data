@@ -98,7 +98,8 @@ check('a loss per share after deductions, beside a net income above zero, is not
 check('income under two concepts is never added up', () => {
   const mixed = withCommon(BAND, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, 11.8, -9.9] }), r = epsTwelveMonths(mixed, AT);
   assert.deepEqual([r.value, r.net, Math.round(r.profit / 1e5)], [-0.1, null, 88]);
-  assert.equal(peOf(mixed).loss, undefined); assert.equal(peOf(mixed).financialMissing.caseId, 'official:earnings-per-share-and-net-income-disagree');
+  assert.equal(peOf(mixed).loss, undefined); assert.equal(peOf(mixed).financialMissing.caseId, 'official:income-under-different-names');
+  assert.match(peOf(mixed).financialMissing.reason, /^P\/E wird nicht gezeigt, weil die Berichte der Firma den Gewinn .* unterschiedlich abgrenzen und deshalb nicht sicher ist, ob je Aktie ein Gewinn oder ein Verlust bleibt\.$/);
   assert.equal(peOf(withCommon({ ...BAND, income: [-12.9e6, -4e6, -9.9e6] }, { Diluted: [NaN, 0, -9.9], Basic: [-12.9, -4, -9.9] })).loss, true, 'the net income alone proves the loss');
 });
 check('the net income of the firm comes from the filing of the earnings per share, not from a later one in another unit', () => {
@@ -107,6 +108,28 @@ check('the net income of the firm comes from the filing of the earnings per shar
   assert.equal(Math.round(epsTwelveMonths(f, AT).profit / 1e5), -1261); assert.equal(peOf(f).loss, true);
   const g = f.facts['us-gaap']; g.ProfitLoss = g.NetIncomeLoss; delete g.NetIncomeLoss;
   assert.equal(Math.round(epsTwelveMonths(f, AT).profit / 1e5), -1261, 'a firm that prints only the net income with the part of other owners');
+});
+check('no row in every part: a loss when every printed row says so, open when one does not', () => {
+  // Illumina as filed for the twelve months to 2023-04-02: the year only as ProfitLoss, the months only as NetIncomeLoss.
+  const split = (income) => {
+    const f = facts({ eps: [-28, 0.02, 0.55], shares: [157e6, 158e6, 158e6], income }), g = f.facts['us-gaap'], [year, ...months] = g.NetIncomeLoss.units.USD;
+    g.ProfitLoss = { units: { USD: [year] } }; g.NetIncomeLoss.units.USD = months; return f;
+  };
+  const ilmn = epsTwelveMonths(split([-4404e6, 3e6, 86e6]), AT);
+  assert.deepEqual([ilmn.net, ilmn.profit, ilmn.most], [null, null, -4487e6]); assert.equal(peOf(split([-4404e6, 3e6, 86e6])).loss, true);
+  // One more row that shows a profit for the months since: nobody can say which name counts.
+  const open = split([-4404e6, 3e6, 86e6]); open.facts['us-gaap'].NetIncomeLossAvailableToCommonStockholdersBasic = { units: { USD: [fact(SINCE, 5e9, '2026-12-03', 'a1')] } };
+  assert.equal(peOf(open).loss, undefined); assert.equal(peOf(open).financialMissing.caseId, 'official:income-under-different-names');
+});
+check('the net income of the firm goes before the one with the part of other owners', () => {
+  // Adient as filed: -17 m for the firm, +65 m with the part of other owners.
+  const f = facts({ eps: [-0.22, NaN, NaN], shares: [77e6, NaN, NaN], income: [-17e6, NaN, NaN] }), s = record(), at = { end: YEAR[1], asOf: AT.asOf };
+  f.facts['us-gaap'].ProfitLoss = { units: { USD: [fact(YEAR, 65e6, '2026-03-11', 'a0')] } }; s.meta.mostRecentQuarter = YEAR[1];
+  assert.equal(epsTwelveMonths(f, at).profit, -17e6); assert.equal(priceEarnings(s, epsTwelveMonths(f, at)).reason, 'loss');
+});
+check('the limit for a sold business is measured by the net income when the parts use two names', () => {
+  const income = [2670.9e6, 1003.2e6, 2265.48e6], rows = { Diluted: [NaN, 1003.2, 2265.48], Basic: [2670.9, 1003.2, 2265.48] }, shape = (sold) => epsTwelveMonths(withCommon({ income, sold: [sold, 0, 0] }, rows), AT);
+  assert.deepEqual([shape(30e6).net, shape(30e6).value], [null, 1.6], '2 % of the net income'); assert.equal(shape(100e6).reason, 'net-income-holds-a-sold-business', '7 %');
 });
 check('earnings per share of exactly zero are no loss', () => {
   for (const more of [{}, { net: -5e6, profit: -5e6 }]) assert.equal(priceEarnings(record(), { ...eps, ...more, value: 0 }).reason, 'rounding-uncertainty-too-large');

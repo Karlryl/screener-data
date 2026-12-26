@@ -1653,7 +1653,7 @@ When market cap, debt or cash is missing, `evs` is absent too and `aus` carries 
 `evsSt: "geprueft"` stands on rows with `mischwaehrung` whose shown `evs` passes this check with the figures of the day; the word has no other value. It is written only with `EVS_MARK: '1'` in
 `daily-pull.yml` (`'0'` until findash#302 knows the field). A `mischwaehrung` row that shows
 `evs` without it fails the check or cannot be checked: pence or cent lines of one currency (GBp/GBP, ZAc/ZAR), or a far factor whose reading fitted at the pull and no longer does.
-With `W17_OFFICIAL_ONLY=1` the check does not run: `evs` is computed from the company's own reports, so a shown `evs` on a `mischwaehrung` row always carries the mark.
+With `W17_OFFICIAL_ONLY=1` the check does not run: `evs` is computed from the company's own reports, so with `EVS_MARK: '1'` a shown `evs` on a `mischwaehrung` row always carries the mark (`'0'` for now: no mark).
 The mark confirms the enterprise value, not the vendor's revenue. On rows without `mischwaehrung` it is always absent and says nothing.
 The limit on 19.12.2026: of 615 US firms with one currency and official figures 61 would fail it, 38 of them with a right vendor ratio (minority interests, preferred shares, leases),
 and 23 of the 28 vendor ratios more than 25 % off the official one would be caught. Rows with one currency keep the limit e^1.5 where debt is known, and every row is emptied
