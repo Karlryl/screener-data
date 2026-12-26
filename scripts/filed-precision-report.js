@@ -31,7 +31,7 @@ const bump = (o, key, n = 1) => { o[key] = (o[key] || 0) + n; };
 class InputError extends Error {}
 
 /** The facts behind a cell: its parts, or the cell itself when it is printed. */
-const factsOf = (cell) => (cell?.parts ? cell.parts : has(cell) && cell.accn ? [{ start: cell.start, end: cell.end, accn: cell.accn, val: cell.value }] : []);
+const factsOf = (cell) => (cell?.parts ? cell.parts : has(cell) && cell.accn ? [{ start: cell.start, end: cell.end, accn: cell.accn, val: cell.value, ...(cell.cik && { cik: cell.cik }) }] : []);
 const factKey = (line, p) => [line, p.accn, p.start || '', p.end, p.val].join('|');
 
 /**
@@ -39,7 +39,8 @@ const factKey = (line, p) => [line, p.accn, p.start || '', p.end, p.val].join('|
  * the cell whose first part they are, and otherwise any concept the firm uses for this line may answer, if the filing carries exactly
  * this amount for exactly this period under it.
  * @param {object} firm One line of statements.ndjson.
- * @returns {{facts: Map<string, object>, concepts: Object<string, Set<string>>}} Fact key -> fact with its named concept or null; line -> concepts of the firm.
+ * @returns {{facts: Map<string, object>, concepts: Object<string, Set<string>>}} Fact key -> fact with its named concept or null, and the CIK it was filed under where two
+ *   registrants were joined (lib/sec-registrant-join.js); line -> concepts of the firm.
  */
 function firmFacts(firm) {
   const facts = new Map(), concepts = Object.fromEntries(LINES.map((l) => [l, new Set()]));
@@ -47,7 +48,7 @@ function firmFacts(firm) {
     const cell = row[line];
     factsOf(cell).forEach((p, i) => {
       const key = factKey(line, p), named = i === 0 && cell.concept && !cell.concept.startsWith('@') ? cell.concept : null;
-      const f = facts.get(key) || facts.set(key, { line, accn: p.accn, start: p.start, end: p.end, value: p.val, unit: cell.unit, concept: null, filed: null, tables: new Set() }).get(key);
+      const f = facts.get(key) || facts.set(key, { line, accn: p.accn, start: p.start, end: p.end, value: p.val, unit: cell.unit, concept: null, filed: null, ...(p.cik && { cik: p.cik }), tables: new Set() }).get(key);
       f.concept ||= named; f.filed ||= (i === 0 && cell.accn === p.accn && cell.filed) || null; f.tables.add(table);
       if (cell.parts) f.derives = true;
       if (named) concepts[line].add(named);
@@ -309,7 +310,7 @@ function main(argv) {
   if (!opt.statements || !opt.precision) { console.error(usage); return 2; }
   try {
     const { listings, firms } = readStatements(opt.statements), wanted = new Map();
-    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, Object.assign(new Set(), { cik: firm.cik })).get(f.accn); tags.filed ||= f.filed; for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
+    for (const firm of firms) { const { facts, concepts } = firmFacts(firm); for (const f of facts.values()) { const tags = wanted.get(f.accn) || wanted.set(f.accn, Object.assign(new Set(), { cik: f.cik || firm.cik })).get(f.accn); tags.filed ||= f.filed; for (const c of concepts[f.line]) for (const one of c.split(' + ')) tags.add(one.replace(/^[^:]*:/, '')); } }
     const { store, files, filings, rows, fromInstances, firstDay, missing } = readPrecision(opt.precision, wanted, opt.instances), judged = new Map(firms.map((f) => [f.cik, judgeFirm(f, store)]));
     const all = [...judged.values()], inconsistent = all.flatMap((f) => f.inconsistent), named = all.flatMap((f) => f.facts);
     if (inconsistent.length) throw new InputError('the old rule does not give what the statements hold, ' + inconsistent.length + ' cells, first: ' + inconsistent.slice(0, 3).join('; '));
