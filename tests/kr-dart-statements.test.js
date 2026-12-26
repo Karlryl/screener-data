@@ -342,6 +342,16 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     assert.ok(!fs.existsSync(s.second));
   });
 
+  await t('fetch: the write path runs both guards on the statement store too, before either store is written', async () => {
+    const Q = require('../lib/exchange-quarter-store.js'), K = require('../lib/kr-dart-quarters.js');
+    for (const [mod, name, mine] of [[Q, 'assertAppendOnly', (prev, next) => /statement lines/.test(next.source)], [K, 'assertNoKey', (text, key, where) => /-statements\.json$/.test(where)]]) {
+      const s = setUp(), old = fs.readFileSync(s.file, 'utf8'), real = mod[name];
+      mod[name] = (...args) => { if (mine(...args)) throw new Error('statement guard ' + name); return real(...args); };
+      try { await assert.rejects(s.go('2026-12-19T13:00:00Z'), new RegExp('statement guard ' + name)); } finally { mod[name] = real; }
+      assert.deepEqual([fs.existsSync(s.second), fs.readFileSync(s.file, 'utf8')], [false, old], name + ' runs before both writes');
+    }
+  });
+
   // ── coverage report ────────────────────────────────────────────────────────────────────────────────────────
   await t('coverage: listings and firms with a value and per named gap add up to the board; board gross profit within 1 %', () => {
     const pit = (gp) => ({ grossProfitQ: gp.map((n) => n / 1000), grossProfitQEnds: ['2026-09-30', '2026-06-30'], reportingCurrencyOriginal: 'KRW', fxRateApplied: 0.001 });
