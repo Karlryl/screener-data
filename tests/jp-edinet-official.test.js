@@ -147,10 +147,11 @@ test('the filing contradicts the list or the firm: nothing is read', () => {
   assert.equal(reasonOf([...realRows(6834), ['jppfs_cor:NetSales', 'cut row', 'CurrentYearDuration']]), 'csv-layout-not-read');
 });
 
-test('a correction is read only when it names the report it corrects', () => {
+test('a correction is read only when it names the report it corrects, and stays out of the list until proven', () => {
   const rows = () => set(set(realRows(6834), 'AmendmentFlagDEI', 'true'), 'IdentificationOfDocumentSubjectToAmendmentDEI', 'S100ORIG');
   const r = readFiling(csvOf(rows()), FIRM[6834], annual({ corrects: 'S100ORIG' }));
-  assert.equal(r.ok, true); assert.equal(rowFor(r, '2026-12-26').row.corrects, 'S100ORIG');
+  assert.equal(r.ok, true); assert.equal(r.now.revenue.value, 30087881000); assert.equal(r.corrects, 'S100ORIG');
+  assert.deepEqual(rowFor(r, '2026-12-26'), { reason: OPEN, detail: 'annual JGAAP correction' });
   assert.equal(reasonOf(rows(), 6834, annual({ corrects: 'S100OTHR' })), 'correction-names-another-report');
   assert.equal(reasonOf(rows(), 6834, annual()), 'correction-names-another-report', 'a correction that the list shows as a first report');
   assert.equal(reasonOf(realRows(6834), 6834, annual({ corrects: 'S100ORIG' })), 'correction-names-another-report', 'a first report that the list shows as a correction');
@@ -308,6 +309,30 @@ test('requests: the key goes where the specification wants it, errors inside a 2
   answers = [json({ metadata: { status: '404' } })]; await assert.rejects(client.document('S100AAAA'), /status 404/);
   answers = [{ code: 200, headers: { 'content-type': 'application/pdf' }, body: Buffer.from('%PDF') }]; await assert.rejects(client.document('S100AAAA'), /hidden/);
   assert.throws(() => client.document('../x'), /not a document number/);
+});
+
+test('requests through the real lib/fetch-retry.js, only its socket replaced: shapes, statuses and texts fit together', async () => {
+  const { fetchBuffer } = require('../lib/fetch-retry.js');
+  const through = (answer) => createClient({ key: FAKE_KEY, pauseMs: 0, sleep: async () => {}, fetch: (u, o) => fetchBuffer(u, { ...o, _get: async (...a) => answer(...a), _schlaf: async () => {} }) });
+  const http = (code) => () => ({ code, headers: { 'content-type': 'application/json' }, body: Buffer.from('{}') });
+  let seen;
+  assert.deepEqual((await through((u, headers) => { seen = { u, headers }; return listAnswer('2026-06-18', []); }).list('2026-06-18')).results, []);
+  assert.ok(seen.u.includes(encodeURIComponent(FAKE_KEY)) && /screener-data/.test(seen.headers['User-Agent']));
+  assert.equal((await through(() => DOCS.S100YEAR()).document('S100YEAR')).readUInt32LE(0), 0x04034b50);
+  const cases = [[http(401), KeyError, /refuses the key/], [http(429), QuotaError, /too many requests/], [http(404), Error, /HTTP 404/], [http(503), Error, /HTTP 503/], [() => { throw new Error('getaddrinfo ENOTFOUND'); }, Error, /ENOTFOUND/]];
+  for (const [answer, type, text] of cases) await assert.rejects(through(answer).list('2026-06-18'), (e) => {
+    assert.ok(e instanceof type, e.constructor.name); assert.match(e.message, text);
+    const all = [e.message, e.stack, String(e.cause || '')].join(' ');
+    assert.equal(redact(all, FAKE_KEY), all, 'no key and no keyed address in the error'); return true;
+  });
+});
+
+test('known answers: the three real filings against the stored yearly series of the repository', () => {
+  const known = JSON.parse(fs.readFileSync(path.join(ROOT, 'external-data', 'jp-secannual.json'), 'utf8'));
+  const readings = [7685, 6834, 4373].map((sec) => readFiling(realText(sec), FIRM[sec], annual({ docID: known[sec + '.T'].docID, ...(sec === 7685 ? { start: '2025-01-01', end: '2025-12-31' } : {}) })));
+  assert.deepEqual(againstKnown(readings, known), { compared: 24, differ: [] });
+  readings[0].now.revenue.value += 1;
+  assert.equal(againstKnown(readings, known).differ.length, 1);
 });
 
 test('the key: only from the environment, and never in a text', () => {

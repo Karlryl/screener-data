@@ -45,7 +45,7 @@ Growth is formed only where the rounding of the two figures cannot move it by on
 | US GAAP rows, revenue rows `OperatingRevenue1`, `OperatingRevenue2`, `GrossOperatingRevenue` | names from the taxonomy, **to be proven on the first real run** |
 | Statement row when the summary has none | **to be proven on the first real run** |
 | Form of the daily lists, withdrawals, edits, hidden reports, error 429 | from the specification, constructed in the tests, **not proven** |
-| Correction filings as CSV | one official XBRL sample, no real CSV, **not proven** |
+| Correction filings as CSV | one official XBRL sample, no real CSV, **to be proven on the first real run** |
 
 Unproven figures appear in `readings.json` for the check and never in the draft list (`to-be-proven-on-the-first-real-run`). On a day in late December nearly every firm with a fiscal year to March has a half-year report as its newest one. **The first draft list will therefore be short, and that is intended.**
 
