@@ -67,6 +67,12 @@ test('Sandisk: a settled split multiplies the printed count, other actions stay 
   assert.equal(ask(late).reason, 'price-before-split-adjusted-trading', 'in force, but the price is still one of old shares');
   assert.equal(ask(midnight, ['SNDK', 92, 'USD', '2026-11-19']).reason, null, 'in force and traded adjusted on the same day');
   assert.equal(ask({ split: { ...split, priceFrom: undefined } }).reason, 'price-before-split-adjusted-trading', 'without a first day no price fits');
+  const before = (p, day = '2026-11-19') => ask({ priceBefore: { price: p, day } });
+  assert.equal(r.classes[0].split.priceBefore, null, 'no earlier price at hand: named as not checked');
+  assert.deepEqual([before(92.32 * 8).value, before(92.32 * 8).classes[0].split.priceBefore], [r.value, { price: 92.32 * 8, day: '2026-11-19', ofExpected: 1 }]);
+  assert.deepEqual([before(92.32 * 8 / 1.39).reason, before(92.32 * 8 / 1.41).reason, before(92.32 * 8 / 0.61).reason, before(92.32 * 8 / 0.59).reason], [null, 'price-did-not-fall-with-the-split', null, 'price-did-not-fall-with-the-split']);
+  assert.equal(before(92.32).reason, 'price-did-not-fall-with-the-split', 'the vendor still gives a price of old shares');
+  assert.equal(before(92.32, '2026-11-20').reason, null, 'a price of the first adjusted day is none from before');
   const evidence = sizeEvidence({ ...r, cik }, { asOf: AS_OF });
   assert.deepEqual([evidence.marketCap.value, evidence.marketCap.splits[0].accn], [r.value, split.accn], 'the size step carries the filing of the split');
   const bound = sizeEvidence({ ...r, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound;
