@@ -63,6 +63,17 @@ test('the unit of the page is the one it is printed in, and only one share of ot
   assert.deepEqual([wec(390.3, 0.3, -0.7, 389.3), wec(270.2, 0.3, 1.4, 271.3), wec(390.3, 0.3, -0.7, 390.3)], [[389.3, 'profit-less-minorities'], [271.3, 'profit-less-minorities'], BEFORE], 'WEC Energy 0000783325-26-000107 prints both ways at once');
   assert.deepEqual(page(100, 4, 4, 100), [104, SHARE], 'a dividend never raises the profit, so the loss of the others does');
 });
+test('a premium on preferred shares lowers the profit like a dividend, and a page with tenths is held to the tenth', () => {
+  const row = (nci, pref, premium, common) => read([total(100), [NCI, 'Net loss attributable to noncontrolling interests', nci], [PREF, 'Preferred stock dividends', pref], [':PreferredStockRedemptionPremium', 'Redemption premium on preferred stock', premium], [COMMON, 'Net income attributable to common stockholders', common]], { NetIncomeLossAttributableToNoncontrollingInterest: nci }, 500);
+  assert.equal(typeof row(11, -5, -10, 94), 'string', 'turned, the premium would make up for a wrong sign of the minorities');
+  assert.deepEqual(row(11, -5, -10, 96), [111, SHARE]);
+  const tenths = (nci, common, filed) => read([total(100), [NCI, 'Net income attributable to noncontrolling interests', nci], [COMMON, 'Net income attributable to common stockholders', common]], filed, 5e5);
+  assert.equal(typeof tenths(-1.2, 98.0, { NetIncomeLoss: 98.8 }), 'string');
+  assert.equal(typeof tenths(-1.2, 98.0, {}), 'string', 'the rows themselves miss by eight tenths');
+  assert.equal(typeof tenths(-1.2, 98.8, { NetIncomeLoss: 98.0 }), 'string', 'the filed amount misses by eight tenths');
+  assert.equal(tenths(-1.2, 98.8, { NetIncomeLoss: 98.8 })[0], 98.8);
+  assert.equal(typeof read([total(100), [NCI, 'Net income attributable to noncontrolling interests (including preferred stock dividends)', -11], [COMMON, 'Net income attributable to common stockholders', 89]]), 'string');
+});
 test('the only profit of a statement: no other profit filed, no other owners, nothing else named', () => {
   const after = 'only-profit-after-preferred-dividends-on-statement', only = [5404, 'only-profit-on-the-statement'], one = (filed, ...more) => read([[COMMON, 'Net income', 5404], ...more], filed);
   assert.deepEqual([one({ ProfitLoss: 5404 }), one({ NetIncomeLoss: 5000 }), one({ ProfitLoss: 5900 }), one({ NetIncomeLossAttributableToRedeemableNoncontrollingInterest: 7 })], [only, after, after, after]);

@@ -150,7 +150,7 @@ An amount filed as `NetIncomeLoss` that is neither the row taken nor the printed
 
 A quarter that fails this proof does not come back as the difference of two longer periods that pass it (Gentherm).
 
-**Still empty:** where both minorities and preferred dividends are taken off, the parent's profit is not printed and would have to be calculated (AEE, AMH, SPG, SRE, WEC and others), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit. BAM and Curbline were empty here at first, because their filings file the profit before minorities under the parent's name; the section before this one lifts that where the page proves the parent's profit.
+**Still empty:** where minorities and the firm's own preferred shares stand in one row that cannot be parted (Shift4), where the filing files minorities that the page does not name (MA: 8 million), or where the rows do not add up to the unit. BAM and Curbline were empty here at first, because their filings file the profit before minorities under the parent's name; the section before this one lifts that where the page proves the parent's profit.
 
 Measured over all kept statements of 2,168 firms, without network: 119 firms gain columns, **no other answer of the reader changes**, but for three old columns that held the profit of a predecessor ("prior to" a merger or listing: NuScale, Symbotic, TPG; none of them is in a published quarter) and are empty now. Together with the corrections of the section before, the list grows from 1,514 to **1,558 rows**, 1,535 with growth. Listings outside, each with its reason: 613. The rows around the profit were read for all 44 that enter, in the printed statement behind the figure (million USD):
 
