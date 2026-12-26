@@ -67,6 +67,17 @@ test('Sandisk: a settled split multiplies the printed count, other actions stay 
   assert.equal(ask(late).reason, 'price-before-split-adjusted-trading', 'in force, but the price is still one of old shares');
   assert.equal(ask(midnight, ['SNDK', 92, 'USD', '2026-11-19']).reason, null, 'in force and traded adjusted on the same day');
   assert.equal(ask({ split: { ...split, priceFrom: undefined } }).reason, 'price-before-split-adjusted-trading', 'without a first day no price fits');
+  const p = (price, day) => ({ price, day }), told = (splitPrices, more, own) => { const x = ask({ splitPrices, ...more }, own); return [x.reason, (x.classes[0].split || x.split).priceCheck]; }, old = p(800, '2026-11-19');
+  assert.deepEqual(r.classes[0].split.priceCheck, { state: 'not-possible', lacks: 'price-before-the-split' }, 'named as open, not refused');
+  assert.deepEqual(told({ before: old, first: p(100, '2026-11-20') }), [null, { state: 'fell', before: old, first: p(100, '2026-11-20'), ofExpected: 1 }]);
+  for (const [price, reason] of [[139, null], [141, 'price-did-not-fall-with-the-split'], [61, null], [59, 'price-did-not-fall-with-the-split'], [800, 'price-did-not-fall-with-the-split']]) assert.equal(told({ before: old, first: p(price, '2026-11-20') })[0], reason, 'first price ' + price);
+  assert.equal(told({ before: old, first: p(100, '2026-11-20') }, {}, ['SNDK', 500])[0], null, 'the price of today may have moved');
+  assert.equal(told({ before: old, first: p(800, '2026-12-03') })[0], 'price-did-not-fall-with-the-split', 'the tenth trading day still counts');
+  for (const first of [p(800, '2026-12-04'), null]) assert.deepEqual(told({ before: old, first }), [null, { state: 'not-possible', lacks: 'price-of-the-first-days', before: old }], 'later prices tell of the market');
+  assert.equal(told({ before: old, first: null }, { asOf: '2026-12-03' }, ['SNDK', 800, 'USD', '2026-12-03'])[0], 'price-did-not-fall-with-the-split', 'the price in use, where it is one of the first days');
+  assert.equal(told({ before: old, first: null }, { asOf: '2026-12-03' }, ['SNDK', 100, 'USD', '2026-12-03'])[1].state, 'fell');
+  assert.equal(told({ before: old, first: p(100, '2026-11-20') }, { asOf: '2026-12-03' }, ['SNDK', 200, 'USD', '2026-12-03'])[1].first.price, 100, 'the first price goes before the price in use');
+  assert.equal(told({ before: p(800, '2026-11-20'), first: p(100, '2026-11-20') })[1].lacks, 'price-before-the-split', 'a price of the first adjusted day is none from before');
   const evidence = sizeEvidence({ ...r, cik }, { asOf: AS_OF });
   assert.deepEqual([evidence.marketCap.value, evidence.marketCap.splits[0].accn], [r.value, split.accn], 'the size step carries the filing of the split');
   const bound = sizeEvidence({ ...r, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound;
