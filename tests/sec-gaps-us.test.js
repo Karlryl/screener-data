@@ -133,6 +133,9 @@ test('a row without a filed amount goes the way the section prints its payments,
   assert.equal(read([[':' + OIL, 'Additions to crude oil and natural gas properties', -100e6], unpaidRow], -94e6, { [OIL]: 100e6 }).investment[0].val, 94e6);
   assert.equal(read([unpaidRow, [':' + OIL, 'Additions to crude oil and natural gas properties', -100e6]], -94e6, { [OIL]: 100e6 }).investment[0].val, 94e6, 'in either order');
   assert.equal(read([[':' + OIL, 'Additions to crude oil and natural gas properties', 100e6], [...unpaidRow.slice(0, 2), -6e6]], 94e6, { [OIL]: 100e6 }).investment[0].val, 94e6, 'a page that prints payments with a plus');
+  const lost = [[':' + OIL, 'Additions to crude oil and natural gas properties', 100e6], unpaidRow];
+  assert.equal(read(lost, -94e6, { [OIL]: 100e6 }).investment, undefined, 'the only payment lost its minus: 94, not 106, and nothing on the page says so');
+  assert.equal(read([[PPE, 'Purchases of plant', 0], ...lost.map(([c, l, v]) => [c, l, c === 'own:W' ? v : -v])], -94e6, { PaymentsToAcquirePropertyPlantAndEquipment: 3e4, [OIL]: 100e6 }).investment[0].val >= 94e6 - 1e5, true, 'a row printed as zero shows no direction');
   const tag = [[PPE, 'us-gaap_PaymentsToAcquirePropertyPlantAndEquipment', 100e6], [':PaymentsToDevelopSoftware', 'Software', -10e6]];
   assert.equal(read(tag, -110e6, { PaymentsToAcquirePropertyPlantAndEquipment: 100e6, PaymentsToDevelopSoftware: 10e6 }).investment, undefined, 'the name of the tag itself is no printed name');
 });
