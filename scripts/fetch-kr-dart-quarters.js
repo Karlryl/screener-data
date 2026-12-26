@@ -4,9 +4,11 @@
  * scripts/fetch-kr-dart-quarters.js — append-only store of the revenue lines Korean board companies filed with
  * OpenDART (FSS), for the second-source check of W2 ("richtige und frische Zahlen", 19.12.2026).
  *   -> external-data/exchange-quarters/kr.json
+ * and, from the same answers without an extra call, of the other statement lines the scores need
+ *   -> external-data/exchange-quarters/kr-statements.json (lines, checks and reading: lib/kr-dart-statements.js)
  *
- * SHADOW: nothing reads kr.json for a board number (guard: tests/kr-dart-quarters.test.js). The comparison with
- * the board is scripts/kr-dart-shadow-report.js.
+ * SHADOW: nothing reads kr.json or the statement store for a board number (guards: tests/kr-dart-quarters.test.js,
+ * tests/kr-dart-statements.test.js). The comparison with the board is scripts/kr-dart-shadow-report.js.
  *
  * What one run does (workflow .github/workflows/kr-dart-quarters.yml, only when the secret OPENDART_API_KEY exists):
  *   1. Korean tickers of the newest board day (board-history/<date>/*.json, .KS and .KQ).
@@ -37,6 +39,7 @@
  *
  * Usage: node scripts/fetch-kr-dart-quarters.js [--store-out=<file>] [--board-dir=<dir>] [--cap=900] [--max-minutes=22] [--today=YYYY-MM-DD]
  *   --store-out  write the store there instead of the live file (offline tests, manual trials); the live file is still the base.
+ *                the statement store goes next to it.
  * Env: OPENDART_API_KEY (OPENDART_KEY accepted, the name the older KR scripts use).
  */
 const fs = require('fs');
@@ -48,6 +51,7 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { unzipFirstEntry } = require(path.join(ROOT, 'discovery/opendart-kr.js'));
 const S = require(path.join(ROOT, 'lib/exchange-quarter-store.js'));
 const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
+const { pickStatements } = require(path.join(ROOT, 'lib/kr-dart-statements.js'));
 const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const LIVE_STORE = path.join(ROOT, 'external-data', 'exchange-quarters', 'kr.json');
@@ -118,6 +122,28 @@ function loadStore(file) {
   return s;
 }
 
+/**
+ * The statement store next to a revenue store (kr.json -> kr-statements.json), so a trial run never touches the live one.
+ * @param {string} revenueFile path of the revenue store
+ * @returns {string} path of the statement store
+ */
+function statementsFileOf(revenueFile) {
+  return revenueFile.replace(/\.json$/, '') + '-statements.json';
+}
+
+function freshStatements() {
+  return {
+    schemaVersion: 1,
+    market: 'KR',
+    currency: 'KRW',
+    unit: 'won',
+    source: 'OpenDART (Financial Supervisory Service, Korea), fnlttSinglAcntAll; statement lines as filed, signs as filed (purchases, dividends and repurchases come with either sign)',
+    columns: 'a = account id or printed label, v = thstrm_amount, y = thstrm_add_amount, p = frmtrm_amount, pq = frmtrm_q_amount, py = frmtrm_add_amount; read with lib/kr-dart-statements.js',
+    sources: {},
+    companies: {},
+  };
+}
+
 function freshStore() {
   return {
     schemaVersion: 1,
@@ -175,6 +201,10 @@ async function main(opts = {}) {
 
   const prev = loadStore(liveFile);
   const store = prev ? JSON.parse(JSON.stringify(prev)) : freshStore();
+  const statementsFile = statementsFileOf(outFile);
+  const prevStatements = loadStore(statementsFileOf(liveFile));
+  const statements = prevStatements ? JSON.parse(JSON.stringify(prevStatements)) : freshStatements();
+  const statementStats = { new: 0, changed: 0, confirmed: 0 };
   store.tickers = store.tickers || {};
   store.fetchState = store.fetchState || {};
   const fsr = store.fetchState;
@@ -185,15 +215,22 @@ async function main(opts = {}) {
   let calls = 0, failures = 0, failStreak = 0, stop = null, corpCodeFailed = false;
   const stats = { asked: 0, new: 0, changed: 0, confirmed: 0, gaps: 0, nodata: 0 };
   let sid = 'opendart ' + nowIso;
-  for (let n = 2; store.sources[sid]; n += 1) sid = 'opendart ' + nowIso + ' #' + n;
-  // the one write path (checkpoint and final): append-only against the store read at the start, key check, atomic
+  for (let n = 2; store.sources[sid] || statements.sources[sid]; n += 1) sid = 'opendart ' + nowIso + ' #' + n;
+  // the one write path (checkpoint and final): append-only against the store read at the start, key check, atomic.
+  // Both stores are checked before either is written. The statements go first: fetchState in kr.json is the memory of
+  // the queue, so a run killed between the two writes asks the report again instead of missing its statements.
   const persist = (checkpoint) => {
     store.sources[sid] = { fetchedAt: nowIso, boardDay: path.basename(boardDir), calls, failures, ...stats,
       ...(stop ? { stopped: stop.reason } : {}), ...(timeUp ? { stopped: 'time budget' } : {}), ...(checkpoint ? { checkpoint: true } : {}) };
+    statements.sources[sid] = { fetchedAt: nowIso, ...statementStats };
     S.assertAppendOnly(prev, store);
+    S.assertAppendOnly(prevStatements, statements);
     const text = S.serialiseStore(store);
+    const statementsText = S.serialiseStore(statements);
     K.assertNoKey(text, key, path.basename(outFile));
+    K.assertNoKey(statementsText, key, path.basename(statementsFile));
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    writeFileAtomic(statementsFile, statementsText);
     writeFileAtomic(outFile, text);
   };
   const fail = (what, err) => {
@@ -381,8 +418,12 @@ async function main(opts = {}) {
       : { basis, account: pick.account, sjDiv: pick.sjDiv, value: pick.value, ytd: pick.ytd };
     if (pick.gap) stats.gaps += 1;
     const list = (store.companies[item.corp].reports[item.key] = store.companies[item.corp].reports[item.key] || []);
-    const res = S.mergeObservation(list, fresh, { src: 'opendart', fetchedAt: nowIso, updateDate: rcept.length === 1 ? rcept[0] : rcept.join(',') || null });
+    const conf = { src: 'opendart', fetchedAt: nowIso, updateDate: rcept.length === 1 ? rcept[0] : rcept.join(',') || null };
+    const res = S.mergeObservation(list, fresh, conf);
     stats[res === 'new' ? 'new' : res === 'changed' ? 'changed' : 'confirmed'] += 1;
+    const firm = (statements.companies[item.corp] = statements.companies[item.corp] || { reports: {} });
+    firm.reports[item.key] = firm.reports[item.key] || [];
+    statementStats[S.mergeObservation(firm.reports[item.key], pickStatements(j.list, basis), conf)] += 1;
     failStreak = 0;
     mark(item.corp, item.key, pick.gap === 'amount-unreadable' ? 'unreadable' : '000');
   }
@@ -393,6 +434,7 @@ async function main(opts = {}) {
   say(`[kr-dart] ${calls} calls (cap ${cap}), queue ${queue.length}, asked ${stats.asked}: new ${stats.new}, changed ${stats.changed}, `
     + `confirmed ${stats.confirmed}, gaps ${stats.gaps}, no data yet ${stats.nodata}, failures ${failures}`
     + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
+  if (changedSomething) say(`[kr-dart] statements: new ${statementStats.new}, changed ${statementStats.changed}, confirmed ${statementStats.confirmed}; written ${statementsFile}`);
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
   const exitCode = stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
   if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');
@@ -409,4 +451,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, boardTickers, newestBoardDir, loadStore, LIVE_STORE };
+module.exports = { main, boardTickers, newestBoardDir, loadStore, statementsFileOf, LIVE_STORE };
