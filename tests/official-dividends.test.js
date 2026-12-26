@@ -99,6 +99,19 @@ test('a quarter without figures begins after the one before it; a gap stops the 
   reason(run(plain(), { quarters: [quarters[0], quarters[2], quarters[3], quarters[4]] }).declaredTtm, 'quarters-do-not-adjoin');
   reason(run(plain(), { quarters: quarters.slice(0, 3) }).declaredTtm, 'fewer-than-four-quarters');
 });
+test('a yearly rate on every quarter is no paid dividend (AAON), a special beside even quarters is one', () => {
+  const paid = (amounts, declared = 0.1) => { const rows = (values) => ['d', 'c', 'b', 'a'].map((k, i) => ({ start: Q[k][0], end: Q[k][1], val: values[i], form: '10-Q', filed: '2026-11-01', accn: 'q' + i })); return dividendsOf({ facts: { facts: { 'us-gaap': { CommonStockDividendsPerShareDeclared: { units: { 'USD/shares': rows(Array(4).fill(declared)) } }, CommonStockDividendsPerShareCashPaid: { units: { 'USD/shares': rows(amounts) } } } } }, quarters, currency: 'USD', listing: {}, asOf: '2026-12-19' }); };
+  reason(paid([0.4, 0.4, 0.4, 0.4]).paidTtm, 'each-quarter-shows-the-declared-year'); assert.equal(paid([0.4, 0.4, 0.4, 0.4]).regularTtm.value, 0.4);
+  reason(paid([0.4, 0, 0.4, 0]).paidTtm, 'each-quarter-shows-the-declared-year');
+  assert.equal(paid([0.4, 0.1, 0.1, 0.1]).paidTtm.value, 0.7); assert.equal(paid([0.4, 0, 0, 0]).paidTtm.value, 0.4); assert.equal(paid([0.1, 0.1, 0.1, 0.1]).paidTtm.value, 0.4);
+  // Small amounts: a cent a year is not a quarter of a cent.
+  assert.equal(paid([0.001, 0.001, 0.001, 0.001], 0.001).paidTtm.value, 0.004);
+});
+test('a jump of the share count by 5 for 4 is a split, and it empties the paid dividend too', () => {
+  const split = quarters.map((q, i) => ({ ...q, dilutedShares: { value: i < 2 ? 125 : 100 } }));
+  reason(run(plain(), { quarters: split }).declaredTtm, 'shares-split-or-count-jumped');
+  reason(run([], { quarters: split, facts: facts(plain(), 'CommonStockDividendsPerShareCashPaid') }).paidTtm, 'shares-split-or-count-jumped');
+});
 test('paid is its own figure and never stands in for declared', () => {
   const d = run([], { facts: facts(plain(), 'CommonStockDividendsPerShareCashPaid') });
   assert.equal(d.paidTtm.value, 1.03);
