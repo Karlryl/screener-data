@@ -1,0 +1,2178 @@
+{
+ "_doc": "What the filings say about classes of shares without a listing: whether they can be exchanged into the listed class, at which rate, and whether they have the same claim. Read twice, independently, out of the annual report named in accn; quotes are verbatim. Used only by scripts/official-size-report.js --class-rights (switched off, docs/w17/s11-frage-klasse-ohne-kurs.md). An entry ends with the next annual report.",
+ "firms": {
+  "0001680062": {
+   "name": "ACM Research, Inc.",
+   "symbol": "ACMR",
+   "accn": "0001628280-26-013231",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and shares dividends and liquidation equally (common stock is defined as both classes).",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible into one share of Class A common stock (a) at any time, at the option of the holder",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013231",
+       "url": "https://www.sec.gov/Archives/edgar/data/1680062/000162828026013231/acmr10-kexhibit402.htm"
+      },
+      {
+       "quote": "The holders of Class A common stock and Class B common stock are entitled to share equally, identically and ratably, on a per share basis, with respect to any dividend or distribution",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013231",
+       "url": "https://www.sec.gov/Archives/edgar/data/1680062/000162828026013231/acmr10-kexhibit402.htm"
+      },
+      {
+       "quote": "holders of common stock will be entitled to share ratably in the net assets legally available for distribution to stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013231",
+       "url": "https://www.sec.gov/Archives/edgar/data/1680062/000162828026013231/acmr10-kexhibit402.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001467373": {
+   "name": "Accenture plc",
+   "symbol": "ACN",
+   "accn": "0001467373-26-000049",
+   "period": "2026-08-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassX;": {
+     "result": "no-claim",
+     "claim": "none",
+     "why": "class X only votes and is redeemed at par; the exchangeable shares of Accenture Canada (579,052) are another security, not on the cover, and are not counted",
+     "proof": [
+      {
+       "quote": "Holders of Accenture plc Class X ordinary shares are not entitled to receive dividends and are not entitled to any payment out of the surplus assets",
+       "section": "Exhibit 4",
+       "accn": "0001467373-26-000049",
+       "url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000049/a831202610-kexhibit41.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001866692": {
+   "name": "Amplitude, Inc.",
+   "symbol": "AMPL",
+   "accn": "0001193125-26-057847",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and its rights are identical except voting and conversion.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of our Class B common stock is convertible at any time at the option of the holder into one share of our Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-057847",
+       "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312526057847/ampl-ex4_1.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A common stock and Class B common stock are identical, except with respect to voting and conversion rights.",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-057847",
+       "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312526057847/ampl-ex4_1.htm"
+      },
+      {
+       "quote": "shall be distributed on an equal priority, pro rata basis to the holders of Class A common stock and Class B common stock",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-057847",
+       "url": "https://www.sec.gov/Archives/edgar/data/1866692/000119312526057847/ampl-ex4_1.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001023024": {
+   "name": "ANI PHARMACEUTICALS INC",
+   "symbol": "ANIP",
+   "accn": "0001023024-26-000014",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=ClassCSpecialStock;": {
+     "result": "no-claim",
+     "claim": "none",
+     "why": "no dividends and nothing in a liquidation; common stock only against a payment of 90.00 USD per share, so it is an option and no share",
+     "proof": [
+      {
+       "quote": "Each share of class C special stock is exchangeable, at the option of the holder, for one share of the Company's common stock, at an exchange price of $90.00 per share, subject to adjustment upon certain capitalization events.",
+       "section": "MEZZANINE AND STOCKHOLDERS' EQUITY",
+       "accn": "0001023024-26-000014",
+       "url": "https://www.sec.gov/Archives/edgar/data/1023024/000102302426000014/R21.htm"
+      },
+      {
+       "quote": "Holders of class C special stock are not entitled to receive dividends or to participate in the distribution of the Company's assets upon liquidation, dissolution, or winding-up the Company.",
+       "section": "MEZZANINE AND STOCKHOLDERS' EQUITY",
+       "accn": "0001023024-26-000014",
+       "url": "https://www.sec.gov/Archives/edgar/data/1023024/000102302426000014/R21.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001441683": {
+   "name": "APPIAN CORP",
+   "symbol": "APPN",
+   "accn": "0001441683-26-000013",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at the holder's option, all rights except voting and conversion identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock may be converted into one share of Class A common stock at the option of its holder",
+       "section": "Stockholders' Equity",
+       "accn": "0001441683-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1441683/000144168326000013/R19.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A common stock and Class B common stock are identical except with respect to voting and conversion rights.",
+       "section": "Stockholders' Equity",
+       "accn": "0001441683-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1441683/000144168326000013/R19.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001094831": {
+   "name": "BGC Group, Inc.",
+   "symbol": "BGC",
+   "accn": "0001628280-26-013162",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and is economically equal per share; no partnership units of BGC Holdings remained after the 2023 conversion.",
+     "proof": [
+      {
+       "quote": "each share of Class B common stock is convertible at any time, at the option of the holder, into one share of Class A common stock",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013162",
+       "url": "https://www.sec.gov/Archives/edgar/data/1094831/000162828026013162/bgc-20251231xexx41.htm"
+      },
+      {
+       "quote": "Each share of Class A common stock is equivalent to a share of Class B common stock for purposes of economic rights.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013162",
+       "url": "https://www.sec.gov/Archives/edgar/data/1094831/000162828026013162/bgc-20251231xexx41.htm"
+      },
+      {
+       "quote": "the holders of shares of Class A common stock and Class B common stock are entitled to share ratably in all assets remaining after payment of liabilities",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013162",
+       "url": "https://www.sec.gov/Archives/edgar/data/1094831/000162828026013162/bgc-20251231xexx41.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001781755": {
+   "name": "Baldwin Insurance Group, Inc.",
+   "symbol": "BWIN",
+   "accn": "0001781755-26-000018",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "B has no own claim but is exchanged together with one LLC Unit of Baldwin Holdings for one A share (or cash at the firm's election); the B count equals the LLC Units held by others (46,703,818); the claim quote is from an exhibit of the older 10-K filed 2025-02-25.",
+     "proof": [
+      {
+       "quote": "The Class B common stock can be exchanged (together with a corresponding number of LLC Units) for shares of Class A common stock on a one-for-one basis, subject to certain restrictions",
+       "section": "Stockholders Equity and Noncontrolling Interest (Notes)",
+       "accn": "0001781755-26-000018",
+       "url": "https://www.sec.gov/Archives/edgar/data/1781755/000178175526000018/R22.htm"
+      },
+      {
+       "quote": "Holders of our Class B common stock do not have any right to receive dividends or to receive a distribution upon a liquidation or winding up of Baldwin.",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-25",
+       "accn": "0001781755-25-000017",
+       "filed": "2025-02-25",
+       "url": "https://www.sec.gov/Archives/edgar/data/1781755/000178175525000017/exhibit-43fy2024q4.htm"
+      },
+      {
+       "quote": "nor do they have any right to receive dividends or to receive a distribution upon a liquidation or winding up of Baldwin.",
+       "section": "Stockholders Equity and Noncontrolling Interest (Notes)",
+       "accn": "0001781755-26-000018",
+       "url": "https://www.sec.gov/Archives/edgar/data/1781755/000178175526000018/R22.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001795586": {
+   "name": "Chime Financial, Inc.",
+   "symbol": "CHYM",
+   "accn": "0001795586-26-000013",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, all rights except voting and conversion are identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001795586-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1795586/000179558626000013/ex43-descriptionofsecuriti.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A common stock, Class B common stock, and Class C common stock are identical, except with respect to voting and conversion.",
+       "section": "Exhibit 4",
+       "accn": "0001795586-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1795586/000179558626000013/ex43-descriptionofsecuriti.htm"
+      },
+      {
+       "quote": "Class A, Class B, and Class C common stock share proportionately, on a per share basis, in the Company’s net income (losses) and participate equally in the dividends on common stock, if declared.",
+       "section": "NET LOSS PER SHARE",
+       "accn": "0001795586-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1795586/000179558626000013/R23.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001801170": {
+   "name": "CLOVER HEALTH INVESTMENTS, CORP. /DE",
+   "symbol": "CLOV",
+   "accn": "0001801170-26-000057",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "open",
+     "why": "Convertible 1:1 at any time; liquidation is pro rata, but the text does not say in so many words that dividends are equal per share; everything is from an exhibit of the older 10-K filed 2022-02-28.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4 of the 10-K filed 2022-02-28",
+       "accn": "0001801170-22-000015",
+       "filed": "2022-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1801170/000180117022000015/descriptionofsecurities.htm"
+      },
+      {
+       "quote": "each holder of our Class A common stock and Class B common stock will participate pro rata in all assets remaining after payment of liabilities",
+       "section": "Exhibit 4 of the 10-K filed 2022-02-28",
+       "accn": "0001801170-22-000015",
+       "filed": "2022-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1801170/000180117022000015/descriptionofsecurities.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0000317540": {
+   "name": "Coca-Cola Consolidated, Inc.",
+   "symbol": "COKE",
+   "accn": "0001628280-26-009057",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassUndefined;",
+     "per": 1,
+     "claim": "different",
+     "why": "Class B converts one for one at any time; liquidation is equal, but dividends on Class B may be lower than on Common Stock (they have in fact been equal since 1994).",
+     "proof": [
+      {
+       "quote": "Shares of Class B Common Stock are convertible on a share-for-share basis into shares of Common Stock at any time at the option of the holder.",
+       "section": "Description of Business and Summary of Critical Accounting Policies",
+       "accn": "0001628280-26-009057",
+       "url": "https://www.sec.gov/Archives/edgar/data/317540/000162828026009057/R10.htm"
+      },
+      {
+       "quote": "Dividends declared and paid to holders of Common Stock may exceed any dividends declared and paid to holders of Class B Common Stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-009057",
+       "url": "https://www.sec.gov/Archives/edgar/data/317540/000162828026009057/exhibit41coke-descriptiono.htm"
+      },
+      {
+       "quote": "would be entitled to share ratably (i.e., an equal amount of assets for each share of such stock) in the distribution of our remaining assets",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-009057",
+       "url": "https://www.sec.gov/Archives/edgar/data/317540/000162828026009057/exhibit41coke-descriptiono.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001769628": {
+   "name": "CoreWeave, Inc.",
+   "symbol": "CRWV",
+   "accn": "0001769628-26-000104",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, dividend and liquidation rights are identical.",
+     "proof": [
+      {
+       "quote": "Shares of Class B common stock are convertible at any time at the option of the holder into shares of Class A common stock on a one-to-one basis.",
+       "section": "Redeemable Convertible Preferred Stock and Stockholders' Equity (Deficit)",
+       "accn": "0001769628-26-000104",
+       "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000104/R19.htm"
+      },
+      {
+       "quote": "The rights, including the liquidation and dividend rights, of the holders of the Company's Class A common stock and Class B common stock are identical, except with respect to voting.",
+       "section": "Net Loss Per Share Attributable to Common Stockholders",
+       "accn": "0001769628-26-000104",
+       "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000104/R21.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001690820": {
+   "name": "CARVANA CO.",
+   "symbol": "CVNA",
+   "accn": "0001690820-26-000009",
+   "period": "2025-12-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "One Class B share is given up together with 1.25 LLC units for one Class A share (or cash at the company's option); the text names no waiting event but does not literally say at any time.",
+     "proof": [
+      {
+       "quote": "they are required to deliver to Carvana Co. a number of shares of Class B common stock equal to the number of shares of Class A common stock being exchanged for.",
+       "section": "Stockholders' Equity",
+       "accn": "0001690820-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690820/000169082026000009/R18.htm"
+      },
+      {
+       "quote": "may receive shares of the Company's Class A common stock in exchange for their LLC Units on a four-to-five conversion ratio, or cash at the option of the Company",
+       "section": "Stockholders' Equity",
+       "accn": "0001690820-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690820/000169082026000009/R18.htm"
+      },
+      {
+       "quote": "Holders of our Class B common stock do not have any right to receive dividends or to receive a distribution upon dissolution or liquidation or the sale of all or substantially all of our assets.",
+       "section": "Exhibit 4",
+       "accn": "0001690820-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690820/000169082026000009/ex421descriptionofregistra.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001567683": {
+   "name": "Clearway Energy, Inc.",
+   "symbol": "CWEN",
+   "accn": "0001628280-26-010952",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassD;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassC;",
+     "per": 1,
+     "claim": "unit",
+     "why": "class D share and unit are given up together, one to one; exhibit of the 10-K filed 2025-02-25",
+     "proof": [
+      {
+       "quote": "to exchange its Class D units for shares of Clearway Inc.’s Class C common stock on a one-for-one basis",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-25",
+       "accn": "0001567683-25-000007",
+       "filed": "2025-02-25",
+       "url": "https://www.sec.gov/Archives/edgar/data/1567683/000156768325000007/clearwayincex42910-k2024q4.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassB;": {
+     "result": "not-proven",
+     "claim": "unit",
+     "why": "B has no own claim, its holder CEG has Class B units of Clearway LLC exchangeable into Class A, which is not on the cover list of the pack; the text states no ratio and no way from A or B into C (exhibit of the older 10-K filed 2025-02-25).",
+     "proof": [
+      {
+       "quote": "an aggregate of 42,738,750 shares of Class A common stock are reserved for issuance upon the exchange of Class B units of Clearway Energy LLC",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-25",
+       "accn": "0001567683-25-000007",
+       "filed": "2025-02-25",
+       "url": "https://www.sec.gov/Archives/edgar/data/1567683/000156768325000007/clearwayincex42910-k2024q4.htm"
+      },
+      {
+       "quote": "Holders of shares of Class B common stock do not have any right to receive dividends, other than dividends payable solely in shares of Class B common stock",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-25",
+       "accn": "0001567683-25-000007",
+       "filed": "2025-02-25",
+       "url": "https://www.sec.gov/Archives/edgar/data/1567683/000156768325000007/clearwayincex42910-k2024q4.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001792789": {
+   "name": "DoorDash, Inc.",
+   "symbol": "DASH",
+   "accn": "0001792789-26-000013",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, dividend and liquidation rights are identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001792789-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000013/dash-exx43fy2510xkdescript.htm"
+      },
+      {
+       "quote": "The rights, including the liquidation and dividend rights, of the Class A common stock and Class B common stock are identical, other than voting rights.",
+       "section": "Net Income (Loss) per Share Attributable to DoorDash, Inc. Common Stockholders",
+       "accn": "0001792789-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000013/R22.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001883685": {
+   "name": "DraftKings Inc.",
+   "symbol": "DKNG",
+   "accn": "0001883685-26-000013",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "no-claim",
+     "claim": "none",
+     "why": "Votes only: no dividends, no liquidation assets, no conversion right, no unit named beside it; the conversion sentence is from an exhibit of the older 10-K filed 2025-02-14.",
+     "proof": [
+      {
+       "quote": "Holders of Class B common stock will not participate in any dividend declared by the Board of Directors.",
+       "section": "Stockholders' Equity (Deficit)",
+       "accn": "0001883685-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1883685/000188368526000013/R17.htm"
+      },
+      {
+       "quote": "no assets of DraftKings will be available for liquidating distributions in respect of Class B common stock",
+       "section": "Stockholders' Equity (Deficit)",
+       "accn": "0001883685-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1883685/000188368526000013/R17.htm"
+      },
+      {
+       "quote": "Holders of shares of our Class B common stock do not have subscription, redemption or conversion rights.",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-14",
+       "accn": "0001883685-25-000010",
+       "filed": "2025-02-14",
+       "url": "https://www.sec.gov/Archives/edgar/data/1883685/000188368525000010/dk-descriptionofcapitals.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001693736": {
+   "name": "EquipmentShare.com Inc",
+   "symbol": "EQPT",
+   "accn": "0001628280-26-019656",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at the holder's option and shares dividends and liquidation equally per share.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock may at any time, at the option of the holder, be converted into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-019656",
+       "url": "https://www.sec.gov/Archives/edgar/data/1693736/000162828026019656/exhibit41.htm"
+      },
+      {
+       "quote": "our Class A common stock and Class B common stock have the same rights, are equal in all respects and are treated by us as if they were one class of shares",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-019656",
+       "url": "https://www.sec.gov/Archives/edgar/data/1693736/000162828026019656/exhibit41.htm"
+      },
+      {
+       "quote": "will be distributed among the holders of the shares of Class A common stock and Class B common stock, treated as a single class, pro rata based on the number of shares held by each such holder",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-019656",
+       "url": "https://www.sec.gov/Archives/edgar/data/1693736/000162828026019656/exhibit41.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0000037996": {
+   "name": "FORD MOTOR CO",
+   "symbol": "F",
+   "accn": "0000037996-26-000015",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "not-proven",
+     "claim": "different",
+     "why": "one to one only to sell the shares; dividends are equal, the order in a liquidation is not",
+     "proof": [
+      {
+       "quote": "A holder of shares of Class B Stock can convert those shares into an equal number of shares of Common Stock for the purpose of selling or disposing of those shares.",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-06",
+       "accn": "0000037996-25-000013",
+       "filed": "2025-02-06",
+       "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799625000013/f12312024exhibit4-b.htm"
+      },
+      {
+       "quote": "If liquidated, each share of Common Stock is entitled to the first $0.50 available for distribution to holders of Common Stock and Class B Stock, each share of Class B Stock is entitled to the next $1.00 so available",
+       "section": "CAPITAL STOCK AND EARNINGS/(LOSS) PER SHARE",
+       "accn": "0000037996-26-000015",
+       "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/R18.htm"
+      },
+      {
+       "quote": "Shares of Common Stock and Class B Stock share equally in dividends when and as paid",
+       "section": "CAPITAL STOCK AND EARNINGS/(LOSS) PER SHARE",
+       "accn": "0000037996-26-000015",
+       "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/R18.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001056288": {
+   "name": "FEDERATED HERMES, INC.",
+   "symbol": "FHI",
+   "accn": "0001056288-26-000007",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassA;": {
+     "result": "same-claim-not-convertible",
+     "claim": "same",
+     "why": "Same dividends and liquidation, no conversion of A into B mentioned; the whole class is held by a family voting trust, not by the firm (page 4 is an exhibit of the older 10-K filed 2020-02-21).",
+     "proof": [
+      {
+       "quote": "With respect to dividends, distributions and liquidation rights, the Class A common stock and Class B common stock have equal preferences and rights.",
+       "section": "Common Stock",
+       "accn": "0001056288-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1056288/000105628826000007/R22.htm"
+      },
+      {
+       "quote": "holders of Class A Common Stock and holders of Class B Common Stock are entitled to share ratably in the assets of the Company",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-21",
+       "accn": "0001056288-20-000015",
+       "filed": "2020-02-21",
+       "url": "https://www.sec.gov/Archives/edgar/data/1056288/000105628820000015/exhibit408-description.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001579878": {
+   "name": "Figma, Inc.",
+   "symbol": "FIG",
+   "accn": "0001628280-26-009228",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible at any time one to one, dividend and liquidation rights are the same.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-009228",
+       "url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828026009228/fy2510-kxexhibit42.htm"
+      },
+      {
+       "quote": "The rights, including the liquidation and dividend rights, of the Class A common stock, Class B common stock, and Class C common stock are the same, other than voting rights.",
+       "section": "Net Income (Loss) per Share",
+       "accn": "0001628280-26-009228",
+       "url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828026009228/R23.htm"
+      },
+      {
+       "quote": "Each share of Class B common stock may be converted into one share of Class A common stock at any time at the option of the holder.",
+       "section": "Stockholders' Equity",
+       "accn": "0001628280-26-009228",
+       "url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828026009228/R22.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001846576": {
+   "name": "FIGS, Inc.",
+   "symbol": "FIGS",
+   "accn": "0001628280-26-012333",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, all rights except voting, conversion and transfer identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time at the option of the stockholder into one share of Class A common stock.",
+       "section": "EARNINGS PER SHARE",
+       "accn": "0001628280-26-012333",
+       "url": "https://www.sec.gov/Archives/edgar/data/1846576/000162828026012333/R22.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A and Class B common stock are identical, except with respect to voting, conversion, and transfer rights.",
+       "section": "EARNINGS PER SHARE",
+       "accn": "0001628280-26-012333",
+       "url": "https://www.sec.gov/Archives/edgar/data/1846576/000162828026012333/R22.htm"
+      },
+      {
+       "quote": "As the economic rights of Class A and Class B common stock are identical, undistributed earnings are allocated on a proportionate basis",
+       "section": "EARNINGS PER SHARE",
+       "accn": "0001628280-26-012333",
+       "url": "https://www.sec.gov/Archives/edgar/data/1846576/000162828026012333/R22.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001468174": {
+   "name": "Hyatt Hotels Corp",
+   "symbol": "H",
+   "accn": "0001468174-26-000007",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and shares dividends and liquidation equally per share.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time, at the option of the holder, into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001468174-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1468174/000146817426000007/a123125exhibit424.htm"
+      },
+      {
+       "quote": "The holders of our Class A common stock and Class B common stock are entitled to share equally in any dividends that our board of directors may declare from time to time",
+       "section": "Exhibit 4",
+       "accn": "0001468174-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1468174/000146817426000007/a123125exhibit424.htm"
+      },
+      {
+       "quote": "the holders of our Class A common stock and Class B common stock are entitled to share equally, on a per share basis, in all our assets available for distribution",
+       "section": "Exhibit 4",
+       "accn": "0001468174-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1468174/000146817426000007/a123125exhibit424.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001673743": {
+   "name": "Hinge Health, Inc.",
+   "symbol": "HNGE",
+   "accn": "0001628280-26-013808",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible at any time one to one, dividend and liquidation rights are identical; convertible Series E preferred stock exists beside the cover classes.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013808",
+       "url": "https://www.sec.gov/Archives/edgar/data/1673743/000162828026013808/hnge-ex43.htm"
+      },
+      {
+       "quote": "The rights, including the liquidation and dividend rights, of the holders of the Company’s Class A common stock and Class B common stock are identical, except with respect to voting.",
+       "section": "Net Loss Per Share",
+       "accn": "0001628280-26-013808",
+       "url": "https://www.sec.gov/Archives/edgar/data/1673743/000162828026013808/R18.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001995807": {
+   "name": "LandBridge Corp",
+   "symbol": "LB",
+   "accn": "0001193125-26-072404",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "B has no own claim but is cancelled together with one OpCo Unit that is redeemed for one A share (or cash); the claim quote is from an exhibit of the older 10-K filed 2025-03-06.",
+     "proof": [
+      {
+       "quote": "(along with the cancellation of a corresponding number of our Class B shares) for, at OpCo’s election, (x) Class A shares at a redemption ratio of one Class A share for each OpCo Unit redeemed",
+       "section": "Organization and Nature of Operations",
+       "accn": "0001193125-26-072404",
+       "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312526072404/R11.htm"
+      },
+      {
+       "quote": "they are convertible into Class A shares on a one-for-one basis",
+       "section": "Earnings Per Share",
+       "accn": "0001193125-26-072404",
+       "url": "https://www.sec.gov/Archives/edgar/data/1995807/000119312526072404/R21.htm"
+      },
+      {
+       "quote": "Holders of our Class B shares do not have any right to receive any distribution upon our liquidation, dissolution or other winding up.",
+       "section": "Exhibit 4 of the 10-K filed 2025-03-06",
+       "accn": "0000950170-25-034049",
+       "filed": "2025-03-06",
+       "url": "https://www.sec.gov/Archives/edgar/data/1995807/000095017025034049/lb-ex4_1.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0002052568": {
+   "name": "Legence Corp.",
+   "symbol": "LGN",
+   "accn": "0002052568-26-000008",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class B itself has no economic rights, but one LGN B Unit stands beside each share and both are exchanged together one for one.",
+     "proof": [
+      {
+       "quote": "may exchange their LGN B Units, together with an equal number of corresponding shares of Class B Common Stock, for shares of Class A Common Stock of Legence Corp. on a one-for-one basis or the cash equivalent thereof",
+       "section": "Nature of Operations",
+       "accn": "0002052568-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/2052568/000205256826000008/R11.htm"
+      },
+      {
+       "quote": "Holders of our Class B Common Stock do not have any right to receive dividends or to receive a distribution upon a liquidation, dissolution or winding up of Legence.",
+       "section": "Exhibit 4",
+       "accn": "0002052568-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/2052568/000205256826000008/lgn-ex41fy25descriptionofs.htm"
+      },
+      {
+       "quote": "the number of LGN B Units corresponds on a one-for-one basis with shares of the Company’s Class B Common Stock",
+       "section": "Stockholders' Equity / Member's Equity",
+       "accn": "0002052568-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/2052568/000205256826000008/R22.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001788451": {
+   "name": "Ethos Technologies Inc.",
+   "symbol": "LIFE",
+   "accn": "0001193125-26-108887",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, all rights except voting, conversion and transfer are identical.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-108887",
+       "url": "https://www.sec.gov/Archives/edgar/data/1788451/000119312526108887/life-ex4_2.htm"
+      },
+      {
+       "quote": "The rights of our Class A common stock and Class B common stock are identical, except with respect to voting, conversion, and transfer rights.",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-108887",
+       "url": "https://www.sec.gov/Archives/edgar/data/1788451/000119312526108887/life-ex4_2.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001844452": {
+   "name": "Intuitive Machines, Inc.",
+   "symbol": "LUNR",
+   "accn": "0001628280-26-019865",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassC;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "C has no own claim but is paired with one Intuitive Machines, LLC Common Unit; since the lock-up ended on August 14, 2023 both are exchanged one-for-one into A (or cash at the firm's election).",
+     "proof": [
+      {
+       "quote": "exchange their Intuitive Machines, LLC Common Units (along with the cancellation of the paired share of Class B Common Stock or share of Class C Common Stock) for shares of Class A Common Stock on a one-for-one basis",
+       "section": "Mezzanine Equity and Equity",
+       "accn": "0001628280-26-019865",
+       "url": "https://www.sec.gov/Archives/edgar/data/1844452/000162828026019865/R18.htm"
+      },
+      {
+       "quote": "Class C Common Stock does not have rights to the economics of the Company nor to receive dividend distributions, except in limited circumstances.",
+       "section": "Mezzanine Equity and Equity",
+       "accn": "0001628280-26-019865",
+       "url": "https://www.sec.gov/Archives/edgar/data/1844452/000162828026019865/R18.htm"
+      },
+      {
+       "quote": "Class C Common Stock holders are entitled to receive par value per share only.",
+       "section": "Mezzanine Equity and Equity",
+       "accn": "0001628280-26-019865",
+       "url": "https://www.sec.gov/Archives/edgar/data/1844452/000162828026019865/R18.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001141391": {
+   "name": "Mastercard Inc",
+   "symbol": "MA",
+   "accn": "0001141391-26-000013",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at the holder's option (member holders must then sell the Class A shares) and shares dividends and liquidation equally.",
+     "proof": [
+      {
+       "quote": "each share of Class B common stock will be convertible, at the holder’s option, into a share of Class A common stock on a one-for-one basis",
+       "section": "Exhibit 4",
+       "accn": "0001141391-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1141391/000114139126000013/exb438-12312025.htm"
+      },
+      {
+       "quote": "Our Class A common stock and Class B common stock share equally (on a per share basis) in any dividend declared by our board of directors",
+       "section": "Exhibit 4",
+       "accn": "0001141391-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1141391/000114139126000013/exb438-12312025.htm"
+      },
+      {
+       "quote": "our Class A common stock and Class B common stock will be entitled to receive ratably the assets available for distribution to the stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001141391-26-000013",
+       "url": "https://www.sec.gov/Archives/edgar/data/1141391/000114139126000013/exb438-12312025.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001809987": {
+   "name": "Mirion Technologies, Inc.",
+   "symbol": "MIR",
+   "accn": "0001628280-26-009869",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class B has no claim itself but is paired one to one with IntermediateCo Class B stock, which is redeemable for one Class A share (or cash at the firm's election).",
+     "proof": [
+      {
+       "quote": "have the right to require IntermediateCo to redeem all or a portion of their IntermediateCo Class B common stock for, at the Company’s election, (1) newly issued shares of the Company’s Class A common stock on a one-for-one basis",
+       "section": "Noncontrolling Interests",
+       "accn": "0001628280-26-009869",
+       "url": "https://www.sec.gov/Archives/edgar/data/1809987/000162828026009869/R30.htm"
+      },
+      {
+       "quote": "Shares of our Class B common stock will be canceled on a one-for-one basis if we, following a redemption request of a holder of IntermediateCo Class B common stock, redeem or exchange IntermediateCo Class B common stock",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-009869",
+       "url": "https://www.sec.gov/Archives/edgar/data/1809987/000162828026009869/exhibit42-descriptionofsec.htm"
+      },
+      {
+       "quote": "Holders of shares of our Class B common stock are not entitled to economic interests in us or to receive dividends or to receive a distribution upon our liquidation or winding up.",
+       "section": "Earnings (Loss) Per Share",
+       "accn": "0001628280-26-009869",
+       "url": "https://www.sec.gov/Archives/edgar/data/1809987/000162828026009869/R28.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0002017206": {
+   "name": "Millrose Properties, Inc.",
+   "symbol": "MRP",
+   "accn": "0002017206-26-000002",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Converts one for one only as a whole class after a majority vote of Class B, single shares cannot be converted; dividends and liquidation are equal per share.",
+     "proof": [
+      {
+       "quote": "Our Class B common stock will convert automatically into Class A common stock in whole, but not in part, on a one-for-one basis, upon approval of the conversion by the holders of a majority of the outstanding shares of Class B common stock.",
+       "section": "Exhibit 4",
+       "accn": "0002017206-26-000002",
+       "url": "https://www.sec.gov/Archives/edgar/data/2017206/000201720626000002/ck0002017206-ex4_1.htm"
+      },
+      {
+       "quote": "the holders of shares of common stock are entitled to share equally, on a per share basis, in any dividends or other distributions in cash or other property",
+       "section": "Exhibit 4",
+       "accn": "0002017206-26-000002",
+       "url": "https://www.sec.gov/Archives/edgar/data/2017206/000201720626000002/ck0002017206-ex4_1.htm"
+      },
+      {
+       "quote": "the holders of our Class A common stock and Class B common stock will be entitled to share equally on a per share basis, without regard to class, in the assets available for distribution",
+       "section": "Exhibit 4",
+       "accn": "0002017206-26-000002",
+       "url": "https://www.sec.gov/Archives/edgar/data/2017206/000201720626000002/ck0002017206-ex4_1.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001952073": {
+   "name": "Madison Square Garden Entertainment Corp.",
+   "symbol": "MSGE",
+   "accn": "0001628280-26-056286",
+   "period": "2026-06-30",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, dividends equal per share and liquidation shared ratably as a single class.",
+     "proof": [
+      {
+       "quote": "The Class B Common Stock is convertible into Class A Common Stock in whole or in part at any time and from time to time on the basis of one share of Class A Common Stock for each share of Class B Common Stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-056286",
+       "url": "https://www.sec.gov/Archives/edgar/data/1952073/000162828026056286/exhibit43_msge63026xdescri.htm"
+      },
+      {
+       "quote": "Holders of Class A Common Stock and Class B Common Stock are entitled to receive dividends and other distributions equally on a per share basis",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-056286",
+       "url": "https://www.sec.gov/Archives/edgar/data/1952073/000162828026056286/exhibit43_msge63026xdescri.htm"
+      },
+      {
+       "quote": "share with each other on a ratable basis as a single class in the net assets available for distribution",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-056286",
+       "url": "https://www.sec.gov/Archives/edgar/data/1952073/000162828026056286/exhibit43_msge63026xdescri.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001639723": {
+   "name": "Navan, Inc.",
+   "symbol": "NAVN",
+   "accn": "0001628280-26-023250",
+   "period": "2026-01-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, dividend and liquidation rights are identical.",
+     "proof": [
+      {
+       "quote": "Our Class B common stock is convertible into one share of our Class A common stock at any time and will convert automatically upon certain sales or transfers.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-023250",
+       "url": "https://www.sec.gov/Archives/edgar/data/1639723/000162828026023250/navaninc-ex43descriptionof.htm"
+      },
+      {
+       "quote": "The rights, including the liquidation and dividend rights, of the holders of Class A and Class B common stock are identical, except with respect to voting and conversion rights.",
+       "section": "NET LOSS PER SHARE",
+       "accn": "0001628280-26-023250",
+       "url": "https://www.sec.gov/Archives/edgar/data/1639723/000162828026023250/R23.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001690680": {
+   "name": "NEWMARK GROUP, INC.",
+   "symbol": "NMRK",
+   "accn": "0001628280-26-013160",
+   "period": "2025-12-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and is economically equal per share; it is held only by Cantor and CFGM, which are not the issuer or its subsidiaries.",
+     "proof": [
+      {
+       "quote": "each share of the Class B common stock is convertible at any time, at the option of the holder, into one share of the Class A common stock",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013160",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690680/000162828026013160/exhibit41form10-kx2025.htm"
+      },
+      {
+       "quote": "Each share of our Class A common stock is equivalent to a share of our Class B common stock for purposes of economic rights.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013160",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690680/000162828026013160/exhibit41form10-kx2025.htm"
+      },
+      {
+       "quote": "the holders of shares of our Class A common stock and Class B common stock are entitled to share ratably in all assets remaining after payment of liabilities",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-013160",
+       "url": "https://www.sec.gov/Archives/edgar/data/1690680/000162828026013160/exhibit41form10-kx2025.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0002067129": {
+   "name": "Neptune Insurance Holdings Inc.",
+   "symbol": "NP",
+   "accn": "0002067129-26-000007",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, economic rights are identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time, at the option of the holder, into one share of Class A common stock.",
+       "section": "Stockholders' Deficit and Redeemable, Convertible Preferred Stock",
+       "accn": "0002067129-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/2067129/000206712926000007/R13.htm"
+      },
+      {
+       "quote": "Class A and Class B common stock are identical in their economic rights.",
+       "section": "Nature of Business and Basis of Presentation",
+       "accn": "0002067129-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/2067129/000206712926000007/R8.htm"
+      },
+      {
+       "quote": "Each outstanding share of our Class B common stock is convertible at any time at the option of the holder into one share of our Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0002067129-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/2067129/000206712926000007/exhibit43-descriptionofs.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0000071691": {
+   "name": "NEW YORK TIMES CO",
+   "symbol": "NYT",
+   "accn": "0000071691-26-000011",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible at any time share for share, equal participation in dividends and liquidation.",
+     "proof": [
+      {
+       "quote": "The Class B Common Stock is convertible at the holders’ option on a share-for-share basis into Class A Common Stock.",
+       "section": "Stockholders' Equity",
+       "accn": "0000071691-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/71691/000007169126000011/R23.htm"
+      },
+      {
+       "quote": "Shares of our Company’s Class A and Class B Common Stock are entitled to equal participation in the event of liquidation and in dividend declarations.",
+       "section": "Stockholders' Equity",
+       "accn": "0000071691-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/71691/000007169126000011/R23.htm"
+      },
+      {
+       "quote": "Each share of Class B common stock may at any time be converted, at the option of the holder, into one fully paid and non-assessable",
+       "section": "Exhibit 4",
+       "accn": "0000071691-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/71691/000007169126000011/ex41_12312025.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001823945": {
+   "name": "BLUE OWL CAPITAL INC.",
+   "symbol": "OWL",
+   "accn": "0001823945-26-000009",
+   "period": "2025-12-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassD;": {
+     "result": "not-proven",
+     "claim": "unit",
+     "why": "With its Common Unit a continuing holder gets one unlisted Class B Share (same claim as Class A); listed Class A comes, one to one, only on transfer or the Sunset Date.",
+     "proof": [
+      {
+       "quote": "for either Class A Shares (if exchanging Class C Shares or exchanging Class D Shares that will not continue to be held by a holder exchanging such shares) or Class B Shares (if exchanging Class D Shares that will continue to be held",
+       "section": "ORGANIZATION",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/R10.htm"
+      },
+      {
+       "quote": "holders of Common Units may exchange these units for Class A Shares or Class B Shares, depending on the holder, on a one-for-one basis",
+       "section": "Exhibit 4",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/a123125exhibit41.htm"
+      },
+      {
+       "quote": "On the Sunset Date, each Class D Share will automatically be converted into one Class C Share, and each Class B Share will automatically be converted into one Class A Share.",
+       "section": "Exhibit 4",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/a123125exhibit41.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassC;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class C has only votes and par value, but one Common Unit stands beside each share and is exchanged with it for one Class A Share, subject to certain restrictions.",
+     "proof": [
+      {
+       "quote": "Common Units are exchangeable on a one-for-one basis for either Class A Shares (if exchanging Class C Shares",
+       "section": "ORGANIZATION",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/R10.htm"
+      },
+      {
+       "quote": "When a Common Unit is exchanged, a corresponding Class C Share or Class D Share, depending on the holder, will automatically be transferred to us and retired for no consideration.",
+       "section": "Exhibit 4",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/a123125exhibit41.htm"
+      },
+      {
+       "quote": "Class C stockholders do not participate in the earnings of the Registrant, as the holders of such shares participate in the economics of the Blue Owl Operating Group through their direct and indirect holdings of Common Units and Incentive Units",
+       "section": "ORGANIZATION",
+       "accn": "0001823945-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1823945/000182394526000009/R10.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001534504": {
+   "name": "PBF Energy Inc.",
+   "symbol": "PBF",
+   "accn": "0001534504-26-000010",
+   "period": "2025-12-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "not-proven",
+     "claim": "unit",
+     "why": "The B share itself has no claim, but its holders own PBF LLC Series A Units that do not run one to one with the 7 B shares; the text does not say that B is exchanged with the units and gives no ratio (page 4 is an exhibit of the older 10-K filed 2021-02-18).",
+     "proof": [
+      {
+       "quote": "Holders of our Class B common stock do not have any right to receive dividends or to receive a distribution upon a liquidation or winding up of PBF Energy.",
+       "section": "Exhibit 4 of the 10-K filed 2021-02-18",
+       "accn": "0001534504-21-000008",
+       "filed": "2021-02-18",
+       "url": "https://www.sec.gov/Archives/edgar/data/1534504/000153450421000008/exhibit418-descriptionofre.htm"
+      },
+      {
+       "quote": "Holders of shares of Class B common stock are entitled, without regard to the number of shares of Class B common stock held by such holder, to one vote for each PBF LLC Series A Unit beneficially owned by such holder.",
+       "section": "Exhibit 4 of the 10-K filed 2021-02-18",
+       "accn": "0001534504-21-000008",
+       "filed": "2021-02-18",
+       "url": "https://www.sec.gov/Archives/edgar/data/1534504/000153450421000008/exhibit418-descriptionofre.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001836833": {
+   "name": "Planet Labs PBC",
+   "symbol": "PL",
+   "accn": "0001193125-26-119957",
+   "period": "2026-01-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, same economic terms for dividends and liquidation; the ratio quote is from an exhibit of the older 10-K filed 2024-03-29, the new report on page 1 says the same.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock will convert to our Class A common stock on a one-for-one basis at the option of the holder thereof at any time upon written election of such holder.",
+       "section": "Exhibit 4 of the 10-K filed 2024-03-29",
+       "accn": "0001836833-24-000037",
+       "filed": "2024-03-29",
+       "url": "https://www.sec.gov/Archives/edgar/data/1836833/000183683324000037/a42.htm"
+      },
+      {
+       "quote": "The shares of Class B common stock have the same economic terms as the shares of Class A common stock including with respect to dividends and in the event of the Company’s liquidation, dissolution or winding up",
+       "section": "Stockholders' Equity",
+       "accn": "0001193125-26-119957",
+       "url": "https://www.sec.gov/Archives/edgar/data/1836833/000119312526119957/R23.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001637207": {
+   "name": "Planet Fitness, Inc.",
+   "symbol": "PLNT",
+   "accn": "0001637207-26-000011",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class B has no dividend and only par value in liquidation, but one Holdings Unit stands beside each share and both are exchanged together for one Class A share.",
+     "proof": [
+      {
+       "quote": "shares of Class B common stock, together with the related Holdings Units, are exchangeable into shares of Class A common stock on a one-for-one basis",
+       "section": "Earnings per share",
+       "accn": "0001637207-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1637207/000163720726000011/R23.htm"
+      },
+      {
+       "quote": "to exchange their Holdings Units, along with a corresponding number of shares of Class B common stock, for shares of Class A common stock (or cash at the option of the Company) on a one-for-one basis",
+       "section": "Stockholders' equity",
+       "accn": "0001637207-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1637207/000163720726000011/R21.htm"
+      },
+      {
+       "quote": "Other than their par value, the holders of our Class B common stock do not have any right to receive a distribution upon a liquidation or dissolution of our Company.",
+       "section": "Exhibit 4",
+       "accn": "0001637207-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1637207/000163720726000011/ex44descriptionofsecuritie.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001321655": {
+   "name": "Palantir Technologies Inc.",
+   "symbol": "PLTR",
+   "accn": "0001321655-26-000011",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassF;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "one to one into class B and from there one to one into class A; the second rate stands in the exhibit of the 10-K filed 2025-02-18",
+     "proof": [
+      {
+       "quote": "each share of Class F common stock is convertible at any time, at the option of the holder thereof, into one share of Class B common stock",
+       "section": "Stockholders' Equity",
+       "accn": "0001321655-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000011/R17.htm"
+      },
+      {
+       "quote": "each outstanding share of Class B common stock is convertible at any time at the option of the holder into one (1) fully paid and nonassessable share of Class A common stock",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-18",
+       "accn": "0001321655-25-000022",
+       "filed": "2025-02-18",
+       "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000022/a2024q4exhibit42.htm"
+      },
+      {
+       "quote": "all have the same rights, except with respect to voting and conversion rights",
+       "section": "Stockholders' Equity",
+       "accn": "0001321655-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000011/R17.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "one to one at any time, same rights except voting and conversion; the rate stands in the exhibit of the 10-K filed 2025-02-18",
+     "proof": [
+      {
+       "quote": "each outstanding share of Class B common stock is convertible at any time at the option of the holder into one (1) fully paid and nonassessable share of Class A common stock",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-18",
+       "accn": "0001321655-25-000022",
+       "filed": "2025-02-18",
+       "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000022/a2024q4exhibit42.htm"
+      },
+      {
+       "quote": "all have the same rights, except with respect to voting and conversion rights",
+       "section": "Stockholders' Equity",
+       "accn": "0001321655-26-000011",
+       "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000011/R17.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001713445": {
+   "name": "Reddit, Inc.",
+   "symbol": "RDDT",
+   "accn": "0001713445-26-000022",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible at any time one to one, all rights except voting and conversion are identical.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001713445-26-000022",
+       "url": "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000022/exhibit44descriptionofsecu.htm"
+      },
+      {
+       "quote": "The rights of holders of Class A common stock, Class B common stock, and Class C common stock are identical, except with respect to voting and conversion rights.",
+       "section": "Exhibit 4",
+       "accn": "0001713445-26-000022",
+       "url": "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000022/exhibit44descriptionofsecu.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0000872589": {
+   "name": "REGENERON PHARMACEUTICALS, INC.",
+   "symbol": "REGN",
+   "accn": "0000872589-26-000008",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassA;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonStock;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible share for share at any time, dividends and liquidation are equal per share.",
+     "proof": [
+      {
+       "quote": "Each share of Class A Stock may, at any time and at the option of the holder, be converted into one fully paid and nonassessable share of Common Stock.",
+       "section": "Exhibit 4",
+       "accn": "0000872589-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/872589/000087258926000008/regn-ex_41x12312025x10k.htm"
+      },
+      {
+       "quote": "holders of Common Stock and holders of Class A Stock have an equal right to receive dividends when and if declared",
+       "section": "Exhibit 4",
+       "accn": "0000872589-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/872589/000087258926000008/regn-ex_41x12312025x10k.htm"
+      },
+      {
+       "quote": "holders of Common Stock and Class A Stock are entitled to share equally, share-for-share, in the assets available for distribution",
+       "section": "Exhibit 4",
+       "accn": "0000872589-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/872589/000087258926000008/regn-ex_41x12312025x10k.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001746618": {
+   "name": "Revolve Group, Inc.",
+   "symbol": "RVLV",
+   "accn": "0001193125-26-071307",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, dividend and liquidation rights identical.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is entitled to ten votes per share and is convertible at any time into one share of Class A common stock.",
+       "section": "Earnings per Share",
+       "accn": "0001193125-26-071307",
+       "url": "https://www.sec.gov/Archives/edgar/data/1746618/000119312526071307/R21.htm"
+      },
+      {
+       "quote": "As the liquidation and dividend rights are identical for both classes, the undistributed earnings are allocated on a proportionate basis.",
+       "section": "Earnings per Share",
+       "accn": "0001193125-26-071307",
+       "url": "https://www.sec.gov/Archives/edgar/data/1746618/000119312526071307/R21.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001477815": {
+   "name": "Sweetgreen, Inc.",
+   "symbol": "SG",
+   "accn": "0001628280-26-012520",
+   "period": "2025-12-28",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, same dividend and liquidation rights; the any-time quote is from an exhibit of the older 10-K filed 2022-03-04, the new report names only the automatic 1:1 conversion.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4 of the 10-K filed 2022-03-04",
+       "accn": "0001628280-22-005116",
+       "filed": "2022-03-04",
+       "url": "https://www.sec.gov/Archives/edgar/data/1477815/000162828022005116/sweetgreen-ex42description.htm"
+      },
+      {
+       "quote": "The Class A and Class B common stock have the same dividend and liquidation rights.",
+       "section": "COMMON STOCK",
+       "accn": "0001628280-26-012520",
+       "url": "https://www.sec.gov/Archives/edgar/data/1477815/000162828026012520/R16.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001594805": {
+   "name": "SHOPIFY INC.",
+   "symbol": "SHOP",
+   "accn": "0001594805-26-000007",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at the holder's option, dividends and liquidation equal; the liquidation sentence is from an exhibit of the older 10-K filed 2025-02-11.",
+     "proof": [
+      {
+       "quote": "The Class B restricted voting shares are convertible into Class A subordinate voting shares on a one-for-one basis at the option of the holder.",
+       "section": "Shareholders' Equity",
+       "accn": "0001594805-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/R26.htm"
+      },
+      {
+       "quote": "participating securities with equal participation rights and are entitled to receive dividends on a share for share basis",
+       "section": "Net Income per Share",
+       "accn": "0001594805-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/R29.htm"
+      },
+      {
+       "quote": "the holders of Class A Subordinate Voting Shares and the holders of Class B Restricted Voting Shares are entitled to participate equally in the remaining property and assets of the Company available for distribution to the holders of shares",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-11",
+       "accn": "0001594805-25-000012",
+       "filed": "2025-02-11",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480525000012/exhibit41-descriptionofsec.htm"
+      }
+     ]
+    },
+    "ClassOfStock=FounderShare;": {
+     "result": "no-claim",
+     "claim": "none",
+     "why": "One share for votes only, no dividends, no assets, never convertible, only redeemable for CAD$10; the claim sentences are from an exhibit of the older 10-K filed 2025-02-11.",
+     "proof": [
+      {
+       "quote": "The Founder share cannot convert into either Class A subordinate voting shares or Class B restricted voting shares.",
+       "section": "Shareholders' Equity",
+       "accn": "0001594805-26-000007",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000007/R26.htm"
+      },
+      {
+       "quote": "The holder of the Founder Share is not entitled to receive any dividends.",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-11",
+       "accn": "0001594805-25-000012",
+       "filed": "2025-02-11",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480525000012/exhibit41-descriptionofsec.htm"
+      },
+      {
+       "quote": "The holder of the Founder Share is not entitled to receive any property or assets of the Company on the liquidation, dissolution or winding-up of the Company",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-11",
+       "accn": "0001594805-25-000012",
+       "filed": "2025-02-11",
+       "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480525000012/exhibit41-descriptionofsec.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001822966": {
+   "name": "NUSCALE POWER Corp",
+   "symbol": "SMR",
+   "accn": "0001822966-26-000018",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class B itself has no economic rights (at most par value in a liquidation), but each share is paired with one NuScale LLC Class B Unit and both are given up together for one Class A share.",
+     "proof": [
+      {
+       "quote": "exchange their NuScale LLC Class B Units, together with the cancellation for no consideration of an equal number of shares of Class B Common Stock, for shares of Class A Common Stock on a one-for-one basis",
+       "section": "Exhibit 4",
+       "accn": "0001822966-26-000018",
+       "url": "https://www.sec.gov/Archives/edgar/data/1822966/000182296626000018/exhibit41toformxdescriptio.htm"
+      },
+      {
+       "quote": "Each share of Class B Common Stock is paired with one NuScale LLC Class B Unit.",
+       "section": "Exhibit 4",
+       "accn": "0001822966-26-000018",
+       "url": "https://www.sec.gov/Archives/edgar/data/1822966/000182296626000018/exhibit41toformxdescriptio.htm"
+      },
+      {
+       "quote": "Shares of Class B Common Stock have no economic rights, and entitle the holder only to cast one vote per share",
+       "section": "Exhibit 4",
+       "accn": "0001822966-26-000018",
+       "url": "https://www.sec.gov/Archives/edgar/data/1822966/000182296626000018/exhibit41toformxdescriptio.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001063761": {
+   "name": "SIMON PROPERTY GROUP INC.",
+   "symbol": "SPG",
+   "accn": "0001104659-26-019419",
+   "period": "2025-12-31",
+   "unitsBeside": true,
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one into the listed common stock at the holder's option and shares dividends ratably and liquidation pro rata.",
+     "proof": [
+      {
+       "quote": "Shares of Class B common stock may be converted at the holder's option into an equal number of shares of common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001104659-26-019419",
+       "url": "https://www.sec.gov/Archives/edgar/data/1022344/000110465926019419/spg-20251231xex4d2.htm"
+      },
+      {
+       "quote": "each outstanding share of common stock and Class B common stock, including shares of Excess Stock, if any, will be entitled to participate pro rata in the assets remaining",
+       "section": "Exhibit 4",
+       "accn": "0001104659-26-019419",
+       "url": "https://www.sec.gov/Archives/edgar/data/1022344/000110465926019419/spg-20251231xex4d2.htm"
+      },
+      {
+       "quote": "are entitled to receive ratably such dividends as may be declared by the board of directors out of legally available funds",
+       "section": "Exhibit 4",
+       "accn": "0001104659-26-019419",
+       "url": "https://www.sec.gov/Archives/edgar/data/1022344/000110465926019419/spg-20251231xex4d2.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001552275": {
+   "name": "Sunoco LP",
+   "symbol": "SUN",
+   "accn": "0001552275-26-000021",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassC;": {
+     "result": "held-by-firm",
+     "claim": "different",
+     "why": "the whole class lies with wholly owned subsidiaries",
+     "proof": [
+      {
+       "quote": "all of which are held by wholly owned subsidiaries of the Partnership",
+       "section": "Partners' Capital",
+       "accn": "0001552275-26-000021",
+       "url": "https://www.sec.gov/Archives/edgar/data/1552275/000155227526000021/R27.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassDUnits;": {
+     "result": "same-claim-not-convertible",
+     "claim": "same",
+     "why": "Equal distributions and the same rights as common units are stated, liquidation only through that general sentence; no conversion or ratio is mentioned; the holder is SunocoCorp, which Energy Transfer controls.",
+     "proof": [
+      {
+       "quote": "shall be economically equivalent to other Partnership common units and no distribution may be made in respect of the Partnership’s common units unless an equal distribution is simultaneously made on the Class D Units",
+       "section": "Partners' Capital",
+       "accn": "0001552275-26-000021",
+       "url": "https://www.sec.gov/Archives/edgar/data/1552275/000155227526000021/R27.htm"
+      },
+      {
+       "quote": "our Class D units representing limited partner interests in the Partnership (“Class D units”) have the same rights and obligation as our common units.",
+       "section": "Exhibit 4",
+       "accn": "0001552275-26-000021",
+       "url": "https://www.sec.gov/Archives/edgar/data/1552275/000155227526000021/sun-12312025xexx41descript.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001848275": {
+   "name": "TOP Financial Group Ltd",
+   "symbol": "TOP",
+   "accn": "0001213900-26-075954",
+   "period": "2026-03-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "same-claim-not-convertible",
+     "claim": "same",
+     "why": "equal rights except voting and conversion, but class B cannot be converted into class A",
+     "proof": [
+      {
+       "quote": "Class A Ordinary Shares and the Class B Ordinary Shares rank pari passu with one another and have the same rights, preferences, privileges and restrictions",
+       "section": "Exhibit 4",
+       "accn": "0001213900-26-075954",
+       "url": "https://www.sec.gov/Archives/edgar/data/1848275/000121390026075954/ea029704601ex4-1.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001336917": {
+   "name": "Under Armour, Inc.",
+   "symbol": "UAA",
+   "accn": "0001336917-26-000073",
+   "period": "2026-03-31",
+   "classes": {
+    "ClassOfStock=ConvertibleCommonStock;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "This is the Class B Convertible Common Stock, 1:1 into A at any time and with identical rights except votes; page 4 is an exhibit of the older 10-K filed 2021-02-24, the new report names only the automatic 1:1 conversion.",
+     "proof": [
+      {
+       "quote": "Each share of Class B Stock is convertible at any time at the option of Mr. Plank into one share of Class A Stock.",
+       "section": "Exhibit 4 of the 10-K filed 2021-02-24",
+       "accn": "0001336917-21-000009",
+       "filed": "2021-02-24",
+       "url": "https://www.sec.gov/Archives/edgar/data/1336917/000133691721000009/exhibit401-descriptionofse.htm"
+      },
+      {
+       "quote": "Holders of Class A Common Stock and Class B Convertible Common Stock have identical rights, including liquidation preferences, except that the holders of Class A Common Stock are entitled to one vote per share",
+       "section": "STOCKHOLDERS' EQUITY",
+       "accn": "0001336917-26-000073",
+       "url": "https://www.sec.gov/Archives/edgar/data/1336917/000133691726000073/R18.htm"
+      },
+      {
+       "quote": "the holders of shares of Class A Stock, Class B Stock and Class C Stock will be entitled to share equally, on a per share basis, in any dividends",
+       "section": "Exhibit 4 of the 10-K filed 2021-02-24",
+       "accn": "0001336917-21-000009",
+       "filed": "2021-02-24",
+       "url": "https://www.sec.gov/Archives/edgar/data/1336917/000133691721000009/exhibit401-descriptionofse.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001403161": {
+   "name": "VISA INC.",
+   "symbol": "V",
+   "accn": "0001403161-26-000134",
+   "period": "2026-09-30",
+   "classes": {
+    "ClassOfStock=CommonClassB1;": {
+     "result": "count-published",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1.54,
+     "claim": "same",
+     "rateAccn": "0001403161-26-000134",
+     "why": "Equal claim on an as-converted basis at the printed rate of 1.5400 (30 September 2026), which moves with the litigation escrow; it converts only on transfer after the escrow ends.",
+     "proof": [
+      {
+       "quote": "one share of class B-1 common stock would be converted into 1.5400 shares of class A common stock",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "holders of our common stock are entitled to share ratably on an as-converted basis in the net assets available for distribution to stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "the holders of shares of class A common stock, class B common stock and class C common stock are entitled to share ratably (on an as-converted basis as described below",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassB3;": {
+     "result": "count-published",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1.4773,
+     "claim": "same",
+     "rateAccn": "0001403161-26-000134",
+     "why": "Equal claim on an as-converted basis at the printed rate of 1.4773 (30 September 2026), which moves with the litigation escrow; it converts only on transfer after the escrow ends.",
+     "proof": [
+      {
+       "quote": "one share of class B-3 common stock would be converted into 1.4773 shares of class A common stock",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "holders of our common stock are entitled to share ratably on an as-converted basis in the net assets available for distribution to stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "the holders of shares of class A common stock, class B common stock and class C common stock are entitled to share ratably (on an as-converted basis as described below",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassB2;": {
+     "result": "count-published",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1.4924,
+     "claim": "same",
+     "rateAccn": "0001403161-26-000134",
+     "why": "Equal claim on an as-converted basis at the printed rate of 1.4924 (30 September 2026), which moves with the litigation escrow; it converts only on transfer after the escrow ends.",
+     "proof": [
+      {
+       "quote": "one share of class B-2 common stock would be converted into 1.4924 shares of class A common stock",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "holders of our common stock are entitled to share ratably on an as-converted basis in the net assets available for distribution to stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "the holders of shares of class A common stock, class B common stock and class C common stock are entitled to share ratably (on an as-converted basis as described below",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassC;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 4,
+     "claim": "same",
+     "why": "Constant rate of four Class A shares, only on transfer to a non-member, with dividends and liquidation equal on the as-converted basis (four times a Class A share).",
+     "proof": [
+      {
+       "quote": "one share of class C common stock will, upon transfer, be converted into four shares of class A common stock), subject to adjustments for stock splits, recapitalizations and similar transactions",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "holders of our common stock are entitled to share ratably on an as-converted basis in the net assets available for distribution to stockholders",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      },
+      {
+       "quote": "the holders of shares of class A common stock, class B common stock and class C common stock are entitled to share ratably (on an as-converted basis as described below",
+       "section": "Exhibit 4",
+       "accn": "0001403161-26-000134",
+       "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/vex42793026.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001603015": {
+   "name": "Via Transportation, Inc.",
+   "symbol": "VIA",
+   "accn": "0001603015-26-000008",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible one for one at any time, all rights except voting, conversion and transfer are identical.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of our Class B common stock is convertible at any time, at the option of the holder, into one share of our Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001603015-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/1603015/000160301526000008/exhibit42descriptionofregi.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A common stock, Class B common stock, and Class C common stock are identical, except with respect to voting, conversion, and transfer rights.",
+       "section": "Exhibit 4",
+       "accn": "0001603015-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/1603015/000160301526000008/exhibit42descriptionofregi.htm"
+      },
+      {
+       "quote": "The rights of holders of Class A common stock, Class B common stock, and Class C common stock are identical, except with respect to voting, conversion, and transfer rights.",
+       "section": "STOCKHOLDERS' EQUITY (DEFICIT)",
+       "accn": "0001603015-26-000008",
+       "url": "https://www.sec.gov/Archives/edgar/data/1603015/000160301526000008/R23.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0000751978": {
+   "name": "VICOR CORP",
+   "symbol": "VICR",
+   "accn": "0001193125-26-085102",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonStock;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, dividends and liquidation equal; the liquidation sentence is from an exhibit of the older 10-K filed 2021-03-01.",
+     "proof": [
+      {
+       "quote": "Class B Common Stock is convertible at the option of the holder thereof at any time and without cost to the stockholder into shares of Common Stock on a one-for-one basis.",
+       "section": "Stockholders' Equity",
+       "accn": "0001193125-26-085102",
+       "url": "https://www.sec.gov/Archives/edgar/data/751978/000119312526085102/R20.htm"
+      },
+      {
+       "quote": "Common Stock and Class B Common Stock participate in dividends and earnings equally.",
+       "section": "Stockholders' Equity",
+       "accn": "0001193125-26-085102",
+       "url": "https://www.sec.gov/Archives/edgar/data/751978/000119312526085102/R20.htm"
+      },
+      {
+       "quote": "holders of shares of Class B Common Stock will be entitled to share ratably as one class with the holders of shares of Common Stock in the remaining assets of the Company",
+       "section": "Exhibit 4 of the 10-K filed 2021-03-01",
+       "accn": "0001193125-21-063132",
+       "filed": "2021-03-01",
+       "url": "https://www.sec.gov/Archives/edgar/data/751978/000119312521063132/d28195dex42.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001592386": {
+   "name": "Virtu Financial, Inc.",
+   "symbol": "VIRT",
+   "accn": "0001592386-26-000009",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassD;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "D has no own claim (liquidation: par value only) but goes with one Virtu Financial Unit: D into C 1:1, C plus unit into A 1:1 (or D plus unit into B, B into A 1:1); the ratio is from an exhibit of the older 10-K filed 2020-02-28.",
+     "proof": [
+      {
+       "quote": "each share of our Class D common stock is convertible at any time, at the option of the holder, into one share of Class C common stock",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-28",
+       "accn": "0001592386-20-000003",
+       "filed": "2020-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238620000003/exhibit41q419.htm"
+      },
+      {
+       "quote": "a corresponding number of shares of our Class C common stock for shares of our Class A common stock. Each such exchange will be on a one-for-one basis",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-28",
+       "accn": "0001592386-20-000003",
+       "filed": "2020-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238620000003/exhibit41q419.htm"
+      },
+      {
+       "quote": "The holders of our Class C common stock and Class D common stock do not have any right to receive dividends other than dividends consisting of shares of our",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-28",
+       "accn": "0001592386-20-000003",
+       "filed": "2020-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238620000003/exhibit41q419.htm"
+      }
+     ]
+    },
+    "ClassOfStock=CommonClassC;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "C has no own claim (liquidation: par value only) but is exchanged together with a vested Virtu Financial Unit one-for-one into A; page 4 is an exhibit of the older 10-K filed 2020-02-28, page 1 (new report) confirms one-for-one for the units.",
+     "proof": [
+      {
+       "quote": "a corresponding number of shares of our Class C common stock for shares of our Class A common stock. Each such exchange will be on a one-for-one basis",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-28",
+       "accn": "0001592386-20-000003",
+       "filed": "2020-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238620000003/exhibit41q419.htm"
+      },
+      {
+       "quote": "on a one-for-one basis for shares of Class A Common Stock",
+       "section": "Capital Structure",
+       "accn": "0001592386-26-000009",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238626000009/R27.htm"
+      },
+      {
+       "quote": "The holders of our Class C common stock and Class D common stock do not have any right to receive dividends other than dividends consisting of shares of our",
+       "section": "Exhibit 4 of the 10-K filed 2020-02-28",
+       "accn": "0001592386-20-000003",
+       "filed": "2020-02-28",
+       "url": "https://www.sec.gov/Archives/edgar/data/1592386/000159238620000003/exhibit41q419.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001788060": {
+   "name": "Voyager Technologies, Inc./TX",
+   "symbol": "VOYG",
+   "accn": "0001628280-26-016543",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Class B converts one for one at any time and its rights are identical except voting, conversion and transfer.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of our Class B common stock is convertible at any time at the option of the holder into one share of our Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-016543",
+       "url": "https://www.sec.gov/Archives/edgar/data/1788060/000162828026016543/ex-42_descriptionofcapital.htm"
+      },
+      {
+       "quote": "The rights of holders of shares of Class A common stock and Class B common stock are identical, except with respect to voting, conversion and transfer rights.",
+       "section": "Exhibit 4",
+       "accn": "0001628280-26-016543",
+       "url": "https://www.sec.gov/Archives/edgar/data/1788060/000162828026016543/ex-42_descriptionofcapital.htm"
+      },
+      {
+       "quote": "The rights of the holders of Class A common stock and Class B common stock are identical, except with respect to voting, conversion and transfer rights.",
+       "section": "ORGANIZATION",
+       "accn": "0001628280-26-016543",
+       "url": "https://www.sec.gov/Archives/edgar/data/1788060/000162828026016543/R9.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0002064947": {
+   "name": "WaterBridge Infrastructure LLC",
+   "symbol": "WBI",
+   "accn": "0001193125-26-106541",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "Class B itself has no dividend or liquidation claim, but a corresponding OpCo Unit stands beside each share and is redeemed one for one while the Class B share is cancelled.",
+     "proof": [
+      {
+       "quote": "Class B shares are convertible into Class A shares on a one-for-one basis",
+       "section": "Earnings Per Share",
+       "accn": "0001193125-26-106541",
+       "url": "https://www.sec.gov/Archives/edgar/data/2064947/000119312526106541/R25.htm"
+      },
+      {
+       "quote": "(along with the cancellation of a corresponding number of our Class B shares) for, at OpCo’s election, either (x) Class A shares at a redemption ratio of one Class A share for each OpCo Unit redeemed",
+       "section": "Organization and Nature of Operations",
+       "accn": "0001193125-26-106541",
+       "url": "https://www.sec.gov/Archives/edgar/data/2064947/000119312526106541/R11.htm"
+      },
+      {
+       "quote": "Holders of our Class B shares do not have any right to receive any distribution upon our liquidation, dissolution or other winding up.",
+       "section": "Exhibit 4",
+       "accn": "0001193125-26-106541",
+       "url": "https://www.sec.gov/Archives/edgar/data/2064947/000119312526106541/wbi-ex4_1.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001699136": {
+   "name": "Cactus, Inc.",
+   "symbol": "WHD",
+   "accn": "0001628280-26-012377",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "B has no own claim but stands one to one beside a CC Unit that is redeemed for one A share (or cash) while the B share is canceled; the claim quote is from an exhibit of the older 10-K filed 2025-02-27.",
+     "proof": [
+      {
+       "quote": "shares of our Class A common stock at a redemption ratio of one share of Class A common stock for each CC Unit redeemed",
+       "section": "Equity",
+       "accn": "0001628280-26-012377",
+       "url": "https://www.sec.gov/Archives/edgar/data/1699136/000162828026012377/R21.htm"
+      },
+      {
+       "quote": "CC Unit Holders own one share of our Class B Common Stock for each CC Unit such CC Unit Holder owns",
+       "section": "Equity",
+       "accn": "0001628280-26-012377",
+       "url": "https://www.sec.gov/Archives/edgar/data/1699136/000162828026012377/R21.htm"
+      },
+      {
+       "quote": "Holders of our Class B common stock do not have any right to receive a distribution upon a liquidation or winding up of Cactus, Inc.",
+       "section": "Exhibit 4 of the 10-K filed 2025-02-27",
+       "accn": "0001699136-25-000014",
+       "filed": "2025-02-27",
+       "url": "https://www.sec.gov/Archives/edgar/data/1699136/000169913625000014/a20241231-exhibit41.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001445305": {
+   "name": "WORKIVA INC",
+   "symbol": "WK",
+   "accn": "0001445305-26-000016",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible at any time one to one, liquidation and dividend rights are identical.",
+     "proof": [
+      {
+       "quote": "Each outstanding share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4",
+       "accn": "0001445305-26-000016",
+       "url": "https://www.sec.gov/Archives/edgar/data/1445305/000144530526000016/exhibit404-descriptionofse.htm"
+      },
+      {
+       "quote": "As the liquidation and dividend rights are identical, the net loss is allocated on a proportionate basis.",
+       "section": "Net Loss Per Share",
+       "accn": "0001445305-26-000016",
+       "url": "https://www.sec.gov/Archives/edgar/data/1445305/000144530526000016/R26.htm"
+      },
+      {
+       "quote": "Each share of our Class B common stock is entitled to ten votes per share and is convertible into one share of our Class A common stock at any time.",
+       "section": "Stockholders' Equity",
+       "accn": "0001445305-26-000016",
+       "url": "https://www.sec.gov/Archives/edgar/data/1445305/000144530526000016/R17.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001657573": {
+   "name": "Xometry, Inc.",
+   "symbol": "XMTR",
+   "accn": "0001193125-26-066959",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassB;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "same",
+     "why": "Convertible 1:1 at any time, dividend and liquidation rights the same; the ratio is from an exhibit of the older 10-K filed 2022-03-18, the new report says only that B may be converted to A at any time.",
+     "proof": [
+      {
+       "quote": "Each share of Class B common stock is convertible at any time at the option of the holder into one share of Class A common stock.",
+       "section": "Exhibit 4 of the 10-K filed 2022-03-18",
+       "accn": "0000950170-22-004158",
+       "filed": "2022-03-18",
+       "url": "https://www.sec.gov/Archives/edgar/data/1657573/000095017022004158/xmtr-ex4_3.htm"
+      },
+      {
+       "quote": "Basic and diluted earnings per share are the same for each class of common stock and participating securities because they are entitled to the same liquidation and dividend rights.",
+       "section": "Net Loss Per Share Attributable to Common Stockholders",
+       "accn": "0001193125-26-066959",
+       "url": "https://www.sec.gov/Archives/edgar/data/1657573/000119312526066959/R19.htm"
+      },
+      {
+       "quote": "share ratably and are identical in all respects, including but not limited to dividends and distributions, liquidation rights",
+       "section": "Common Stock",
+       "accn": "0001193125-26-066959",
+       "url": "https://www.sec.gov/Archives/edgar/data/1657573/000119312526066959/R16.htm"
+      }
+     ]
+    }
+   }
+  },
+  "0001856314": {
+   "name": "Clear Secure, Inc.",
+   "symbol": "YOU",
+   "accn": "0001856314-26-000006",
+   "period": "2025-12-31",
+   "classes": {
+    "ClassOfStock=CommonClassC;": {
+     "result": "count-fixed",
+     "into": "ClassOfStock=CommonClassA;",
+     "per": 1,
+     "claim": "unit",
+     "why": "C has no own claim but is exchanged together with one Alclear Unit for one A share (or cash at the firm's option); the no-dividend sentence is from an exhibit of the older 10-K filed 2023-03-02. Class D, also paired with units, is not on the cover list and the text does not say whether any is left.",
+     "proof": [
+      {
+       "quote": "Each share of Class C Common Stock (together with a corresponding Alclear Unit) is exchangeable for one share of Class A Common Stock",
+       "section": "Net Income per Common Share",
+       "accn": "0001856314-26-000006",
+       "url": "https://www.sec.gov/Archives/edgar/data/1856314/000185631426000006/R25.htm"
+      },
+      {
+       "quote": "The non-controlling interest holders have the right to exchange Alclear Units, together with a corresponding number of shares of Class C Common Stock for Class A Common",
+       "section": "Stockholder's Equity",
+       "accn": "0001856314-26-000006",
+       "url": "https://www.sec.gov/Archives/edgar/data/1856314/000185631426000006/R23.htm"
+      },
+      {
+       "quote": "The holders of our Class C Common Stock and Class D Common Stock do not have any right to receive dividends other than dividends consisting of shares of our",
+       "section": "Exhibit 4 of the 10-K filed 2023-03-02",
+       "accn": "0001628280-23-005937",
+       "filed": "2023-03-02",
+       "url": "https://www.sec.gov/Archives/edgar/data/1856314/000162828023005937/exhibit41.htm"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

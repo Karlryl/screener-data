@@ -82,3 +82,32 @@ test('Restaurant Brands: the listing belongs to the common shares, not to the un
   assert.deepEqual(out.classes.map((c) => c.symbols), [['QSR'], []]);
   assert.ok(Math.abs(sizeEvidence(out, { asOf: AS_OF }).marketCapLowerBound.value - 348350730.5 * 78.68) < 1);
 });
+test('Kiniksa: the total of the classes on the cover is no class of its own', () => {
+  const T = 'ClassOfStock=CommonStock;', p = proof({ [B]: same, [T]: { result: 'sum-of-classes' } });
+  assert.equal(value(record([row(A, 1000, 'X'), row(B, 8), row(T, 1008)]), p).value, 10080);
+  const off = value(record([row(A, 1000, 'X'), row(B, 8), row(T, 1009)]), p);
+  assert.equal(off.value, null); assert.equal(off.rightsReason, 'total-is-not-the-sum-of-the-classes');
+});
+test('proof table: every entry names its filing, its sentence and a target that can be valued', () => {
+  const { firms } = require('../configs/share-class-rights.json'), ACCN = /^\d{10}-\d{2}-\d{6}$/;
+  const RESULTS = ['count-fixed', 'count-published', 'no-claim', 'held-by-firm', 'sum-of-classes', 'same-claim-not-convertible', 'not-proven'];
+  assert.ok(Object.keys(firms).length > 0);
+  for (const [cik, firm] of Object.entries(firms)) {
+    assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
+    assert.ok(Object.keys(firm.classes).length > 0, firm.symbol);
+    for (const [name, right] of Object.entries(firm.classes)) {
+      const at = `${firm.symbol} ${name}`;
+      assert.match(name, /^ClassOfStock=\w*;$/, at); assert.ok(RESULTS.includes(right.result), at); assert.ok(right.why, at);
+      if (['same-claim-not-convertible', 'not-proven'].includes(right.result)) { assert.equal(right.per, undefined, at); continue; }
+      assert.ok(right.proof.length > 0, at);
+      for (const p of right.proof) {
+        assert.ok(p.quote.length > 20 && p.section, at); assert.match(p.accn, ACCN, at);
+        // The address belongs to the filing that is named (a joint report can lie with a subsidiary, as at Simon Property).
+        assert.match(p.url, /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\d{18}\//, at); assert.equal(p.url.split('/')[7], p.accn.replace(/-/g, ''), at);
+      }
+      if (!right.result.startsWith('count')) { assert.equal(right.per, undefined, at); continue; }
+      assert.ok(right.per > 0 && right.per < 1e6, at); assert.ok(right.into && right.into !== name && !firm.classes[right.into], at);
+      if (right.result === 'count-published') assert.match(right.rateAccn, ACCN, at);
+    }
+  }
+});
