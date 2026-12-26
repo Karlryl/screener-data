@@ -6,7 +6,10 @@
  * snapshot values are read only to describe the difference; they never reach lib/sec-official-statements.js.
  *
  *   node scripts/sec-official-report.js --sec <dir with facts/, subs/, ciks.json> --universe <filter/universum.json>
- *     --snapshots <dir> --as-of YYYY-MM-DD --print <output of scripts/sec-statement-sets.js> [--instances <cache of scripts/sec-instance-fetch.js>] [--out outputs/sec-official] [--workers 3]
+ *     --snapshots <dir> --as-of YYYY-MM-DD --print <output of scripts/sec-statement-sets.js> [--instances <cache of scripts/sec-instance-fetch.js>] [--predecessors <dir with facts/, subs/, print/ of old registrants>] [--out outputs/sec-official] [--workers 3]
+ *
+ * --predecessors joins a registrant with the one it followed, where configs/registrant-changes.json names the pair and the filed figures agree
+ * (lib/sec-registrant-join.js). Without it nothing is joined.
  *
  * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing),
  * <out>/pruefliste.csv (what an independent reader checks against the printed filings).
@@ -20,6 +23,8 @@ const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
+const { checkedChanges } = require('../lib/official-registrant.js');
+const { readChange, joinFacts, joinFilings, joinWithdrawn, markRegistrant } = require('../lib/sec-registrant-join.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
@@ -31,6 +36,7 @@ const END_TOL = 20;
 const FAR = 0.25; // share of the larger figure from which an older quarter counts as far apart
 const CLEARED = require('../configs/sec-registrant-cleared.json').entries, WITHDRAWN = require('../configs/sec-withdrawn-periods.json').entries, READINGS = require('../configs/sec-line-readings.json').entries;
 const SPLITS = require('../configs/sec-splits.json').entries;
+const CHANGES = checkedChanges(require('../configs/registrant-changes.json'));
 const has = (c) => !!c && c.value !== null && c.value !== undefined;
 const dist = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const close = (a, b) => Math.abs(a - b) <= TOL * Math.max(Math.abs(a), Math.abs(b));
@@ -148,11 +154,11 @@ function printedSets(dir, cik) {
  * (scripts/sec-statement-fetch.js). A filing in neither is absent here and its lines stay empty as 'statement-not-read'; a filing that was
  * fetched in part is an error of the run, because its missing page would look like a missing line.
  */
-function printedStatements(opt, cik, facts, withdrawn) {
-  const prints = {}, sets = printedSets(opt.print, cik);
+function printedStatements(opt, cik, facts, withdrawn, oldCik) {
+  const prints = {}, sets = { ...(oldCik && printedSets(path.join(opt.predecessors, 'print'), oldCik)), ...printedSets(opt.print, cik) };
   for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
     if (sets[doc.accn]) { prints[doc.accn] = sets[doc.accn]; continue; }
-    const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
+    const own = path.join(opt.sec, 'face', cik, doc.accn), dir = oldCik && !fs.existsSync(own) ? path.join(opt.predecessors, 'face', oldCik, doc.accn) : own, file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
     const found = statementPages(text('FilingSummary.xml'));
@@ -179,6 +185,44 @@ function printChanges(before, after) {
 function loadFacts(opt, cik) {
   const file = path.join(opt.sec, 'facts', cik + '.json.gz'), plain = fs.existsSync(file) ? readGz(file) : null, instances = cachedInstances(opt.instances, cik);
   return instances.length ? withInstances(plain, instances) : plain;
+}
+
+/** The periodic reports in a filing list. */
+function reportsOf(subs) {
+  const recent = subs?.filings?.recent, out = [];
+  if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) out.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
+  return out;
+}
+
+/**
+ * What the old registrant adds to a firm, or why it adds nothing. Its own history counts too: where its figures may be those of another business or
+ * were withdrawn in full, the two stay apart.
+ * @param {object} opt Arguments of the run. @param {string} cik Today's CIK. @param {object|null} facts companyfacts of it.
+ * @param {object[]} [changes] The read changes of a registrant.
+ * @returns {object|null} null without --predecessors or without a read change; else the finding of joinFacts with change, subs and withdrawn of the old CIK.
+ */
+function predecessor(opt, cik, facts, changes = CHANGES) {
+  const read = opt.predecessors ? readChange(changes, cik, opt.asOf) : null;
+  if (!read) return null;
+  if (read.refused) return { found: read.refused };
+  const { change } = read, file = path.join(opt.predecessors, 'subs', change.oldCik + '.json.gz'), subs = fs.existsSync(file) ? readGz(file) : null;
+  const { facts: joined, ...found } = joinFacts(change, subs && loadFacts({ sec: opt.predecessors, instances: opt.instances }, change.oldCik), facts, opt.asOf);
+  if (!found.joined) return { found };
+  if (Number(subs.cik) !== Number(change.oldCik)) throw new Error('[sec-report] filing list of ' + subs.cik + ' instead of ' + change.oldCik);
+  const history = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
+  const barred = history.unclear ? history.reason : withdrawn.hold;
+  if (barred) return { found: { ...found, joined: false, reason: 'predecessor:' + barred } };
+  return { found, change, subs, withdrawn, facts: joined, reports: reportsOf(subs).filter((f) => f.filed <= change.date) };
+}
+
+/**
+ * What is known of a firm beside its figures; after a join of both registrants.
+ * @param {string} cik Today's CIK. @param {object|null} subs Its filing list. @param {string} asOf Data day. @param {object|null} old Joined result of predecessor(), else null.
+ * @returns {{filings: object[], withdrawn: object, readings: object[], splits: object[]}} Periodic reports, withdrawal notices, read row names and splits.
+ */
+function knownOf(cik, subs, asOf, old) {
+  const own = withdrawnStatements(subs, { asOf, entries: WITHDRAWN }), mine = (x) => x.cik === cik || (old && x.cik === old.found.cik);
+  return { filings: old ? joinFilings(old.change, old.reports, reportsOf(subs)) : reportsOf(subs), withdrawn: old ? joinWithdrawn(own, old.withdrawn) : own, readings: READINGS.filter(mine), splits: SPLITS.filter(mine) };
 }
 
 const sheetOf = (s) => (s.kind === 'comprehensive' ? 'income' : s.kind);
@@ -237,17 +281,16 @@ function breakdownPages(opt, cik) {
 function processFirm({ cik, listings }, opt) {
   const subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
   const subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
-  const instances = cachedInstances(opt.instances, cik), facts = loadFacts(opt, cik);
-  const recent = subs?.filings?.recent, filings = [];
-  if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
-  const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
-  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik) }, official = officialStatements(facts, { ...basis, registrant });
+  const instances = cachedInstances(opt.instances, cik), alone = loadFacts(opt, cik), old = predecessor(opt, cik, alone), joined = old?.found.joined === true;
+  const facts = joined ? old.facts : alone, known = knownOf(cik, subs, opt.asOf, joined ? old : null), { withdrawn } = known, registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
   const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
-  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)) };
+  if (joined) markRegistrant(official, new Set(old.reports.map((f) => f.accn)), old.change);
+  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)) };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };
@@ -272,16 +315,17 @@ function processFirm({ cik, listings }, opt) {
     row.annual = compareYears(official, snap?.annual);
     row.set = cutOver(official);
     row.questions = questions(facts, official);
-    row.figures = figures(official, subs);
+    row.figures = figures(official, subs, joined ? old.subs : null);
+    if (old) row.predecessor = old.found;
     return row;
   });
   return { entry, rows, unread, off };
 }
 
 /** The figures an independent reader checks against the filing: value or reason, and the filings behind it. */
-function figures(official, subs) {
-  const q = official.quarters[0], y = official.years[0], recent = subs?.filings?.recent, out = {};
-  const link = (accn) => { const i = recent ? recent.accessionNumber.indexOf(accn) : -1; return 'https://www.sec.gov/Archives/edgar/data/' + Number(subs?.cik || 0) + '/' + accn.replace(/-/g, '') + '/' + (i >= 0 ? recent.primaryDocument[i] : ''); };
+function figures(official, subs, oldSubs) {
+  const q = official.quarters[0], y = official.years[0], out = {};
+  const link = (accn) => { const at = (s) => s?.filings?.recent?.accessionNumber.indexOf(accn) ?? -1, home = at(subs) < 0 && at(oldSubs) >= 0 ? oldSubs : subs, i = at(home), recent = home?.filings?.recent; return 'https://www.sec.gov/Archives/edgar/data/' + Number(home?.cik || 0) + '/' + accn.replace(/-/g, '') + '/' + (i >= 0 ? recent.primaryDocument[i] : ''); };
   for (const [period, row, names] of [['newest quarter', q, ['revenue', 'grossProfit', 'operatingIncome', 'netIncome']], ['newest year', y, ['operatingCashFlow', 'capex']]]) for (const name of names) {
     const c = row?.[name];
     if (!c) { out[name] = { period, reason: official.status === 'ok' ? 'no-row' : official.status }; continue; }
@@ -513,7 +557,7 @@ function summarise(rows) {
 
 async function main(argv) {
   const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(3, os.availableParallelism() - 1))) };
-  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--out': 'out', '--workers': 'workers' };
+  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--predecessors': 'predecessors', '--out': 'out', '--workers': 'workers' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['sec', 'universe', 'snapshots', 'asOf', 'print'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }
@@ -535,7 +579,8 @@ async function main(argv) {
   })));
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
   const byCik = (a, b) => (a.cik < b.cik ? -1 : 1), away = off.filter((x) => x.lines.length).sort(byCik), lost = losesRows(off);
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
+  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away },
+    ...(opt.predecessors && { predecessors: rows.filter((r) => r.predecessor).map((r) => ({ ticker: r.ticker, cik: r.cik, ...r.predecessor })) }), ...summarise(rows) };
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
@@ -551,4 +596,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { predecessor, knownOf, notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
