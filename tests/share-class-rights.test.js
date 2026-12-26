@@ -26,6 +26,11 @@ test('DraftKings: a class without a claim adds nothing', () => {
   const out = value(record([row(A, 498291090, 'DKNG', 17.05), row(B, 393013951)]), proof({ [B]: { result: 'no-claim' } }));
   assert.ok(Math.abs(out.value - 498291090 * 17.05) < 1);
 });
+test('Sunoco: a class that lies wholly with own subsidiaries adds nothing, and does not prove its neighbour', () => {
+  const own = { result: 'held-by-firm' }, r = record([row(A, 1000, 'X'), row(C, 160)]);
+  assert.equal(value(r, proof({ [C]: own })).value, 10000);
+  assert.equal(value(record([...r.classes, row(B, 510)]), proof({ [C]: own, [B]: { result: 'same-claim-not-convertible' } })).rightsReason, 'class-right-not-proven');
+});
 test('one class without a proof leaves the value empty and the lower bound as it was', () => {
   const r = record([row(A, 1000, 'X'), row(B, 100), row(C, 100)]);
   for (const [classes, why] of [[{ [B]: same }, 'class-not-in-the-proof'], [{ [B]: same, [C]: { result: 'not-proven' } }, 'class-right-not-proven'], [{ [B]: same, [C]: { result: 'same-claim-not-convertible' } }, 'class-right-not-proven']]) {

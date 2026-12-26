@@ -1,6 +1,6 @@
 # Question of method for Codex: a class without a price that can be exchanged into the listed one
 
-Written on 2026-12-26. **Nothing is changed by this page.** Codex decides from 29.12. on.
+Written on 2026-12-26. **Nothing is switched on.** Codex decides from 29.12. on.
 
 ## The question
 
@@ -48,10 +48,28 @@ Places (u: list of unprofitable firms). All 189 with their classes: `s11-klasse-
 
 ## Proposal
 
-Allow it only with a proof per class in `configs/share-count-gaps.json`: accession number of the newest annual report, section, sentence, rate. Rate exactly one, exchange at the choice of the holder or on sale, class with a claim on the profit or tied to a unit that has one. The source label names the calculation. Without a proof the value stays empty. Before the release: the double count in EV/sales is solved, and a second reader confirms the sentences. Confidence that this is right as a method: 80 %.
+`lib/share-class-rights.js` holds the rule. It is switched off: only `scripts/official-size-report.js --class-rights <file>` uses it.
 
-A smaller step needs no such decision: for 21 of the 189 firms the unlisted classes are at most 1 % of the shares. Their lower bound is close to the whole value and could be shown as "at least".
+1. Value = price of the listed class x (its shares + the shares the other classes can be exchanged into). Of several listed classes each keeps its own price; an unlisted class takes the price of the class it can be exchanged into.
+2. Each class has one of four results. `count-fixed`: a constant rate stands in the report, and the holder may exchange at any time or has the same claim to dividends and liquidation. `count-published`: the rate moves and the report with the count prints it (Visa); the rate of another report does not count. `no-claim`: the class takes no part in the profit and cannot be exchanged; it adds nothing. `held-by-firm`: the report says that the whole class lies with the firm or its wholly owned subsidiaries; like own shares it adds nothing.
+3. One class without a proof leaves the value empty. The lower bound stays as it is today.
+4. A proof ends with the next annual report, when a new class stands on the cover, and when shares were issued after the count.
+5. The source label names the calculation and the report with the rights.
+
+## Second question of method: the same claim without an exchange
+
+TOP Financial: class A and class B "rank pari passu with one another and have the same rights, preferences, privileges and restrictions" except for voting and conversion (exhibit 4 of the annual report), but class B cannot be converted into class A. Sunoco: the class D units are "economically equivalent" to the common units, and no exchange is mentioned. May such a class be counted at the price of the listed one? Until this is decided the result is `same-claim-not-convertible` and the value stays empty.
+
+## What has to change in the ratios before it is switched on
+
+They stand in `lib/official-ratios.js` of #276 and were not touched here.
+
+- **EV/sales today** adds to the market value the net debt, the part of other owners (`MinorityInterest` and the redeemable rows) and preferred stock, all at book value. For the firms of this page it is empty, because `everyClassPriced` of the cash file is false. So nothing is counted twice today.
+- **Rule needed:** when units that can be exchanged for shares are in the market value (`byRight` with `unit`), the part of other owners that belongs to these units must not be added again. The part of owners of other subsidiaries still has to be added. Where the balance sheet prints only one amount for both, EV/sales stays empty.
+- `everyClassPriced` must stay false for these firms until that rule exists.
+- **P/E and dividend yield** compare market value / price with the diluted shares behind the earnings per share and empty the ratio above 1.25. With units in the market value the comparison has to use the shares without units; otherwise both stay empty although price and earnings per share fit.
+- **P/S** needs no change: the units belong in the value, because the revenue is the one of the whole firm.
 
 ## Beside the question
 
-The share report ties the symbol QSR to the partnership units (102,926,279) and leaves the common shares (348,350,731) without a listing. No full value comes from it, but the lower bound of USD 8.1 billion names the wrong class; with the common shares it would be about USD 27.4 billion. The place is `linkListings` in `lib/sec-official-shares.js` (`only-class-without-letter`). That head is frozen; nothing was changed.
+The share report ties the symbol QSR to the partnership units (102,926,279) and leaves the common shares (348,350,731) without a listing. No full value comes from it, but the lower bound of USD 8.1 billion names the wrong class; with the common shares it would be about USD 27.4 billion. The place is `linkListings` in `lib/sec-official-shares.js` (`only-class-without-letter`). This branch corrects it: a listing titled as shares is never tied to units. In the stored input of 2026-12-19 this changes Restaurant Brands only (read off the class names of all firms with units on the cover, not run).
