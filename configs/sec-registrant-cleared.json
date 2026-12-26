@@ -1,0 +1,4 @@
+{
+  "_comment": "Lifts the status registrant-history-unclear (lib/sec-registrant-history.js) for one CIK, after a person has read the filing. Per CIK (ten digits): filing (sec.gov link to the filing that names the accounting acquirer), accountingAcquirer (its name as printed), registrantHistoryIsAcquirers (true only if the past figures under this CIK are the acquirer's), through (last change of name the entry covers, YYYY-MM-DD). An incomplete entry lifts nothing.",
+  "entries": {}
+}

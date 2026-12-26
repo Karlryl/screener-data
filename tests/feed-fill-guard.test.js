@@ -141,6 +141,8 @@ assert.equal(explained({ ...heldRow, g: 12 }, 'r40'), false, 'without fcf');
 for (const field of ['g', 'roe', 'gm', 'fcf', 'po', 'sc', 'b']) assert.equal(explained(heldRow, field), false, field);
 assert.equal(explained({ aus: ['market-cap-missing', 'data-suspect'] }, 'mc'), false);
 assert.equal(explained({ aus: ['P/E wird nicht gezeigt, die Kursmeldung von Yahoo vom 02.10.2026 ist zu alt.'] }, 'fpe'), false, 'P/E hint is not the forward P/E hint');
+assert.equal(explained({ aus: ['Dividendenrendite wird nicht gezeigt, die Kursmeldung von Yahoo vom 02.10.2026 ist zu alt.'] }, 'dy'), true, 'stale quote explains the yield');
+assert.equal(explained({ aus: ['Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.'] }, 'dy'), false, 'a yield Yahoo does not name is a plain gap');
 assert.equal(explained({}, 'mc'), false, 'a row without aus');
 assert.equal(explained({ g: 12, aus: [staleFcfCode] }, 'r40'), true, 'stale FCF with growth explains empty r40');
 assert.equal(explained({ aus: [staleFcfCode] }, 'r40'), false, 'stale FCF without growth does not explain r40');

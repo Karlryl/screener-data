@@ -11,7 +11,7 @@ Engineer-to-engineer reference. No marketing copy. Agent rules: `CLAUDE.md`, `AG
 - **Inputs:** Yahoo Finance (`yahoo-finance2`), SEC EDGAR XBRL (financial-statement extension), SEC EDGAR Form 4 (insider transactions), SEC EDGAR 13F-HR (institutional holdings), NASDAQ Screener API, OTC Markets (OTCQX / OTCQB / Expert), the exchange and listing adapters in `discovery/`, and exchange-printed quarterly revenue (`docs/exchange-quarters-store.md`).
 - **Universe:** about 24 000 tickers in `watchlist.json` (24 148 on 2026-10-22), refreshed each run by `refresh-universe.js` (cap `MAX_UNIVERSE` 25 000).
 - **Outputs:** one vintage per run in `board-history/<date>/` (13 sector boards plus `survival`, with `calibration.json` and `regime.json`). On the `gh-pages` branch: `index.html` (status page) and `outputs/` (findash export `outputs/findash-export/v1`, coverage marker, macro regime, rank-IC, pull stats). `outputs/` and `snapshots/` are git-ignored on `main`.
-- **Schedule:** `cron: '17 2 * * 2-6'` (Tue–Sat 02:17 UTC) plus `workflow_dispatch`. GitHub starts scheduled runs late: between 2026-10-15 and 2026-10-22 they began between 06:56 and 07:38 UTC. Main pipeline: `.github/workflows/daily-pull.yml`; 12 further workflows in the same directory (PR check, heartbeat, weekly guard, monthly plan-check, monthly SEC-XBRL, small-cap pull, TV reachability, exchange quarters, exchange-check shadow, computed-margin A/B, early-detection research data, findash watchdog).
+- **Schedule:** `cron: '17 2 * * 2-6'` (Tue–Sat 02:17 UTC) plus `workflow_dispatch`. GitHub starts scheduled runs late: between 2026-10-15 and 2026-10-22 they began between 06:56 and 07:38 UTC. Main pipeline: `.github/workflows/daily-pull.yml`; 13 further workflows in the same directory (PR check, heartbeat, weekly guard, monthly plan-check, monthly SEC-XBRL, small-cap pull, TV reachability, exchange quarters, HK interims, exchange-check shadow, computed-margin A/B, early-detection research data, findash watchdog).
 - **Wall-clock per run:** about 80 to 90 min for the successful runs between 2026-10-14 and 2026-10-22 (highest job `timeout-minutes: 200`, the pull matrix).
 - **Runtime:** Node 22 (`engines.node >=22`).
 
@@ -29,7 +29,7 @@ This is a discovery / screener tool. The official score measures quality, never 
 - **`prices`** (sharded): `pull-historical-prices.js`.
 - **`merge`**: merges shard snapshots and manifests, runs the F-12 filter (`scripts/filter-snapshot-merge.js`), the freshness and two-stage coverage gates, commits to `main` and deploys to Pages.
 - **`scoring`**: `src/scoring/run-screener.js`, `scripts/write-findash-export.js`, Pages deploy of the scoring output, then writes and commits the `board-history/` vintage.
-- **Guards:** `entdeckungs-waechter`, `earnings-transport-waechter`, `jahres-ausreisser-waechter`, `druckenmiller-guard`, `feed-fill-waechter`; **`laufstatus`** runs after all jobs and summarises the run.
+- **Guards:** `entdeckungs-waechter`, `earnings-transport-waechter`, `jahres-ausreisser-waechter`, `druckenmiller-guard`, `feed-fill-waechter`, `quartals-rueckstand-waechter` (red when the board quarter lag watcher in `scoring` crashed, wrote no report of the run day, or wrote an incomplete one: a source, a SEC manifest or store entries it could not read); **`laufstatus`** runs after all jobs and summarises the run.
 
 ## Scoring
 
@@ -45,7 +45,7 @@ This is a discovery / screener tool. The official score measures quality, never 
 
 ```
 .
-├── .github/workflows/        # daily-pull.yml (main pipeline) + 12 further workflows
+├── .github/workflows/        # daily-pull.yml (main pipeline) + 13 further workflows
 ├── pull-yahoo.js             # fundamentals + quotes, sharded (--shard i/N)
 ├── pull-historical-prices.js # daily OHLCV, sharded
 ├── pull-earnings-dates.js    # Yahoo earnings calendar

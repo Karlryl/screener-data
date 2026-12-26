@@ -1,0 +1,79 @@
+[
+ {
+  "id": "pr263-6870.TWO-ps",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-28",
+  "ticker": "6870.TWO",
+  "board": "filter/universum",
+  "feld": "ps",
+  "op": "null",
+  "grund": "Das P/S war am 25.12.2026 falsch (61,73), weil Yahoo die neuen Aktien mit dem Kurs einer alten multipliziert hat."
+ },
+ {
+  "id": "pr263-6870.TWO-pe",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-28",
+  "ticker": "6870.TWO",
+  "board": "filter/universum",
+  "feld": "pe",
+  "op": "null",
+  "grund": "Das P/E war am 25.12.2026 falsch (340,38), weil Yahoo den Gewinn je neue Aktie neben den Kurs einer alten gestellt hat."
+ },
+ {
+  "id": "pr263-6870.TWO-fpe",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-28",
+  "ticker": "6870.TWO",
+  "board": "filter/universum",
+  "feld": "fpe",
+  "op": "null",
+  "grund": "Das Forward P/E war am 25.12.2026 falsch (1,84), weil es einen Gewinn von 289 TWD je Aktie voraussetzt."
+ },
+ {
+  "id": "pr263-6870.TWO-dy",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-28",
+  "ticker": "6870.TWO",
+  "board": "filter/universum",
+  "feld": "dy",
+  "op": "null",
+  "grund": "Die Dividendenrendite bleibt leer, bis geprüft ist, ob Kurs und Dividende nach dem Split zusammenpassen."
+ },
+ {
+  "id": "pr263-6870.TWO-d52",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-28",
+  "ticker": "6870.TWO",
+  "board": "filter/universum",
+  "feld": "d52",
+  "op": "null",
+  "grund": "Der Abstand zum 52-Wochen-Hoch bleibt leer, bis geprüft ist, ob Kurs und Hoch nach dem Split zusammenpassen."
+ },
+ {
+  "id": "pr263-CORD.L-ath",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "ticker": "CORD.L",
+  "board": "filter/universum",
+  "feld": "ath",
+  "op": "null",
+  "grund": "Der Abstand zum Allzeithoch war am 25.12.2026 falsch (-16,4 %), weil Yahoo für den 21.12.2026 einen falschen Schlusskurs geliefert hat."
+ },
+ {
+  "id": "pr263-OCI.L-ath",
+  "pr": 263,
+  "gueltigAb": "2026-12-26",
+  "gueltigBis": "2026-12-31",
+  "ticker": "OCI.L",
+  "board": "filter/universum",
+  "feld": "ath",
+  "op": "null",
+  "grund": "Der Abstand zum Allzeithoch war am 25.12.2026 falsch (-36,8 %), weil Yahoo für den 21.12.2026 einen falschen Schlusskurs geliefert hat."
+ }
+]

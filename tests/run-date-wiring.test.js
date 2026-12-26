@@ -6,7 +6,7 @@
 // unchanged list. The day is frozen once in job `prep` and every other job reads it from there.
 // This test reads the workflow files themselves (block pattern of tests/zweig-wache.test.js):
 //   presence - each job except prep sets RUN_DATE_UTC at job level from prep's output: directly (it needs prep), or relayed by
-//              a job it needs whose own output run_date is prep's (scoring relays it to the two jobs pinned to `needs: scoring`);
+//              a job it needs whose own output run_date is prep's (scoring relays it to the jobs pinned to `needs: scoring`);
 //              prep freezes it from the UTC clock exactly once
 //   absence  - no other place assigns RUN_DATE_UTC (no step env, no shell assignment, no $GITHUB_ENV write)
 // Break-once on every start, on the file text in memory: a job without the env line, a job without prep in needs and a
