@@ -75,8 +75,8 @@ Two readers who did not see the list read 42 firms of it from the original docum
 
 A separate review of the code found Copel's operating income (a subtotal of -616 million) and the silent old row of JBS; both are fixed. Then all 272 rows were searched for the same three
 kinds of error with wider patterns than the reader's own:
-- profit of all as the owners' profit: five more cells emptied (Cameco, Cenovus, Frontline, NICE, Taseko). The other 260: 146 where total less minorities gives the figure, 96 from filings
-  without any minorities, 18 whose name says that it is the owners' share;
+- profit of all as the owners' profit: five more cells emptied (Cameco, Cenovus, Frontline, NICE, Taseko). The other 260: 146 where total less minorities gives the figure, 96 where no
+  statement but the cash flows prints minorities (DRDGOLD and South Bow have a payment tagged so there, but none in the balance sheet), 18 whose name says that it is the owners' share;
 - subtotal as a result: no further operating income; Hafnia's gross profit emptied. A script followed each of the 213 operating incomes from the rows above or to the profit below, 205 in
   both directions, some only when rows are left out as subtotals: support, no proof;
 - gross row above a net row: none besides Safe Bulkers.
