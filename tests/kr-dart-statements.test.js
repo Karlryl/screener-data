@@ -224,10 +224,18 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
       assert.deepEqual([q4({ ...now, py: 25 }).value, q4({ ...now, py: 25 }).gap], [null, 'nine-months-restated']);
       assert.equal(q4(now).note, 'scope-unconfirmed', 'a report without the column confirms nothing');
       assert.equal(q4({ ...now, py: 30 }, 'OFS').note, 'scope-unconfirmed', 'another basis confirms nothing');
+      // the first quarter and the half year of the next year show a restatement months before its Q3 report
+      const early = (reports) => at(read(S, { ...year(S, 2025, line, cols), ...Object.fromEntries(Object.entries(reports).map(([k, c]) => ['2026-' + k, filing(S, { [line]: c })])) }).quarters, '2025-12-31', line);
+      const q1 = (n) => (cash ? { v: 12, py: n } : { v: 12, y: 12, pq: n, py: n }), half = (n) => (cash ? { v: 24, py: n } : { v: 12, y: 24, py: n });
+      assert.deepEqual([early({ 11013: q1(8) }).value, early({ 11013: q1(8) }).gap], [null, 'first-quarter-restated']);
+      assert.deepEqual([early({ 11012: half(18) }).value, early({ 11012: half(18) }).gap], [null, 'half-year-restated']);
+      assert.equal(early({ 11013: q1(8), 11014: { ...now, py: 30 } }).gap, 'first-quarter-restated', 'any restated part withholds it');
+      assert.deepEqual([early({ 11013: q1(10), 11012: half(20) }).value, early({ 11013: q1(10), 11012: half(20) }).note], [14, 'scope-unconfirmed'], 'the same half year does not confirm nine months');
     }
     const fcf = read(S, year(S, 2025, 'operatingCashFlow', [1, 2, 3, 9].map((v) => ({ v })), { extra: (i) => ({ capex: { v: i + 1 } }) }));
     assert.deepEqual([at(fcf.quarters, '2025-12-31', 'freeCashFlow').value, at(fcf.quarters, '2025-12-31', 'freeCashFlow').note], [5, 'scope-unconfirmed']);
-  }, ["differs(again.value, filed.ytd) ? emptyCell('nine-months-restated'", "false ? emptyCell('nine-months-restated'"], ["note: 'scope-unconfirmed'", 'note: undefined']);
+  }, ['if (differs(again.value, own)) return', 'if (false) return'], [", ['-11012', 'half-year-restated']", ''], [", ['-11013', 'first-quarter-restated']", ''],
+    ["if (code === '-11014') confirmed", 'confirmed'], ["note: 'scope-unconfirmed'", 'note: undefined']);
 
   await rule('a firm that moves from separate to consolidated statements: no figure and no comparison across the two', (S) => {
     for (const [line, cols] of [['revenue', nine], ['operatingCashFlow', nine.map((c) => ({ v: c.y ?? c.v }))]]) {
@@ -245,7 +253,9 @@ const pick = (S, rows, basis = 'CFS') => S.pickStatements(rows, basis).lines;
     const q1 = at(r.quarters, '2026-03-31', 'revenue');
     assert.deepEqual([q1.yearBefore, q1.growth.value], [{ value: 60, column: 'comparison column of the same report' }, 100]);
     assert.equal(at(r.years, '2025-12-31', 'revenue').growth.value, 100);
-    assert.equal(at(r.quarters, '2025-12-31', 'revenue').growth.gap, 'derived-quarter-has-no-comparison-column');
+    assert.equal(at(r.quarters, '2025-12-31', 'revenue').gap, 'first-quarter-restated', '80 filed, 60 printed a year later');
+    const { '2026-11013': _later, ...unrestated } = reports;
+    assert.equal(at(read(S, unrestated).quarters, '2025-12-31', 'revenue').growth.gap, 'derived-quarter-has-no-comparison-column');
     assert.equal(at(r.quarters, '2025-03-31', 'revenue').growth.gap, 'no-comparison-column');
     const op = (pq) => at(read(S, { '2026-11013': filing(S, { operatingIncome: { v: 5, y: 5, pq, py: pq } }) }).quarters, '2026-03-31', 'operatingIncome').growth;
     assert.equal(op(-5).gap, 'year-before-not-positive');
