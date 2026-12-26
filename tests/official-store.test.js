@@ -272,6 +272,8 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const old = fresh('stub'); fs.cpSync(whole, old, { recursive: true }); assert.equal((await input(old, D2, { source: sec({ day: after(D2), stub: [at17] }) })).complete, true); assert.deepEqual(loadManifest(old).notes.daysWithoutIndex, [at17], 'a later index is there: named');
     await input(old, '2026-12-22', { source: sec({ day: '2026-12-23', stub: [at17] }) }); assert.deepEqual(loadManifest(old).notes.daysWithoutIndex, [at17]);
     await input(old, '2026-12-23'); assert.deepEqual([loadManifest(old).notes.daysWithoutIndex, loadManifest(old).firms[pad(2)].newest.accn], [[], accn(2, 2)]);
+    const long = loadManifest(old); long.notes.daysWithoutIndex = ['2025-11-19', '2025-11-20']; put(path.join(old, 'manifest.json'), long);
+    await input(old, '2026-12-24'); assert.deepEqual(loadManifest(old).notes.daysWithoutIndex, ['2025-11-20'], 'a day SEC never published is named for 400 days');
   });
   await check('a filing the filing list never shows: a letter holds no firm, a report or notice for thirty days, then it is named', async () => {
     const never = [accn(1, 3)], far = async (dir, asOf, unlisted) => { await input(dir, asOf, { source: sec({ day: after(asOf), unlisted }) }).catch((e) => { if (!/no cover pages/.test(e.message)) throw e; }); return loadManifest(dir); };   // the stand-in has no notes data of 2027
@@ -482,7 +484,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const r = packed(p, inputs, { min: 20, minCash: 0, first: undefined, before: past }); assert.deepEqual(r.reasons, []);
     // The switch itself opens the package, with the lines of daily-pull.yml: pointer, name, checksum, day.
     const opened = openStore(r.out, TMP); assert.deepEqual([opened.status, opened.asOf], [0, asOf], opened.said);
-    const { store } = opened, at = (n) => path.join(store, n); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
+    const { store } = opened, at = (n) => path.join(store, n); assert.deepEqual(require('../scripts/official-new-reports.js').lateDays(at('store.json'), asOf), [], 'the days without an index are read out of the package'); assert.equal(JSON.parse(fs.readFileSync(at('store.json'))).admitted, admitted.length);
     const { records } = await assemble({ asOf, snapshots: raw, statements: at('statements'), dates: at('dates'), size: at('size'), admission: at('admission'), rounding: at('rounding'), ciks: at('ciks.json'), fx: at('official-fx.json') });
     put(at('records.ndjson.gz'), gz(records.map((x) => JSON.stringify(x)).join('\n')));
     const manifest = await writeCorpus({ records: at('records.ndjson.gz'), store: at('store.json'), raw, out: path.join(TMP, 'corpus'), eps: at('eps.json'), cash: at('cash.json'), day: asOf, asOf, min: 20 });
