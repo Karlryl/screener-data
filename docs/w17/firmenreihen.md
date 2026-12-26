@@ -28,7 +28,7 @@ One small file per listing, `<cik>-<ticker>.json` (Windows knows no file named C
 - One currency per firm, that of the newest report.
 - Lists with a `ticker` field, never tickers as keys: the guard over the public tree forbids the key `pep`.
 
-Reasons for a whole firm: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `no-periodic-report`, `no-companyfacts`, `several-currencies-in-one-filing`, `withdrawn-by-issuer`, `newest-report-not-read-yet`, `older-report-not-read-yet`, `business-left-after-the-report`, `company-was-bought`, `deal-not-read-yet`, `report-not-readable`, `no-figure-in-any-quarter`, `not-in-sec-ticker-list`, `series-check-failed`.
+Reasons for a whole firm: `files-20-F`, `files-40-F`, `registrant-history-unclear`, `no-periodic-report`, `no-companyfacts`, `several-currencies-in-one-filing`, `withdrawn-by-issuer`, `newest-report-not-read-yet`, `older-report-not-read-yet`, `not-calculated-again-yet` (all reports are read, the calculation of a newer version of this program is still open), `business-left-after-the-report`, `company-was-bought`, `deal-not-read-yet`, `report-not-readable`, `no-figure-in-any-quarter`, `not-in-sec-ticker-list`, `series-check-failed`.
 Reasons of a cell are those of the reader, plus `period-differs-from-the-quarter`, `currency-differs-from-the-newest-report`, `source-incomplete`, `line-not-built` and `label-names-another-line`: net income is the parent's, so a figure printed under the name of another line (comprehensive income, continuing operations, including minority interest) is empty.
 
 **A business that has left takes the whole series away**, by the rule and the table of the box (`docs/w17/letzte-meldung.md`, section "A business that has left"): Corteva's quarters hold the seed business it spun off on 2026-10-01, all eight of them. A purchase takes nothing away. The series comes back with the first report whose period begins on or after that day, or as soon as a reader has seen in the newest report that this business is shown as discontinued operations. It goes again with an annual report whose year began before that day, unless a reader has entered the deal as discontinued. Affected on 2026-12-22: the eleven firms named there (CTVA, IP, CNP, YUM, SGRY, COLD, REXR, CSR, NHP, MOD, MSGK); some of them have no series for another reason. When the series is back, older quarters can still hold the business; where a later filing shows it, they are empty (next section).
@@ -68,7 +68,10 @@ Newest four quarters without a gap: revenue 1,528, net income 1,416, revenue and
 `sec-latest` already learns from SEC's daily index who filed and reads companyfacts and the printed pages of the newest report. The kept state holds, per firm, the printed income statements of the last 1,520 days (two years, the fiscal year of the oldest quarter and its comparison year). The new page joins them and **the full reader runs again over all of it**, with that day's companyfacts, filing list, withdrawals and names. So nothing is patched onto an old series: a restatement, a withdrawal or a changed registrant is judged as the full reader judges it.
 - No further request to SEC for a normal filing.
 - From the moment the index names a filing until it is read, the firm has no series, also not the old one.
-- An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole.
+- An older report that is missing (new listing, lost state) is fetched by `quarters`, after the box is saved. Until then: `older-report-not-read-yet`. Never a silent hole. The
+  same reason stands when only the series is missing or belongs to another filing list while the box shows the newest report. When all pages are there and only the version is older, it is `not-calculated-again-yet`.
+- The newest quarter and the box are two readings of one report. Where both give revenue or net income for the same days, they must agree, otherwise the firm
+  has no file (`series-check-failed`). On the box of 23.12.2026: 2,925 pairs of 1,465 firms, no difference.
 - An error in the quarters of a firm leaves its box as it is. What only the quarters lack is never fetched while the box is being updated, but by `quarters` afterwards; until then the firm has no series.
 - A series made by an older `READER` or `SERIES`, or one that waits to be read again, is not published, whatever it holds.
 - When the reader or a hand table changes, raise `READER` (not for `configs/sec-business-exits.json`: the next run looks at every firm whose rows there changed, and until then it has no series); when a cell of this file changes, raise `SERIES`. Each firm is then read again, with the pages already kept. The kept pages are parsed ones: when the parsing changes (`lib/sec-statement-page.js`, `fromPage`), make a new start state and a new cache key instead. `READER` is still 1: no state of an older reader exists.
@@ -93,10 +96,22 @@ In this run 1,833 firms filed a report. Between two neighbouring runs 0 to 287 f
 ## Steps in the data run
 In `sec-latest`: the kept series is restored from its own cache entry (`sec-quarter-series-`) and passed to the update of the box
 (`--series-state`, `--series-seed`; 30 minutes at most). The box is saved and uploaded. Only then `quarters` fetches missing older reports
-(10 minutes at most), writes the folder and checks it. A folder that fails its check is neither kept nor handed on.
+(10 minutes at most) and writes the folder. **What was read is kept from then on, whether or not the folder passes its check**, which is a step of
+its own; only a folder that passes is handed on. After a raised `SERIES` a day brings back some 350 firms, so the folder stays
+below half of the listings for about three days; after a raised `READER` it is back on the first day, because the update of the box reads the same
+firms; after a lost cache with a start state of twelve weeks ago it took four (replayed on 2026-12-25 with made-up answers of SEC). The list of
+official figures can come back a day after the folder. Without this order each of those days would have been thrown away. It also means: what a
+faulty reader has read is kept even if its folder was never published, so its correction needs a new version number every time; when the pages themselves were read wrongly, a new start state and a new cache key (see "Daily step"),
+because a kept page is not read again.
+
+A firm that was tried in vain goes behind all others the next time (`tried`, the day, in its kept entry). Before, five firms that SEC refuses every
+day would have stopped the run each day before the firms behind them. The cache is asked a second time, after a minute and a half, when the first answer names no entry: one
+failed answer would make the start state count, and what is saved from it would replace the good state. The key carries the attempt, so a repeated
+run can save too. When the box and the newest quarter disagree, the firm has no quarters (`series-check-failed`) and the log names it.
 
 In `scoring`, behind the check of the box (which removes all of `v1/sec` when it fails) and before the guard over the public tree: the folder is
-fetched and checked again, and removed as a whole when it is missing or bad. All steps are fail-soft, and `sec-latest` stays out of the `needs`
+fetched and checked again, and removed as a whole when it is missing or bad (a refused one leaves a mark for the list of official figures,
+`docs/w17/amtliche-ansicht.md`). All steps are fail-soft, and `sec-latest` stays out of the `needs`
 of `scoring`.
 
 Both artifacts carry the number of the attempt in their name, and `scoring` takes only those of its own attempt. A repeated run therefore never
