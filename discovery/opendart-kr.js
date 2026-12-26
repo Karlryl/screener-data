@@ -27,6 +27,7 @@
 'use strict';
 const https = require('https');
 const zlib = require('zlib');
+const { redactKey } = require('../lib/kr-dart-quarters.js');
 
 const CORPCODE_URL = 'https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key=';
 
@@ -104,7 +105,8 @@ function unzipFirstEntry(buf) {
     comp = buf.slice(dataStart, cdIdx > 0 ? cdIdx : undefined);
   }
   if (method === 0) return comp;                    // STORED
-  if (method === 8) return zlib.inflateRawSync(comp); // DEFLATE
+  // CORPCODE.xml unpacked was about 30 MB (19.08.2026); the cap stops a zip bomb (security review 19.12.2026, L3)
+  if (method === 8) return zlib.inflateRawSync(comp, { maxOutputLength: 256 * 1024 * 1024 }); // DEFLATE
   throw new Error('unsupported ZIP method ' + method);
 }
 
@@ -170,7 +172,7 @@ async function fetchOpenDartKr({
     console.log(`  [OpenDART] ${result.size} listed KR stocks (stock_code set)`);
   } catch (e) {
     result.partial = true;
-    console.error('  [OpenDART] Failed: ' + e.message);
+    console.error('  [OpenDART] Failed: ' + redactKey(e && e.message, key));
   }
   return result;
 }
@@ -181,6 +183,6 @@ if (require.main === module) {
   fetchOpenDartKr().then(m => {
     console.log('Total:', m.size);
     const sample = [...m.entries()].slice(0, 8);
-    for (const [t, info] of sample) console.log(' ', t, '-', info.name, '(corp', info.corpCode + ')');
-  }).catch(console.error);
+    for (const [t, info] of sample) console.log(redactKey(`  ${t} - ${info.name} (corp ${info.corpCode})`, process.env.OPENDART_KEY));
+  }).catch(e => console.error(redactKey(e && e.message, process.env.OPENDART_KEY)));
 }

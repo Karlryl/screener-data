@@ -44,6 +44,9 @@ const WORKFLOWS = [
     top: "  group: ${{ github.event_name == 'schedule' && 'main-push' || format('manual-{0}', github.run_id) }}" },
   { file: 'hk-interims', job: 'fetch', prefix: 'hk-interims',
     top: "  group: ${{ github.event_name == 'schedule' && 'main-push' || format('manual-{0}', github.run_id) }}" },
+  // Own group, outside main-push (review of PR #212, P2-3): a later schedule in main-push would replace a pending daily
+  // run there. No workflow-level block at all (one with the job's group name would deadlock).
+  { file: 'kr-dart-quarters', job: 'fetch', prefix: 'kr-dart-quarters', top: null },
 ];
 
 /** @param {string} wf Workflow text. @param {string} job Job id. @returns {string} The lines of the job up to its `steps:`. */
@@ -78,7 +81,12 @@ function assertGuard(w, wf) {
     `${w.file}: the job needs exactly: main runs share one group, other refs get a group per run, a queued run never cancels a running one`);
   assert.match(checkoutStep(wf), /\n {10}ref: \$\{\{ github\.ref \}\}( {2}#.*)?(\n|$)/,
     `${w.file}: Checkout must name ref: \${{ github.ref }}, else the waiting run builds on the commit current at its creation`);
-  assert.ok(wf.includes(`\nconcurrency:\n${w.top}\n  cancel-in-progress: false\n`), `${w.file}: the workflow-level group changed`);
+  if (w.top === null) {
+    assert.ok(!/^concurrency:/m.test(wf), `${w.file}: no workflow-level group`);
+    assert.ok(!wf.split('\n').some(l => !/^\s*#/.test(l) && l.includes('main-push')), `${w.file}: must stay outside main-push`);
+  } else {
+    assert.ok(wf.includes(`\nconcurrency:\n${w.top}\n  cancel-in-progress: false\n`), `${w.file}: the workflow-level group changed`);
+  }
 }
 
 let pass = 0, fail = 0;
@@ -101,7 +109,9 @@ for (const w of WORKFLOWS) {
       'block only in a comment': wf.replace('\n    concurrency:\n', '\n    # concurrency:\n'),
       'checkout ref removed': wf.replace(/ {8}with:\n {10}ref: \$\{\{ github\.ref \}\}.*\n/, ''),
       'checkout ref points at the creation commit': wf.replace('ref: ${{ github.ref }}  #', 'ref: ${{ github.sha }}  #'),
-      'workflow-level group touched': wf.replace('\nconcurrency:\n  group: ', '\nconcurrency:\n  group: x-'),
+      'workflow-level group touched': w.top === null
+        ? wf.replace('\njobs:\n', '\nconcurrency:\n  group: main-push\n  cancel-in-progress: false\njobs:\n')
+        : wf.replace('\nconcurrency:\n  group: ', '\nconcurrency:\n  group: x-'),
     };
     for (const [name, text] of Object.entries(broken)) {
       assert.notEqual(text, wf, `the breakage did not change the text: ${name}`);
