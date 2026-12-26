@@ -60,7 +60,8 @@ const safely = (check) => { try { return check(); } catch (e) { return ['the che
 function checkFolder(dir, today) {
   if (!fs.existsSync(dir)) return ['no folder'];
   if (!fs.existsSync(path.join(dir, 'index.json'))) return ['no index'];
-  const files = readFolder(dir), errors = safely(() => folderErrors(files, today)), terms = guardTerms();
+  let files = [];
+  const errors = safely(() => folderErrors((files = readFolder(dir)), today)), terms = guardTerms();
   // The guard over the whole export would stop the boards, so such a folder stays away (the term itself is never printed).
   for (const [name, text] of terms.length ? files : []) if (terms.some((t) => (name + text).toLowerCase().includes(t))) errors.push(name + ': a guarded term');
   return errors;

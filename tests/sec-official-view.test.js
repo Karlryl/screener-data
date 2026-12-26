@@ -181,6 +181,19 @@ test('before the deploy: a refused list is withdrawn, one that never came is mis
     const past = kept.replaceAll(DAY, '2026-12-15');
     assert.deepEqual([run({ quarters: null, before: past }), run({ before: past }), run({ quarters: null, before: kept })], [[0, past], [0, past], [0, kept]], 'unchanged, with its own day and time');
     assert.match(out.at(-1), /^::warning::.*stays withdrawn/);
+    // The whole job sec-latest failed: the check of the box has removed the folder the list belongs in.
+    for (const [mark, is] of [[false, past], [true, gone]]) {
+      run({ before: past, quarters: null, refused: mark });
+      const deep = at('v1', 'sec', 'official-view.json');
+      assert.equal(W.main(['settle', '--quarters', at('v1', 'sec', 'quarters'), '--file', deep, '--as-of', DAY, '--refused', at('mark'), '--published', at('before')]), 0);
+      const text = fs.readFileSync(deep, 'utf8');
+      assert.equal(is === gone ? JSON.parse(text).asOf : text, is === gone ? DAY : past);
+    }
+    // A firm file that is there and cannot be read (here a folder in its place) speaks against the content.
+    run({ list: good });
+    fs.rmSync(at('quarters', one)); fs.mkdirSync(at('quarters', one));
+    assert.equal(W.main(['settle', '--quarters', at('quarters'), '--file', at('list'), '--as-of', DAY]), 0);
+    assert.equal(JSON.parse(fs.readFileSync(at('list'), 'utf8')).withdrawn, true);
     assert.deepEqual([run({ list: good, before: past }), run({ list: '{}', before: past }), run({ list: past, before: past })], [[0, good], [0, gone], [0, gone]], 'a good list ends it, a new refusal is a new withdrawal');
     for (const other of [good, '', 'cut off {', kept.replaceAll(DAY, '2026-12-20'), kept.replace('true', 'false'), kept.replaceAll(DAY, 'soon'), kept.replace('"' + DAY + '"', '"2026"')]) assert.deepEqual(run({ quarters: null, before: other }), [0, null], other.slice(0, 80));
     // A check that breaks off has not found the file good (null quarter, a number instead of a list).
@@ -238,7 +251,7 @@ test('the data run: the list comes after the quarters, passes only when checked,
   assert.ok(down.includes('path: outputs/findash-export/v1/sec'));
   assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('{ [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters;'), 'quarters that came and were refused leave a mark, before they are removed');
   const past = b['Fetch the list of official figures published before (fail-soft)'];
-  assert.ok(before(b, 'Fetch the list of official figures published before (fail-soft)', 'Check list of official figures (additive, fail-soft)') && /\n {8}continue-on-error: true\n/.test(past));
+  assert.ok(before(b, 'Fetch the list of official figures published before (fail-soft)', 'Check list of official figures (additive, fail-soft)') && /\n {8}continue-on-error: true\n {8}timeout-minutes: 1\n {8}run: \|\n {10}curl -fsSL --retry 2 --max-time 15 --retry-max-time 40 -o/.test(past), 'no condition, and never the time of the boards');
   assert.ok(past.includes('-o "$RUNNER_TEMP/sec-official-view-before.json" "https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/outputs/findash-export/v1/sec/official-view.json" ||') && past.includes('{ rm -f "$RUNNER_TEMP/sec-official-view-before.json";'));
   // The whole step, word for word: a condition, an early exit or a swallowed result would let an unchecked list into the export.
   assert.equal(check.split('\n\n')[0], CHECK_STEP);

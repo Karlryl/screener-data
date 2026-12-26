@@ -40,11 +40,14 @@ function main([command, ...argv]) {
     if (!folder.length && list === 0) return 0;
     const refused = list === 3 || speaksAgainst(folder) || (!!opt.refused && fs.existsSync(opt.refused));
     fs.rmSync(opt.file, { force: true });
-    // The time lets findash tell which of two files of one day is the later one.
-    if (refused) writeFileAtomic(opt.file, JSON.stringify({ schema: SCHEMA, withdrawn: true, asOf: opt.asOf, generatedAt: new Date().toISOString() }) + '\n');
     // A withdrawal stands until a good list replaces it: the deploy empties the folder, and without the file findash would go back to the list that was refused.
     const before = textOf(opt.published), stands = !refused && (withdrawalDay(before) || '9999') <= opt.asOf;
-    if (stands) writeFileAtomic(opt.file, before);
+    // The time lets findash tell which of two files of one day is the later one.
+    const text = refused ? JSON.stringify({ schema: SCHEMA, withdrawn: true, asOf: opt.asOf, generatedAt: new Date().toISOString() }) + '\n' : before;
+    if (refused || stands) {
+      fs.mkdirSync(path.dirname(opt.file), { recursive: true }); // gone where the whole job sec-latest failed: neither box nor quarters arrived
+      writeFileAtomic(opt.file, text);
+    }
     console.log('::warning::sec/official-view.json ' + (stands ? 'stays withdrawn, as published before' : refused ? 'did not pass its check and is withdrawn' : 'is missing, too small or too old and left out') + '; the daily boards are deployed anyway.');
     return 0;
   }
