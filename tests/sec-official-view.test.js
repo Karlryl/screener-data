@@ -46,12 +46,26 @@ test('a firm without one of the three needed figures is out, with the reason of 
   assert.deepEqual(why((f) => { Object.assign(f.quarters[4], { start: '2025-04-01', end: '2025-06-30' }); }), { reason: 'no-quarter-a-year-before' }, 'nor the one before that when the right one is missing');
 });
 
+test('two versions of the year before: the newest report\'s own comparison counts, and only there', () => {
+  const two = (f) => { f.comparison = { start: '2025-07-01', end: '2025-09-30', revenue: { ...f.quarters[0].revenue, value: 88e6 } }; f.quarters[4].revenue = empty('restatement-conflict:two-versions-of-one-period'); };
+  const f = firm(1, two), files = folder({ ZZZ: f }), [r] = V.buildView(files, NAMES).rows;
+  assert.deepEqual(folderErrors(files, DAY).filter((e) => !/^only/.test(e)), []);
+  assert.deepEqual([r.revenueYearBefore, r.startYearBefore, r.endYearBefore, r.revenueGrowth], [f.comparison.revenue, '2025-07-01', '2025-09-30', { value: 25, unit: 'percent' }]);
+  assert.deepEqual(why((x) => { two(x); delete x.comparison; }), { reason: 'no-revenue-a-year-before', detail: 'restatement-conflict:two-versions-of-one-period' });
+  assert.equal(why((x) => { const kept = x.quarters[4].revenue; two(x); x.quarters[4].revenue = kept; }).row.revenueYearBefore.value, 100e6, 'a figure of the series is never replaced');
+});
+
 test('the quarter a year before ends 357 to 378 days earlier; growth compares quarters up to three days apart and needs less than a point of rounding', () => {
   const row = (end) => why((f) => { f.quarters[4].end = end; f.quarters[4].start = new Date(Date.parse(end) - 91 * 864e5).toISOString().slice(0, 10); }).reason || 'row';
   assert.deepEqual([row('2025-10-08'), row('2025-10-09'), row('2025-09-17'), row('2025-09-16')], ['row', 'no-quarter-a-year-before', 'row', 'no-quarter-a-year-before']);
   const g = (days, offNow, offBefore) => V.growthOf({ start: '2026-07-01', end: '2026-09-30', revenue: { value: 150, uncertainty: offNow } }, { start: new Date(Date.parse('2025-09-30') - (days - 1) * 864e5).toISOString().slice(0, 10), end: '2025-09-30', revenue: { value: 100, uncertainty: offBefore } });
   assert.deepEqual([g(89, 0, 0).value, g(88, 0, 0).reason], [50, 'quarters-of-different-length']);
   assert.deepEqual([g(92, 0.99, 0).value, g(92, 1.01, 0).value, g(92, 0, 0.6).value, g(92, 0, 0.7).value], [50, null, 50, null], 'either side alone');
+  // The comparison column of the newest report is a single amount: 40 million there does not mean that the page counts in tens of millions.
+  const now = { start: '2026-07-01', end: '2026-09-30', revenue: { value: 44e6, accn: 'n' }, netIncome: { value: 1.234e6, accn: 'n' } }, then = { start: '2025-07-01', end: '2025-09-30', revenue: { value: 40e6, accn: 'n' } };
+  assert.equal(V.growthOf(now, then).value, 10);
+  assert.equal(V.growthOf({ ...now, revenue: { value: 40e6, accn: 'n' }, netIncome: undefined }, { ...then, revenue: { value: 32e6, accn: 'n' }, netIncome: { value: 1.234e6, accn: 'n' } }).value, 25, 'and the other way round');
+  assert.equal(V.growthOf(now, { ...then, revenue: { value: 40e6, accn: 'o' } }).value, null, 'from another filing the unit is not known');
 });
 
 test('two listings of one firm are two rows and one firm; the filing day is that of the report, not of a cell', () => {
