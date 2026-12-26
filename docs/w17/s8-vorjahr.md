@@ -16,6 +16,17 @@ The growth of the newest quarter comes from the newest report alone when all of 
 
 **What stays.** The quarter itself stays empty in `quarters`, so twelve months, margins, acceleration, year growth and the change of diluted shares do not see it. The loader `lib/official-snapshot.js` calculates the growth again from `quarters[0]` and `comparison` and refuses anything else (`refused:not-two-columns-of-the-newest-report`).
 
+## How the boards read it
+
+The boards take growth from the revenue series (`lib/g31-recency.js`), not from `derived.growthYoY`. The loader therefore hands the pair on:
+
+- `growthComparison { value, end, currentEnd, basis }` in the record, only where the loader accepted the growth itself. Producers (SIC 1311) also get `beforeHedging`, null when it is not proven; growth then reads that figure or none (`lib/growth-revenue.js`).
+- `quarterCandidate(s, 'revenueQ', 0)` uses it when the newest quarter is there, ends on `currentEnd` and has no year-ago value in the series. Older quarters, gross profit, acceleration, four quarters and years never see it.
+- The export evidence (`lib/export-provenance.js`) names `growthComparison.value` as the second operand; for producers both operands are the figures before hedging.
+- `printedComparison` of `lib/official-record.js` stops the run when the field stands in a record without the stamp or without its mark.
+
+**Years of one length.** Greif's fiscal year to 2025-09-30 has eleven months, yet its end lies 365 days before the next one, so the boards compared 4,376.8 with 3,933.1 million (11.3 percent). The marks of official annual series now carry `days`, and an annual pair of an official record counts only when the two lengths differ by at most seven days, as in the store (`durations-differ`). An unknown length gives no growth. The rule sits in the annual gate (`lib/annual-pairs.js`), so gross profit growth and the acceleration over years follow it too. Records of today are judged as before.
+
 ## Result, data day 2026-12-19
 
 - 54 firms gain a growth: 34 of the 50 admitted firms without one, 2 of a counter-group of 200 (Teleflex, Occidental, both with the same conflict), 18 others outside both lists. In all 54 both figures stand in the three-month columns of the newest report.
@@ -24,5 +35,5 @@ The growth of the newest quarter comes from the newest report alone when all of 
 
 ## Limits
 
-- **The boards do not show it yet.** Their growth comes from the revenue series (`lib/g31-recency.js`), not from `derived.growthYoY`.
+- **A comparison is on the basis of the newest report.** The year growth shown before was often on the older one (Hecla 53.0 percent for 2025 against 24.9 percent for the newest quarter).
 - Growth against a tiny but undisputed quarter is unchanged: Uranium Royalty, 15.142 against 0.03 million, stands in the store at 50,373 percent.
