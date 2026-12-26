@@ -306,6 +306,24 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.equal(manifest.n_eingang_snapshots, admitted.length);
   });
 
+  await check('readings: the step for the gate names the firms outside the list and gives the rest unchanged', () => {
+    const { forAdmissionGate } = require('../lib/annual-report-readings.js'), all = forAdmissionGate(JSON.parse(fs.readFileSync(path.join(__dirname, '../configs/annual-report-readings.json')))), two = Object.keys(all).slice(0, 2), d = path.join(fresh('readings'), 'd.json'), out = path.join(fresh('readings'), 'r.json');
+    put(d, [...two, '0000000007'].map((cik) => ({ ticker: cik, cik })));
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/annual-report-readings-input.js'), '--dates', d, '--out', out], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(fs.readFileSync(out)), Object.fromEntries(two.map((c) => [c, all[c]]))); assert.equal(JSON.parse(r.stdout).ofOtherFirms.length, Object.keys(all).length - 2);
+  });
+
+  await check('workflow: off by default, one group, pinned actions, publishing apart and only from main, no commit', () => {
+    const yml = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.split('\njobs:\n')[1].split(/^ {2}(?=[a-z]+:$)/m).filter(Boolean).filter((b) => /^[a-z]+:\n/.test(b)).map((b) => [b.split(':')[0], b]));
+    assert.deepEqual(Object.keys(jobs), ['build', 'tidy', 'publish']);
+    assert.match(jobs.build, /^ {4}if: github\.event_name == 'workflow_dispatch' \|\| vars\.W17_STORE == '1'$/m); assert.match(jobs.publish, /^ {4}if: inputs\.publish == true && github\.ref == 'refs\/heads\/main' && /m);
+    assert.match(yml, /publish:\n(?: {8}.*\n)*? {8}default: false/); assert.match(yml, /\npermissions:\n {2}contents: read\n\n/); assert.match(yml, /\nconcurrency:\n {2}group: official-store\n/);
+    assert.deepEqual([...yml.matchAll(/^ +(contents|actions): write/gm)].map((x) => x[1]), ['actions', 'contents']); assert.match(jobs.tidy, /actions: write/); assert.match(jobs.publish, /contents: write/);
+    const uses = [...yml.matchAll(/uses: (\S+)/g)].map((x) => x[1]); assert.ok(uses.length >= 7 && uses.every((u) => /^actions\/[\w/-]+@[0-9a-f]{40}$/.test(u))); assert.doesNotMatch(yml, /git (push|commit)/);
+    const daily = fs.readFileSync(path.join(__dirname, '../.github/workflows/daily-pull.yml'), 'utf8'); for (const u of uses) assert.ok(daily.includes(u), u + ' is the pin of the daily pull');
+    assert.ok(jobs.publish.indexOf('--verify') < jobs.publish.lastIndexOf('official-store.json --clobber') && jobs.publish.split('--clobber').length === 2, 'the pointer goes last and is the only file written over');
+  });
+
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log('official-store: ' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
