@@ -20,7 +20,7 @@ const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { fetchBuffer } = require('../lib/fetch-retry.js');
 const { coverRowsFromInstance, coversOf, newestCover } = require('../lib/sec-official-shares.js');
-const { plainText, splitSentences } = require('../lib/sec-share-events.js');
+const { plainText, splitSentences, splitFacts } = require('../lib/sec-share-events.js');
 
 const PAUSE_MS = 400, PAGE = 100, PERIODIC = /^(10-K|10-Q|10-KT|10-QT|20-F|40-F)(\/A)?$/, READ_ITEMS = /\b(2\.01|3\.03|5\.01|5\.03)\b/;
 const SEARCHES = [
@@ -144,7 +144,8 @@ async function events(opt, get) {
       if (!body) { missing.push(w); continue; }
       writeGz(file, plainText(body.toString('utf8')));
     }
-    documents.push({ ...w, ...splitSentences(readGz(file)) });
+    const text = readGz(file);
+    documents.push({ ...w, ...splitSentences(text), ...splitFacts(text) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
   writeGz(target, { asOf: opt.asOf, documents, missing });

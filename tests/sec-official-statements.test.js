@@ -117,6 +117,21 @@ test('two currencies in one filing and foreign annual reports: no figure, a name
   assert.deepEqual([cad.currency, cad.quarters[0].revenue.unit], ['CAD', 'CAD'], 'another currency is kept as reported');
 });
 
+test('CECO, real: 750 million euros filed as revenue in a note do not hide the statements, which stand in dollars', () => {
+  const { facts, prints } = real('ceco'), NEW = '0001193125-26-453470', read = (p, g = facts) => officialStatements({ facts: g }, { asOf: DAY, sic: 3564, prints: p });
+  assert.deepEqual(facts['us-gaap'].Revenues.units.EUR.map((x) => x.val), [750e6, 750e6], 'one fact in euros in each report');
+  const o = read(prints), q = o.quarters[0];
+  assert.deepEqual([o.status, o.currency, q.end, mio(q.revenue), mio(q.operatingIncome), mio(q.netIncome)], ['ok', 'USD', '2026-09-30', 404.4, 10.5, -2]);
+  assert.equal(mio(row(o, '2025-09-30').revenue), 197.6);
+  const changed = (fn) => { const p = structuredClone(prints); p[NEW] = fn(p[NEW]) || p[NEW]; return read(p).status; }, NO = 'several-currencies-in-one-filing';
+  assert.equal(filedStatements({ facts }, { asOf: DAY }).status, NO, 'without the statements nothing settles it');
+  for (const kind of ['income', 'cash', 'balance']) assert.equal(changed((s) => s.filter((x) => x.kind !== kind)), NO, kind + ' not read');
+  assert.equal(changed((s) => { s[2].rows[0].unit = 'EUR'; }), NO, 'a statement with a row in euros');
+  assert.equal(changed((s) => { for (const x of s) for (const r of x.rows) r.unit = 'CHF'; }), NO, 'printed in a currency the filing files nothing in');
+  const old = structuredClone(facts); for (const n of Object.values(old['us-gaap'])) for (const x of n.units.USD || []) if (x.accn === NEW && x.end === '2026-09-30') x.end = '2026-06-30';
+  assert.equal(read(prints, old).status, NO, 'the dollars are of an older period than the euros');
+});
+
 const judge = (concept, o, sic = 3000) => { const v = judgeRevenue(concept, new Map([['s', o]]), sic); return v.state + ':' + (v.why || v.proof); };
 test('total or part: the sums of the filing come first', () => {
   assert.equal(judge(EX, { [EX]: 100e6, Revenues: 130e6 }), 'part:larger-total:Revenues');

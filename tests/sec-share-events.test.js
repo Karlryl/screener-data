@@ -1,7 +1,7 @@
 'use strict';
 // Corporate actions after a share count (W17 step 5b). The sentences are cut from 8-K and 6-K documents of 2026.
 const assert = require('node:assert/strict');
-const { plainText, splitSentences, datesIn, splitAfter, actionsAfter } = require('../lib/sec-share-events.js');
+const { plainText, splitSentences, datesIn, splitAfter, actionsAfter, splitFacts, settledSplit } = require('../lib/sec-share-events.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 const hit = (text, day) => splitAfter(splitSentences(text).sentences, day);
@@ -48,6 +48,38 @@ test('ratio in a report, successor and change in control; nothing before the cou
   assert.deepEqual(actionsAfter(input({ filings: filing('2026-12-01', '8-K', '5.01,5.02') })).map((e) => e.kind), ['change-in-control']);
   assert.deepEqual(actionsAfter(input({ filings: filing('2026-12-15', '8-K', '1.01,2.01,3.02') })).map((e) => e.kind), ['merger-completed-with-shares']);
   for (const filings of [filing('2026-12-15', '8-K', '2.01,9.01'), filing('2026-12-15', '8-K', '3.02'), filing('2026-12-20', '8-K', '5.01'), filing('2026-10-28', '8-K', '5.01')]) assert.deepEqual(actionsAfter(input({ filings })), []);
+});
+
+// Sandisk, 8-K of 29.10.2026 (0001628280-26-068243) and of 19.11.2026 (0001628280-26-075127); SiTime, 8-K of 4.12.2026 (0001193125-26-488538).
+const PLAN = 'On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock. In connection with the Stock Split, each of the Company\'s stockholders of record as of the close of business on November 9, 2026 will receive seven additional shares for each share held, which will be issued after market close on Thursday, November 19, 2026.';
+const DONE = 'On November 19, 2026 , Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock. The Amendment, which became effective at 4:01 p.m. Eastern Time on November 19, 2026 , is filed as Exhibit 3.1 to this Current Report on Form 8-K. Trading is expected to commence on a split-adjusted basis at market open on Friday, November 20, 2026.';
+const SITIME = 'On November 4, 2026, SiTime Corporation announced a three-for-one forward stock split (the "Stock Split") of the Company\'s issued common stock. The Company filed the Amendment to effect the Stock Split and proportionately increase the number of shares. The Amendment, which became effective at 4:01 p.m. Eastern Time on December 4, 2026, is filed as Exhibit 3.1.';
+test('a document names the ratio, the added shares and the day in force; a plan has no day', () => {
+  assert.deepEqual(splitFacts(PLAN), { ratios: [8], added: [7], effective: null });
+  assert.deepEqual(splitFacts(DONE), { ratios: [8], added: [], effective: '2026-11-19' });
+  assert.deepEqual(splitFacts(SITIME), { ratios: [3], added: [], effective: '2026-12-04' });
+  assert.equal(splitFacts(DONE.replace('which became effective', 'which will become effective')).effective, null);
+  assert.equal(splitFacts(DONE + ' The Amendment became effective on November 20, 2026.').effective, null, 'two days');
+  assert.equal(splitFacts('The Amendment, which became effective on November 19, 2026, declassifies the Board.').effective, null, 'a change of the charter without a split');
+});
+test('a split is settled only by one filed ratio, a day in force after the count, and nothing else open', () => {
+  const doc = (text, filed, accn, form = '8-K') => ({ form, filed, accn, items: '5.03', ...splitSentences(text), ...splitFacts(text) });
+  const cover = { asOf: '2026-10-26', filed: '2026-10-30' }, tags = [{ value: 8, day: '2026-10-29', where: '' }, { value: 7, day: '2026-11-19', where: '' }];
+  const ask = ({ documents = [doc(PLAN, '2026-10-29', 'a'), doc(DONE, '2026-11-19', 'b')], splits = tags, filings = [], asOf = '2026-12-19', count = cover } = {}) => {
+    const covers = [{ ...count, accn: 'r', splits }]; return settledSplit({ cover: count, asOf, covers, documents, events: actionsAfter({ countDay: count.asOf, asOf, covers, documents, filings }) });
+  };
+  assert.deepEqual(ask(), { factor: 8, effective: '2026-11-19', accn: 'b', filed: '2026-11-19' });
+  assert.equal(ask({ documents: [doc(PLAN, '2026-10-29', 'a')] }), null, 'only announced');
+  assert.equal(ask({ asOf: '2026-11-18' }), null, 'not yet in force on the data day');
+  assert.equal(ask({ count: { ...cover, filed: '2026-11-20' } }), null, 'the report with the count came after the split and may contain it');
+  assert.equal(ask({ splits: [{ value: 4, day: '2026-10-29', where: '' }] }), null, 'the tag of the report gives another ratio');
+  assert.equal(ask({ documents: [doc(DONE, '2026-11-19', 'b')] }), null, 'a tag of 7 that no text explains as added shares');
+  assert.equal(ask({ documents: [doc(PLAN, '2026-10-29', 'a'), doc(DONE, '2026-11-19', 'b'), doc('The Board approved a two-for-one forward stock split.', '2026-12-10', 'c')] }), null, 'a second split');
+  assert.equal(ask({ documents: [doc(DONE.replace('8-for-1 forward', '1-for-8 reverse'), '2026-11-19', 'b')], splits: [] }), null, 'a reverse split pays out fractions');
+  assert.equal(ask({ filings: [{ filed: '2026-12-01', form: '8-K', items: '5.01', accn: 'x' }] }), null, 'a change in control stays open');
+  assert.equal(ask({ documents: [doc(PLAN, '2026-10-29', 'a', '6-K'), doc(DONE, '2026-11-19', 'b', '6-K')] }), null, 'no 8-K');
+  assert.deepEqual(actionsAfter(input({ countDay: '2026-10-26', documents: [doc(DONE, '2026-11-19', 'b')] })).map((e) => e.kind), ['split-in-8-K'], 'the report that it is in force is a sign by itself');
+  assert.equal(settledSplit({ cover, asOf: '2026-12-19', covers: [], documents: [doc(DONE, '2026-11-19', 'b')], events: [] }), null);
 });
 
 console.log('sec-share-events: ' + passed + ' passed, ' + failed + ' failed');

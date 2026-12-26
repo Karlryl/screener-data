@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { symbolKey, titleKind, adrRatio, coversOf, coverRowsFromInstance, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
 
+const { sizeEvidence } = require('../lib/official-size.js'), { applyOwnShares } = require('../lib/sec-cover-own-shares.js');
 const DIR = path.join(__dirname, 'fixtures', 'sec-official-shares'), AS_OF = '2026-12-19';
 const rows = () => JSON.parse(fs.readFileSync(path.join(DIR, 'covers.json'), 'utf8'));
 const covers = coversOf(rows());
@@ -51,6 +52,27 @@ test('a corporate action after the count empties the value, an included one does
   const cik = [...covers].find(([, l]) => l[0].accn === '0001628280-26-068601')[0], event = { kind: 'split-ratio-in-report', day: '2026-11-19', accn: 'x' };
   assert.equal(value(cik, ['SNDK'], [['SNDK', 92.32]], { events: [event] }).reason, 'corporate-action-after-count:split-ratio-in-report');
   assert.ok(value(cik, ['SNDK'], [['SNDK', 92.32]], { events: [{ ...event, included: true }] }).value > 0);
+});
+test('Sandisk: a settled split multiplies the printed count, other actions stay open', () => {
+  const cik = [...covers].find(([, l]) => l[0].accn === '0001628280-26-068601')[0], split = { factor: 8, effective: '2026-11-19', accn: '0001628280-26-075127', filed: '2026-11-19' };
+  const events = [{ kind: 'split-ratio-in-report', day: '2026-10-29', accn: 'x' }, { kind: 'split-in-8-K', day: '2026-10-29', accn: 'y' }], ask = (more, p = ['SNDK', 92.32]) => value(cik, ['SNDK'], [p], { events, split, ...more });
+  const r = ask();
+  assert.deepEqual([r.reason, r.classes[0].value, r.classes[0].split.countBefore], [null, 142289365 * 8, 142289365]);
+  assert.equal(r.value, 142289365 * 8 * 92.32);
+  assert.equal(ask({ split: null }).reason, 'corporate-action-after-count:split-ratio-in-report');
+  assert.equal(ask({ events: [...events, { kind: 'change-in-control', day: '2026-12-01', accn: 'z' }] }).reason, 'corporate-action-after-count:change-in-control');
+  assert.equal(ask({ asOf: '2026-11-20' }, ['SNDK', 700, 'USD', '2026-11-19']).reason, 'price-from-before-the-split');
+  const evidence = sizeEvidence({ ...r, cik }, { asOf: AS_OF });
+  assert.deepEqual([evidence.marketCap.value, evidence.marketCap.splits[0].accn], [r.value, split.accn], 'the size step carries the filing of the split');
+  const bound = sizeEvidence({ ...r, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound;
+  assert.deepEqual([bound.value, bound.classes[0].decimals], [142289365 * 8 * 92.32, 32767], 'the filed precision belongs to the printed count, the ratio comes after it');
+  const own = applyOwnShares(r, [{ class: r.classes[0].class, state: 'included', number: 1000000 }]);
+  assert.deepEqual([own.value, own.classes[0].printedCount], [(142289365 - 1000000) * 8 * 92.32, 142289365], 'own shares on the cover are old shares');
+  assert.equal(sizeEvidence({ ...own, value: null, reason: 'new-shares-after-count' }, { asOf: AS_OF }).marketCapLowerBound.value, (142289365 - 1000000) * 8 * 92.32);
+});
+test('Berkshire: a split of a firm with two classes stays open', () => {
+  const r = value('0001067983', ['BRK-B', 'BRK-A'], [['BRK-A', 863237], ['BRK-B', 575]], { events: [{ kind: 'split-in-8-K', day: '2026-11-19', accn: 'x' }], split: { factor: 8, effective: '2026-11-19' } });
+  assert.equal(r.reason, 'corporate-action-after-count:split-in-8-K');
 });
 test('price: other currency, too old, missing', () => {
   const both = (a, b) => value('0000014693', ['BF-B', 'BF-A'], [a, b]).reason;

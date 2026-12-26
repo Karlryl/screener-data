@@ -25,7 +25,7 @@ function coverCheck(file, records) {
     const entry = entries.get(cik);
     if (!entry) { checked.set(cik, { record: { ...record, value: null, reason: 'cover-not-read' }, state: 'not-read', own: [] }); continue; }
     const own = (record.classes || []).map((row) => {
-      const read = entry.accn === record.accn && entry.classes.find((c) => c.class === row.class && c.value === row.value);
+      const read = entry.accn === record.accn && entry.classes.find((c) => c.class === row.class && c.value === (row.split?.countBefore ?? row.value));
       return read ? ownSharesOf(read.passage, entry.classes).find((o) => o.class === row.class) : { class: row.class, state: 'not-found' };
     });
     const state = STATES.find((name) => own.some((o) => o.state === name)) || 'not-found';
