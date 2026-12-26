@@ -1971,6 +1971,12 @@ jobs:
       # W21: small caps (below 2 bn USD) in lists of their own. Job level on purpose: engine, findash export, Rule of 40,
       # comparison list and board history all need the same value. Checked by "Verify small-cap split" below.
       W21_SMALLCAP_SPLIT: '1'
+      # W17: '1' shows official company figures only (lib/official-only.js), anything else the figures of today. Way back: '0', one commit.
+      # The run itself is told by W17_OFFICIAL_ONLY, which the step "Official figures only" sets once the folder is exchanged.
+      W17_SWITCH: '0'
+      # Own switch: '1' publishes the four files of the old sources in a folder of their own (a running measurement in findash reads them).
+      # Has to be '1' some days before W17_SWITCH, so findash can move over while both sources still say the same.
+      W17_SIDE_FILES: '0'
     # Relayed for the jobs behind scoring, so they read the same frozen day without a second edge to prep.
     outputs:
       run_date: ${{ needs.prep.outputs.run_date }}
@@ -2256,6 +2262,50 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # W17: a measurement in findash started before the switch copies four files a day and must go on with the same sources (decision of
+      # 25.12.2026). They are built in a copy of the checkout, published in a folder of their own and shown nowhere. Fail-soft: a gap there, never a stale day.
+      - name: Files of the old sources for a running measurement (W17, off unless W17_SIDE_FILES is 1)
+        if: env.W17_SIDE_FILES == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          store="$RUNNER_TEMP/bisherige-quellen-prices"
+          mkdir -p "$store" &&
+          git fetch --no-tags origin main &&
+          git archive FETCH_HEAD prices/history ':(glob)prices/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' | tar -x -C "$store" &&
+          node scripts/old-sources-files.js --prices "$store/prices" --work "$RUNNER_TEMP/old-sources" --out "$RUNNER_TEMP/bisherige-quellen" ||
+          echo "::warning::The files of the running measurement could not be built; its copy of today stays empty."
+
+      # W17 (docs/w17/s7-schalter.md): from here on snapshots/ holds official records and nothing else; the vendor's snapshots stay in the
+      # artifact, the caches and RUNNER_TEMP. Any failure stops the job before the deploy, so yesterday's boards stay.
+      - name: Official figures only (W17, off unless W17_SWITCH is 1)
+        if: env.W17_SWITCH == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/official-store"; records="$RUNNER_TEMP/official-records"; corpus="$RUNNER_TEMP/official-corpus"
+          mkdir -p "$store"
+          gh release download official-store --pattern store.tar.gz --pattern store.tar.gz.sha256 --dir "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && sha256sum --check --strict store.tar.gz.sha256)
+          tar -xzf "$RUNNER_TEMP/store.tar.gz" -C "$store"
+          as_of=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).asOf" "$store/store.json")
+          node --max-old-space-size=6000 scripts/official-snapshot-shadow.js --snapshots snapshots --statements "$store/statements" --dates "$store/dates" \
+            --size "$store/size" --admission "$store/admission" --rounding "$store/rounding" --ciks "$store/ciks.json" --as-of "$as_of" --out "$records"
+          # A store of an earlier day: closes of today show a split since then, the index of the SEC names firms with a newer report.
+          prices="$RUNNER_TEMP/official-prices"; mkdir -p "$prices"
+          git fetch --quiet --no-tags origin main
+          git archive --format=tar FETCH_HEAD prices/history | tar -x -C "$prices"
+          node scripts/official-new-reports.js --as-of "$as_of" --day "$RUN_DATE_UTC" --out "$RUNNER_TEMP/new-reports.json"
+          node scripts/official-corpus.js --prices "$prices/prices" --new-reports "$RUNNER_TEMP/new-reports.json" --records "$records/records.ndjson.gz" --raw snapshots --eps "$store/eps.json" --cash "$store/cash.json" --out "$corpus" --day "$RUN_DATE_UTC" --as-of "$as_of"
+          mv snapshots "$RUNNER_TEMP/vendor-snapshots"
+          if [ -d snapshots-smallcap ]; then mv snapshots-smallcap "$RUNNER_TEMP/vendor-snapshots-smallcap"; fi
+          mv "$corpus" snapshots
+          echo "W17_OFFICIAL_ONLY=1" >> "$GITHUB_ENV"
+          echo "W17_OFFICIAL_AS_OF=$as_of" >> "$GITHUB_ENV"
+          echo "FINDASH_NAMES_DIR=$RUNNER_TEMP/vendor-snapshots" >> "$GITHUB_ENV" # the filter names the other listings
+
       - name: Run Hypergrowth Screener
         run: |
           node src/scoring/run-screener.js
@@ -2272,7 +2322,7 @@ jobs:
       # erreicht (der Write sitzt HINTER dem Floor-Check) — der Save persistiert dann
       # einfach die unveraenderte alte Baseline weiter, kein Datenverlust.
       - name: Save Coverage-Floor Baseline (_last_good_disk.json)
-        if: always()
+        if: always() && env.W17_OFFICIAL_ONLY != '1' # the official folder has its own floor (--min of official-corpus.js)
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: snapshots/_last_good_disk.json
@@ -2310,6 +2360,7 @@ jobs:
       # BEFORE "Build findash-export v1" so a later export step can read the list in the same run.
       # The commit step below commits the file with the vintage.
       - name: Value open-items (factor 3, sticky)
+        if: env.W17_OFFICIAL_ONLY != '1' # open items are about vendor values
         continue-on-error: true
         run: node scripts/value-open-items.js
 
@@ -2440,6 +2491,7 @@ jobs:
       # ANDG (05.12.2026): the same step names every market-cap hand-table row whose vendor value drifted out of the
       # row's 3 % band (the row silently stopped correcting), read from the snapshots/ of this job.
       - name: Report hand-table deadlines and drift (reporting only)
+        if: env.W17_OFFICIAL_ONLY != '1'
         continue-on-error: true
         timeout-minutes: 2
         run: node scripts/handtabellen-fristen-melden.js
@@ -2534,6 +2586,13 @@ jobs:
       - name: Oeffentlicher-Baum-Waechter
         run: node tests/kein-signal-im-oeffentlichen-baum.test.js
 
+      # W17: while the boards still come from the old sources, the folder has to say the same as the export, field by field. Reporting only.
+      - name: Files of the old sources against the export (W17, reporting only)
+        if: env.W17_SIDE_FILES == '1' && env.W17_OFFICIAL_ONLY != '1'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/old-sources-files.js --compare "$RUNNER_TEMP/bisherige-quellen" outputs/findash-export/v1 || echo "::warning::The files of the old sources differ from the export."
+
       # audit BH-114: frueher fing `|| { git init -b gh-pages }` JEDEN Clone-Fehler ab
       # — auch transiente DNS/Auth/Netz-Aussetzer, nicht nur einen tatsaechlich
       # fehlenden Branch. Ein transienter Fehler fuehrte dann zum Force-Push eines
@@ -2541,6 +2600,11 @@ jobs:
       # coverage-status.json/macro-regime/pull-stats geloescht haette. Jetzt: Branch-
       # Existenz separat pruefen; existiert er und der Clone scheitert trotzdem, hart
       # abbrechen statt destruktiv zu re-initialisieren.
+      # W17: reads the finished export and refuses every figure that is not in the official records. Not fail-soft: red means no deploy.
+      - name: Barrier, official company figures only (W17)
+        if: env.W17_OFFICIAL_ONLY == '1'
+        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth --side "$RUNNER_TEMP/bisherige-quellen"
+
       - name: Deploy Scoring Output to GitHub Pages
         if: success()
         run: |
@@ -2606,6 +2670,9 @@ jobs:
             rm -rf outputs/findash-export/v1
             mkdir -p outputs/findash-export/v1
             cp -r ../outputs/findash-export/v1/. outputs/findash-export/v1/
+            # W17: only while the switch is on; without the files of today the folder goes, so nobody copies a stale day.
+            rm -rf outputs/findash-export/bisherige-quellen
+            if [ -d "$RUNNER_TEMP/bisherige-quellen" ]; then cp -r "$RUNNER_TEMP/bisherige-quellen" outputs/findash-export/bisherige-quellen; fi
             git add -A
             # Siehe die gleichlautende Stelle im merge-Deploy: ab Versuch 2 bedeutet
             # "kein Diff" einen eigenen, noch nicht gepushten Commit — nicht "nichts zu tun".

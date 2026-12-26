@@ -16,6 +16,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
@@ -223,6 +224,16 @@ function offPage(read, prints, facts) {
 /** Whether so many newest reports lack a filed amount on their pages that the reader is the cause and the run ends red. @param {{lines: string[]}[]} firms offPage of every firm. @returns {boolean} */
 const losesRows = (firms) => firms.filter((x) => x.lines.length).length > OFF_PAGE_SHARE * firms.length;
 
+/** Income statement pages of one filing with the rows tagged by product (scripts/sec-statement-fetch.js --breakdowns yes); none when they were not fetched. */
+function breakdownPages(opt, cik) {
+  const held = new Map();
+  return (accn) => {
+    const dir = path.join(opt.sec, 'breakdown', cik, accn);
+    if (!held.has(accn)) held.set(accn, fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => /^R\d+\.htm\.gz$/.test(n)).sort().map((n) => readPage(zlib.gunzipSync(fs.readFileSync(path.join(dir, n))).toString('utf8'))) : []);
+    return held.get(accn);
+  };
+}
+
 function processFirm({ cik, listings }, opt) {
   const subsFile = path.join(opt.sec, 'subs', cik + '.json.gz');
   const subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
@@ -236,7 +247,7 @@ function processFirm({ cik, listings }, opt) {
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
   const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
-  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...official };
+  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)) };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };

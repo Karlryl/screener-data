@@ -1,0 +1,290 @@
+'use strict';
+// Run standalone: node tests/official-scoring.test.js (exit 0 green, 1 red).
+// The two rules of the scoring that act on official records only (lib/official-record.js): a proven lower bound stands in for a
+// missing market value as proof of the size floor and nowhere else (W17 plan 4.3), and the newest year decides.
+// Part A goes through the readers of marketCap in the table of finding P2-6, one check each.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+process.env.RUN_DATE_UTC = '2026-12-19'; // the scoring takes the data day from here when it loads
+const { assemble, atNoon } = require('../scripts/official-snapshot-shadow.js');
+const { STAMP, boundProof, officialSeries } = require('../lib/official-record.js');
+const { officialSnapshot } = require('../lib/official-snapshot.js');
+const { sizeEvidence } = require('../lib/official-size.js');
+const S = require('../src/scoring/score.js');
+const { norm, NEWEST_YEAR_DECIDES, FIELD_REGISTRY } = require('../src/scoring/snapshot.js');
+const { evaluateLamps } = require('../src/scoring/lamps.js');
+const { profitTierOf } = require('../src/scoring/profit-tier.js');
+const formulas = require('../src/scoring/formulas/index.js');
+const { smallcapRoute } = require('../src/scoring/smallcap-route.js');
+const { route } = require('../src/scoring/router.js');
+const { buildCalibMatrix } = require('../src/scoring/calibrate.js');
+const { gradeSnapshot } = require('../methods/data-quality.js');
+
+const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-scoring-'));
+const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, value); };
+put('size/listings.json', JSON.stringify(F.size)); put('dates/listings.json', JSON.stringify(F.dates)); put('admission/listings.json', JSON.stringify(F.admission)); put('admission/report.json', JSON.stringify({ asOf: F.asOf }));
+put('ciks.json', JSON.stringify(F.ciks)); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
+
+let failed = 0;
+const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.stack).slice(0, 700)); } };
+const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
+
+(async () => {
+  const { records } = await assemble({ statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), asOf: F.asOf, rawOf: (t) => F.raw[t] || null });
+  const of = (t) => records.find((r) => r.ticker === t).snapshot, all = records.filter((r) => r.admitted).map((r) => r.snapshot);
+  const score = (snaps, opts = {}) => S.scoreUniverse(snaps, formulas, opts), rowOf = (snaps, t, opts) => score(snaps, opts).find((r) => r.ticker === t);
+  const withBound = (usd) => change(of('AMD'), (s) => { s.marketCapLowerBound.value = usd; });
+  const AMD = of('AMD'), low = withBound(5e8), full = change(AMD, (s) => { delete s.marketCapLowerBound; s.marketCap.value = 9e11; s.marketCap.source = 'x'; });
+  const suspects = (s, action = 'route') => S.isDataSuspect(s, [], action);
+
+  // The cases plan 4.3 asks for.
+  check('above the floor: scored, and every figure that depends on the market value stays empty', () => {
+    assert.equal(AMD.marketCap.value, null); assert.equal(boundProof(AMD), 'proven');
+    const results = score(all), e = results.find((r) => r.ticker === 'AMD');
+    assert.ok(Number.isFinite(e.score));
+    assert.deepEqual([e.marketCap, e.mcapBand, e.mcapKlasse], [null, null, null]);
+    assert.deepEqual(Object.keys(e.marketCapLowerBound), ['value', 'currency', 'priceDay', 'countDay']);
+    for (const f of ['enterpriseValue', 'priceSales', 'pe', 'enterpriseToRevenue', 'enterpriseToEbitda']) assert.equal(AMD.metrics[f]?.value ?? null, null, f);
+    const ranked = S.produceRankings(results, { topN: 50, overviewFull: true }), rows = JSON.stringify(ranked).match(/"marketCapLowerBound"/g);
+    assert.ok(rows.length >= 2, 'the board rows do not name the bound');
+    // A row with a market value looks as before.
+    assert.ok(!('marketCapLowerBound' in results.find((r) => r.ticker === 'AAPL')));
+  });
+  check('below the floor: size not proven, never too small, on the survival track too', () => {
+    assert.equal(boundProof(low), 'not-proven');
+    assert.deepEqual([rowOf([low], 'AMD').action, rowOf([low], 'AMD').reason], ['exclude', 'size-not-proven']);
+    assert.ok(suspects(low, 'survival'));
+    assert.equal(rowOf([change(low, (s) => { s.annual.annualRev = s.annual.annualRev.map(() => ({ value: 0 })); s.timeseries.revenueQ = s.timeseries.revenueQ.map(() => ({ value: 0 })); })], 'AMD').reason, 'size-not-proven');
+  });
+  check('no market value and no bound: left out as before', () => {
+    const none = change(AMD, (s) => { delete s.marketCapLowerBound; });
+    assert.equal(boundProof(none), 'none'); assert.equal(rowOf([none], 'AMD').reason, 'data-suspect');
+    const mark = change(AMD, (s) => { s.marketCap.missing = true; }); // the pull's mark of a missing size
+    assert.ok(!suspects(mark) && !suspects(mark, 'survival')); assert.ok(suspects(change(none, (s) => { s.marketCap.missing = true; }), 'survival'));
+  });
+  check('the bound counts in US dollars only, and a market value makes it needless', () => {
+    assert.equal(boundProof(change(AMD, (s) => { s.marketCapLowerBound.currency = 'EUR'; })), 'not-proven');
+    const both = change(AMD, (s) => { s.marketCap.value = 9e11; }); assert.ok(both.marketCapLowerBound); assert.equal(boundProof(both), 'none');
+  });
+  check('a proven bound also passes the last size check: twelve months of revenue missing, the year there', () => {
+    const noTtm = change(AMD, (s) => { s.metrics.revenueTTM = { value: null }; });
+    assert.equal(gradeSnapshot(noTtm).grade, 'D'); assert.equal(suspects(noTtm), false);
+    assert.equal(suspects(change(noTtm, (s) => { delete s.marketCapLowerBound; })), true);
+  });
+  check('a bound that proves nothing is not shown on the row', () => {
+    assert.ok('marketCapLowerBound' in rowOf([AMD], 'AMD')); assert.ok(!('marketCapLowerBound' in rowOf([low], 'AMD')));
+  });
+  check('beside a refused market value the loader writes no bound', () => {
+    const row = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((r) => r.ticker === 'ACN'), size = sizeEvidence(row, { asOf: F.asOf });
+    const build = (marketCap) => officialSnapshot(F.raw.ACN, { size: { ...size, marketCap }, listing: { ticker: 'ACN', cik: row.cik, source: 'SEC company_tickers.json', asOf: F.asOf } }).snapshot;
+    assert.ok(build(size.marketCap).marketCapLowerBound);
+    const refused = build({ ...size.marketCap, value: 1e11, currency: 'EUR' });
+    assert.deepEqual([refused.marketCap.value, refused.marketCapLowerBound], [null, undefined]);
+  });
+  check('the upper limit of the small caps is never proven by a bound', () => {
+    assert.deepEqual(smallcapRoute(low), { action: 'exclude', reason: 'smallcap-upper-limit-not-proven' });
+    assert.deepEqual(smallcapRoute(AMD), { action: 'exclude', reason: 'smallcap-mcap-out-of-band' });
+    assert.equal(smallcapRoute(change(full, (s) => { s.marketCap.value = 5e8; })).action, 'route');
+  });
+  check('a changed price moves the bound and nothing in the score', () => {
+    const a = score(all), b = score(all.map((s) => (s === AMD ? withBound(AMD.marketCapLowerBound.value / 3) : s)));
+    const bare = (rows) => JSON.stringify(rows.map(({ snapshot, marketCapLowerBound, ...r }) => r));
+    assert.equal(bare(a), bare(b)); assert.notEqual(JSON.stringify(a.map((r) => r.marketCapLowerBound)), JSON.stringify(b.map((r) => r.marketCapLowerBound)));
+  });
+  check('a corporate action after the count leaves no bound, so the firm stays out', () => {
+    const acn = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((r) => r.ticker === 'ACN');
+    const build = (row) => officialSnapshot(F.raw.ACN, { size: sizeEvidence(row, { asOf: F.asOf }), listing: { ticker: 'ACN', cik: acn.cik, source: 'SEC company_tickers.json', asOf: F.asOf } }).snapshot;
+    assert.equal(boundProof(build(acn)), 'proven');
+    const after = build({ ...acn, reason: 'corporate-action-after-count:split-in-8-K' });
+    assert.deepEqual([after.marketCap.value, after.marketCapLowerBound, boundProof(after)], [null, undefined, 'none']);
+  });
+  check('a rounded share count: the low end decides at the floor', () => {
+    // 100 million shares printed in round tens of millions: at least 95 million. 800 million USD needs 8.43 USD, not 8.
+    const at = (price) => boundProof(change(AMD, (s) => { const b = s.marketCapLowerBound; b.classes[0].count = 1e8; b.classes[0].countLow = 9.5e7; b.classes[0].price = price; b.value = 9.5e7 * price; }));
+    assert.deepEqual([at(8.1), at(8.5)], ['not-proven', 'proven']);
+  });
+  check('two listings of one firm: a market value before a bound, two bounds by the ticker, never by the amount', () => {
+    const leg = (s, ticker, usd) => change(s, (c) => { c.meta.ticker = ticker; c.identifier.value = ticker; c.meta.name = 'Advanced Example Inc'; if (usd) c.marketCapLowerBound.value = usd; });
+    const won = (...snaps) => score(snaps).find((r) => r.reason !== 'dup-issuer').ticker, key = (a, b) => S.issuerDedupDecision({ ticker: a.meta.ticker, snapshot: a }, { ticker: b.meta.ticker, snapshot: b }).key;
+    const a = leg(AMD, 'AMDA', 1e12), b = leg(AMD, 'AMDB', 9e12), c = leg(full, 'AMDC');
+    assert.equal(won(a, b), 'AMDA'); assert.equal(won(b, a), 'AMDA'); assert.equal(key(a, b), 'ticker');
+    assert.equal(won(a, c), 'AMDC'); assert.equal(won(c, b, a), 'AMDC'); assert.equal(key(a, c), 'nurMindestwert');
+    assert.equal(key(c, leg(full, 'AMDD')), 'marketCap');
+  });
+
+  // The other readers of the P2-6 table.
+  check('data quality: the floor is answered by the bound, the market value stays on the list of missing fields', () => {
+    const g = gradeSnapshot(AMD), n = gradeSnapshot(change(AMD, (s) => { delete s.marketCapLowerBound; })), f = gradeSnapshot(full);
+    assert.deepEqual([g.criticalMissing, g.sizeBasis, g.missingFields.includes('marketCap')], [false, 'lower-bound', true]);
+    assert.deepEqual([n.criticalMissing, n.grade], [true, 'D']); assert.equal(g.nanRatio, n.nanRatio); assert.ok(f.nanRatio < g.nanRatio && !('sizeBasis' in f));
+    assert.equal(gradeSnapshot(low).criticalMissing, true);
+  });
+  check('size guards: a bound under the floor is no measured value under the floor', () => {
+    const { correctedBelowFloor } = require('../lib/market-cap-guard.js'), { smallcapCapStatus } = require('../lib/size-exits.js');
+    const marked = change(low, (s) => { s.marketCap.source = 'class-sum'; });
+    assert.equal(correctedBelowFloor(marked), false); assert.notEqual(route(marked).reason, 'mcap-below-floor'); assert.equal(route(marked).action, 'route');
+    const seen = smallcapCapStatus([low], new Set(['AMD']), 8e8);
+    assert.deepEqual([seen.belowFloor.length, seen.aboveBand.length, seen.noFreshValue[0].marketCapUsd], [0, 0, null]);
+  });
+  check('currency check of the lamps: no ratio against a bound', () => {
+    const { annualCurrencyLeak } = require('../src/scoring/lamps.js');
+    const leaky = (s) => change(s, (c) => { c.meta.tradingCurrency = 'USD'; c.annual.annualRev[0] = { value: 2e13 }; c.metrics.revenueTTM = { value: 1e11 }; c.timeseries.revenueQ = c.timeseries.revenueQ.map(() => ({ value: 2.5e10 })); });
+    assert.equal(annualCurrencyLeak(leaky(full)), true); assert.equal(annualCurrencyLeak(leaky(AMD)), null);
+  });
+  check('valuation feed: no earnings, cash flow or book yield', () => {
+    const { rowFor } = require('../scripts/write-bewertung-export.js'), ready = (s) => change(s, (c) => { Object.assign(c.meta, { tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD' }); });
+    const r = rowFor(ready(AMD)), f = rowFor(ready(full));
+    assert.ok(f && Number.isFinite(f.ep), 'the counter-case has no yield, so this check sees nothing: ' + JSON.stringify(f));
+    for (const k of ['ep', 'cp', 'bp']) assert.equal(r?.[k] ?? null, null, k);
+    assert.ok(!JSON.stringify(r ?? null).includes(String(AMD.marketCapLowerBound.value)));
+  });
+  check('filter list: market value and size class empty, no check of the enterprise value', () => {
+    const { buildUniverse, evInReportingCurrency, evImplausible } = require('../scripts/write-filter-universe.js');
+    const ev = (s) => change(s, (c) => { c.metrics.enterpriseValue = { value: 4e13 }; Object.assign(c.annual.annualBalance[0], { totalDebt: 1e9, totalCash: 1e9 }); });
+    assert.deepEqual([evInReportingCurrency(ev(AMD)), evImplausible(ev(AMD))], [false, false]); assert.equal(evImplausible(ev(full)), true);
+    const feed = (s) => { const c = change(s, (x) => { Object.assign(x.meta, { tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD' }); }), e = rowOf([c], 'AMD'); return buildUniverse({ snapshots: [c], boards: new Map([['AMD', { branch: 'semiconductors', row: { ...e, snapshot: undefined, rank: 1 } }]]), generatedAt: '2026-12-19T12:00:00Z' }).rows[0]; };
+    const a = feed(AMD), b = feed(full), held = String(AMD.marketCapLowerBound.value);
+    assert.equal(a.t, 'AMD'); assert.equal(a.mc ?? null, null); assert.equal(b.mc, 9e11); assert.ok(!JSON.stringify(a).includes(held));
+  });
+  check('board export: the row keeps an empty market value', () => {
+    const { mapBoardRow } = require('../scripts/write-findash-export.js'), e = score(all), ranked = S.produceRankings(e, { topN: 50, overviewFull: true });
+    const row = Object.values(ranked.full).flatMap((b) => [...(b.profitable || []), ...(b.unprofitable || [])]).find((r) => r.ticker === 'AMD');
+    assert.ok(row, 'AMD stands on no board'); const out = mapBoardRow(row, 0);
+    assert.deepEqual([out.marketCap, out.mcapBand, out.mcapKlasse], [null, null, null]); assert.ok(!JSON.stringify(out).includes(String(AMD.marketCapLowerBound.value)));
+  });
+  check('Rule of 40: no market value on or off the board, so no size class', () => {
+    const r40 = require('../scripts/write-rule40-export.js'), count = () => ({ offBoardMcapUsdDirect: 0, offBoardMcapNull: 0 }), meta = { ...AMD.meta, tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD' };
+    assert.equal(r40.mcapBelegt(null, AMD, meta, count()), null); assert.equal(r40.mcapBelegt({ row: { marketCap: null } }, AMD, meta, count()), null);
+    assert.equal(r40.mcapBelegt(null, full, meta, count()), 9e11); assert.equal(r40.klasseR40({ onBoard: false, marketCap: null }), null);
+    assert.equal(r40.datenSuspekt(AMD), false); assert.equal(r40.datenSuspekt(low), true);
+  });
+  check('Rule of 40: a firm the scoring excludes gets no rank here either, with the switch only', () => {
+    const { sammleKandidaten } = require('../scripts/write-rule40-export.js'), AAPL = of('AAPL'), dir = path.join(TMP, 'r40');
+    put('r40/v1/index.json', JSON.stringify({ schema: 'findash-export/v1', generated_at: F.asOf + 'T09:00:00.000Z', branches: ['technology'] })); put('r40/v1/full/technology.json', JSON.stringify({ profitable: [], unprofitable: [] }));
+    const listed = (s, on) => {
+      put('r40/snap/AAPL.json', JSON.stringify(s)); if (on) process.env.W17_OFFICIAL_ONLY = '1';
+      try { return sammleKandidaten({ v1Dir: path.join(dir, 'v1'), snapshotsDir: path.join(dir, 'snap') }).kandidaten.length; } finally { delete process.env.W17_OFFICIAL_ONLY; }
+    };
+    const unread = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
+    assert.deepEqual([listed(AAPL, true), listed(unread, true), listed(unread, false)], [1, 0, 1]);
+  });
+  check('sales comparison: a row without a market value is left out, the bound is no substitute', () => {
+    const { exclusionOf } = require('../scripts/write-umsatz-vergleich-export.js'), ends = ['2026-09-30', '2025-09-30'];
+    const source = { revenueQ: [150, 100], revenueQEnds: ends, reportedRevenueQEnds: ends }, row = { ticker: 'AMD', rankGrund: null, revGrowthBasis: 'quarter', marketCapLowerBound: { value: 9e11 } };
+    assert.equal(exclusionOf({ ...row, marketCap: 9e11 }, F.asOf, source), null);
+    assert.equal(exclusionOf({ ...row, marketCap: null }, F.asOf, source), 'ohneBoersenwert');
+  });
+  check('history and list of the excluded: nothing stored as a market value', () => {
+    const { buildPit } = require('../scripts/write-board-history.js'), { zeile } = require('../scripts/write-excluded-list.js'), { captureSnapshot } = require('../lib/export-provenance.js');
+    assert.equal(buildPit(AMD, new Set(), 'AMD').marketCap, null); assert.equal(buildPit(full, new Set(), 'AMD').marketCap, 9e11);
+    assert.equal(zeile(rowOf([low], 'AMD')).marketCap, null); assert.equal(zeile(rowOf([low], 'AMD')).reason, 'size-not-proven');
+    const c = captureSnapshot(AMD); assert.equal(c.marketCap.normalizedValue ?? null, null); assert.ok(!JSON.stringify(c).includes(String(AMD.marketCapLowerBound.value)));
+  });
+  // The market internals have theirs in tests/druckenmiller/missing-market-cap.test.js; only that folder may import them.
+
+  // The newest year decides.
+  const ORCL = of('ORCL'), CRM = of('CRM'), software = formulas['software-comm-services'], semis = formulas.semiconductors;
+  check('an empty newest year is not answered by an older one, in official records only', () => {
+    assert.equal(ORCL.annual.annualFCF[0], null); assert.ok(ORCL.annual.annualFCF.some((v) => v && Number.isFinite(v.value)));
+    assert.deepEqual([...new Set(norm(ORCL, 'annualFCF'))], [null]);
+    const bare = change(ORCL, (s) => { delete s.officialRecord; for (const rows of Object.values(s.meta.statementPeriods)) if (Array.isArray(rows)) for (const m of rows) if (m) m.basis = 'yahoo-statement'; });
+    assert.ok(norm(bare, 'annualFCF').some(Number.isFinite)); assert.equal(S.trackOf(bare, software), 'profitable');
+    assert.equal(S.trackOf(ORCL, software), 'undecided');
+    assert.deepEqual([rowOf(all, 'ORCL').action, rowOf(all, 'ORCL').reason, rowOf(all, 'ORCL').score], ['exclude', 'track-undecided', null]);
+    // Revenue keeps its older years: an emptied series would read as a firm without revenue.
+    assert.ok(!NEWEST_YEAR_DECIDES.has('annualRev'));
+    const noRev = change(ORCL, (s) => { s.annual.annualRev[0] = null; }); assert.ok(norm(noRev, 'annualRev').some(Number.isFinite)); assert.notEqual(route(noRev).action, 'survival');
+  });
+  check('official figures only: growth of an older period than the newest report gives no rank', () => {
+    const { newestWithoutGrowth } = require('../lib/stale-period.js'), AAPL = of('AAPL'), end = AAPL.timeseries.revenueQEnds[0];
+    const blank = (s, at) => { s.timeseries.revenueQ[at] = null; s.timeseries.revenueQEnds[at] = null; };
+    const gap = change(AAPL, (s) => { blank(s, 4); }), later = change(gap, (s) => { s.annual.annualRevEnds[0] = '2026-03-28'; });
+    const none = change(later, (s) => { s.annual.annualRev = s.annual.annualRev.map(() => null); for (let i = 1; i < s.timeseries.revenueQ.length; i++) blank(s, i); });
+    assert.equal(newestWithoutGrowth(AAPL), null);
+    assert.equal(newestWithoutGrowth(gap), null, 'the year ends with the newest quarter');
+    assert.equal(newestWithoutGrowth(later), end);
+    const with_ = (s) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return S.routeEntry(s, formulas); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
+    assert.equal(with_(AAPL).action, 'route'); assert.equal(with_(gap).action, 'route');
+    assert.deepEqual([with_(later).action, with_(later).reason], ['exclude', 'newest-report-without-growth']);
+    assert.notEqual(with_(none).reason, 'newest-report-without-growth', 'a firm without any growth is not held for an older one');
+    assert.equal(S.routeEntry(later, formulas).action, 'route', 'switch off: unchanged');
+    const newer = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
+    assert.deepEqual([with_(newer).action, with_(newer).reason], ['exclude', 'report-not-read']); assert.equal(S.routeEntry(newer, formulas).action, 'route');
+  });
+  check('every series of the list: the newest period decides under the stamp, and only there', () => {
+    assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);
+    for (const name of NEWEST_YEAR_DECIDES) {
+      const [field, key] = name.split('.'), [box, format] = FIELD_REGISTRY[field], cell = (v) => (key ? { [key]: v } : format === 'scalar' ? v : { value: v });
+      const at = (basis, stamp) => ({ ...(stamp && { officialRecord: STAMP }), meta: { ticker: 'T', statementPeriods: { [field]: [null, { basis }] } }, [box]: { [field]: [cell(null), cell(5)] } });
+      assert.deepEqual(norm(at('official-statement', true), field, key), [null, null], name);
+      assert.deepEqual(norm(at('yahoo-statement', false), field, key), [null, 5], name);
+    }
+  });
+  // Two years with marks; the same record without the stamp shows what today's records keep doing.
+  const years = (annual, stamp = true) => ({ ...(stamp && { officialRecord: STAMP }), meta: { ticker: 'T', statementPeriods: Object.fromEntries(Object.entries(annual).map(([k, v]) => [k, v.map(() => ({ basis: stamp ? 'official-statement' : 'yahoo-statement' }))])) }, metrics: {}, timeseries: {},
+    annual: Object.fromEntries(Object.entries(annual).map(([k, v]) => [k, v.map((x) => (k === 'annualBalance' ? { accountsReceivable: x } : FIELD_REGISTRY[k][1] === 'scalar' ? x : { value: x }))])) });
+  check('an older revenue year answers for the newest one in no level and no comparison', () => {
+    const margin = (a, stamp) => S.rawAxisValue(years(a, stamp), 'marginLevel', formulas['tech-hardware'], 'profitable', null, null), lamp = (name, a, stamp) => evaluateLamps(years(a, stamp)).active.includes(name);
+    const gap = { annualRev: [null, 100, 100], annualGP: [60, 50, 50] };
+    assert.deepEqual([margin(gap), margin(gap, false), margin({ annualRev: [100, 100], annualGP: [60, 50] })], [null, 0.5, 0.6]);
+    const paid = { annualRev: [null, 100], annualSBC: [90, 90] };
+    assert.deepEqual([lamp('highDilution', paid), lamp('highDilution', paid, false), lamp('highDilution', { ...paid, annualRev: [100, 100] })], [false, true, true]);
+    // Receivables doubled in the newest year; revenue is known for older years only, or receivables skip a year.
+    const owed = { annualRev: [null, 100, 100], annualBalance: [200, 100, 100] };
+    assert.deepEqual([lamp('arDivergence', owed), lamp('arDivergence', owed, false), lamp('arDivergence', { ...owed, annualRev: [100, 100, 100] })], [false, true, true]);
+    const skipped = { annualRev: [100, 100, 100], annualBalance: [200, null, 100] };
+    assert.deepEqual([lamp('arDivergence', skipped), lamp('arDivergence', skipped, false)], [false, true]);
+  });
+  check('profit tier: an older quarter is not taken for the newest one', () => {
+    const at = (q) => { const s = years({ annualOpInc: [-9, -9] }); s.timeseries.opIncQ = q.map((v) => ({ value: v })); s.meta.statementPeriods.opIncQ = q.map(() => ({ basis: 'official-statement' })); return profitTierOf(s); };
+    assert.deepEqual([at([-1, -5]), at([null, -1, -5])], ['kurz-vor-profitabel', 'nicht-profitabel']);
+  });
+  check('profit streak: counted from the record itself, never from the store keyed by the ticker', () => {
+    const streak = require('../src/scoring/profit-streak.js');
+    streak._setKarte(new Map([['AMD', { _fys: [2025, 2024], annualOpInc: [-1, -1], annualNetIncome: [-1, -1] }]]));
+    try {
+      assert.deepEqual(rowOf([AMD], 'AMD').profitStreak, streak.officialProfitStreak(AMD)); assert.ok(streak.officialProfitStreak(AMD).jahre > 0); assert.equal(streak.profitStreakOf('AMD').jahre, 0);
+    } finally { streak._setKarte(null); }
+    const of2 = (op, ni, ends) => streak.officialProfitStreak({ ...years({ annualOpInc: op, annualNetIncome: ni }), annual: { ...years({ annualOpInc: op, annualNetIncome: ni }).annual, annualOpIncEnds: ends } });
+    const dec = ['2025-12-31', '2024-12-31', '2023-12-31'];
+    assert.deepEqual(of2([3, 2, -1], [1, 1, 1], dec), { jahre: 2, basis: 'opInc', tiefe: 3, mindestens: false, letzterVerlust: 2023 });
+    assert.equal(of2([3, 2, -1], [1, 1, 1], ['2026-01-31', '2025-01-31', '2024-01-31']).letzterVerlust, null);
+    assert.deepEqual(of2([null, 2, 2], [1, -1, 1], dec), { jahre: 1, basis: 'netIncome', tiefe: 3, mindestens: false, letzterVerlust: 2024 });
+    assert.equal(of2([null, 2, 2], [null, 1, 1], dec), null);
+  });
+  check('free cash flow: a negative newest operating cash flow proves the loss, a positive one proves nothing', () => {
+    const ocf = (v) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; }), software);
+    assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], ['unprofitable', 'undecided', 'undecided', 'undecided']);
+    assert.equal(S.trackOf(CRM, software), 'profitable');
+    assert.equal(S.trackOf(change(CRM, (s) => { s.annual.annualFCF[0] = { value: -5 }; s.metrics.fcfMarginTTM = { value: null }; }), software), 'unprofitable');
+  });
+  check('operating income: missing in the newest year, the newest net income decides; without both nothing does', () => {
+    const t = (op, ni) => S.trackOf(change(AMD, (s) => { s.annual.annualOpInc[0] = op; s.annual.annualNetIncome[0] = ni; }), semis);
+    assert.deepEqual([t({ value: 1 }, null), t({ value: -1 }, null), t(null, { value: 3 }), t(null, { value: -3 }), t(null, null)], ['profitable', 'unprofitable', 'profitable', 'unprofitable', 'undecided']);
+  });
+  check('the learning of the weights leaves an undecided firm out like the boards do', () => {
+    const tickers = buildCalibMatrix(all, formulas); const text = JSON.stringify(tickers, (k, v) => (k === 's' || k === 'snapshot' ? undefined : v instanceof Map ? [...v] : v));
+    assert.ok(text.includes('"CRM"') && !text.includes('"ORCL"'));
+  });
+  check('the switch cannot be lost silently: stamp and evidence have to agree, else the run stops', () => {
+    const lost = change(ORCL, (s) => { delete s.officialRecord; });
+    assert.throws(() => score([lost]), /an official figure in a record without the stamp/);
+    assert.throws(() => score([change(AMD, (s) => { delete s.officialRecord; })]), /without the stamp/);
+    assert.throws(() => boundProof({ marketCapLowerBound: AMD.marketCapLowerBound }), /lower bound of its size in a record without the stamp/);
+    assert.throws(() => officialSeries({ ...ORCL, officialRecord: 'other' }, 'annualFCF'), /unknown stamp/);
+    const mixed = change(CRM, (s) => { s.meta.statementPeriods.annualFCF[0].basis = 'yahoo-statement'; });
+    assert.throws(() => score([mixed]), /another source under the official stamp/);
+    const bare = change(CRM, (s) => { s.meta.statementPeriods.annualFCF[0] = null; });
+    assert.throws(() => norm(bare, 'annualFCF'), /annualFCF\[0\]: a figure without a mark of its source under the official stamp/);
+    assert.throws(() => norm(change(ORCL, (s) => { s.annual.annualFCF[0] = { value: 5e9 }; }), 'annualFCF'), /without a mark/);
+    assert.throws(() => norm(change(CRM, (s) => { s.meta.statementPeriods.annualBalance[0] = null; }), 'annualBalance', 'totalCash'), /without a mark/);
+    assert.equal(ORCL.officialRecord, STAMP); assert.equal(JSON.parse(JSON.stringify(ORCL)).officialRecord, STAMP);
+  });
+  fs.rmSync(TMP, { recursive: true, force: true });
+  console.log(failed ? failed + ' FAILED' : 'all green');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

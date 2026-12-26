@@ -45,7 +45,9 @@ check('W3 continue-on-error true, plain node call, no swallowed exit code, no co
   assert.match(b, /\n {8}continue-on-error: true\n/);
   assert.match(b, /\n {8}run: node scripts\/value-open-items\.js\n/);
   assert.ok(!/\|\| true/.test(b), 'no || true: a failure stays visible as a red step');
-  assert.ok(!/\n {8}if:/.test(b), 'no if: (runs whenever the screener succeeded)');
+  // W17: the only condition allowed is the switch to official figures; the list is about vendor values.
+  const conditions = b.match(/\n {8}if:[^\n]*/g) || [];
+  assert.deepEqual(conditions.map((c) => c.replace(/#.*/, '').trim()), ["if: env.W17_OFFICIAL_ONLY != '1'"], 'no other if: (runs whenever the screener succeeded)');
   assert.ok(!/--replay|--dry-run/.test(b), 'the daily step is neither a replay nor a dry run');
 });
 

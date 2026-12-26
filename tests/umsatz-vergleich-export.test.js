@@ -94,7 +94,7 @@ test('pool rules: each exclusion reason by hand, in the order of the backtest fi
   assert.equal(exclusionOf(row('A', -99.9), DAY), null);
   assert.equal(exclusionOf(row('A', 50, { marketCap: 799999999 }), DAY), 'unterBoersenwertGrenze');
   assert.equal(exclusionOf(row('A', 50, { marketCap: 8e8 }), DAY), null);
-  assert.equal(exclusionOf(row('A', 50, { marketCap: null }), DAY), 'unterBoersenwertGrenze');
+  assert.equal(exclusionOf(row('A', 50, { marketCap: null }), DAY), 'ohneBoersenwert', 'an unknown market value is not one below the floor');
 });
 
 test('selection: both tracks merged, top 20 by growth, tie by ticker, no lane quota, every row labelled', () => {
@@ -131,6 +131,16 @@ test('pool below 40: empty list with a note, never a short list', () => {
   assert.equal(EXCLUSION_KEYS.reduce((s, k) => s + b.ausgeschlossen[k], 0) + b.poolZeilen, b.kohorteZeilen);
   assert.deepEqual(validate(feed, bytes(feed)), []);
   assert.equal(feedOf({ x: cohort('R', 40) }).boards[0].rows.length, 20);
+});
+
+test('a row without a market value is counted under its own reason, which appears only where it occurs', () => {
+  const plain = feedOf({ x: cohort('R', 40) });
+  assert.deepEqual(Object.keys(plain.boards[0].ausgeschlossen), EXCLUSION_KEYS);
+  const feed = feedOf({ x: [...cohort('R', 40), row('NOCAP', 70, { marketCap: null })] }), b = feed.boards[0];
+  assert.deepEqual([b.ausgeschlossen.ohneBoersenwert, b.ausgeschlossen.unterBoersenwertGrenze, b.poolZeilen], [1, 0, 40]);
+  assert.deepEqual(validate(feed, bytes(feed)), []);
+  b.ausgeschlossen.ohneBoersenwert = 2;
+  assert.match(validate(feed, bytes(feed)).join(), /cohort = pool \+ exclusions does not hold/);
 });
 
 test('all source caveats retain their full fields and periods; grouped cases reach every member', () => {
@@ -326,7 +336,11 @@ test('red-once: watcher failure, missing file, stale stamp and partial relevant 
     i => { i.watcher.gekuerzt['wachstum-extrem'] = 1; },
     i => { i.watcher.zusammenfassung['boersenwert-sprung'] = 1; },
     i => { i.watcher.zusammenfassung['quartalspaar-abstand'] = null; },
+    i => { i.watcher.zusammenfassung['boersenwert-sprung'] = null; }, // only a named change of the source explains it
+    i => { i.watcher.quellenwechsel = true; i.watcher.zusammenfassung['quartalspaar-abstand'] = null; },
   ];
+  const changed = inputOf({ a: cohort('A', 40) }); changed.watcher.zusammenfassung['boersenwert-sprung'] = null; changed.watcher.quellenwechsel = true;
+  assert.equal(buildFeed(changed).boards[0].rows.length, 20);
   for (const mutate of mutations) {
     const good = inputOf({ a: cohort('A', 40) }), bad = structuredClone(good); mutate(bad);
     assert.throws(() => buildFeed(bad), /plausibility watcher/);

@@ -94,7 +94,7 @@ cases['full-pull-window-slide'] = async () => {
 cases['full-pull-fiscal-year-change'] = async () => {
   const s = await baseline();
   s.meta.asOf = '2026-09-01T03:00:00Z';
-  for (const f of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[f] = []; if (f !== 'netIncomeQ') s.timeseries[f + 'Ends'] = []; }
+  for (const f of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[f] = []; s.timeseries[f + 'Ends'] = []; }
   const a = rows();
   for (const k of Object.keys(a)) { a[k].shift(); a[k].push({ ...a[k].at(-1), date: '2026-06-30', totalRevenue: 60 }); }
   const f = fixture({ snapshots: [s], annualResponses: a, quarterlyRows: [] });
@@ -109,7 +109,7 @@ cases['full-pull-hand-table-added-since'] = async () => {
   const s = await baseline(); s.meta.ticker = 'FTW'; s.meta.asOf = '2026-09-01T03:00:00Z';
   const dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
   s.timeseries.revenueQ = [15346000, 40000000, 42936000, 42623000, 51942000].map(value => ({ value })); s.timeseries.revenueQEnds = dates;
-  for (const key of ['grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[key] = dates.map(() => ({ value: 2000000 })); if (key !== 'netIncomeQ') s.timeseries[key + 'Ends'] = dates; }
+  for (const key of ['grossProfitQ', 'opIncQ', 'netIncomeQ']) { s.timeseries[key] = dates.map(() => ({ value: 2000000 })); s.timeseries[key + 'Ends'] = dates; }
   for (const key of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) s.meta.statementPeriods[key] = dates.map(end => ({ ...s.meta.statementPeriods[key][0], end }));
   const quarterlyRows = dates.map((date, i) => ({ date, totalRevenue: s.timeseries.revenueQ[i].value, grossProfit: 2000000, operatingIncome: 2000000, netIncome: 3000000 })).reverse();
   const f = fixture({ snapshots: [s], annualResponses: rows(), quarterlyRows, env: { STALE_QUARTER_RELOAD: '0' } });
@@ -124,7 +124,7 @@ cases['full-pull-duration-correction'] = async () => {
   s.meta.asOf = '2026-09-01T03:00:00Z';
   for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
     s.timeseries[field] = dates.map((_, i) => ({ value: i === 0 ? 150 : 90 }));
-    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+    s.timeseries[field + 'Ends'] = dates.slice();
     s.meta.statementPeriods[field] = dates.map(end => ({ ...s.meta.statementPeriods[field][0], end, duration: '3M' }));
   }
   const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
@@ -146,7 +146,7 @@ const correctionCase = async ({ empty, negative }) => {
   s.meta.asOf = '2026-09-01T03:00:00Z';
   for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
     s.timeseries[field] = all.map(end => field === 'revenueQ' ? (rev(end) === null ? null : { value: rev(end) }) : { value: 10 });
-    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = all.slice();
+    s.timeseries[field + 'Ends'] = all.slice();
     s.meta.statementPeriods[field] = all.map(end => ({ ...s.meta.statementPeriods[field][0], end, duration: '3M' }));
   }
   const leg = x => require('../lib/rev-growth-basis.js').revGrowthLeg(require('../lib/yahoo-q4-known-cases.js').prepareSnapshot(x, { atPull: true }));
@@ -173,7 +173,7 @@ cases['shown-growth-regression'] = async () => {
   const s = await baseline(), dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
   for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
     s.timeseries[field] = dates.map((_, i) => ({ value: 100 - i }));
-    if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+    s.timeseries[field + 'Ends'] = dates.slice();
     s.meta.statementPeriods[field] = dates.map(end => ({ ...s.meta.statementPeriods[field][0], end }));
   }
   const quarterlyRows = [{ date: '2026-06-30', grossProfit: 41, operatingIncome: 21, netIncome: 11 },
@@ -301,7 +301,7 @@ for (const shape of ['newest-quarter-only', 'newest-year-only', 'middle-year-mis
         const dates = ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];
         for (const field of ['revenueQ', 'grossProfitQ', 'opIncQ', 'netIncomeQ']) {
           s.timeseries[field] = dates.map((_, i) => ({ value: 100 - i }));
-          if (field !== 'netIncomeQ') s.timeseries[field + 'Ends'] = dates.slice();
+          s.timeseries[field + 'Ends'] = dates.slice();
         }
         options.quarterlyRows = [{ date: '2026-06-30', totalRevenue: 120, grossProfit: 40, operatingIncome: 20, netIncome: 10 }];
       } else for (const key of Object.keys(a)) {

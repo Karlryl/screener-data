@@ -1,0 +1,130 @@
+'use strict';
+// Run standalone: node tests/official-parts.test.js (exit 0 green, 1 red).
+// Adapters of W17 step 6 (lib/official-parts.js) and the edges of scripts/official-snapshot-shadow.js. The whole chain on real
+// firms runs in tests/official-poison.test.js; the fixture here is the same.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
+const ROOT = path.join(__dirname, '..');
+const { BOARD_WORDS, boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
+const { indexSicMap } = require('../lib/sic-sector.js');
+const { route } = require('../src/scoring/router.js');
+const { trackOf } = require('../src/scoring/score.js');
+const formulas = require('../src/scoring/formulas/index.js');
+const { officialSnapshot } = require('../lib/official-snapshot.js');
+const { checkoutOf, newestOf, recorded } = require('../scripts/official-snapshot-shadow.js');
+const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
+const INDEX = indexSicMap(JSON.parse(fs.readFileSync(path.join(ROOT, 'configs/sic-board-map.json'), 'utf8')));
+const statementsOf = (ticker) => F.statements.find((s) => s.cik === F.size.find((r) => r.ticker === ticker).cik);
+const copy = structuredClone;
+
+let failed = 0;
+const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
+
+check('every board has words that the router leads back to it, and nothing else in them', () => {
+  assert.deepEqual(Object.keys(BOARD_WORDS).sort(), Object.keys(formulas).filter((k) => formulas[k]?.axes).sort());
+  for (const [board, [sector, industry]] of Object.entries(BOARD_WORDS)) {
+    // With a gross profit of zero and no revenue in a quarter the router would leave out a lender or a vehicle by its industry word.
+    const s = { meta: { sector, industry }, annual: { annualRev: [{ value: 5 }], annualGP: [{ value: 0 }], annualNetIncome: [{ value: 5 }] }, timeseries: { revenueQ: [{ value: -1 }] } };
+    const r = route(s); assert.deepEqual([r.action, r.formulaId], ['route', board], board);
+  }
+});
+check('the words of the industry code stay when they lead to the admitted board', () => {
+  const s = boardSector({ board: 'semiconductors', basis: 'industry-code', sic: '3674', source: 'x' }, INDEX);
+  assert.deepEqual([s.state, s.industry, s.sic, s.openExclusion], ['mapped', 'Semiconductors', '3674', null]);
+});
+check('another board of the annual report wins over the code; no board gives no words; an unknown board stops', () => {
+  const s = boardSector({ board: 'consumer-discretionary', basis: 'annual-report', sic: '3674', source: 'read' }, INDEX);
+  assert.deepEqual([s.sector, s.industry, s.industryExact, s.state], ['Consumer Cyclical', 'Board from the admission', false, 'mapped']);
+  assert.match(s.mapVersion, /annual-report/);
+  for (const none of [undefined, null, {}, { board: null, sic: '3674' }]) assert.deepEqual((({ sector, state }) => [sector, state])(boardSector(none, INDEX)), [null, 'ungeklaert']);
+  assert.throws(() => boardSector({ board: 'banks', sic: '6021' }, INDEX), /unknown board/);
+});
+check('every admitted firm of the fixture reaches its own board through the loader', () => {
+  for (const a of F.admission.filter((r) => r.admitted)) {
+    const statements = statementsOf(a.ticker), { snapshot } = officialSnapshot(F.raw[a.ticker], { statements, fx: { rates: { CAD: { ok: true, currency: 'CAD', usdPerUnit: 0.7, source: 'ecb', rateDate: F.asOf, ageDays: 0 } } }, sector: boardSector(a.evidence.board, INDEX), listing: { ticker: a.ticker, cik: a.cik, source: 'SEC company_tickers.json', asOf: F.asOf } });
+    assert.equal(route(snapshot).formulaId, a.evidence.board.board, a.ticker);
+  }
+});
+
+const change = (more) => ({ ticker: 'NEE', line: 'capex', kind: 'quarter', change: 'emptied', why: 'precision-unknown:rows-not-carried', ...more });
+check('rounding: a quarter is emptied with its reason, the amount stays for a sum, the input is not changed', () => {
+  const s = statementsOf('AAPL'), before = JSON.stringify(s), q = s.quarters[1];
+  const r = applyRounding(s, [change({ line: 'revenue', end: q.end, amount: String(q.revenue.value), why: 'rounding-uncertainty-too-large' })]);
+  assert.deepEqual([r.emptied, r.notAdded, JSON.stringify(s) === before], [1, 0, true]);
+  assert.deepEqual([r.statements.quarters[1].revenue.value, r.statements.quarters[1].revenue.derived, r.statements.quarters[1].revenue.reason], [null, q.revenue.value, 'rounding:rounding-uncertainty-too-large']);
+  assert.equal(applyRounding(s, undefined).statements, s);
+});
+check('rounding: twelve months of investments take the free cash flow with them', () => {
+  const s = F.statements.find((x) => Number.isFinite(x.derived?.ttm?.capex?.value) && Number.isFinite(x.derived.ttm.freeCashFlow?.value)), c = s.derived.ttm.capex;
+  const { ttm } = applyRounding(s, [change({ kind: 'twelve-months', end: c.end, amount: String(c.value) })]).statements.derived;
+  assert.deepEqual([ttm.capex.value, ttm.freeCashFlow.value], [null, null]); assert.match(ttm.freeCashFlow.reason, /^rounding:.*\(capex\)$/);
+});
+check('rounding: a list of another run stops, a figure it would add is only counted', () => {
+  const s = statementsOf('AAPL'), q = s.quarters[1], row = change({ line: 'revenue', end: q.end, amount: String(q.revenue.value) });
+  assert.throws(() => applyRounding(s, [{ ...row, amount: '1' }]), /does not fit/); assert.throws(() => applyRounding(s, [{ ...row, end: '1999-12-31' }]), /does not fit/);
+  assert.throws(() => applyRounding(s, [{ ...row, kind: 'year' }]), /does not fit/); assert.throws(() => applyRounding(s, [{ ...row, change: 'other' }]), /unknown change/);
+  assert.deepEqual((({ emptied, notAdded }) => [emptied, notAdded])(applyRounding(s, [{ ...row, change: 'filled' }])), [0, 1]);
+});
+
+const SNAP = { annual: { annualRev: [{ value: 9 }, { value: 8 }], annualFCF: [null, { value: 5 }], annualFCFEnds: [null, '2025-05-31'], annualOCF: [{ value: 3 }, { value: 2 }], annualRnD: [null, 4], annualOpInc: [null, null],
+  annualNetIncome: [{ value: 1 }, { value: 1 }], annualBalance: [{ totalCash: null, totalAssets: 7 }, { totalCash: 6, totalAssets: 7 }] }, timeseries: { revenueQ: [{ value: null }, { value: 3 }] } };
+check('an empty newest period with an older figure behind it is found, in every form of a series', () => {
+  assert.deepEqual(newestEmpty(SNAP).sort(), ['annual.annualBalance.totalCash', 'annual.annualFCF', 'annual.annualRnD', 'timeseries.revenueQ']);
+});
+check('what the split into tracks rests on is named', () => {
+  const with_ = (o) => ({ ...SNAP, annual: { ...SNAP.annual, ...o } });
+  assert.equal(trackBasis(SNAP, 'FCF'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualFCF: [{ value: 1 }] }), 'FCF'), 'newest');
+  assert.equal(trackBasis(with_({ annualFCF: [] }), 'FCF'), 'only-operating-cash-flow'); assert.equal(trackBasis(with_({ annualFCF: [], annualOCF: [] }), 'FCF'), 'no-figure');
+  assert.equal(trackBasis(with_({ annualOCF: [{ value: -3 }] }), 'FCF'), 'negative-operating-cash-flow');
+  assert.equal(trackBasis(SNAP, 'OpInc'), 'net-income'); assert.equal(trackBasis(with_({ annualNetIncome: [null, { value: 1 }] }), 'OpInc'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualNetIncome: [] }), 'OpInc'), 'no-figure');
+  assert.equal(trackBasis(SNAP, 'none'), 'not-used');
+  assert.equal(trackBasis(with_({ annualOpInc: [{ value: 0 }], annualNetIncome: [] }), 'OpInc'), 'zero-operating-income');
+  assert.equal(trackBasis(with_({ annualOpInc: [{ value: 0 }], annualNetIncome: [{ value: -1 }] }), 'OpInc'), 'net-income');
+});
+
+check('the reason of an empty newest figure is found, an older one beside it is named', () => {
+  const r = { snapshot: SNAP, empty: { 'annual.annualFCF[0]': 'statements:capex:x', 'annual.annualBalance[0].totalCash': 'y', 'annual.annualOpInc[]': 'no-official-row' } };
+  assert.deepEqual(newestOf(r, 'annual.annualFCF[].value'), { has: false, older: true, reason: 'statements:capex:x' }); assert.deepEqual(newestOf(r, 'annual.annualRev[].value'), { has: true });
+  assert.deepEqual(newestOf(r, 'annual.annualBalance[].totalCash'), { has: false, older: true, reason: 'y' }); assert.equal(newestOf(r, 'annual.annualOpInc[].value').reason, 'no-official-row');
+  assert.equal(newestOf(r, 'meta.country').reason, 'not-in-the-record');
+});
+check('the recorder names every leaf that is read and changes nothing', () => {
+  const seen = new Set(), s = recorded(SNAP, '', seen);
+  assert.equal(trackOf(s, { splitMetric: 'FCF' }), trackOf(SNAP, { splitMetric: 'FCF' })); assert.ok(seen.has('annual.annualFCF[].value') && seen.has('annual.annualOCF[].value') && ![...seen].some((p) => /annualRnD/.test(p)));
+});
+
+const SCRIPT = path.join(ROOT, 'scripts/official-snapshot-shadow.js'), start = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'official-parts-')), need = ['--snapshots', dir, '--statements', dir, '--dates', dir, '--size', dir, '--admission', dir, '--ciks', path.join(dir, 'c.json'), '--as-of', '2026-12-19'];
+check('the script writes into no checkout and says when an input is missing', () => {
+  const inside = start(...need, '--out', path.join(ROOT, 'outputs', 'zz-official-shadow'));
+  assert.equal(inside.status, 2); assert.match(inside.stderr, /outside every repository/); assert.ok(!fs.existsSync(path.join(ROOT, 'outputs', 'zz-official-shadow')));
+  assert.equal(checkoutOf(ROOT), ROOT); assert.equal(checkoutOf(dir), null);
+  assert.equal(start(...need).status, 2); assert.equal(start('--unknown', 'x').status, 2);
+  const missing = start(...need, '--out', path.join(dir, 'out'));
+  assert.equal(missing.status, 1); assert.match(missing.stderr, /listings\.json/); assert.ok(fs.existsSync(path.join(dir, 'out', 'NOT-CURRENT.txt')));
+});
+fs.rmSync(dir, { recursive: true, force: true });
+
+const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
+const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
+// W17 switch: the two places that take the records over; in the daily run only behind the switch.
+const SWITCH = ['.github/workflows/daily-pull.yml', 'scripts/official-corpus.js'], PROOF = 'scripts/official-poison-export.js'; // the proof is run by hand, never by a workflow
+check('nothing in scoring, export or the daily run uses the shadow, except the switch', () => {
+  const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', 'package.json', ':!tests'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  assert.equal(ls.status, 0);
+  const files = new Map(ls.stdout.split('\0').filter(Boolean).map((f) => [f, path.join(ROOT, f)]).filter(([, p]) => fs.existsSync(p)).map(([f, p]) => [f, fs.readFileSync(p, 'utf8')]));
+  for (const f of ['src/scoring/run-screener.js', 'pull-yahoo.js', '.github/workflows/daily-pull.yml']) assert.ok(files.has(f), f);
+  assert.deepEqual(usersOf(files).filter((f) => !SWITCH.includes(f) && f !== PROOF), []);
+  const steps = files.get(SWITCH[0]).replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).filter((s) => /official-(?:parts|snapshot-shadow|poison-run)/.test(s));
+  assert.equal(steps.length, 1); assert.match(steps[0], /\n {8}if: env\.W17_SWITCH == '1'\n/);
+  assert.match(files.get(SWITCH[0]), /\n {6}W17_SWITCH: '0'\n/, 'the switch is off');
+  assert.deepEqual([...files].filter(([f, text]) => f !== PROOF && text.includes('official-poison-export')).map(([f]) => f), []);
+  assert.deepEqual(usersOf(new Map([['src/a.js', "require('../lib/official-parts.js')"], ['.github/workflows/b.yml', 'run: node scripts/official-snapshot-shadow.js --out x']])), ['src/a.js', '.github/workflows/b.yml']);
+});
+
+console.log(failed ? failed + ' FAILED' : 'all green');
+process.exit(failed ? 1 : 0);

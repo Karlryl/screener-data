@@ -57,6 +57,7 @@ const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
 
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
+const { fileMark, rowMark, officialOnly } = require('../lib/official-only.js');
 const { captureSnapshot, writeProvenance, provenanceErrors, writeProvenanceFailure } = require('../lib/export-provenance.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -642,6 +643,8 @@ function sammleKandidaten(opts = {}) {
     if (!r || r.action !== 'route') { abgewiesen.nichtGeroutet++; continue; }
 
     if (datenSuspekt(snapshot)) { abgewiesen.datenSuspekt++; continue; }
+    // Official figures only: a firm the scoring gives no rank (report not read, newest report without growth, profit undecided) gets none here.
+    if (officialOnly() && routeEntry(snapshot, scoringFormulas).action !== 'route') { abgewiesen.ohneRang++; continue; }
 
     const sector = typeof meta.sector === 'string' ? meta.sector : null;
     if (sector !== null && SEKTOR_AUSSCHLUSS.includes(sector)) {
@@ -881,6 +884,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
         track: k.track,
         // Engine-Score, unveraendert — und NULL fuer Namen, die auf keinem Brett stehen.
         // Eine 0 waere dort eine Behauptung ueber die Firma, die niemand aufgestellt hat.
+        ...rowMark(),
         score: k.onBoard && istZahl(row.score) ? row.score : null,
         overviewKind: typeof ov.kind === 'string' ? ov.kind : null,
         overviewValue: istZahl(ov.value) ? ov.value : null,
@@ -977,7 +981,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
 // ---------------------------------------------------------------------------
 function buildOverview(index, rows) {
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: index.generated_at,   // aus DEMSELBEN Lauf — findash prueft das (screener.js:364)
     coverage: index.coverage === undefined ? null : index.coverage,
     rows,
@@ -1008,7 +1012,7 @@ function buildIndex(index, rows, meta) {
     else if (r.track === 'unprofitable') counts.unprofitable++;
   }
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: index.generated_at,
     coverage: index.coverage === undefined ? null : index.coverage,
     generatedFromSnapshots: index.generatedFromSnapshots === undefined ? null : index.generatedFromSnapshots,

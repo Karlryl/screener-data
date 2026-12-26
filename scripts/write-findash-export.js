@@ -442,6 +442,7 @@ function readFailedMarker(p, label) {
 // gesetzt statt ausgeliefert — eine fehlende Groesse ist harmlos, eine falsche nicht.
 const { safeSnapshotFilename, isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { smallcapCapStatus } = require('../lib/size-exits.js');
+const { officialOnly, vendorStore, sourceText, fileMark, rowMark } = require('../lib/official-only.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
@@ -459,7 +460,7 @@ const _mcapClassesCache = new Map();
 
 /** Loads the shadow registry and resets its generation cache. @param {string} [file] Registry path. @param {string} [snapshotsDir] Merged generation directory. */
 function ladeMcapClassesRegistry(file, snapshotsDir = SNAP_DIR) {
-  const entries = Object.values(loadRegistry(file));
+  const entries = vendorStore(Object.values(loadRegistry(file)), []); // compares the vendor's market values
   _mcapClassesByTicker = new Map(entries.flatMap((entry) => entry.classes.map((leg) => [leg.ticker, entry])));
   _mcapClassesDir = snapshotsDir;
   _mcapClassesCache.clear();
@@ -602,7 +603,7 @@ let _wachstumOhneEtikett = 0;
 // definition the firm's own statement does not use, so the number is right but says something else. Bound to the listing,
 // not to a period, because the next quarter does not change the definition. Display only: no value, score or rank reads it.
 // ponytail: no fingerprint on the vendor packet; a firm that changes its reporting needs its row re-checked by hand.
-const DEFINITION_HINTS = new Map(require('../configs/g31-hinweise.json').definitionen.map(d => [d.ticker, { code: d.code, reason: d.reason }]));
+const DEFINITION_HINTS = new Map(vendorStore(require('../configs/g31-hinweise.json').definitionen, []).map(d => [d.ticker, { code: d.code, reason: d.reason }]));
 // Every listing of the main store by loose issuer key, the ones the stale-price gate holds marked with their newest growth
 // period; only keys with a held listing are kept. Built once. The whole group is kept so the production guard against two
 // firms of one loose name (it needs every US primary listing of the group) decides as it does in score.js (Codex R29 P2).
@@ -679,7 +680,7 @@ function newerReportHint(meta, leg, { existing = null, heldSibling = null, store
   const latest = newestPublished(meta, storedQuarterEnd)?.end ?? null;
   if (!shown || !latest || !word || Date.parse(latest) - Date.parse(shown) <= NEWER_REPORT_DAYS * 864e5) return null;
   const tag = d => d.split('-').reverse().join('.');
-  return { code: 'neuerer-bericht', reason: `Die Firma hat laut Yahoo schon Zahlen bis ${tag(latest)} veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter ${word} bis ${tag(shown)}.` };
+  return { code: 'neuerer-bericht', reason: sourceText(`Die Firma hat laut Yahoo schon Zahlen bis ${tag(latest)} veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter ${word} bis ${tag(shown)}.`) };
 }
 
 // Codes lib/g31-recency.js sets without a checked source (pairHinweis flags, joined by '+', and the recency label).
@@ -715,7 +716,7 @@ function ergaenzeWachstumsBasis(out, snapshotStore = 'auto') {
   const neuer = passt && leg.periodEnd && !Object.hasOwn(out, 'runwayQuarters') && snapshotStore !== 'smallcap' ? heldNewerSibling(derivations.meta, out.ticker, leg.periodEnd) : null;
   if (neuer) {
     const tag = d => d.slice(0, 10).split('-').reverse().join('.');
-    const reason = `Die Notierung ${neuer.ticker} derselben Firma hat neuere Zahlen bis ${tag(neuer.periodEnd)}, ihr Börsenwert ist wegen einer alten Kursmeldung von Yahoo zurückgehalten. Gezeigt werden die Zahlen von ${out.ticker} bis ${tag(leg.periodEnd)}.`;
+    const reason = sourceText(`Die Notierung ${neuer.ticker} derselben Firma hat neuere Zahlen bis ${tag(neuer.periodEnd)}, ihr Börsenwert ist wegen einer alten Kursmeldung von Yahoo zurückgehalten. Gezeigt werden die Zahlen von ${out.ticker} bis ${tag(leg.periodEnd)}.`);
     out.g31Hinweis = out.g31Hinweis ? { ...out.g31Hinweis, reason: `${out.g31Hinweis.reason} ${reason}` } : { code: 'gehaltene-notierung-neuer', reason };
   }
   // G31 with G2 (lane sd-halbjahr, 12.11.2026): the company has reported a later period than the shown one, but the data hold
@@ -816,7 +817,7 @@ function ffoGrund(s) {
   const older = values.findIndex((v, i) => i > newer && Number.isFinite(v));
   let out;
   if (newer < 0) {
-    const fehlt = !dep.some(Number.isFinite) ? 'die Abschreibungen fehlen beim Anbieter für alle Jahre'
+    const fehlt = !dep.some(Number.isFinite) ? sourceText('die Abschreibungen fehlen beim Anbieter für alle Jahre')
       : !ni.some(Number.isFinite) ? 'der Jahresüberschuss fehlt für alle Jahre'
         : 'die beiden Werte liegen nie für dasselbe Geschäftsjahr vor';
     const datiert = ends.filter(Boolean).sort();
@@ -1253,6 +1254,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
     rankGrund: null,       // ueberschreibt beides, wenn das Belegbarkeits-Gate greift
     rankGrundShadow: rankGrundShadowFor(r.ticker), // SHADOW only; never used by the ranking gate.
     ticker: r.ticker,
+    ...rowMark(),
     score: gedeckelt(r.score),        // round1 display score (sort determinism was internal _raw)
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     track: r.track,        // 'profitable' | 'unprofitable'
@@ -1261,6 +1263,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
       kind: r.overview.kind,           // 'gp'|'revenue-badge'|'ffo-badge'|'runway-badge'
       value: r.overview.value,         // number|null, CAN be negative (YoY shrink)
       companion: r.overview.companion, // number|null (Rule-of-X companion)
+      ...(r.overview.companionNote && { companionNote: r.overview.companionNote }), // which margin is in it, or why it is empty (W17_MARGIN_GAP)
     },
     overviewPeriod: r.overview == null ? null : r.overview.period ?? null, // P267: label of exactly this value (trailing key)
   };
@@ -1284,12 +1287,14 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     ticker: r.ticker,
     formulaId: r.formulaId,     // branch id — only present in the flat overview feed
     track: r.track,
+    ...rowMark(),
     score: gedeckelt(r.score),
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     overviewKind: r.overviewKind,           // FLAT here, NOT nested (mirrors engine)
     overviewValue: r.overviewValue,         // number|null, CAN be negative
     overviewCompanion: r.overviewCompanion, // number|null
     lamps: r.lamps || [],
+    ...(r.overviewCompanionNote && { overviewCompanionNote: r.overviewCompanionNote }),
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
@@ -1369,7 +1374,7 @@ function buildBoard(id, coverage, opts = {}) {
   const rangOpts = opts.rangOpts;
   const b = opts.sourceBoard || readJSON(path.join(srcDir, id + '.json'));
   const board = {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: id,
     boardStatus: boardStatusOf(id),                 // 'core' (Court-PASSED) | 'diagnostic' (unbewiesen, 2.1)
@@ -1458,7 +1463,7 @@ function buildSplitOverview(coverage, hgDir = HG_DIR) {
   const { main, small } = teileNachGroesse(voll, exportMcapKlasse);
   const liste = (rows, wo) => vergebeRaenge(rows.slice(0, capped.length).map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), wo);
   const bleibt = (r) => !marketCapVerwerfGrund(r); // totals: cohort before the cap, after the market cap discard
-  const out = { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
+  const out = { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(),
     rows: liste(main, 'overview'), rowsSmallcap: liste(small, 'overview.smallcap') };
   out.smallcapSplit = splitKopf({ rowsTotal: main.filter(bleibt).length, rowsSmallcapTotal: small.filter(bleibt).length,
     ohneKlasse: main.filter((r) => bleibt(r) && exportMcapKlasse(r) === null).length, rowsExpected: rowsExpectedOf(out, SPLIT_LISTS.overview) });
@@ -1580,18 +1585,18 @@ function buildFullBoards(coverage, opts = {}) {
 function buildOverview(coverage) {
   if (smallcapSplitOn()) return buildSplitOverview(coverage); // W21 draft, off by default
   const o = readJSON(path.join(HG_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(), rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), 'overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, mcapBounds: readMcapBounds(), rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(null)), 'overview') };
 }
 
 function buildSurvival(coverage) {
   const s = readJSON(path.join(HG_DIR, 'survival.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: s.map(mapSurvivalRow).filter(Boolean).map((row, i) => ({ ...row, rank: i + 1 })) };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: s.map(mapSurvivalRow).filter(Boolean).map((row, i) => ({ ...row, rank: i + 1 })) };
 }
 
 function buildIndex(coverage, sourceIndex) {
   const idx = sourceIndex || readJSON(path.join(HG_DIR, 'index.json'));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     coverage,                                        // banner marker for the dashboard
     generatedFromSnapshots: idx.generatedFromSnapshots,
@@ -1620,7 +1625,7 @@ function buildQualityBoard(file, coverage, qualityDir) {
   const stem = qualityStem(file);
   const b = readJSON(path.join(qualityDir || QUALITY_DIR, file));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: stem,                                   // = filename stem (prefix dropped)
     boardStatus: boardStatusOf('quality-' + stem),  // always 'diagnostic' by construction (board-status.js)
@@ -1632,13 +1637,13 @@ function buildQualityBoard(file, coverage, qualityDir) {
 
 function buildQualityOverview(coverage, qualityDir) {
   const o = readJSON(path.join(qualityDir || QUALITY_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean), 'quality/overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map(mapOverviewRow).filter(Boolean), 'quality/overview') };
 }
 
 function buildQualityIndex(coverage, qualityDir) {
   const idx = readJSON(path.join(qualityDir || QUALITY_DIR, 'index.json'));
   return {
-    schema: SCHEMA,                                  // pinned to the export contract, not quality/diagnostic-v1
+    schema: SCHEMA, ...fileMark(),                                  // pinned to the export contract, not quality/diagnostic-v1
     generated_at: new Date().toISOString(),
     coverage,
     generatedFromSnapshots: idx.generatedFromSnapshots,
@@ -1776,7 +1781,7 @@ function buildSmallcapBoard(file, coverage, smallcapDir) {
   const stem = smallcapStem(file);
   const b = readJSON(path.join(smallcapDir || SMALLCAP_DIR, file));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     branch: stem,
     boardStatus: boardStatusOf('smallcap-' + stem), // always 'diagnostic' by construction (board-status.js)
@@ -1788,7 +1793,7 @@ function buildSmallcapBoard(file, coverage, smallcapDir) {
 
 function buildSmallcapOverview(coverage, smallcapDir) {
   const o = readJSON(path.join(smallcapDir || SMALLCAP_DIR, 'overview.json'));
-  return { schema: SCHEMA, generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map((r, i) => mapOverviewRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean), 'smallcap/overview') };
+  return { schema: SCHEMA, ...fileMark(), generated_at: new Date().toISOString(), coverage, rows: vergebeRaenge(o.map((r, i) => mapOverviewRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean), 'smallcap/overview') };
 }
 
 // Named firms and reasons behind index.excluded: under the floor, above the band, no fresh value, or thin coverage
@@ -1828,7 +1833,7 @@ function smallcapNamedReasons(coverageFloor) {
 function buildSmallcapIndex(coverage, smallcapDir) {
   const idx = readJSON(path.join(smallcapDir || SMALLCAP_DIR, 'index.json'));
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: new Date().toISOString(),
     coverage,
     generatedFromSnapshots: idx.generatedFromSnapshots,
@@ -2943,7 +2948,8 @@ function validateSmallcapIndex(mk, errs) {
   if (typeof mk.generated_at !== 'string') errs.push(`${kind}: generated_at`);
   validateCoverage(mk, kind, errs);
   if (!Number.isFinite(mk.generatedFromSnapshots)) errs.push(`${kind}: generatedFromSnapshots`);
-  if (!Array.isArray(mk.boards) || !mk.boards.length) errs.push(`${kind}: boards`);
+  // W17 switch: no small firm has official figures yet (its admission starts at the size floor), so this list is empty on purpose.
+  if (!Array.isArray(mk.boards) || (!mk.boards.length && !officialOnly())) errs.push(`${kind}: boards`);
   if (!mk.boardStatus || typeof mk.boardStatus !== 'object') errs.push(`${kind}: boardStatus map missing`);
   else {
     for (const [k, v] of Object.entries(mk.boardStatus)) {

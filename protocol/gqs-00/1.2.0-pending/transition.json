@@ -73,37 +73,39 @@
   },
   "aufloesung": "Nach dem ersten GRUENEN PLANMAESSIGEN daily-pull mit dem neuen Code (Cron '17 2 * * 2-6', Di-Sa) wird GQS-00@1.2.0 mit eigener Baseline vollversiegelt (scripts/gqs00-freeze.js --initialize + --seal gegen das snapshots-Artefakt genau dieses Laufs) und dieses Verzeichnis entfaellt. Bis dahin gilt fuer die elf gelisteten Dateien der pending-Hash ALS ZWEITE erlaubte Variante neben dem 1.1.0-Siegelhash; jeder dritte Stand bleibt rot. WICHTIG: gqs00-freeze.js liest aus dieser Datei nur status + from + sourceFiles — die uebrigen Felder sind Beleg fuer Menschen, nicht Steuerung.",
   "sourceFiles": {
-    "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
-    "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
-    "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
-    "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
-    "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
+    "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
+    "src/scoring/axes.js": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7",
+    "src/scoring/score.js": "a676db6345821425bfab8b0675688a148490c16a4d39c6883a27dd7c7b8be6e0",
+    "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
+    "src/scoring/calibrate.js": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648",
+    "src/scoring/lamps.js": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
-    "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+    "src/scoring/run-screener.js": "876468546825f910cee7be673a1bff5f96f033da5c765eafc598efc75e28b08e",
+    "src/scoring/overview.js": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
-    "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
-    "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
+    "src/scoring/profit-streak.js": "f6c1300457bac80ccf46ca3642db0c7b40887ccd66d1d8e126f9d1131a910ee0",
+    "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db",
+    "src/scoring/engine.js": "da17d054e4f283b989fa7454a4b76b43ab9a5724a329d4169abd7e38657676cb"
   },
   "sourceFilesBegruendung": {
-    "src/scoring/snapshot.js": "traegt das Gate selbst (histOpInc/opIncSynthetic) — die EINE Stelle, an der 'synthetisch' definiert ist",
-    "src/scoring/axes.js": "roicStabilitySource liest histOpInc (B1-Gate fuer capitalEfficiency/roicStability UND K3-Ausnahme in einer Zeile); capitalEfficiency cycleDiscount ebenso; Tag 1391 2026-10-01: the annual growth leg (revGrowthLevel fallback and the annual component of revYoYComponents) reads a recorded strictly newer fiscal year (meta.annualRevNewerYear) only when no quarterly year-over-year pair exists. See annualNewerYearGrowthLeg. P115 2026-10-07: four annual-pair sites consult the default-off lib/annual-pairs.js rule; only its shadow runs enable it, with no production value change (see annualPairsShadow). G31 switch 2026-10-18: production runs the v1 arm of lib/g31-recency.js (newest labelled quarter or validated fiscal year); the pre-G31 code is the legacy arm for the comparison export (see g31Switch). Period gate 2026-10-24 (formula draft): gpGrowth drops a gross-profit pair whose dated ends are not 334..397 days apart (see periodGate). Staleness rule review fix 2026-11-04 (formula draft, Codex R16): revAcceleration judges the newest quarter pair it uses for age (365 days); a stale one leaves the quarterly branch to the annual fallback (see staleSeriesP286P287.reviewFix20261104). Sourced annual year 2026-11-04 (formula draft): only gpGrowth and the annual revAcceleration fallback read verified FY2025 outside all positional arrays; see sourcedAnnualYear20261104.",
-    "src/scoring/score.js": "cycleSeriesPair und profitSeries auf histOpInc; trackOf bleibt ausdruecklich auf norm (K2-Auflage 1); Anker-Kommentar an DATA_SUSPECT_LAMPS; F2 2026-09-29: explicit source-backed wrong-issuer packet hold and its visible reason. No formula changes. See f2KnownCaseInputRepair. P290 2026-11-01: issuerDedupComparator prefers the newest shown growth period, then the evidenced home listing, then the old market-cap order; issuerDedupComparatorOld keeps the old rule as the visible comparison for at most four weeks. See p290HomeListing.",
-    "src/scoring/calibrate.js": "nur ein Anker-Kommentar an profitSign (norm bleibt) — muss mit score.js und gqs00-freeze.js comparisonBasis zeichengleich bleiben",
-    "src/scoring/lamps.js": "peakMargin/cyclePeak/burnAccelerating auf histOpInc; die zwei neuen nicht-excludierenden Herkunfts-Lampen (B2/B4); unprofit bleibt auf norm P160 2026-10-11: F-07 retains annual revenue positions and uses finite FY-1 revenue or the existing cash-flow bound for burnPressFactor.",
+    "src/scoring/snapshot.js": "traegt das Gate selbst (histOpInc/opIncSynthetic) — die EINE Stelle, an der 'synthetisch' definiert ist W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
+    "src/scoring/axes.js": "roicStabilitySource liest histOpInc (B1-Gate fuer capitalEfficiency/roicStability UND K3-Ausnahme in einer Zeile); capitalEfficiency cycleDiscount ebenso; Tag 1391 2026-10-01: the annual growth leg (revGrowthLevel fallback and the annual component of revYoYComponents) reads a recorded strictly newer fiscal year (meta.annualRevNewerYear) only when no quarterly year-over-year pair exists. See annualNewerYearGrowthLeg. P115 2026-10-07: four annual-pair sites consult the default-off lib/annual-pairs.js rule; only its shadow runs enable it, with no production value change (see annualPairsShadow). G31 switch 2026-10-18: production runs the v1 arm of lib/g31-recency.js (newest labelled quarter or validated fiscal year); the pre-G31 code is the legacy arm for the comparison export (see g31Switch). Period gate 2026-10-24 (formula draft): gpGrowth drops a gross-profit pair whose dated ends are not 334..397 days apart (see periodGate). Staleness rule review fix 2026-11-04 (formula draft, Codex R16): revAcceleration judges the newest quarter pair it uses for age (365 days); a stale one leaves the quarterly branch to the annual fallback (see staleSeriesP286P287.reviewFix20261104). Sourced annual year 2026-11-04 (formula draft): only gpGrowth and the annual revAcceleration fallback read verified FY2025 outside all positional arrays; see sourcedAnnualYear20261104. W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
+    "src/scoring/score.js": "cycleSeriesPair und profitSeries auf histOpInc; trackOf bleibt ausdruecklich auf norm (K2-Auflage 1); Anker-Kommentar an DATA_SUSPECT_LAMPS; F2 2026-09-29: explicit source-backed wrong-issuer packet hold and its visible reason. No formula changes. See f2KnownCaseInputRepair. P290 2026-11-01: issuerDedupComparator prefers the newest shown growth period, then the evidenced home listing, then the old market-cap order; issuerDedupComparatorOld keeps the old rule as the visible comparison for at most four weeks. See p290HomeListing. W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
+    "src/scoring/calibrate.js": "nur ein Anker-Kommentar an profitSign (norm bleibt) — muss mit score.js und gqs00-freeze.js comparisonBasis zeichengleich bleiben W17 2026-12-23: no longer only a comment: an official firm with an undecided track is left out of the learning of the weights. See w17OfficialRecordRules20261223.",
+    "src/scoring/lamps.js": "peakMargin/cyclePeak/burnAccelerating auf histOpInc; die zwei neuen nicht-excludierenden Herkunfts-Lampen (B2/B4); unprofit bleibt auf norm P160 2026-10-11: F-07 retains annual revenue positions and uses finite FY-1 revenue or the existing cash-flow bound for burnPressFactor. W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
     "src/scoring/profit-tier.js": "annualProfitSeries auf histOpInc (Profitphasen; speist ueber quality-route.js die Quality-Board-Aufnahme) P160 2026-10-11: F-12 requires finite current net income before compacting its fallback series; missing remains unknown and Quality membership follows the existing gate.",
     "src/scoring/run-screener.js": "C2 2026-09-28: exact Yahoo Q4 known-case correction at the main/smallcap snapshot read boundary; no scoring formula, threshold or weight changes. See c2KnownCaseInputRepair. P160 2026-10-11: F-14 skips only ENOENT, rejects non-object or array annual-store roots, and throws all other failures with file path and original cause before any attachment. PR #81 2026-10-31: the small-cap pass reads coverage floor and score calibration from the versioned configs/smallcap-reference.json through the existing refCalibration (see smallcapFixedReference); no main or quality pass change. PR #81 2026-11-01: its renewal notice watches the bases the score reads, including the union of a thin cohort; report only, no score change. Codex R31 2026-11-05 (PR #88): the direct entry checks the data day first (reviewFix20261105).",
     "src/scoring/overview.js": "overview.js carries the display-only overview growth column; since P158 08.10.2026 it builds annual growth only from adjacent fiscal years, with no axis, weight, threshold or score input change. G31 switch 2026-10-18: overview.value for gp and revenue-badge is the labelled newest candidate of overviewShadow; display only (see g31Switch). PR108 review fix 2026-11-07: GP display follows the sourced annual axis pair and its period (sourcedAnnualYear20261104.reviewFix20261107); legacy comparison and unconfigured rows unchanged.",
     "src/scoring/router.js": "P160 2026-10-11: F-13 pairs annual net income and revenue at the newest jointly finite index for the asset-manager zero-gross-profit gate. P205 2026-10-12: apply the existing size floor only to source-backed market-cap hand-table cases before routing. QH and 3018.TW leave the same-day universe; no formula or weight changed. Explicit P205 fix brief; independent release review by Claude remains required. See ergebnisse/P205/vorher-nachher.md.",
-    "src/scoring/profit-streak.js": "P192b 2026-10-11: display-only SEC profit streak uses documented annual hand-table values for the same ticker, fiscal year and selected profit series; older SEC years and profitTierOf remain unchanged. See p192bProfitStreak. F-02 2026-11-01: a gap in the SEC series is never reported as a loss year; display only. See f02ProfitStreakGap.",
-    "src/scoring/smallcap-route.js": "P205 2026-10-12: route(s, MIN_MCAP) applies the existing 300M floor to source-backed hand-table cases; no formula or weight change.",
-    "src/scoring/country.js": "Daylauf 6 2026-10-23 (PR #29): COUNTRY_TO_REGION gains 18 countries observed in meta.country (Bulgaria, Czech Republic, Hungary, Iceland, Liechtenstein, Lithuania, Malta, Romania, Slovenia, Russia -> Europe; Cambodia, Macau, Mongolia, Kazakhstan -> Asia; Gabon, Mauritius -> Africa; Bahamas, Barbados, British Virgin Islands -> North America). Display and filter only: region is attached to rows (score.js rowMeta) and read by the findash region filter and the filter feed column rg; no score, rank, routing, calibration, formula, weight or threshold reads it."
+    "src/scoring/profit-streak.js": "P192b 2026-10-11: display-only SEC profit streak uses documented annual hand-table values for the same ticker, fiscal year and selected profit series; older SEC years and profitTierOf remain unchanged. See p192bProfitStreak. F-02 2026-11-01: a gap in the SEC series is never reported as a loss year; display only. See f02ProfitStreakGap. W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
+    "src/scoring/smallcap-route.js": "P205 2026-10-12: route(s, MIN_MCAP) applies the existing 300M floor to source-backed hand-table cases; no formula or weight change. W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
+    "src/scoring/country.js": "Daylauf 6 2026-10-23 (PR #29): COUNTRY_TO_REGION gains 18 countries observed in meta.country (Bulgaria, Czech Republic, Hungary, Iceland, Liechtenstein, Lithuania, Malta, Romania, Slovenia, Russia -> Europe; Cambodia, Macau, Mongolia, Kazakhstan -> Asia; Gabon, Mauritius -> Africa; Bahamas, Barbados, British Virgin Islands -> North America). Display and filter only: region is attached to rows (score.js rowMeta) and read by the findash region filter and the filter feed column rg; no score, rank, routing, calibration, formula, weight or threshold reads it.",
+    "src/scoring/engine.js": "W17 2026-12-23: fcfTrack() takes for official records only the newest operating cash flow, if negative, instead of the sum over the years. See w17OfficialRecordRules20261223. W17 2026-12-23: fcfTrack() takes for official records only the newest operating cash flow, if negative, instead of the sum over the years. See w17OfficialRecordRules20261223."
   },
   "nichtBeruehrt": [
     "protocol/gqs-00/1.1.0/ und protocol/gqs-00/1.0.0/ (byte-identisch erhalten)",
     "src/scoring/formulas/** (kein Gewicht, keine Achsenliste, kein Split geaendert)",
-    "src/scoring/engine.js, snapshot-Router, calibrate-Mechanik; router.js was unchanged by B1-B4 and is changed only by P160 F-13.",
+    "src/scoring/engine.js, snapshot-Router, calibrate-Mechanik; router.js was unchanged by B1-B4 and is changed only by P160 F-13. W17 2026-12-23: engine.js (fcfTrack) and calibrate.js (undecided track) are changed for official records only; see w17OfficialRecordRules20261223.",
     "der Ledger und die committeten SEC-Schichten",
     "DATA_SUSPECT_LAMPS selbst (Inhalt unveraendert; nur ein Anker-Kommentar davor)"
   ],
@@ -597,17 +599,21 @@
   "dependencyFiles": {
     "configs/home-listing.json": "eac85125840a9d4b78c4f001eec349fdb72d3fa1d7feffb1d479dcae63f3ac6b",
     "lib/home-listing.js": "4a834a29722ab66cafa69f20c2a621502f6f1718c54bf39a2d1146c38c1de000",
-    "lib/g31-recency.js": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
-    "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
+    "lib/g31-recency.js": "e04e7e70cf8c1029ec785c8d8aabd1c63a924bd74c0924fad5b259c4d5212bf2",
+    "lib/annual-pairs.js": "412435876d72c4568243cb5a5190e1948789163111712e3998a7fa00590fc0c0",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
-    "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
-    "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607",
+    "lib/yahoo-q4-known-cases.js": "8395390b6a820fd143c2008dad50681df7f560869fe4fd2c6b956c30764f7278",
+    "lib/exchange-quarter-check.js": "6646f473724b12e6386185bd4945ffe3a6f6e1b96e8a92d1047443d0120fcd37",
     "scripts/cn-printed-parser.js": "cfd6c98c01a6cbbbba685232d94829912e123a286241383127849259dd00fbea",
     "scripts/cn-printed-shadow-report.js": "2f00001be9007157f3f8d07e18d8136aaa4efc035b2fce8ebf457602aadc5a9f",
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
-    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602"
+    "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
+    "lib/official-record.js": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed",
+    "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
+    "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
+    "lib/margin-gap.js": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -841,5 +847,203 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
+  },
+  "w17NetIncomeEnds20261222": {
+    "date": "2026-12-22",
+    "authority": "W17 step s1-ends: timeseries.netIncomeQ gets its own period ends (netIncomeQEnds). Build change; no court verdict, Karl release or ratification is claimed.",
+    "scope": "lib/exchange-quarter-check.js insertQuarter only: a netIncomeQ that carries its own ends is shifted by its own dates (empty cell, end and statement period at its own position), and net income reported for other quarters than revenue no longer refuses the revenue fill. A netIncomeQ without own ends keeps the previous positional shift byte for byte. No comparison, tolerance, withhold or fill rule changes.",
+    "previousDependencySha256LF": {
+      "lib/exchange-quarter-check.js": "4c16437899f9a576c545e6cf907a8623c9bdd8efb3f33382294cfbc6cdba9607"
+    },
+    "dependencySha256LF": {
+      "lib/exchange-quarter-check.js": "6646f473724b12e6386185bd4945ffe3a6f6e1b96e8a92d1047443d0120fcd37"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None: verify() rebuilds the 25 golden traces unchanged; no scoring file reads quarterly net income.",
+    "evidence": "Replay of the data day 19.12.2026 (16,159 snapshot files, read only, fixed clock, all inputs identical): main 5da6129 and this change write the same 107 output files byte for byte (boards, filter list, excluded list, rule 40, calibration); a third run that gives every snapshot its own net income ends in memory, as new pulls store them, is byte-identical too. The small-cap boards are empty on that day's inputs (no small-cap snapshots stored). Tests: tests/exchange-absent-row-r4.test.js (own ends, other quarters than revenue, rollback) with break-once.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
+    "rollback": "Revert the source change and this registration together."
+  },
+  "w17OfficialRecordRules20261223": {
+    "date": "2026-12-23",
+    "authority": "W17 step 6, second part: plan section 4.3 (lower bound of the size) and the rule that the newest year decides. Build change on a local branch; no court verdict, Karl release or ratification is claimed.",
+    "scope": "All rules act only on records stamped by lib/official-snapshot.js, which no daily run writes or reads. snapshot.js norm(): an empty newest year empties the older ones of eight annual series and of the quarterly operating income (profit tier). axes.js marginLevel, lamps.js highDilution and arDivergence: the newest year, or the newest two of both series, else empty. profit-streak.js and score.js: the streak of an official record is counted from its own years, not from the store keyed by the ticker. engine.js fcfTrack(): the newest operating cash flow, if negative, decides instead of the sum. score.js: a proven lower bound satisfies the size gate and nothing else (size-not-proven below the floor), a track without a figure of the newest year is undecided and held back (track-undecided), a leg with only a bound comes after one with a market value in the issuer dedup. calibrate.js and smallcap-route.js follow. methods/data-quality.js: the same size proof at its floor. Stamp and evidence marks that disagree, or a statement figure without a mark under the stamp, stop the run. No weight, threshold or cohort changes; for the records of today no axis, lamp or display value changes.",
+    "files": [
+      "src/scoring/snapshot.js",
+      "src/scoring/engine.js",
+      "src/scoring/score.js",
+      "src/scoring/smallcap-route.js",
+      "src/scoring/calibrate.js",
+      "src/scoring/axes.js",
+      "src/scoring/lamps.js",
+      "src/scoring/profit-streak.js"
+    ],
+    "previousPendingSha256LF": {
+      "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+      "src/scoring/engine.js": "sealed f0775dc9c0678bbdb4a28c11bc7f8f887188f63cdf43ff8e900d4de677ba5faf",
+      "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+      "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
+      "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+      "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
+      "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
+      "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206"
+    },
+    "sourceSha256LF": {
+      "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
+      "src/scoring/engine.js": "da17d054e4f283b989fa7454a4b76b43ab9a5724a329d4169abd7e38657676cb",
+      "src/scoring/score.js": "510e898055771aa1866fe2d92e4d72e4923ffc5ea857b650dbe2c40d28861094",
+      "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
+      "src/scoring/calibrate.js": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
+      "src/scoring/axes.js": "358e32f024703da6904368e3f0b231310c3be6fd565ce88e32ef731183c2c859",
+      "src/scoring/lamps.js": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
+      "src/scoring/profit-streak.js": "f6c1300457bac80ccf46ca3642db0c7b40887ccd66d1d8e126f9d1131a910ee0"
+    },
+    "dependencySha256LF": {
+      "lib/official-record.js": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
+      "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None expected: no golden snapshot carries the stamp and every new branch asks for it. tests/scoring/gqs00-freeze.test.js is green on the corrected code.",
+    "evidence": "On the corrected code, main (b58f210f) against this branch over the 16,155 stored snapshots of the data day 19.12.2026 that load, fixed clock: route, track, lamps, data grade, valuation row, Rule of 40 check, provenance, listing order, weights matrix size, raw value of every axis, phase, profit tier, profit streak and overview identical; no snapshot carries a stamp or a bound. tests/scoring one file at a time: 101 of 102 green, the other needs node_modules. 48 breaks of the rules, each turns a test red. The full run-screener.js comparison (49 output files byte for byte) was done before the review corrections, 8909c0d against c842c3e, and is still due for the corrected code and with the small-cap lists; so are the poison run over all listings and the full test suite.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge.",
+    "rollback": "Revert the source change and this registration together."
+  },
+  "w17GrowthBeforeHedges20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4d (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 1. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js of oil and gas producers (SEC code 1311): revGrowthLevel, revAcceleration, the growth part of ruleOfX and the growth components of the boost read revenue before price hedges. No weight, threshold or cohort changes; a record of today passes through as the same object.",
+    "fingerprints": {
+      "lib/g31-recency.js": {
+        "from": "039e96267213a0ead4d8749e501e1b4ab5df9825790b7b17798443b35f04b9db",
+        "to": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054"
+      },
+      "src/scoring/axes.js": {
+        "from": "358e32f024703da6904368e3f0b231310c3be6fd565ce88e32ef731183c2c859",
+        "to": "ae3b253e6051d97141ff83f9fc205ae1fc9fcdea3bd862f8cc38877a29b6cac7"
+      }
+    },
+    "dependency": {
+      "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4d-wachstum-vor-absicherung.md"
+  },
+  "w17ProvenCashSide20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4e (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 3. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js: where no figure of the newest year decides between the profitable and the unprofitable group, the proven sign of the free cash flow decides it. No weight, threshold, margin or amount changes; a record of today carries no such sign.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "510e898055771aa1866fe2d92e4d72e4923ffc5ea857b650dbe2c40d28861094",
+        "to": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff"
+      },
+      "lib/official-record.js": {
+        "from": "aca53b9db9d18e1d83943212e3db2c30cd1809b612fb3bbe1a4a99eb57965d0b",
+        "to": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md"
+  },
+  "marginGap20261224": {
+    "date": "2026-12-24",
+    "authority": "W17, step m1 (formula DRAFT for the Codex blind review): method verdict of 2026-12-24, point 2. Off by default (W17_MARGIN_GAP).",
+    "scope": "Rule for a missing trailing free cash flow margin on the axis ruleOfX and in the overview companion. No weight, axis list or split changes. Without the switch the output of the whole run is byte-identical.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+        "to": "000c37aed99d90fedf78a2d0fb866c37b12d2da8c76036f225565d419c38a4a8"
+      },
+      "src/scoring/calibrate.js": {
+        "from": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
+        "to": "00d9c91e5d5681cfbc1baf7da31381eec3f5dfb27b772f5bc5d241587e253b41"
+      },
+      "src/scoring/run-screener.js": {
+        "from": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
+        "to": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9"
+      },
+      "src/scoring/overview.js": {
+        "from": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+        "to": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f"
+      }
+    },
+    "dependency": {
+      "lib/margin-gap.js": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43"
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces with the switch off: 0 score and 0 rank mismatches.",
+    "measurement": "docs/fehlende-marge-vorher-nachher-2026-12-24.md"
+  },
+  "w17Joint20261224": {
+    "date": "2026-12-24",
+    "authority": "W17, the margin rule (#258) and the proven sign (s4e) together: a proven negative free cash flow is settled and gets no stand-in rank. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Joins two registered drafts; the switch W17_MARGIN_GAP stays off by default. New is one line in lib/margin-gap.js marginState, reached only by records stamped by lib/official-snapshot.js.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "from": "3cbcdd17badd74dc77a7ed89c91869da02abc8db05ad019da2a78c2ac8ff96ff",
+        "to": "093ea2de705dea9837fb2496c9d608af87d22022f4dcc25da1d3c010776d8d87"
+      },
+      "src/scoring/calibrate.js": {
+        "from": "9cb0cecebdf832114f41c6a07ea417f7adf5526f50691a70120a6286fc2e4b88",
+        "to": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648"
+      },
+      "lib/margin-gap.js": {
+        "from": "e2345296d5dcd572cb7ae1298d8fc8203f4407c16cf496999b44f80d2e819c43",
+        "to": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md"
+  },
+  "w17CashScope20261224": {
+    "date": "2026-12-24",
+    "authority": "W17 step s4g (formula DRAFT for the Codex blind review): no margin from a free cash flow that holds operations the revenue leaves out. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js: the margin of the twelve months and of the newest year stay empty where the filing prints operations sold or given up of one percent of revenue or more. No weight or threshold of the scoring changes.",
+    "fingerprints": {
+      "lib/official-record.js": {
+        "from": "0b98d937d05b3504f53f6cb8b542b9d264c873929775251bc40dfe2525907d67",
+        "to": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed"
+      },
+      "lib/margin-gap.js": {
+        "from": "7a96f37ddce1c4b20d1b623fee17d0b2623accae5b79ba9d48a109eb122b14b3",
+        "to": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s4g-geldfluss-verkaufter-teile.md"
+  },
+  "w17OfficialSwitch20261225": {
+    "date": "2026-12-25",
+    "authority": "W17 step s7 (formula DRAFT for the Codex blind review): the switch \"official company figures only\", off by default (W17_SWITCH 0, W17_OFFICIAL_ONLY unset). No release or ratification is claimed.",
+    "scope": "Without W17_OFFICIAL_ONLY=1 no value, reason text or file changes. With it: run-screener.js does not merge the agency series that were accepted against the vendor; score.js gives no rank to a firm whose newest report has no proven year-ago period (newest-report-without-growth); lib/annual-pairs.js and lib/g31-recency.js name the reports instead of the vendor in reason texts, and the hint table of the vendor reads as empty; lib/yahoo-q4-known-cases.js refuses a record the official loader did not build, applies the holds of configs/financial-known-cases.json on foreign or withdrawn statements and on prices, and counts and logs their decisions (stale fingerprint, passed recheck date). No weight, axis list, threshold or split changes.",
+    "fingerprints": {
+      "lib/yahoo-q4-known-cases.js": {
+        "from": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
+        "to": "8395390b6a820fd143c2008dad50681df7f560869fe4fd2c6b956c30764f7278"
+      },
+      "lib/g31-recency.js": {
+        "from": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
+        "to": "e04e7e70cf8c1029ec785c8d8aabd1c63a924bd74c0924fad5b259c4d5212bf2"
+      },
+      "src/scoring/score.js": {
+        "from": "093ea2de705dea9837fb2496c9d608af87d22022f4dcc25da1d3c010776d8d87",
+        "to": "a676db6345821425bfab8b0675688a148490c16a4d39c6883a27dd7c7b8be6e0"
+      },
+      "src/scoring/run-screener.js": {
+        "from": "d0b483a03db276f8d6b0c036d1051a7ec19a98c4003aec33012ae43d3bb767f9",
+        "to": "876468546825f910cee7be673a1bff5f96f033da5c765eafc598efc75e28b08e"
+      },
+      "lib/annual-pairs.js": {
+        "from": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
+        "to": "412435876d72c4568243cb5a5190e1948789163111712e3998a7fa00590fc0c0"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s7-schalter.md"
   }
 }
