@@ -160,4 +160,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue };

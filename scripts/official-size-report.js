@@ -8,7 +8,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { coversOf } = require('../lib/sec-official-shares.js');
 const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
-const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
+const { ownSharesOf, applyOwnShares, printedCount } = require('../lib/sec-cover-own-shares.js');
 const { applyNewShares } = require('../lib/sec-new-shares.js');
 
 const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
@@ -25,7 +25,7 @@ function coverCheck(file, records) {
     const entry = entries.get(cik);
     if (!entry) { checked.set(cik, { record: { ...record, value: null, reason: 'cover-not-read' }, state: 'not-read', own: [] }); continue; }
     const own = (record.classes || []).map((row) => {
-      const read = entry.accn === record.accn && entry.classes.find((c) => c.class === row.class && c.value === (row.split?.countBefore ?? row.value));
+      const read = entry.accn === record.accn && entry.classes.find((c) => c.class === row.class && c.value === printedCount(row));
       return read ? ownSharesOf(read.passage, entry.classes).find((o) => o.class === row.class) : { class: row.class, state: 'not-found' };
     });
     const state = STATES.find((name) => own.some((o) => o.state === name)) || 'not-found';
@@ -105,7 +105,7 @@ function main(argv) {
     const onBoard = [...new Map(board.map((row) => [row.cik, row])).values()].filter((row) => covered.has(row.cik));
     const deductions = onBoard.filter((row) => covered.get(row.cik).state === 'included' || covered.get(row.cik).own.some((o) => o.state === 'included')).map((row) => {
       const { own, url, before, record } = covered.get(row.cik);
-      return { ticker: row.ticker, name: row.name, board: row.board, url, firmState: covered.get(row.cik).state, classes: own.filter((o) => o.state === 'included').map((o) => { const printed = before.classes.find((c) => c.class === o.class).value; return { class: o.class, printedCount: printed, ownShares: o.number, result: printed - o.number }; }), valueBefore: before.value, valueAfter: record.value, boundAfter: row.evidence.marketCapLowerBound?.value ?? null };
+      return { ticker: row.ticker, name: row.name, board: row.board, url, firmState: covered.get(row.cik).state, classes: own.filter((o) => o.state === 'included').map((o) => { const printed = printedCount(before.classes.find((c) => c.class === o.class)); return { class: o.class, printedCount: printed, ownShares: o.number, result: printed - o.number }; }), valueBefore: before.value, valueAfter: record.value, boundAfter: row.evidence.marketCapLowerBound?.value ?? null };
     });
     const firmsBy = (name) => onBoard.filter((row) => covered.get(row.cik).state === name).map((row) => row.ticker);
     report.cover = { boardFirms: onBoard.length, states: count(onBoard, (row) => covered.get(row.cik).state), tickersByState: Object.fromEntries(['not-found', 'unclear', 'excluded'].map((name) => [name, firmsBy(name)])), offBoardNotRead: [...covered].filter(([cik, c]) => c.state === 'not-read' && !onBoard.some((row) => row.cik === cik)).length, deductions };
@@ -126,3 +126,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
+module.exports = { coverCheck, main };
