@@ -61,6 +61,8 @@ L3Harris had 21,865 million as revenue of the quarter to 2026-01-02, which is it
 
 **Quarters of 16 weeks are empty.** The reader accepts quarters of about 80 to 110 days. Costco's fourth quarter (2026-05-11 to 2026-08-30) stands in the list with `quarter-not-derivable`, and its end is 112 days after the one before. The same goes for AZO, PEP and DPZ (fourth quarter) and KR, ACI, CAVA, FLO and AAP (first quarter). The page has no four quarters in a row for them.
 
+Behind the quarters stands `twelveMonths` (figures of the last twelve months, rules in `amtliche-ansicht.md`, last section).
+
 ## Coverage (2,168 US listings of the boards, 2026-12-19)
 1,802 with a file, 366 without: 234 file 20-F, 61 file 40-F, 41 registrant history unclear, 21 no periodic report, 3 no companyfacts, 3 no figure, 2 withdrawn, 1 several currencies.
 Newest four quarters without a gap: revenue 1,528, net income 1,416, revenue and net income 1,287, operating income 1,236, gross profit 691.

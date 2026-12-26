@@ -1,6 +1,7 @@
 'use strict';
 // tests/sec-quarter-series.test.js: the newest eight official quarters per US listing (W17 step 2c), on Apple's real companyfacts and printed income statements.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
+const { twelveMonths } = require('../lib/sec-twelve-months.js');
 const L = require('../lib/sec-quarter-series.js'), W = require('../scripts/write-sec-quarter-series.js'), S = require('../scripts/sec-latest-report.js');
 const { signature } = require('../lib/sec-latest-report.js');
 const { exitTable } = require('../lib/sec-business-exits.js');
@@ -274,17 +275,42 @@ async function step(state, series, day, server, late = () => false) {
   return { state: r.state, fill, inUpdate, box: S.publish(r.state, day), firm: text ? JSON.parse(text) : null, text, why: index.without[0]?.reason };
 }
 
+/** The text of a firm file as the daily step writes it: with the twelve months. */
+const published = (firm) => L.firmText('AAPL', { ...firm, twelveMonths: twelveMonths(firm, PRINTS) });
+
 test('a kept series plus the filings since then equals the full reader, and asks SEC for nothing the box did not need', async () => {
   const series = await seeded('2026-07-01');
   assert.equal(series.firms[CIK].firm.quarters[0].end, '2026-03-28');
   const plain = sec('2026-08-05'); await S.update(null, { asOf: '2026-08-05', universe: [{ t: 'AAPL', b: 'tech' }], get: plain.get, late: () => false });
   const summer = sec('2026-08-05'), a = await step(null, series, '2026-08-05', summer);
-  assert.equal(a.text, L.firmText('AAPL', full('2026-08-05').firm));
+  assert.equal(a.text, published(full('2026-08-05').firm));
   assert.equal(a.firm.quarters[0].end, '2026-06-27');
   assert.deepEqual([summer.asked.length, a.fill], [plain.asked.length, { filled: 0, left: 0, failed: [] }]);
   const b = await step(a.state, series, DAY, sec(DAY));
-  assert.equal(b.text, L.firmText('AAPL', APPLE));
+  assert.equal(b.text, published(APPLE));
   assert.ok(!Object.keys(series.firms[CIK].prints).some((x) => !FILINGS.some((f) => f[3] === x)));
+});
+
+test('trouble with the twelve months costs one firm only the block; trouble for everybody is an error', async () => {
+  const series = await seeded('2026-07-01'), a = await step(null, series, '2026-08-05', sec('2026-08-05')), log = console.error, said = [];
+  const kept = series.firms[CIK], again = () => { console.error = (x) => said.push(x); try { return JSON.parse(S.publishSeries(series, a.state, '2026-08-05', '2026-08-05T06:00:00.000Z').get(CIK + '-AAPL.json')); } finally { console.error = log; } };
+  const quarters = a.firm.quarters, prints = kept.prints;
+  kept.prints = { get [Object.keys(prints)[0]]() { throw new Error('broken page'); } };
+  const broken = again();
+  assert.deepEqual([broken.twelveMonths, broken.quarters], [undefined, quarters]);
+  kept.prints = prints; const firm = kept.firm, newest = firm.quarters[0].revenue.accn;
+  kept.firm = JSON.parse(JSON.stringify(firm), (k, v) => (v?.accn === newest && v.form ? { ...v, form: '10-K' } : v));
+  const refused = again(); kept.firm = firm;
+  assert.deepEqual([refused.twelveMonths, refused.quarters.length], [undefined, quarters.length], 'a block its own check refuses');
+  assert.deepEqual([said.length, said.every((x) => /AAPL|0000320193/.test(x)), !!again().twelveMonths], [2, true, true]);
+});
+
+test('the check of the folder: most firms need their twelve months, and most of these a revenue', () => {
+  const many = (blocks, sums) => { const firms = {}, tickers = {}; for (let i = 0; i < 120; i++) { const cik = String(i + 1).padStart(10, '0'); tickers['A' + String.fromCharCode(65 + Math.floor(i / 26), 65 + i % 26)] = cik;
+    const url = (x) => JSON.parse(JSON.stringify(x).replaceAll('/320193/', '/' + (i + 1) + '/')), t = twelveMonths(APPLE, PRINTS); if (i >= sums) t.revenue = { value: null, reason: 'a-quarter-is-empty' };
+    firms[cik] = { firm: { ...url(APPLE), cik, ...(i < blocks && { twelveMonths: t }) } }; }
+  return L.folderErrors(L.buildFolder({ asOf: DAY, generatedAt: DAY + 'T06:00:00.000Z', indexedThrough: DAY, tickers, firms }), DAY); };
+  assert.deepEqual([many(108, 72), many(107, 107), many(120, 71), many(0, 0)], [[], ['only 107 of 120 firms have twelve months, 107 with revenue'], ['only 120 of 120 firms have twelve months, 71 with revenue'], ['only 0 of 120 firms have twelve months, 0 with revenue']]);
 });
 
 test('a quarter the annual report files with another amount is empty in the series, the others stand (rule of lib/sec-later-filings.js)', () => {
@@ -312,7 +338,7 @@ test('until the new report is read there is no series, also not the old one; a w
   const page = await step(a.state, series, DAY, sec(DAY, { gone: (u) => u.endsWith('R2.htm') }));
   assert.deepEqual([page.firm, page.why], [null, 'newest-report-not-read-yet']);
   const again = await step(page.state, series, '2026-12-22', sec('2026-12-22'));
-  assert.equal(again.text, L.firmText('AAPL', APPLE), 'the next run reads it');
+  assert.equal(again.text, published(APPLE), 'the next run reads it');
   const recall = await step(a.state, kept, DAY, sec(DAY, { more: [['8-K', '2026-12-01', '2026-11-30', '0000320193-26-000098', '4.02']] }));
   assert.deepEqual([recall.firm, recall.why], [null, 'withdrawn-by-issuer']);
 });
@@ -323,7 +349,7 @@ test('a page or a list of pages that breaks off leaves neither the old series no
     const kept = clone(series), whole = sec(DAY), cut = { asked: whole.asked, get: async (u) => { const b = await whole.get(u); return b && u.endsWith(name) ? b.slice(0, b.length * 0.6) : b; } };
     const bad = await step(a.state, kept, DAY, cut);
     assert.deepEqual([bad.firm, bad.why, bad.box.rows.length], [null, 'report-not-readable', 0], name);
-    assert.equal((await step(bad.state, kept, '2026-12-22', sec('2026-12-22'))).text, L.firmText('AAPL', APPLE), name);
+    assert.equal((await step(bad.state, kept, '2026-12-22', sec('2026-12-22'))).text, published(APPLE), name);
   }
 });
 
@@ -344,7 +370,7 @@ test('a business that left after the newest report, or a deal nobody has read, t
     return { state: r.state, text: files.get(CIK + '-AAPL.json'), why: JSON.parse(files.get('index.json')).without[0]?.reason, box: S.publish(r.state, day, exits).without[0]?.reason };
   };
   const series = await seeded('2026-07-01'), a = await go(null, series, DAY, purchase), kept = clone(series);
-  assert.equal(a.text, L.firmText('AAPL', APPLE));
+  assert.equal(a.text, published(APPLE));
   const b = await go(a.state, series, '2026-12-22', exit);
   assert.deepEqual([b.text, b.why, b.box], [undefined, 'business-left-after-the-report', 'business-left-after-the-report']);
   const c = await go(a.state, kept, '2026-12-22', exit, () => true);
@@ -356,7 +382,7 @@ test('a business that left after the newest report, or a deal nobody has read, t
   loose.firms[CIK] = { ...b.state.firms[CIK], seen: '2026-12-10' };
   const d = await go(loose, old, '2026-12-23', exit);
   assert.deepEqual([d.text, d.why, old.firms[CIK].firm], [undefined, 'business-left-after-the-report', undefined]);
-  assert.equal((await go(b.state, series, '2026-12-23', purchase)).text, L.firmText('AAPL', APPLE), 'the kept pages are still there');
+  assert.equal((await go(b.state, series, '2026-12-23', purchase)).text, published(APPLE), 'the kept pages are still there');
 });
 
 test('a changed registrant is judged by the filing list of the day, not by the kept series', async () => {
@@ -459,7 +485,7 @@ test('the two commands of the job: the box first, then the folder, the contact i
     assert.equal(await S.main(['quarters', '--series-out', at('quarters'), ...files]), 0);
     const pages = [...new Set(server.asked.slice(before).filter((u) => /Archives/.test(u)).map((u) => u.split('/').at(-2)))];
     assert.deepEqual(pages, [K, Q].map((x) => x.replace(/-/g, '')), 'the report between the seed and the newest one is fetched, no other older one');
-    assert.equal(fs.readFileSync(path.join(at('quarters'), CIK + '-AAPL.json'), 'utf8'), L.firmText('AAPL', APPLE));
+    assert.equal(fs.readFileSync(path.join(at('quarters'), CIK + '-AAPL.json'), 'utf8'), published(APPLE));
     const again = server.asked.length;
     assert.deepEqual([await S.main(['quarters', '--series-out', at('quarters'), ...files]), server.asked.length], [0, again], 'nothing is missing, nothing is fetched');
     fs.writeFileSync(at('kept'), 'broken'); fs.rmSync(at('seed'));
