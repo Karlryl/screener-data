@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { printedStatements, notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -190,6 +190,22 @@ test('the newest report counts as read by its own amounts, whatever the firm cal
   assert.deepEqual(off({ Revenues: [fact(7, YEAR, '2025-09-30'), fact(7, YEAR, '2026-09-30', 'older')] }, prints('202609|12', [100, 20, 80])), [], 'another period and another filing do not speak');
 });
 
+test('a filing in the data sets gets from its stored page only what the page divides', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-divided-')), d = path.join(dir, 'face', '0000320193', 'q');
+  try {
+    fs.mkdirSync(d, { recursive: true }); fs.mkdirSync(path.join(dir, 'print', '0000320193'), { recursive: true });
+    const gz = (file, text) => fs.writeFileSync(file, zlib.gzipSync(text)), rows = [{ concept: 'us-gaap:Assets', label: 'Total assets', values: { '202606|0': 5 } }];
+    gz(path.join(d, 'FilingSummary.xml.gz'), '<Report><HtmlFileName>R2.htm</HtmlFileName><ShortName>Statements of Operations</ShortName><MenuCategory>Statements</MenuCategory></Report>');
+    gz(path.join(d, 'R2.htm.gz'), fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', 'aapl-10q-income.htm')));
+    gz(path.join(dir, 'print', '0000320193', '2026q3.json.gz'), JSON.stringify({ q: [{ kind: 'income', rows }, { kind: 'balance', rows }] }));
+    const facts = { cik: 320193, facts: { 'us-gaap': { NetIncomeLoss: { units: { USD: [{ start: '2026-03-29', end: '2026-06-27', val: 1, accn: 'q', form: '10-Q', filed: '2026-07-31' }] } } } } };
+    const read = () => printedStatements({ sec: dir, print: path.join(dir, 'print'), asOf: '2026-12-19' }, '0000320193', facts, []).q;
+    const [income, balance] = read();
+    assert.deepEqual([income.rows, income.divided.filter((x) => /Revenue/.test(x.concept)).map((x) => [x.part, x.values['202606|3'] / 1e6]), balance.divided], [rows, [['Products', 78678], ['Services', 30739]], undefined]);
+    fs.rmSync(path.join(d, 'R2.htm.gz'));
+    assert.equal(read()[0].divided, undefined, 'a page that was never stored stops nothing here');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('single firms that print another total do not stop the run, many do', () => {
   const list = (n) => Array.from({ length: n }, () => ({ lines: ['revenue'] })), whole = (n, all) => [...list(n), ...Array.from({ length: all - n }, () => ({ lines: [] }))];
   assert.deepEqual([losesRows(whole(0, 1)), losesRows(whole(1, 1)), losesRows(whole(4, 1805)), losesRows(whole(18, 1805)), losesRows(whole(19, 1805)), losesRows([])], [false, true, false, false, true, false]);
