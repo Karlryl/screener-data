@@ -69,3 +69,18 @@ test('the parts stay unread where the discontinued operations invested, a row is
   assert.equal(ask(divided(100, -50, -20, [op, ['own:H', 'Cash of discontinued operations held for sale', 5]], 274)), PART, 'a row no name covers');
   assert.equal(ask(divided(100, -50, -20, [op, op], 518)), PART, 'two rows of one name');
 });
+
+test('a payment that lost its minus is turned where the section gives its total only that way (DigitalOcean, Artisan Partners)', () => {
+  const page = (soft, total) => year([[OCF, 'Net cash provided by operating activities', 309.6], [PPE, 'Capital expenditures - property and equipment', -129.1], [':PaymentsToDevelopSoftware', 'Capital expenditures - internal-use software', -10.8], [':PaymentsToAcquireEquipmentOnLease', 'Acquisition of equipment under financing arrangements', -126.8], [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets', soft], [':ProceedsFromSaleOfPropertyPlantAndEquipment', 'Proceeds from sale of equipment', 0.2], [INV, 'Net cash used in investing activities', total], [FIN, 'Net cash used in financing activities', -216.9]], 7370).freeCashFlow;
+  assert.equal(Math.round(page(1.8, -268.3).value / 1e5), 411, '0001582961-26-000019');
+  assert.equal(page(1.8, -264.7).reason, 'capex:purchases-with-opposite-signs', 'the page adds up with the plus: money came back');
+  assert.equal(page(1.8, -290).reason, 'capex:purchases-with-opposite-signs', 'neither way gives the total');
+  // An own concept has no filed amount: the turned one counts (Artisan 2025: 172.0 less 0.4 less 0.3).
+  const own = year([[OCF, 'Net cash provided by operating activities', 172], [PPE, 'Acquisition of property and equipment', -0.4], ['own:PaymentsForLeaseholdImprovements', 'Payments For Leasehold Improvements', 0.3], [':PaymentsToAcquireInvestments', 'Purchase of investment securities', -41.4], [':ProceedsFromSaleMaturityAndCollectionsOfInvestments', 'Proceeds from sale of investment securities', 77.3], [INV, 'Net cash provided by investing activities', 35.2], [FIN, 'Net cash used in financing activities', -183]], 6282).freeCashFlow;
+  assert.equal(Math.round(own.value / 1e5), 1713, '0001517302-26-000047');
+});
+test('what was added and not yet paid belongs to the additions with either sign (HighPeak)', () => {
+  const HPK = (label) => year(flow(511.6, [':PaymentsToExploreAndDevelopOilAndGasProperties', 'Additions to crude oil and natural gas properties', -515.4], ['own:W', label, 6.3], [':PaymentsToAcquireOilAndGasProperty', 'Acquisitions of crude oil and natural gas properties', -6.7]), 1381).freeCashFlow;
+  assert.equal(Math.round(HPK('Changes in working capital associated with crude oil and natural gas property additions').value / 1e5), -42, '0001437749-26-007770');
+  assert.equal(HPK('Refund of crude oil and natural gas property additions').value, null);
+});
