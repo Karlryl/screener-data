@@ -474,35 +474,73 @@ check('nothing in the scoring or export chain uses the loader yet', () => {
   // break once
   assert.deepEqual(usersOf(new Map([...files, ['src/scoring/run-screener.js', "const { officialSnapshot } = require('../../lib/official-snapshot.js');"]])), ['src/scoring/run-screener.js']);
 });
-check('margin trajectory: only quarters proven to be on the basis of the newest one stay in opIncQ', () => {
-  const { marginTrajectory } = require('../src/scoring/axes.js'), WHY = 'not-proven-on-the-basis-of-the-newest-quarter', LINES = ['revenue', 'operatingIncome'];
-  // Seven quarters: the five of the record and two older ones made from the last of them.
-  const seven = change(STATEMENTS.air, s => {
-    for (const [start, end] of [['2025-03-01', '2025-05-31'], ['2024-12-01', '2025-02-28']]) {
+const BASIS = 'not-on-one-basis-with-the-newest-quarter:', IN_MARGIN = ['revenue', 'operatingIncome'];
+check('margin trajectory: the window ends a year, or two or three, before the newest quarter and only on its basis', () => {
+  const { marginTrajectory } = require('../src/scoring/axes.js'), close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' against ' + b);
+  // Thirteen quarters: the five of the record and eight older ones made from the last of them, each with a filing of its own. A firm with a season:
+  // 12 % in the quarters of the newest one, 4 % in the others, and no trend at all.
+  const long = change(STATEMENTS.air, s => {
+    for (const [start, end] of [['2025-03-01', '2025-05-31'], ['2024-12-01', '2025-02-28'], ['2024-09-01', '2024-11-30'], ['2024-06-01', '2024-08-31'], ['2024-03-01', '2024-05-31'], ['2023-12-01', '2024-02-29'], ['2023-09-01', '2023-11-30'], ['2023-06-01', '2023-08-31']]) {
       const q = copy(s.quarters.at(-1)); q.end = end;
-      for (const c of Object.values(q)) if (c && typeof c === 'object' && c.end) Object.assign(c, { end, ...(c.start && { start }) });
+      for (const c of Object.values(q)) if (c && typeof c === 'object' && c.end) Object.assign(c, { end, ...(c.start && { start }), accn: `0001104659-24-0000${s.quarters.length + 10}` });
       s.quarters.push(q);
     }
-    for (const q of s.quarters) for (const l of LINES) q[l].yearAgo = 'unchanged';
+    s.quarters.forEach((q, i) => { q.operatingIncome.value = q.revenue.value * (i % 4 ? 0.04 : 0.12); for (const l of IN_MARGIN) q[l].yearAgo = 'unchanged'; });
   });
-  const run = fn => { const r = officialSnapshot(RAW.AIR, { statements: change(seven, fn) }); return { ...r, kept: r.snapshot.timeseries.opIncQ.map(x => (x ? 1 : 0)).join('') }; };
+  const run = fn => { const r = officialSnapshot(RAW.AIR, { statements: change(long, fn) }), why = r.empty; return { trend: marginTrajectory(r.snapshot), snapshot: r.snapshot, kept: r.snapshot.timeseries.opIncQ.map(x => (x ? 1 : 0)).join(''), why: i => (why[`timeseries.opIncQ[${i}]`] || '').replace(BASIS, '~') }; };
+  const rough = (q, l) => { q[l] = { ...q[l], value: null, derived: q[l].value, reason: 'rounding-uncertainty-too-large' }; };
   const all = run(() => {});
-  assert.deepEqual([all.kept, all.empty['timeseries.opIncQ[6]']], ['1111111', undefined]);
-  assert.ok(Number.isFinite(marginTrajectory(all.snapshot)));
-  // S&P Global 2026: the newest filing prints the quarter of a year ago without the business that left.
-  for (const l of LINES) {
+  assert.deepEqual([all.kept, all.why(12)], ['1111111111111', '']); close(all.trend, 0);
+  for (const l of IN_MARGIN) {
+    // S&P Global 2026: the newest filing prints the quarter of a year ago without the business that left.
     const moved = run(s => { s.quarters[0][l].yearAgo = 'moved'; });
-    assert.deepEqual([moved.kept, moved.empty['timeseries.opIncQ[1]'], marginTrajectory(moved.snapshot)], ['1000000', WHY, null], l);
+    assert.deepEqual([moved.kept, moved.why(1), moved.trend], ['1000000000000', '~year-ago-moved', null], l);
     assert.ok(moved.snapshot.timeseries.revenueQ.every(x => x), 'the revenue of the quarters stays');
+    assert.equal(run(s => { s.quarters[0][l].yearAgo = 'moved'; s.quarters[8].revenue.settledByNewestFiling = true; }).kept, '1000000000000', 'the earlier of the two ends decides');
+    assert.equal(run(s => { s.quarters[4][l].yearAgo = 'moved'; }).kept, '1111100000000');
+    for (const [state, why] of [['not-checkable', '~not-checkable'], [undefined, '~statements-without-this-check']]) { const r = run(s => { s.quarters[0][l].yearAgo = state; }); assert.deepEqual([r.kept, r.why(1)], ['1000000000000', why]); }
+    const gone = run(s => { s.quarters[4][l] = { value: null, reason: 'no-direct-way' }; });
+    assert.deepEqual([gone.kept, gone.why(1)], ['1000000000000', '~year-ago-quarter-empty'], l);
+    // The older filings do not fit to a quarter that its own filing speaks for: the window ends at the last full year on this side of it.
+    for (const [at, kept] of [[1, '1000000000000'], [6, '1111100000000'], [8, '1111111110000']]) { const r = run(s => { s.quarters[at][l].settledByNewestFiling = true; }); assert.deepEqual([r.kept, r.why(12)], [kept, '~newest-filing-disagrees-with-older-ones'], l + at); }
+    const other = run(s => { s.quarters[4][l].concept = 'AnotherConcept'; });
+    assert.deepEqual([other.kept, other.why(1)], ['1000000000000', '~year-ago-under-another-concept']);
+    assert.equal(run(s => { s.quarters[4][l].basis = 'not-checkable'; }).why(1), '~not-checkable');
   }
-  for (const state of ['not-checkable', undefined]) assert.equal(run(s => { s.quarters[0].revenue.yearAgo = state; }).kept, '1000000', 'no proof is no yes: ' + state);
-  const gap = run(s => { s.quarters[4].operatingIncome = { value: null, reason: 'restatement-conflict:two-versions-of-one-period' }; });
-  assert.deepEqual([gap.kept, gap.empty['timeseries.opIncQ[4]'], gap.empty['timeseries.opIncQ[3]']], ['1000000', 'statements:restatement-conflict:two-versions-of-one-period', WHY], 'an own reason stays');
-  assert.equal(run(s => { s.quarters[2].revenue.yearAgo = 'moved'; }).kept, '1111110', 'the quarter two years back is proven by the one a year after it');
-  assert.equal(run(s => { s.quarters[1].revenue.yearAgo = 'moved'; }).kept, '1111100');
-  assert.equal(run(s => { s.quarters[3].revenue.yearAgo = 'moved'; }).kept, '1111111', 'nothing in the record hangs on that one');
-  assert.equal(run(s => { s.quarters[1].operatingIncome.settledByNewestFiling = true; }).kept, '1100000', 'the older filings do not fit to this quarter');
-  assert.equal(run(s => { s.quarters.length = 4; }).kept, '1000', 'a newly listed firm has no quarter of a year ago');
+  const twice = run(s => { s.quarters[4].operatingIncome = { value: null, reason: 'restatement-conflict:two-versions-of-one-period' }; });
+  assert.deepEqual([twice.kept, twice.why(4), twice.why(3)], ['1000000000000', 'statements:restatement-conflict:two-versions-of-one-period', '~year-ago-printed-anew-within-the-rounding'], 'an own reason stays');
+  // A quarter that is only too rough proves nothing against its basis, but the window cannot end at it.
+  const four = run(s => rough(s.quarters[4], 'operatingIncome')), last = run(s => rough(s.quarters[12], 'operatingIncome'));
+  assert.deepEqual([four.kept, last.kept, last.why(9), last.why(12)], ['1111011111111', '1111111110000', '~year-ago-quarter-gives-no-margin', 'statements:rounding-uncertainty-too-large']);
+  close(four.trend, 0); close(last.trend, 0);
+  assert.equal(run(s => { s.quarters[12].revenue.value = 0; }).kept, '1111111110000', 'no margin without revenue');
+  // A gap or a short record must not let the window end in another season (12 % against 4 % is no trend).
+  const gap = run(s => rough(s.quarters[7], 'operatingIncome')), young = run(s => { s.quarters.length = 8; }), new4 = run(s => { s.quarters.length = 4; });
+  assert.deepEqual([gap.kept, young.kept, young.why(5), new4.kept], ['1111111011111', '11111000', '~no-quarter-of-a-year-ago', '1000']);
+  close(gap.trend, 0); close(young.trend, 0); assert.equal(new4.trend, null);
+  // Both quarters printed in one filing: a newly listed firm whose first report was a year ago.
+  const one = s => { for (const l of IN_MARGIN) { s.quarters[0][l].yearAgo = 'not-checkable'; s.quarters[4][l].accn = s.quarters[0][l].accn; } };
+  assert.equal(run(one).kept, '1111111111111');
+  assert.equal(run(s => { one(s); s.quarters[4].revenue.derivation = 'year-minus-9M'; }).kept, '1000000000000', 'a difference of two filings is not printed in one');
+  // Without a newest margin there is no trajectory; the other readers of the quarters keep them.
+  const without = run(s => { s.quarters[0].revenue = { value: null, reason: 'x' }; s.quarters[0].operatingIncome.yearAgo = 'moved'; });
+  assert.deepEqual([without.kept, without.trend], ['1111111111111', null]);
+});
+check('margin trajectory from the filings on: S&P Global 2026, the same year ago unchanged, and rounded anew', () => {
+  const { filedStatements } = require('../lib/sec-official-statements.js'), { marginTrajectory } = require('../src/scoring/axes.js'), M = 1e6;
+  const QUARTER = [['2025-07-01', '2025-09-30', 3888, 1666, '2025-11-04', '0000064040-25-000201'], ['2025-10-01', '2025-12-31', 3900, 1650, '2026-02-10', '0000064040-26-000011'], ['2026-01-01', '2026-03-31', 4100, 1970, '2026-05-02', '0000064040-26-000031'],
+    ['2026-04-01', '2026-06-30', 4217, 1843, '2026-08-01', '0000064040-26-000061'], ['2026-07-01', '2026-09-30', 3678, 1957, '2026-10-28', '0000064040-26-000091']];
+  const run = (revenue, income) => {
+    const facts = (at, again) => QUARTER.flatMap((q, i) => [{ start: q[0], end: q[1], val: q[at] * M, filed: q[4], accn: q[5], form: '10-Q' }, ...(i === 4 ? [{ start: QUARTER[0][0], end: QUARTER[0][1], val: again * M, filed: q[4], accn: q[5], form: '10-Q' }] : [])]);
+    const units = rows => ({ units: { USD: rows } }), assets = QUARTER.map(q => ({ end: q[1], val: 60000 * M, filed: q[4], accn: q[5], form: '10-Q' }));
+    const statements = filedStatements({ cik: 64040, entityName: 'Test', facts: { 'us-gaap': { Assets: units(assets), Revenues: units(facts(2, revenue)), OperatingIncomeLoss: units(facts(3, income)) } } }, { asOf: '2026-12-19', sic: 7320 });
+    const { snapshot, empty } = officialSnapshot(RAW.AIR, { statements });
+    return [marginTrajectory(snapshot), empty['timeseries.opIncQ[1]']];
+  };
+  const [trend, none] = run(3888, 1666);
+  assert.equal(none, undefined); assert.ok(Math.abs(trend - (1957 / 3678 - 1666 / 3888)) < 1e-9, String(trend));
+  assert.deepEqual(run(3443, 1770), [null, BASIS + 'year-ago-moved']);
+  assert.deepEqual(run(3888, 1665), [null, BASIS + 'year-ago-printed-anew-within-the-rounding'], 'the reader has two versions of the quarter and gives none');
 });
 check('the leaf walk of this test and the one of the class list see the same fields', () => {
   const a = new Set(), b = new Set([...leaves(RAW.AIR).keys()].map(p => p.replace(/\[\d+\]/g, '[]')));

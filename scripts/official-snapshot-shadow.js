@@ -175,6 +175,18 @@ function fieldCounts(records, readers) {
   }));
 }
 
+/** How many admitted firms keep one, two or three years of quarters for the margin trajectory, and what ended the window of the others. */
+function basisCounts(records) {
+  const mark = 'not-on-one-basis-with-the-newest-quarter:', out = { keptAll: 0, shortened: {}, without: {} };
+  for (const r of records) {
+    const cut = Object.entries(r.empty).find(([p, why]) => /^timeseries\.opIncQ\[\d+\]$/.test(p) && why.startsWith(mark));
+    if (!cut) { out.keptAll++; continue; }
+    const series = r.snapshot.timeseries.opIncQ, kept = series.findLastIndex((x) => x !== null) + 1;
+    add(kept > 1 ? out.shortened : out.without, cut[1].slice(mark.length));
+  }
+  return { ...out, shortened: bySize(out.shortened), without: bySize(out.without) };
+}
+
 const RESULT = ['ticker', 'action', 'reason', 'formulaId', 'track', 'score', 'scoreBase', 'coverageAxes', 'coverageWeight', 'cohortN', 'cohortFallback', 'lamps', 'overview', 'phase'];
 /**
  * Scores the records with the scoring of the boards and writes its boards below out.
@@ -235,7 +247,7 @@ function reportOf({ records, input, outside }, scored) {
     admitted: admitted.length, heldBack: records.length - admitted.length, scored: scored.rows.filter((r) => r.action === 'route').length, boards,
     excludedByTheScoring: scored.excluded, survival: scored.survival, minCohort: scored.minCohort, cohorts: scored.cohorts, cohortsTooSmall: Object.fromEntries(small),
     quality: { counts: scored.quality.counts, excluded: scored.quality.excluded }, smallcap: { ...scored.smallcap, counts: scored.smallcapIndex.counts, excluded: scored.smallcapIndex.excluded },
-    growthFrozen: scored.growthFrozen, axes: scored.axes, fields: fieldCounts(admitted, scored.inputs), newestEmptyOlderFilled: bySize(newest), trackRestsOn: basis, warnings: scored.warned };
+    growthFrozen: scored.growthFrozen, axes: scored.axes, fields: fieldCounts(admitted, scored.inputs), marginTrajectoryBasis: basisCounts(admitted), newestEmptyOlderFilled: bySize(newest), trackRestsOn: basis, warnings: scored.warned };
 }
 
 /** Runs the whole step; returns the exit code. */

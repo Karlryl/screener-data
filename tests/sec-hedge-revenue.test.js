@@ -102,6 +102,7 @@ const load = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures
 /** A real store record turned into a producer; `hedge` gives the share of hedging in the revenue per row. */
 function producer(hedge, sic = '1311') {
   const s = load('statements').air, add = (rows, h) => rows.forEach((r, i) => { r.revenueBeforeHedging = h(i) === null ? { value: null, reason: 'hedging:revenue-rows-do-not-add-up' } : { ...r.revenue, value: r.revenue.value * (1 - h(i)) }; });
+  for (const q of s.quarters) for (const l of ['revenue', 'operatingIncome']) q[l].yearAgo = 'unchanged'; // the stored record is older than this mark
   s.sic = sic; if (hedge) { add(s.quarters, hedge); add(s.years, hedge); }
   return officialSnapshot(load('raw').AIR, { statements: s });
 }
@@ -119,7 +120,7 @@ test('growth reads the revenue before price hedges, everything else the reported
   close(axes.revYoYComponents(snapshot).at(-1), yoy);
   close(axes.revAnnualYoY(snapshot), (BASE.annual.annualRev[0].value * 0.8) / BASE.annual.annualRev[1].value - 1);
   assert.notEqual(axes.revAcceleration(snapshot), axes.revAcceleration(BASE));
-  assert.equal(axes.gpGrowth(snapshot), axes.gpGrowth(BASE)); assert.equal(axes.marginTrajectory(snapshot), axes.marginTrajectory(BASE));
+  assert.equal(axes.gpGrowth(snapshot), axes.gpGrowth(BASE)); assert.ok(Number.isFinite(axes.marginTrajectory(BASE))); assert.equal(axes.marginTrajectory(snapshot), axes.marginTrajectory(BASE));
   withG31Variant('legacy', () => close(axes.revGrowthLevel(snapshot), yoy * 100));
 });
 

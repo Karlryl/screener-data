@@ -24,6 +24,8 @@ const SCALARS = new Set(['annualSBC', 'annualRnD', 'annualSGA', 'annualDepreciat
 const MARKET = new Set(['insidersOwnership', 'fiftyTwoWeekHigh', 'beta', 'targetMeanPrice', 'targetMedianPrice', 'numberOfAnalystOpinions', 'recommendationMean', 'recommendationKey']);
 
 /**
+ * An older comparison with eight quarters: it does not check whether they are on one basis (quartersOnOneBasis in lib/official-snapshot.js),
+ * so its margin trajectory only counts as covered here and is no figure to use.
  * Today's snapshot with the vendor's company figures replaced by the official ones; what is not official is null.
  * @param {object} snapshot Today's snapshot, not changed.
  * @param {object} official One entry of the official store.

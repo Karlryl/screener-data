@@ -4,26 +4,41 @@ Status 2026-12-26: draft, for the decision of the other AI on 2026-12-29, becaus
 
 ## The fault
 
-`marginTrajectory` (`src/scoring/axes.js`) takes the operating margin of the newest quarter less that of the oldest one it is given. A firm that sells or splits off a business prints its new quarters, and the ones of a year ago, without it. The older filings still count it in. The reader leaves the quarters with two versions empty, the ones before and after them stay, and the difference mixes both bases.
+`marginTrajectory` (`src/scoring/axes.js`) takes the operating margin of the newest quarter less that of the oldest one it is given. A firm that shows a sold or split-off business as discontinued prints its new quarters, and the ones of a year ago, without it. The older filings still count it in. The reader leaves the quarters with two versions empty, the ones before and after them stay, and the difference mixes both bases.
 
 S&P Global, data day 2026-12-19: the quarter to September 2026 has 3,678 million USD of revenue and a margin of 53.2 %. The same filing gives the quarter a year ago with 3,443 million; 3,888 million had been reported. The quarters to March and June 2026 come from older filings (48.0 and 43.7 %). The three stored quarters add up to 11,995 million, the newest filing says 11,074 million for the nine months. The trajectory reads +18.4 points over the 13 stored quarters, or +16.7 over the newest eight. How much of it is trend, the record cannot say.
 
 ## The rule
 
-1. **Reader** (`lib/sec-official-statements.js`): each quarter says in `yearAgo` whether its filing gives the figure of a year ago as it had been reported: `unchanged` (rounding aside), `moved`, or `not-checkable`.
-2. **Feeding side** (`lib/official-snapshot.js`): a filing that leaves the figure of a year ago unchanged is on the basis of the filing of that time, and so is every filing between the two. So the newest quarter proves the four before it. Each older one is proven by the quarter a year after it. Revenue and operating income both have to hold, and the first gap ends the chain. Where a filing contradicts the older ones of the same year (`settledByNewestFiling`), the chain ends as well.
-3. Quarters without that proof leave `timeseries.opIncQ` with the reason `not-proven-on-the-basis-of-the-newest-quarter`. With fewer than two margins the trajectory is empty and the formula drops it as it does today.
+1. **Reader** (`lib/sec-official-statements.js`): each quarter says in `yearAgo` whether its filing gives the figure of a year ago as it had been reported: `unchanged`, `moved`, or `not-checkable`.
+2. **Feeding side** (`quartersOnOneBasis` in `lib/official-snapshot.js`): the window of quarters ends one, two or three years before the newest quarter, so both ends lie in the same season. The newest quarter proves the one a year before, that one the next. Revenue and operating income both have to hold. A quarter printed in the same filing as the one a year after it is proven as well.
+3. A quarter that is only too rough proves nothing against its basis. The chain goes on, but the window cannot end there. Where a filing contradicts the older ones of the same year (`settledByNewestFiling`), the window ends on this side of it.
+4. The quarters behind the window leave `timeseries.opIncQ` with the reason `not-on-one-basis-with-the-newest-quarter:<cause>`. The shadow report counts the causes in `marginTrajectoryBasis`.
 
-A record without `yearAgo`, made before this step, proves nothing: only its newest quarter stays. The statements have to be read anew before the count.
+The quarters between two proven ones are not proven by this. The trajectory does not use them; the profit tier and the lamp do.
+
+A record made before this step has no `yearAgo` and gets the cause `statements-without-this-check`. The statements have to be read anew before the count.
+
+## Limits
+
+- A quarter that a later filing prints with a change above 0.02 % has two versions and is empty in the reader. The window then ends before it, also when the change is mere rounding (`year-ago-printed-anew-within-the-rounding`). The limit of the reader was not touched; the count will show how many firms this costs.
+- A business that is sold without being shown as discontinued is not recast by any filing and is not recognised.
+- The window is one year long for one firm and three for another within one ranking. Newest less oldest is the definition of the formula; a fixed span would be a decision of method.
+- `scripts/sec-official-boards.js` is an older comparison and does not check the basis.
 
 ## What else reads `opIncQ`
 
-- `profit-tier.js`: a firm at a loss can only be "close to profit" with a second quarter. Without proof it is "not profitable".
+- `profit-tier.js`: a firm at a loss in the year needs a second quarter to be "close to profit". When the window is one quarter long it is called "not profitable", even with a positive newest quarter. This is a question for the release; the tier belongs to the scoring and was not changed.
 - `lamps.js` (`newestQtrSuspect`): needs three older margins, otherwise it says nothing. It then neither accuses a firm falsely nor finds a wrong quarter.
-- `write-rule40-export.js`: checks the sum of four quarters against another one; without them that check is not made.
+- An empty axis is not neutral: the other axes are weighted anew and the score is pulled toward the median of the group. The lower clamp of margins and the percentiles are learned from all firms, so scores of firms outside this rule can move a little too.
+- `methods/data-quality.js`: one check of the grade fails with fewer than two quarters. `scripts/write-board-history.js` would report the lost axis as decay; that has to be settled before a switch.
 
 Revenue keeps its quarters. Whether growth over restated quarters is safe is not looked at here.
 
+## Checks
+
+A first blind reading of 8ef402bb (2026-12-26) found the window ending in another season, empties for mere rounding and causes that no report counted. This version answers them. It needs a second blind reading.
+
 ## Not proven yet
 
-How many listings mix two bases, how many of them stand on a board, and how many lose the trajectory only for lack of proof is not counted. The count and the effect on scores follow.
+How many listings mix two bases, how many of them stand on a board, and how many lose the trajectory only for lack of proof is not counted. The count and the effect on scores follow. The S&P Global figures above were read from the stored record by the builder and not by the blind reader.
