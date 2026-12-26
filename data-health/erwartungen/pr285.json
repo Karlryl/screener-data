@@ -1,0 +1,24 @@
+[
+ {
+  "id": "pr285-warnzeichen-AAPL",
+  "pr": 285,
+  "gueltigAb": "2026-12-30",
+  "ticker": "AAPL",
+  "board": "warnzeichen/meldungen",
+  "op": "present",
+  "grund": "Fehlt die Datei oder ist sie leer, zeigt findash die amtlichen Warnzeichen bei keiner Firma; der Lauf selbst bleibt dabei grün, deshalb meldet es diese Erwartung. Apple steht als Beispiel für eine Firma, die immer in der Liste ist. Ob die Datei von heute ist, misst diese Erwartung nicht."
+ },
+ {
+  "id": "pr285-warnzeichen-voll-geprueft",
+  "pr": 285,
+  "gueltigAb": "2026-12-30",
+  "gueltigBis": "2027-01-06",
+  "zaehle": "full",
+  "board": "warnzeichen/meldungen",
+  "feld": "check",
+  "op": "between",
+  "min": 1776,
+  "max": 2664,
+  "grund": "Zahl der Firmen, bei denen alle Arten von Warnzeichen geprüft werden konnten; am 26.12.2026 waren es 2.220, erlaubt sind 20 Prozent nach oben und unten. Viel weniger heißt, dass die Meldelisten der Börsenaufsicht nicht gelesen wurden."
+ }
+]

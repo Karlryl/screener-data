@@ -2160,3 +2160,7 @@ Die Datei wird ohne Einrückung geschrieben und bleibt innerhalb des unveränder
 (neuestes Quartal negativ trotz positivem älteren Paar), leere neueste Werte, gültige Quartale neben
 Jahresanzeigen, unvollständige oder falsch datierte Eingaben, Wächterausfälle und vollständige Hinweise.
 Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt; eine Startsperre zählt als rot.
+
+## `warnzeichen/meldungen.json`: official warning signs per US listing (PR #285, 26.12.2026, additive)
+
+Auditor changes, statements that can no longer be relied on, bankruptcies and late reports of the last 24 months, as the firm itself filed them with SEC. No board, score or rank reads it. Schema `sec-warnings/v1`; `rows` and `without` are lists with a `ticker` field. When a run cannot build or check the file, the published one stays, so its age has to be read from `asOf` and `indexedThrough` inside. Fields, rules, reasons and what to do after a refusal: `docs/warnzeichen.md`.

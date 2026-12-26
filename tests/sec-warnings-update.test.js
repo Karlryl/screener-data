@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-warnings-update.test.js: the daily run of scripts/sec-warnings.js against an invented SEC (no network). Firm 0000320193 stands for any firm; its filings are invented.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
-const { update, publish, newState, secFetcher, readState, writeState, main } = require('../scripts/sec-warnings.js');
+const { update, publish, newState, secFetcher, readState, writeState, main } = require('../scripts/sec-warnings.js'), { fileErrors } = require('../lib/sec-warnings.js');
 const CIK = '0000320193', A = (n) => '0000320193-26-' + String(n).padStart(6, '0');
 const BASE = [{ form: '10-K', filed: '2020-10-30', event: '2020-09-26', accn: '0000320193-20-000001' }, { form: '10-Q', filed: '2026-07-31', event: '2026-06-27', accn: A(1) }];
 const EIGHT = { form: '8-K', filed: '2026-08-05', event: '2026-08-04', items: '4.02,9.01', accn: A(2) }, NT = { form: 'NT 10-Q', filed: '2026-08-05', event: '2026-06-27', accn: A(3) };
@@ -96,6 +96,21 @@ test('a day without an index is waited for; it becomes a gap once a later day ha
   assert.deepEqual([late.state.gaps, late.stats.touched], [[], 1], 'the late index still counts');
   const look = await run(state, '2026-08-08', sec({ index: days('06', '07') }));
   assert.deepEqual([look.stats.lists, look.state.gaps], [1, []], 'three days after a gap all lists are read, and it is closed');
+});
+
+test('Christmas 2026: the day without an index holds nothing up, and nothing filed on it gets lost', async () => {
+  // SEC gave no index for Thursday 2026-12-24. The 25th is a holiday, then comes a weekend; the next index is that of Monday the 28th.
+  const state = { ...await calm(), indexedThrough: '2026-12-23' }, filed = [...BASE, { form: '10-Q', filed: '2026-10-30', event: '2026-09-26', accn: A(4) }], late = { form: 'NT 10-Q', filed: '2026-12-24', event: '2026-09-26', accn: A(5) }, monday = { ...EIGHT, filed: '2026-12-28', event: '2026-12-28', accn: A(6) };
+  Object.assign(state.firms[CIK], { seen: '2026-12-22' });
+  const behind = (s, asOf) => fileErrors(publish(s, asOf), asOf).filter((e) => /behind/.test(e)), said = (s, asOf) => [s.indexedThrough, s.gaps, publish(s, asOf).indexedThrough, row(s, asOf)[2], behind(s, asOf)];
+  const days28 = { '2026-12-28': [['8-K', CIK, A(6)]] }, texts = { [A(6)]: TEXT }, noLists = (url, body) => (url.includes('/submissions/') ? net() : body);
+  for (const asOf of ['2026-12-26', '2026-12-27', '2026-12-28']) assert.deepEqual(said((await run(state, asOf, sec({ filed }))).state, asOf), ['2026-12-23', [], '2026-12-23', [], []], 'waits on ' + asOf);
+  const on29 = (await run(state, '2026-12-29', sec({ filed: [...filed, late, monday], index: days28, texts }))).state;
+  assert.deepEqual(said(on29, '2026-12-29'), ['2026-12-28', [], '2026-12-28', ['non-reliance', 'late-quarterly'], []], 'Monday counts, and the list read after the 24th shows what was filed on it');
+  const open = (await run(state, '2026-12-29', sec({ filed, index: days28, change: noLists }))).state;
+  assert.deepEqual(said(open, '2026-12-29').slice(0, 3), ['2026-12-28', ['2026-12-24'], '2026-12-23'], 'without the lists the day stays open and the file says so');
+  const found = await run(open, '2026-12-30', sec({ filed: [...filed, late, monday], index: { '2026-12-24': [['NT 10-Q', CIK, A(5)]], '2026-12-29': [] }, texts }));
+  assert.deepEqual([found.stats.indexDays, ...said(found.state, '2026-12-30')], [2, '2026-12-29', [], '2026-12-29', ['non-reliance', 'late-quarterly'], []], 'an index that comes late is read');
 });
 
 test('an index that cannot be read in full is no index', async () => {
