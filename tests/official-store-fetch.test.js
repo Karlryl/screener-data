@@ -42,7 +42,7 @@ check('late cover pages: what a bulk month holds by now leaves the late file', (
 check('files SEC does not have, one after another: every one is named and the step goes to its end; three refusals still stop it', () => {
   const dir = path.join(TMP, 'gone'), at = (...x) => path.join(dir, ...x), firms = [1, 2, 3, 4], cik = (i) => String(i).padStart(10, '0'), accn = (i) => cik(i) + '-26-000001', last = (r) => JSON.parse(r.stdout.trim().split('\n').at(-1));
   const lists = (form, name = 'gone.htm') => { for (const i of firms) { const s = JSON.parse(zlib.gunzipSync(filings([[form, '2026-12-03', accn(i)]]))); s.filings.recent.primaryDocument = [name]; put(at('sec/subs', cik(i) + '.json.gz'), gz(s)); } };
-  lists('10-Q'); put(at('cache/fsn/2026-11.json.gz'), month([ACCN(1)]));
+  lists('10-Q'); put(at('cache/fsn/2026-11.json.gz'), month([ACCN(9)]));
   let r = run('sec-share-events-fetch.js', ['--step', 'late', '--cache', at('cache'), '--subs', at('sec/subs'), '--as-of', DAY]); assert.deepEqual([r.status, r.asked.length, readGz(at('cache/late.json.gz')).withoutInstance.filter((x) => x.failed).length], [0, 4, 4], r.stderr);
   put(at('filings.json'), JSON.stringify(firms.map((i) => ({ cik: cik(i), accn: accn(i) })))); const instances = () => run('sec-instance-fetch.js', ['--sec', at('sec'), '--filings', at('filings.json'), '--out', at('instances')]);
   r = instances(); assert.deepEqual([r.status, r.asked.length, last(r).failed.length], [1, 4, 4], r.stderr);
