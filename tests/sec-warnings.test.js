@@ -1,7 +1,7 @@
 'use strict';
 // tests/sec-warnings.test.js: warning signs from SEC filing lists. Lists: cuts of real submissions files of 2026-12-22 (relevant forms since June 2024 and the oldest row).
 const test = require('node:test'), assert = require('node:assert/strict');
-const { readList, judge, classify, headingIn, olderPages, windowStart, buildFile, fileErrors } = require('../lib/sec-warnings.js');
+const { readList, judge, classify, headingIn, olderPages, windowStart, buildFile, fileErrors, lossErrors } = require('../lib/sec-warnings.js');
 const LISTS = require('./fixtures/sec-warnings/lists.json');
 const DAY = '2026-12-22', ITEM = { '4.01': 'auditor-change', '4.02': 'non-reliance', '1.03': 'bankruptcy' };
 /** Every 8-K item of these lists confirmed: the real texts are not part of the fixture. */
@@ -144,10 +144,31 @@ test('the file: lists with a ticker field, counts, and what forbids publishing i
   assert.deepEqual([good.schema, good.windowStart, good.rows.map((r) => r.ticker), good.without], ['sec-warnings/v1', '2024-12-22', ['AAPL', 'AMX', 'HUBG'], [{ ticker: 'AES', reason: 'not-in-sec-ticker-list' }]]);
   assert.deepEqual(fileErrors(good, DAY), []);
   const hub = (f) => f.rows[2], breaks = {
-    'schema or fields': (f) => { f.extra = 1; }, 'built for': (f) => { f.asOf = '2026-12-21'; }, 'look-back': (f) => { f.windowStart = '2024-12-23'; }, 'filing days behind': (f) => { f.indexedThrough = '2026-12-15'; },
+    'schema or fields': (f) => { f.extra = 1; }, 'built for': (f) => { f.asOf = '2026-12-21'; }, 'look-back': (f) => { f.windowStart = '2024-12-23'; }, 'filing days behind': (f) => { f.indexedThrough = '2026-12-15'; }, indexedThrough: (f) => { f.indexedThrough = DAY; }, 'only 0 of 1': (f) => { f.rows = []; Object.assign(f.counts, { listings: 1, full: 0, lateReportsOnly: 0, withSigns: 0 }); },
     'ticker twice': (f) => { f.rows.push(f.rows[2]); }, counts: (f) => { f.counts.withSigns = 1; }, 'state of the check': (f) => { hub(f).check = 'none'; }, 'HUBG: sign': (f) => { hub(f).signs[0].kind = 'delisting'; },
     'HUBG: sign ': (f) => { hub(f).signs[0].url = 'https://example.com/'; }, 'next report': (f) => { read('DRVN').signs[2].nextReport.form && (hub(f).signs[0].nextReport = { filed: '2026-01-01', form: '10-Q', url: hub(f).signs[0].url }); },
     'unclear entry': (f) => { hub(f).unclear.push({ kind: 'bankruptcy' }); }, 'former name': (f) => { hub(f).signs[0].nameThen = '<b>'; }, 'listings were checked': (f) => { for (const r of f.rows.slice(0, 2)) Object.assign(r, { check: 'none', reason: 'list-not-read', from: null }); f.counts.full = 1; f.counts.lateReportsOnly = 0; f.counts.none = 2; },
   };
   for (const [what, change] of Object.entries(breaks)) { const f = file(); change(f); assert.ok(fileErrors(f, DAY).some((e) => e.includes(what.trim())), what + ' -> ' + fileErrors(f, DAY)); }
+});
+
+test('a new file never takes rows or signs away without a reason', () => {
+  const many = (n, full = n) => buildFile({ asOf: DAY, indexedThrough: '2026-12-21', tickers: { ...TICKERS, ...Object.fromEntries(Array.from({ length: n }, (_, i) => ['T' + i, String(i + 1).padStart(10, '0')])) },
+    firms: { ...Object.fromEntries(Object.entries(TICKERS).filter(([, c]) => c).map(([t, c]) => [c, read(t)])), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1).padStart(10, '0'), i < full ? { check: 'full', reason: null, from: '2024-12-22', signs: [], unclear: [] } : { check: 'none', reason: 'list-not-read', from: null, signs: [], unclear: [] }])) } });
+  const old = many(997); // 1,000 rows, 999 of them fully checked
+  assert.deepEqual(lossErrors(old, old), []);
+  assert.deepEqual([lossErrors(many(968), old), lossErrors(many(966), old)], [[], ['only 969 rows after 1000', 'only 968 fully checked rows after 999']]);
+  assert.deepEqual(lossErrors(many(997, 900), old), ['only 902 fully checked rows after 999'], 'the rows are there, but not checked');
+  assert.deepEqual(lossErrors(many(900), old, { shrink: true }), []);
+  const lose = (change, accept) => { const f = file(); change(f, f.rows.find((r) => r.ticker === 'HUBG')); return lossErrors(f, file(), { shrink: true, ...accept }); }, gone = '0001193125-26-039396';
+  assert.deepEqual(lose((f, hub) => { hub.signs.pop(); }), ['HUBG: sign non-reliance of 2026-02-05 (' + gone + ') would vanish']);
+  assert.deepEqual(lose((f, hub) => { hub.signs.pop(); }, { lost: [gone] }), []);
+  assert.equal(lose((f, hub) => { hub.signs.pop(); }, { lost: ['0001193125-26-000000'] }).length, 1, 'another accession accepts nothing');
+  assert.deepEqual(lose((f, hub) => { hub.signs.pop(); f.windowStart = '2026-02-06'; }), [], 'older than the look-back');
+  assert.deepEqual(lose((f, hub) => { hub.signs[3].amended.push(hub.signs.pop()); }), [], 'now the correction of another sign');
+  assert.equal(lose((f, hub) => { const s = hub.signs.pop(); hub.unclear.push({ ...s, why: 'code-and-text-differ' }); }).length, 1, 'no longer confirmed');
+  assert.deepEqual(lose((f) => { f.rows = f.rows.filter((r) => r.ticker !== 'HUBG'); }), [], 'the listing left the export');
+  assert.equal(lose((f) => { f.rows = f.rows.filter((r) => r.ticker !== 'HUBG'); f.without.push({ ticker: 'HUBG', reason: 'not-in-sec-ticker-list' }); }).length, 6, 'still listed, but without its firm');
+  assert.match(lossErrors({ ...file(), asOf: '2026-12-21' }, file())[0], /newer/);
+  for (const broken of [null, {}, { schema: 'sec-warnings/v1' }, { ...file(), schema: 'sec-warnings/v0' }]) assert.match(lossErrors(file(), broken)[0], /not readable/);
 });

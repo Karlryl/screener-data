@@ -5,11 +5,14 @@
  * update: keeps one state per firm and fetches only what changed. SEC's daily index names the firms that filed; only their lists are read, and until
  * a list shows the filing the index names, nothing is said about that firm. Then the main document of each new 8-K item is read for its heading.
  * New listings follow, then the lists of all firms not looked at for a week, or since a day whose index SEC never gave: whoever has waited longest
- * comes first. At most four requests a second. check: exit 1 when the file must not be published.
+ * comes first. At most four requests a second. Both commands compare with the published file: a new one that is broken, that lost far too many rows or
+ * a confirmed sign is not written (the state is), and the exit code is 1. All days are UTC days and never lie ahead of the clock.
  *
- *   node scripts/sec-warnings.js update --universe <filter/universum.json> --state <file.json.gz> --out <file.json>
+ *   node scripts/sec-warnings.js update --universe <filter/universum.json> --state <file.json.gz> --out <file.json> --previous <published file>
  *     [--seed external-data/sec-warnings-state.json.gz] [--as-of YYYY-MM-DD] [--budget-min 40]
- *   node scripts/sec-warnings.js check --file <file.json> [--as-of YYYY-MM-DD]
+ *   node scripts/sec-warnings.js check --file <file.json> --previous <published file> [--as-of YYYY-MM-DD]
+ *     in place of --previous: --first yes (nothing was published yet)
+ *     after somebody looked at it: --accept-shrink yes, --accept-lost <accession,accession>
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
@@ -17,7 +20,7 @@ const { RATE_LIMIT_BACKOFF_MS } = require('../lib/sec-rate-limit.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { companyIndexUrl, isIndexDay, isDailyIndexText, parseFormIndex } = require('../lib/sec-daily-index.js');
 const { guardTerms } = require('../lib/guard-terms.js');
-const { readList, judge, headingIn, olderPages, windowStart, filingUrl, buildFile, fileErrors, KINDS } = require('../lib/sec-warnings.js');
+const { readList, judge, headingIn, olderPages, windowStart, filingUrl, buildFile, fileErrors, lossErrors, KINDS } = require('../lib/sec-warnings.js');
 
 /** Raise it when readList changes: every list is read again, and until that the firm counts as not checked. */
 const READER = 1;
@@ -86,6 +89,7 @@ function unreadTexts(firm, texts, asOf) {
 async function update(state, { asOf, universe, get, late }) {
   state = state || newState(asOf);
   if (state.schema !== STATE) throw new Error('state of another format');
+  if (state.indexedThrough >= asOf) throw new Error('the state is ahead of the data day: ' + state.indexedThrough);
   if (state.textReader !== TEXT_READER) Object.assign(state, { textReader: TEXT_READER, texts: {} });
   const stats = { indexDays: 0, touched: 0, lists: 0, texts: 0, failed: [], left: 0 };
   const listed = await get('https://www.sec.gov/files/company_tickers.json');
@@ -93,7 +97,7 @@ async function update(state, { asOf, universe, get, late }) {
   const ofSec = new Map(Object.values(JSON.parse(listed)).map((x) => [x.ticker, String(x.cik_str).padStart(10, '0')]));
   if (ofSec.size < 5000) throw new Error('SEC ticker list has only ' + ofSec.size + ' entries');
   const tickers = {};
-  for (const r of universe || Object.keys(state.tickers).map((t) => ({ t }))) if (!r.t.includes('.')) tickers[r.t] = ofSec.get(r.t) || null;
+  for (const r of universe || Object.keys(state.tickers).map((t) => ({ t }))) if (!r.t.includes('.')) tickers[r.t] = ofSec.get(r.t) || state.tickers[r.t] || null; // SEC drops a delisted ticker from its list; the firm and its filings are still there
   const count = Object.keys(tickers).length, before = Object.keys(state.tickers).length;
   if (!count) throw new Error('no US listing to read');
   if (count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
@@ -192,28 +196,40 @@ function readState(...files) {
 /** Writes a state so that a broken write never replaces a good one. */
 function writeState(file, state) { writeFileAtomic(file, zlib.gzipSync(JSON.stringify(state))); }
 
+/** Why a file must not replace the published one: `opt` as given on the command line. */
+function refusals(file, opt) {
+  const errors = fileErrors(file, opt.asOf);
+  if (guardTerms().some((t) => JSON.stringify(file).toLowerCase().includes(t))) errors.push('a guarded term'); // the guard over the whole export would stop the boards
+  if (errors.length || opt.first === 'yes') return errors;
+  let previous = null;
+  try { previous = JSON.parse(fs.readFileSync(opt.previous, 'utf8')); } catch { /* lossErrors names it */ }
+  return lossErrors(file, previous, { shrink: opt.shrink === 'yes', lost: (opt.lost || '').split(',') });
+}
+
 async function main([command, ...argv]) {
-  const opt = { asOf: today(), budget: '40' }, names = { '--universe': 'universe', '--state': 'state', '--seed': 'seed', '--out': 'out', '--as-of': 'asOf', '--budget-min': 'budget', '--file': 'file' };
+  const opt = { asOf: today(), budget: '40' }, names = { '--universe': 'universe', '--state': 'state', '--seed': 'seed', '--out': 'out', '--as-of': 'asOf', '--budget-min': 'budget', '--file': 'file', '--previous': 'previous', '--first': 'first', '--accept-shrink': 'shrink', '--accept-lost': 'lost' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
-  if (command === 'check' && opt.file) {
-    const text = fs.readFileSync(opt.file, 'utf8'), errors = fileErrors(JSON.parse(text), opt.asOf);
-    if (guardTerms().some((t) => text.toLowerCase().includes(t))) errors.push('a guarded term'); // the guard over the whole export would stop the boards
+  if (!(opt.asOf <= today())) { console.error('--as-of lies ahead of the clock (UTC)'); return 2; }
+  const compared = opt.previous || opt.first === 'yes';
+  if (command === 'check' && opt.file && compared) {
+    const errors = refusals(JSON.parse(fs.readFileSync(opt.file, 'utf8')), opt);
     for (const e of errors.slice(0, 20)) console.error('[sec-warnings] ' + e);
     if (!errors.length) console.log('[sec-warnings] file is good');
     return errors.length ? 1 : 0;
   }
-  if (command !== 'update' || !opt.universe || !opt.state || !opt.out || !(Number(opt.budget) > 0)) { console.error('usage: update --universe --state --out | check --file'); return 2; }
+  if (command !== 'update' || !opt.universe || !opt.state || !opt.out || !compared || !(Number(opt.budget) > 0)) { console.error('usage: update --universe --state --out | check --file, each with --previous <published file> or --first yes'); return 2; }
   const universe = fs.existsSync(opt.universe) ? JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows : null, end = Date.now() + Number(opt.budget) * 60000;
   const { state, stats } = await update(readState(opt.state, opt.seed), { asOf: opt.asOf, universe, get: secFetcher(assertSecContact()), late: () => Date.now() > end });
   for (const f of [opt.state, opt.out]) fs.mkdirSync(path.dirname(path.resolve(f)), { recursive: true });
   writeState(opt.state, state);
-  const file = publish(state, opt.asOf);
-  writeFileAtomic(opt.out, JSON.stringify(file) + '\n');
+  const file = publish(state, opt.asOf), errors = refusals(file, opt);
+  if (!errors.length) writeFileAtomic(opt.out, JSON.stringify(file) + '\n');
   console.log(JSON.stringify({ indexedThrough: file.indexedThrough, gaps: state.gaps, ...file.counts, ...stats, failed: stats.failed.length }));
   for (const f of stats.failed.slice(0, 10)) console.log('::warning::[sec-warnings] ' + f);
   if (stats.left) console.log('::warning::[sec-warnings] ' + stats.left + ' firms not read in this run');
-  return 0;
+  for (const e of errors.slice(0, 20)) console.log('::error::[sec-warnings] NOT PUBLISHED, the published file stays: ' + e);
+  return errors.length ? 1 : 0;
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error('[sec-warnings] ' + e.message); process.exitCode = 1; });
-module.exports = { update, publish, newState, secFetcher, readState, writeState, main, READER };
+module.exports = { update, publish, refusals, newState, secFetcher, readState, writeState, main, READER };

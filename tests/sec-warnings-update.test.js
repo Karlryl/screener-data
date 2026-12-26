@@ -159,10 +159,10 @@ test('a broken cached state falls back to the seed; the check refuses a guarded 
     fs.writeFileSync(at('broken'), 'x'); fs.writeFileSync(at('other'), zlib.gzipSync('{"schema":"other"}')); writeState(at('seed'), state);
     assert.deepEqual([readState(at('broken'), at('seed')), readState(at('other'), at('seed')), readState(at('none'), undefined)], [state, state, null]);
     fs.writeFileSync(at('file.json'), JSON.stringify(publish(state, '2026-08-05')));
-    const check = (day) => main(['check', '--file', at('file.json'), '--as-of', day]);
+    const check = (day) => main(['check', '--file', at('file.json'), '--first', 'yes', '--as-of', day]);
     process.env.FONDS_GUARD_TERMS = ''; assert.deepEqual([await check('2026-08-05'), await check('2026-08-06')], [0, 1]);
     process.env.FONDS_GUARD_TERMS = 'NOT-IN-SEC-TICKER'; assert.equal(await check('2026-08-05'), 1);
-    assert.deepEqual([await main(['update']), await main(['check', '--x', '1'])], [2, 2]);
+    assert.deepEqual([await main(['update']), await main(['check', '--x', '1']), await main(['check', '--file', at('file.json'), '--as-of', '2026-08-05'])], [2, 2, 2], 'without a published file to compare with the caller must say so');
     assert.equal(newState('2026-08-05').indexedThrough, '2026-08-04');
   } finally { if (saved === undefined) delete process.env.FONDS_GUARD_TERMS; else process.env.FONDS_GUARD_TERMS = saved; fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -171,4 +171,35 @@ test('no ticker is a key of the file', async () => {
   const f = publish(await calm(), '2026-08-05');
   assert.ok(Array.isArray(f.rows) && Array.isArray(f.without));
   assert.ok(!/"(AAPL|NOCIK)":/.test(JSON.stringify(f)));
+});
+
+test('a run that would take a sign away writes no file, leaves the published one as it is and says so; the state goes on', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-warnings-')), at = (n) => path.join(dir, n), real = globalThis.fetch, contact = process.env.SEC_CONTACT, log = console.log, said = [];
+  const state = (await run(await calm(), '2026-08-06', sec({ filed: [...BASE, EIGHT], index: { '2026-08-05': [['8-K', CIK, A(2)]] }, texts: { [A(2)]: TEXT } }))).state;
+  const go = async (server, asOf, ...more) => {
+    globalThis.fetch = async (url) => { const body = await server.get(url); return new Response(body, { status: body === null ? 404 : 200 }); };
+    said.length = 0; console.log = (s) => said.push(s);
+    try { return await main(['update', '--universe', at('universe.json'), '--state', at('state'), '--out', at('out.json'), '--as-of', asOf, ...more]); } finally { console.log = log; }
+  };
+  try {
+    process.env.SEC_CONTACT = 'dummy dummy@example.com';
+    fs.writeFileSync(at('universe.json'), JSON.stringify({ rows: UNIVERSE })); writeState(at('state'), state); fs.writeFileSync(at('out.json'), JSON.stringify(publish(state, '2026-08-06')));
+    const before = fs.readFileSync(at('out.json'), 'utf8'), lost = sec({ filed: BASE, index: { '2026-08-06': [['8-K', CIK, A(1)]] } }), old = ['--previous', at('out.json')];
+    assert.equal(await go(lost, '2026-08-07', ...old), 1);
+    assert.equal(fs.readFileSync(at('out.json'), 'utf8'), before);
+    assert.ok(said.some((s) => /^::error::.*NOT PUBLISHED.*AAPL: sign non-reliance/.test(s)));
+    assert.equal(readState(at('state')).indexedThrough, '2026-08-06');
+    assert.equal(await go(lost, '2026-08-07', '--previous', at('nowhere.json')), 1, 'a published file that did not arrive is no first run');
+    assert.equal(await go(lost, '2026-08-07'), 2);
+    assert.equal(await go(lost, '2026-08-07', ...old, '--accept-lost', A(2)), 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(at('out.json'), 'utf8')).rows[0].signs, []);
+    assert.equal(await main(['check', '--file', at('out.json'), ...old, '--as-of', '2999-01-01']), 2, 'a day ahead of the clock');
+  } finally { globalThis.fetch = real; console.log = log; if (contact === undefined) delete process.env.SEC_CONTACT; else process.env.SEC_CONTACT = contact; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a state ahead of the data day stops the run; a ticker SEC no longer lists keeps its firm, a ticker given to another firm does not', async () => {
+  const state = await calm();
+  await assert.rejects(run(state, '2026-08-04', sec({})), /ahead of the data day/);
+  const swap = (to) => (url, body) => (url.endsWith('company_tickers.json') ? (to ? body.replace('"cik_str":320193', '"cik_str":' + to) : body.replace('"AAPL"', '"OTHER"')) : body), cik = async (to) => (await run(state, '2026-08-06', sec({ index: days('05'), change: swap(to) }))).state.tickers;
+  assert.deepEqual([await cik(null), await cik(9000001)], [{ AAPL: CIK, NOCIK: null }, { AAPL: '0009000001', NOCIK: null }]);
 });
