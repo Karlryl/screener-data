@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 500,
+    "count": 495,
     "partial": false
   },
   "stocks": [
@@ -3925,14 +3925,6 @@
       "added_at": "2026-12-13T12:05:35.241Z"
     },
     {
-      "ticker": "AIO",
-      "yahoo_symbol": "AIO",
-      "name": "Virtus Artificial Intelligence & Technology Opportunities Fund Common Shares of Beneficial Interest",
-      "marketCapUsd": 771778880,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-22T13:47:09.625Z"
-    },
-    {
       "ticker": "POET",
       "yahoo_symbol": "POET",
       "name": "POET Technologies Inc. - Common Shares",
@@ -3949,34 +3941,10 @@
       "added_at": "2026-12-22T13:47:09.625Z"
     },
     {
-      "ticker": "BCSS",
-      "yahoo_symbol": "BCSS",
-      "name": "Bain Capital GSS Investment Corp. Class A Ordinary Shares",
-      "marketCapUsd": 602104000,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-22T13:47:09.625Z"
-    },
-    {
       "ticker": "BWMX",
       "yahoo_symbol": "BWMX",
       "name": "Betterware de Mexico, S.A.P.I. de C.V. Ordinary Shares",
       "marketCapUsd": 544893696,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-22T13:47:09.625Z"
-    },
-    {
-      "ticker": "KRSP",
-      "yahoo_symbol": "KRSP",
-      "name": "Rice Acquisition Corporation 3 Class A Ordinary Shares",
-      "marketCapUsd": 476126912,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-22T13:47:09.625Z"
-    },
-    {
-      "ticker": "DBCA",
-      "yahoo_symbol": "DBCA",
-      "name": "D. Boral Acquisition I Corp. - Class A Ordinary Shares",
-      "marketCapUsd": 439204992,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-22T13:47:09.625Z"
     },
@@ -3997,14 +3965,6 @@
       "added_at": "2026-12-22T13:47:09.625Z"
     },
     {
-      "ticker": "OBA",
-      "yahoo_symbol": "OBA",
-      "name": "Oxley Bridge Acquisition Limited - Class A Ordinary Shares",
-      "marketCapUsd": 330797504,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-22T13:47:09.625Z"
-    },
-    {
       "ticker": "TROX",
       "yahoo_symbol": "TROX",
       "name": "Tronox Holdings plc Ordinary Shares (UK)",
@@ -4013,62 +3973,32 @@
       "added_at": "2026-12-22T13:47:09.625Z"
     }
   ],
-  "lastReconcile": "2026-12-19T11:48:47.658Z",
+  "lastReconcile": "2026-12-26T12:44:54.276Z",
   "lastReconcileRemoved": [
     {
-      "ticker": "LAES",
+      "ticker": "AIO",
       "grund": "band-austritt-oben",
-      "mcap": 821717568
+      "mcap": 804151616
     },
     {
-      "ticker": "TLS",
-      "grund": "band-austritt-oben",
-      "mcap": 850041152
-    },
-    {
-      "ticker": "SLGL",
-      "grund": "band-austritt-oben",
-      "mcap": 893089728
-    },
-    {
-      "ticker": "ZJYL",
-      "grund": "band-austritt-oben",
-      "mcap": 931288000
-    },
-    {
-      "ticker": "MEGI",
+      "ticker": "BCSS",
       "grund": "nicht-operativ",
-      "mcap": 704203136
+      "mcap": 602688000
     },
     {
-      "ticker": "PAXS",
+      "ticker": "KRSP",
       "grund": "nicht-operativ",
-      "mcap": 596472768
+      "mcap": 474746816
     },
     {
-      "ticker": "AEXA",
+      "ticker": "DBCA",
       "grund": "nicht-operativ",
-      "mcap": 525272768
+      "mcap": 439204992
     },
     {
-      "ticker": "RVI",
+      "ticker": "OBA",
       "grund": "nicht-operativ",
-      "mcap": 499986432
-    },
-    {
-      "ticker": "FVAV",
-      "grund": "nicht-operativ",
-      "mcap": 364988768
-    },
-    {
-      "ticker": "RREV",
-      "grund": "nicht-operativ",
-      "mcap": 332333344
-    },
-    {
-      "ticker": "JGH",
-      "grund": "nicht-operativ",
-      "mcap": 310790496
+      "mcap": 331113760
     }
   ],
   "lastRefill": "2026-12-22T13:47:09.625Z",
