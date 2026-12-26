@@ -144,17 +144,18 @@ function printedSets(dir, cik) {
 }
 
 /**
- * The statements of a data set with what the stored income page divides. A page that was never stored says nothing (Dow 2024); one that cannot be read
- * only marks the statements, so that no gross profit is calculated from this filing: the set itself is whole.
+ * The statements of a data set with what the stored income page divides. A filing without a folder says nothing. Where the folder is there but its list or
+ * an income page is missing or cannot be read, the statements are marked with the page: no gross profit is calculated for the firm, the set itself is whole.
  */
-function withParts(statements, text, stored) {
+function withParts(statements, text) {
   const income = (more) => statements.map((x) => (/^(income|comprehensive)$/.test(x.kind) ? { ...x, ...more } : x));
+  let page = 'FilingSummary.xml';
   try {
-    const names = statementPages(text('FilingSummary.xml')).income;
-    if (!names.every(stored)) return statements;
-    const divided = names.flatMap((n) => fromPage(readPage(text(n)), 'income').divided || []);
+    const names = statementPages(text(page)).income;
+    if (!names.length) throw new Error('no income statement listed');
+    const divided = names.flatMap((n) => { page = n; return fromPage(readPage(text(n)), 'income').divided || []; });
     return divided.length ? income({ divided }) : statements;
-  } catch (e) { return income({ partsNotRead: e.message }); }
+  } catch (e) { return income({ partsNotRead: { page, why: e.message } }); }
 }
 
 /**
@@ -171,7 +172,7 @@ function printedStatements(opt, cik, facts, withdrawn) {
     const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
-    if (sets[doc.accn]) { prints[doc.accn] = withParts(prints[doc.accn], text, (name) => fs.existsSync(file(name))); continue; }
+    if (sets[doc.accn]) { prints[doc.accn] = withParts(prints[doc.accn], text); continue; }
     const found = statementPages(text('FilingSummary.xml'));
     const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
     prints[doc.accn] = ['income', 'cash', 'balance'].flatMap(read);
@@ -216,6 +217,9 @@ function notRead(newest, read, prints) {
   const lacks = ['income', 'cash', 'balance'].filter((k) => !there(k));
   return lacks.length ? [...out, { accn: read.accn, lacks }] : out;
 }
+
+/** The stored income pages beside a data set that could not be read. @param {object} prints Printed statements by filing. @returns {{accn: string, page: string, why: string}[]} One entry per filing. */
+const brokenPages = (prints) => Object.entries(prints).flatMap(([accn, statements]) => { const s = statements.find((x) => x.partsNotRead); return s ? [{ accn, ...s.partsNotRead }] : []; });
 
 /** The four lines whose filed amounts must stand on the printed pages, with the names they are filed under. */
 const ON_PAGE = { revenue: [...REVENUE_ORDER, ...OTHER_TOTALS], netIncome: ['NetIncomeLoss', 'ProfitLoss'], operatingCashFlow: ['NetCashProvidedByUsedInOperatingActivities'], assets: ['Assets'] };
@@ -293,7 +297,7 @@ function processFirm({ cik, listings }, opt) {
     row.figures = figures(official, subs);
     return row;
   });
-  return { entry, rows, unread, off };
+  return { entry, rows, unread, off, broken: brokenPages(basis.prints) };
 }
 
 /** The figures an independent reader checks against the filing: value or reason, and the filings behind it. */
@@ -391,7 +395,7 @@ function cutOver(official) {
 
 if (!isMainThread) {
   for (const firm of workerData.firms) {
-    try { const { entry, rows, unread, off } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), rows, unread, off }); }
+    try { const { entry, ...rest } = processFirm(firm, workerData.opt); parentPort.postMessage({ cik: firm.cik, line: JSON.stringify(entry), ...rest }); }
     catch (e) { parentPort.postMessage({ cik: firm.cik, error: String(e && e.message || e) }); }
   }
 }
@@ -545,15 +549,15 @@ async function main(argv) {
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
   }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
-  const lines = new Map(), rows = [], errors = [], unread = [], off = [];
+  const lines = new Map(), rows = [], errors = [], unread = [], off = [], broken = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {
     const w = new Worker(__filename, { workerData: { firms: list.filter((_x, i) => i % n === k), opt } });
-    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); if (m.off) off.push({ cik: m.cik, ...m.off }); } });
+    w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); broken.push(...m.broken.map((x) => ({ cik: m.cik, ...x }))); if (m.off) off.push({ cik: m.cik, ...m.off }); } });
     w.on('error', reject); w.on('exit', (code) => (code ? reject(new Error('worker exit ' + code)) : resolve()));
   })));
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
   const byCik = (a, b) => (a.cik < b.cik ? -1 : 1), away = off.filter((x) => x.lines.length).sort(byCik), lost = losesRows(off);
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
+  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), pagesNotRead: broken.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));
@@ -564,9 +568,11 @@ async function main(argv) {
   console.log(JSON.stringify(report, null, 1));
   if (errors.length) console.error(errors.length + ' firms could not be read');
   if (unread.length) console.error(unread.length + ' newest reports not read in full: figures or printed statements are missing');
+  // One broken page empties the calculated gross profit of its firm and nothing else; it is named and does not turn the run red.
+  if (broken.length) console.error(broken.length + ' stored income pages not read, no gross profit calculated for: ' + broken.map((x) => x.cik + ' ' + x.accn + ' ' + x.page).join(', '));
   if (lost) console.error(away.length + ' of ' + off.length + ' newest reports file an amount that their printed pages lack: the reader loses rows');
   return errors.length || unread.length || lost ? 1 : 0;
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { printedStatements, notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { printedStatements, brokenPages, notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
