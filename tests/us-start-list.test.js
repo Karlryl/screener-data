@@ -26,12 +26,12 @@ const add = (s, form, filingDate, fileNumber) => { const r = s.filings.recent; r
 const drop = (s, re) => { const r = s.filings.recent, keep = r.form.map((f) => !re.test(f)); for (const k of Object.keys(r)) r[k] = r[k].filter((_, i) => keep[i]); };
 
 test('a bank and an insurer are out by their code, with code and title', () => {
-  assert.deepEqual([decide([row('ABCB')], [bankCopy()]).of('ABCB'), one('ALL').of('ALL')], ['excluded-by-code:bank', 'excluded-by-code:insurer']);
+  assert.deepEqual([decide([row('ABCB')], [bankCopy()]).of('ABCB'), one('ALL', (s) => { s.sic = '6361'; }).of('ALL')], ['excluded-by-code:bank', 'excluded-by-code:insurer']);
   const { sic, title } = decide([row('ABCB')], [bankCopy()]).out[0].evidence;
   assert.deepEqual([sic, title], ['6021', 'NATIONAL COMMERCIAL BANKS']);
 });
 test('a code that needs reading excludes nobody', () => {
-  for (const [t, sic] of [['ABCB', '6022'], ['T', '4812'], ['T', '4813'], ['ALL', '6311'], ['AFL', '6321'], ['RITM', '6798'], ['T', '4822'], ['T', '4841'], ['T', '4899'], ['ABCB', '6141'], ['ABCB', '6199'], ['ABCB', '']]) assert.equal(one(t, (s) => { s.sic = sic; }).of(t), 'start', t + ' ' + sic);
+  for (const [t, sic] of [['ABCB', '6022'], ['T', '4812'], ['T', '4813'], ['ALL', '6311'], ['ALL', '6331'], ['AFL', '6321'], ['RITM', '6798'], ['T', '4822'], ['T', '4841'], ['T', '4899'], ['ABCB', '6141'], ['ABCB', '6199'], ['ABCB', '']]) assert.equal(one(t, (s) => { s.sic = sic; }).of(t), 'start', t + ' ' + sic);
 });
 test('a changed title or a changed release takes the exclusion back', () => {
   const titles = structuredClone(codeMap); titles.codes['6021'].title = 'BANKS AND OTHERS';
@@ -82,7 +82,7 @@ test('the second listing of a firm names the one on a board, whatever the order 
   }
 });
 test('a line of a firm that stands on a board abroad: over the counter it is a second listing, on a US exchange it starts and says so', () => {
-  const line = (exchange) => decide([row('FIV.DE', { n: 'Fiserv, Inc.', b: 'it-services' }), row('FISV', { n: 'Fiserv, Inc.' }), row('KKR', { n: 'KKR & Co. Inc.' })], [copy('FISV', (s) => { s.tickers = ['FISV']; s.exchanges = [exchange]; }), copy('KKR')]);
+  const line = (exchange) => decide([row('FIV.DE', { n: 'Fiserv, Inc.', b: 'it-services' }), row('FISV', { n: 'FISERV INC' }), row('KKR', { n: 'KKR & Co. Inc.' }), row('KKRX', { n: 'KKR & Co. Inc.', b: 'financials' })], [copy('FISV', (s) => { s.tickers = ['FISV']; s.exchanges = [exchange]; }), copy('KKR')]);
   const abroad = { ticker: 'FIV.DE', board: 'it-services' }, otc = line('OTC'), listed = line('Nasdaq');
   assert.deepEqual([otc.out.map((x) => [x.ticker, x.reason, x.evidence]), otc.of('KKR')], [[['FISV', 'second-listing', { main: abroad, mainStands: 'on-a-board-abroad' }]], 'start']);
   assert.deepEqual([listed.started.map((x) => [x.ticker, x.alsoOnBoard]), listed.out], [[['FISV', [abroad]], ['KKR', undefined]], []]);
@@ -105,11 +105,11 @@ test('no CIK today: left the SEC list with its earlier CIK, or never on it', () 
   const r = decide([row('AES'), row('ASBH')], [], { earlier: { AES: { cik: '0000874761', name: 'AES CORP' } } });
   assert.deepEqual([r.of('AES'), r.out[0].evidence.earlierCik, r.of('ASBH')], ['left-sec-ticker-list', '0000874761', 'no-cik']);
   const renamed = decide([row('HLX')], [copy('KKR')], { earlier: { HLX: { cik: firms.KKR.cik, name: 'OLD NAME' } } });
-  assert.deepEqual(renamed.out[0].evidence.tickersToday, firms.KKR.tickers, 'a renamed firm shows its ticker of today');
+  assert.deepEqual([renamed.out[0].evidence.tickersToday, r.out[0].evidence.tickersToday], [firms.KKR.tickers, null], 'a renamed firm shows its ticker of today; not looked up is null');
   assert.throws(() => decide([row('NEWCO')], [], { noCik: [] }), /never looked up/);
 });
 test('Fiserv and Trupanion start; the word of the vendor is not read', () => {
-  const rows = ['FISV', 'TRUP', 'ALL', 'UTF'].map((t) => row(t)), subs = rows.map((r) => copy(r.t)), plain = decide(rows, subs);
+  const rows = ['FISV', 'TRUP', 'ALL', 'UTF'].map((t) => row(t)), subs = rows.map((r) => copy(r.t, (s) => { if (r.t === 'ALL') s.sic = '6361'; })), plain = decide(rows, subs);
   assert.deepEqual(plain.started.map((s) => s.ticker), ['FISV', 'TRUP']);
   assert.deepEqual([plain.started[0].annualReport.form, plain.started[0].annualReport.filed.slice(0, 4)], ['10-K', '2026']);
   const labelled = decide(rows.map((r) => ({ ...r, s: 'Insurance', aus: ['insurer'], mc: 1 })), subs);

@@ -108,8 +108,9 @@ test('an objection takes a board away and never gives one', () => {
 
 test('the admission gate gets the computed board, not the word of the reader', () => {
   const gate = forAdmissionGate(file), results = indexReadings(file);
-  assert.equal(gate['0000726958'], undefined);
-  assert.equal(Object.keys(gate).length, results.size - Object.keys(file.objections).length);
+  assert.equal(Object.keys(gate).length, results.size);
+  // Left out, the firm would be unread for the gate, and a code that decides alone would give the board the objection takes away.
+  for (const cik of Object.keys(file.objections)) assert.deepEqual(gate[cik].readers.map((r) => [r.board, r.exclusion]), [[null, undefined], [null, undefined]], cik);
   for (const [cik, g] of Object.entries(gate)) {
     const boards = new Set(g.readers.map((r) => r.board)), r = results.get(cik);
     assert.equal(r.state === 'agreed', boards.size === 1 && !boards.has(null), cik);

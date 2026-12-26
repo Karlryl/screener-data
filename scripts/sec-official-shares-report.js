@@ -112,12 +112,15 @@ function summarise(rows) {
 }
 
 /**
- * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own that is not older and
- * not after the data day: a price without a day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19).
+ * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own by the data day: a price
+ * without a day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19). An older snapshot price gives way
+ * only to another price: for a share that did not trade the file repeats the last close under a new day (Bio-Rad B, 40 days), so with the
+ * same price the day of the snapshot counts.
  */
 function takeSnapshotPrice(prices, ticker, snap, asOf) {
   const price = snap.price?.regularMarketPrice, day = (snap.marketCap?.regularMarketTime || '').slice(0, 10), key = symbolKey(ticker), known = prices.get(key);
-  if (Number.isFinite(price) && (!known || (day && day <= asOf && day >= (known.day || '')))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
+  const same = known && Math.abs(known.price - price) <= 1e-4 * Math.abs(price);
+  if (Number.isFinite(price) && (!known || (day && day <= asOf && (same || day >= (known.day || ''))))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
 }
 
 function main(argv) {

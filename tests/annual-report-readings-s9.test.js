@@ -1,6 +1,7 @@
 'use strict';
 // tests/annual-report-readings-s9.test.js: the readings of the US firms that stood on no board (docs/w17/s9-ohne-board.md) keep the rules of the first file.
 const assert = require('node:assert/strict'), { test } = require('node:test');
+const { boardEvidence } = require('../lib/official-admission.js');
 const { indexReadings, forAdmissionGate } = require('../lib/annual-report-readings.js');
 const file = require('../configs/annual-report-readings-s9.json'), first = require('../configs/annual-report-readings.json');
 
@@ -20,4 +21,13 @@ test('boards only where both readers agree; Trupanion, Exzeo, the sold business 
   // Bank of New York Mellon: the board is agreed, its revenue is not read as a total yet.
   assert.deepEqual([of('0001390777').reason, board('0001390777')], ['objection', null]);
   assert.equal(forAdmissionGate(file)['0000798354'].readers.length, 2);
+});
+
+test('through the gate: an objection takes the board away, also where the code alone would give it', () => {
+  const release = require('../configs/sic-code-release.json'), gate = forAdmissionGate(file);
+  const through = (cik, sic, reading) => { const r = boardEvidence({ sic, release, reading, annualReports: [file.firms[cik].accn] }); return [r.boards, r.reasons]; };
+  assert.deepEqual(through('0001757715', '3634', null), [['consumer-discretionary'], []], 'Aterian by its code alone');
+  assert.deepEqual(through('0001757715', '3634', gate['0001757715']), [[], ['read-no-board-fits']]);
+  assert.deepEqual(through('0001390777', '6022', gate['0001390777']), [[], ['read-no-board-fits']]);
+  assert.deepEqual(through('0000798354', '7389', gate['0000798354']), [['financials'], []], 'Fiserv');
 });

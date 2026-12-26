@@ -38,9 +38,9 @@ function main(argv) {
     const found = revenueInFacts(readGz(file), subsOf(s.cik), opt.asOf);
     if (found === null) s.notes.push('no-figures-for-the-newest-quarters'); else if (!found) s.noRevenueInFacts = true;
   }
-  const starts = new Set(started.map((s) => s.ticker)), open = universe.rows.filter((r) => r.c === 'United States' && !/\.[A-Z]+$/.test(r.t) && !r.b);
+  const starts = new Map(started.map((s) => [s.ticker, s])), open = universe.rows.filter((r) => r.c === 'United States' && !/\.[A-Z]+$/.test(r.t) && !r.b);
   if (open.length !== started.length + out.length || new Set([...started, ...out].map((x) => x.ticker)).size !== open.length) throw new Error('started and out do not add up to the listings without a board');
-  const rows = universe.rows.map(({ start, ...r }) => (starts.has(r.t) ? { ...r, start: true } : r));
+  const rows = universe.rows.map(({ start, alsoOnBoard, ...r }) => (starts.has(r.t) ? { ...r, start: true, ...(starts.get(r.t).alsoOnBoard && { alsoOnBoard: starts.get(r.t).alsoOnBoard }) } : r));
 
   // The vendor's reason is read only here, to describe the difference.
   const known = new Set(Object.values(list.ciks).flat()), vendor = new Map(open.map((r) => [r.t, r.aus?.[0] || 'none'])), answer = (x) => (x.start ? 'start' : x.reason);

@@ -24,6 +24,8 @@ test('a snapshot price without a day never pushes out the dated one of the price
   assert.deepEqual([price(null), price('2026-12-18')], [[92.7, '2026-12-18', 'price-file'], [93.52, '2026-12-18', 'snapshot']]);
   assert.deepEqual(price(null, []), [93.52, '', 'snapshot']);
   assert.deepEqual([price('2026-12-14'), price('2026-12-21')], [[92.7, '2026-12-18', 'price-file'], [92.7, '2026-12-18', 'price-file']], 'an older day, and one after the data day');
+  // The file repeats the close of a share that did not trade; the day of the last trade stands in the snapshot.
+  assert.deepEqual(price('2026-11-09', [['UAN', { price: 93.5199966430664, currency: 'USD', day: '2026-12-18', source: 'price-file' }]]), [93.52, '2026-11-09', 'snapshot']);
 });
 test('months end at the data day', () => assert.deepEqual(months('2026-11-01', '2026-12-19'), [['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-19']]));
 test('receipts: a cut filing list is no proof that none are registered', () => {
