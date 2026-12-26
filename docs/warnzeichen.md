@@ -12,9 +12,11 @@ What a US listing itself filed with SEC in the last 24 months. Codes, days and S
 | `late-annual` | NT 10-K, NT 20-F | the form itself |
 | `late-quarterly` | NT 10-Q | the form itself |
 
-A title alone confirms nothing: SHAZ (0001493152-26-043802) put the title of item 4.01 above a press release notice. The title may be the firm's own words (JOBY, SYBT), and the text may take in another part of the same report by reference (WOLF); exhibits, other reports, lists of contents and forward-looking boilerplate do not count. A petition of a subsidiary is a sign of the listing too: ECHO (0001415404-26-000038) reports the bankruptcy of Hughes Satellite Systems, not of EchoStar. The machine does not tell the two apart, the page has to say that a firm of the group may be meant.
+A title alone confirms nothing: SHAZ (0001493152-26-043802) put the title of item 4.01 above a press release notice. The title may be the firm's own words (JOBY, SYBT), and the text may take in another part of the same report by reference (WOLF); exhibits, other reports, lists of contents and forward-looking boilerplate do not count. A sentence that denies the event, a filing that is taken back and standard clauses (events of default, "amends and restates the Original Form 8-K") confirm nothing either.
 
-An item code whose text does not say so is `unclear` with `code-and-text-differ`; a text not read yet is `unclear` with `text-not-read`. Neither is a sign, and neither allows "nothing found". A correction (8-K/A) of an original inside the window stands in that sign's `amended`; a correction of an older or unconfirmed original is a sign of its own with `amends`. `nextReport` is the first report for the same period filed on or after a late notice.
+`auditor-change` means that item 4.01 was reported and its text speaks of the auditor. It also covers a first or new appointment without a reported departure (VYLR, OBX, PNFP, SUNC), so the page must not claim that the auditor was replaced. A petition of a subsidiary is a sign of the listing too: ECHO (0001415404-26-000038) reports the bankruptcy of Hughes Satellite Systems, not of EchoStar. The machine does not tell the two apart, the page has to say that a firm of the group may be meant.
+
+An item code whose text does not say so is `unclear` with `code-and-text-differ`; a text not read yet is `unclear` with `text-not-read`. Neither is a sign, and neither allows "nothing found". A correction (8-K/A) of an original inside the window stands in that sign's `amended`; a correction of an older or unconfirmed original is a sign of its own with `amends`. The two are tied by the day of the event: a correction that names another day than its original is an entry of its own with form `8-K/A` and `amends: null` (PHIN: the auditor announced in November left in February). It is a later addition to an earlier filing, not a second event. `nextReport` is the first report for the same period filed on or after a late notice.
 
 ## What was checked
 
@@ -42,7 +44,27 @@ SEC's list of tickers does not name the listing, so no firm can be looked up. On
 
 The published file is replaced only by a file that is valid, has at most 3 % fewer rows and `full` rows and still holds every confirmed sign of the window. (Signs go along when a listing leaves the export or SEC ties its ticker to no firm or to another one.) Otherwise the job is red, a warning stands in `laufstatus`, `reason` of the status marker names `sec-warnings=failure` and the published file stays. The state of a refused run is not kept. The daily run itself stays as green as it is, and the boards are never held back.
 
-The step "Update warning signs" names what is missing. If SEC really took a filing back, start the daily run by hand once with the input `warnzeichen_freigabe`: the accession numbers separated by commas, or `schrumpfen` for fewer rows, or `erster-lauf` when the published file itself is broken. A wrong published file is replaced by a corrected one with a newer `asOf`, never deleted: findash keeps its last valid copy when the file is missing.
+The step "Update warning signs" names what is missing. If SEC really took a filing back, start the daily run by hand once with the input `warnzeichen_freigabe`: the accession numbers separated by commas, or `schrumpfen` for fewer rows (also when the universe itself lost more than 20 % of its US listings), or `erster-lauf` when the published file itself is broken. A wrong published file is replaced by a corrected one with a newer `asOf`, never deleted: findash keeps its last valid copy when the file is missing.
+
+## When SEC refuses
+
+SEC answers a busy caller with 429, 503 or 403. The job waits 30 seconds and asks once more; after five failed requests in a row it stops, keeps what it read and says so in a warning. Only for a daily index 403 counts as "not there". A refusal never ends the wait for a filing that the index names.
+
+## Known limits
+
+- Real events in other words are `unclear`, not lost: "cannot be relied upon", "no reliance should be placed", a heading "Item No. 4.02", a Canadian CCAA case.
+- Still confirmed under the right number although nothing happened to the firm: a ratified reappointment, a new audit partner, an officer who once worked for an auditor, the bankruptcy of a customer, "not to rely on non-GAAP measures". SECZ is confirmed although its text only points to the prospectus.
+- An 8-K whose item column is empty or written in another way is not seen; the firm then stays `full`.
+- The loss guard compares signs. An `unclear` entry or an entry in `amended` can go without a refusal.
+- One ticker in an unknown form (such as "3M") makes the whole file invalid, also with `erster-lauf`.
+- `schrumpfen` and accession numbers cannot be released in the same run.
+- After 14 days of waiting one 404 for a filing ends the wait when another filing of the firm can be fetched.
+- A correction of the same day with a smaller accession number than its original becomes a sign of its own with `amends`.
+- When SEC does not give the list of a firm for weeks, the firm stays `full` while the index names nothing new. The age of the list is not in the file.
+- 55 rows belong to firms whose own SEC list names no ticker. When SEC's ticker list loses one of them, its signs go along.
+- The guard for protected terms does not look into the packed seed; it holds SEC facts only.
+- A refused run keeps no progress. With the cache lost, a seed that is months old and slow answers (0.8 seconds each) the lists do not fit into 40 minutes; `schrumpfen` helps, better is a new seed.
+- `reason` of the status marker is not shown to anybody. A failure is visible on GitHub, in the daily-run expectation and in the age of the file.
 
 ## State
 

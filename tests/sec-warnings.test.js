@@ -166,6 +166,19 @@ test('a part of the same report taken in by reference counts when it speaks of t
   assert.equal(says('auditor-change', T401, 'Explanatory Note', 'The merger was closed.', DISMISSED), 'confirmed', 'a note inside the item does not end it');
 });
 
+test('a denial, a filing taken back and standard clauses confirm nothing', () => {
+  for (const [kind, title, ...lines] of [['auditor-change', T401, 'There has been no change of the Company&rsquo;s auditor; Example LLP was retained for fiscal 2026.'], ['auditor-change', T401, 'The Company has not dismissed its independent auditor.'],
+    ['non-reliance', T402, 'The previously issued financial statements did not require restatement and can be relied upon.'], ['non-reliance', T402, 'No restatement of the financial statements was required.'], ['non-reliance', T402, 'The Company has not concluded that any of its financial statements should no longer be relied upon.'],
+    ['bankruptcy', T103, 'The Company has not filed a petition for bankruptcy.'], ['bankruptcy', T103, 'No petition for bankruptcy was filed.'],
+    ['non-reliance', T402, 'The Company withdraws the Original Form 8-K.', NO_RELIANCE], ['non-reliance', T402, 'The Original Form 8-K was filed under Item 4.02 in error.', NO_RELIANCE], ['auditor-change', T401, 'The Company checked Item 4.01 in error.', DISMISSED]]) assert.equal(says(kind, title, ...lines), 'none', lines[0]);
+  assert.equal(says('non-reliance', 'Explanatory Note', 'This amendment withdraws the Original Form 8-K.', T402, NO_RELIANCE), 'none', 'taken back in the note in front');
+  for (const [kind, title, line] of [['non-reliance', T402, 'This report amends and restates the Original Form 8-K in its entirety, as filed.'], ['non-reliance', T402, 'The Third Restated Certificate of Incorporation was filed with this report.'], ['bankruptcy', T103, 'The administrator of the ESPP will be appointed by the Board and has full authority.'],
+    ['bankruptcy', T103, 'The Indenture was entered into and contains certain events of bankruptcy, insolvency or reorganization.'], ['bankruptcy', T103, 'The agreement was approved and has customary events of default, including bankruptcy.']]) assert.equal(says(kind, title, line), 'mention', line);
+  for (const line of [NO_RELIANCE, 'The financial statements should not be relied upon.', 'The statements have not been restated yet and should no longer be relied upon.', 'The Company withdrew its earnings release, and the financial statements in it should no longer be relied upon.']) assert.equal(says('non-reliance', T402, line), 'confirmed', line);
+  assert.equal(says('bankruptcy', T103, 'The parent has not filed a petition for bankruptcy.', 'Its subsidiary filed a voluntary petition under Chapter 11.'), 'confirmed', 'another sentence reports the event');
+  assert.equal(says('bankruptcy', T103, 'On May 5, 2026, joint administrators were appointed.'), 'confirmed');
+});
+
 test('real cases (cuts, 26.12.2026): what blind readers found in the originals', () => {
   // SHAZ 0001493152-26-043802: the wrong title above a press release notice. JOBY 0001819848-26-000165 and SYBT 0001437749-25-022385: titles of their own above a real change.
   assert.equal(says('auditor-change', T401, 'On September 23, 2026, SharonAI Holdings Inc. (the “Company”) issued a press release. A copy of the press release is furnished as Exhibit 99.1 to this Current Report on Form 8-K and is incorporated herein by reference.',

@@ -63,9 +63,13 @@ test('until the list shows the filing the index names, nothing is said; what was
   const there = await run(lag.state, '2026-08-08', sec({ filed: [...BASE, EIGHT, { form: '8-K', filed: '2026-08-06', event: '2026-08-06', items: '8.01', accn: A(5) }], index: days('07') }));
   assert.deepEqual([row(there.state, '2026-08-08'), there.state.pending], [['full', null, ['non-reliance'], []], {}]);
   const weeks = Object.fromEntries(['07', '10', '11', '12', '13', '14', '17', '18', '19', '20'].map((d) => ['2026-08-' + d, []]));
-  const late = async (gone, other) => (await run(lag.state, '2026-08-21', sec({ filed: [...BASE, EIGHT], index: weeks, change: (url, body) => (url.endsWith(A(5) + '-index.htm') ? (gone ? null : 'page') : url.endsWith('-index.htm') ? (other ? 'page' : null) : body) }))).state.pending;
+  const late = async (gone, other, asOf = '2026-08-21', whole = false) => { const r = (await run(lag.state, asOf, sec({ filed: [...BASE, EIGHT], index: weeks, change: (url, body) => (url.endsWith(A(5) + '-index.htm') ? (gone === true ? null : gone || 'page') : url.endsWith('-index.htm') ? (other ? 'page' : null) : body) }))).state; return whole ? r : r.pending; };
   assert.deepEqual(await late(true, true), {}, 'a filing that is gone at SEC is forgotten after two weeks');
-  for (const [gone, other] of [[false, true], [true, false]]) assert.deepEqual(await late(gone, other), { [CIK]: { [A(5)]: '2026-08-06' } }, 'it is still there, or SEC refuses everything');
+  const waits = { [CIK]: { [A(5)]: '2026-08-06' } };
+  for (const [gone, other] of [[false, true], [true, false]]) assert.deepEqual(await late(gone, other), waits, 'it is still there, or no filing can be found');
+  assert.deepEqual(await late(true, true, '2026-08-20'), waits, 'not before two weeks are over');
+  const no = await late(net('SEC answered 403'), true, '2026-08-21', true);
+  assert.deepEqual([no.pending, row(no, '2026-08-21').slice(0, 2)], [waits, ['none', 'filing-not-seen-yet']], 'a refusal never ends the wait');
 });
 
 test('a text that is missing, cut off or refused is unclear and asked for again; one that says nothing of the item stays unclear', async () => {
@@ -155,7 +159,8 @@ test('a refusal keeps what is known, five in a row or the end of the time stop t
   assert.equal(row((await run(null, '2026-08-05', sec({ change: (url, body) => (url.includes('/submissions/') ? body.replace(CIK, '0000000001') : body) }))).state, '2026-08-05')[1], 'list-not-read', 'the list of another firm');
   const eight = Array.from({ length: 8 }, (_, i) => ({ t: 'X' + i })), go = (from, late, change) => update(from, { asOf: '2026-08-05', universe: eight, get: sec({ change }).get, late });
   const refused = await go(null, () => false, (url, body) => (url.includes('/submissions/') ? net() : body));
-  assert.deepEqual([refused.stats.failed.length, refused.stats.left], [5, 3]);
+  assert.deepEqual([refused.stats.failed.length, refused.stats.left, refused.stats.stopped], [5, 3, true]);
+  assert.equal((await go(null, () => false)).stats.stopped, false);
   const order = []; await go(refused.state, () => false, (url, body) => { if (url.includes('/submissions/')) order.push(Number(/(\d+)\.json/.exec(url)[1]) - 9000000); return body; });
   assert.deepEqual(order.slice(0, 3), [5, 6, 7]);
   assert.equal((await go(null, () => true)).stats.left, 8);
@@ -165,18 +170,26 @@ test('a short ticker list or a shrunken universe stops the run; without the univ
   const state = await calm();
   await assert.rejects(update(structuredClone(state), { asOf: '2026-08-06', universe: UNIVERSE, get: async () => JSON.stringify({ a: { ticker: 'AAPL', cik_str: 320193 } }), late: () => false }), /only 1 entries/);
   await assert.rejects(update(structuredClone(state), { asOf: '2026-08-06', universe: UNIVERSE.slice(0, 1), get: sec({}).get, late: () => false }), /only 1 US listings after 2/);
+  assert.deepEqual(Object.keys((await update(structuredClone(state), { asOf: '2026-08-06', universe: UNIVERSE.slice(0, 1), get: sec({ index: days('05') }).get, late: () => false, shrink: true })).state.tickers), ['AAPL'], 'after somebody has looked at it');
   await assert.rejects(update(null, { asOf: '2026-08-06', universe: null, get: sec({}).get, late: () => false }), /no US listing/);
   assert.equal(publish((await update(state, { asOf: '2026-08-06', universe: null, get: sec({ index: days('05') }).get, late: () => false })).state, '2026-08-06').counts.listings, 2);
 });
 
-test('the contact goes to sec.gov alone, also after a redirect; only 403 and 404 mean not there', async () => {
-  const real = globalThis.fetch, seen = [], map = { 'https://www.sec.gov/a': [302, 'https://data.sec.gov/b'], 'https://data.sec.gov/b': [200], 'https://www.sec.gov/c': [302, 'https://sec.gov.example.org/d'], 'https://www.sec.gov/e': [404], 'https://www.sec.gov/f': [403], 'https://www.sec.gov/g': [500], 'https://www.sec.gov/h': [302, 'http://www.sec.gov/i'] };
-  globalThis.fetch = async (url, o) => { seen.push([url, o.headers['User-Agent'], o.redirect]); const [status, to] = map[url]; return new Response(status === 200 ? 'body' : null, { status, headers: to ? { location: to } : {} }); };
+test('the contact goes to sec.gov alone, also after a redirect; only 404 means not there, 403 for a daily index too; each request is tried twice, a refusal after a pause', async () => {
+  const real = globalThis.fetch, seen = [], map = { 'https://www.sec.gov/a': [302, 'https://data.sec.gov/b'], 'https://data.sec.gov/b': [200], 'https://www.sec.gov/c': [302, 'https://sec.gov.example.org/d'], 'https://www.sec.gov/e': [404], 'https://www.sec.gov/f': [403], 'https://www.sec.gov/g': [500], 'https://www.sec.gov/h': [302, 'http://www.sec.gov/i'], 'https://www.sec.gov/x': [200] };
+  let once = 0; // the first answer of the address x
+  globalThis.fetch = async (url, o) => { seen.push([url, o.headers['User-Agent'], o.redirect]); const [status, to] = url.endsWith('/x') && once ? [once] : map[url]; if (url.endsWith('/x')) once = 0; return new Response(status === 200 ? 'body' : null, { status, headers: to ? { location: to } : {} }); };
   try {
-    const get = secFetcher('dummy', 1);
+    const get = secFetcher('dummy', 1, 40), tries = (x) => seen.filter(([url]) => url.endsWith('/' + x)).length;
     assert.equal(await get('https://www.sec.gov/a'), 'body');
-    for (const bad of ['c', 'g', 'h']) await assert.rejects(get('https://www.sec.gov/' + bad), (e) => e.network === true && !/dummy/.test(e.message));
-    assert.deepEqual([await get('https://www.sec.gov/e'), await get('https://www.sec.gov/f')], [null, null]);
+    for (const bad of ['c', 'f', 'g', 'h']) await assert.rejects(get('https://www.sec.gov/' + bad), (e) => e.network === true && !/dummy/.test(e.message));
+    assert.deepEqual([tries('f'), tries('g')], [2, 2]);
+    assert.deepEqual([await get('https://www.sec.gov/e'), await get('https://www.sec.gov/f', { absent403: true }), tries('e'), tries('f')], [null, null, 1, 3]);
+    for (const [status, least] of [[403, 35], [429, 35], [503, 35], [500, 0]]) {
+      once = status; const t = Date.now();
+      assert.equal(await get('https://www.sec.gov/x'), 'body', status + ': the second try');
+      assert.ok(Date.now() - t >= least, status + ': a pause');
+    }
     assert.ok(seen.every(([url, agent, redirect]) => /^https:\/\/(www|data)\.sec\.gov\//.test(url) && agent === 'dummy' && redirect === 'manual'));
     const from = Date.now(), slow = secFetcher('dummy'); for (let i = 0; i < 4; i++) await slow('https://www.sec.gov/e');
     assert.ok(Date.now() - from >= 740, 'four requests a second');

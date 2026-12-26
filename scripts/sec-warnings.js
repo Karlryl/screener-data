@@ -25,7 +25,7 @@ const { readList, judge, itemSays, olderPages, windowStart, filingUrl, buildFile
 /** Raise it when readList changes: every list is read again, and until that the firm counts as not checked. */
 const READER = 2;
 /** Raise it when itemSays changes: every text is read again. */
-const TEXT_READER = 2;
+const TEXT_READER = 3;
 const STATE = 'sec-warnings-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
 const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, REDIRECTS = 3, MAX_UNREAD = 0.02;
 /** The signs themselves, the reports that follow a late one, and the end of a foreign firm's duty to report. */
@@ -45,19 +45,20 @@ async function ask(url, agent) {
   return { status: 'too many redirects' };
 }
 
-/** One request at a time. Returns the body, null for "not there" (403 and 404: SEC answers both for a missing file), throws an error marked `network` on anything else. */
-function secFetcher(agent, spacing = SPACING_MS) {
+/** One request at a time, each tried twice. Returns the body, null for "not there" (404), throws an error marked `network` on anything else. SEC refuses a busy caller with
+ * 429, 503 or 403: then it waits before the second try. Only for a daily index 403 also means "not there" (`absent403`): that is SEC's answer for a day without one. */
+function secFetcher(agent, spacing = SPACING_MS, pause = RATE_LIMIT_BACKOFF_MS) {
   let last = 0;
-  return async function get(url) {
+  return async function get(url, { absent403 = false } = {}) {
     for (let attempt = 1; ; attempt++) {
       const wait = last + spacing - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       last = Date.now();
       const { status, body } = await ask(url, agent).catch((e) => ({ status: e.name }));
       if (body !== undefined) return body;
-      if (status === 403 || status === 404) return null;
+      if (status === 404 || (status === 403 && absent403)) return null;
       if (attempt >= 2) throw Object.assign(new Error('SEC answered ' + status + ' for ' + url), { network: true });
-      if (status === 429 || status === 503) await new Promise((r) => setTimeout(r, RATE_LIMIT_BACKOFF_MS));
+      if (status === 429 || status === 503 || status === 403) await new Promise((r) => setTimeout(r, pause));
     }
   };
 }
@@ -82,11 +83,11 @@ function unreadTexts(firm, texts, asOf) {
 
 /**
  * Brings the state up to date.
- * @param {object|null} state Last state, changed in place. @param {{asOf: string, universe: (object[]|null), get: function(string): Promise<string|null>, late: function(): boolean}} run
- *   Data day, rows of filter/universum.json (null: the listings of the last run), the fetcher and whether the time budget is used up.
+ * @param {object|null} state Last state, changed in place. @param {{asOf: string, universe: (object[]|null), get: function(string): Promise<string|null>, late: function(): boolean, shrink?: boolean}} run
+ *   Data day, rows of filter/universum.json (null: the listings of the last run), the fetcher, whether the time budget is used up, and whether somebody has looked at a shrunken universe.
  * @returns {Promise<{state: object, stats: object}>} The new state and what was done.
  */
-async function update(state, { asOf, universe, get, late }) {
+async function update(state, { asOf, universe, get, late, shrink = false }) {
   state = state || newState(asOf);
   if (state.schema !== STATE) throw new Error('state of another format');
   if (state.indexedThrough >= asOf) throw new Error('the state is ahead of the data day: ' + state.indexedThrough);
@@ -102,12 +103,12 @@ async function update(state, { asOf, universe, get, late }) {
   for (const r of universe || Object.keys(state.tickers).map((t) => ({ t }))) if (!r.t.includes('.')) tickers[r.t] = ofSec.get(r.t) || known(r.t);
   const count = Object.keys(tickers).length, before = Object.keys(state.tickers).length;
   if (!count) throw new Error('no US listing to read');
-  if (count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
+  if (!shrink && count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
   state.tickers = tickers;
   const ours = new Set(Object.values(tickers).filter(Boolean)), { pending, firms, texts, asked } = state, touched = new Set();
 
   const readIndex = async (day) => {
-    const text = await get(companyIndexUrl(day));
+    const text = await get(companyIndexUrl(day), { absent403: true });
     if (!isDailyIndexText(text)) return false;
     const rows = parseFormIndex(text).map((r) => ({ ...r, accn: (/(\d{10}-\d{2}-\d{6})\.txt$/.exec(r.fileName) || [])[1] })), lines = text.split(/\n(?=-{5,})/)[1].split('\n').filter((l) => l.trim()).length - 1;
     if (rows.length < MIN_INDEX_ROWS || rows.length < lines || rows.some((r) => !r.accn)) return false; // rows we cannot read could name a filing of ours
@@ -158,7 +159,7 @@ async function update(state, { asOf, universe, get, late }) {
       stats.lists++;
       delete asked[cik]; // `seen` takes over; what stays here failed
       // Only the firm's own list, or an answer that the filing itself is gone, ends the wait: SEC takes one back now and then, but time alone proves nothing.
-      // SEC refuses a busy caller with the same 403, so "gone" counts only while another filing of the firm can be fetched.
+      // A refusal (403) throws and the wait goes on; and "gone" (404) counts only while another filing of the firm can be fetched.
       const at = (accn) => get(filingUrl(cik, accn)), gone = async (accn) => shown.size > 0 && await at(accn) === null && !!await at([...shown][0]), waiting = [];
       for (const [accn, day] of Object.entries(pending[cik] || {})) if (!shown.has(accn) && !(age(day, asOf) > LATE_DAYS && await gone(accn))) waiting.push([accn, day]);
       if (waiting.length) pending[cik] = Object.fromEntries(waiting); else delete pending[cik];
@@ -176,6 +177,7 @@ async function update(state, { asOf, universe, get, late }) {
     for (const cik of behind) if (firms[cik]) firms[cik].reader = 0;
     return false;
   });
+  stats.stopped = failures >= STOP_AFTER;
   return { state, stats };
 }
 
@@ -227,13 +229,14 @@ async function main([command, ...argv]) {
   }
   if (command !== 'update' || !opt.universe || !opt.state || !opt.out || !compared || !(Number(opt.budget) > 0)) { console.error('usage: update --universe --state --out | check --file, each with --previous <published file> or --first yes'); return 2; }
   const universe = fs.existsSync(opt.universe) ? JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows : null, end = Date.now() + Number(opt.budget) * 60000;
-  const { state, stats } = await update(readState(opt.state, opt.seed), { asOf: opt.asOf, universe, get: secFetcher(assertSecContact()), late: () => Date.now() > end });
+  const { state, stats } = await update(readState(opt.state, opt.seed), { asOf: opt.asOf, universe, shrink: opt.shrink === 'yes', get: secFetcher(assertSecContact()), late: () => Date.now() > end });
   for (const f of [opt.state, opt.out]) fs.mkdirSync(path.dirname(path.resolve(f)), { recursive: true });
   writeState(opt.state, state);
   const file = publish(state, opt.asOf), errors = refusals(file, opt);
   if (!errors.length) writeFileAtomic(opt.out, JSON.stringify(file) + '\n');
   console.log(JSON.stringify({ indexedThrough: file.indexedThrough, gaps: state.gaps, ...file.counts, ...stats, failed: stats.failed.length }));
   for (const f of stats.failed.slice(0, 10)) console.log('::warning::[sec-warnings] ' + f);
+  if (stats.stopped) console.log('::warning::[sec-warnings] SEC refused ' + STOP_AFTER + ' requests in a row, the run stopped there; what was read is kept');
   if (stats.left) console.log('::warning::[sec-warnings] ' + stats.left + ' firms not read in this run');
   for (const e of errors.slice(0, 20)) console.log('::error::[sec-warnings] NOT PUBLISHED, the published file stays: ' + e);
   return errors.length ? 1 : 0;
