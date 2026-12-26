@@ -6,7 +6,8 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { buildUniverse, evImplausible, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
+const { evProof, evUntested } = require('../lib/ev-proof.js');
+const { buildUniverse, evImplausible, EV_UNPROVABLE, SALES_NZD, growth3, salesMultiples, validateUniverse, build, ROW_KEYS, NUMBER_KEYS, MAX_BYTES } = require('../scripts/write-filter-universe.js');
 const { mischVal, mischVerhaeltnisUnkorrigiert } = require('../scripts/write-board-history.js');
 const { MAX_FCF_MARGIN_PCT } = require('../scripts/write-rule40-export.js');
 const snapshots = require('./fixtures/w6/snapshots.json');
@@ -381,8 +382,11 @@ test('scan every row for missing source values becoming zero', () => {
     const negativeRevenue = (Number.isFinite(revenue) && revenue < 0) || (rawPs !== null && rawPs <= 0);
     for (const [key, sourceKey] of [['ps', 'priceSales'], ['evs', 'enterpriseToRevenue']]) {
       const value = mischVal(source.metrics?.[sourceKey], withheld);
-      if (key === 'evs' && value > 0 && !negativeRevenue && !row.aus.includes('evs-waehrung')) assert.equal(row.aus.includes('evs-implausible'), evImplausible(source), row.t + '.evs implausible reason');
-      if (value === null || value <= 0 || negativeRevenue || (key === 'evs' && (row.aus.includes('evs-waehrung') || row.aus.includes('evs-implausible')))) assert.equal(row[key], undefined, row.t + '.' + key + ' PIT/sign/currency guard');
+      if (key === 'evs' && value > 0 && !negativeRevenue && !row.aus.includes('evs-waehrung')) {
+        assert.equal(row.aus.includes('evs-implausible'), evUntested(source) ? evProof(source) === 'off' : evImplausible(source), row.t + '.evs implausible reason');
+        assert.equal(row.aus.includes(EV_UNPROVABLE), evUntested(source) && evProof(source) === 'open', row.t + '.evs without proof');
+      }
+      if (value === null || value <= 0 || negativeRevenue || (key === 'evs' && (row.aus.includes('evs-waehrung') || row.aus.includes('evs-implausible') || row.aus.includes(EV_UNPROVABLE)))) assert.equal(row[key], undefined, row.t + '.' + key + ' PIT/sign/currency guard');
       else {
         const rounded = Math.round(value * 100) / 100;
         const expected = rounded === 0 && value !== 0 ? Number(value.toPrecision(2)) : rounded;
@@ -550,10 +554,10 @@ test('EV/S fitting neither reading is withheld as implausible (KAJMF); the EV fa
   const ok3 = shaped(158, 3 * check);
   assert.equal(ok3.evs, 18.68);
   assert.ok(!ok3.aus.some(a => a.startsWith('evs-')));
-  // Factor 2.5 (inside 1/e..e) with ev = check * factor: never a currency verdict, and ln 2.5 is plausible -> not flagged by design.
+  // Factor 2.5 (inside 1/e..e) with ev = check * factor: never a currency verdict; since 25.12.2026 the limit there is 25 % -> implausible.
   const f25 = shaped(2.5, 2.5 * check);
-  assert.equal(f25.evs, 18.68);
-  assert.ok(!f25.aus.some(a => a.startsWith('evs-')));
+  assert.equal(f25.evs, undefined);
+  assert.deepEqual(f25.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
   // Factor 3 with ev = check * factor: the currency reading wins -> evs-waehrung only.
   const f3 = shaped(3, 3 * check);
   assert.equal(f3.evs, undefined);
@@ -578,6 +582,106 @@ test('EV/S of a factor < 1 listing whose balance fits mcap + (debt - cash) * fac
   const f2 = shaped(2);
   assert.equal(f2.evs, undefined);
   assert.deepEqual(f2.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
+});
+
+test('EV/S of two currencies inside 1/e..e is shown and marked only where market cap, debt and cash confirm it (stored rows of 19.12.2026)', t => {
+  const line = ({ evs, ev, mcap, revenue, factor, balance, debtToEquity, reporting = 'GBP', reading }) => {
+    const s = withMetrics({ priceSales: 3.7, enterpriseToRevenue: evs, enterpriseValue: ev, revenueTTM: revenue, ...(debtToEquity === undefined ? {} : { debtToEquity }) }, 'ADR');
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: reporting, tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor, evCurrencyReading: reading });
+    s.marketCap = { value: mcap };
+    s.annual.annualBalance = balance ? [balance] : [];
+    return rowOf(s);
+  };
+  const reasons = row => row.aus.filter(a => a.startsWith('evs-') || a === EV_UNPROVABLE);
+  const feedOf = row => ({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [row] });
+  const bti = { evs: 19.95, ev: 664276500480, mcap: 121552e6, revenue: 33297e6, factor: 0.7741, balance: { totalDebt: 44619697665, totalCash: 4510928585, totalEquity: 61910298784 } };
+  const wrong = line(bti);
+  assert.deepEqual([wrong.evs, wrong.evsSt], [undefined, undefined]);
+  assert.equal(wrong.ps, 3.7, 'P/S does not rest on the enterprise value');
+  assert.deepEqual(reasons(wrong), ['evs-implausible']);
+  // Other direction: the London line's enterprise value fits, so the ratio stays and carries the mark.
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439 }).evsSt, undefined, 'no mark without the switch EVS_MARK=1');
+  process.env.EVS_MARK = '0'; assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439 }).evsSt, undefined, 'the value 0 of the workflow is off');
+  process.env.EVS_MARK = '1'; t.after(() => { delete process.env.EVS_MARK; });
+  const right = line({ ...bti, evs: 5.04, ev: 165725770439 });
+  assert.deepEqual([right.evs, right.evsSt], [5.04, 'geprueft']);
+  assert.deepEqual(reasons(right), []);
+  assert.deepEqual(validateUniverse(feedOf(right), 1000), []);
+  // The limit is 25 % on both sides of the own figure (161.66 bn).
+  const own = 121552e6 + 44619697665 - 4510928585;
+  for (const [share, kept] of [[1.24, true], [1.26, false], [1 / 1.24, true], [1 / 1.26, false]]) assert.equal(line({ ...bti, evs: 5, ev: own * share }).evs !== undefined, kept, String(share));
+  // One currency is not part of the rule and never marked. A far factor whose reading the pull accepted: marked only while the figures still fit.
+  const one = line({ ...bti, factor: 1, reporting: 'USD' });
+  assert.deepEqual([one.evs, one.evsSt], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed' }).evsSt, 'geprueft');
+  const drifted = line({ ...bti, evs: 7.4, ev: own * 1.5, factor: 7, reading: 'mixed' });
+  assert.deepEqual([drifted.evs, drifted.evsSt], [7.4, undefined]);
+  const unchecked = line({ ...bti, evs: 5.04, ev: 165725770439, factor: 7, reading: 'mixed', balance: null });
+  assert.deepEqual([unchecked.evs, unchecked.evsSt], [5.04, undefined]);
+  // Pence and pounds (factor 1): shown as before, marked only when it fits.
+  assert.deepEqual([line({ ...bti, factor: 1 }).evs, line({ ...bti, factor: 1 }).evsSt], [19.95, undefined]);
+  assert.equal(line({ ...bti, evs: 5.04, ev: 165725770439, factor: 1 }).evsSt, 'geprueft');
+  // No total debt in the balance: the vendor's debt-to-equity times equity stands in (ONON, 1.99 times too high).
+  const onon = { evs: 4.6, ev: 17921916928, mcap: 9534e6, revenue: 3892e6, factor: 0.8626, debtToEquity: 33.669, balance: { totalDebt: null, totalCash: 1181298576, totalEquity: 1892396266 } };
+  assert.deepEqual(reasons(line(onon)), ['evs-implausible']);
+  assert.equal(line({ ...onon, evs: 2.31, ev: 8990e6 }).evs, 2.31);
+  // Nothing to check against: empty with its sentence, never shown unproven (3DA.AX 10.45 beside P/S 388); one currency stays.
+  for (const gap of [{ balance: null }, { debtToEquity: undefined }, { balance: { ...onon.balance, totalCash: null } }]) {
+    const open = line({ ...onon, ...gap });
+    assert.deepEqual([open.evs, open.evsSt], [undefined, undefined]);
+    assert.deepEqual(reasons(open), [EV_UNPROVABLE]);
+    assert.equal(line({ ...onon, ...gap, factor: 1 }).evs, 4.6);
+    assert.deepEqual(validateUniverse(feedOf(open), 1000), []);
+    assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
+  }
+  // W17 switch: the official ratio carries no vendor enterprise value, so the vendor check must neither empty it nor withhold its mark.
+  const official = { ...bti, evs: 5.04, ev: null };
+  assert.equal(line(official).evs, undefined, 'the same row without the switch stays empty');
+  process.env.W17_OFFICIAL_ONLY = '1'; process.env.W17_OFFICIAL_AS_OF = '2026-12-19'; t.after(() => { delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF; });
+  assert.deepEqual([line(official).evs, line(official).evsSt, reasons(line(official))], [5.04, 'geprueft', []]);
+  assert.equal(line({ ...official, reporting: 'USD', factor: 1 }).evsSt, undefined, 'no mark on one currency');
+  delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF;
+  for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
+});
+
+test('P/S and EV/S of a New Zealand line with Australian reports are empty while the trailing revenue misses the last year (stored rows of 19.12.2026)', () => {
+  const line = (trading, reporting, ttm, year) => {
+    const s = withMetrics({ priceSales: 0.38, enterpriseToRevenue: 0.48, enterpriseValue: 3.25e9, revenueTTM: ttm }, 'VNT.NZ');
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: reporting, tradingCurrency: 'USD', tradingCurrencyOriginal: trading, mischVerhaeltnisFaktor: 0.833 });
+    s.marketCap = { value: 2.66e9 }; s.annual.annualRev = year === null ? [] : [year]; s.annual.annualBalance = [{ totalDebt: 0.7e9, totalCash: 0.2e9 }];
+    return rowOf(s);
+  };
+  for (const [ttm, year] of [[6.774e9, 3.956e9] /* VNT.NZ */, [15.232e9, 10.569e9] /* EBO.NZ */, [6.774e9, null], [6.774e9, -1e9], [null, 3.956e9]]) {
+    const wrong = line('NZD', 'AUD', ttm, year);
+    assert.deepEqual([wrong.ps, wrong.evs, wrong.evsSt], [undefined, undefined, undefined]);
+    assert.equal(wrong.aus.filter(a => a === SALES_NZD).length, 1);
+    const feed = row => ({ schema: make().schema, generated_at: generatedAt, snapshotCount: 1, rows: [row] });
+    assert.deepEqual(validateUniverse(feed(wrong), 1000), []);
+    assert.ok(validateUniverse(feed({ ...wrong, ps: 0.38 }), 1000).length, 'the validator refuses a value beside its reason');
+  }
+  // Other direction: a fitting figure comes back by itself, and no other line is touched.
+  for (const right of [line('NZD', 'AUD', 3.863e9, 3.956e9), line('AUD', 'AUD', 6.774e9, 3.956e9), line('NZD', 'NZD', 6.774e9, 3.956e9)]) {
+    assert.equal(right.ps, 0.38); assert.ok(!right.aus.includes(SALES_NZD));
+  }
+});
+
+test('EV/S far above market cap plus the whole balance sum is empty for every firm, also without a debt figure (stored rows of 19.12.2026)', () => {
+  const line = (evs, ev, mcap, balance, factor = 1) => {
+    const s = withMetrics({ priceSales: 3.7, enterpriseToRevenue: evs, enterpriseValue: ev, revenueTTM: ev / evs }, 'ADR');
+    Object.assign(s.meta, { reportingCurrency: 'USD', reportingCurrencyOriginal: 'USD', tradingCurrency: 'USD', tradingCurrencyOriginal: 'USD', mischVerhaeltnisFaktor: factor });
+    s.marketCap = { value: mcap }; s.annual.annualBalance = balance ? [{ totalCash: 1e8, totalDebt: null, ...balance }] : [];
+    return rowOf(s);
+  };
+  for (const wrong of [line(262.86, 1554950e6, 70717e6, { totalAssets: 8682e6 }) /* ARGX */, line(40.42, 126425e6, 5175e6, { totalAssets: 5106e6, totalLiabilities: 1229e6 }) /* NICE */]) {
+    assert.deepEqual([wrong.evs, wrong.ps], [undefined, 3.7]);
+    assert.deepEqual(wrong.aus.filter(a => a.startsWith('evs-')), ['evs-implausible']);
+  }
+  // Katapult borrowed after the last annual balance: 2.8 times is possible and stays.
+  assert.equal(line(1.51, 3120e6, 966e6, { totalAssets: 107e6, totalLiabilities: 144e6 }).evs, 1.51);
+  // The limit is 4 on the larger of assets and liabilities (negative equity); without a balance there is no verdict.
+  const sum = 1000e6 + 500e6;
+  for (const [times, kept] of [[3.99, true], [4.01, false]]) assert.equal(line(5, sum * times, 1000e6, { totalAssets: 200e6, totalLiabilities: 500e6 }).evs !== undefined, kept, String(times));
+  assert.equal(line(262.86, 1554950e6, 70717e6, null).evs, 262.86);
 });
 
 test('validator rejects every outlier ceiling and every reason without its empty field (both directions)', () => {

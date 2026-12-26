@@ -2,12 +2,13 @@
   "_why": "Lowest allowed share of rows with a value per field of filter/universum.json, in percent. Measured on the feed of 30.10.2026 minus 5 points (ath, which only 5.5 % of the rows carry: minus a fifth). d52 stood at 75.1 % that day because of the bug this guard was built for: its floor is the share expected after the full-pull price fix, 99.7 %, minus 5. aus lists exclusions, so an empty one is no gap. Checked by scripts/feed-fill-guard.js.",
   "floors": {
     "t": 95, "n": 95, "b": 53.7, "sc": 53.7, "rk": 51.5, "c": 95, "rg": 95, "s": 94.2, "mc": 94.4,
-    "g": 93.2, "g3": 89.7, "ps": 91.6, "evs": 85.7, "pe": 53.7, "peSt": 95, "fpe": 47.5, "dy": 69.1,
+    "g": 93.2, "g3": 89.7, "ps": 91.6, "evs": 81.6, "pe": 53.7, "peSt": 95, "fpe": 47.5, "dy": 69.1,
     "dySt": 95, "po": 89, "roe": 84.2, "fcf": 52.5, "r40": 50.5, "gm": 85.9, "d52": 94.7, "ath": 4.4,
-    "asOf": 95, "aus": 0, "fp": 52.4, "fq": 6.1, "np": 0, "zb": 0, "g3b": 0, "dyb": 0
+    "asOf": 95, "aus": 0, "fp": 52.4, "fq": 6.1, "np": 0, "evsSt": 0, "zb": 0, "g3b": 0, "dyb": 0
   },
   "_why_np": "22.11.2026 (lib/stale-period.js): np labels a shown period older than a newer published one; absent means current, so a low share is no gap and the floor is 0, like aus. Measured on the replay of 21.11.2026: 6,041 of 15,769 rows (38.3 %), np a compact string since the review fixes.",
   "_why_zb": "25.12.2026 (W17 switch): zb, g3b and dyb name the end of the period behind official figures. Only a run with W17_OFFICIAL_ONLY=1 writes them, and there scripts/official-export-check.js refuses a figure without its end; absent is right in every other run, so the floor is 0.",
+  "_why_evsSt": "25.12.2026 (lib/ev-proof.js): evs is emptied where a firm with two currencies has no confirmed enterprise value, 510 of 13,177 rows on 19.12.2026 (share 90.0 to 86.6 %), so its floor moves by the rule above (measured minus 5 points) from 85.7 to 81.6. evsSt marks a confirmed evs on rows with two currencies (14.4 %); absent is right on all others, floor 0.",
   "_why_fcf_ttm": "18.11.2026 (lib/fcf-ttm.js): fp (end of the twelve months of fcf) and fq ('s' = SEC) measured on the snapshots of 18.11. after the overlay: fp 57.4 % (present exactly with fcf), fq 7.6 %. Floors by the rule above: fp minus 5 points, fq (a small share, like ath) minus a fifth.",
   "_why_erklaert": "Explained values (Daylauf 16, 12.11.2026, master decision): a value the filter writer withholds on a stale Yahoo quote (Tag 1538) carries its own reason in aus and leaves the denominator of its field, so the floors above keep measuring the share among rows that can show the field. erklaertMax caps that share per field, in percent of all rows: measured 7.0 % for mc, ps, evs, r40 and d52 on 12.11. (4.7 % dy, 1.3 % pe), about 1,150 of 16,393 rows; the replay of 24.10. predicted 1,185. Twelve is a bit under twice that and below the 2,900 rows (about 18 %) a 5-weekday limit would have emptied on 08.10.; above it the guard is red, because so many old quotes point at Yahoo, not at single rows. ps, evs and r40 also count stale rows that never had the value (no hint of their own; the feed is at 5.9 of 6 MB): measured against 07.11. on 12.11. that lifts ps by 0.41 and evs by 0.73 points, r40 (counted only beside g and fcf) by 0.25, so those floors rose by 0.5, 0.8 and 0.3 (from 91.1, 84.9, 45.9); the excess grows with the stale share, at the cap by about 1.7 times.",
   "erklaertMax": 12,
@@ -22,7 +23,7 @@
       "t": 95, "n": 95, "b": 88.5, "sc": 88.5, "rk": 85.2, "c": 95, "rg": 95, "s": 95, "mc": 81.3,
       "g": 93.4, "g3": 87.9, "ps": 72.8, "evs": 38.2, "pe": 49.3, "peSt": 95, "fpe": 87, "dy": 15.6,
       "dySt": 95, "po": 0, "roe": 0, "fcf": 47, "r40": 41.6, "gm": 36.6, "d52": 94.9, "ath": 31.2,
-      "asOf": 95, "aus": 0, "fp": 47, "fq": 47, "np": 0, "zb": 87, "g3b": 87.9, "dyb": 15.6
+      "asOf": 95, "aus": 0, "fp": 47, "fq": 47, "np": 0, "evsSt": 0, "zb": 87, "g3b": 87.9, "dyb": 15.6
     }
   }
 }
