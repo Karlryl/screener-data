@@ -1,9 +1,10 @@
 'use strict';
 // The scripts around the official share counts (W17 step 5b): reader of the bulk tables, log of left-out listings, causes, sample.
-const assert = require('node:assert/strict');
+const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
 const { months, receiptsOf } = require('../scripts/sec-share-events-fetch.js');
-const { skippedInLog, causeOf, issueSigns, drawSample } = require('../scripts/sec-official-shares-report.js');
+const { skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 
@@ -13,6 +14,18 @@ test('bulk reader: rows survive any chunk border, a missing column stops it', ()
   const other = tsvReader(['dimh'], () => true);
   assert.throws(() => other.push(file), /column missing/);
   assert.throws(() => tsvReader(['adsh'], () => true).end(), /empty table/);
+});
+test('a snapshot price without a day never pushes out the dated one of the price file; a dated one does, and any fills a gap', () => {
+  const price = (day, before = [['UAN', { price: 92.7, currency: 'USD', day: '2026-12-18', source: 'price-file' }]]) => {
+    const prices = new Map(before);
+    takeSnapshotPrice(prices, 'UAN', { price: { regularMarketPrice: 93.52, currency: 'USD' }, marketCap: day ? { regularMarketTime: day + 'T21:00:00.000Z' } : null, meta: {} }, '2026-12-19');
+    const p = prices.get('UAN'); return [p.price, p.day, p.source];
+  };
+  assert.deepEqual([price(null), price('2026-12-18')], [[92.7, '2026-12-18', 'price-file'], [93.52, '2026-12-18', 'snapshot']]);
+  assert.deepEqual(price(null, []), [93.52, '', 'snapshot']);
+  assert.deepEqual([price('2026-12-14'), price('2026-12-21')], [[92.7, '2026-12-18', 'price-file'], [92.7, '2026-12-18', 'price-file']], 'an older day, and one after the data day');
+  // The file repeats the close of a share that did not trade; the day of the last trade stands in the snapshot.
+  assert.deepEqual(price('2026-11-09', [['UAN', { price: 93.5199966430664, currency: 'USD', day: '2026-12-18', source: 'price-file' }]]), [93.52, '2026-11-09', 'snapshot']);
 });
 test('months end at the data day', () => assert.deepEqual(months('2026-11-01', '2026-12-19'), [['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-19']]));
 test('receipts: a cut filing list is no proof that none are registered', () => {
@@ -42,6 +55,23 @@ test('the sample is the same on every draw and names each firm once', () => {
   const drawn = drawSample(rows, covers);
   assert.deepEqual(drawn, drawSample([...rows].reverse(), covers));
   assert.deepEqual([drawn.length, new Set(drawn.map((r) => r.cik)).size, drawn.filter((r) => r.group === 'split-since-2025').length], [25, 25, 5]);
+});
+
+test('the script: a started firm counts beside the boards and keeps its mark, and an undated snapshot price does not enter the value', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-report-')), p = (...x) => path.join(dir, ...x), put = (f, v) => { fs.mkdirSync(path.dirname(p(f)), { recursive: true }); fs.writeFileSync(p(f), f.endsWith('.gz') ? zlib.gzipSync(JSON.stringify(v)) : JSON.stringify(v)); };
+  try {
+    fs.mkdirSync(p('subs')); fs.mkdirSync(p('snaps'));
+    put('cache/fsn/2026-11.json.gz', JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sec-official-shares/covers.json'), 'utf8'))); put('cache/tickers.json', { ciks: { '0000014693': ['BF-B', 'BF-A'], '0001067983': ['BRK-B', 'BRK-A'], '0001326801': ['META'] } }); put('cache/receipts.json', {}); put('cache/events.json.gz', { documents: [] });
+    put('prices.json', Object.fromEntries([['BF-A', 28], ['BF-B', 27], ['BRK-A', 863237], ['BRK-B', 575], ['META', 800]].map(([t, close]) => [t, { close, currency: 'USD', asOf: '2026-12-18' }])));
+    put('snaps/BF-A.json', { price: { regularMarketPrice: 99, currency: 'USD' }, marketCap: null, meta: {} });
+    put('u.json', { rows: [{ t: 'BF-A', n: 'BF', b: 'consumer-staples' }, { t: 'BRK-B', n: 'BRK', start: true }, { t: 'META', n: 'META' }] });
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-official-shares-report.js'), '--cache', p('cache'), '--subs', p('subs'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--prices', p('prices.json'), '--as-of', '2026-12-19', '--out', p('out')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const rows = JSON.parse(fs.readFileSync(p('out/listings.json'), 'utf8')), report = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual(rows.map((x) => [x.ticker, x.board, x.start]), [['BF-A', 'consumer-staples', undefined], ['BRK-B', null, true], ['META', null, undefined]]);
+    assert.equal(rows[0].value, 168480849 * 28 + 290383416 * 27);
+    assert.deepEqual([report.board.listings, report.startedListings], [2, 1]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 console.log('sec-official-shares-report: ' + passed + ' passed, ' + failed + ' failed');

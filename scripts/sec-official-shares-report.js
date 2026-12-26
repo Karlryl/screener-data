@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
 const { actionsAfter } = require('../lib/sec-share-events.js');
 const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const FLOOR = 800e6, OUTSIDE = 0.05, SEED = 20261222, STEPS = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1];
@@ -110,6 +111,18 @@ function summarise(rows) {
     byForm: Object.fromEntries(['10-K', '10-Q', '20-F', '40-F'].map((f) => { const list = compared.filter((r) => r.form.startsWith(f)); return [f, { compared: list.length, within1: list.filter((r) => off(r) <= 0.01).length, within5: list.filter((r) => off(r) <= 0.05).length }]; })) };
 }
 
+/**
+ * The listing price of the snapshot takes the place of that of the day's price file, but only with a day of its own by the data day: a price
+ * without a day proves nothing and must not push out a dated one (CVR Partners, NGL Energy, 2026-12-19). An older snapshot price gives way
+ * only to another price: for a share that did not trade the file repeats the last close under a new day (Bio-Rad B, 40 days), so with the
+ * same price the day of the snapshot counts.
+ */
+function takeSnapshotPrice(prices, ticker, snap, asOf) {
+  const price = snap.price?.regularMarketPrice, day = (snap.marketCap?.regularMarketTime || '').slice(0, 10), key = symbolKey(ticker), known = prices.get(key);
+  const same = known && Math.abs(known.price - price) <= 1e-4 * Math.abs(price);
+  if (Number.isFinite(price) && (!known || (day && day <= asOf && (same || day >= (known.day || ''))))) prices.set(key, { price, currency: snap.price.currency || snap.meta.tradingCurrency, day, source: 'snapshot' });
+}
+
 function main(argv) {
   const opt = { out: 'outputs/sec-shares' }, names = { '--cache': 'cache', '--subs': 'subs', '--universe': 'universe', '--snapshots': 'snapshots', '--prices': 'prices', '--as-of': 'asOf', '--run-log': 'runLog', '--out': 'out' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
@@ -120,19 +133,19 @@ function main(argv) {
     const file = [r.t, '_' + r.t].map((n) => path.join(opt.snapshots, n + '.json')).find((f) => fs.existsSync(f)), snap = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     if (!snap) continue;
     vendor.set(r.t, { today: snap.marketCap?.value ?? null, price: snap.price?.regularMarketPrice ?? null, shares: snap.meta.sharesOutstanding ?? null, impliedShares: snap.meta.impliedSharesOutstanding ?? null });
-    if (Number.isFinite(snap.price?.regularMarketPrice)) data.prices.set(symbolKey(r.t), { price: snap.price.regularMarketPrice, currency: snap.price.currency || snap.meta.tradingCurrency, day: (snap.marketCap?.regularMarketTime || '').slice(0, 10), source: 'snapshot' });
+    takeSnapshotPrice(data.prices, r.t, snap, opt.asOf);
   }
   const firms = new Map(), firm = (cik) => firms.get(cik) || firms.set(cik, firmValue(cik, data, opt.asOf)).get(cik);
   const rows = universe.map((r) => {
     const cik = data.byTicker.get(r.t) || null, v = vendor.get(r.t) || {}, official = cik ? forListing(r.t, firm(cik)) : { value: null, reason: 'no-cik', classes: [] };
-    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, difference: null, cause: null };
+    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, difference: null, cause: null, ...(r.start && { start: true }) };
     if (row.value !== null && v.today > 0) { row.difference = row.value / v.today - 1; if (Math.abs(row.difference) > OUTSIDE) row.cause = causeOf(row); }
     return row;
   });
-  const board = rows.filter((r) => r.board), linked = board.filter((r) => r.cik), figure = (r) => r.value ?? r.estimate ?? null, below = rows.filter((r) => figure(r) !== null && figure(r) < FLOOR && r.today >= FLOOR), above = rows.filter((r) => figure(r) !== null && figure(r) >= FLOOR && Number.isFinite(r.today) && r.today < FLOOR);
+  const board = rows.filter(inStartList), linked = board.filter((r) => r.cik), figure = (r) => r.value ?? r.estimate ?? null, below = rows.filter((r) => figure(r) !== null && figure(r) < FLOOR && r.today >= FLOOR), above = rows.filter((r) => figure(r) !== null && figure(r) >= FLOOR && Number.isFinite(r.today) && r.today < FLOOR);
   const brief = (r) => ({ ticker: r.ticker, name: r.name, board: r.board, official: Math.round(figure(r)), kind: r.value === null ? 'estimate, count too old' : 'value', today: r.today, difference: figure(r) / r.today - 1, cause: r.cause || (r.value === null ? causeOf(r) : 'within-5-percent'), asOf: r.asOf, form: r.form, issueSigns: r.issueSigns });
   const unlisted = [...new Map(linked.filter((r) => r.reason === 'class-not-listed' || r.reason === 'class-missing-on-cover').map((r) => [r.cik, r])).values()].map((r) => { const all = r.classes.reduce((s, c) => s + c.value, 0), off = r.classes.filter((c) => !c.symbols.length).reduce((s, c) => s + c.value, 0); return { ticker: r.ticker, name: r.name, today: r.today, share: r.reason === 'class-not-listed' ? off / all : null, allAtListedPrice: r.reason === 'class-not-listed' && r.today > 0 ? all * r.price / r.today - 1 : null, classes: r.unlisted || r.hidden }; }).sort((a, b) => b.today - a.today);
-  const signs = (list) => ({ compared: list.length, outside: list.filter((r) => r.cause).length }), compared = linked.filter((r) => r.difference !== null), report = { asOf: opt.asOf, board: summarise(linked), boardWithoutCik: board.filter((r) => !r.cik).map((r) => r.ticker), usListings: summarise(rows),
+  const signs = (list) => ({ compared: list.length, outside: list.filter((r) => r.cause).length }), compared = linked.filter((r) => r.difference !== null), started = board.filter((r) => !r.board).length, report = { asOf: opt.asOf, ...(started && { startedListings: started }), board: summarise(linked), boardWithoutCik: board.filter((r) => !r.cik).map((r) => r.ticker), usListings: summarise(rows),
     unlistedClasses: { firms: unlisted.length, vendorValuesThemAtListedPrice: unlisted.filter((r) => r.allAtListedPrice !== null && Math.abs(r.allAtListedPrice) <= OUTSIDE).length, byShareOfCount: count(unlisted, (r) => (r.share === null ? 'not on cover' : r.share <= 0.001 ? 'up to 0.1 %' : r.share <= 0.01 ? 'up to 1 %' : r.share <= 0.05 ? 'up to 5 %' : r.share <= 0.2 ? 'up to 20 %' : 'above 20 %')), largest: unlisted.slice(0, 30) },
     actions: linked.filter((r) => /^corporate-action/.test(r.reason || '')).map((r) => ({ ticker: r.ticker, today: r.today, asOf: r.asOf, events: r.events })),
     outside: linked.filter((r) => r.cause).map((r) => ({ ...brief(r), counted: r.classes.reduce((s, c) => s + c.value, 0), vendorCount: Math.round(r.today / r.price), shares: r.shares, impliedShares: r.impliedShares, ageDays: r.ageDays, accn: r.accn })).sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)),
@@ -160,4 +173,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice };

@@ -17,6 +17,7 @@ const { routeEntry, MIN_COHORT_N } = require('../src/scoring/score.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { indexSicMap, sicSector } = require('../lib/sic-sector.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 /** Where the scoring puts a snapshot: a board with its track, the pre-revenue list, or out with the reason. */
@@ -87,7 +88,7 @@ function main(argv) {
   const rows = [], errors = [], left = { foreignSuffix: { onBoard: 0, outside: 0 }, withoutCik: { onBoard: [], outside: 0 } }, differs = [], words = new Set();
   for (const u of JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows) {
     const cik = byTicker.get(u.t);
-    if (!cik) { if (u.t.includes('.')) left.foreignSuffix[u.b ? 'onBoard' : 'outside']++; else if (u.b) left.withoutCik.onBoard.push(u.t); else left.withoutCik.outside++; continue; }
+    if (!cik) { if (u.t.includes('.')) left.foreignSuffix[inStartList(u) ? 'onBoard' : 'outside']++; else if (inStartList(u)) left.withoutCik.onBoard.push(u.t); else left.withoutCik.outside++; continue; }
     try {
       const snapshot = prepareSnapshot(JSON.parse(fs.readFileSync(path.join(opt.snapshots, safeSnapshotFilename(u.t)), 'utf8'))), firm = subs(cik), official = sicSector(firm.sic, index);
       words.add(snapshot.meta.industry);
