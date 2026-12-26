@@ -157,7 +157,14 @@ test('net income: a statement with one profit, or with the row of the common sha
   // a. the row of the common shareholders after the minorities alone
   assert.deepEqual([page([total(), others(8), common(92)]), page([total(), others(-8), common(92)]), page([total(100, 'Net income including noncontrolling interests'), common(100, 'Net income attributable to Antero Resources Corporation')])], ['92 profit-less-minorities', '92 profit-less-minorities', '100 profit-less-minorities']);
   assert.equal(page([total(), others(8), common(92)], { NetIncomeLoss: 100 * U }), '92 profit-less-minorities', 'LKQ files the profit before minorities under that concept');
-  assert.equal(page([total(), others(8), preferred(3), common(89)]), no, "the parent's profit is not printed");
+  // d. minorities and the firm's own preferred dividends: the parent's profit is not printed, it is the profit less the printed share of others (Occidental, Sempra)
+  const both = '100 profit-less-the-share-of-others', sub = (v) => preferred(v, 'Preferred dividends of subsidiary');
+  assert.deepEqual([page([total(), others(8), preferred(3), common(89)]), page([total(), others(-8), preferred(-3), common(89)])], [both, both]);
+  assert.equal(page([total(), others(8), preferred(3), common(92)]), no, 'the rows do not give it');
+  assert.equal(page([total(), others(8), preferred(3), common(89, 'Net income attributable to the company after preferred dividends')]), no);
+  assert.equal(page([total(), sub(1.2), others(3.2, 'Net loss attributed to noncontrolling interests'), common(102)]), '102 profit-less-minorities', 'WEC Energy 2025: the loss of others comes back, a subsidiary has the preferred shares');
+  for (const l of ['Dividends on VGLNG Series A preferred shares', 'Private perpetual preferred unit distributions', 'Return to preferred OP units']) assert.equal(page([total(), others(8), preferred(3, l), common(89)]), no, l);
+  assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), preferred(3), common(89)]), no);
   assert.equal(page([total(), others(8), common(92), preferred(3)]), no);
   assert.equal(page([[':InterestAndDividendIncomeSecurities', 'Interest on loans and preferred equity investments', 3 * U], total(), others(8), common(92)]), '92 profit-less-minorities', 'income from preferred shares of others');
   assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), common(92)]), no, 'an adjustment is no share of the profit (SiteOne)');
