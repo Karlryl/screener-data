@@ -1439,7 +1439,7 @@ Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi
 Grenzen:
 
 - Das Wachstum von Hanmi beruht jetzt auf dem Jahr 2025 gegen 2024, weil das Vorjahresquartal leer ist. Aus den Berichten ergeben sich für das dritte Quartal 2026 5,95 Prozent.
-- Die Margenachse von Hanmi rechnet mit weniger Quartalen und fällt von 19,0 auf 10,2; mit den gemeldeten Umsätzen wären es 17,7.
+- Die Margenachse von Hanmi rechnet mit weniger Quartalen und fällt deshalb von 19,0 auf 10,2 (Rangwert von 0 bis 100).
 - Die Prüfung auf einen Einmalertrag ist bei allen drei Firmen nicht mehr möglich, weil von den letzten vier Quartalen eines oder mehrere fehlen.
 - Die Zeilen für CJ und Daewoong sind Vorsorge: Heute verändern sie Wachstum und Score nicht, ohne sie würden die falschen Quartale später zur Vergleichsbasis.
 - Eine Zeile hebt sich nie selbst auf. Ändert der Anbieter den Wert, bleibt die Zelle leer, bis die Zeile geprüft und entfernt ist.
