@@ -16,6 +16,12 @@ test('Atour 0001104659-26-044551: the column in US dollars for convenience is no
   assert.deepEqual([now.end, now.months, before.end, before.months], ['2025-12-31', 12, '2024-12-31', 12]);
   assert.deepEqual(values(now), [9790159000, 1620992000, 2306677000, 'not-on-statement'], 'the owners\' share, not the profit of all'); assert.equal(before.revenue.value, 7247932000);
 });
+test('altered: a second currency that stands only in one row, in as many columns as the first, is no second currency', () => {
+  const x = copy('ATAT');
+  for (const r of rows(x)) r.cells = r.cells.filter((c) => c[2] === 'CNY');
+  rows(x)[0].cells.push(['2025-12-31', 12, 'USD', 1], ['2024-12-31', 12, 'USD', 1]);
+  assert.equal(read(x).currency, 'CNY'); assert.equal(comparisonOf(read(x)).now.revenue.value, 9790159000);
+});
 test('altered: two currencies that fill the same columns prove neither', () => {
   const x = copy('ATAT');
   for (const r of rows(x)) r.cells = r.cells.flatMap((c) => (c[2] === 'CNY' ? [c, [c[0], c[1], 'USD', Math.round(c[3] / 7)]] : []));

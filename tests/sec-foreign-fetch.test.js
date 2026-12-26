@@ -1,12 +1,12 @@
 'use strict';
-// tests/sec-foreign-fetch.test.js: statement pages of foreign filings, read from a cache without network (W17, shadow). Pages cut from Atour 0001104659-26-044551.
+// tests/sec-foreign-fetch.test.js: statement pages of foreign filings, read from a cache without network (W17, shadow). Pages cut from Atour 0001104659-26-044551; the cover from the 6-K 0000929638-26-000965 of Descartes.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { foreignPages, readForeignPage, kindOf } = require('../lib/sec-foreign-page.js');
 const { loader, readFiling } = require('../scripts/sec-foreign-fetch.js');
 const { readForeignFiling, comparisonOf } = require('../lib/sec-foreign-statements.js');
 
 const fixture = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-foreign', name), 'utf8').replace(/\r\n/g, '\n');
-const PAGE = fixture('atat-0001104659-26-044551-R4.htm'), SUMMARY = fixture('atat-0001104659-26-044551-FilingSummary.xml'), COVER = fixture('cover-only-0001104659-26-078419-FilingSummary.xml');
+const PAGE = fixture('atat-0001104659-26-044551-R4.htm'), SUMMARY = fixture('atat-0001104659-26-044551-FilingSummary.xml'), COVER = fixture('cover-only-0000929638-26-000965-FilingSummary.xml');
 const ATAT = { cik: '0001853717', accn: '0001104659-26-044551', form: '20-F', filed: '2026-04-17', period: '2025-12-31' };
 const cellsOf = (html, concept) => readForeignPage(html).rows.find((r) => r.concept === concept).cells;
 const REV = 'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax';

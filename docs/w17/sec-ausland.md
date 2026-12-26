@@ -24,6 +24,10 @@ Differences between the two sources, from 12 filings held by both (1,230 amounts
 
 A filing that stands in both is read from the archive.
 
+The list follows `country-official-view/v1` but has its own name, `sec-foreign-view/v1`, because it differs: many countries and currencies in one file, so no
+`country` and `currency` in the head but `currency` in every row; `months`, `form`, `filed`, `url` in every row; no `start` (the sources give the length, not
+the first day), no `code`, `exchange` and `sourceDate`; no `licence` (to be settled before anybody publishes the file). A cell also carries `label` and `accn`.
+
 ## Rules
 
 1. **Statement.** The first statement with a sales row and a tax or profit row, whatever SEC calls it: for three firms it is "unclassified". Two income
@@ -64,7 +68,9 @@ Reasons in words: `total-includes-other-income` (the filer prints no revenue wit
 ## Worth for a board
 
 Measured with the router, data gate and axes of the scoring (`assess` and `officialSnapshot` of `scripts/sec-official-boards.js`) for the 264 firms that have
-a row and a local snapshot. Data day of the age rules 2026-12-22. **The snapshots are of 2026-08-29**, so the vendor side is not today's.
+a row and a local snapshot. Data day of the age rules 2026-12-22. **The snapshots are of 2026-08-29.** Their yearly series
+carry no year ends, so the scoring drops their yearly pairs (mean share 0.372); they are no measure of what the boards show today. The table therefore says
+which firms reach a board and which axes stay empty, not whether official figures are better or worse than the vendor's.
 
 | Official figures | On a board | Mean share of the axis weight | At least 80 % of the weight |
 |---|---|---|---|
