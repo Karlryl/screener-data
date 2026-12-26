@@ -61,7 +61,7 @@ function withoutEmptying() {
     assert.equal(of('AAPL').snapshot.marketCap.value, 4908389792320);
     assert.equal(of('CP').snapshot.meta.reportingCurrencyOriginal, 'CAD');
     assert.equal(of('ORCL').snapshot.annual.annualFCF[0], null); assert.match(of('ORCL').empty['annual.annualFCF[0]'], /^statements:capex:/);
-    assert.equal(of('GOOGL').snapshot.marketCap.value, null); assert.ok(of('GOOGL').snapshot.marketCapLowerBound.value > 1e12); assert.equal(row('GOOGL').reason, 'track-undecided');
+    assert.equal(of('GOOGL').snapshot.marketCap.value, null); assert.ok(of('GOOGL').snapshot.marketCapLowerBound.value > 1e12); assert.notEqual(row('GOOGL').reason, 'track-undecided') /* PROPOSAL W17 s8-g */;
     assert.equal(of('AMD').snapshot.marketCap.value, null); assert.ok(Number.isFinite(row('AMD').score) && Number.isFinite(row('V').score)); // scored with a lower bound of the size
     assert.deepEqual([of('INTC').admitted, of('ATVK').admitted, of('ATVK').cik], [false, false, null]);
     assert.ok(clean.rows.filter((r) => Number.isFinite(r.score)).length >= 15);

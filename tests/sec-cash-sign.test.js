@@ -108,7 +108,11 @@ test('the loader takes the sign and neither of its ends, and the scoring takes t
   assert.equal(none.snapshot.freeCashFlowSign, undefined); assert.ok(!Object.keys(none.empty).some((k) => k.startsWith('freeCashFlowSign')));
   assert.deepEqual([up.snapshot.freeCashFlowSign.value, down.snapshot.freeCashFlowSign.value, Object.keys(up.snapshot.freeCashFlowSign)], [1, -1, ['value', 'end']]);
   assert.ok(up.sources['freeCashFlowSign.value'].accns.length && up.sources['freeCashFlowSign.end']);
-  assert.deepEqual([none, up, down].map((x) => S.trackOf(x.snapshot, software)), ['undecided', 'profitable', 'unprofitable']);
+  // PROPOSAL W17 s8-g: AAR earns on every known line, so without a sign it is measured with the profitable firms; a loss or a gap on any line decides nothing.
+  assert.deepEqual([none, up, down].map((x) => S.trackOf(x.snapshot, software)), ['profitable', 'profitable', 'unprofitable']);
+  const other = (field, value) => { const c = structuredClone(none.snapshot), row = c.annual[field][0]; c.annual[field][0] = value === null ? null : typeof row === 'object' ? { ...row, value } : value; return S.trackOf(c, software); };
+  assert.deepEqual(['annualOpInc', 'annualNetIncome', 'annualCapex'].map((f) => other(f, null)), Array(3).fill('undecided'));
+  assert.deepEqual([other('annualOpInc', -1e6), other('annualNetIncome', -1e6), other('annualCapex', 9e12), other('annualOCF', 1)], Array(4).fill('undecided'));
   const { freeCashFlowSign, ...rest } = up.snapshot; assert.deepEqual(rest, none.snapshot, 'nothing else changes');
   const axes = (x, t) => ['ruleOfX', 'fcfMargin', 'revGrowthLevel', 'marginLevel'].map((k) => S.rawAxisValue(x.snapshot, k, software, t, null, null)); assert.deepEqual(axes(up, 'profitable'), axes(none, 'profitable'));
 });

@@ -777,6 +777,14 @@ function cycleSignal(s, ddThreshold, legacy = false) {
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
 
+// PROPOSAL (W17 s8-g): the group of an official record whose free cash flow is unknown and whose sign is not proven, because one row mixes purchases
+// with receipts (Microsoft, Alphabet). Operating income, net income and the operating cash flow less the printed plant purchases are all above zero in the
+// newest year. This is no proof of a positive free cash flow and no amount: it says by which peers the firm is measured. A loss on any line decides nothing.
+function earnsOnEveryKnownLine(s) {
+  const [op, net, cash, plant] = ['annualOpInc', 'annualNetIncome', 'annualOCF', 'annualCapex'].map((k) => norm(s, k)[0]);
+  return [op, net, cash, plant].every(Number.isFinite) && op > 0 && net > 0 && cash - Math.abs(plant) > 0;
+}
+
 // Track-Zuordnung gemaess splitMetric der Branchen-Formel. 'undecided' (official records only, W17): no figure of the newest year
 // decides, and the firm is held back with that reason instead of counting as profitable (routeEntry, calibrate.js).
 function trackOf(s, formula) {
@@ -785,6 +793,7 @@ function trackOf(s, formula) {
     case 'FCF':
       t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
       if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
+      if (t === 'unknown' && isOfficialRecord(s) && earnsOnEveryKnownLine(s)) t = 'profitable'; // PROPOSAL W17 s8-g, waits for the method decision
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
