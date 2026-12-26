@@ -24,9 +24,9 @@ An item code whose text does not say so is `unclear` with `code-and-text-differ`
 | `late-reports-only` | a foreign filer (20-F, 40-F, 6-K): it has no 8-K items |
 | `none` | nothing can be said; `reason` is `list-not-read`, `filing-not-seen-yet`, `no-regular-reports` (last report more than 200 days old, for foreign annual reports 500, or a foreign firm ended its duty to report with a 15F) or `new-registrant` (see below) |
 
-A domestic Form 15 (15-12G, 15-15D) ends nothing here: it can concern one class of paper or a plan while the shares go on trading (WFRD, NG, INR, DD, OGN).
+A domestic Form 15 (15-12G, 15-15D) ends nothing here: it can concern one class of paper or a plan while the shares go on trading (WFRD, NG, INR, DD). A firm that really left (OGN) stays `full` until its last report is 200 days old; what is said about it is true up to `indexedThrough`.
 
-`new-registrant`: SEC's own list shows a notice that this number took over from another registrant (8-K12B, 8-K12G3, 8-K15D5) and no regular report yet. The earlier filings stand under another number and are not read (SYY on 26.12.2026). After the first own report the firm is `full` with a later `from`. On 26.12.2026 ten board firms had such a new number inside the look-back (BIP, BN, CDLR, NVGS, PBT, SYY, UROY, VNOM, XOM, XPRO).
+`new-registrant`: SEC's own list shows a notice that this number took over from another registrant (8-K12B, 8-K12G3, 8-K15D5) and no regular report yet. The earlier filings stand under another number and are not read (SYY on 26.12.2026). After the first own report the firm is `full` with a later `from`. On 26.12.2026 SYY was the only such listing. Nine more board firms whose filing list starts within six weeks of such a notice inside the look-back were already past it: `full` or `late-reports-only` with a later `from` (BIP, BN, CDLR, NVGS, PBT, UROY, VNOM, XOM, XPRO).
 
 Confirmed signs stay whatever `check` says. "Checked, nothing found" is allowed only with `full`, no sign, nothing unclear and a fresh file. It never means "safe".
 
@@ -46,4 +46,4 @@ The step "Update warning signs" names what is missing. If SEC really took a fili
 
 ## State
 
-One gzip file per run in the actions cache (`sec-warnings-<run id>`), saved only from main. Without a cache the seed `external-data/sec-warnings-state.json.gz` is brought up to date from SEC's daily index. The seed was built on 26.12.2026 from the filing lists of 22.12.2026, the daily indexes up to 23.12.2026 and the texts of all signs, which three readers read without knowing the result. The contact for SEC comes only from the secret `SEC_CONTACT` and only into the update step.
+One gzip file per run in the actions cache (`sec-warnings-<run id>`), saved only from main. Without a cache the seed `external-data/sec-warnings-state.json.gz` is brought up to date from SEC's daily index. The seed was built on 26.12.2026 from the filing lists of 22.12.2026, the daily indexes up to 23.12.2026 and the texts of all signs, each read by one of three readers who did not know the result. The rule for the texts was made on these same texts, so how it does on new ones is not measured yet. The contact for SEC comes only from the secret `SEC_CONTACT` and only into the update step.

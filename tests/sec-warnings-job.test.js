@@ -3,7 +3,7 @@
 // here in bash: curl is a stub, git is real and works against a local bare repo in a temp folder. Actions itself, its cache, its artifacts and the live
 // branch cannot be run here. Every property is broken once on a copy of the workflow text and must then be seen. Run: node tests/sec-warnings-job.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const { spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process'), Module = require('node:module');
 const { publish, newState, readState, READER } = require('../scripts/sec-warnings.js');
 const { fileErrors } = require('../lib/sec-warnings.js');
 const { leseJobErgebnisse, baueMarker, JOB_REIHENFOLGE } = require('../scripts/pipeline-status.js');
@@ -155,7 +155,7 @@ function deploy({ published, fresh, race, block = DEPLOY }) {
 test('seed: it can be read, fits the readers of today and gives a good file for its own day', () => {
   // Raising READER or TEXT_READER makes this red on purpose: the seed has to be built again.
   const seed = readState(path.join(ROOT, 'external-data', 'sec-warnings-state.json.gz')), f = publish(seed, '2026-12-26');
-  assert.deepEqual([fileErrors(f, '2026-12-26'), f.indexedThrough, seed.gaps, seed.pending], [[], '2026-12-23', [], {}]);
+  assert.deepEqual([seed.textReader, fileErrors(f, '2026-12-26'), f.indexedThrough, seed.gaps, seed.pending], [newState('2026-12-26').textReader, [], '2026-12-23', [], {}]);
   assert.ok(f.counts.full > 2000 && f.rows.find((r) => r.ticker === 'HUBG').signs.length >= 5);
   assert.ok(f.rows.filter((r) => r.unclear.some((u) => u.why === 'text-not-read')).length === 0);
 });
@@ -176,6 +176,10 @@ test('laufstatus: the failure is named in the marker and in a warning, the run s
   const marker = (json) => { const m = baueMarker({ jobErgebnisse: leseJobErgebnisse(json), runId: '1', runAttempt: '1', headSha: 'a'.repeat(40), startedAt: '2026-12-26T02:00:00Z', completedAt: '2026-12-26T05:00:00Z', vorgaenger: null }); return [m.status, m.failed_job, /sec-warnings=failure/.test(m.reason || '')]; };
   assert.deepEqual(marker(needs('neu', 'neu')), ['success', null, false]);
   for (const json of [needs('alt', 'alt'), needs('neu', 'alt'), needs(undefined, 'alt'), needs(undefined, 'alt', 'failure')]) assert.deepEqual(marker(json), ['success', null, true], json);
+  const source = path.join(ROOT, 'scripts', 'pipeline-status.js'), copy = new Module(source, module), text = fs.readFileSync(source, 'utf8'), blind = text.replace("const ADDITIVE_JOBS = new Set(['sec-warnings']);", 'const ADDITIVE_JOBS = new Set();');
+  assert.notEqual(blind, text);
+  copy.filename = source; copy.paths = module.paths; copy._compile(blind, source);
+  assert.deepEqual([copy.exports.leseJobErgebnisse(needs('alt', 'alt')).find((j) => j.name === 'sec-warnings').result, copy.exports.baueMarker({ jobErgebnisse: copy.exports.leseJobErgebnisse(needs('', '', 'failure')) }).status], ['success', 'failure'], 'broken once: the failure is hidden, or the whole run turns red');
   const own = script(step(YML, 'sec-warnings', 'A new file was built')), at = (UPLOAD) => { const r = shell(own, folder(), { UPLOAD }); return [r.code, r.output.trim(), /::error::/.test(r.out)]; };
   assert.deepEqual([at('success'), at('failure'), at('skipped'), at('')], [[0, 'stand=neu', false], ...Array(3).fill([1, 'stand=alt', true])]);
   const cwd = folder(), r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/pipeline-status.js'), '--out', path.join(cwd, 'm.json')], { encoding: 'utf8', env: { ...process.env, NEEDS_JSON: needs('alt', 'alt'), RUN_ID: '1', RUN_ATTEMPT: '1', HEAD_SHA: 'a'.repeat(40), STARTED_AT: '2026-12-26T02:00:00Z', COMPLETED_AT: '2026-12-26T05:00:00Z' } });
