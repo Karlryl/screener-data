@@ -10,6 +10,8 @@ test('an announced split after the count is found', () => {
   assert.equal(hit('On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock, par value $0.01 per share.', '2026-10-26').basis, 'date');
   assert.equal(hit('SiTime also announced a three-for-one forward stock split of SiTime\'s issued common stock to make stock ownership more accessible to employees and investors.', '2026-11-01').basis, 'no-date');
   assert.equal(hit('Proposal 1 : To approve a five-for-one forward stock split, with a proportional increase in the number of authorized shares of our Capital Stock.', '2026-10-23').basis, 'no-date');
+  // Constructed: a dated issue of shares in the same report says nothing about the split without a date.
+  assert.equal(hit('On August 3, 2026 the Company issued 1,000 additional shares to its officer for each milestone met. The Board approved a 2-for-1 forward split of the common stock.', '2026-10-26')?.basis, 'no-date');
 });
 test('a split before the count is not a sign', () => {
   assert.equal(hit('In October 2025, the Company effected a 1-for-15 reverse stock split (the "Reverse Stock Split") of its issued common stock.', '2026-11-05'), null);

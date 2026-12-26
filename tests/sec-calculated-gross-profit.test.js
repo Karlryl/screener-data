@@ -178,6 +178,14 @@ test('twelve months of four calculated quarters are rounded as their revenues an
   assert.deepEqual([t.grossProfit.value / 1e6, t.grossProfit.derivation, t.grossProfit.calculated], [2520, 'sum-of-four-quarters', true]);
   assert.equal(t.grossProfit.uncertainty, 2 * t.revenue.uncertainty);
 });
+test('twelve months join no calculated quarter of the newest filing with quarters it speaks against, as those of the revenue', () => {
+  // The nine months of the newer filing leave 950 for a third quarter that it prints as 1,000.
+  const o = firm((rows, accn, months) => (accn === 'q325' && months === 9 ? rows.map(([c, l, v]) => [c, l, v / 3 * 2.95]) : rows), [['k25b', '10-K', '2026-02-20', [['2025-10-01', '2025-12-31', 3, 1.2]]], ['q126', '10-Q', '2026-03-30', [['2026-01-01', '2026-03-31', 3, 1]]]]);
+  const third = o.quarters.find((q) => q.end === '2025-09-30');
+  assert.deepEqual([gross(third), third.revenue.settledByNewestFiling, third.grossProfit.settledByNewestFiling], [[600, 'revenue-less-cost-of-revenue', true], true, true]);
+  assert.match(o.derived.ttm.revenue.reason, /later-filing-gives-another-sum$/);
+  assert.equal(o.derived.ttm.grossProfit.reason, o.derived.ttm.revenue.reason);
+});
 test('it falls with its revenue, and the newest report decides about the cost too', () => {
   // The quarters give the gross profit of the year, but not its revenue.
   const c = (value) => ({ value, start: '2025-01-01', concept: 'X' }), g = (value) => ({ ...c(value), calculated: true }), quarters = ['2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'].map((end) => ({ end, revenue: c(100e6), grossProfit: g(60e6) })), years = [{ end: '2025-12-31', revenue: c(420e6), grossProfit: g(240e6) }];
