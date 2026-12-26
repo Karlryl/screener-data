@@ -958,6 +958,64 @@ test('K2-TW printed check: switch off restores the previous no-baseline result e
   assert.equal(X.validatePolicy({ ...X.policy, printedQ3CheckTw: undefined }).mode, 'fill-only');
 });
 
+// ── W17: MOPS is no longer read, the closed quarter stays (policy.keepClosedTw) ─────────────────────────────
+// twPrintedCase plus the open data of the same report (16,976,809 thousand TWD year to date), the snapshot 90 days on.
+function endedCase({ days = 90, open = 16976809, ...rest } = {}) {
+  const c = twPrintedCase(rest); c.ctx = { ...c.ctx, openTw: { companies: { '6446.TW': { '2026Q3': { v: { revenue: open } } } } } };
+  c.s.meta.fetchedAt = new Date(Date.parse(c.s.meta.fetchedAt) + days * 864e5).toISOString(); return c;
+}
+test('W17 closed quarter: 90 and 400 days after the last read the fill is the same, with source and reading day', () => {
+  const fresh = twPrintedCase(), want = res(fresh.s, fresh.ctx);
+  for (const days of [90, 400]) {
+    const c = endedCase({ days }), r = res(c.s, c.ctx);
+    assert.equal(r.keptClosed, true); delete r.keptClosed;
+    assert.equal(serial(r), serial(want), days + ' days');
+  }
+  assert.equal(want.keptClosed, undefined, 'inside the limit nothing is marked');
+  assert.match(want.fill.reason, /MOPS, abgerufen 24\.09\.2026/);
+  const c = endedCase(), out = run(c.s, 'fill-only', c.ctx).snapshot;
+  assert.equal(revGrowthLeg(out).basis, 'quarter');
+});
+test('W17 closed quarter: without the later report, with a corrected report or without a witness the age limit holds', () => {
+  const why = c => res(c.s, c.ctx).why;
+  assert.equal(why(endedCase({ season: false })), 'store-old', 'the report of the year after was never read');
+  assert.equal(why(endedCase({ open: 16976810 })), 'store-old', 'the open data carry a corrected report');
+  assert.equal(why(endedCase({ prior: null })), 'store-old', 'no prior-year quarter printed');
+  const none = endedCase(); none.ctx.openTw = null; assert.equal(why(none), 'store-old');
+  const gone = endedCase(); gone.ctx.openTw.companies = {}; assert.equal(why(gone), 'store-old');
+  const undated = endedCase(); undated.s.meta.fetchedAt = null; assert.equal(why(undated), 'store-old');
+  const cn = snap('000958.SZ'); cn.meta.fetchedAt = '2027-01-20T09:00:00.000Z'; assert.equal(res(cn, endedCase().ctx).why, 'store-old', 'China is still read');
+});
+test('W17 closed quarter: the vendor wins, and a vendor quarter the store cannot check ends the fill', () => {
+  const at = c => c.s.timeseries.revenueQ, before = res(endedCase().s, endedCase().ctx), own = endedCase(), k = own.s.timeseries.revenueQEnds.indexOf('2025-09-30');
+  at(own)[k] = { value: run(endedCase().s, 'fill-only', endedCase().ctx).snapshot.timeseries.revenueQ[k].value }; const r = res(own.s, own.ctx);
+  assert.deepEqual([before.category, r.category, r.fill, r.keptClosed], ['would-fill', 'agree', null, true], 'the vendor delivered');
+  assert.equal(serial(run(own.s, 'fill-only', own.ctx).snapshot), serial(own.s));
+  const off = endedCase(); at(off)[0] = { value: at(off)[0].value * 1.05 };
+  assert.equal(res(off.s, off.ctx).category, 'would-withhold', 'a corrected vendor quarter');
+  const next = endedCase(); at(next).unshift({ value: 170e6 }); next.s.timeseries.revenueQEnds.unshift('2026-12-31');
+  assert.equal(blocked(next.s, next.ctx), 'store-period-missing', 'the fourth quarter of 2026 is not in the store');
+});
+test('W17 closed quarter: switch off restores the age limit; the committed store and witness carry it (break once)', () => {
+  const c = endedCase(), off = twLib(s => s, { keepClosedTw: false });
+  assert.equal(off.applyExchangeCheck(clone(c.s), { mode: 'shadow', context: c.ctx }).result.why, 'store-old');
+  assert.equal(X.policy.keepClosedTw, true, 'committed switch');
+  for (const bad of ['yes', 1, null]) assert.throws(() => X.validatePolicy({ ...X.policy, keepClosedTw: bad }), /Invalid exchange-quarter policy/);
+  assert.equal(X.loadOpenTw(path.join(ROOT, 'configs/none.json')).store, null);
+  assert.ok(X.defaultContext().openTw, 'the witness is loaded');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'open-tw-')), f = path.join(dir, 'x.json'), good = { schemaVersion: 1, group: 'income', unit: 'thousand TWD', companies: {} };
+  for (const [over, ok] of [[{}, true], [{ unit: 'TWD' }, false], [{ group: 'monthly' }, false], [{ schemaVersion: 2 }, false]]) {
+    fs.writeFileSync(f, JSON.stringify({ ...good, ...over })); const w = X.loadOpenTw(f);
+    assert.deepEqual([!!w.store, w.warnings.length], [ok, ok ? 0 : 1], JSON.stringify(over));
+  }
+  const two = endedCase(), seen = two.st.tw.companies['6446.TW'].seasons['115Q3'], older = clone(seen[0]); older.columns[2][1] = 1; seen.unshift(older);
+  assert.equal(res(two.s, two.ctx).keptClosed, true, 'the last print of the report counts');
+  const corrected = lib => assert.equal(lib.applyExchangeCheck(clone(endedCase().s), { mode: 'shadow', context: endedCase({ open: 1 }).ctx }).result.why, 'store-old', 'corrected report');
+  corrected(X);
+  const line = '    return !!print && finite(print.priorQuarter) && finite(open) && open * S.TW_UNIT === print.ytd;';
+  assert.throws(() => corrected(mutant(line, '    return !!print && finite(print.priorQuarter) && finite(open);')), /corrected report/); breaks++;
+});
+
 // ── S1 withhold then fill (policy.withholdThenFill) ──────────────────────────
 // 000002.SZ with its Q1-2025 vendor cell off the exchange by 5 %: only the acceleration pair Q1-2026/Q1-2025 is mixed,
 // Q3-2025 is empty and otherwise fillable (the 12 A-shares of 21.11.2026 with a printed Q3 proof have this shape with Q2-2025).

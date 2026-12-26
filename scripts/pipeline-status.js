@@ -129,6 +129,8 @@ const JOB_REIHENFOLGE = [
   'feed-fill-waechter',
   // 14.12.2026 (PR #205): verdict on the board quarter lag watcher, own job behind scoring for the same reason.
   'quartals-rueckstand-waechter',
+  // 22.12.2026 (W17): newest SEC reports for one box on findash's company page; own job beside the pull, nothing waits for it.
+  'sec-latest',
 ];
 const OPTIONAL_PLANNING_JOBS = new Set(['quarter-candidates', 'quarter-selection']);
 
