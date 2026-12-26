@@ -14,7 +14,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
-const { actionsAfter, settledSplit } = require('../lib/sec-share-events.js');
+const { actionsAfter } = require('../lib/sec-share-events.js');
 const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
@@ -65,30 +65,12 @@ function drawSample(rows, covers) {
 function load(opt) {
   const covers = allCovers(opt.cache), tickers = JSON.parse(fs.readFileSync(path.join(opt.cache, 'tickers.json'), 'utf8')).ciks, byTicker = new Map();
   for (const [cik, list] of Object.entries(tickers)) for (const t of list) byTicker.set(t, cik);
-  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map();
-  const read = readGz(path.join(opt.cache, 'events.json.gz')), unread = new Map();
+  const lists = new Map(filerFiles(opt.subs)), older = JSON.parse(fs.readFileSync(path.join(opt.cache, 'receipts.json'), 'utf8')), documents = new Map(), unread = new Map(), read = readGz(path.join(opt.cache, 'events.json.gz'));
   for (const d of read.documents) (documents.get(d.cik) || documents.set(d.cik, []).get(d.cik)).push(d);
   for (const d of read.missing || []) (unread.get(d.cik) || unread.set(d.cik, []).get(d.cik)).push(d);
   const prices = new Map(), day = JSON.parse(fs.readFileSync(opt.prices, 'utf8'));
   for (const [t, p] of Object.entries(day)) if (!t.includes('.')) prices.set(symbolKey(t), { price: p.close, currency: p.currency, day: p.asOf, source: 'price-file' });
-  return { covers, tickers, byTicker, lists, older, documents, unread, prices, priceFile: opt.prices };
-}
-
-/**
- * The prices on both sides of a day, out of the daily price files up to the one of the data day. Each keeps the price as it was noted then; the vendor's long price series
- * does not, it is divided by the ratio backwards, so a split leaves no trace in it.
- * @param {string} priceFile Price file of the data day, <dir>/YYYY-MM-DD.json. @param {string} ticker As in the files. @param {string} day First day of split-adjusted trading.
- * @returns {{before: ({price: number, day: string}|null), first: ({price: number, day: string}|null)}} The last price before that day and the first one from it on; null when no file holds one in dollars.
- */
-function pricesAround(priceFile, ticker, day) {
-  const dir = path.dirname(priceFile), files = fs.readdirSync(dir).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && n <= path.basename(priceFile)).sort().reverse(), out = { before: null, first: null };
-  for (const n of files) {
-    const p = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'))[ticker];
-    if (!p || !(p.close > 0) || p.currency !== 'USD' || !p.asOf) continue;
-    if (p.asOf < day) { out.before = { price: p.close, day: p.asOf }; break; }
-    out.first = { price: p.close, day: p.asOf };
-  }
-  return out;
+  return { covers, tickers, byTicker, lists, older, documents, unread, prices };
 }
 
 /**
@@ -108,11 +90,10 @@ function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
-  const documents = (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents, filings }) : [];
+  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings }) : [];
   // A document that was wanted and not loaded can hold any action: nothing is known of the time after the count.
   if (cover?.asOf) for (const d of data.unread.get(cik) || []) if (d.filed >= cover.asOf && d.filed <= asOf) events.unshift({ kind: 'document-not-read', day: d.filed, accn: d.accn });
-  const split = cover?.asOf ? settledSplit({ cover, asOf, covers, documents, events }) : null, [listing] = data.tickers[cik] || [];
-  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, split, splitPrices: split && listing ? pricesAround(data.priceFile, listing, split.priceFrom) : null, asOf });
+  const result = officialMarketValue({ covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, events, asOf });
   return { cik, name: subs?.name || null, listRead: !!subs, document: filings.find((f) => f.accn === result.accn)?.document || null, issueSigns: cover?.asOf ? issueSigns(filings, cover.asOf, asOf) : [], ...result };
 }
 
@@ -182,4 +163,4 @@ function main(argv) {
 }
 
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.stack); process.exitCode = 1; } }
-module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue, pricesAround };
+module.exports = { skippedInLog, causeOf, issueSigns, drawSample, load, firmValue };

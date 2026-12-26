@@ -20,7 +20,7 @@ const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { fetchBuffer } = require('../lib/fetch-retry.js');
 const { coverRowsFromInstance, coversOf, newestCover } = require('../lib/sec-official-shares.js');
-const { plainText, splitSentences, splitFacts } = require('../lib/sec-share-events.js');
+const { plainText, splitSentences } = require('../lib/sec-share-events.js');
 
 const PAUSE_MS = 400, PAGE = 100, PERIODIC = /^(10-K|10-Q|10-KT|10-QT|20-F|40-F)(\/A)?$/, READ_ITEMS = /\b(2\.01|3\.03|5\.01|5\.03)\b/;
 const SEARCHES = [
@@ -127,15 +127,14 @@ async function receipts(opt, get) {
 }
 
 async function events(opt, get) {
-  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), found = readGz(path.join(opt.cache, 'search.json.gz')).hits, byCik = new Map(), names = new Map(), wanted = [];
+  const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), found = readGz(path.join(opt.cache, 'search.json.gz')).hits, byCik = new Map(), wanted = [];
   for (const h of found) for (const cik of h.ciks) (byCik.get(cik) || byCik.set(cik, []).get(cik)).push(h);
   for (const [cik, file] of filerFiles(opt.subs)) {
     const cover = newestCover(covers.get(cik), opt.asOf);
     if (!cover?.asOf) continue;
-    const seen = new Set(), subs = readGz(file);
-    names.set(cik, subs.name);
+    const seen = new Set();
     for (const h of byCik.get(cik) || []) if (h.filed >= cover.asOf && !seen.has(h.accn + h.file)) { seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null }); }
-    for (const f of listOf(subs)) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
+    for (const f of listOf(readGz(file))) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
   }
   const documents = [], missing = [];
   for (const w of wanted) {
@@ -145,8 +144,7 @@ async function events(opt, get) {
       if (!body) { missing.push(w); continue; }
       writeGz(file, plainText(body.toString('utf8')));
     }
-    const text = readGz(file);
-    documents.push({ ...w, ...splitSentences(text), ...splitFacts(text, names.get(w.cik)) });
+    documents.push({ ...w, ...splitSentences(readGz(file)) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
   writeGz(target, { asOf: opt.asOf, documents, missing });
