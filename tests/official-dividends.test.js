@@ -134,8 +134,10 @@ test('uneven quarters keep the total and leave the regular dividend empty', () =
 });
 test('a firm whose whole dividend is marked as special is not trusted', () => reason(run(plain(), { marks: ['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'].map((declaredBy, i) => ({ amount: i ? 0.26 : 0.25, declaredBy, accn: 'x' })) }).regularTtm, 'mark-does-not-fit-the-quarters'));
 test('the list of marked special dividends is complete and dated, and its amounts are those read in the filings', () => {
-  assert.deepEqual(Object.values(MARKS.entries).flat().map((m) => [m.ticker, m.amount, m.declaredBy, m.accn]), [['IBP', 1.8, '2026-03-31', '0001580905-26-000028']]);
-  for (const [cik, list] of Object.entries(MARKS.entries)) for (const m of list) { assert.match(cik, /^\d{10}$/); assert.ok(m.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(m.declaredBy) && /^\d{10}-\d{2}-\d{6}$/.test(m.accn) && m.source, cik); }
+  const all = Object.values(MARKS.entries).flat();
+  assert.deepEqual(all.filter((m) => m.variable).map((m) => [m.ticker, m.amount]), [['FCX', undefined]]);
+  assert.deepEqual(all.filter((m) => !m.variable).map((m) => [m.ticker, m.amount, m.declaredBy, m.accn]), [['IBP', 1.8, '2026-03-31', '0001580905-26-000028']]);
+  for (const [cik, list] of Object.entries(MARKS.entries)) for (const m of list) { assert.match(cik, /^\d{10}$/); assert.ok(m.source, cik); if (!m.variable) assert.ok(m.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(m.declaredBy) && /^\d{10}-\d{2}-\d{6}$/.test(m.accn), cik); }
 });
 
 console.log(`official-dividends: ${passed} passed, ${failed} failed`);

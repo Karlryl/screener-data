@@ -1,5 +1,5 @@
 {
-  "note": "Special dividends per common share that a filing marks as such; declaredBy = last day of the fiscal quarter in which it was declared. Used only when the four quarters without it are a plain regular dividend. companyfacts itself does not name special dividends.",
+  "note": "Special dividends per common share that a filing marks as such; declaredBy = last day of the fiscal quarter in which it was declared. Used only when the four quarters without it are a plain regular dividend. companyfacts itself does not name special dividends. variable = the firm pays a base and a variable part and the amounts do not tell them apart; its regular dividend stays empty.",
   "entries": {
     "0001580905": [
       {
@@ -8,6 +8,13 @@
         "declaredBy": "2026-03-31",
         "accn": "0001580905-26-000028",
         "source": "SEC financial statement data set 2026q2, member Dividends=S2026ADividends, one quarter to 2026-03-31"
+      }
+    ],
+    "0000831259": [
+      {
+        "ticker": "FCX",
+        "variable": true,
+        "source": "A reader of the figures named a payout policy with a base and a variable part; not checked in a filing"
       }
     ]
   }

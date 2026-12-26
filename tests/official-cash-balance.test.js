@@ -195,6 +195,8 @@ test('counted rows that no word shows to be debt empty it (Innodata)', () => {
   reason(own('inod:NoncurrentPortionOfLongTermObligations').balance.totalDebt, 'debt-row-not-understood');
   assert.equal(own('inod:NoncurrentPortionOfLongTermObligations').netDebt.rows.length, 1);
   assert.equal(own('lkq:LongTermDebtandCapitalLeaseObligations').balance.totalDebt.value, 70); assert.equal(own('us-gaap:LongTermDebt').balance.totalDebt.value, 70);
+  // Other liabilities are not debt by their concept (HNI); every other concept of the taxonomy is left to the store.
+  reason(own('us-gaap:OtherLiabilitiesNoncurrent').balance.totalDebt, 'debt-row-not-understood'); assert.equal(own('us-gaap:CommercialPaper').balance.totalDebt.value, 70);
 });
 test('no debt on the statement is untrue where a financing row stands there', () => {
   const none = (...rows) => rowOf((p) => { p.printed = printed(above(), [below()[0], ...rows, ...below().slice(2)]); p.record.balance[0].totalDebt = { value: null, reason: 'no-debt-on-statement' }; }).row.balance.totalDebt;
@@ -217,6 +219,11 @@ test('a cover count that still holds treasury shares is empty (Accenture)', () =
   // The gap has another cause, is small, or the average is that of a longer period.
   assert.equal(count(592344649).count, 671264970); assert.equal(count(592344649, { tagged: 40000000 }).count, 671264970);
   assert.equal(count(620000000, { tagged: 51264970 }).count, 671264970); assert.equal(count(592344649, { tagged: 81048224, flow: '2026-01-01' }).count, 671264970);
+});
+test('units of a partnership beside shares are no shares, units alone are the capital', () => {
+  const cover = (...classes) => rowOf((p) => { Object.assign(p.listing, { value: null, reason: 'class-not-listed', classes: classes.map(([name, value]) => ({ class: `ClassOfStock=${name};`, value, symbols: [] })) }); }).row.shares;
+  reason(cover(['CommonClassA', 348350731], ['PartnershipsExchangeableUnits', 102926279]), 'count-holds-partnership-units');
+  assert.equal(cover(['CommonUnits', 60], ['ClassBUnits', 41]).count, 101); assert.equal(cover(['CommonClassA', 60], ['UnitedClass', 41]).count, 101);
 });
 test('net debt is empty for banks, brokers and insurers and stays for real estate', () => {
   const net = (sic) => rowOf((p) => { p.record.sic = sic; }).row.netDebt;
@@ -368,7 +375,7 @@ test('printed sheets come from the data set of the quarter or a later one, then 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-const OWN = ['lib/official-sheet.js', 'tests/official-sheet.test.js', 'lib/official-cash-balance.js', 'lib/official-dividends.js', 'scripts/official-cash-balance.js', 'tests/official-cash-balance.test.js', 'tests/official-dividends.test.js', 'tests/official-parts.test.js', 'tests/sec-official-shadow.test.js', 'tests/filed-precision.test.js'];
+const OWN = ['lib/official-sheet.js', 'tests/official-sheet.test.js', 'lib/official-cash-balance.js', 'lib/official-dividends.js', 'scripts/official-cash-balance.js', 'tests/official-cash-balance.test.js', 'tests/official-dividends.test.js', 'tests/official-real-filings.test.js', 'tests/official-parts.test.js', 'tests/sec-official-shadow.test.js', 'tests/filed-precision.test.js'];
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:cash-balance|dividends|sheet)\b/.test(src)).map(([f]) => f);
 test('nothing in scoring, export or the daily run uses this shadow', () => {
   const root = path.join(__dirname, '..'), ls = require('node:child_process').spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.ts', '*.tsx', '*.py', '*.yml', '*.yaml', '*.ps1', '*.sh', 'package.json'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
