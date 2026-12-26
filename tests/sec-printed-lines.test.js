@@ -120,7 +120,7 @@ test('net income: the parent\'s profit under the concept of the common sharehold
 });
 test('net income: a statement with one profit, or with the row of the common shareholders alone, proves it by its own sums (ITW, AEP, FTAI)', () => {
   const no = 'only-profit-before-minorities-on-statement', U = 1e6, sales = [[':Revenues', 'Total sales', 900 * U], [':IncomeTaxExpenseBenefit', 'Taxes', 9 * U]], total = (v = 100, label = 'Net income') => [':ProfitLoss', label, v * U];
-  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? a.rows[0].values[key] / U + ' ' + a.proof : a.reason; };
+  const page = (rows, filed = {}, key = Y) => { const a = printedLines([statement('income', key, [...sales, ...rows], U / 2)], [], (c) => filed[c] ?? null)('netIncome', key); return a.rows ? Math.round(a.rows.reduce((x, r) => x + r.values[key], 0) / U * 1e6) / 1e6 + ' ' + a.proof : a.reason; };
   const eps = (v) => [':EarningsPerShareBasic', 'Basic (in dollars per share)', v], shares = (v, label = 'Basic (in shares)') => [':WeightedAverageNumberOfSharesOutstandingBasic', label, v], yes = '100 earnings-per-share';
   const others = (v, label = 'Less: net income attributable to noncontrolling interests') => [':NetIncomeLossAttributableToNoncontrollingInterest', label, v * U], common = (v, label = 'Net income available to common stockholders') => [':NetIncomeLossAvailableToCommonStockholdersBasic', label, v * U], preferred = (v, label = 'Preferred stock dividends') => [':PreferredStockDividendsIncomeStatementImpact', label, v * U];
   // c. one profit and its earnings per share, kept in the scale of the page or not
@@ -157,7 +157,14 @@ test('net income: a statement with one profit, or with the row of the common sha
   // a. the row of the common shareholders after the minorities alone
   assert.deepEqual([page([total(), others(8), common(92)]), page([total(), others(-8), common(92)]), page([total(100, 'Net income including noncontrolling interests'), common(100, 'Net income attributable to Antero Resources Corporation')])], ['92 profit-less-minorities', '92 profit-less-minorities', '100 profit-less-minorities']);
   assert.equal(page([total(), others(8), common(92)], { NetIncomeLoss: 100 * U }), '92 profit-less-minorities', 'LKQ files the profit before minorities under that concept');
-  assert.equal(page([total(), others(8), preferred(3), common(89)]), no, "the parent's profit is not printed");
+  // d. minorities and the firm's own preferred dividends: the parent's profit is not printed, it is the profit less the printed share of others (Occidental, Sempra)
+  const both = '92 profit-less-the-share-of-others', sub = (v) => preferred(v, 'Preferred dividends of subsidiary');
+  assert.deepEqual([page([total(), others(8), preferred(3), common(89)]), page([total(), others(-8), preferred(-3), common(89)])], [both, both]);
+  assert.equal(page([total(), others(8), preferred(3), common(92)]), no, 'the rows do not give it');
+  assert.equal(page([total(), others(8), preferred(3), common(89, 'Net income attributable to the company after preferred dividends')]), no);
+  assert.equal(page([total(), sub(1.2), others(3.2, 'Net loss attributed to noncontrolling interests'), common(102)]), '102 profit-less-minorities', 'WEC Energy 2025: the loss of others comes back, a subsidiary has the preferred shares');
+  for (const l of ['Dividends on VGLNG Series A preferred shares', 'Private perpetual preferred unit distributions', 'Return to preferred OP units']) assert.equal(page([total(), others(8), preferred(3, l), common(89)]), no, l);
+  assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), preferred(3), common(89)]), no);
   assert.equal(page([total(), others(8), common(92), preferred(3)]), no);
   assert.equal(page([[':InterestAndDividendIncomeSecurities', 'Interest on loans and preferred equity investments', 3 * U], total(), others(8), common(92)]), '92 profit-less-minorities', 'income from preferred shares of others');
   assert.equal(page([total(), others(8, 'Adjustment of redeemable noncontrolling interest to redemption value'), common(92)]), no, 'an adjustment is no share of the profit (SiteOne)');
@@ -186,6 +193,15 @@ test('net income: a statement with one profit, or with the row of the common sha
   assert.deepEqual([page([total(), preferred(3), common(97)]), page([total(), preferred(-3), common(97)])], Array(2).fill('100 profit-less-preferred-dividends'));
   assert.equal(page([total(), preferred(3), common(95)]), no);
   assert.equal(page([total(), preferred(3, 'Preferred stock dividends of subsidiary'), common(97)]), no, 'they go to others than the shareholders');
+});
+test('the fees of a bank are not its revenue where the page prints a larger total behind the interest (Bank of New York Mellon)', () => {
+  const read = (total, label = 'Total revenue') => printedLines([statement('income', Y, [['own:Fees', 'Total fee revenue', 4036], ['own:Other', 'Investment and other revenue', 216], [':NoninterestIncome', 'Total fee and other revenue', 4252],
+    [':InterestAndDividendIncomeOperating', 'Interest income', 5940], [':InterestExpenseOperating', 'Interest expense', 4494], [':InterestIncomeExpenseNet', 'Net interest income', 1446],
+    ['own:TotalRevenuesIncludingRevenueGeneratedByVariableInterestEntities', label, total], [':NoninterestExpense', 'Total noninterest expense', 3439]], 0.5)], [], undefined, 6022)('revenue', Y);
+  assert.equal(read(5698).reason, 'larger-total-on-the-statement', '0001390777-26-000086 R2, second quarter of 2026');
+  assert.deepEqual(['Total revenue (a)', 'Total revenues, net', 'Total net revenue(b)'].map((l) => read(5698, l).reason), Array(3).fill('larger-total-on-the-statement'), 'with the mark of a footnote, 0001390777-25-000046');
+  assert.equal(read(4252).rows?.length, 1, 'the same amount again is no larger total');
+  assert.equal(read(5698, 'Total interest and other items').rows?.length, 1, 'only a row that calls itself the total revenue');
 });
 test('revenue without a settlement; grants, losses on loans and gross commodity sales wait for a decision and stay empty (X-Energy, Vicor, OppFi, StoneX)', () => {
   const costs = [[':CostOfRevenue', 'Cost of sales', 50], [':OperatingIncomeLoss', 'Operating income', 10]], other = 'total-includes-other-income', sales = (v, label = 'Services revenue') => [':RevenueFromContractWithCustomerExcludingAssessedTax', label, v];
