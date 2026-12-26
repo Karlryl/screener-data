@@ -19,6 +19,7 @@ const zlib = require('node:zlib');
 const { periodState, yearAgoState, newestAnnualReport, unreadAmendments } = require('../lib/official-period.js');
 const { admission, neededPeriods, neededFigures, boardEvidence, POINTS } = require('../lib/official-admission.js');
 const { checkedChanges, registrantChange } = require('../lib/official-registrant.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { mainUsd } = require('../configs/market-cap-floors.json');
 
 const OPTIONS = { '--dates': 'dates', '--statements': 'statements', '--size': 'size', '--sector': 'sector', '--code-release': 'codeRelease', '--as-of': 'asOf',
@@ -112,8 +113,9 @@ function load(opt) {
     if (!has) throw new Error(name + ': ' + d.ticker + ' missing');
   }
   for (const t of data.noCik) if (!data.size.has(t)) throw new Error('size: ' + t + ' missing');
-  // Size and sector also hold listings on no board today; the vendor's board only tells which rows the other inputs must hold too.
-  for (const [name, map, board] of [['statements listings', data.listed, () => true], ['size', data.size, (r) => r.board], ['sector', data.sector, (r) => r.boardToday]]) {
+  // Size and sector also hold listings that do not go through the chain; the vendor's board and the start list only tell which rows the
+  // other inputs must hold too. The sector table does not print who was started; the size rows of the same universe do.
+  for (const [name, map, board] of [['statements listings', data.listed, () => true], ['size', data.size, inStartList], ['sector', data.sector, (r) => r.boardToday]]) {
     for (const r of map.values()) if (board(r) && !known.has(r.ticker)) throw new Error('dates: ' + r.ticker + ' of ' + name + ' missing');
   }
   for (const cik of data.firms.keys()) if (!ciks.has(cik)) throw new Error('dates: firm ' + cik + ' of statements missing');

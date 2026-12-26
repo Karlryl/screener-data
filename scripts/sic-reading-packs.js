@@ -15,6 +15,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const P = require('../lib/sec-business-pack.js');
 const { indexSicRelease, releaseFor, countRelease } = require('../lib/sic-release.js');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const GAP_MS = 340, MIN_FREE_BYTES = 40e9, MAX_DOC_BYTES = 80e6;
@@ -101,13 +102,13 @@ async function pack(firm, subs, before, titles) {
   return P.fitPack({ ...base, filing: { state: 'ok', form: f.form, period: f.period, filed: f.filed, url: 'https://www.sec.gov' + d.url }, description: text.opening, segmentPart: text.segmentPart, revenue: await revenue(f, firm.cik, docs) });
 }
 
-/** Board listings of the universe with CIK and SEC code. */
+/** Listings of the universe that go through the chain (on a board, or started), with CIK and SEC code. */
 function listings(sec, universe) {
   const byTicker = new Map(), subs = new Map();
   for (const [cik, ts] of Object.entries(JSON.parse(fs.readFileSync(path.join(sec, 'ciks.json'), 'utf8')).ciks)) for (const t of ts) byTicker.set(t, cik);
   const rows = [];
   for (const u of JSON.parse(fs.readFileSync(universe, 'utf8')).rows) {
-    const cik = u.b && byTicker.get(u.t);
+    const cik = inStartList(u) && byTicker.get(u.t);
     if (!cik) continue;
     const s = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(sec, 'subs', cik + '.json.gz'))));
     rows.push({ ticker: u.t, cik, sic: String(s.sic || '') });
@@ -168,3 +169,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
+module.exports = { listings };

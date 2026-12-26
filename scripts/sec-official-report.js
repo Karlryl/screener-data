@@ -22,6 +22,7 @@ const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
@@ -463,7 +464,7 @@ function summarise(rows) {
   for (const [name, needs] of Object.entries(SETS)) {
     const set = report.completeSets[name] = { needs, complete: 0, incomplete: 0, missesOnly: {}, missesAny: {}, boards: {} };
     for (const r of rows) {
-      const m = needs.filter((k) => r.set[k] !== null), b = set.boards[r.board] = set.boards[r.board] || { complete: 0, incomplete: 0, missesOnly: {} };
+      const m = needs.filter((k) => r.set[k] !== null), place = r.board || 'started, no board today', b = set.boards[place] = set.boards[place] || { complete: 0, incomplete: 0, missesOnly: {} };
       if (!m.length) { set.complete++; b.complete++; continue; }
       set.incomplete++; b.incomplete++;
       if (r.status !== 'ok') { const why = r.registrant || r.withdrawn?.hold ? r.status : 'no-10-Q-or-10-K'; inc(set.missesOnly, why); inc(b.missesOnly, why); continue; }
@@ -519,12 +520,12 @@ async function main(argv) {
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }
   const byTicker = new Map();
   for (const [cik, ts] of Object.entries(JSON.parse(fs.readFileSync(path.join(opt.sec, 'ciks.json'), 'utf8')).ciks)) for (const t of ts) byTicker.set(t, cik);
-  const board = JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows.filter((r) => r.b), firms = new Map();
+  const board = JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows.filter(inStartList), firms = new Map(), started = board.filter((r) => !r.b).length;
   const left = { withSuffix: 0, withoutCik: [] };
   for (const r of board) {
     const cik = byTicker.get(r.t);
     if (!cik) { if (r.t.includes('.')) left.withSuffix++; else left.withoutCik.push(r.t); continue; }
-    (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
+    (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b || null });
   }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
   const lines = new Map(), rows = [], errors = [], unread = [], off = [];
@@ -535,7 +536,7 @@ async function main(argv) {
   })));
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
   const byCik = (a, b) => (a.cik < b.cik ? -1 : 1), away = off.filter((x) => x.lines.length).sort(byCik), lost = losesRows(off);
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
+  const report = { asOf: opt.asOf, boardListings: board.length, ...(started && { startedListings: started }), notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() }, errors, newestNotRead: unread.sort(byCik), newestOffPage: { firms: off.length, red: lost, list: away }, ...summarise(rows) };
   fs.mkdirSync(opt.out, { recursive: true });
   writeFileAtomic(path.join(opt.out, 'statements.ndjson.gz'), zlib.gzipSync([...lines.keys()].sort().map((k) => lines.get(k)).join('\n') + '\n'));
   writeFileAtomic(path.join(opt.out, 'listings.json'), JSON.stringify(rows));

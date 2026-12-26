@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { symbolKey, newestCover, officialMarketValue } = require('../lib/sec-official-shares.js');
 const { actionsAfter } = require('../lib/sec-share-events.js');
 const { allCovers, receiptsOf, filerFiles, listOf } = require('./sec-share-events-fetch.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const FLOOR = 800e6, OUTSIDE = 0.05, SEED = 20261222, STEPS = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1];
@@ -125,11 +126,11 @@ function main(argv) {
   const firms = new Map(), firm = (cik) => firms.get(cik) || firms.set(cik, firmValue(cik, data, opt.asOf)).get(cik);
   const rows = universe.map((r) => {
     const cik = data.byTicker.get(r.t) || null, v = vendor.get(r.t) || {}, official = cik ? forListing(r.t, firm(cik)) : { value: null, reason: 'no-cik', classes: [] };
-    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, difference: null, cause: null };
+    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, difference: null, cause: null, ...(r.start && { start: true }) };
     if (row.value !== null && v.today > 0) { row.difference = row.value / v.today - 1; if (Math.abs(row.difference) > OUTSIDE) row.cause = causeOf(row); }
     return row;
   });
-  const board = rows.filter((r) => r.board), linked = board.filter((r) => r.cik), figure = (r) => r.value ?? r.estimate ?? null, below = rows.filter((r) => figure(r) !== null && figure(r) < FLOOR && r.today >= FLOOR), above = rows.filter((r) => figure(r) !== null && figure(r) >= FLOOR && Number.isFinite(r.today) && r.today < FLOOR);
+  const board = rows.filter(inStartList), linked = board.filter((r) => r.cik), figure = (r) => r.value ?? r.estimate ?? null, below = rows.filter((r) => figure(r) !== null && figure(r) < FLOOR && r.today >= FLOOR), above = rows.filter((r) => figure(r) !== null && figure(r) >= FLOOR && Number.isFinite(r.today) && r.today < FLOOR);
   const brief = (r) => ({ ticker: r.ticker, name: r.name, board: r.board, official: Math.round(figure(r)), kind: r.value === null ? 'estimate, count too old' : 'value', today: r.today, difference: figure(r) / r.today - 1, cause: r.cause || (r.value === null ? causeOf(r) : 'within-5-percent'), asOf: r.asOf, form: r.form, issueSigns: r.issueSigns });
   const unlisted = [...new Map(linked.filter((r) => r.reason === 'class-not-listed' || r.reason === 'class-missing-on-cover').map((r) => [r.cik, r])).values()].map((r) => { const all = r.classes.reduce((s, c) => s + c.value, 0), off = r.classes.filter((c) => !c.symbols.length).reduce((s, c) => s + c.value, 0); return { ticker: r.ticker, name: r.name, today: r.today, share: r.reason === 'class-not-listed' ? off / all : null, allAtListedPrice: r.reason === 'class-not-listed' && r.today > 0 ? all * r.price / r.today - 1 : null, classes: r.unlisted || r.hidden }; }).sort((a, b) => b.today - a.today);
   const signs = (list) => ({ compared: list.length, outside: list.filter((r) => r.cause).length }), compared = linked.filter((r) => r.difference !== null), report = { asOf: opt.asOf, board: summarise(linked), boardWithoutCik: board.filter((r) => !r.cik).map((r) => r.ticker), usListings: summarise(rows),
