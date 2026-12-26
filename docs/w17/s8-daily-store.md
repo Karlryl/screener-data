@@ -1,44 +1,84 @@
-# W17 step s8: building the official figures every data day
+# W17 step s8/s10: building the official figures every data day
 
-PROPOSAL of 2026-12-25, nothing of it runs yet. Second version, after a blind reading of the first. It answers open point 1 of `s7-schalter.md`: the switch reads a finished store, and that store exists on one computer only.
+Built on 2026-12-26 as a draft, off, nothing published, never run on GitHub and never against SEC (only against a stand-in and against the raw data of 2026-12-22 on one computer, see "Trial"). It answers open point 1 of `s7-schalter.md`: the switch reads a finished store, and that store existed on one computer only.
 
-## What the run opens
-One packed file. `store.json` names the day all parts were built for; a part of another day is refused.
+## What runs
+| Step | Program | What it does |
+|---|---|---|
+| read | `scripts/official-store-inputs.js`, rules in `lib/official-store-inputs.js` | keeps one input folder with a manifest: per firm which file, which report, which day, sha256. Reads only what is new, goes on where it stopped |
+| build | `scripts/official-store-build.js` | runs the existing reports in order, always over all firms: statements, rounding, dates, sector, shares, new-shares, size, readings, admission, records, eps, cash. Stops at the first exit that is not 0 and at a part of another day |
+| pack | `scripts/official-store-pack.js` | checks the parts and packs `official-store-YYYY-MM-DD.tar.gz`, its checksum and the pointer `official-store.json` (name, asOf, sha256, size, commit). `--verify` checks a downloaded archive against the pointer |
+| all | `.github/workflows/official-store.yml` | the three in one job, the publishing in a job of its own |
 
-| Part | File that is read | Built by | In the repository |
-|---|---|---|---|
-| statements | `statements.ndjson.gz` | `sec-official-report.js` | yes; the loader of company facts, filing lists and `ciks.json` is not |
-| dates | `listings.json` | `report-dates-report.js` | yes |
-| size | `listings.json` | `sec-official-shares-report.js`, `official-size-report.js`, with covers and share events | yes |
-| rounding | `changes.csv` | `filed-precision-report.js` | yes; the cutter of the data sets of the SEC is not |
-| admission | `listings.json`, `report.json` | `official-admission-report.js`, after `sic-sector-report.js` | yes; the step that turns the readings in `configs/` into its input is not |
-| ciks | `ciks.json` | ticker list of the SEC | no |
-| eps | `eps.json` | `official-eps-report.js`, from the records of `official-snapshot-shadow.js` and the company facts | yes |
-| cash | `cash.json` | `official-cash-balance.js` | no, in the work of the small-company boards |
-| packing | tar file, checksum, `store.json` | nobody yet | no |
+New small steps: `scripts/annual-report-readings-input.js` (the readings in `configs/` for the admission gate) and `scripts/sec-precision-fetch.js` (the cutter for the rounding of the filed figures). The size part now carries price, currency and price day of each listing once (`price`), and what is known since the day of the share count (`sinceCount`: a corporate action, new shares, the filings that say so). `eps.json` rests on the same price; a store in which the two differ is refused.
 
-The reports are public material of the SEC. Exchange rates come from the ECB and the Federal Reserve; no workflow refreshes `external-data/official-fx.json` yet, and after 10 days the figures of firms reporting in another currency go empty. No company figure of the vendor is in the store; prices are.
+**Reading.** The list is the watch list joined with the ticker list of SEC, never the published filter file. More than 200 missing firms are read by byte range from the two bulk archives, fewer one by one. After that the daily index of SEC names who filed; any form leads to a new filing list, any form that can carry figures to new facts. All programs share one limiter (at most 6.7 requests a second, 30 seconds and more of rest after 403, 429 or 5xx, end after four refusals in a row) and one budget of minutes and requests (exit 3, the next start goes on).
 
-## Stage 1, bridge
-The store is built on the computer that has the caches and uploaded at least twice a week. The run accepts a store of at most 5 calendar days (default of `scripts/official-corpus.js`). Conditions before it may be used:
+**Fetching and calculating are not separate.** Which printed pages, cover texts and issue filings are needed is known only from the statement, rounding and share reports. The reading therefore runs those reports in a scratch folder and calls the folder complete after the last pass only.
 
-1. **New reports since the store day: built.** `scripts/official-new-reports.js` reads the company index of the SEC from the store day on. A firm with a new annual or quarterly report (amendments too) keeps its figures with their period and gets no rank, with a sentence in the filter. If the index cannot be read in full, the run stops. Tried for 2026-12-19 to 2026-12-24: 4 of the 1,424 firms (A, KMX, KRMN, PAYX). Not seen: a notice that old figures can no longer be relied on (8-K item 4.02) and reports on form 6-K, because the index names no items. The as-of day of a store has to be over when the store is built.
-2. **Splits since the store day: built.** Older closes are recalculated after a split. When the close of the store day in today's price series no longer fits the price of that day (more than 4.5 %), or is missing, the market value and every ratio on it are withheld (`toPriceOfDay`). On 2026-12-25 all 1,228 market values of 2026-12-19 passed; the largest distance was a dividend of 3.9 % (WU). A special dividend above 4.5 % withholds a right value until the next store.
-3. **One price.** The store carries price and price day of each listing once, where the market value is built; a store in which `eps.json` and the size rest on different prices is refused.
-4. **Upload.** Dated names, never overwritten, downloaded again and compared; then a small pointer file is changed. The checksum lies in the pointer.
-5. **Stopping early.** The age of the store is checked in a small job before the scoring. Today the step sits inside the scoring job, and a stop there would also skip the ticker map and the history entry of that day, which cannot be made up.
-6. **Time.** The switch adds a second scoring and export to a job with 5 minutes of reserve; to be measured before switching on.
+**Open list.** A firm whose new filing is in the index and not yet in the filing list, the facts or the printed pages is refused alone. It stays on the list with its first day and the reason, and `build.json` names it. Facts that lack a report for more than 3 days are read from the XBRL file of the filing itself.
 
-## Stage 2, every data day on GitHub
-The job `sec-latest` already learns who filed and reads those reports. It keeps the statement store as a further state: start state once, then only firms with a new filing are read again; dates, industry, rounding and admission follow from it in the same job. Rules from the reading:
-
-- **List of firms.** It must not come from the published filter file: with the switch on, a firm without official figures has no board there, so the list could only shrink. Source: the watch list of the run joined with the ticker list of the SEC.
-- **Open list.** A firm stays on it until its filing stands in the facts, in the filing list and in the printed pages. That firm is refused, not the whole store.
-- **Comparison.** Number of admitted firms against the day before and against a fixed reference, so that a slow loss shows too; no newest period may go back.
-- **Alternative for the facts.** Reading the two bulk archives of the SEC by byte range took 9 minutes for 868 MB on 2026-12-22 and needs no cache of facts; `monthly-sec-xbrl.yml` reads one of them this way already. Their date has to be checked.
+**Refusals of the package:** a part missing, of another day or not complete; inputs not complete or changed since the build; a data day that is not over; earnings or cash of another firm; two prices; fewer than 1,000 admitted firms; fewer than 90 % of the store before; a newest period that went back; a firm of the open list admitted; no store before without saying so; a dated archive that is already there.
 
 ## The readings of annual reports expire
-806 of the 1,424 admitted firms rest on two readings of their annual report, and a reading counts only for the newest one. 616 of them are of fiscal 2025. When the new annual reports arrive in the first months of 2027, those firms drop out unless every new report is read again. This needs a standing step with a daily list of lapsed readings. Whether an old reading may carry over for a limited time while the industry code of the SEC is unchanged is a question of method for the second AI.
+806 of 1,424 admitted firms rest on two readings of their annual report, and a reading counts only for the newest one. Every build writes `lapsedReadings` into `build.json`: listing, firm, the report that was read, and whether this is the only reason against the firm. The firm is refused until its new report is read. No new rule was made; whether an old reading may carry over for a while is a question of method for the second AI.
 
-## Order
-Second AI on the loader, then on the switch, then stage 1, then stage 2. The first public upload of a store needs the yes of the person in charge.
+## Lines for the switch
+For the owner of #276. In the step "Official figures only" of `daily-pull.yml` these three lines
+
+```bash
+gh release download official-store --pattern store.tar.gz --pattern store.tar.gz.sha256 --dir "$RUNNER_TEMP"
+(cd "$RUNNER_TEMP" && sha256sum --check --strict store.tar.gz.sha256)
+tar -xzf "$RUNNER_TEMP/store.tar.gz" -C "$store"
+```
+
+become
+
+```bash
+gh release download official-store --pattern official-store.json --dir "$RUNNER_TEMP"
+name=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$RUNNER_TEMP/official-store.json")
+[[ "$name" =~ ^official-store-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$ ]]
+gh release download official-store --pattern "$name" --dir "$RUNNER_TEMP"
+node scripts/official-store-pack.js --verify "$RUNNER_TEMP/$name" --pointer "$RUNNER_TEMP/official-store.json"
+tar -xzf "$RUNNER_TEMP/$name" -C "$store"
+cp "$store/official-fx.json" external-data/official-fx.json   # the rates the store was built with, in this checkout only
+```
+
+The rest of the step stays. `official-new-reports.js` keeps guarding the days between the store and the run.
+
+## When and how much
+The schedule is 05:11 UTC on Wednesday to Saturday and on Sunday, for the newest day of `board-history/` before today, because the index of a day appears during the night. A store of Tuesday is ready on Wednesday after the daily pull has started, so the pull uses it on Thursday: the store is usually two days old, on Tuesday three and on Wednesday four. The switch accepts five.
+
+Expected per run, counted from the raw data of 2026-12-22 and not measured on GitHub:
+
+| | first reading | a usual day |
+|---|---|---|
+| Size of the input folder | about 1.35 GB (facts 576 MB, notes data 218 MB, printed sets 152 MB, printed pages 115 MB, filing lists 66 MB, the rest texts and instances) | grows by the new filings |
+| Requests | about 35,000 (15,400 pages of 4,638 filings, 6,900 for new shares, 5,900 for share events, 1,800 cover texts, the archives in blocks) | the filing list and facts of the firms that filed, their pages, the two or three index files |
+| Time for the reading | at least 1.5 hours at the limit of 6.7 requests a second, likely more; the budget is 240 minutes, the rest follows at the next start | not measured |
+
+
+
+- **Cache.** The input folder is saved under a key with the data day and the run, also after an incomplete run, because a key cannot be overwritten. The repository has 10 GB for all caches; the job `tidy` keeps the two newest folders, so that the caches of the daily pull are not pushed out. If the folder is lost, the next run reads everything again.
+- **Exchange rates.** `external-data/official-fx.json` is refreshed in the input folder and copied into the checkout of the run, never committed. Someone who runs the reports by hand from the repository still sees the old file.
+
+## How to switch it on and off
+1. Hand start without publishing: `first: true`; repeat until the run is complete (warning "not complete yet").
+2. The first public upload needs the yes of the person in charge: hand start on main with `publish: true`.
+3. Repository variable `W17_STORE` = `1`: the schedule reads and builds. It never publishes; that needs one more decision (the condition of the job `publish`).
+4. Off: delete the variable or set it to `0`. A bad store: put the pointer of the store before back, the dated archives stay. `W17_SWITCH` is a switch of its own.
+5. If a publishing stops between archive and pointer, the pointer still names the store before, and that day stays unpublished, because a dated archive is never written over. The next day goes on as usual.
+
+## Trial
+Interim state of 2026-12-26, 14:15 CET: not run yet. The trial builds and packs the data day 2026-12-19 from the raw data without the network and compares every part with the finished ones the switch was tried with. Until its result stands here, only the stand-in test (`tests/official-store.test.js`) speaks for the programs.
+
+## Open
+1. **`cash.json`.** `scripts/official-cash-balance.js` is in draft #275 and needs `official-view.json` of the same day (#260). Without both the build stops at the part cash and there is no store. The workflow reads the published view; whether it is of the same day is decided by the day check of the build. The file also carries the clock time of its making, so two builds of the same day differ in it.
+2. **Never run against SEC.** Not proven: that the listing of the index folder has the form the reader expects (`index.json`), the time of the per-firm steps, and that the bulk archive and the single file of a firm hold the same content.
+3. Not seen by the delta: a correction of facts at SEC without a filing. A full reading (empty folder) now and then is the only remedy.
+4. A firm that is new on the watch list has no figures of the older data sets; its printed pages are read instead, which gives fewer years of rounding.
+5. A split that is announced but takes effect after the data day is not in `sinceCount`. In the daily run the price check of the switch catches it on its day.
+6. The answers on new shares are kept for good; the file only grows.
+7. The age of the store is still checked inside the scoring job. A stop there also skips the ticker map and the history entry of the day.
+8. The switch adds a second scoring and export to a job with 5 minutes of reserve; to be measured before switching on.
+9. Second AI: on the programs, then on the switch.
