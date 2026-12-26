@@ -297,7 +297,7 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
 // Growth against the year before out of the newest report's own two columns (W17 s8). The fixture is cut from real companyfacts and printed income
 // statements of Hecla, CoreWeave and Martin Marietta: revenue, profit and assets of the filings since 2025.
 {
-  const { ownComparison } = require('../lib/sec-official-statements.js');
+  const { ownComparison, onlyFiling } = require('../lib/sec-official-statements.js');
   const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
   const TEXT = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'own-comparison.json'), 'utf8');
   const HL = '0001193125-26-445748', HL25 = '0001193125-25-267093', NOW = '202609|3', AGO = '202509|3';
@@ -363,7 +363,7 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
 
   test('every condition of the comparison refuses by itself', () => {
     const o = read('HL'), c = o.comparison, q = o.quarters, filings = JSON.parse(TEXT).HL.filings, alone = [q[0], { start: c.start, end: c.end, revenue: c.revenue }];
-    const of = (rows, own, tol = 500) => ownComparison(rows, (accn) => { assert.equal(accn, HL); return own; }, { asOf: DAY, filings, tolOf: () => tol });
+    const of = (rows, own, tol = 500, newest = o.newest) => ownComparison(rows, (accn) => { assert.equal(accn, HL); return own; }, { asOf: DAY, newest, filings, tolOf: () => tol });
     assert.deepEqual(of(q, alone), c);
     const cell = (row, more) => ({ ...row, revenue: { ...row.revenue, ...more } });
     for (const more of [{ derivation: 'YTD-minus-YTD' }, { value: null }]) assert.equal(of([cell(q[0], more), ...q.slice(1)], alone), null, JSON.stringify(more));
@@ -376,8 +376,16 @@ test('a wrong report date in SEC\'s list makes no empty quarter where the filing
     for (const more of [{ value: null }, { value: 0 }, { value: -1 }, { accn: HL25 }, { label: 'Total sales' }, { derivation: 'YTD-minus-YTD' }]) assert.equal(of(q, [alone[0], cell(alone[1], more)]), null, 'year before ' + JSON.stringify(more));
     assert.equal(of(q, [alone[0], { ...cell(alone[1], { end: '2025-09-22' }), end: '2025-09-22' }]), null, 'another quarter end');
     assert.equal(of(q, []), null);
+    assert.equal(of(q, alone, 500, { ...o.newest, accn: 'later' }), null, 'the newest quarter stands in the newest report itself');
     assert.equal(of(q, alone, 3159981), null, 'printed rounding above one percent of the quarter a year before: no rate');
     assert.ok(of(q, alone, 3159979));
+  });
+
+  test('the reader sees one filing alone, whatever the others say', () => {
+    const { cik, facts: own, prints, filings } = JSON.parse(TEXT).HL, [f, x] = onlyFiling({ cik, facts: own }, HL, { asOf: DAY, sic: 1040, filings, prints });
+    const rows = Object.values(f.facts['us-gaap']).flatMap((n) => Object.values(n.units).flat());
+    assert.ok(rows.length > 0 && rows.every((r) => r.accn === HL));
+    assert.deepEqual([Object.keys(x.prints), x.filings.map((r) => r.accn), x.asOf, x.sic, f.cik], [[HL], [HL], DAY, 1040, cik]);
   });
 
   test('a producer gets the comparison before its price hedges too, or a reason', () => {
