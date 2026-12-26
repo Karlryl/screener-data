@@ -63,6 +63,31 @@ test('a report filed after the data day, another form and another currency are n
   reason(run(plain().map((r) => ({ ...r, form: '8-K' }))).declaredTtm, 'not-in-companyfacts');
   reason(run(plain(), { currency: 'CAD' }).declaredTtm, 'not-in-companyfacts');
 });
+test('a rise that no later quarter confirms is not regular in a firm whose dividend fell before', () => {
+  // Apple Hospitality and Lamar pay a special at the end of the year: it is followed by a lower amount.
+  const older = [['2025-07-01', '2025-09-30'], ['2025-04-01', '2025-06-30'], ['2025-01-01', '2025-03-31'], ['2024-10-01', '2024-12-31'], ['2024-07-01', '2024-09-30']];
+  const long = [...quarters.slice(0, 4), ...older.map(([start, end]) => ({ end, revenue: { start, end, value: 1 }, dilutedShares: { value: 100 } }))];
+  const paid = (amounts) => [...['d', 'c', 'b', 'a'].map((k) => Q[k]), ...older].map(([start, end], i) => ({ start, end, val: amounts[i], form: '10-Q', filed: '2026-11-01', accn: 'q' + i })).filter((r) => r.val !== undefined);
+  const regular = (amounts) => run(paid(amounts), { quarters: long }).regularTtm;
+  reason(regular([0.29, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.29]), 'special-not-excluded');
+  reason(regular([0.29, 0.24, 0.24, 0.24, 0.24, 0.24, 0.29, 0.24, 0.24]), 'special-not-excluded');
+  assert.equal(regular([0.29, 0.24, 0.24, 0.24, 0.24, 0.24, 0.23, 0.23, 0.23]).value, 1.01);
+  assert.equal(regular([0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.29, 0.24, 0.24]).value, 0.96);
+  // A quarter in between that is unknown is not a fall, and does not hide one.
+  assert.equal(regular([0.29, 0.24, 0.24, 0.24, undefined, 0.24, 0.24, 0.24, 0.24]).value, 1.01);
+  reason(regular([0.29, 0.24, 0.24, 0.24, undefined, 0.3, 0.24, 0.24, 0.24]), 'special-not-excluded');
+});
+test('bounds: a period 19 days off, a small remainder, a sum off by three cents, a last step of 30 percent, a split of 3 for 2', () => {
+  reason(run([...plain().filter((r) => !/-(d|nine26)$/.test(r.accn)), fact('d', 0.26, { start: '2026-07-20' })]).declaredTtm, 'quarter-1:quarter-missing');
+  reason(run(plain().map((r) => (r.accn === 'acc-nine25' ? { ...r, val: 0.99 } : r))).declaredTtm, 'quarter-4:remainder-too-small');
+  reason(run(plain().map((r) => (r.accn === 'acc-nine26' ? { ...r, val: 0.81 } : r))).declaredTtm, 'quarter-1:quarters-do-not-add-up');
+  assert.equal(noRoomForSpecial([1.3, 1, 1, 1]), false); assert.equal(noRoomForSpecial([1.25, 1, 1, 1]), true);
+  reason(run(plain(), { quarters: quarters.map((q, i) => ({ ...q, dilutedShares: { value: i < 2 ? 150 : 100 } })) }).declaredTtm, 'shares-split-or-count-jumped');
+});
+test('the same amount in two filings names the newer one', () => {
+  for (const rows of [[fact('c', 0.26), fact('c', 0.26, { filed: '2026-11-02', accn: 'newer' })], [fact('c', 0.26, { filed: '2026-11-02', accn: 'newer' }), fact('c', 0.26)]])
+    assert.deepEqual(run([...plain().filter((r) => r.accn !== 'acc-c'), ...rows]).declaredTtm.quarters[1].accns, ['newer']);
+});
 test('a split in or after the four quarters empties everything', () => {
   const split = quarters.map((q, i) => ({ ...q, dilutedShares: { value: i < 2 ? 200 : 100 } }));
   reason(run(plain(), { quarters: split }).declaredTtm, 'shares-split-or-count-jumped');
@@ -95,7 +120,8 @@ test('uneven quarters keep the total and leave the regular dividend empty', () =
   assert.equal(run(plain(), { marks: [{ ...mark, declaredBy: '2025-06-30' }] }).regularTtm.value, 1.03);
 });
 test('a firm whose whole dividend is marked as special is not trusted', () => reason(run(plain(), { marks: ['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'].map((declaredBy, i) => ({ amount: i ? 0.26 : 0.25, declaredBy, accn: 'x' })) }).regularTtm, 'mark-does-not-fit-the-quarters'));
-test('the list of marked special dividends is complete and dated', () => {
+test('the list of marked special dividends is complete and dated, and its amounts are those read in the filings', () => {
+  assert.deepEqual(Object.values(MARKS.entries).flat().map((m) => [m.ticker, m.amount, m.declaredBy, m.accn]), [['IBP', 1.8, '2026-03-31', '0001580905-26-000028']]);
   for (const [cik, list] of Object.entries(MARKS.entries)) for (const m of list) { assert.match(cik, /^\d{10}$/); assert.ok(m.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(m.declaredBy) && /^\d{10}-\d{2}-\d{6}$/.test(m.accn) && m.source, cik); }
 });
 
