@@ -125,6 +125,16 @@ const child = (on, code) => {
     assert.ok(off.length > 20 && off.some(([, reason]) => /Anbieter/.test(reason)), 'switch off: every hold with its own words');
   });
 
+  await check('switch on: a held firm whose figures changed is reported and turns the summary into a warning, an unchanged one is only counted', () => {
+    const code = (changed) => `const lines=[];console.warn=console.error=(...a)=>lines.push(a.join(' '));const s=JSON.parse(require('fs').readFileSync(${JSON.stringify(path.join(good.out, 'AAPL.json'))})),{prepareSnapshot}=require('./lib/yahoo-q4-known-cases.js');
+      const q=require('./lib/financial-known-cases.js').table.quarantines.find(q=>q.ticker==='CTVA');s.meta.ticker='CTVA';
+      for(const {path:[a,b,i],expected} of q.fingerprint){if(a==='annual'){s.annual[b][0]={...s.annual[b][0],value:expected};s.annual[b+'Ends'][0]=q.annualPairPeriod}else if(a==='timeseries')s.timeseries[b][i]={...s.timeseries[b][i],value:expected};else s[a][b]=expected}
+      if(${changed})s.timeseries.revenueQ[0].value=905e6;prepareSnapshot(s);process.on('exit',()=>console.log(JSON.stringify(lines)))`;
+    const same = child(true, code(false)), changed = child(true, code(true)), stale = (lines) => lines.filter((l) => /"reasonCode":"quarantine-fingerprint-changed"/.test(l)).length, summary = (lines) => lines.find((l) => l.includes('[financial-hand-table-summary]')) || '';
+    assert.deepEqual([stale(same), stale(changed)], [0, 1]);
+    assert.match(summary(same), /^\[financial.*"stale":0,"quarantined":1/); assert.match(summary(changed), /^::warning::.*"stale":1,"quarantined":1/);
+  });
+
   // A small export of three firms, built from the records themselves.
   const firms = fs.readdirSync(good.out).filter((f) => f !== '_manifest.json').map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')))
     .filter((s) => Number.isFinite(s.marketCap?.value) && s.timeseries.revenueQ?.[4]?.value > 0 && !s.growthRevenue).slice(0, 3);
@@ -199,6 +209,59 @@ const child = (on, code) => {
     assert.deepEqual(exported(undefined, { 'filter/universum.json': { rows: [other] } }).errors, []);
     for (const more of [{ mc: 2e11 }, { g: 9.9 }, { sc: 80 }, { fpe: 20 }]) assert.match(exported(undefined, { 'filter/universum.json': { rows: [{ ...other, ...more }] } }).errors.join(), /SAP\.DE has no official record, but shows/);
     assert.match(exported(undefined, { 'filter/bewertung.json': { rows: [other] } }).errors.join(), /SAP\.DE has no official record/);
+  });
+  await check('switch on: a hold on prices acts on a listing with its name only, in words of our own, and the barrier lets the row through', async () => {
+    const holds = require('../configs/financial-known-cases.json').reviewHolds, held = holds.filter((h) => h.metrics.includes('fiftyTwoWeekHigh') || h.storeFields?.includes('ath'));
+    const code = (day) => `process.env.RUN_DATE_UTC=${JSON.stringify(day)};const {namesOnly,NO_OFFICIAL}=require('./lib/official-only.js'),W=require('./scripts/write-filter-universe.js'),holds=require('./configs/financial-known-cases.json').reviewHolds,events=[];
+      const snap=(t,cell)=>({meta:{ticker:t,name:'Firma',country:'Germany'},price:{regularMarketPrice:100,currencyUnit:'EUR'},marketCap:{value:1e9},metrics:{fiftyTwoWeekHigh:cell,pe:{value:9}}});
+      const stored=h=>({value:null,financialMissing:{reasonCode:'metric-held',reason:h.reason,caseId:h.caseId,originalVendorRow:{value:200},revision:h.revision}}),all=h=>[h.ticker,...(h.listingAliases||[])];
+      const feed=pulled=>{const s=[snap('FREE.X',{value:200}),snap('GONE.X',stored({reason:'Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil Yahoo falsche Kurse liefert.',caseId:'removed',revision:'x'})),...holds.flatMap(h=>all(h).map(t=>snap(t,pulled&&h.metrics.includes('fiftyTwoWeekHigh')?stored(h):{value:200})))].map(x=>namesOnly(x,e=>events.push(e.status+' '+e.reasonCode)));
+        const ath=Object.fromEntries(s.map(x=>[x.meta.ticker,{ath:200,athDate:'2026-10-01',refDate:'2026-10-01',refClose:200,lastClose:100,lastDate:'2026-12-18',needsReseed:false,seededAt:'2026-10-01'}]));
+        return W.buildUniverse({snapshots:s,excluded:new Map(s.map(x=>[x.meta.ticker,[NO_OFFICIAL]])),athEntries:ath,generatedAt:'2026-12-19T10:00:00.000Z'})};
+      const first=feed(false),second=feed(true);console.log(JSON.stringify({first,second,events}))`;
+    const got = child(true, code(F.asOf));
+    for (const feed of [got.first, got.second]) {
+      const rows = new Map(feed.rows.map((r) => [r.t, r])), aus = (t) => rows.get(t).aus.join(' ');
+      assert.ok(held.length >= 13); assert.deepEqual([rows.get('FREE.X').d52, rows.get('FREE.X').ath], [-50, -50], 'without a hold both prices stay');
+      for (const h of held) for (const t of [h.ticker, ...(h.listingAliases || [])]) for (const [on, key, label] of [[h.metrics.includes('fiftyTwoWeekHigh'), 'd52', '52-Wochen-Hoch'], [h.storeFields?.includes('ath'), 'ath', 'Allzeithoch']]) {
+        if (on) { assert.equal(rows.get(t)[key] ?? null, null, t + ' ' + key); assert.match(aus(t), new RegExp(label + '.* nicht gezeigt, weil nicht belegt ist, dass die früheren Kurse')); }
+        else assert.equal(rows.get(t)[key], -50, t + ' ' + key);
+      }
+      const r = exported(undefined, { 'filter/universum.json': feed }); assert.deepEqual(r.errors, []); assert.ok(r.rows >= feed.rows.length);
+      feed.rows[0].aus.push('Der Kurs stammt von Yahoo.'); assert.match(exported(undefined, { 'filter/universum.json': feed }).errors.join(), /names the vendor/, 'a vendor word elsewhere is still refused');
+    }
+    const left = got.second.rows.find((r) => r.t === 'GONE.X'); assert.equal(left.d52 ?? null, null); assert.match(left.aus.join(' '), /52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
+    assert.ok(got.events.length && got.events.every((e) => e === 'missing metric-held')); assert.ok(child(true, code('2027-07-01')).events.includes('stale metric-recheck-due'), 'a passed deadline is reported');
+    assert.match(fs.readFileSync(path.join(ROOT, 'scripts/write-filter-universe.js'), 'utf8'), /namesOnly\(readJson\(path\.join\(namesDir, file\)\), reportFinancial\)/);
+    // An official record takes the high from the stored snapshot too, with the hold of the pull.
+    const raw = path.join(TMP, 'raw-held'); fs.cpSync(path.join(TMP, 'raw'), raw, { recursive: true });
+    const s = JSON.parse(fs.readFileSync(path.join(raw, 'AAPL.json'), 'utf8')); s.metrics.fiftyTwoWeekHigh = { value: null, financialMissing: { reasonCode: 'metric-held', reason: holds[0].reason + ' Yahoo', caseId: 'x', originalVendorRow: null, revision: 'x' } };
+    fs.writeFileSync(path.join(raw, 'AAPL.json'), JSON.stringify(s));
+    const cell = JSON.parse(fs.readFileSync(path.join((await corpus(records, { raw })).out, 'AAPL.json'), 'utf8')).metrics.fiftyTwoWeekHigh;
+    assert.equal(cell.value, null); assert.match(cell.financialMissing.reason, /^Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
+  });
+  await check('switch on: an old quote shows no distance on a listing with its name only; the state and the day pass, no word and no figure of the vendor', () => {
+    const code = `process.env.RUN_DATE_UTC='2026-12-18';const {namesOnly,NO_OFFICIAL}=require('./lib/official-only.js'),W=require('./scripts/write-filter-universe.js'),fresh='2026-12-18T15:30:00.000Z',old='2026-10-02T15:30:00.000Z';
+      const snap=(t,time,hold,value=1e9)=>({meta:{ticker:t,name:'Firma',country:'Germany',marketCapReason:'Yahoo sagt nichts.',...(hold&&{stalePriceHold:{priceDay:hold}})},price:{regularMarketPrice:100,currencyUnit:'EUR'},marketCap:{value,source:'yahoo_quote',yahooValue:7,...(time&&{regularMarketTime:time})},metrics:{fiftyTwoWeekHigh:{value:200}}});
+      const s=[snap('FRESH.X',fresh),snap('LIMIT.X','2026-12-09T15:30:00.000Z'),snap('BACK.X',fresh,'2026-02-05'),snap('OVER.X','2026-12-08T15:30:00.000Z'),snap('OLD.X',old),snap('EMPTY.X',old,null,null),snap('CLOSE.X',old),snap('HELD.X',null,'2026-02-05'),snap('BROKEN.X',null,'unknown')].map(x=>namesOnly(x));
+      const ath=Object.fromEntries(s.map(x=>[x.meta.ticker,{ath:200,athDate:'2026-10-01',refDate:'2026-10-01',refClose:200,lastClose:100,lastDate:x.meta.ticker==='CLOSE.X'?'2026-10-02':'2026-12-17',needsReseed:false,seededAt:'2026-10-01'}]));
+      console.log(JSON.stringify({s,feed:W.buildUniverse({snapshots:s,excluded:new Map(s.map(x=>[x.meta.ticker,[NO_OFFICIAL]])),athEntries:ath,generatedAt:'2026-12-18T22:00:00.000Z'})}))`;
+    const { s, feed } = child(true, code), rows = new Map(feed.rows.map((r) => [r.t, r])), d52 = (t) => rows.get(t).d52 ?? null, aus = (t) => rows.get(t).aus.join(' ');
+    for (const t of ['FRESH.X', 'LIMIT.X', 'BACK.X']) { assert.deepEqual([d52(t), rows.get(t).ath], [-50, -50], t); assert.doesNotMatch(aus(t), /Abstand zum/, t); }
+    for (const [t, when] of [['OVER.X', ' vom 08.12.2026'], ['OLD.X', ' vom 02.10.2026'], ['EMPTY.X', ' vom 02.10.2026'], ['CLOSE.X', ' vom 02.10.2026'], ['HELD.X', ' vom 05.02.2026'], ['BROKEN.X', '']]) {
+      assert.equal(d52(t), null, t); assert.ok(rows.get(t).aus.includes(`Abstand zum 52-Wochen-Hoch wird nicht gezeigt, die Kursmeldung${when} ist zu alt.`), t + ': ' + aus(t));
+      assert.equal(rows.get(t).ath ?? null, t === 'CLOSE.X' ? null : -50, t + ': the all-time high rests on our own closes');
+    }
+    assert.match(aus('CLOSE.X'), /Abstand zum Allzeithoch wird nicht gezeigt, weil der letzte eigene Tageskurs vom 02\.10\.2026 älter als 7 Wochentage ist\./);
+    assert.doesNotMatch(JSON.stringify(s), /yahoo/i); assert.ok(s.every((x) => x.marketCap.value === null));
+    assert.deepEqual(exported(undefined, { 'filter/universum.json': feed }).errors, []);
+    for (const x of child(false, code).s) assert.equal(x.marketCap.source, undefined, 'switch off: nothing is marked');
+  });
+  await check('switch on: a hold on a ratio of the vendor does not empty the official one', () => {
+    const code = `const K=require('./lib/financial-known-cases.js'),t=require('./configs/financial-known-cases.json').reviewHolds.filter(h=>h.metrics.includes('pe')).map(h=>h.ticker);
+      console.log(JSON.stringify(t.map(ticker=>[ticker,K.applyReviewHold({meta:{ticker},metrics:{pe:{value:9},fiftyTwoWeekHigh:{value:200}}},()=>{}).metrics.pe.value])))`;
+    const on = child(true, code); assert.ok(on.some(([t]) => t === 'HNGE')); assert.deepEqual(on.filter(([, v]) => v !== 9), []);
+    assert.ok(child(false, code).every(([, v]) => v === null), 'the ratio of the vendor stays held');
   });
   await check('barrier: a filter row names the ends of its periods, the ones of the record and only beside a figure', () => {
     const { differences } = require('../scripts/official-export-check.js');
