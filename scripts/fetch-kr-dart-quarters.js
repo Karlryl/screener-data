@@ -54,7 +54,7 @@ const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { unzipFirstEntry } = require(path.join(ROOT, 'discovery/opendart-kr.js'));
 const S = require(path.join(ROOT, 'lib/exchange-quarter-store.js'));
 const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
-const { pickStatements } = require(path.join(ROOT, 'lib/kr-dart-statements.js'));
+const { pickStatements, unprovenIds, ASSUMPTIONS } = require(path.join(ROOT, 'lib/kr-dart-statements.js'));
 const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
 const LIVE_STORE = path.join(ROOT, 'external-data', 'exchange-quarters', 'kr.json');
@@ -142,6 +142,8 @@ function freshStatements() {
     unit: 'won',
     source: 'OpenDART (Financial Supervisory Service, Korea), fnlttSinglAcntAll; statement lines as filed, signs as filed (purchases, dividends and repurchases come with either sign)',
     columns: 'a = account id or printed label, v = thstrm_amount, y = thstrm_add_amount, p = frmtrm_amount, pq = frmtrm_q_amount, py = frmtrm_add_amount; read with lib/kr-dart-statements.js',
+    assumptions: ASSUMPTIONS,
+    unprovenIds: unprovenIds(),
     sources: {},
     companies: {},
   };
@@ -206,8 +208,8 @@ async function main(opts = {}) {
   const store = prev ? JSON.parse(JSON.stringify(prev)) : freshStore();
   const statementsFile = statementsFileOf(outFile);
   const prevStatements = loadStore(statementsFileOf(liveFile));
-  const statements = prevStatements ? JSON.parse(JSON.stringify(prevStatements)) : freshStatements();
-  const statementStats = { new: 0, changed: 0, confirmed: 0 };
+  const statements = prevStatements ? { ...freshStatements(), sources: { ...prevStatements.sources }, companies: JSON.parse(JSON.stringify(prevStatements.companies)) } : freshStatements(); // the header is always the current one
+  const statementStats = { new: 0, changed: 0, confirmed: 0 }, unusable = {}; // gap of a printed line -> how often in this run
   store.tickers = store.tickers || {};
   store.fetchState = store.fetchState || {};
   const fsr = store.fetchState;
@@ -397,7 +399,7 @@ async function main(opts = {}) {
       else if (s && s.status === '013' && age >= RETRY_NODATA_MS) rank = 1;
       else if (s && s.status === 'fail' && age >= RETRY_FAIL_MS) rank = 1;
       else if (s && s.status === 'unreadable' && s.tries <= UNREADABLE_RETRIES && age >= RETRY_FAIL_MS) rank = 1;
-      else if (stored && age >= REREAD_MS) rank = 2;
+      else if (stored && (age >= REREAD_MS || !((statements.companies[corp] || {}).reports || {})[k])) rank = 2; // or its statements are not there
       if (rank !== null) queue.push({ corp, key: k, rank, order: i });
     });
   }
@@ -449,7 +451,9 @@ async function main(opts = {}) {
     stats[res === 'new' ? 'new' : res === 'changed' ? 'changed' : 'confirmed'] += 1;
     const firm = (statements.companies[item.corp] = statements.companies[item.corp] || { reports: {} });
     firm.reports[item.key] = firm.reports[item.key] || [];
-    statementStats[S.mergeObservation(firm.reports[item.key], pickStatements(j.list, basis), conf)] += 1;
+    const picked = pickStatements(j.list, basis);
+    for (const { gap } of Object.values(picked.lines)) if (gap && gap !== 'missing') unusable[gap] = (unusable[gap] || 0) + 1;
+    statementStats[S.mergeObservation(firm.reports[item.key], picked, conf)] += 1;
     failStreak = 0;
     mark(item.corp, item.key, pick.gap === 'amount-unreadable' ? 'unreadable' : '000');
   }
@@ -461,6 +465,8 @@ async function main(opts = {}) {
     + `confirmed ${stats.confirmed}, gaps ${stats.gaps}, no data yet ${stats.nodata}, failures ${failures}`
     + (yearEndFailures ? `, company.json failures ${yearEndFailures}` : '') + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
   if (changedSomething) say(`[kr-dart] statements: new ${statementStats.new}, changed ${statementStats.changed}, confirmed ${statementStats.confirmed}; written ${statementsFile}`);
+  if (Object.keys(unusable).length) say(`::warning::kr-dart statements: printed lines without a usable amount in this run: ${JSON.stringify(unusable)}`);
+  if (failures) say(`::warning::kr-dart: ${failures} of ${calls} calls failed, see the lines above`);
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
   const exitCode = yearEndDown ? 1 : stop ? stop.exitCode : corpCodeFailed ? 1 : 0;
   if (corpCodeFailed && !stop) say('[kr-dart] corpCode.xml failed: unmapped board tickers stay unmapped this run');

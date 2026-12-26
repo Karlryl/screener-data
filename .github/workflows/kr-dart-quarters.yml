@@ -167,4 +167,4 @@ jobs:
       - name: Say that nothing is fetched
         run: echo "::warning::kr-dart run on $GITHUB_REF - nothing was fetched from OpenDART (only main gets the key). This run checks the code offline on the recorded fixtures, it is no dry run of the fetch."
       - name: Offline self-check on the fixtures
-        run: node tests/kr-dart-quarters.test.js
+        run: node tests/kr-dart-quarters.test.js && node tests/kr-dart-statements.test.js
