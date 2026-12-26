@@ -27,7 +27,7 @@ function rowOf(ticker) {
     balance: sheet.length ? [{ end, cash: cell('CashAndCashEquivalentsAtCarryingValue'), shortTermInvestments: cell(securities), totalDebt: cell(debt), assets: cell('Assets') }] : [] };
   for (const k of ['currentAssets', 'currentLiabilities', 'liabilities', 'equity']) if (record.balance[0]) record.balance[0][k] = cell();
   return cashBalanceRow({ view: { ticker, cik, currency: 'USD', end }, record, printed: sheet.length ? [{ kind: 'balance', tol, rows: sheet.map(([concept, label, value]) => ({ concept, label, values: { [key]: value } })) }] : null,
-    listing: { cik, asOf: countDay, value: null, reason: 'class-not-listed', classes }, printedIn: () => null, asOf: '2026-12-19', facts: facts ? { facts: { 'us-gaap': facts } } : null, marks: entries[cik] }).row;
+    listing: { cik, asOf: countDay, accn, value: null, reason: 'class-not-listed', classes }, printedIn: () => null, asOf: '2026-12-19', facts: facts ? { facts: { 'us-gaap': facts } } : null, marks: entries[cik] }).row;
 }
 /** Amounts of the rows a cell names, in millions. */
 const named = (cell) => cell.rows.map((r) => r.value / 1e6);
