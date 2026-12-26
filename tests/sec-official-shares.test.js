@@ -59,6 +59,7 @@ test('Sandisk: a settled split multiplies the printed count, other actions stay 
   const r = ask();
   assert.deepEqual([r.reason, r.classes[0].value, r.classes[0].split.countBefore], [null, 142289365 * 8, 142289365]);
   assert.equal(r.value, 142289365 * 8 * 92.32);
+  assert.equal(ask().value, r.value, 'asked twice, multiplied once');
   assert.equal(ask({ split: null }).reason, 'corporate-action-after-count:split-ratio-in-report');
   assert.equal(ask({ events: [...events, { kind: 'change-in-control', day: '2026-12-01', accn: 'z' }] }).reason, 'corporate-action-after-count:change-in-control');
   assert.equal(ask({ asOf: '2026-11-20' }, ['SNDK', 700, 'USD', '2026-11-19']).reason, 'price-from-before-the-split');
