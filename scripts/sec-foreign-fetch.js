@@ -56,7 +56,8 @@ async function readFiling(filing, get) {
   const summary = await get(filing, 'FilingSummary.xml');
   if (!summary) return { reason: 'no-filing-summary' };
   const pages = foreignPages(summary), statements = [], problems = [];
-  if (!pages.length) return { reason: 'no-statement-in-the-filing' };
+  // Many 6-K and some 40-F tag only their cover; the statements hang on them as plain documents.
+  if (!pages.length) return { reason: 'only-the-cover-is-structured' };
   for (const page of pages) {
     const html = await get(filing, page.file);
     if (!html) return { reason: 'page-missing', detail: page.file }; // half a filing is no filing: another page could be the total
@@ -74,7 +75,8 @@ async function main(argv) {
   try {
     for (const f of JSON.parse(fs.readFileSync(opt.list, 'utf8'))) {
       const r = await readFiling(f, get);
-      if (r.filing) (out[f.cik] ||= {})[f.accn] = r.filing; else without.push({ cik: f.cik, accn: f.accn, ...r });
+      (out[f.cik] ||= {})[f.accn] = r.filing || { form: f.form, filed: f.filed, period: f.period, fye: null, source: 'page', reason: r.reason, statements: [] };
+      if (!r.filing) without.push({ cik: f.cik, accn: f.accn, ...r });
     }
   } catch (e) { console.error('stopped: ' + e.message + '; ' + stats.failed.slice(-3).join('; ')); return 1; }
   writeFileAtomic(opt.out, zlib.gzipSync(JSON.stringify(out)));
