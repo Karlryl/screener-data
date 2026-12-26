@@ -18,25 +18,25 @@ Status 2026-12-26: draft for the review by the other AI, corrected after a first
 6. **One cut of the costs.** Where a later filing prints another cost of revenue for the same period, everything that rests on the filings before it stays empty (`costs-cut-otherwise-by-a-later-filing`), so no growth rate crosses the change: Parker-Hannifin's year to 6/2022 is 11,387.3 in 0000076334-22-000034 and 10,550.3 in 0000076334-23-000042. A quarter that is a difference needs the same name of the cost and the same rows on both sides (`costs-cut-differently-in-the-two-periods`). A shift between two rows that keep their names cannot be seen there, only once a later filing repeats the period.
 7. **Always marked:** `derivation: revenue-less-cost-of-revenue`, `calculated: true`, `from` (how its two figures were got), `terms` (both rows with label and filing). The mark goes on to twelve months (`calculated-year` instead of `printed-year`), margins and the source labels of `lib/official-snapshot.js`. Both roundings count, one percent limit as elsewhere. Filing, form and day are those of one filing.
 
-## Result before the corrections (b8c11ed0), data day 2026-12-19, small runs only
-
-The count after the corrections is open: the machine was reserved for another run. All numbers of this section and of "Boards" are therefore upper limits.
+## Result after the corrections (fce2e419), data day 2026-12-19, small runs only
 
 | Candidates with a cost row and no printed gross profit | Firms |
 | --- | --- |
-| a. one row, the whole cost | 118 |
-| b. printed total | 9 |
-| c. leaves something out, or covers a part only | 71, and 112 of the 113 whose cost row names an exclusion |
-| d. unclear | 64, and 1 of the 113 |
+| a. one row, the whole cost | 90 |
+| b. printed total | 6 |
+| c. leaves something out, or covers a part only | 153, and 112 of the 113 whose cost row names an exclusion |
+| d. unclear | 13, and 1 of the 113 |
 | print a gross profit in the newest year or quarter after all | 4 |
 
-- **127 firms gain** the newest year (115), the newest quarter (124) or both (112); 78 have eight quarters, 95 five years. Over all periods 732 years and 1,372 quarters are filled. In 538 firms compared cell by cell nothing that stood before changed or fell.
+- **96 firms gain** the newest year (82), the newest quarter (92) or both (78); 46 have eight quarters, 62 five years. Over all periods 483 years and 959 quarters are filled at 98 firms (two of them only have older periods); two of the years are Deluxe's printed ones. In 538 firms compared cell by cell with cd8ae4b6 nothing that stood before changed or fell.
+- **Before the corrections** (b8c11ed0) it was 127 firms, 732 years and 1,372 quarters. Of the figures dropped 262 rest on other income in the revenue (17 firms), 122 on a later cut of the costs (23), 66 and 44 on a cost that covers a part only (5 and 4), 41 on depreciation printed apart in one filing (5), 36 on a quarter whose two sides are cut differently (23), 35 on interest in the revenue (ADP, Paycom), 20 on loans sold (D.R. Horton).
+- **Search on the raw rows of the firms left:** no cost of revenue that differs between the filings used, no interest or finance income on a stored page.
 - **Depreciation left out:** 105 of the 113 named exclusions speak of depreciation or amortisation; 14 more firms leave it out by concept or heading only, and 51 print it apart without saying so in the row. All stay empty.
 - **Footnotes:** the stored pages of the 131 firms the rule accepted in at least one of the two newest reports carry no footnote that leaves something out of the cost. The same search finds the footnotes of Pfizer, Bristol-Myers Squibb and twelve others that are refused, seven of them among the 51.
 
 ## Proof on firms that print a gross profit
 
-- 822 firms, 15,409 filings, 51,293 columns with a printed gross profit. The rule takes a cost in 27,581 of them; **27,548 agree** (521 firms). The 33 others: Kodak and Bel Fuse carry the printed gross profit with the wrong sign in the data set (30), Autoliv's nine months are one million apart by rounding (3).
+- 822 firms, 15,409 filings, 51,293 columns with a printed gross profit. The rule takes a cost in 27,514 of them; **27,481 agree** (520 firms). The 33 others: Kodak and Bel Fuse carry the printed gross profit with the wrong sign in the data set (30), Autoliv's nine months are one million apart by rounding (3).
 - That proves which rows are read, not that the cost is whole: a firm that leaves depreciation out prints a gross profit without it. The sharper test compares a calculated figure with the gross profit another filing prints for the same period: 43 pairs at 6 firms agree, Maravai (89.3 against 88.9 million), BitMine and, before the word warehousing was refused, DNOW do not. Point 5 drops them; for Maravai it did so only after the corrections.
 
 ## Corrections after the first blind review
@@ -45,12 +45,12 @@ Checked on 25 named firms: empty now are ADP, Paycom, Walmart, Macy's, BJ's, Inc
 
 ## Boards
 
-`gpGrowth` stands in every sector formula and in the quality board (weight 0.4 to 2.6), `marginLevel` (the gross margin itself) only in `tech-hardware` (2.6) and in the quality board (2.2). Of the 127 firms 115 would get a margin level and 110 a growth. Without a shadow scoring run no change of a score or rank is claimed.
+`gpGrowth` stands in every sector formula and in the quality board (weight 0.4 to 2.6), `marginLevel` (the gross margin itself) only in `tech-hardware` (2.6) and in the quality board (2.2). Of the 96 firms 82 have a gross profit for the newest year and 80 for the two newest. Without a shadow scoring run no change of a score or rank is claimed.
 
 ## Limits and open questions
 
 - **Comparable or not:** a cost that holds depreciation is set beside firms whose printed gross profit leaves it out. That is so among printed ones already.
-- **Method question, other revenue without a cost** (Walmart's membership income 6,750 million, Macy's other revenue 857, BJ's membership fees 138.4 in a quarter): total revenue less cost of sales would count it as gross profit in full. Until the other AI has spoken it stays empty. Whether it belongs in decides about many drug makers with royalties beside their product sales too.
+- **Method question, other revenue without a cost** (Walmart's membership income 6,750 million, Macy's other revenue 857, BJ's membership fees 138.4 in a quarter): total revenue less cost of sales would count it as gross profit in full. Until the other AI has spoken it stays empty. Whether it belongs in decides about many drug makers with royalties beside their product sales too. Open in the same way and still calculated: revenue from royalties, licences, collaborations or grants whose row does not say "other" (Ultragenyx, Viridian, Rhythm, CG Oncology, Recursion, Qualcomm), where the cost is named "cost of sales" or "cost of revenue".
 - **Parts of the revenue** are only on the stored pages, never in the data sets. Where such a page cannot be read, the filing gives no calculated figure (`page-with-the-parts-of-the-revenue-not-read`); all its other lines stay. A firm without a stored page whose interest or membership income stands in one printed total is not recognised.
 - The rule on later cuts is strict: Target moved 77 of 82,229 million and loses its older years for it. A renamed row ("other operating income" against "other operating expense", Keysight) empties the fourth quarter although the cut is probably the same.
 - 192 of the 822 firms with a printed gross profit print depreciation or amortisation apart in some column; the refusal of point 4 is strict and may be wrong for some of the 51. A page with its footnotes could clear them, the row alone cannot.
