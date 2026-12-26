@@ -18,6 +18,7 @@ test('each column carries its currency and the unit of the heading; below an axi
   assert.equal(days['2025-12-31|12'], '2025-12-31');
   assert.deepEqual(cellsOf(PAGE, 'us-gaap:EarningsPerShareBasic').slice(0, 2), [['2025-12-31', 12, 'CNY', 3.9], ['2025-12-31', 12, 'USD', 0.56]], 'an amount per share has no unit of thousands');
   assert.deepEqual(cellsOf(PAGE, 'us-gaap:WeightedAverageNumberOfSharesOutstandingBasic'), [], 'a number of shares is no amount');
+  assert.equal(cellsOf(PAGE, 'us-gaap:CostsAndExpenses')[0][3], -7667571000, 'brackets are a minus, as printed');
   assert.ok(PAGE.includes('defref_us-gaap_CostOfGoodsAndServicesSold')); assert.ok(!rows.some((r) => r.concept === 'us-gaap:CostOfGoodsAndServicesSold'));
 });
 test('altered headings: another unit for the second currency, an unknown unit, an exact day in the next month, a column too few', () => {
@@ -27,6 +28,7 @@ test('altered headings: another unit for the second currency, an unknown unit, a
   const early = readForeignPage(PAGE.replaceAll('Dec. 31, 2025', 'Jan. 03, 2026'));
   assert.equal(early.rows[0].cells[0][0], '2025-12-31'); assert.equal(early.days['2025-12-31|12'], '2026-01-03');
   assert.equal(readForeignPage(PAGE.replace(/<td class="nump">\$ 1,399,974<span><\/span>\n<\/td>/, '')).reason, 'columns-do-not-fit-the-heading');
+  assert.ok(!readForeignPage(PAGE.replace('defref_srt_ProductOrServiceAxis=atat_HotelsMember', 'defref_')).rows.some((r) => r.concept === 'us-gaap:CostOfGoodsAndServicesSold'), 'an axis heading without a readable name');
   assert.equal(readForeignPage('<html></html>').reason, 'no-statement-table');
 });
 test('the pages of a filing: statements only, without the pages in brackets and the changes in equity', () => {

@@ -74,6 +74,10 @@ test('Maase 0001213900-26-070850: no revenue a year before, no comparison', () =
   const x = copy('ATAT'); for (const r of rows(x)) r.cells = r.cells.filter((c) => c[0] === '2025-12-31' && c[2] === 'CNY'); // altered
   assert.deepEqual(comparisonOf(read(x)), { reason: 'no-revenue-a-year-before', detail: 'not-in-this-filing' });
 });
+test('altered: the period two years before is not the year before', () => {
+  const x = copy('ATAT'); for (const r of rows(x)) for (const c of r.cells) if (c[0] === '2024-12-31') c[0] = '2023-12-31';
+  assert.deepEqual(comparisonOf(read(x)), { reason: 'no-revenue-a-year-before', detail: 'not-in-this-filing' });
+});
 test('altered: the row of the revenue changes its name between the two years', () => {
   const x = copy('ATAT'), r = rows(x)[0], old = { ...r, label: 'Total revenues', cells: r.cells.filter((c) => c[0] === '2024-12-31') };
   r.cells = r.cells.filter((c) => c[0] !== '2024-12-31'); rows(x).splice(1, 0, old);
