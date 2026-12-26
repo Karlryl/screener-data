@@ -30,7 +30,8 @@
  *
  * Failure behaviour: no key -> exit 0, nothing written. A key or access status (010, 011, 012, 101, 901) or a
  * request limit (020) stops asking; what was read before is written. 020 and 800 (maintenance) exit 0 with a
- * warning (the next run continues the queue), a key problem exits 1. 10 failed calls in a row, or at least 5 that
+ * warning (the next run continues the queue), a key problem exits 1. A report that failed before is asked after all others.
+ * One stored as consolidated that now answers 013 keeps the stored figures and is named in a warning. 10 failed calls in a row, or at least 5 that
  * are more than 20 % of the calls, stop the run with exit 1 after writing what passed. Failed company.json calls do not
  * count there: a firm without an answer must not keep the reports of all others from being asked. They are named in one
  * warning line; at least 10 that are more than 20 % of the firms asked end the asking for fiscal year ends, and the run
@@ -385,7 +386,7 @@ async function main(opts = {}) {
 
   // 4. report queue
   const keys = K.reportWindow(today, WINDOW_QUARTERS, LEAD_DAYS);
-  const queue = [];
+  const queue = [], vanished = [];
   for (const corp of corps) {
     const c = store.companies[corp];
     if (!c || c.accMt !== '12' || c.yearEnd) continue;
@@ -397,10 +398,12 @@ async function main(opts = {}) {
       let rank = null;
       if (!s && !stored) rank = 0;
       else if (s && s.status === '013' && age >= RETRY_NODATA_MS) rank = 1;
-      else if (s && s.status === 'fail' && age >= RETRY_FAIL_MS) rank = 1;
+      // a report that failed before waits for all others, the longest unasked first: a few broken ones must not use up the
+      // patience of `fail` before the rest was asked
+      else if (s && s.status === 'fail') rank = age >= RETRY_FAIL_MS ? 3 : null;
       else if (s && s.status === 'unreadable' && s.tries <= UNREADABLE_RETRIES && age >= RETRY_FAIL_MS) rank = 1;
       else if (stored && (age >= REREAD_MS || !((statements.companies[corp] || {}).reports || {})[k])) rank = 2; // or its statements are not there
-      if (rank !== null) queue.push({ corp, key: k, rank, order: i });
+      if (rank !== null) queue.push({ corp, key: k, rank, order: rank === 3 ? -age : i });
     });
   }
   queue.sort((a, b) => a.rank - b.rank || a.order - b.order);
@@ -421,6 +424,10 @@ async function main(opts = {}) {
     let basis = 'CFS';
     let j = await api('fnlttSinglAcntAll.json', { corp_code: item.corp, bsns_year: year, reprt_code: reprt, fs_div: 'CFS' }, what + ' CFS');
     if (j && j.status === '013') {
+      const known = (store.companies[item.corp].reports[item.key] || []).at(-1);
+      if (known && known.basis === 'CFS') { // consolidated before: the separate statements are another figure, no newer one
+        vanished.push(item.corp + ' ' + item.key); stats.nodata += 1; failStreak = 0; mark(item.corp, item.key, '013'); continue;
+      }
       if (stop || calls >= cap) break;
       basis = 'OFS';
       j = await api('fnlttSinglAcntAll.json', { corp_code: item.corp, bsns_year: year, reprt_code: reprt, fs_div: 'OFS' }, what + ' OFS');
@@ -466,6 +473,7 @@ async function main(opts = {}) {
     + (yearEndFailures ? `, company.json failures ${yearEndFailures}` : '') + (stop ? `; stopped: ${stop.reason}` : '') + (timeUp ? `; time budget of ${maxMinutes} min used up, the rest follows next run` : '') + (changedSomething ? `; written ${outFile}` : '; nothing written'));
   if (changedSomething) say(`[kr-dart] statements: new ${statementStats.new}, changed ${statementStats.changed}, confirmed ${statementStats.confirmed}; written ${statementsFile}`);
   if (Object.keys(unusable).length) say(`::warning::kr-dart statements: printed lines without a usable amount in this run: ${JSON.stringify(unusable)}`);
+  if (vanished.length) say(`::warning::kr-dart: consolidated statements stored before are answered with 013 now, the stored ones stay: ${vanished.join(', ')}`);
   if (failures) say(`::warning::kr-dart: ${failures} of ${calls} calls failed, see the lines above`);
   // a failed corpCode.xml leaves board tickers unmapped: loud, even when nothing else failed
   const exitCode = yearEndDown ? 1 : stop ? stop.exitCode : corpCodeFailed ? 1 : 0;

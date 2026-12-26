@@ -9,7 +9,8 @@
  *
  * Fourth quarter: the revenue store cannot show whether year and nine months stand on the same scope, so its Q4 is no
  * official value. The statement store can: only a Q4 it confirms (and that is the same difference) is compared; every
- * other one is a cell 'q4-unconfirmed', in no rate.
+ * other one is a cell 'q4-unconfirmed', in no rate. A quarter the statement store withholds is a gap here as well
+ * ('statements:' + its gap).
  *
  * Board value: board-history/<day>/<board>.json, row.pit.revenueQ[i] (USD) for row.pit.revenueQEnds[i], converted
  * back to won with the rate the board itself applied (row.pit.fxRateApplied, KRW -> USD), so the comparison is in
@@ -155,7 +156,9 @@ function compare(store, rows, tol = 0.01, statements = null) {
     if (company.accMt !== '12') { if (f.category !== 'financials-board') { f.category = 'non-december-fy'; f.reason = 'fiscal year ends in month ' + company.accMt; } continue; }
     const quarters = K.singleQuarters(company);
     for (const { end, revenue } of statements ? readStatements(statements.companies[m.corpCode], company).quarters : []) {
-      if (quarters[end] && quarters[end].computed !== undefined && quarters[end].computed === revenue.value) quarters[end] = revenue;
+      const q = quarters[end];
+      if (q && q.computed !== undefined && q.computed === revenue.value) quarters[end] = revenue;
+      else if (q && q.value !== null && revenue.value === null) quarters[end] = { ...q, value: null, gap: 'statements:' + revenue.gap };
     }
     if (Object.values(quarters).some((q) => q.yearContradicted)) f.contradictedYear = true;
     const r = compareTicker(row.pit, quarters, tol);
@@ -259,7 +262,9 @@ function statementCoverage(store, statements, rows, tol = 0.01) {
       if (x.cat === 'disagree') disagree.push({ ticker: r.ticker, ...x });
     }
   }
-  return { assumptions: ASSUMPTIONS, unprovenIds: unprovenIds(), listings: read.length, firms: new Set(read.map((r) => r.firm)).size, lines,
+  // year growth withheld because no term number could be read
+  const termUnread = [...new Set(read.filter((r) => [...r.periods].some(([p, row]) => p.startsWith('FY') && Object.values(row).some((c) => c.growth && c.growth.gap === 'term-unread'))).map((r) => r.name))];
+  return { assumptions: ASSUMPTIONS, unprovenIds: unprovenIds(), termUnread, listings: read.length, firms: new Set(read.map((r) => r.firm)).size, lines,
     grossProfit: { level: 'board listing and quarter end', tolerance: tol, cells, boardErrors, disagree } };
 }
 
@@ -273,6 +278,7 @@ function reportStatements(statements, store, rows, tol, out, say, key) {
       return `${p} ${c.value.listings}/${c.value.firms}` + (top ? ` (${top[0]} ${top[1].listings}/${top[1].firms})` : '');
     }).join(', '));
   }
+  say(`[kr-dart-report] no term number, so no growth of the year: ${res.termUnread.length} firms ${res.termUnread.join(', ')}`);
   say('[kr-dart-report] assumed: ' + res.assumptions.join('; '));
   say('[kr-dart-report] account ids not yet seen in a recorded real answer: ' + JSON.stringify(res.unprovenIds));
   const g = res.grossProfit;
