@@ -3,6 +3,9 @@
 /**
  * scripts/kr-dart-shadow-report.js — read-only comparison of the OpenDART quarterly revenue store (kr.json) with
  * the revenue the board shows for Korean companies on one board day (W2, 19.12.2026). Writes nothing but --out.
+ * When the statement store lies next to it (kr-statements.json), a second part counts per line and period how many board
+ * listings and firms have a value and how many have which named gap, and compares gross profit with the board; it is
+ * written next to --out (<name>-statements.json) after the revenue part.
  *
  * Board value: board-history/<day>/<board>.json, row.pit.revenueQ[i] (USD) for row.pit.revenueQEnds[i], converted
  * back to won with the rate the board itself applied (row.pit.fxRateApplied, KRW -> USD), so the comparison is in
@@ -31,7 +34,8 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const K = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
-const { LIVE_STORE, newestBoardDir } = require(path.join(ROOT, 'scripts/fetch-kr-dart-quarters.js'));
+const { readStatements } = require(path.join(ROOT, 'lib/kr-dart-statements.js'));
+const { LIVE_STORE, newestBoardDir, statementsFileOf } = require(path.join(ROOT, 'scripts/fetch-kr-dart-quarters.js'));
 const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { isMetadataSnapshot } = require(path.join(ROOT, 'lib/snapshot-fs.js'));
 
@@ -64,16 +68,17 @@ function boardRows(dir) {
  * @param {object|null} pit board row pit block
  * @param {Object<string, object>} quarters singleQuarters() of the firm
  * @param {number} tol relative tolerance
+ * @param {string} [field] board series, compared over its own period ends
  * @returns {{cells:object[], boardNewest:string|null, dartNewest:string|null, boardError:string|null}}
  */
-function compareTicker(pit, quarters, tol) {
+function compareTicker(pit, quarters, tol, field = 'revenueQ') {
   const cells = [];
-  const values = pit && pit.revenueQ, ends = pit && pit.revenueQEnds, fx = pit && pit.fxRateApplied;
+  const values = pit && pit[field], ends = pit && pit[field + 'Ends'], fx = pit && pit.fxRateApplied;
   let boardError = null;
   if (!pit) boardError = 'board row without pit block';
   else if (pit.reportingCurrencyOriginal !== 'KRW') boardError = 'board currency is not KRW (' + pit.reportingCurrencyOriginal + ')';
   else if (!Number.isFinite(fx) || fx <= 0) boardError = 'board fxRateApplied missing or invalid';
-  else if (!Array.isArray(values) || !Array.isArray(ends) || values.length !== ends.length) boardError = 'board revenueQ and revenueQEnds missing or of unequal length';
+  else if (!Array.isArray(values) || !Array.isArray(ends) || values.length !== ends.length) boardError = `board ${field} and ${field}Ends missing or of unequal length`;
   const dartEnds = Object.keys(quarters).filter((e) => quarters[e].value != null && !quarters[e].yearContradicted).sort();
   const dartNewest = dartEnds.length ? dartEnds[dartEnds.length - 1] : null;
   if (boardError) return { cells, boardNewest: null, dartNewest, boardError };
@@ -199,6 +204,76 @@ function compare(store, rows, tol = 0.01) {
   return { summary, firms: [...firms.values()] };
 }
 
+/**
+ * Coverage of the statement store: per line and period end the board listings and firms with a value and, the reverse,
+ * with which named gap (value + gaps = all board listings), and the board gross profit against the filed one.
+ * @param {object} store parsed revenue store (ticker mapping, fiscal year end)
+ * @param {object} statements parsed statement store
+ * @param {Map<string, {board:string, pit:object}>} rows boardRows() result
+ * @param {number} [tol] relative tolerance (default 0.01)
+ * @returns {{listings:number, firms:number, lines:object, grossProfit:object}} lines[line][period end] = {value, gaps}, each {listings, firms}
+ */
+function statementCoverage(store, statements, rows, tol = 0.01) {
+  const read = [...rows].map(([ticker, { pit }]) => {
+    const m = store.tickers[ticker];
+    const r = m ? readStatements(statements.companies[m.corpCode], store.companies[m.corpCode]) : { status: 'unmatched', quarters: [], years: [], balance: [] };
+    // a year stands beside the quarter that ends on the same day
+    const periods = new Map([...r.quarters.map((q) => [q.end, q]), ...r.years.map((y) => ['FY ' + y.end, y]), ...r.balance.map((b) => ['at ' + b.end, b])]);
+    return { ticker, firm: m ? m.corpCode : ticker, pit, status: r.status, periods };
+  });
+  const seen = {}; // line -> period -> true, from the firms that have a row
+  for (const { periods } of read) for (const [p, row] of periods) for (const n of Object.keys(row)) if (n !== 'end') (seen[n] = seen[n] || {})[p] = true;
+  const lines = {};
+  for (const [n, periods] of Object.entries(seen)) {
+    lines[n] = {};
+    for (const p of Object.keys(periods).sort().reverse()) {
+      const groups = {};
+      for (const r of read) {
+        const c = r.periods.get(p) && r.periods.get(p)[n];
+        const g = c ? (c.value === null ? c.gap : 'value') : r.status === 'ok' ? 'report-not-stored' : r.status;
+        groups[g] = groups[g] || { listings: 0, firms: new Set() };
+        groups[g].listings += 1; groups[g].firms.add(r.firm);
+      }
+      const { value = { listings: 0, firms: 0 }, ...gaps } = Object.fromEntries(Object.entries(groups).map(([g, v]) => [g, { listings: v.listings, firms: v.firms.size }]));
+      lines[n][p] = { value, gaps };
+    }
+  }
+  const cells = {}, boardErrors = {}, disagree = [];
+  for (const r of read) {
+    const ours = Object.fromEntries([...r.periods].filter(([p]) => /^\d/.test(p)).map(([p, row]) => [p, row.grossProfit]));
+    const c = compareTicker(r.pit, ours, tol, 'grossProfitQ');
+    if (c.boardError) boardErrors[c.boardError] = (boardErrors[c.boardError] || 0) + 1;
+    for (const x of c.cells) {
+      cells[x.cat] = (cells[x.cat] || 0) + 1;
+      if (x.cat === 'disagree') disagree.push({ ticker: r.ticker, ...x });
+    }
+  }
+  return { listings: read.length, firms: new Set(read.map((r) => r.firm)).size, lines,
+    grossProfit: { level: 'board listing and quarter end', tolerance: tol, cells, boardErrors, disagree } };
+}
+
+/** Second part of the report: reads the statement store next to the revenue store, prints and writes the coverage. */
+function reportStatements(storeFile, store, rows, tol, out, say, key) {
+  const file = statementsFileOf(storeFile);
+  if (!fs.existsSync(file)) { say('[kr-dart-report] no statement store at ' + file); return null; }
+  const res = statementCoverage(store, JSON.parse(fs.readFileSync(file, 'utf8')), rows, tol);
+  say(`[kr-dart-report] statements: ${res.listings} board listings, ${res.firms} firms; listings/firms with a value, newest three periods, then the most frequent gap`);
+  for (const [n, periods] of Object.entries(res.lines)) {
+    say(`[kr-dart-report]   ${n}: ` + Object.entries(periods).filter(([p]) => !p.startsWith('FY')).slice(0, 3).map(([p, c]) => {
+      const top = Object.entries(c.gaps).sort((a, b) => b[1].listings - a[1].listings)[0];
+      return `${p} ${c.value.listings}/${c.value.firms}` + (top ? ` (${top[0]} ${top[1].listings}/${top[1].firms})` : '');
+    }).join(', '));
+  }
+  const g = res.grossProfit;
+  say(`[kr-dart-report] board gross profit, quarters of board listings: ${JSON.stringify(g.cells)}; board not comparable ${JSON.stringify(g.boardErrors)}; `
+    + `disagree: ${g.disagree.map((d) => d.ticker + ' ' + d.periodEnd).join(', ') || 'none'}`);
+  if (out) {
+    writeFileAtomic(statementsFileOf(out), K.redactKey(JSON.stringify({ generatedAt: new Date().toISOString(), ...res }, null, 1) + '\n', key));
+    say('[kr-dart-report] written ' + statementsFileOf(out));
+  }
+  return res;
+}
+
 function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
   const key = process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '';
   const say = (m) => log(K.redactKey(m, key));
@@ -209,7 +284,8 @@ function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
   if (!(tol > 0 && tol < 1)) throw new Error('--tolerance must be between 0 and 1');
   if (!fs.existsSync(storeFile)) { say('[kr-dart-report] no store at ' + storeFile + ': nothing to compare'); return null; }
   const store = JSON.parse(fs.readFileSync(storeFile, 'utf8'));
-  const res = compare(store, boardRows(boardDir), tol);
+  const rows = boardRows(boardDir);
+  const res = compare(store, rows, tol);
   res.summary.boardDay = path.basename(boardDir);
   res.summary.storeSources = Object.keys(store.sources || {}).length;
   const s = res.summary;
@@ -226,6 +302,7 @@ function main(argv = process.argv.slice(2), log = (m) => console.log(m)) {
     writeFileAtomic(out, K.redactKey(JSON.stringify({ generatedAt: new Date().toISOString(), ...res }, null, 1) + '\n', key));
     say('[kr-dart-report] written ' + out);
   }
+  reportStatements(storeFile, store, rows, tol, out, say, key);
   return res;
 }
 
@@ -233,4 +310,4 @@ if (require.main === module) {
   try { main(); } catch (e) { console.error('::error::kr-dart-shadow-report: ' + K.redactKey(e && e.message, process.env.OPENDART_API_KEY || process.env.OPENDART_KEY || '')); process.exitCode = 1; }
 }
 
-module.exports = { compare, compareTicker, boardRows, main, THRESHOLD, MIN_COVERAGE };
+module.exports = { compare, compareTicker, statementCoverage, boardRows, main, THRESHOLD, MIN_COVERAGE };
