@@ -40,6 +40,7 @@ The report that a split is in force is now also a sign by itself. Its sentence n
 
 ## Limits
 
-- Neither firm is admitted by this. The size step still needs the cover passage of the count and the check for new shares after it, and both lack a board reading.
+- Neither firm is admitted by this: both lack a board reading (SNDK: the two readers disagree; SITM: nobody has read its annual report).
+- Size evidence of the two, made from documents on disk: the cover passages name each count without own shares, and the step for new shares picks neither firm, because no filing after the count is a priced prospectus or an 8-K with item 3.02 or 2.01. The size report then proves both amounts in full.
 - `scripts/official-size-report.js` leaves a firm without an entry in `--new-shares` as it is. Run the step for new shares again before the size report, otherwise a settled split passes without that check.
 - `splitFacts` is written by `scripts/sec-share-events-fetch.js --step events` from the cached texts. An older `events.json.gz` lacks it, and every split then stays open.
