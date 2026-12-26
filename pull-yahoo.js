@@ -48,7 +48,7 @@ const { applyMarketCapGuard, marketCapFloor, tradingRate, retainStalePriceHold, 
 const { sizeExitRunDay } = require('./lib/size-exits.js');
 const { loadStatementCurrencyTable, statementFactor, statementRowPending, holdStatementSeries } = require('./lib/statement-currency-hand-table.js');
 const STATEMENT_CCY_TABLE = loadStatementCurrencyTable();
-const { loadReportingCurrencyTable, reportingCurrencyFill, applyReportingRowHold, reportingRowPending, keepHoldClock, holdRow, heldCounters } = require('./lib/reporting-currency-hand-table.js');
+const { loadReportingCurrencyTable, reportingCurrencyFill, applyReportingRowHold, reportingRowPending, relabelGuessedCurrency, keepHoldClock, holdRow, heldCounters } = require('./lib/reporting-currency-hand-table.js');
 const REPORTING_CCY_TABLE = loadReportingCurrencyTable();
 // Validate before any pull or per-ticker FX catch can run.
 const yahooQ4 = require('./lib/yahoo-q4-known-cases.js');
@@ -5298,7 +5298,9 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const revenueZeroRule = [...(fts.annualFin || []), ...(fts.quarterlyFin || [])].some(_revenueOutageRow);
         const revenueNonZeroEnds = { annual: _nonZeroOperatingRevenueEnds(revenueZeroRule ? fts.annualFin : [], stock.ticker, 'annualRev'),
           quarterly: _nonZeroOperatingRevenueEnds(revenueZeroRule ? fts.quarterlyFin : [], stock.ticker, 'revenueQ') };
-        const storedRevenue = { annual: _storedRevenue(_parsedSnapshot, 'annual'), quarterly: _storedRevenue(_parsedSnapshot, 'quarterly') };
+        const storedOf = series => relabelGuessedCurrency(_storedRevenue(_parsedSnapshot, series), _parsedSnapshot && _parsedSnapshot.meta,
+          canonical.meta.reportingCurrency, REPORTING_CCY_TABLE);
+        const storedRevenue = { annual: storedOf('annual'), quarterly: storedOf('quarterly') };
         const revenueCtx = series => ({ outage: outageRun, storedEnds: new Set([...storedRevenue[series].keys(), ..._disprovedZeroEnds(_parsedSnapshot, series)]),
           stored: _withoutDisprovedZeros(storedRevenue[series], revenueNonZeroEnds[series]), currency: canonical.meta.reportingCurrency,
           quoteSummary: series === 'annual' ? qsRevenue(canonical.annual.annualRev, canonical.annual.annualRevEnds)

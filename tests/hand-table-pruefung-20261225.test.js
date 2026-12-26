@@ -25,7 +25,7 @@ const row = (ticker) => {
   assert.deepEqual(validateUniverse(feed, 1000), []);
   return feed.rows[0];
 };
-const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T'], NO_PS = ['PEXIP.OL', 'PXPHF', 'VHM.VN'];
+const NO_PE = ['HNGE', 'MCX.BO', 'MCX.NS', '688428.SS', '285A.T'], NO_PS = ['PEXIP.OL', 'PXPHF'];
 
 test('filter: the wrong ratio is empty with one German sentence, every other ratio stays', () => {
   const free = row('KBH');
@@ -42,6 +42,15 @@ test('filter: the wrong ratio is empty with one German sentence, every other rat
     assert.deepEqual([r.ps, r.evs, r.pe], [undefined, undefined, free.pe], t);
     assert.equal(r.aus.filter((a) => /^P\/S und EV\/Sales werden nicht gezeigt, weil Yahoo /.test(a)).length, 1, t);
   }
+});
+
+// 26.12.2026: bonus shares of August 2026, missing in the vendor's sales ratios and counted twice in one quarter's earnings per share.
+test('Vinhomes: both sales ratios, the P/E and the quarterly earnings per share are empty with one sentence', () => {
+  const free = row('KBH'), r = row('VHM.VN');
+  assert.deepEqual([r.ps, r.evs, r.pe, r.peSt], [undefined, undefined, undefined, 'unbekannt']);
+  assert.deepEqual([r.mc, r.g, r.dy], [free.mc, free.g, free.dy]);
+  assert.equal(r.aus.filter((a) => /^P\/S, EV\/Sales, P\/E und die Quartalsgewinne je Aktie werden nicht gezeigt, weil Yahoo /.test(a)).length, 1);
+  assert.deepEqual(F.reviewHold('VHM.VN').metrics, ['priceSales', 'enterpriseToRevenue', 'pe', 'quarterlyEps']);
 });
 
 // EV/Sales on an enterprise value that the annual report refutes; the sister listings of the same firms keep theirs.

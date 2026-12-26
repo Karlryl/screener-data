@@ -81,10 +81,10 @@ test('Pasqal has no score, no growth and no P/S; without the rows the wrong valu
   const raw = snapshots.PSQL, fx = raw.meta.fxRateApplied, q = table.quarantines.find(x => x.ticker === 'PSQL');
   assert.equal(raw.meta.reportingCurrencyOriginal, 'EUR');
   assert.ok(Math.abs(v(raw.annual.annualRev[0]) / fx / 16468e3 - 1.1746) < 1e-3); assert.ok(Math.abs(v(raw.annual.annualRev[1]) / fx / 3508e3 - 1.0406) < 1e-3);
-  const without = { ...table, quarantines: table.quarantines.filter(x => x !== q), reviewHolds: table.reviewHolds.filter(x => x.ticker !== 'PSQL') };
+  const without = { ...table, quarantines: table.quarantines.filter(x => x !== q), reviewHolds: table.reviewHolds.filter(x => x.ticker !== 'PSQL'), metricHolds: table.metricHolds.filter(x => x.ticker !== 'PSQL') };
   const scored = config => score.scoreUniverse([applyFinancialCases(structuredClone(raw), config).snapshot], formulas)[0];
   const feed = config => buildUniverse({ snapshots: [applyFinancialCases(structuredClone(raw), config).snapshot], excluded: new Map([['PSQL', ['data-suspect']]]), generatedAt: '2026-12-19T05:00:00.000Z' }).rows[0];
-  assert.ok(Number.isFinite(scored({ table: without }).score), 'the guard is the row itself'); assert.equal(feed({ table: without }).g, 429.91); assert.equal(feed({ table: without }).ps, 31.23);
+  assert.ok(Number.isFinite(scored({ table: without }).score), 'the guard is the row itself'); assert.equal(feed({ table: without }).g, 429.91); assert.equal(feed({ table: without }).ps, 31.23); assert.equal(feed({ table: without }).gm, 60.65);
   assert.equal(scored().score, null); assert.equal(scored().reason, 'data-suspect'); assert.equal(scored().reasonText, q.reason);
-  for (const k of ['g', 'g3', 'ps', 'evs']) assert.equal(feed()[k], undefined, k);
+  for (const k of ['g', 'g3', 'ps', 'evs', 'gm']) assert.equal(feed()[k], undefined, k);
 });
