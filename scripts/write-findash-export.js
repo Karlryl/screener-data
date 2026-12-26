@@ -683,7 +683,7 @@ function newerReportHint(meta, leg, { existing = null, heldSibling = null, store
 }
 
 // Codes lib/g31-recency.js sets without a checked source (pairHinweis flags, joined by '+', and the recency label).
-const AUTO_HINT_CODES = new Set(['aktuell-gross', 'vorjahr-klein', 'quartalssumme', 'aelteres-quartalspaar']);
+const AUTO_HINT_CODES = new Set(['aktuell-gross', 'vorjahr-klein', 'quartalssumme', 'aelteres-quartalspaar', 'vorjahr-errechnet', 'quartal-errechnet']);
 function ergaenzeWachstumsBasis(out, snapshotStore = 'auto') {
   let derivations = snapAbleitungenFuer(out.ticker, snapshotStore);
   const wert = out.revGrowthYoYPct;
