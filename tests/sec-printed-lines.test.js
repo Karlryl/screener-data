@@ -172,6 +172,8 @@ test('purchases: money that came in and rows of unknown content never count as p
   assert.deepEqual(capex([PPE, 'Additions to property, plant, and equipment', -829], [':PaymentsToAcquireOtherProductiveAssets', 'Additions to other long-term assets', -2]), [-829, 'investment-row-cannot-be-split'], 'PKG');
   assert.deepEqual(capex([PPE, 'Capital expenditures', -43], [':PaymentsToAcquireIntangibleAssets', 'Cash paid for software and intellectual property licenses', -20]), [-43, -63], 'LSCC');
   assert.deepEqual(capex([':PaymentsToAcquireOtherProductiveAssets', 'Ground property and equipment, including technology', -978], ['x:Fleet', 'Flight equipment, including advance payments', -3000]), ['part-of-the-purchases', 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'DAL');
+  for (const [what, kind] of [['equity securities', null], ['limited partnerships', null], ['a joint venture', null], ['water systems', 'plant']]) assert.equal(investmentKind({ concept: 'x:Own', label: 'Capital investments in ' + what }), kind, what + ' (invented)');
+  assert.deepEqual(capex([PPE, 'Purchases of property, plant and equipment', -100], ['x:Own', 'Capital investments in equity securities', -50]), [-100, -100], 'shares are no plant (invented)');
   assert.deepEqual(own('cash', [[':NetCashProvidedByUsedInOperatingActivities', 'Cash from operations', 1], ['x:Debt', 'Additions to debt', 500], [':NetCashProvidedByUsedInFinancingActivities', 'Cash from financing', 1], [PPE, 'Capital expenditures', -40], [':NetCashProvidedByUsedInInvestingActivities', 'Cash from investing', 1]], 'capex'), -40, 'AA prints financing above investing');
 });
 test('depreciation alone, amortisation mixed with other items and a row printed twice', () => {
@@ -241,4 +243,420 @@ test('no quarter is derived from a year whose payment is filed the other way rou
   };
   assert.deepEqual([read(906002).value, read(906002).derivation], [500001, 'year-minus-9M']);
   assert.deepEqual([read(-243001).value, read(-243001).reason], [null, 'negative']);
+});
+test('rare rows that only stand near a line are not that line (findash report check, 2026-12-22)', () => {
+  const PPE = ':PaymentsToAcquirePropertyPlantAndEquipment', OTHER = ':PaymentsForProceedsFromOtherInvestingActivities', capex = (...rows) => own('cash', flow('investing', ...rows), 'capex');
+  assert.equal(capex(['x:Own', 'Company-funded', -489607], [':PaymentsForProceedsFromRemovalCosts', 'Cost to retire utility plant, net of salvage', -3149]), 'not-on-statement', 'HTO');
+  assert.equal(capex([':PaymentsForProceedsFromRemovalCosts', 'Utility plant, net of salvage', -3149]), 'not-on-statement', 'the tag alone says it');
+  assert.equal(capex([PPE, 'Capital expenditures (excludes assets placed under finance lease)', -3824], [OTHER, 'Cost to retire property and other investing activities', -214]), -3824, 'CMS');
+  assert.equal(capex([OTHER, 'Other, including capital expenditures', -24]), 'investment-row-cannot-be-split', 'BFH');
+  assert.equal(capex([':PaymentsToAcquireOtherProductiveAssets', 'Renewals and replacements', -100], [':PaymentsForCapitalImprovements', 'Return on investment', -46]), -146, 'HST');
+  assert.equal(capex(['x:Own', 'Reduction of cash from derecognition of property in receivership', -5], [':PaymentsForCapitalImprovements', 'Additions to building and improvements', -42]), -42, 'ESRT');
+  assert.equal(capex([PPE, 'Utility business construction and acquisition expenditures', -342], [':PaymentsToAcquireOtherProductiveAssets', 'Other construction and acquisition expenditures', -72]), -414, 'LNT');
+  assert.equal(capex([':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Other property and equipment', -162], [PPE, 'Total property and equipment additions', -696]), -696, 'ALK: the total stands for its parts');
+  assert.equal(capex([PPE, 'Purchase of furniture, fixtures and equipment', -5], ['x:C', 'Contributions to Partnerships', -85]), -5, 'HLNE: partnerships are no ships');
+  assert.equal(capex([PPE, 'Purchases of property and equipment', -12], [':PaymentsToAcquireFinanceReceivables', 'Issuance of secured revolving credit facility', -30]), -12, 'ENPH');
+  assert.equal(capex([PPE, 'Purchases of fixed assets', -8], ['x:V', 'Deconsolidation of previously consolidated vehicles', -107]), -8, 'TPG');
+  assert.equal(capex(['x:T', 'Purchases of tools, dies, and molds', -71], [':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of other property, plant, and equipment', -111]), -182, 'MAT');
+  for (const label of ['Capital expenditures, including cost of removal', 'Capital expenditures, net of cost of removal']) assert.equal(capex([PPE, label, -100]), -100, label);
+  assert.equal(capex([PPE, 'Capital expenditures', null]), 'printed-only-for-parts-of-the-firm', 'CMS 2024: 3,018 filed for ongoing capital expenditures, none for the firm');
+  assert.equal(capex([PPE, 'Additions', null], [':PaymentsToAcquireProductiveAssets', 'Acquisition of gathering systems and facilities', -70]), 'printed-only-for-parts-of-the-firm', 'AM');
+  assert.equal(capex([PPE, 'Purchases of equipment', -50], [':PaymentsToAcquireProductiveAssets', 'Acquisitions of property from third parties', null]), -50, 'an acquisition without an amount takes nothing away');
+  assert.equal(capex([PPE, 'Plant construction and other property additions', null], ['x:P', 'Plant construction and other property additions (including nuclear fuel)', -2776]), -2776, 'D: the blank row is that of the subsidiary');
+  assert.deepEqual(['Costs of retirement of property', 'Cost to remove utility plant'].map((l) => capex(['x:R', l, -5])), ['not-on-statement', 'not-on-statement']);
+  const paid = (...rows) => own('cash', flow('financing', ...rows), 'dividendsPaid'), MINOR = ':PaymentsOfDividendsMinorityInterest';
+  assert.equal(paid(['x:PaymentsOfOrdinaryDividendsCommonStockAndPreferredStock', 'Preferred dividends and distributions to stockholders', -2793], [MINOR, 'Distributions to limited partners', -439]), 'common-and-preferred-dividends-together', 'SPG');
+  assert.equal(paid([MINOR, 'ACM Shanghai dividends', -7]), 'not-on-statement', 'ACMR');
+  assert.equal(paid([MINOR, 'Payment of dividends', -287]), -287, 'HUBB files its own dividend under this tag');
+  assert.equal(paid([':ProceedsFromPaymentsToMinorityShareholders', 'Distributions to limited partners in consolidated partnerships, net', -3], ['x:A', 'Dividends paid to common stockholders', -400]), -400, 'REG');
+  assert.equal(paid([':PaymentsOfDividendsPreferredStockAndPreferenceStock', 'Dividends paid on CPS', -39]), 'not-on-statement', 'FLR');
+  assert.equal(paid(['x:W', 'Tax withholding payments made on shares and dividends', -52]), 'not-on-statement', 'TEVA');
+  for (const l of ['Distributions to BellRing Brands, Inc., net', 'Cash distributions to Legence Parent', 'Distributions to or on behalf of Symbotic Holdings LLC partners', 'Payment of dividend to former Parker shareholders', 'Preacquisition dividends paid to former TSYS shareholders',
+    'Other payments and distributions', 'Capital contributions (distributions) to Hess associated with acquisitions', 'Distributions to limited liability company unit holders', 'Distributions to CSI Compressco public unitholders', 'Dividend to US Holding', 'Dividend from investment', 'Distributions from (to) Post Holdings, Inc., net', 'Distribution to MSG Entertainment', 'Distribution to related parties for the settlement of share-based awards']) assert.equal(paid(['x:P', l, -50]), 'not-on-statement', l);
+  assert.equal(paid([':PaymentsToMinorityShareholders', 'Distributions', -4]), 'not-on-statement', 'filed as paid to other owners');
+  assert.equal(paid(['x:L', 'Distributions to limited partners', -90], ['x:N', 'Purchases from noncontrolling shareholders', -1]), -90, 'a partnership');
+  assert.equal(paid(['x:L', 'Distributions to limited partners', -90], ['x:N', 'Loans to shareholders', -1]), 'not-on-statement');
+  assert.equal(paid(['x:C', 'Dividends paid to common stockholders/ Distributions to partners', -391], ['x:N', 'Loans to shareholders', -1]), -391, 'REG');
+  assert.equal(paid(['x:C', 'Dividends to shareholders', -9]), -9);
+  assert.equal(paid(['x:D', 'Dividends paid, including tax withholding', -90]), -90);
+  const short = (...rows) => own('balance', [...rows, [':Assets', 'Total assets', 900], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D), now = [':AssetsCurrent', 'Total current assets', 500];
+  assert.equal(short(now, [':MarketableSecuritiesNoncurrent', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'FICO');
+  assert.equal(short([':MarketableSecuritiesNoncurrent', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'the tag alone says it');
+  assert.equal(short(now, ['x:M', 'Marketable securities', 52]), 'printed-among-noncurrent-assets', 'the place alone says it');
+  assert.equal(short([':ShortTermInvestments', 'Short-term investments', 52], now), 52);
+  assert.equal(short([':ShortTermInvestments', 'Investment in Eton Pharmaceuticals', 7], now), 'label-names-another-line', 'HROW');
+  assert.equal(short(now, [':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ['x:M', 'Marketable securities', 52]), 52, 'the total printed above its parts');
+  assert.equal(short([':EquitySecuritiesFvNiCurrentAndNoncurrent', 'Marketable securities', 52]), 52, 'ESS: a balance sheet without a current part');
+  assert.equal(short(now, ['x:M', 'Short-term marketable securities', 52]), 52);
+  assert.equal(short(now, [':MarketableSecuritiesCurrent', 'Marketable securities', 10]), 10, 'the tag says current');
+  assert.equal(short([':ShortTermInvestments', 'Investment in convertible notes', 32], now), 32, 'ACEL');
+  const debt = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], [':LiabilitiesCurrent', 'Total current liabilities', 9], ...rows, [':StockholdersEquity', 'Total equity', 40]], 'longTermDebtNoncurrent', D), COSTS = [':DeferredFinanceCostsNet', 'Less: unamortized term loan deferred financing costs', -4];
+  assert.deepEqual([debt(COSTS), debt(COSTS, [':SecuredDebt', 'Long-term debt, net', 179])], ['not-on-statement', 179], 'TH');
+  assert.equal(debt(['x:D', 'Debt', 4305], ['x:C', 'Less unamortized debt issuance costs', 25], [':LongTermDebt', 'Debt less unamortized debt issuance costs', 4280]), 4280, 'GBDC: the total takes the costs up');
+  assert.equal(debt(['x:L', 'Term loan', 500], ['x:C', 'Less: unamortized debt issuance costs', -5], ['x:S', 'Senior notes, net', 300]), 795, 'costs of a loan printed gross stay');
+  assert.equal(debt([':OtherLiabilitiesNoncurrent', 'Total Liabilities, Other than Long-term Debt', 1454], [':LongTermDebtNoncurrent', 'Long-term debt', 2385]), 2385, 'OGS');
+  assert.equal(short(now, [':MarketableSecuritiesCurrent', 'Marketable Securities, Current', 10]), 10, 'ANF: the data set prints the row at the end');
+});
+/** The five debt lines of a balance sheet: rows before and after the current total, amounts in millions. */
+const debtLines = (now, later, more = []) => { const st = statement('balance', D, [[':Assets', 'Total assets', 100000], ...now, [':LiabilitiesCurrent', 'Total current liabilities', 9999], ...later, [':StockholdersEquity', 'Total equity', 40]], 0.05); st.rows.push(...more);
+  const a = printedLines([st]); return Object.fromEntries(['longTermDebtCurrent', 'shortTermBorrowings', 'debtCurrent', 'longTermDebtNoncurrent', 'longTermDebtTotal'].map((l) => { const x = a(l, D); return [l, x.rows ? Math.round(x.rows.reduce((s, r) => s + r.values[D], 0) * 1000) / 1000 : x.reason]; })); };
+test('debt: a part never stands for the whole', () => {
+  const LTD = [':LongTermDebtNoncurrent', 'Long-term debt', 3965.6];
+  assert.deepEqual(debtLines([[':LongTermDebtCurrent', 'Current maturities of long-term debt', 400], [':ShortTermBorrowings', 'Total short-term debt', 315]], [LTD]), { longTermDebtCurrent: 400, shortTermBorrowings: 315, debtCurrent: 715, longTermDebtNoncurrent: 3965.6, longTermDebtTotal: 4365.6 }, 'VMC: the total is not that of the row above');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Current maturities of long-term debt', 0.5], [':ShortTermBorrowings', 'Total short-term debt', 95]], [LTD]).debtCurrent, 95.5, 'VMC 2024: also where it is larger');
+  assert.deepEqual(debtLines([[':OtherShortTermBorrowings', 'Other Short-term Debt', 1864], ['x:F', 'Fuel', 7], [':ShortTermBorrowings', 'Total Short-term Debt', 2614]], []).debtCurrent, 2614, 'a larger total of the same term stands for its rows');
+  assert.equal(debtLines([[':LongTermDebtAndCapitalLeaseObligationsCurrent', 'Securities due within one year', 5701], [':ShortTermBorrowings', 'Notes payable', 1673]], [LTD]).debtCurrent, 7374, 'SO');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Less: current maturities', 25.5], [':ShortTermBorrowings', 'Short-term borrowing', 245.3]], []).longTermDebtCurrent, 25.5, 'CPK');
+  assert.deepEqual(debtLines([[':LinesOfCreditCurrent', 'Asset-backed debt – current portion', 2016], [':ConvertibleDebtCurrent', 'Convertible senior notes – current portion', 59]], [[':LongTermLineOfCredit', 'ASSET-BACKED DEBT – Net of current portion', 348], [':ConvertibleDebtNoncurrent', 'CONVERTIBLE SENIOR NOTES – Net of current portion', 639]]), { longTermDebtCurrent: 2075, shortTermBorrowings: 'not-on-statement', debtCurrent: 2075, longTermDebtNoncurrent: 987, longTermDebtTotal: 3062 }, 'OPEN');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Current portion of long-term debt', 147], [':ShortTermBankLoansAndNotesPayable', 'Short-term borrowings—trade receivable securitization facility', 873]], []).debtCurrent, 1020, 'TDG');
+  assert.equal(debtLines([['x:Coll', 'Obligations collateralized by finance receivables', 2064.1], [':LongTermDebtCurrent', 'Current maturities of long-term debt', 5.5]], []).debtCurrent, 2069.6, 'KAR');
+  assert.equal(debtLines([], [LTD, ['x:LongTermDebtExcludingCurrentMaturitiesAssetBased', 'Asset-based long-term debt', 302]]).longTermDebtNoncurrent, 4267.6, 'WMG');
+});
+test('debt: names of loans that the first pattern passed over', () => {
+  for (const label of ['Accounts receivable securitization', 'Other debts, non-current', 'Amounts due banks', 'Insurance premium financing payable', 'Term notes', 'Exchangeable notes', 'Notes due 2026, net', 'Subordinated capital notes', 'Warehouse funding facilities', 'Secured financing', 'Long-term debtrelated party', 'Notes', 'Notes issued by securitization trusts', 'Securitization facility', 'Advances from FHLB', 'Junior subordinated debentures (issued in connection with Trust Preferred Securities)', 'Non-recourse debt (secured by assets of $573 million)'])
+    assert.equal(debtLines([], [['x:B', label, 80], [':LongTermDebtNoncurrent', 'Long-term debt', 20]]).longTermDebtNoncurrent, 100, label);
+});
+test('debt: where capital is printed first, the due part alone is not the long-term debt', () => {
+  const cpk = (...more) => own('balance', [[':Assets', 'Total assets', 3737.8], [':StockholdersEquity', 'Total stockholders equity', 1499.1], ...more, [':CapitalizationLongtermDebtAndEquity', 'Total capitalization', 2748.7], [':LongTermDebtCurrent', 'Less: current maturities', 25.5], [':LiabilitiesCurrent', 'Total current liabilities', 459.8], [':LiabilitiesAndStockholdersEquity', 'Total', 3737.8]], 'longTermDebtTotal', D);
+  assert.deepEqual([cpk(), cpk([':LongTermDebtNoncurrent', 'Long-term debt, net of current maturities', 1249.6])], ['only-the-due-part-on-statement', 1275.1], 'CPK');
+  const mge = own('balance', [[':Assets', 'Total Assets', 3359.8], [':LongTermDebtCurrent', 'Long-term debt due within one year', 5.5], [':LiabilitiesCurrent', 'Total Current Liabilities', 188.2], [':StockholdersEquity', 'Common shareholders equity', 1481.5], [':LongTermDebtNoncurrent', 'Long-term debt', 877.9], [':CapitalizationLongtermDebtAndEquity', 'Total Capitalization', 2359.3], [':LiabilitiesAndStockholdersEquity', 'Total', 3359.8]], 'longTermDebtTotal', D);
+  assert.equal(mge, 883.4, 'MGEE: long-term debt below the equity');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Current portion of debt', 418.4]], []).longTermDebtTotal, 418.4, 'LRN: everything is due within a year');
+});
+test('debt: a row filed as debt whose name does not say what it is empties the lines it can belong to', () => {
+  const NOTES = [':ConvertibleLongTermNotesPayable', 'Convertible senior notes', 470.3];
+  assert.deepEqual(debtLines([[':CommercialPaper', 'Commercial paper', 100]], [['x:LongTermDebtWithFullRecourseNoncurrent', 'Full recourse', 957], NOTES]), { longTermDebtCurrent: 'not-on-statement', shortTermBorrowings: 100, debtCurrent: 100, longTermDebtNoncurrent: 'debt-row-not-understood', longTermDebtTotal: 'debt-row-not-understood' }, 'a loan of the later section leaves the current lines');
+  assert.equal(debtLines([], [['x:LongTermDebtWithFullRecourseNoncurrent', 'Full recourse', 0], NOTES]).longTermDebtNoncurrent, 470.3, 'a row of zero hides nothing');
+  for (const [concept, label] of [[':LongTermDebtNoncurrent', 'Deferred royalty obligation'], [':LongTermNotesPayable', 'Payables related to Tax Receivable Agreement'], [':LiabilitiesOtherThanLongtermDebtNoncurrent', 'Total other'], [':OtherLongTermDebtNoncurrent', 'Other long-term liabilities'], [':LongTermDebtNoncurrent', 'TOTAL NONCURRENT LIABILITIES']])
+    assert.equal(debtLines([], [NOTES, [concept, label, 50]]).longTermDebtNoncurrent, 470.3, label);
+  assert.equal(debtLines([], [[':OtherBorrowings', 'Other', 30], NOTES, ['x:T', 'Total long-term debt', 500.3]]).longTermDebtNoncurrent, 500.3, 'a printed total takes the row up');
+  assert.equal(debtLines([], [[':DebtInstrumentCarryingAmount', 'Principal amount', 180], ['x:D', 'Less: unamortized original issue discount', 2], [':LongTermDebt', 'Long-term debt, net', 178]]).longTermDebtNoncurrent, 178, 'TH');
+  assert.deepEqual(['Current portion of long-term debt, net', 'Current portion of long-term debt'].map((l) => debtLines([[':LongTermDebtCurrent', l, 179.2], [':DebtInstrumentUnamortizedDiscount', 'Less: unamortized original issue discount', -1.8]], []).debtCurrent), [179.2, 'debt-row-not-understood'], 'TH: a discount counts only below a loan that is not net of it');
+  assert.equal(debtLines([[':InterestPayableCurrent', 'Accrued interest on long-term debt', 60]], [NOTES]).longTermDebtNoncurrent, 470.3, 'MGM: interest printed apart');
+  assert.equal(debtLines([['x:A', 'Accrued interest and notes payable', 60]], [NOTES]).debtCurrent, 'debt-together-with-other-payables');
+});
+test('debt: other things near a loan are none', () => {
+  const LTD = [':LongTermDebtNoncurrent', 'Long-term debt', 12224];
+  assert.equal(debtLines([], [[':FinanceLeaseLiabilityNoncurrent', 'Long-term financing obligations', 12759], LTD]).longTermDebtNoncurrent, 12224, 'CZR');
+  assert.equal(debtLines([], [[':OtherLiabilitiesNoncurrent', 'Long-term obligations', 567], LTD]).longTermDebtNoncurrent, 12224, 'XOM');
+  assert.equal(debtLines([[':OtherLiabilitiesCurrent', 'Current maturities of other long-term obligations', 14.7], [':DebtCurrent', 'Current maturities of debt', 22.7]], []).debtCurrent, 37.4, 'HNI');
+  const undivided = (...rows) => own('balance', [[':Assets', 'Total assets', 100000], ...rows, [':Liabilities', 'Total liabilities', 9999], [':StockholdersEquity', 'Total equity', 40]], 'longTermDebtTotal', D);
+  assert.equal(undivided(['x:S', 'Subordinated income incentive fees payable', 35], [':LongTermDebt', 'Debt', 7351]), 7351, 'FSK');
+  assert.equal(undivided([':OtherSecuredFinancings', 'Other secured financings', 24], [':UnsecuredLongTermDebt', 'Unsecured long-term borrowings', 300]), 300, 'GS: secured financings are of any term');
+});
+test('debt: a page row printed only for a kind of debt empties the lines, the statement of a subsidiary does not', () => {
+  const row = (concept, label, v, axis) => ({ concept, label, values: [v], member: !!axis, axis }), page = (axis, kind = 'balance') => fromPage({ unit: 1, columns: [D], rows: [row('us-gaap:SecuredLongTermDebt', 'Real estate loan-net', 14.4), row('us-gaap:LongTermNotesAndLoans', 'Term loan-net', 1873.8, axis), row('us-gaap:SecuredLongTermDebt', 'Real estate loan-net', 3, axis)] }, kind).rows.map((r) => [r.label, r.values[D]]);
+  assert.deepEqual(page('us-gaap_CreditFacilityAxis'), [['Real estate loan-net', 14.4], ['Term loan-net', undefined]], 'RH');
+  assert.deepEqual([page('dei_LegalEntityAxis'), page('us-gaap_CreditFacilityAxis', 'income')], [[['Real estate loan-net', 14.4]], [['Real estate loan-net', 14.4]]], 'D, PPL');
+  assert.deepEqual([page('srt_ConsolidatedEntitiesAxis').length, page('us-gaap_CreditFacilityAxis', 'cash').length], [2, 2], 'ARES: debt of the consolidated funds; VLO: capital expenditures by segment');
+  assert.equal(debtLines([], [[':SecuredLongTermDebt', 'Real estate loan-net', 14.4]], [{ concept: 'us-gaap:LongTermNotesAndLoans', label: 'Term loan-net', values: {} }]).longTermDebtNoncurrent, 'printed-only-for-parts-of-the-firm');
+});
+test('repurchases: shares of a subsidiary are not the firm\'s own', () => {
+  const bought = (label) => own('cash', flow('financing', [':PaymentsForRepurchaseOfEquity', label, -7]), 'repurchases');
+  assert.deepEqual(["Repurchase of ACM Shanghai's shares", "Repurchase shares of Brink's common stock", "Repurchase of the Company's shares"].map(bought), ['not-on-statement', -7, -7]);
+});
+test('debt: a printed total stands for exactly the rows above it that add up to it', () => {
+  const T = 'Total current portion of long-term debt', DUE = [':LongTermDebtCurrent', 'Current portion of long-term debt', 100], OTHER = ['x:LongTermDebtLimitedRecourse', 'Limited recourse', 50];
+  assert.equal(debtLines([DUE, OTHER, ['x:T', T, 150]], []).debtCurrent, 150, 'a row that is not understood is part of the total');
+  assert.equal(debtLines([DUE, [':FinanceLeaseLiabilityCurrent', 'Finance lease liabilities', 20], ['x:T', T, 120]], []).debtCurrent, 100, 'leases are not');
+  assert.equal(debtLines([DUE, OTHER, ['x:T', T, 150], ['x:A', 'Mortgage loans', 30], ['x:B', 'Term loans', 40], ['x:U', 'Total mortgage and term loans', 70]], []).debtCurrent, 220, 'two groups with a total each');
+  assert.equal(debtLines([], [['x:LongTermDebtFullRecourse', 'Full recourse', 200], [':ConvertibleNotesPayable', 'Convertible notes', 100], [':LongTermDebt', 'Long-term debt', 300]]).longTermDebtNoncurrent, 300, 'a sum without the word total');
+  assert.equal(debtLines([[':ShortTermBorrowings', 'Notes payable', 100], DUE], []).debtCurrent, 200, 'two loans of the same amount');
+  assert.equal(debtLines([[':OtherLiabilitiesCurrent', 'Fuel', 60], [':ShortTermBorrowings', 'Notes payable', 40], [':LongTermDebtCurrent', 'Current maturities', 100]], []).debtCurrent, 140, 'a loan that happens to be the sum of other rows is none');
+  assert.deepEqual([[70, 100], [170, 170]].map(([t]) => debtLines([DUE, ['x:T', T, t]], []).debtCurrent), ['debt-row-not-understood', 170], 'a total below its row is not understood, a larger one stands for it');
+  assert.equal(debtLines([[':ShortTermBorrowings', 'Short-term borrowings', 500], DUE, ['x:T', T, 110]], []).debtCurrent, 610, 'only rows of the same term count for it');
+  const undivided = (...rows) => own('balance', [[':Assets', 'Total assets', 100000], ...rows, [':Liabilities', 'Total liabilities', 9999], [':StockholdersEquity', 'Total equity', 40]], 'longTermDebtTotal', D);
+  assert.equal(undivided([':CommercialPaper', 'Commercial paper', 50], [':LongTermDebt', 'Long-term debt', 300], ['x:T', 'Total debt', 350]), 300, 'a total with the short-term debt is not the long-term debt');
+});
+test('debt: what is no debt although its name or tag stands near it', () => {
+  const LTD = [':UnsecuredLongTermDebt', 'Long-term debt', 3425.1];
+  assert.equal(debtLines([['x:M', 'Performance bonds and guaranty fund contributions', 155179.7]], [LTD]).debtCurrent, 'not-on-statement', 'CME');
+  assert.equal(debtLines([[':ServicingLiabilityCurrent', 'Payables to loan owners', 719.4]], [LTD]).debtCurrent, 'not-on-statement', 'FIGR');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Current portion of long-term debt', 1.517], ['x:M', 'Clearing house performance bonds and guarantee funds', 92.562]], [LTD]).debtCurrent, 1.517, 'MIAX');
+  assert.deepEqual(debtLines([], [[':OperatingLeaseLiabilityNoncurrent', 'Operating lease liabilities, net of current portion', 429.269], [':FinanceLeaseLiabilityNoncurrent', 'Finance lease liabilities, net of current portion', 9.697], ['x:L', 'Total long-term obligations', 438.966]]).longTermDebtTotal, 'debt-together-with-leases', 'WSO');
+  assert.equal(debtLines([], [[':OperatingLeaseLiabilityNoncurrent', 'Operating lease liabilities', 429], [':FinanceLeaseLiabilityNoncurrent', 'Finance lease liabilities', 9], ['x:L', 'Total long-term obligations', 438], [':LongTermDebt', 'Term loan', 100]]).longTermDebtTotal, 100, 'a loan of its own beside the leases');
+  assert.equal(debtLines([[':OtherSecuredFinancings', 'Securitization obligations', 184]], [LTD]).debtCurrent, 184, 'COMP');
+  assert.equal(debtLines([], [LTD, [':ServicingLiability', 'Senior obligations of consolidated securitization vehicles, at fair value', 1003.9]]).longTermDebtTotal, 'debt-row-not-understood', 'SLG');
+});
+test('debt: where capital is printed first, the place decides what is current', () => {
+  const lines = (more, now, late) => Object.fromEntries(['shortTermBorrowings', 'debtCurrent', 'longTermDebtNoncurrent', 'longTermDebtTotal'].map((l) => [l, own('balance', [[':Assets', 'Total assets', 90000], [':StockholdersEquity', 'Total equity', 1142.957], ...more, ...now, [':LiabilitiesCurrent', 'Total current liabilities', now.reduce((a, r) => a + r[2], 0)], ...late, [':LiabilitiesAndStockholdersEquity', 'Total', 90000]], l, D)]));
+  assert.deepEqual(lines([[':LongTermDebtNoncurrent', 'Long-term debt', 717]], [[':OtherNotesPayableCurrent', 'Long-term debt - current', 73], [':AccountsPayableCurrent', 'Accounts payable', 85]], [[':NotesPayableToBankNoncurrent', 'Notes payable to banks', 115]]), { shortTermBorrowings: 'not-on-statement', debtCurrent: 73, longTermDebtNoncurrent: 832, longTermDebtTotal: 905 }, 'AWR');
+  assert.deepEqual(lines([[':LongTermDebtNoncurrent', 'Long-term debt, excluding current portion', 8030]], [[':LongTermDebtCurrent', 'Current portion of long-term debt', 530], ['x:L', 'Loans payable', 139], [':AccountsPayableCurrent', 'Accounts payable', 225]], []), { shortTermBorrowings: 139, debtCurrent: 669, longTermDebtNoncurrent: 8030, longTermDebtTotal: 8560 }, 'WTRG');
+  assert.deepEqual(lines([[':LongTermDebtNoncurrent', 'Long-term debt', 3567]], [[':ShortTermBorrowings', 'Notes payable to banks', 0], [':LongTermDebtCurrent', 'Current portion of long-term debt', 0], [':AccountsPayableCurrent', 'Accounts payable', 504]], []), { shortTermBorrowings: 0, debtCurrent: 0, longTermDebtNoncurrent: 3567, longTermDebtTotal: 3567 }, 'NFG');
+  assert.equal(lines([[':LongTermDebt', 'Long-term debt', 3567]], [[':LongTermDebtCurrent', 'Current portion of long-term debt', 504]], []).debtCurrent, 504, 'the loan above the current rows');
+  assert.equal(lines([[':LongTermDebtNoncurrent', 'Long-term debt', 0]], [[':LongTermDebtCurrent', 'Current portion of long-term debt', 504]], []).longTermDebtNoncurrent, 0, 'no long-term debt left');
+  assert.equal(lines([[':LongTermDebtNoncurrent', 'Long-term debt', 700]], [['x:L', 'Loans payable', 139], [':LongTermDebtCurrent', 'Current portion of long-term debt', 530]], []).shortTermBorrowings, 139, 'a loan printed before the first row that says current');
+});
+test('debt: a row that cannot be read empties only the lines it can belong to', () => {
+  const NOW1 = [':ShortTermBorrowings', 'Short-term borrowings', 77], DUE = [':LongTermDebtCurrent', 'Current portion of long-term debt', 921.7], LTD = [':LongTermDebtNoncurrent', 'Long-term debt, net', 856.2], P = 'printed-only-for-parts-of-the-firm', U = 'debt-row-not-understood';
+  const part = (concept, label, parts = [D]) => ({ concept: 'us-gaap:' + concept, label, values: {}, parts });
+  assert.deepEqual(debtLines([NOW1, DUE], [], [part('LongTermDebtAndCapitalLeaseObligations', 'Long-term debt')]), { longTermDebtCurrent: 921.7, shortTermBorrowings: 77, debtCurrent: 998.7, longTermDebtNoncurrent: P, longTermDebtTotal: P }, 'APD');
+  assert.deepEqual(debtLines([], [LTD], [part('LongTermDebtCurrent', 'Debt, current')]), { longTermDebtCurrent: P, shortTermBorrowings: 'not-on-statement', debtCurrent: P, longTermDebtNoncurrent: 856.2, longTermDebtTotal: P }, 'FIGR');
+  assert.deepEqual(debtLines([DUE, [':OtherShortTermBorrowings', 'Short-term financial obligations', 52.7]], [LTD]), { longTermDebtCurrent: 921.7, shortTermBorrowings: U, debtCurrent: U, longTermDebtNoncurrent: 856.2, longTermDebtTotal: 1777.9 }, 'THO');
+  assert.equal(debtLines([], [LTD], [part('DebtCurrent', 'Current debt - related party', ['202412|0'])]).longTermDebtTotal, 856.2, 'EROK: the parts carry an amount only in the year before');
+  assert.equal(debtLines([NOW1], [LTD], [part('SecuredDebt', 'Loans')]).debtCurrent, P, 'a name that does not say the term empties all of them');
+  const whole = own('balance', [[':Assets', 'Total assets', 1000], NOW1, [':LiabilitiesCurrent', 'Total current liabilities', 77], [':StockholdersEquity', 'Total equity', 40]], 'debtCurrent', D);
+  assert.equal(whole, 77);
+  const st = statement('balance', D, [[':Assets', 'Total assets', 1000], NOW1, [':LiabilitiesCurrent', 'Total current liabilities', 77], [':StockholdersEquity', 'Total equity', 40]], 0.05); st.rows.push(part('SecuredDebt', 'Loans'));
+  assert.deepEqual(['debtCurrent', 'longTermDebtNoncurrent'].map((l) => printedLines([st])(l, D).reason), [null, P], 'the current rows add up to their total, so none is missing there');
+  const early = (...before) => { const x = statement('balance', D, [[':Assets', 'Total assets', 1000], ...before, NOW1, [':LiabilitiesCurrent', 'Total current liabilities', 77], [':StockholdersEquity', 'Total equity', 40]], 0.05); x.rows.push(part('DebtCurrent', 'Current debt of the finance arm')); return printedLines([x])('debtCurrent', D).reason; };
+  assert.deepEqual([early(), early(['x:Z', 'Customer funds', 5])], [null, P], 'a further amount above the rows of the sum');
+  assert.equal(debtLines([[':LongTermDebtCurrent', 'Current portion of long-term debt, net', 179.743]], [[':DebtInstrumentUnamortizedDiscount', 'Less: unamortized original issue discount', -1.33]]).longTermDebtTotal, 179.743, 'TH, September 2024: the total of the current liabilities stands between');
+  const ora = statement('balance', D, [[':Assets', 'Total assets', 1000], [':LongTermDebtCurrentAbstract', 'Current portion of long-term debt:', null], ['x:CurrentPortionOfLongTermDebtWithFullRecourse', 'Full recourse', 215.4], [':LiabilitiesCurrent', 'Total current liabilities', 500], [':LiabilitiesNoncurrentAbstract', 'Long-term debt, net of current portion:', null], ['x:LongTermDebtWithFullRecourse', 'Full recourse', 841.2], [':StockholdersEquity', 'Total equity', 40]], 0.05);
+  assert.deepEqual(['longTermDebtCurrent', 'longTermDebtNoncurrent'].map((l) => printedLines([ora])(l, D).rows?.[0].values[D]), [215.4, 841.2], 'ORA: the heading says what the row is');
+  assert.equal(own('balance', [[':Assets', 'Total assets', 1000], [':ShortTermBorrowings', 'Short-term financing', 15], [':Liabilities', 'Total liabilities', 800], [':StockholdersEquity', 'Total equity', 40]], 'shortTermBorrowings', D), 'balance-sheet-without-a-current-part', 'PIPR');
+});
+test('purchases: a payment that is not understood is named, a part of the firm is not the firm', () => {
+  const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), PPE = [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property and equipment', -36.6];
+  assert.equal(inv('investment', PPE, ['x:H', 'Hangar expansion activity, net', -28.8]), -65.4, 'AIR');
+  assert.equal(inv('investment', PPE, ['x:S', 'Payments for the costs of solar energy systems', -1992.9]), 'purchases-of-aircraft-rental-or-real-estate-undecided', 'RUN');
+  assert.equal(inv('investment', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), 'investment-row-not-understood', 'NI');
+  assert.equal(inv('capex', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), -36.6);
+  assert.equal(inv('investment', PPE, ['x:M', 'Settlement of milestones', 1098.7]), -36.6, 'money that came in');
+  for (const label of ['Purchases', 'Other investing activities, net', 'Change in other assets', 'Purchases of FHLB stock', 'Cost of removal', 'Purchase of crypto assets', 'Limited partnerships', 'Net cash provided by (used in) operating activities', 'Cross-currency swap terminations', 'Payment of contingent consideration', 'Purchase of Bricata Inc.', 'Deconsolidation of Helix cash', 'Purchases of term deposits']) assert.equal(inv('investment', PPE, ['x:O', label, -5]), -36.6, label);
+  for (const label of ['Nuclear fuel expenditures', 'Acquisition of West Riverside', 'Purchase of priority review voucher', 'Deposits for future sites']) assert.equal(inv('investment', PPE, ['x:O', label, -5]), 'investment-row-not-understood', label);
+  assert.equal(inv('capex', ['x:D', 'Capital expenditures - development and redevelopment', -49.3], ['x:P', 'Capital expenditures - other', -33.6]), 'part-of-the-purchases', 'FRT');
+  const NEE = [['x:F', 'Capital expenditures of FPL', -8719], ['x:N', 'Independent power and other investments of NEER', -15332], ['x:O', 'Other capital expenditures', -2]];
+  assert.deepEqual(['capex', 'investment'].map((l) => inv(l, ...NEE)), ['part-of-the-purchases', 'investment-row-cannot-be-split'], 'NEE');
+  const page = (parts, ...rows) => { const st = statement('cash', Y, flow('investing', ...rows), 0.5); st.rows.push({ concept: 'us-gaap:PaymentsToAcquireProductiveAssets', label: 'Capital expenditures', values: {}, parts }); return printedLines([st])('capex', Y); };
+  assert.equal(page([Y]).reason, 'printed-only-for-parts-of-the-firm', 'VLO, FCX: read from a page');
+  assert.equal(page(['202412|12']).reason, 'not-on-statement', 'only in the year before');
+  assert.equal(page([Y], PPE).rows.length, 1);
+});
+test('short-term investments: two printed rows are one line', () => {
+  const st = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':AssetsCurrent', 'Total current assets', rows.reduce((a, r) => a + (/^total/i.test(r[1]) ? 0 : r[2]), 9)], ['x:L', 'Long-term marketable securities', 187], [':Assets', 'Total assets', 9000], [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
+  assert.equal(st([':DepositsAssetsCurrent', 'Short-term time deposits', 370], [':ShortTermInvestments', 'Short-term investments', 67]), 437, 'ACMR');
+  assert.equal(st([':OtherShortTermInvestments', 'Short-term investments', 750], [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Marketable securities', 91]), 841, 'SYK');
+  assert.equal(st([':ShortTermInvestments', 'Short-term investments', 333.2], [':MarketableSecurities', 'Marketable securities', 198.3]), 531.5, 'AXON');
+  assert.equal(st([':MarketableSecuritiesCurrent', 'Marketable securities', 681.2], [':DepositsAssetsCurrent', 'Short-term deposits', 37.3]), 718.5, 'VRNS');
+  assert.equal(st([':ShortTermInvestments', 'Short-term investments', 60], ['x:M', 'Marketable securities', 40], [':MarketableSecuritiesCurrent', 'Total short-term investments', 100]), 100, 'a total is not added to its parts');
+  assert.equal(st([':MarketableSecuritiesCurrent', 'Marketable securities', 60], ['x:R', 'Restricted short-term deposits', 40]), 60);
+  assert.equal(st([':ShortTermInvestments', 'Short-term investments', 40], [':DepositsAssetsCurrent', 'Registry deposits', 37.3]), 40, 'GDDY');
+});
+const BOTH = 'short-term-and-long-term-debt-in-one-row', NONE = 'not-on-statement';
+/** Current rows alone: [maturities, short-term borrowings, current debt, total] beside long-term debt of 1,000. */
+const dueNow = (...now) => { const d = debtLines(now, [[':LongTermDebtNoncurrent', 'Long-term debt', 1000]]); return [d.longTermDebtCurrent, d.shortTermBorrowings, d.debtCurrent, d.longTermDebtTotal]; };
+test('debt: trade payables and notes in one row are not the debt', () => {
+  const P = 'debt-together-with-other-payables';
+  assert.deepEqual(dueNow([':AccountsPayableCurrent', 'Accounts and notes payable', 6959]), Array(4).fill(P), 'FDX, September 2026');
+  assert.deepEqual(dueNow([':AccountsPayableCurrent', 'Notes and accounts payable', 6959]), Array(4).fill(P));
+  assert.deepEqual(dueNow([':AccountsPayableAndAccruedLiabilitiesCurrent', 'Accounts payable, vehicle floor plan payable and accrued liabilities', 691.474]), Array(4).fill(P), 'GHC');
+});
+test('debt: convertible notes that fall due are maturities, whatever the row calls them', () => {
+  for (const [concept, label, v, who] of [[':ConvertibleDebtCurrent', 'Convertible senior notes, net—current', 997.593, 'TDOC'], [':ConvertibleDebtCurrent', 'Short-term convertible senior notes', 1930, 'PANW'], [':ConvertibleDebtCurrent', 'Convertible debt', 361.529, 'ALNY'], [':SeniorNotesCurrent', 'Senior Notes, net', 416, 'SM'], ['x:N', 'Convertible senior notes, net', 5, 'an own concept']])
+    assert.deepEqual(dueNow([concept, label, v]), [v, NONE, v, Math.round((1000 + v) * 1000) / 1000], who);
+  const parts = statement('balance', D, [[':Assets', 'Total assets', 9000], [':LiabilitiesCurrent', 'Total current liabilities', 2000], [':LongTermDebtNoncurrent', 'Long-term debt', 1000], [':Liabilities', 'Total liabilities', 4000]], 0.0005);
+  parts.rows.splice(1, 0, { concept: 'x:N', label: 'Short-term convertible notes', values: {} });
+  assert.equal(printedLines([parts])('longTermDebtCurrent', D).reason, 'printed-only-for-parts-of-the-firm', 'a row of the parts empties the line it belongs to');
+});
+test('debt: a row called short-term but filed as due long-term debt can hold both', () => {
+  // The debt notes show commercial paper and one-year loans inside (Intercontinental Exchange, BeOne) or only maturities (Booking): the statement does not tell them apart.
+  for (const [label, v, who] of [['Short-term debt', 2959, 'ICE, September 2026: 962 commercial paper, 1,997 notes'], ['Short-term debt', 248.861, 'ONC'], ['Short-term borrowings', 70, 'AXSM']])
+    assert.deepEqual(dueNow([':LongTermDebtCurrent', label, v]), [BOTH, BOTH, v, BOTH], who);
+  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Current portion of long-term debt', 40], [':LongTermDebtCurrent', 'Short-term debt', 7]), [40, 7, 47, 1040], 'the maturities have a row of their own');
+  assert.deepEqual(dueNow([':LongTermDebtCurrent', 'Short-term debt', 0]), [NONE, 0, 0, 1000], 'nothing of either');
+});
+test('debt: a current row without a term holds both where the filing moves commercial paper that has no row of its own', () => {
+  const read = (label, flow, ...more) => { const f = printedLines([statement('cash', '202609|3', [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash from operations', 5], ...flow]), statement('balance', D, [[':Assets', 'Total assets', 100000], [':LongTermDebtCurrent', label, 597], ...more, [':LiabilitiesCurrent', 'Total current liabilities', 9999], [':LongTermDebtNoncurrent', 'Long-term debt', 1960], [':StockholdersEquity', 'Total equity', 40]], 0.05)]); return ['longTermDebtCurrent', 'debtCurrent', 'longTermDebtTotal'].map((l) => { const a = f(l, D); return a.rows ? a.rows.reduce((t, r) => t + r.values[D], 0) : a.reason; }); };
+  const CP = ['x:P', 'Proceeds from/(Repayments of) commercial paper, net', 200];
+  assert.deepEqual(read('Current debt', [CP]), [BOTH, 597, BOTH], 'TPR, September 2026: 200 commercial paper, 397 notes');
+  assert.deepEqual(read('Debt payable within one-year', [['x:S', 'Short-term borrowing (repayment) less than 90 days, net', 164]]), [BOTH, 597, BOTH], 'CL');
+  assert.deepEqual(read('Current debt', [CP], [':CommercialPaper', 'Commercial paper notes', 340]), [597, 937, 2557], 'ADI: the paper has its own row');
+  assert.deepEqual(read('Current portion of long-term debt', [CP]), [597, 597, 2557], 'the name says it');
+  assert.deepEqual([read('Current debt', [['x:P', 'Purchases of commercial paper', -9], ['x:P', 'Repayments of commercial paper', 0]]), read('Current debt', [])], Array(2).fill([597, 597, 2557]), 'paper that the firm buys, or none');
+});
+test('debt: a floor plan payable is a borrowing, with or without the word notes', () => {
+  assert.deepEqual(dueNow(['x:VehicleFloorplanPayable', 'Vehicle floorplan payable', 4019.4], [':AccountsPayableCurrent', 'Accounts payable', 349.2], [':CommercialPaper', 'Commercial paper', 555]), [NONE, 4574.4, 4574.4, 1000], 'AN');
+  assert.deepEqual(dueNow(['x:T', 'Floor plan payables - trade', 359.32], ['x:N', 'Floor plan payables - non-trade', 371.234], [':LongTermDebtCurrent', 'Current maturities of long-term debt', 1.235]), [1.235, 730.554, 731.789, 1001.235], 'CTOS');
+  assert.deepEqual([dueNow(['x:F', 'Floor plan payable', 96.304])[1], dueNow(['x:A', 'Accounts payable—floor plan', 139.227])[1], dueNow(['x:O', 'Floor plan obligations', 5.001])[1]], [96.304, 139.227, 5.001], 'SKY, PLUS, PLOW');
+});
+test('debt: a current row that does not say of which term it is fills the current debt alone', () => {
+  assert.deepEqual(dueNow(['x:RecourseDebtCurrent', 'Recourse debt, current', 9183], ['x:NonRecourseDebtCurrent', 'Non-recourse debt, current', 1389]), [BOTH, BOTH, 10572, BOTH], 'CRWV');
+  for (const [concept, label, who] of [[':NotesPayableCurrent', 'Notes payable and other borrowings, current', 'ORCL'], [':DebtCurrent', 'Debt', 'ADBE'], [':DebtCurrent', 'Notes and loans payable', 'XOM'], [':LinesOfCreditCurrent', 'Term loan, net, current', 'DBX'], [':LongTermDebtAndCapitalLeaseObligationsCurrent', 'Short-term debt', 'BWA']]) assert.deepEqual(dueNow([concept, label, 9924]), [BOTH, BOTH, 9924, BOTH], who);
+  for (const [concept, label, who] of [[':ShortTermBorrowings', 'Loans and notes payable', 'JNJ'], [':LinesOfCreditCurrent', 'Asset-based loan', 'FTK'], [':OtherNotesPayableCurrent', 'Revolving credit facility', 'the name says it']]) assert.deepEqual(dueNow([concept, label, 70]), [NONE, 70, 70, 1000], who);
+  const DUE = [':LongTermDebtCurrent', 'Current maturities of long-term debt', 40];
+  assert.deepEqual(dueNow([':NotesPayableCurrent', 'Notes payable', 392], DUE), [40, 392, 432, 1040], 'ED: with the maturities in a row of their own the other row is short-term');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Debt', 0]), [NONE, 0, 0, 1000], 'a row of zero hides nothing');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Current debt', 6.1], ['x:C', 'Convertible senior notes (Predecessor)', 2]), [BOTH, BOTH, 8.1, BOTH], 'LEU: the maturities of one kind of notes leave the rest open');
+  assert.deepEqual(dueNow([':DebtCurrent', 'Short-term debt', 60], DUE), [40, 60, 100, 1040]);
+});
+test('debt: a row that the data prints behind the last total is read where its amount is missing', () => {
+  const sheet = (v, concept = ':ShortTermBorrowings', label = 'Short-term borrowings') => statement('balance', D, [[':Assets', 'Total assets', 3996.1], [':AccountsPayableCurrent', 'Accounts payable', 209.5], [':AccruedLiabilitiesCurrent', 'Accrued liabilities', 336.1], [':AccruedIncomeTaxesCurrent', 'U.S. and foreign taxes on income', 5.8], [':LiabilitiesCurrent', 'Total current liabilities', 568.3],
+    [':LongTermDebtNoncurrent', 'Long-term debt, net', 911.6], [':OtherLiabilitiesNoncurrent', 'Other liabilities', 247.7], [':Liabilities', 'Total liabilities', 1727.6], [':StockholdersEquity', 'Total equity', 2268.5], [':LiabilitiesAndStockholdersEquity', 'Total liabilities and equity', 3996.1], [concept, label, v]], 0.05);
+  const get = (st) => ['shortTermBorrowings', 'debtCurrent', 'longTermDebtTotal'].map((l) => { const a = printedLines([st])(l, D); return a.rows ? a.rows.reduce((s, r) => s + r.values[D], 0) : a.reason; });
+  assert.deepEqual([get(sheet(16.9)), get(sheet(25))], [[16.9, 16.9, 911.6], [NONE, NONE, 911.6]], 'CR: 209.5 + 336.1 + 5.8 + 16.9 = 568.3; another amount is a note');
+});
+test('debt: the technical row that names where a figure stands is no part of the firm', () => {
+  const st = statement('balance', D, [[':Assets', 'Total assets', 758.748], [':NotesPayableCurrent', 'Notes payable to related parties, current portion', 54.826], [':LiabilitiesCurrent', 'Total current liabilities', 198.297], [':LongTermNotesPayable', 'Notes payable to related parties, less current portion', 232.887], [':Liabilities', 'Total liabilities', 619.681], [':StockholdersEquity', 'Total equity', 40]], 0.0005);
+  st.rows.splice(4, 0, { concept: 'us-gaap:NotesPayableNoncurrentRelatedPartyTypeExtensibleEnumeration', label: 'Notes Payable, Noncurrent, Related Party [Extensible Enumeration]', values: {} });
+  assert.deepEqual(['longTermDebtNoncurrent', 'longTermDebtTotal'].map((l) => printedLines([st])(l, D).rows?.length), [1, 2], 'Andersen Group, September 2026');
+});
+test('purchases: what the names of the rows say was bought', () => {
+  const is = (want, ...rows) => { for (const [label, concept = 'x:Own'] of rows) assert.equal(investmentKind({ concept: concept.replace(/^:/, 'us-gaap:'), label }), want, label); };
+  is('plant', ['Deposits and prepayment for equipment', ':PaymentsForProceedsFromOtherDeposits'], ['Prepayment for property'], ['Airport construction projects, net of reimbursements', ':PaymentsForConstructionInProcess'], ['Invested in capital projects, net of insurance recoveries', ':PaymentsToAcquireProductiveAssets'], ['Invested in capital projects, net of insurance recoveries'],
+    ['Additions to property and equipment, net of $35, $46 and $32, respectively, of non-cash capital expenditures', PPE], ['Investments in land and construction in progress', ':PaymentsToAcquireLand'], ['Investments in building improvements'], ['Capital investments in major maintenance of energy assets'], ['Investment in infrastructure development'],
+    ['Expenditures for property, plant and equipment and intangible assets, net of assets under operating lease and assets sold under buy-back commitments'], ['Acquisition of property and equipment and capitalized software to be sold', PPE], ['Utility Plant Expenditures, Including AFUDC of $154 in 2025, $74 in 2024', ':ProceedsFromDivestitureOfBusinessesNetOfCashDivested'],
+    ['Capitalized interest', ':InterestPaidCapitalized'], ['Capitalized interest paid', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Acquisition of Water Systems', ':PaymentsToAcquireWaterSystems'], ['Acreage purchases']);
+  is('intangible', ['Acquisition of capitalized software to be sold', ':PaymentsToAcquireSoftware'], ['Investments in technology', ':PaymentsToAcquireIntangibleAssets'], ['Investment in patent and trademark assets', ':PaymentsToAcquireIntangibleAssets'], ['Costs incurred for purchase of information technology applications, net of refunds'],
+    ['Advance payment on intangible assets', ':PaymentsToAcquireOtherInvestments'], ['Purchase of distribution rights'], ['Purchase of product rights'], ['Payments for product rights and other, net', ':PaymentsForProceedsFromOtherInvestingActivities']);
+  is('leased', ['Real estate acquisitions, net', ':PaymentsToAcquireCommercialRealEstate'], ['Additions to real estate investments', ':PaymentsToAcquireCommercialRealEstate'], ['Additions to investments in real estate', ':PaymentsToDevelopRealEstateAssets'], ['Development of real estate investments and other assets, net of reimbursements (including capitalized interest of $1,148 in 2026)'],
+    ['Investment in homesite inventory, net of builder deposits'], ['Investment in vehicles'], ['Acquisitions of finance receivables and operating leases', ':PaymentsToAcquireLoansAndLeasesHeldForInvestment'], ['Pre-delivery deposits for flight equipment, net of refunds'], ['Capital expenditures – leasing, net of sold lease fleet railcars owned one year or less', ':PaymentsToAcquireEquipmentOnLease'], ['Expenditures for assets under operating leases and assets sold under buy-back commitments']);
+  is('mixed', ['Portfolio investments and capital additions'], ['Capital additions and other investments, net'], ['Investment in private companies and purchases of licenses'], ['Acquisitions of developed technology and investments', ':PaymentsToAcquireIntangibleAssets'], ['Payments for investments and acquisitions of certain technologies']);
+  is('unknown', ['Purchase of intangible assets', ':PaymentsToAcquireBusinessesNetOfCashAcquired'], ['Advances to vendors'], ['Advances to suppliers'], ['Net expenditures from breeding stock transactions'], ['Nuclear fuel expenditures']);
+  is(null, ['Payments for Offshore Wind Contingent Liability', ':PaymentForContingentConsiderationLiabilityInvestingActivities'], ['Casualty-related recoveries (charges)'], ['Payments related to sale of non-financial assets'], ['Purchase price settlement from sale of HHI', ':PaymentsForProceedsFromBusinessesAndInterestInAffiliates'], ['Payment to former shareholders of TCC'], ['Resolute Holdings cash deconsoldiated as a result of the Spin-Off'],
+    ['Additions to non-real estate investments', ':PaymentsToAcquireInvestments'], ['Purchase of technology investments', ':PaymentsToAcquireEquityMethodInvestments'], ['Investments in technology-related initiatives'], ['Investments in solar energy projects', ':PaymentsToAcquireEquityMethodInvestments'], ['Investment in Falcon Oil & Gas Ltd.', ':PaymentsToAcquireEquityMethodInvestments'],
+    ['Repurchase of independent distribution rights'], ['Sales of homesite inventory, net of builder deposit credits'], ['Escrow deposits for potential investments'], ['Repayment of Q-Pipe Transaction deposit'], ['Property and other assets sold', ':ProceedsFromSaleOfProductiveAssets'], ['Purchase of Cobalt Technology Inc., net of cash acquired'], ['Refunds on machinery and equipment'], ['Advances to affiliates']);
+});
+test('purchases: beside undecided building work the plant is a part; beside aircraft or a rental fleet the general row is enough', () => {
+  const ask = (...rows) => ['capex', 'investment'].map((l) => own('cash', flow('investing', ...rows), l)), OPEN = 'purchases-of-aircraft-rental-or-real-estate-undecided';
+  assert.deepEqual(ask(['x:P', 'Property and equipment expenditures', -3.499], ['x:I', 'Operating property improvements', -44.758], ['x:D', 'Property development and redevelopment', -170.959]), ['part-of-the-purchases', OPEN], 'HHH');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -363.863], ['x:N', 'Net investment in real estate property', -2293.769], [':PaymentsToDevelopRealEstateAssets', 'Development project expenditures', -280.752]), ['part-of-the-purchases', OPEN], 'VTR');
+  assert.deepEqual(ask([':PaymentsToAcquireOtherRealEstate', 'Cash disbursed for acquisitions, net of cash acquired', -9704.995], [':PaymentsForCapitalImprovements', 'Cash disbursed for capital improvements to existing properties', -937.095], [':InterestPaidCapitalized', 'Capitalized interest', -30.024]), ['part-of-the-purchases', OPEN], 'WELL');
+  assert.deepEqual(ask([PPE, 'Purchases of property, plant and equipment', -383.9], [':InterestPaidCapitalized', 'Capitalized interest', -6.1]).map(Math.round), [-390, -390], 'JHX');
+  assert.deepEqual(ask([':InterestPaidCapitalized', 'Capitalized interest', -29.869]), Array(2).fill('part-of-the-purchases'), 'SPHR, a column that carries nothing else');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -1078], ['x:F', 'Pre-delivery deposits for flight equipment', -44]), [-1078, OPEN], 'JBLU');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -366], ['x:F', 'Acquisition and development of real estate assets', -390]), [-366, OPEN], 'CBRE');
+  assert.deepEqual(ask([PPE, 'Purchases of property and equipment', -175.7], ['x:R', 'Rental equipment expenditures', -1097]), [-175.7, OPEN], 'HRI');
+});
+test('purchases: the total of the operating activities printed twice does not open the section early', () => {
+  const T = [':NetCashProvidedByUsedInOperatingActivities', 'Total net cash provided by operating activities', 700];
+  const rows = [T, ['x:A', 'Inventories', -60], T, [PPE, 'Purchase of property and equipment', -120], ['x:F', 'Investment in finance affiliate, net', 5], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used for investing activities', -115], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used for financing activities', -500]];
+  assert.deepEqual(['capex', 'investment'].map((l) => own('cash', rows, l)), [-120, -120], 'PII, nine months of 2026');
+  const CAR = [T, [PPE, 'Property and equipment additions', -218], ['x:S', 'Net cash provided by (used in) investing activities exclusive of vehicle programs', -220], ['x:V', 'Investment in vehicles', -10010], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -10230], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash provided by financing activities', 1]];
+  assert.deepEqual(['capex', 'investment'].map((l) => own('cash', CAR, l)), [-218, 'purchases-of-aircraft-rental-or-real-estate-undecided'], 'CAR');
+});
+test('debt: on a sheet without current rows the short-term loans are told by name or concept and stay out of the long-term debt', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total Assets', 12296.5], [':AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent', 'Accounts Payable and Accrued Expenses', 217.1], ...rows, [':OtherLiabilities', 'Other Liabilities', 107.5], [':Liabilities', 'Total Liabilities', 9857.6], [':StockholdersEquity', 'Total Equity', 2438.9], [':LiabilitiesAndStockholdersEquity', 'Total', 12296.5]], 'longTermDebtTotal', D);
+  assert.equal(total([':OtherShortTermBorrowings', 'Borrowings under bank credit facilities', 10.4], ['x:R', 'Recourse debt', 8215.3], [':DebtLongtermAndShorttermCombinedAmount', 'Debt, Long-term and Short-term, Combined Amount', 8225.7]), 8215.3, 'GATX, December 2024');
+});
+test('rules of the reader that no test held: each is the printed statement of a firm', () => {
+  const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), UNREAD = 'investment-row-not-understood', OPEN = 'purchases-of-aircraft-rental-or-real-estate-undecided';
+  assert.deepEqual([inv('investment', ['x:C', 'Purchases of capital assets', -94.5]), inv('investment', ['x:C', 'Return of capital assets', 94.5])], [UNREAD, 'not-on-statement'], 'DLX: without a purchase beside it, money paid out is what may be one');
+  assert.deepEqual([inv('investment', [PPE, 'Purchases of property and equipment', -175.7], ['x:S', 'Subscriber system asset expenditures', -396]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40])], [OPEN, OPEN], 'ADT, CUBE');
+  const sti = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
+  assert.equal(sti([':MarketableSecuritiesCurrent', 'Marketable securities', 18763], [':AssetsCurrent', 'Total current assets', 147957], [':MarketableSecuritiesNoncurrent', 'Marketable securities', 77723], [':Assets', 'Total assets', 359241]), 18763, 'AAPL: what stands below the current assets is not short-term');
+  assert.notEqual(sti([':ShortTermInvestments', 'Short-term investments', 60], [':MarketableSecuritiesCurrent', 'Total marketable securities', 95], [':AssetsCurrent', 'Total current assets', 500], [':Assets', 'Total assets', 900]), 155, 'a printed total is never added to a row beside it');
+  const later = statement('balance', D, [[':GoodwillCurrentAndNoncurrent', 'Goodwill', 26], [':IntangibleAssetsNetExcludingGoodwill', 'Intangible assets, net', 49], [':Assets', 'Total assets', 571.631]], 0.5); later.rows.push({ concept: 'us-gaap:LongTermNotesPayable', label: 'Related-party note payable', values: {} });
+  assert.deepEqual(['longTermDebtTotal', 'debtCurrent'].map((l) => printedLines([later])(l, D).reason), Array(2).fill('printed-only-for-parts-of-the-firm'), 'BELFB: an older column that prints assets alone');
+});
+test('cash flow: rows of one line are added, a total beside its parts stands alone', () => {
+  const of = (section, line) => (...rows) => own('cash', flow(section, ...rows), line), buy = of('financing', 'repurchases'), paid = of('financing', 'dividendsPaid'), da = of('operating', 'depreciationAmortization'), OPEN = 'total-beside-other-rows';
+  const A = ['x:A', 'Repurchases of class A shares', -30], B = ['x:B', 'Repurchases of class B shares', -20], T = (v) => [BUY, 'Total repurchases of common shares', v];
+  assert.deepEqual([buy(A, B), buy(A, B, T(-50)), buy(A, B, T(-65)), buy(A, B, T(-20)), buy(T(-50), A, B), buy(T(-40), A, B)], [-50, -50, -65, OPEN, -50, OPEN], 'a larger total behind the rows holds one the reader does not know');
+  assert.deepEqual([paid(['x:C', 'Common dividends', -30], ['x:O', 'Ordinary dividends', -20], [':PaymentsOfDividends', 'Total common dividends', -50]), paid(['x:C', 'Common dividends', -30], ['x:O', 'Ordinary dividends', -30])], [-50, -60]);
+  const DA = [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 64.831], AI = [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 37.127];
+  assert.equal(da(DA, AI), 101.958, 'NE: the section adds up only with both');
+  assert.equal(da(AI, ['x:T', 'Total depreciation and amortization', 101.958], [':Depreciation', 'Depreciation', 64.831]), 101.958);
+  // Two columns; without the word total only the same sum in each of them shows a total, and depreciation alone is never one.
+  const two = (...rows) => { const st = statement('cash', Y, flow('operating', ...rows.map(([c, l, v]) => [c, l, v])), 0.0005); rows.forEach(([, , , w], i) => { st.rows[i].values['201912|12'] = w; }); const a = printedLines([st])('depreciationAmortization', Y); return a.rows ? a.rows.reduce((s, r) => s + r.values[Y], 0) : a.reason; };
+  assert.equal(two(['x:Cost', 'Cost, Depreciation and Amortization', 139.723, 263.427], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 139.723, 263.427]), 139.723, 'OII, 2021');
+  assert.equal(two(['x:Cost', 'Cost, Depreciation and Amortization', 139.723, 263.427], [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 139.723, 200]), 279.446, 'one column alone may be chance');
+  assert.equal(two([':Depreciation', 'Depreciation', 1.5, 1.2], [':AmortizationOfIntangibleAssets', 'Amortization of intangible assets', 1.5, 1.2]), 3, 'XPEL');
+});
+test('depreciation: the change in the value of investments is none', () => {
+  const da = (...rows) => own('cash', flow('operating', ...rows), 'depreciationAmortization'), U = ['x:U', 'Net change in unrealized (appreciation) depreciation', -55.214];
+  assert.deepEqual([da(U, [':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 0.254]), da(U)], [0.254, 'not-on-statement'], 'HTGC, nine months of 2025; BBDC');
+});
+test('debt: the total of one kind of loan takes the place of that kind only', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
+  const S = ['x:S', 'Senior notes', 100], M = ['x:M', 'Mortgage debt', 50], M2 = ['x:M2', 'Mortgage loans on hotels', 30];
+  assert.deepEqual([total(S, M, ['x:T', 'Total mortgage debt', 50]), total(S, M, M2, ['x:T', 'Total mortgage debt', 80]), total(S, M, ['x:T', 'Total debt', 150])], [150, 180, 150]);
+  const L = ['x:L', 'Secured long-term bank loan', 50];
+  assert.deepEqual([total(L, ['x:T', 'Total unsecured long-term debt', 100]), total(L, ['x:T', 'Total long-term debt', 100]), total(L, ['x:T', 'Total secured long-term debt', 100])], ['debt-row-not-understood', 100, 100], 'the total of another kind (invented)');
+});
+
+test('short-term investments: the printed total of the current assets proves which row repeats the others (invented, review rounds 1 and 2)', () => {
+  const G = [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 60], T = [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 40];
+  const at = (current, label, ...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash and cash equivalents', 50], [':MarketableSecuritiesCurrent', label, 100], ...rows, [':AssetsCurrent', 'Total current assets', current], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D);
+  const MANY = 'several-rows-of-this-name', CD = ['x:CD', 'Short-term certificates of deposit', 0];
+  assert.equal(at(250, 'Short-term equity securities', G, T), 200, 'as large as the others by chance, and counted once');
+  assert.equal(at(250, 'Total short-term equity securities', G, T), 200, 'the total of one kind of securities is not the total of all');
+  assert.equal(at(150, 'Total short-term investments', G, T), 100, 'the total of the others');
+  assert.equal(at(150, 'Short-term investments', G, T, CD), MANY, 'printed twice, and no word of a total');
+  assert.equal(at(150, 'Total short-term equity securities', G, T), MANY, 'printed twice, and the name covers no deposits');
+  assert.equal(at(150, 'Total marketable securities', G, T), MANY, 'securities hold no deposits');
+  assert.equal(at(150, 'Total short-term equity securities', [':AvailableForSaleSecuritiesCurrent', 'Short-term non-equity securities', 60], [':OtherShortTermInvestments', 'Other short-term non-equity securities', 40]), MANY, 'non-equity is another word');
+  assert.equal(at(150, 'Total short-term investments (excluding deposits)', G, T), MANY, 'the brackets count');
+  assert.equal(at(150, 'Total short-term equity securities', G, [':OtherShortTermInvestments', 'Short-term corporate debt securities', 40]), MANY, 'printed twice, and equity holds no debt securities');
+  assert.equal(at(150, 'Total short-term investments', G, T, ['x:All', 'Total cash and short-term investments', 150]), 100, 'two totals among the rows');
+  assert.equal(at(250, 'Total short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'a total, but another row could be the repeated one');
+  assert.equal(at(400, 'Short-term investments', G, T), MANY, 'as large as the others together, and the current assets do not add up');
+  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G), MANY, 'ACM Research, 2025: a row without its amount proves nothing');
+  assert.equal(at(400, 'Short-term investments', G), MANY, 'ACM Research, September 2026: SEC prints the page without that row');
+  // Review round 3: a sum that fits by chance, because of a missing amount or by rounding.
+  const R = [':AccountsReceivableNetCurrent', 'Accounts receivable', null];
+  assert.equal(at(200, 'Total short-term investments', G, T), MANY, 'the investments alone add up, the cash above them does not count');
+  assert.equal(at(250, 'Total short-term investments', G, T, R), MANY, 'the missing receivable hides what is counted twice');
+  assert.equal(at(250, 'Total short-term investments', G, T), MANY, 'a total cannot count beside its parts');
+  assert.equal(at(210, 'Short-term investments', G, R), MANY, 'the investment holds the bonds; the missing receivable of 60 hides it');
+  assert.equal(at(310, 'Short-term investments', G, ['x:R', 'Accounts receivable', 100]), 160, 'all rows, each once');
+  const small = (current, ...rows) => { const s = statement('balance', D, [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 50], ...rows, [':AssetsCurrent', 'Total current assets', current], [':Assets', 'Total assets', 1000]], 0.5); const r = printedLines([s])('shortTermInvestments', D); return r.rows ? r.rows.reduce((a, x) => a + x.values[D], 0) : r.reason; };
+  const ONE = [':AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'Short-term government debt securities', 1], TWO = [':TimeDepositsAtCarryingValue', 'Short-term time deposits', 1];
+  assert.equal(small(52, [':ShortTermInvestments', 'Total short-term investments', 2], ONE, TWO), MANY, 'rounding allows two readings');
+  assert.equal(small(151, G, T, ['x:R', 'Accounts receivable', 1]), 100, 'a row below the rounding does not make the others doubtful');
+  assert.equal(small(52, [':ShortTermInvestments', 'Short-term investments', 2], ONE, TWO), MANY, 'the same without the word total');
+  // Review round 4: the proof starts at the cash, whatever its amount, and sees the rows that fromPage puts behind the last total.
+  const cash = (v, current, ...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', v], ...rows, [':AssetsCurrent', 'Total current assets', current], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D), S = [':ShortTermInvestments', 'Short-term investments', 100];
+  assert.equal(cash(null, 160, S, G), MANY, 'the cash has no amount: it can be the 60 that the investment repeats');
+  assert.equal(cash(0, 160, ['x:R', 'Accounts receivable', null], S, G), MANY, 'no cash, and the row below it has no amount');
+  assert.equal(cash(0, 160, S, G), 160, 'no cash, and every row has its amount');
+  const page = (...behind) => { const r = (concept, label, v, member) => ({ concept, label, values: [v], member: !!member, ...(member && { axis: 'x_SegmentAxis' }) }), us = (rows) => rows.map(([c, l, v]) => r('us-gaap' + c, l, v)); return printedLines([fromPage({ unit: 1, currency: 'USD', columns: [D], rows: [...us([[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 50], S, G, [':AssetsCurrent', 'Total current assets', 210], [':Assets', 'Total assets', 1000]]), ...behind.map((b) => r(...b))] }, 'balance')])('shortTermInvestments', D); };
+  assert.equal(page(['us-gaap:AccountsReceivableNetCurrent', 'Accounts receivable', 60, true]).reason, MANY, 'the receivable of a part stands behind the last total and is missing in the sum');
+  assert.equal(page(['us-gaap:DepositsAssetsCurrent', 'Deposits for equipment', 60, true]).reason, MANY, 'a deposit paid is an asset');
+  assert.equal(page(['us-gaap:DepositsLiabilitiesCurrent', 'Customer deposits', 60, true]).rows.length, 2, 'a deposit received is none');
+  assert.equal(page(['us-gaap:AccountsPayableCurrent', 'Accounts payable', 60, true]).rows.length, 2, 'a liability of a part is none of these rows');
+  const cash85 = own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 85], [':ShortTermInvestments', 'Short-term investments', 100], G, [T[0], T[1], 25], [':AssetsCurrent', 'Total current assets', 185], [':Assets', 'Total assets', 1000]], 'shortTermInvestments', D);
+  assert.equal(cash85, MANY, 'the cash above the rows belongs to the sum');
+  assert.equal(at(400, 'Total short-term investments', G), MANY, 'a total beside one of its parts, the other part is missing');
+  assert.equal(at(400, 'Short-term investments', ['x:O', 'Other receivables', null], G, T), MANY, 'as large as the others together');
+  assert.equal(at(180, 'Short-term investments', ['x:O', 'Other receivables', null], G), MANY, 'more than the total: something is printed twice');
+  assert.equal(at(250, 'Short-term investments', ['x:R', 'Accounts receivable', 100], G, T), MANY, 'two rows could be the repeated one');
+});
+
+test('purchases of plant: what stands behind "capital investments in" decides (invented, review round 2)', () => {
+  const read = (label, line) => own('cash', [[':NetCashProvidedByUsedInOperatingActivities', 'Net cash provided by operating activities', 400], [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property, plant and equipment', -100], ['x:Own', label, -50], [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -150]], line, D), capex = (label) => read(label, 'capex');
+  for (const what of ['common shares', 'common stock', 'partnerships', 'ownership interests', 'equity securities', 'a joint venture', 'minority stakes']) assert.deepEqual([capex('Capital investments in ' + what), read('Capital investments in ' + what, 'investment')], [-100, -100], what);
+  for (const what of ['water systems', 'energy assets', 'major maintenance of energy assets', 'buildings']) assert.equal(capex('Capital investments in ' + what), -150, what);
+  for (const what of ['growth initiatives', 'ownership interests in pipelines']) assert.equal(typeof read('Capital investments in ' + what, 'investment'), 'string', what + ': not known, so the whole spending is empty');
+});
+
+test('debt: a total stands only for loans its name covers (invented, review round 2)', () => {
+  const total = (...rows) => own('balance', [[':Assets', 'Total assets', 1000], ...rows, [':Liabilities', 'Total liabilities', 500], [':StockholdersEquity', 'Total equity', 500]], 'longTermDebtTotal', D);
+  const WHY = 'debt-row-not-understood', L = 'Secured long-term bank loan';
+  for (const [loan, name, v, want] of [
+    [L, 'Total unsecured long-term debt', 50, WHY], ['Recourse long-term debt', 'Total nonrecourse long-term debt', 100, WHY], ['Recourse long-term debt', 'Total non-recourse long-term debt', 50, WHY],
+    [L, 'Total secured and unsecured long-term debt', 100, 100], ['Recourse long-term debt', 'Total recourse and non-recourse debt', 100, 100], [L, 'Total secured long-term debt', 50, 50], [L, 'Total long-term debt, net of unamortized debt issuance costs', 100, 100],
+    ['Fixed-rate long-term debt', 'Total variable-rate long-term debt', 100, WHY], ['Long-term debt to third parties', 'Total long-term debt to related parties', 100, WHY], [L, 'Total wholesale long-term debt', 100, WHY], [L, 'Total wholesale long-term debt', 50, 50],
+  ]) assert.equal(total(['x:L', loan, 50], ['x:T', name, v]), want, `${loan} beside ${name} of ${v}`);
+  assert.equal(total(['x:A', 'Secured bank loan', 50], ['x:B', 'Secured notes', 30], ['x:T', 'Total unsecured long-term debt', 80]), WHY, 'a sum by chance');
+  assert.equal(total(['x:A', 'Bank loan', 50], ['x:B', 'Notes payable', 30], ['x:T', 'Total secured long-term debt', 80]), WHY, 'nothing says that the two are secured');
+  assert.equal(total(['x:L', 'Unsecured long-term bank loan', 50], ['x:T', 'Total secured long-term debt', 100]), WHY, 'secured is a part of the word unsecured');
+  // Review round 3: words that no pair of opposites knows; plural and singular are the same word.
+  assert.equal(total(['x:A', 'US dollar-denominated long-term debt', 50], ['x:T', 'Total euro-denominated long-term debt', 50]), WHY);
+  assert.equal(total(['x:A', 'US dollar-denominated long-term debt', 50], ['x:B', 'Yen-denominated long-term debt', 30], ['x:T', 'Total euro-denominated long-term debt', 80]), WHY);
+  assert.equal(total(['x:A', 'US dollar-denominated long-term debt', 50], ['x:B', 'Yen-denominated long-term debt', 30], [':LongTermDebt', 'Total euro-denominated long-term debt', 80]), WHY, 'also under the concept for all loans');
+  assert.equal(total(['x:A', 'Unsecured long-term notes', 50], ['x:B', 'Unsecured long-term bank loan', 30], ['x:T', 'Total long-term mortgage debt', 80]), WHY);
+  assert.equal(total(['x:A', 'Long-term mortgage loan', 50], ['x:B', 'Unsecured long-term bank loan', 30], ['x:T', 'Total long-term mortgage debt', 80]), WHY, 'one of the two only');
+  assert.equal(total(['x:A', 'Long-term mortgage loan', 50], ['x:T', 'Total long-term mortgages', 100]), 100);
+  assert.equal(total(['x:A', 'Secured bank loan', 50], ['x:B', 'Unsecured notes', 30], [':LongTermDebt', 'Total secured long-term debt', 80]), WHY, 'the one contradicts it, whatever the concept');
+  assert.equal(total([':DebtAndCapitalLeaseObligationsAbstract', 'Debt', null], [':OtherShortTermBorrowings', 'Commercial paper and borrowings under bank credit facilities', 34.6], ['x:RecourseDebt', 'Recourse', 1190.4], [':DebtLongtermAndShorttermCombinedAmount', 'Borrowings under bank credit facilities', 1225]), 1190.4, 'GATX, September 2026');
+  assert.equal(total(['x:A', 'Long-term mortgage loan', 50], ['x:B', 'Recourse debt', 30], ['x:C', 'Bank credit facilities', 80]), WHY, 'a row not named a total: its sum may be chance, so neither reading is taken');
+  assert.equal(total(['x:A', L, 50], ['x:T', 'Total unsecured debt', 50], ['x:B', 'Notes payable', 30], ['x:T2', 'Total debt', 80]), WHY, 'the larger total must not leave the first loan beside it');
+  assert.equal(total(['x:F', 'Federal Home Loan Bank advances', 20250], ['x:W', 'Total wholesale borrowings', 20250], ['x:J', 'Junior subordinated debentures', 579], ['x:S', 'Subordinated notes', 438], [':LongTermDebt', 'Total borrowed funds', 21267]), 21267, 'New York Community, December 2023');
+  // Review round 4: whole words on both sides, brackets and what a total leaves out.
+  for (const [loan, name, v, want] of [
+    ['Long-term debt (US dollar-denominated)', 'Total long-term debt (euro-denominated)', 50, WHY], ['Australian dollar-denominated long-term debt', 'Total US dollar-denominated long-term debt', 50, WHY],
+    ['Australian dollar-denominated long-term debt', 'Total U.S. dollar-denominated long-term debt', 50, WHY], ['U.S. dollar-denominated long-term debt', 'Total US dollar-denominated long-term debt', 50, 50],
+    ['Non-mortgage long-term debt', 'Total long-term mortgage debt', 50, WHY], ['Long-term bank loans', 'Total long-term debt excluding bank loans', 50, WHY], ['Long-term bank loans', 'Total long-term debt (other than bank loans)', 100, WHY],
+    ['Long-term credit facility', 'Total long-term credit facilities', 100, 100], ['Long-term notes payable, net', 'Total long-term debt, net of original issue discount', 50, 50],
+    ['Long-term notes payable', 'Total long-term debt, excluding current portion, net of unamortized discount on debt', 50, 50], ['Long-term notes payable', 'Total long-term debt (a)', 50, 50],
+    // Review round 5: a loan that is left out stays left out, also where its name is one half of a pair or no kind of its own; square brackets are read too.
+    ['Unsecured long-term debt', 'Total secured long-term debt other than unsecured debt', 50, WHY], ['Unsecured long-term debt', 'Total secured long-term debt excluding unsecured debt', 80, WHY], ['Nonrecourse long-term debt', 'Total recourse long-term debt without nonrecourse debt', 50, WHY],
+    ['Long-term notes payable', 'Total long-term debt excluding notes payable', 50, WHY], ['Long-term debt [US dollar-denominated]', 'Total long-term debt [euro-denominated]', 50, WHY], ['Long-term notes payable [Member]', 'Total long-term debt [1], [a]', 50, 50],
+    ['Long-term notes payable', 'Total long-term debt, excluding debt issuance costs', 50, 50], ['Long-term notes payable', 'Total long-term debt, excluding finance leases', 50, 50],
+  ]) assert.equal(total(['x:L', loan, 50], ['x:T', name, v]), want, `${loan} beside ${name} of ${v}`);
+  assert.equal(total(['x:A', 'Fixed-rate long-term debt', 50], ['x:B', 'Floating-rate long-term debt', 30], ['x:T', 'Total fixed and floating rate long-term debt', 80]), 80);
+  assert.equal(total(['x:A', 'Long-term bank loan', 50], ['x:B', 'Long-term notes', 30], ['x:T', 'Long-term debt, excluding finance leases', 80]), 80, 'leases are no loan that is missing');
+  assert.equal(total(['x:A', 'Long-term credit facility A', 50], ['x:B', 'Long-term credit facility B', 30], ['x:T', 'Total long-term credit facilities', 80]), 80);
+  assert.equal(total(['x:A', 'Australian mortgage loan', 50], ['x:B', 'Bank loan', 30], [':LongTermDebt', 'Total US mortgage and bank loans', 80]), WHY, 'also where each word may stand in one row only');
 });

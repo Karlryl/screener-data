@@ -20,7 +20,7 @@ test('the pages of a filing: one income statement and one cash flow statement, n
 });
 test('a page gives concept, printed label, amounts in its unit and whether a row belongs to a part of the firm', () => {
   const p = page('nee-10q-income'), rows = p.rows.filter((r) => r.concept === 'us-gaap:OperatingIncomeLoss');
-  assert.deepEqual([p.unit, rows.map((r) => r.member)], [1e6, [false, true]]);
+  assert.deepEqual([p.unit, rows.map((r) => r.member), typeof rows[0].axis, /Axis$/.test(rows[1].axis)], [1e6, [false, true], 'undefined', true]);
   assert.ok(rows[0].values.includes(2624) && rows[1].values.includes(2235), 'the group and its subsidiary');
   assert.ok(page('opy-10q-income').rows.some((r) => r.concept === 'us-gaap:NetIncomeLossAttributableToNoncontrollingInterest' && r.values.includes(-55)), 'brackets are negative');
   assert.throws(() => readPage('<html>Access denied</html>'), /no statement table/);
@@ -169,6 +169,11 @@ test('a quarter that a later filing prints with another amount in a row nobody m
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];
   assert.deepEqual([officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints, readings }).years[0].operatingIncome.value], [null, 158063e6]);
+});
+test('the reason of a cash flow line comes from the column that carries the cash flow, not from the few figures of the three months', () => {
+  const key = reports.quarter.end.slice(0, 7).replace('-', '') + '|3', odd = apple[QUARTER].map((s) => (s.kind !== 'cash' ? s : { ...s, rows: s.rows.flatMap((r) => (/^us-gaap:NetCashProvidedByUsedIn/.test(r.concept) ? [{ ...r, values: { ...r.values, [key]: 1e6 } }] : r.concept === 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment' ? [{ ...r, label: 'Aircraft purchases' }] : [r])) }));
+  const cell = (k) => officialStatements(facts, { ...DAY, prints: { ...apple, [QUARTER]: odd } }).quarters.find((q) => q.end === reports.quarter.end)[k];
+  assert.equal(cell('capex').reason, 'only-aircraft-rental-or-real-estate-purchases-on-statement', 'Riot, Evertec, NiSource: the three months print no such row, the nine months do');
 });
 test('gross profit that equals operating income is not gross profit', () => {
   const twin = JSON.parse(JSON.stringify(facts)); twin.facts['us-gaap'].GrossProfit = JSON.parse(JSON.stringify(twin.facts['us-gaap'].OperatingIncomeLoss));
