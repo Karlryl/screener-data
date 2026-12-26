@@ -60,7 +60,7 @@ let cap = null, quoteCalls = 0, fullCalls = 0, ftsCalls = 0;
 let quoteMode = 'normal', fullMode = 'normal', fullCap, quoteCurrency = 'USD';
 // Friday's close: the clock of this test stands on Sunday 27.09., a normal prior-day quote.
 const PRIOR_CLOSE = '2026-09-25T20:00:01.000Z';
-let quoteTime = PRIOR_CLOSE, liveQuote = false;
+let quoteTime = PRIOR_CLOSE, liveQuote = false, quoteHigh;
 const ticker = process.env.B5_HISTORICAL === '1' ? '300475.SZ' : 'B5FIX';
 const filename = ticker + '.json';
 const snapPath = path.join(out, filename);
@@ -155,7 +155,7 @@ class FakeYahoo {
     if (quoteMode === 'undefined') return undefined;
     if (quoteMode === 'empty') return {};
     if (quoteMode === 'not-found') throw new Error('Quote not found for symbol');
-    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(cap === undefined ? {} : { marketCap: cap }) };
+    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(quoteHigh === undefined ? {} : { fiftyTwoWeekHigh: quoteHigh }), ...(cap === undefined ? {} : { marketCap: cap }) };
   }
   async quoteSummary() {
     fullCalls++; answerArrives();
@@ -455,6 +455,19 @@ async function run() {
   assert.equal(r.results[0].status, 'price-only'); assert.equal(s.marketCap.value, cap); assert(!s.marketCap.missing);
   assert.equal(s.marketCap.asOf, iso(0)); assert.deepEqual(s.annual, before.annual); assert.equal(s.meta.fundamentalsAsOf, before.meta.fundamentalsAsOf);
   print('PASS B5 finite quote recovery clears missing flag and preserves fundamentals');
+  // 25.12.2026: the daily quote brings the 52-week high beside its price; without a usable one the stored high stays with its date.
+  const old = { value: 110, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(10) };
+  for (const [sent, want] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0) }], [undefined, old], [null, old], [0, old], [NaN, old]]) {
+    reset(); quoteHigh = sent; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; files.set(snapPath, JSON.stringify(x));
+    r = await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
+    assert.equal(r.results[0].status, 'price-only'); assert.equal(s.price.regularMarketPrice, 120);
+    assert.deepEqual(s.metrics.fiftyTwoWeekHigh, want, '52-week high of the quote: ' + sent);
+  }
+  // Pence: the high carries the factor of the price, not the one of the market cap.
+  reset(); quoteHigh = 125; quoteCurrency = 'GBp'; await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
+  assert.ok(s.price.regularMarketPrice < 3); assert.ok(Math.abs(s.metrics.fiftyTwoWeekHigh.value / s.price.regularMarketPrice - 125 / 120) < 1e-9, 'pence');
+  quoteHigh = undefined; reset();
+  print('PASS 52-week high follows the daily quote');
   // Clearing the only former numeric field must not trigger the separate stale-
   // sparse-snapshot pruning rule. Confirmed delistings retain their own policy.
   reset(100); cap = null;

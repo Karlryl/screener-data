@@ -101,7 +101,7 @@ function regressionInputs(ticker) {
   const summaryRows = series => series.slice().reverse().map(({ date, ...r }) => ({ ...r, endDate: date }));
   const summary = {
     price: { currency: 'USD', regularMarketPrice: regression.conventions.synthetic.quotePrice.value, marketCap: next.marketCap.value },
-    summaryDetail: { marketCap: next.marketCap.value }, financialData: { financialCurrency: 'USD' },
+    summaryDetail: { marketCap: next.marketCap.value, fiftyTwoWeekHigh: 777 }, financialData: { financialCurrency: 'USD' },
     defaultKeyStatistics: { mostRecentQuarter: c.supplierConfirmation.summaryMostRecentQuarter },
     quoteType: { quoteType: regression.conventions.synthetic.quoteType.value },
     incomeStatementHistory: { incomeStatementHistory: summaryRows(income) },
@@ -133,7 +133,8 @@ function periodEnds(s) {
 function assertRetained(f, m, ticker, shown = null) {
   const out = f.stored(ticker), old = f.input.old, reason = shown ? shownRetainedReason : retainedReason;
   assert.deepEqual(periodEnds(out), periodEnds(old));
-  for (const key of ['annual', 'timeseries', 'metrics']) assert.deepEqual(out[key], old[key], ticker + '/' + key);
+  for (const key of ['annual', 'timeseries']) assert.deepEqual(out[key], old[key], ticker + '/' + key);
+  const others = ({ fiftyTwoWeekHigh, ...rest }) => rest; assert.deepEqual(others(out.metrics), others(old.metrics), ticker + '/metrics');
   for (const key of ['fetchedAt', 'fundamentalsAsOf', 'fundamentalsTimeseriesFetchedAt', 'reportingCurrency', 'statementPeriods']) {
     assert.deepEqual(out.meta[key], old.meta[key], ticker + '/' + key);
   }
@@ -142,6 +143,7 @@ function assertRetained(f, m, ticker, shown = null) {
   assert.equal(out.marketCap.source, 'yahoo_quoteSummary');
   assert.equal(out.meta.asOf, new Date(regressionNow).toISOString());
   assert.equal(out.meta.fundamentalsRetainedReason, reason);
+  assert.deepEqual([out.metrics.fiftyTwoWeekHigh.value, out.metrics.fiftyTwoWeekHigh.source], [777, 'yahoo_quoteSummary'], "the answer's 52-week high goes with its price");
   assert(f.files.get(f.cp).equals(f.before.cache));
   assert.equal(m.results[0].status, 'price-only'); assert.equal(m.results[0].fundamentalsRetainedReason, reason);
   assert.equal(m.n_ok, 1); assert.equal(m.n_failed, 0); assert.equal(m.n_full_period_regression_blocked, 1);
@@ -170,7 +172,7 @@ function changedLeaves(a, b, prefix = '') {
   return Object.is(a, b) ? [] : [prefix];
 }
 // Named whitelist for quote/FX provenance, price-only markers, quality metadata and the reason.
-const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|meta\.(?:asOf|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
+const retainedLeafWhitelist = /^(?:price(?:\.|$)|marketCap(?:\.|$)|_pullMode(?:At)?$|_quality(?:\.|$)|metrics\.fiftyTwoWeekHigh(?:\.|$)|meta\.(?:asOf|priceCurrency|fxRateSourceTrading|tradingCurrencyOriginal|tradingFxRateApplied|tradingCurrencyAssumed|fundamentalsRetainedReason)$)/;
 function financialChanges(a, b) { return changedLeaves(a, b).filter(p => !retainedLeafWhitelist.test(p)); }
 function assertNoRefresh(f, m) {
   assert(f.files.get(f.sp).equals(f.before.snapshot)); assert(f.files.get(f.cp).equals(f.before.cache));

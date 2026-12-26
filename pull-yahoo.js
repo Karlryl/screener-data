@@ -4734,6 +4734,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // (provenance of the raw quote); the stored regularMarketPrice number is in
       // USD per meta.priceCurrency — these are intentionally distinct.
       if (existing.price.currency == null) existing.price.currency = q.currency;
+      // 25.12.2026: the high of the same quote message. Beside today's price the one of the last full pull (up to 30 days old) missed every
+      // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
+      // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
+      const high = _metric(q.fiftyTwoWeekHigh * tradingFactor, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf);
+      if (high && high.value > 0) (existing.metrics ??= {}).fiftyTwoWeekHigh = high;
     }
     if (q.marketCap != null) {
       existing.marketCap = existing.marketCap || {};
@@ -6185,6 +6190,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
               regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
               marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
               regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+              fiftyTwoWeekHigh: _y(yahoo.summaryDetail, 'fiftyTwoWeekHigh'),
             });
             event.priceUpdated = true;
             results.push({ ...r, fundamentalsRetainedReason: shownRegression ? fullShownReasonDe : fullPeriodReasonDe });
@@ -6219,6 +6225,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
             marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
             regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+            fiftyTwoWeekHigh: _y(yahoo.summaryDetail, 'fiftyTwoWeekHigh'),
           });
           results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });
           return;
