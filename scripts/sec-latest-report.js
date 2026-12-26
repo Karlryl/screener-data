@@ -26,7 +26,7 @@ const { guardTerms } = require('../lib/guard-terms.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
 const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
 const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ } = require('../lib/sec-quarter-series.js');
-const { twelveMonths } = require('../lib/sec-twelve-months.js');
+const { twelveMonths, twelveMonthsError } = require('../lib/sec-twelve-months.js');
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
@@ -257,9 +257,13 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   return { filled, left, failed: series.failed };
 }
 
-/** The kept firm with its twelve months; one firm they cannot be calculated for goes without them, and the log names it. */
+/** The kept firm with its twelve months; one firm they cannot be calculated for, or whose block its own check refuses, goes without them, and the log names it. */
 function withTwelveMonths(cik, { firm, prints }) {
-  try { return { ...firm, twelveMonths: twelveMonths(firm, prints) }; } catch (e) { console.error('[sec-latest-report] ' + cik + ': no twelve months, ' + e.message); return firm; }
+  try {
+    const t = twelveMonths(firm, prints), wrong = twelveMonthsError(t, firm.quarters, firm.currency);
+    if (wrong) throw new Error(wrong);
+    return { ...firm, twelveMonths: t };
+  } catch (e) { console.error('[sec-latest-report] ' + cik + ': no twelve months, ' + e.message); return firm; }
 }
 
 /** Whether the newest quarter of a series gives another amount than the box, which was read from the same filing for the same days. */
