@@ -599,8 +599,8 @@
   "dependencyFiles": {
     "configs/home-listing.json": "eac85125840a9d4b78c4f001eec349fdb72d3fa1d7feffb1d479dcae63f3ac6b",
     "lib/home-listing.js": "4a834a29722ab66cafa69f20c2a621502f6f1718c54bf39a2d1146c38c1de000",
-    "lib/g31-recency.js": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
-    "lib/annual-pairs.js": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
+    "lib/g31-recency.js": "0ccc16ac223c15dd0e4b48e13ec9e155c7cb4bf9175e27a14e62997ef3f94015",
+    "lib/annual-pairs.js": "b4b742b763ec02caca09ebe43ab03a5a4a87ecf1f87b8b6751f06208d0de68d8",
     "lib/sourced-annual-years.js": "3acca680b916a4e35596bfdcc987f6b7869319e3affa2a406af6e42a95cbc2b1",
     "configs/sourced-annual-years.json": "adc343b06fd2e2a0d52cc903a10f82ea4b0de5e7d2f2bc732996ded2ee795f50",
     "lib/yahoo-q4-known-cases.js": "3a8088cc5224ecb58c53df91b47ac6acf916384037e8a4f204a386abb4d55cd8",
@@ -610,9 +610,9 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed",
+    "lib/official-record.js": "8b1d14127ffeecdcc78af73042bf2423ac2f2d7ac1f888ac6572d4545c0822d5",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
-    "lib/growth-revenue.js": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
+    "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
     "lib/margin-gap.js": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5"
   },
   "handTableRenewal20261204": {
@@ -1015,5 +1015,32 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "measurement": "docs/w17/s4g-geldfluss-verkaufter-teile.md"
+  },
+  "w17OwnComparison20261226": {
+    "date": "2026-12-26",
+    "authority": "W17 step s8 (formula DRAFT for the Codex blind review): the newest report's own comparison quarter, and annual pairs of one length. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "Acts only on records stamped by lib/official-snapshot.js. The growth of the newest revenue quarter takes the year-ago quarter the newest report prints beside it where the series has none; it reaches revGrowthLevel, the growth part of ruleOfX and the growth components of the boost. An annual pair whose two years differ by more than seven days in length, or whose lengths are unknown, gives no growth: revenue growth, gross profit growth, the annual acceleration and the overview. No weight, threshold or cohort changes; a record of today carries neither field nor stamp.",
+    "fingerprints": {
+      "lib/g31-recency.js": {
+        "from": "08205ad72c86bb0ff57a184910ae324289e0b8c2eaa5db801dd2d39b30366054",
+        "to": "0ccc16ac223c15dd0e4b48e13ec9e155c7cb4bf9175e27a14e62997ef3f94015"
+      },
+      "lib/annual-pairs.js": {
+        "from": "c4c63b40f23cc0d1326c51e9d3a47d70b47073dea2822f311a903129a3b39269",
+        "to": "b4b742b763ec02caca09ebe43ab03a5a4a87ecf1f87b8b6751f06208d0de68d8"
+      },
+      "lib/official-record.js": {
+        "from": "f94a195df1f92763aad2019acceca21e58c3564e924d8041e65e903490d8f2ed",
+        "to": "8b1d14127ffeecdcc78af73042bf2423ac2f2d7ac1f888ac6572d4545c0822d5"
+      },
+      "lib/growth-revenue.js": {
+        "from": "85cf95ef19535e54563693914dd330f5c0a733aff00437e26919a6dd9faf2bcb",
+        "to": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/s8-vorjahr.md; before and after over all records is still due.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
   }
 }
