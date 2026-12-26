@@ -67,6 +67,9 @@ test('a premium on preferred shares lowers the profit like a dividend, and a pag
   const row = (nci, pref, premium, common) => read([total(100), [NCI, 'Net loss attributable to noncontrolling interests', nci], [PREF, 'Preferred stock dividends', pref], [':PreferredStockRedemptionPremium', 'Redemption premium on preferred stock', premium], [COMMON, 'Net income attributable to common stockholders', common]], { NetIncomeLossAttributableToNoncontrollingInterest: nci }, 500);
   assert.equal(typeof row(11, -5, -10, 94), 'string', 'turned, the premium would make up for a wrong sign of the minorities');
   assert.deepEqual(row(11, -5, -10, 96), [111, SHARE]);
+  // Bought back below its price, the preferred share raises the profit: 5 more for it and 5 for the minorities give the same row as 5 and 5 the other way.
+  const gain = [[NCI, 'Net income attributable to noncontrolling interests', 5], [':PreferredStockRedemptionPremium', 'Redemption of preferred stock', 5], [COMMON, 'Net income attributable to common stockholders', 100]];
+  assert.equal(typeof read([total(100), ...gain], { ProfitLoss: 100 }, 500), 'string');
   const tenths = (nci, common, filed) => read([total(100), [NCI, 'Net income attributable to noncontrolling interests', nci], [COMMON, 'Net income attributable to common stockholders', common]], filed, 5e5);
   assert.equal(typeof tenths(-1.2, 98.0, { NetIncomeLoss: 98.8 }), 'string');
   assert.equal(typeof tenths(-1.2, 98.0, {}), 'string', 'the rows themselves miss by eight tenths');

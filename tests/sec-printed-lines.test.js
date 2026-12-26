@@ -199,6 +199,7 @@ test('the fees of a bank are not its revenue where the page prints a larger tota
     [':InterestAndDividendIncomeOperating', 'Interest income', 5940], [':InterestExpenseOperating', 'Interest expense', 4494], [':InterestIncomeExpenseNet', 'Net interest income', 1446],
     ['own:TotalRevenuesIncludingRevenueGeneratedByVariableInterestEntities', label, total], [':NoninterestExpense', 'Total noninterest expense', 3439]], 0.5)], [], undefined, 6022)('revenue', Y);
   assert.equal(read(5698).reason, 'larger-total-on-the-statement', '0001390777-26-000086 R2, second quarter of 2026');
+  assert.deepEqual(['Total revenue (a)', 'Total revenues, net', 'Total net revenue(b)'].map((l) => read(5698, l).reason), Array(3).fill('larger-total-on-the-statement'), 'with the mark of a footnote, 0001390777-25-000046');
   assert.equal(read(4252).rows?.length, 1, 'the same amount again is no larger total');
   assert.equal(read(5698, 'Total interest and other items').rows?.length, 1, 'only a row that calls itself the total revenue');
 });
