@@ -83,12 +83,14 @@ function check({ parts, inputs, before, first, min = MIN_ADMITTED, now = Date.no
   const packed = files.find(([n]) => n === 'statements/statements.ndjson.gz')[1];
   try { newest = newestPeriods(packed); } catch (e) { no('part-not-complete', 'statements/statements.ndjson.gz: ' + e.message); }
 
-  const admitted = data['admission/listings.json'].filter((l) => l.admitted === true), size = new Map(data['size/listings.json'].map((l) => [l.ticker, l])), eps = data['eps.json'].firms || {}, bad = [];
+  const admitted = data['admission/listings.json'].filter((l) => l.admitted === true), size = new Map(data['size/listings.json'].map((l) => [l.ticker, l])), eps = data['eps.json'].firms || {}, bad = [], olderClassPrice = [];
   if (Object.keys(eps).length !== admitted.length || admitted.some((l) => !Object.hasOwn(eps, l.ticker))) no('eps-of-other-firms', Object.keys(eps).length + ' in eps.json, ' + admitted.length + ' admitted');
   for (const l of admitted) {
     const s = size.get(l.ticker), worth = s?.evidence?.marketCap?.priceDay;
-    // The market value of the store and the price that later shows a split must rest on the same close.
-    if (!s?.price || !Number.isFinite(s.price.value) || s.price.value !== eps[l.ticker]?.price || !isDay(s.price.day) || s.price.day > asOf || (worth && worth !== s.price.day)) bad.push(l.ticker);
+    // The market value of the store and the price that later shows a split must rest on the same close. The value names the oldest day of all
+    // share classes, so it may be older than that of the listing where another class was last traded before (named in store.json), never newer.
+    if (!s?.price || !Number.isFinite(s.price.value) || s.price.value !== eps[l.ticker]?.price || !isDay(s.price.day) || s.price.day > asOf || (worth && !(worth <= s.price.day))) bad.push(l.ticker);
+    else if (worth && worth < s.price.day) olderClassPrice.push(l.ticker);
   }
   if (bad.length) no('price-differs', bad.length + ' listings with another price or price day in eps.json than in size, first ' + bad.slice(0, 5).join(', '));
   if (admitted.length < min) no('too-few-firms', admitted.length + ' admitted, at least ' + min);
@@ -107,7 +109,7 @@ function check({ parts, inputs, before, first, min = MIN_ADMITTED, now = Date.no
     const back = [...newest].filter(([cik, end]) => was.has(cik) && end < was.get(cik)).map(([cik, end]) => cik + ' ' + was.get(cik) + ' -> ' + end);
     if (back.length) no('newest-period-went-back', back.length + ' firms, first ' + back.slice(0, 5).join(', '));
   }
-  const store = { schema: 'official-store/v1', asOf, listings: report.listings, admitted: admitted.length, open: report.open, withoutSnapshot: report.withoutSnapshot, lapsedReadings: report.lapsedReadings, files: Object.fromEntries(files.map(([n, b]) => [n, sha(b)])) };
+  const store = { schema: 'official-store/v1', asOf, listings: report.listings, admitted: admitted.length, open: report.open, withoutSnapshot: report.withoutSnapshot, lapsedReadings: report.lapsedReadings, olderClassPrice, files: Object.fromEntries(files.map(([n, b]) => [n, sha(b)])) };
   return { reasons, files, store };
 }
 

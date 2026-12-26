@@ -7,7 +7,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), os = requ
 const { collect, loadManifest, unfinished, listOf, dayIsOver } = require('../lib/official-store-inputs.js');
 const { NetStop, limiter, startBudget, reader } = require('../lib/official-store-net.js');
 const { build, steps } = require('../scripts/official-store-build.js');
-const { pack, tar, gzip, verify, FILES } = require('../scripts/official-store-pack.js');
+const { check: checkParts, pack, tar, gzip, verify, FILES } = require('../scripts/official-store-pack.js');
 const { assemble } = require('../scripts/official-snapshot-shadow.js');
 const { writeCorpus } = require('../scripts/official-corpus.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
@@ -278,7 +278,8 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const open = fresh('inputs'); fs.cpSync(anew, open, { recursive: true }); const m = loadManifest(open); m.open['0000000002'] = { since: D2, reasons: { firms: 'x' } }; put(path.join(open, 'manifest.json'), m);
     refused('inputs-changed-since-the-build', { inputs: open }); refused('open-firm-admitted', { inputs: open });
     delete m.steps.events; put(path.join(open, 'manifest.json'), m); assert.match(refused('inputs-not-complete', { inputs: open }).join(), /events/);
-    refused('price-differs', { change: (edit) => edit('eps.json', (x) => { x.firms.DELTA.price = 10.01; }) }); refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').price.day = '2026-12-17'; }) }); refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { delete x.find((l) => l.ticker === 'DELTA').price; }) });
+    refused('price-differs', { change: (edit) => edit('eps.json', (x) => { x.firms.DELTA.price = 10.01; }) }); refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { x.find((l) => l.ticker === 'DELTA').price.day = '2026-12-17'; }) }); // the market value cannot rest on a later close than the price
+    refused('price-differs', { change: (edit) => edit('size/listings.json', (x) => { delete x.find((l) => l.ticker === 'DELTA').price; }) });
     refused('eps-of-other-firms', { change: (edit) => edit('eps.json', (x) => { delete x.firms.DELTA; }) });
     refused('too-few-firms', { more: { min: 5 } }); refused('no-store-before', { more: { first: undefined } }); refused('commit-missing', { more: { commit: 'main' } }); refused('day-not-over', { more: { now: NOW(D2) } });
     const old = (change) => { const d = fresh('before'); fs.cpSync(before, d, { recursive: true }); const s = JSON.parse(fs.readFileSync(path.join(d, 'store.json'))); s.asOf = D1; change(s, d); put(path.join(d, 'store.json'), s); return { more: { first: undefined, before: d } }; };
@@ -286,6 +287,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.match(refused('newest-period-went-back', old((_s, d) => { const f = path.join(d, 'statements/statements.ndjson.gz'); put(f, gz(zlib.gunzipSync(fs.readFileSync(f)).toString().replace('"end":"2026-11-30"', '"end":"2026-12-05"'))); })).join(), /0000000002 2026-12-05 -> 2026-11-30/);
     assert.throws(() => packed(good, anew, old((s) => { delete s.admitted; }).more), /names no day or no number of admitted firms/);
     assert.deepEqual(packed(good, anew, old(() => {}).more).reasons, [], 'and the plain next store goes through');
+    // WSO on 2026-12-19: the second share class was last traded a day before the first. The value names the older day, the listing its own.
+    const two = fresh('two-classes'); fs.cpSync(good, two, { recursive: true }); const sizes = JSON.parse(fs.readFileSync(path.join(two, 'size/listings.json'))); sizes.find((l) => l.ticker === 'DELTA').evidence.marketCap.priceDay = '2026-12-17'; put(path.join(two, 'size/listings.json'), sizes);
+    assert.deepEqual(packed(two, anew).reasons, []); assert.deepEqual(checkParts({ parts: two, inputs: anew, first: 'yes', min: 1, now: NOW('2027-01-15') }).store.olderClassPrice, ['DELTA']);
     assert.match(pack({ parts: good, inputs: anew, out: first.out, commit: COMMIT, first: 'yes', min: 1, now: NOW('2027-01-15') }).reasons.join(), /archive-already-there/);
   });
 

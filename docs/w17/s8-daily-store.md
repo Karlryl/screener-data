@@ -18,7 +18,7 @@ New small steps: `scripts/annual-report-readings-input.js` (the readings in `con
 
 **Open list.** A firm whose new filing is in the index and not yet in the filing list, the facts or the printed pages is refused alone. It stays on the list with its first day and the reason, and `build.json` names it. Facts that lack a report for more than 3 days are read from the XBRL file of the filing itself.
 
-**Refusals of the package:** a part missing, of another day or not complete; inputs not complete or changed since the build; a data day that is not over; earnings or cash of another firm; two prices; fewer than 1,000 admitted firms; fewer than 90 % of the store before; a newest period that went back; a firm of the open list admitted; no store before without saying so; a dated archive that is already there.
+**Refusals of the package:** a part missing, of another day or not complete; inputs not complete or changed since the build; a data day that is not over; earnings or cash of another firm; two prices; fewer than 1,000 admitted firms; fewer than 90 % of the store before; a newest period that went back; a firm of the open list admitted; a market value on a later close than the price; no store before without saying so; a dated archive that is already there.
 
 ## The readings of annual reports expire
 806 of 1,424 admitted firms rest on two readings of their annual report, and a reading counts only for the newest one. Every build writes `lapsedReadings` into `build.json`: listing, firm, the report that was read, and whether this is the only reason against the firm. The firm is refused until its new report is read. No new rule was made; whether an old reading may carry over for a while is a question of method for the second AI.
@@ -49,7 +49,7 @@ The rest of the step stays. `official-new-reports.js` keeps guarding the days be
 ## When and how much
 The schedule is 05:11 UTC on Wednesday to Saturday and on Sunday, for the newest day of `board-history/` before today, because the index of a day appears during the night. A store of Tuesday is ready on Wednesday after the daily pull has started, so the pull uses it on Thursday: the store is usually two days old, on Tuesday three and on Wednesday four. The switch accepts five.
 
-Expected per run, counted from the raw data of 2026-12-22 and not measured on GitHub:
+Expected per run, counted from the raw data of 2026-12-22 and not measured on GitHub. Those raw data were read for the 2,168 US listings on the boards; the list of the run is larger (watch list and ticker list of 2026-12-22: 3,776 listings of 3,532 firms), so a first reading may need up to 1.7 times of the figures here, near the budget of 60,000 requests and probably in two starts:
 
 | | first reading | a usual day |
 |---|---|---|
