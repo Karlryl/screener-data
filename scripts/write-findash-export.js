@@ -1153,7 +1153,7 @@ function belegteAchsen(coverageAxes) {
 // dieses Gate (s. buildSurvival/validateSurvivalRow), sonst haetten sie geschlossen alle 101
 // ihren Runway-Rang verloren.
 // ranking: Set of all tickers of the ranking the row stands in (for a short list: its full
-// cohort track). Without it (single-row callers) only the coverage reasons are decided.
+// board, across both tracks). Without it (single-row callers) only the coverage reasons are decided.
 function rangGrund(row, ranking) {
   const a = belegteAchsen(row && row.coverageAxes);
   if (!a) return 'coverageUnbekannt';
@@ -1168,6 +1168,12 @@ function rangGrund(row, ranking) {
   return dupIssuerRankGrund(row && row.ticker, _homeListing, ranking);
 }
 const tickerSet = (rows) => new Set((rows || []).map((r) => r && r.ticker));
+// One issuer per board, including both size lists; supplied full-cohort sets also cover capped rows.
+function boardRanking(board, rankings) {
+  return new Set(COHORT_TRACKS.flatMap(track => [...(rankings?.[track] || tickerSet([
+    ...listOrEmpty(board[track]), ...listOrEmpty(board[track + 'Smallcap']),
+  ]))]));
+}
 // Vergibt die Raenge EINER score-desc-Liste: eine gegatete Zeile bekommt rank:null + Grund
 // und verbraucht KEINE Rangnummer — die uebrigen bleiben dadurch luecken- und sprungfrei
 // 1..k. Sie behaelt ihre Array-Position (Score-Ordnung bleibt lesbar) und ihren Score.
@@ -1178,7 +1184,7 @@ const tickerSet = (rows) => new Set((rows || []).map((r) => r && r.ticker));
 // ersten Nacht auf fast jedem Board und niemand laese sie mehr. Alarm-Ermuedung ist ein
 // echter Schaden, und eine Schwelle auf einer nie gemessenen Grundgesamtheit ist keine
 // Schwelle. Die gekappten Listen behalten sie unveraendert (Pruefung 7b im Waechter).
-// opts.ranking: tickers of the whole ranking (short lists pass their full cohort track);
+// opts.ranking: tickers of the whole ranking (boards pass both full cohort tracks);
 // default is the list itself.
 function vergebeRaenge(rows, wo, opts = {}) {
   let rang = 0, entrangt = 0;
@@ -1368,6 +1374,7 @@ function buildBoard(id, coverage, opts = {}) {
   const srcDir = opts.srcDir || HG_DIR;
   const rangOpts = opts.rangOpts;
   const b = opts.sourceBoard || readJSON(path.join(srcDir, id + '.json'));
+  const ranking = boardRanking(b, opts.rankings);
   const board = {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
@@ -1375,8 +1382,8 @@ function buildBoard(id, coverage, opts = {}) {
     boardStatus: boardStatusOf(id),                 // 'core' (Court-PASSED) | 'diagnostic' (unbewiesen, 2.1)
     coverage,                                       // {status,degraded,blocked,coverage_pct} | null
     mcapBounds: readMcapBounds(),                   // [p20,p40,p60,p80] USD | null — macht mcapBand lesbar
-    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.profitable', { ...rangOpts, ranking: opts.rankings?.profitable }),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.unprofitable', { ...rangOpts, ranking: opts.rankings?.unprofitable }),
+    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.profitable', { ...rangOpts, ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.unprofitable', { ...rangOpts, ranking }),
   };
   if (opts.deliveryMode) {
     board.cohortDelivery = cohortDeliveryFor(id, board, opts.deliveryMode, opts.cohortCounts);
@@ -1417,8 +1424,9 @@ function exportMcapKlasse(row) {
 
 // Main lists without small caps and the small caps as their own lists, both cut from the FULL cohort
 // before the cap. Same rows, same scores; each list gets its own ranks and its own cohortDelivery.
-// The issuer dedup still looks at the whole cohort track (rankings), as on the unsplit board.
+// The issuer rank rule looks at both full cohort tracks, as on the unsplit board.
 function buildSplitBoard(id, coverage, source, rankings) {
+  rankings = rankings || Object.fromEntries(COHORT_TRACKS.map(track => [track, tickerSet(source[track])]));
   const teile = Object.fromEntries(COHORT_TRACKS.map(track => [track, teileNachGroesse(source[track], exportMcapKlasse)]));
   const liste = (teil) => buildBoard(id, coverage, {
     label: teil === 'small' ? id + '.smallcap' : id, // W21: rank warnings name the list
@@ -1619,14 +1627,15 @@ function qualityStem(file) { return file.replace(/^quality-/, '').replace(/\.jso
 function buildQualityBoard(file, coverage, qualityDir) {
   const stem = qualityStem(file);
   const b = readJSON(path.join(qualityDir || QUALITY_DIR, file));
+  const ranking = boardRanking(b);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
     branch: stem,                                   // = filename stem (prefix dropped)
     boardStatus: boardStatusOf('quality-' + stem),  // always 'diagnostic' by construction (board-status.js)
     coverage,
-    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.profitable'),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.unprofitable'),
+    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.profitable', { ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.unprofitable', { ranking }),
   };
 }
 
@@ -1775,14 +1784,15 @@ function smallcapGrowthSource() {
 function buildSmallcapBoard(file, coverage, smallcapDir) {
   const stem = smallcapStem(file);
   const b = readJSON(path.join(smallcapDir || SMALLCAP_DIR, file));
+  const ranking = boardRanking(b);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
     branch: stem,
     boardStatus: boardStatusOf('smallcap-' + stem), // always 'diagnostic' by construction (board-status.js)
     coverage,
-    profitable: vergebeRaenge((b.profitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.profitable'),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.unprofitable'),
+    profitable: vergebeRaenge((b.profitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.profitable', { ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.unprofitable', { ranking }),
   };
 }
 
@@ -2774,11 +2784,10 @@ function validateFile(mk, kind, errs, opts = {}) {
   if (opts.deliveryMode) {
     validateCohortDelivery(mk, kind, errs, { mode: opts.deliveryMode, counts: opts.cohortCounts });
   }
-  // brief sd-dup: a short list is checked against its full cohort track (opts.rankings), else itself.
-  const rankingP = opts.rankings?.profitable || tickerSet(mk.profitable);
-  const rankingU = opts.rankings?.unprofitable || tickerSet(mk.unprofitable);
-  (mk.profitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.profitable[${i}]`, errs, rankingP));
-  (mk.unprofitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.unprofitable[${i}]`, errs, rankingU));
+  // Both tracks share one issuer set, including the small-cap lists and any supplied full cohort.
+  const ranking = boardRanking(mk, opts.rankings);
+  (mk.profitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.profitable[${i}]`, errs, ranking));
+  (mk.unprofitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.unprofitable[${i}]`, errs, ranking));
   // W21 draft: the small-cap lists (absent without the switch) get the same homogeneity, period and scale checks.
   const alleZeilen = [].concat(mk.profitable || [], mk.unprofitable || [], mk.profitableSmallcap || [], mk.unprofitableSmallcap || []);
   checkFeldHomogen(alleZeilen, 'einmalertragPrognose', kind, errs);
@@ -2806,7 +2815,7 @@ function validateFile(mk, kind, errs, opts = {}) {
     checkRowsExpected(mk, SPLIT_LISTS.board, kind, errs);
     for (const track of COHORT_TRACKS) {
       const rows = klein[track];
-      listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(listOrEmpty(rows))));
+      listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, ranking));
       checkSmallcapSplit(mk[track], rows, `${kind}.${track}`, errs);
     }
   }

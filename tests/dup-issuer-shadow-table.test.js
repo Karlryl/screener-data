@@ -17,11 +17,13 @@ function loadFixture(value) {
 }
 const valid = () => ({ _doku: ['Skipped documentation'], example: structuredClone(table.aerovironment) });
 
-test('real table pins all twenty-one issuers, all tickers and the recorded choices', () => {
+test('real table pins all twenty-three issuers, all tickers and the recorded choices', () => {
   assert.deepEqual(Object.values(table).map((r) => [r.issuer, r.tickers, r.codeKeeps, r.homeListingProposal]), [
     ['AeroVironment', ['AVAV', 'AVAV.SW'], 'AVAV', 'AVAV'],
     ['GE Aerospace', ['GE', 'GCP.DE', 'GE.VI', '1GE.MI'], 'GE', 'GE'],
-    ['Galaxy Digital', ['GLXY', '1GLXY.MI'], 'GLXY', 'GLXY'],
+    ['Galaxy Digital', ['GLXY', '1GLXY.MI', '0P0.DE'], 'GLXY', 'GLXY'],
+    ['Space Exploration Technologies', ['SPCX', 'SPCX.WA'], 'SPCX', 'SPCX'],
+    ['Lygend Resources & Technology', ['2245.HK', '001246.SZ'], '2245.HK', '2245.HK'],
     ['Ascentage Pharma', ['AAPG', '6855.HK'], 'AAPG', null],
     ['Grupo Aeroméxico', ['AERO', 'AERO.MX'], 'AERO', null],
     // P290 (30.10.2026): decided for the leading listing, see the row's note.
@@ -50,11 +52,11 @@ test('real table pins all twenty-one issuers, all tickers and the recorded choic
   ]);
   const tickers = Object.values(table).flatMap((r) => r.tickers);
   assert.equal(new Set(tickers).size, tickers.length);
-  assert.equal(index.size, 32); // Anthropic 3 (22.12.2026); 18 before P290, ASML's five other legs, Metlen 2, Orion 2, Metsae Board 1, MTG 1. GE has three secondaries; GE.VI is currently absent.
+  assert.equal(index.size, 35); // Galaxy Xetra, SpaceX Warsaw and Lygend Shenzhen added 27.12.2026; 32 before.
   for (const ticker of ['QSR', 'QSP.TO', 'TAP-A', 'TPX.TO']) assert.ok(!tickers.includes(ticker));
   const added = new Set(['circle', 'strategy', 'energy-fuels', 'star-bulk', 'vinci']);
   for (const [id, row] of Object.entries(table)) {
-    const day = id === 'anthropic' ? '2026-12-22' : id === 'skydance' ? '2026-10-24' : ['asml-holding', 'metlen', 'orion', 'metsa-board', 'mtg'].includes(id) ? '2026-11-01' : null;
+    const day = ['spacex', 'lygend-resources'].includes(id) ? '2026-12-27' : id === 'anthropic' ? '2026-12-22' : id === 'skydance' ? '2026-10-24' : ['asml-holding', 'metlen', 'orion', 'metsa-board', 'mtg'].includes(id) ? '2026-11-01' : null;
     // Amrize: decided on 2026-10-30 from a re-read source; the row itself dates from 2026-10-06.
     assert.equal(row.sourceCheckedOn, day || (id === 'amrize' ? '2026-10-30' : added.has(id) ? '2026-10-23' : '2026-09-30'));
     assert.equal(row.enteredOn, day || (added.has(id) ? '2026-10-23' : '2026-10-06'));
@@ -73,8 +75,9 @@ test('real table: literal marker per secondary ticker (no other issuer moves)', 
     '1ASML.MI': 'ASML.AS', 'ASME.DE': 'ASML.AS', 'ASML.SW': 'ASML.AS', 'ASML.VI': 'ASML.AS', 'ASML.WA': 'ASML.AS',
     'MTLN.AT': 'MTLN.L', 'X4Z.DE': 'MTLN.L', 'ORNAV.HE': 'ORNBV.HE', '1ORNBV.MI': 'ORNBV.HE', 'METSA.HE': 'METSB.HE', 'MTG-A.ST': 'MTG-B.ST',
     'ANT.VI': 'ANT', 'ANT.SW': 'ANT', '1ANT.DE': 'ANT',
+    '0P0.DE': 'GLXY', 'SPCX.WA': 'SPCX', '001246.SZ': '2245.HK',
   });
-  for (const ticker of ['AVAV', 'GE', 'GLXY', 'AAPG', 'AERO', 'AMRZ', 'AXIA3.SA', 'CPLE3.SA', 'KCO.VI', 'CRCL', 'MSTR', 'UUUU', 'SBLK', 'DG.PA', 'SKYD', 'ASML.AS', 'MTLN.L', 'ORNBV.HE', 'METSB.HE', 'MTG-B.ST', 'ANT']) {
+  for (const ticker of ['AVAV', 'GE', 'GLXY', 'AAPG', 'AERO', 'AMRZ', 'AXIA3.SA', 'CPLE3.SA', 'KCO.VI', 'CRCL', 'MSTR', 'UUUU', 'SBLK', 'DG.PA', 'SKYD', 'ASML.AS', 'MTLN.L', 'ORNBV.HE', 'METSB.HE', 'MTG-B.ST', 'ANT', 'SPCX', '2245.HK']) {
     assert.ok(!index.has(ticker), ticker + ' must stay unmarked');
   }
   const kco = applyDupIssuerShadow({ ticker: 'KCO.DE' }, index);
