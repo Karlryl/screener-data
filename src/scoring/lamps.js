@@ -9,7 +9,7 @@
  * true (an) / false (aus) / null (nicht bewertbar).
  */
 
-const { norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
+const { cashRunway, norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
   jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic } = require('./snapshot.js');
 // U-SC-003: die ROIC-Quellenwahl der ACHSEN (SEC-Trio wo vollstaendig, sonst Yahoo) — lowRoic liest
 // sie, statt eine zweite Yahoo-Kopie zu pflegen. axes.js kennt lamps.js nicht -> kein Zyklus.
@@ -78,14 +78,7 @@ function burning(s) {
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
 function shortRunway(s) {
-  const f = firstPresent(norm(s, 'annualFCF'));
-  if (f === null) return null;
-  if (f >= 0) return false; // generiert Cash -> kein Runway-Risiko
-  const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
-  if (cash === null) return null;
-  const burnPerQuarter = Math.abs(f) / 4;
-  if (burnPerQuarter === 0) return false;
-  return (cash / burnPerQuarter) < TH.SHORT_RUNWAY_Q;
+  return cashRunway(s, TH.SHORT_RUNWAY_Q).shortRunway;
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------

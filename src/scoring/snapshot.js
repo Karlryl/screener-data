@@ -328,8 +328,59 @@ function metricVal(snapshot, key) {
   return Number.isFinite(v) ? v : null;
 }
 
+/**
+ * Shared runway calculation; only the lamp caller supplies its warning threshold.
+ * @param {object} s Prepared snapshot.
+ * @param {number} [shortThreshold] Lamp threshold in quarters; omitted for figure-only callers.
+ * @returns {object} Figure, cash-only comparison, basis and nullable short-runway verdict.
+ */
+function cashRunway(s, shortThreshold) {
+  const cash = norm(s, 'annualBalance', 'totalCash');
+  const fcf = norm(s, 'annualFCF');
+  const bi = cash.findIndex(Number.isFinite), fi = fcf.findIndex(Number.isFinite);
+  const out = { quarters: null, runwayQuartersCashOnly: null, runwayBasis: null, shortRunway: null };
+  if (fi < 0) return out;
+  if (fcf[fi] >= 0) {
+    out.shortRunway = false;
+    if (bi >= 0) out.quarters = out.runwayQuartersCashOnly = 9999;
+    return out;
+  }
+  if (bi < 0) return out;
+  const funds = norm(s, 'annualBalance', 'liquidFunds');
+  const usableFunds = i => funds[i] != null && cash[i] != null && funds[i] >= cash[i];
+  const burn = Math.abs(fcf[fi]) / 4;
+  out.runwayBasis = usableFunds(bi) ? 'cash-and-short-term-investments' : 'cash-only';
+  out.runwayQuartersCashOnly = cash[bi] / burn;
+  out.quarters = (usableFunds(bi) ? funds[bi] : cash[bi]) / burn;
+  if (shortThreshold === undefined) return out;
+  const assets = norm(s, 'annualBalance', 'currentAssets');
+  const receivables = norm(s, 'annualBalance', 'accountsReceivable');
+  const judge = i => {
+    if (cash[i] == null) return null;
+    if (usableFunds(i)) return funds[i] / burn < shortThreshold;
+    if (cash[i] / burn >= shortThreshold) return false;
+    if (assets[i] == null) return null;
+    // The upper bound is evidence for the lamp only, never a displayed amount.
+    return Math.max(cash[i], assets[i] - (receivables[i] ?? 0)) / burn < shortThreshold ? true : null;
+  };
+  out.shortRunway = judge(bi);
+  const bsEnds = s?.annual?.annualBalanceEnds, cfEnds = s?.annual?.annualFCFEnds;
+  // A length mismatch cannot label the selected index reliably.
+  if (!Array.isArray(bsEnds) || bsEnds.length !== cash.length ||
+      !Array.isArray(cfEnds) || cfEnds.length !== fcf.length) return out;
+  const bsDay = _tagesnummer(bsEnds[bi]), cfDay = _tagesnummer(cfEnds[fi]);
+  if (bsDay === null || cfDay === null || Math.abs(bsDay - cfDay) <= 7) return out;
+  const partner = bsEnds.findIndex(end => {
+    const day = _tagesnummer(end);
+    return day !== null && Math.abs(day - cfDay) <= 7;
+  });
+  const other = partner < 0 ? null : judge(partner);
+  if (out.shortRunway !== other) out.shortRunway = null;
+  return out;
+}
+
 module.exports = {
-  norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
+  cashRunway, norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,
   presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries,

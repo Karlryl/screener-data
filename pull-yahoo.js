@@ -3596,6 +3596,7 @@ function mapFTSToBalance(bsRows) {
     }
     // Yahoo FTS field names: totalAssets, cashAndCashEquivalents, shortTermDebt, longTermDebt
     const cash = _ftsValue(r, 'cashAndCashEquivalents', 'cashCashEquivalentsAndShortTermInvestments', 'cashAndShortTermInvestments');
+    const liquidFunds = _ftsValue(r, 'cashCashEquivalentsAndShortTermInvestments', 'cashAndShortTermInvestments');
     const std = _ftsValue(r, 'currentDebt', 'shortLongTermDebt', 'shortTermDebt');
     const ltd = _ftsValue(r, 'longTermDebt');
     // F-NY-002: absence-as-zero kept deliberately — see the quoteSummary-mapper
@@ -3622,6 +3623,9 @@ function mapFTSToBalance(bsRows) {
     }
     annualBalance.push({
       totalCash: cash,
+      // The vendor's own line "cash, equivalents and short-term investments", never added up here and not the filed
+      // SEC line shortTermInvestments. totalCash keeps its meaning; an absent key means the vendor gave no usable line.
+      ...(Number.isFinite(liquidFunds) && Number.isFinite(cash) && liquidFunds >= cash ? { liquidFunds } : {}),
       totalDebt,
       totalAssets,
       accountsReceivable,

@@ -331,6 +331,8 @@ Huelle (§2) + `rows: Array<SurvivalRow>`, 73 Zeilen, **runway-desc nulls-last**
 
 **P89 SHADOW:** Survival-Zeilen erhalten kein `rankGrundShadow`-Feld, auch bei Mitgliedschaft in der Klassentabelle. Abwesenheit bedeutet null; der Runway-Rang bleibt unverändert.
 
+Runway correction (27.12.2026): the newest balance row with cash uses the vendor's own combined cash, cash equivalents and short-term investments line when finite and at least cash; otherwise the figure remains cash-only, divided by the first present annual FCF burn per quarter. The lamp uses the same inputs: without the combined line it is false if cash covers eight quarters, true only if current assets less receivables (missing receivables count as zero, bounded below by cash) still cover less than eight, otherwise unknown. This upper bound is never displayed or stored. Different known fiscal ends require agreement with the balance row matching the FCF end (seven-day tolerance); missing ends or misaligned end arrays use the starting row alone. Only SURVIVAL receives the two additive fields below; scores and all other ranks stay unchanged.
+
 ### SurvivalRow — jedes Pflicht-Feld geprueft
 
 | Feld | Typ | Pflicht | Geprueft | Bedeutung |
@@ -339,6 +341,8 @@ Huelle (§2) + `rows: Array<SurvivalRow>`, 73 Zeilen, **runway-desc nulls-last**
 | `ticker` | string (nichtleer) | Pflicht | ja | z.B. `"PAH3.DE"`. |
 | `name` | string \| null | **OPTIONAL (additiv)** | Form ja, wenn present; neuer Producer emittiert es immer | Wie BoardRow §3; derselbe bereinigte `snapshot.meta.name`, reine Anzeige. Alte v1-Daten ohne Feld bleiben lesbar. |
 | `runwayQuarters` | number \| null | Pflicht (nullable) | ja (Praesenz + finite\|null) | Runway in Quartalen. **`9999` = Sentinel fuer quasi-unendlichen Runway** (pre-revenue mit Cash-Ueberdeckung). Sortierschluessel. **Real nullable** (3 von 73 Rows null). |
+| `runwayBasis` | `cash-and-short-term-investments` \| `cash-only` \| null | Optional, additive | Enum or null when present | Basis of the divided burn; null for missing inputs or non-negative FCF. |
+| `runwayQuartersCashOnly` | number \| null | Optional, additive | finite or null when present | Previous cash-only calculation, including the 9999 sentinel; exported until data day 2027-01-24, null from 2027-01-25, key retained. Comparison starts 2026-12-28; never used to sort. |
 | `lamps` | string[] | Pflicht | ja (Array) | z.B. `unprofit/lowRoic/burning/burnAccelerating/crashRisk/shortRunway`, kann `[]`. |
 | `country/region/sector/marketCap/phase/mcapBand/ipoRecency/profitTier/ipoYear` | wie BoardRow §3 | Pflicht (nullable) | ja (jedes einzeln, Praesenz + Typ/Enum\|null) | Volle geo-Felder (inkl. 1.2 `profitTier`+`ipoYear`). Ein typ-falsches geo-Feld (z.B. `marketCap='GARBAGE'`, `phase='zombie'`) blockt jetzt den Deploy. |
 | `financialDataReasons` | wie BoardRow §3 | **OPTIONAL (additiv, 30.09.2026)** | nein | Wie BoardRow §3, derselbe Mapper-Zweig (`ergaenzeWaehrungsbeleg`). |

@@ -1310,6 +1310,8 @@ function mapSurvivalRow(r, i) {
     rankGrund: null,   // survival laeuft NIE durch das Belegbarkeits-Gate (nie gescort)
     ticker: r.ticker,
     runwayQuarters: r.runwayQuarters,  // number|null, 9999 = inf-runway sentinel
+    runwayBasis: r.runwayBasis ?? null,
+    runwayQuartersCashOnly: r.runwayQuartersCashOnly != null && comparisonShown('runwayCashOnly') ? r.runwayQuartersCashOnly : null,
     lamps: r.lamps || [],
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
@@ -2564,6 +2566,8 @@ function validateSurvivalRow(r, where, errs) {
   if (typeof r.ticker !== 'string' || !r.ticker) errs.push(`${where}: ticker`);
   if (!('runwayQuarters' in r)) errs.push(`${where}: runwayQuarters missing`);
   else if (r.runwayQuarters !== null && !Number.isFinite(r.runwayQuarters)) errs.push(`${where}: runwayQuarters not finite|null`);
+  if ('runwayBasis' in r && r.runwayBasis !== null && !['cash-only', 'cash-and-short-term-investments'].includes(r.runwayBasis)) errs.push(where + ': runwayBasis invalid');
+  if ('runwayQuartersCashOnly' in r) checkNumOrNull(r, 'runwayQuartersCashOnly', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
   validateGeo(r, where, errs);
   // 2.10: survival-Zeilen sind NIE gescort -> cohortN/cohortFallback nullable (present + null|Typ).
@@ -3045,6 +3049,7 @@ function selftest() {
   };
   const cleanSv = {
     ticker: 'PAH3.DE', name: 'Porsche Automobil Holding SE', runwayQuarters: 9999, lamps: ['burning'],
+    runwayBasis: null, runwayQuartersCashOnly: 9999,
     country: 'Germany', region: 'Europe', sector: 'Consumer Cyclical',
     marketCap: null, phase: null, mcapBand: 'small', ipoRecency: null,
     cohortN: null, cohortFallback: null, // 2.10: survival nie gescort -> nullable
@@ -3129,6 +3134,8 @@ function selftest() {
   const sNoRank = { ...s0 }; delete sNoRank.rank; trip(validateSurvivalRow, sNoRank, 'survival rank removed');
   trip(validateSurvivalRow, { ...s0, marketCap: 'GARBAGE' }, 'survival marketCap garbage');
   trip(validateSurvivalRow, { ...s0, phase: 'zombie' }, 'survival phase bad enum');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runway basis');
+  trip(validateSurvivalRow, { ...s0, runwayQuartersCashOnly: '8' }, 'survival runway comparison');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check
   // sauber, obwohl der Vertrag (§4) sie dort ausdruecklich ausschliesst. Beide
   // Richtungen: die saubere Zeile OHNE die Felder muss weiterhin durchgehen (die Pruefung

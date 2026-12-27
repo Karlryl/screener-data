@@ -123,5 +123,14 @@ test('overviewMetric reicht growthBounds bis in die Begleitspalte durch', () => 
   assert.ok(geklemmt.companion < ohne.companion, 'ohne Bounds bleibt das Alt-Verhalten (ungeklemmt)');
 });
 
+test('runway badge carries basis and cash comparison, other badges do not', () => {
+  const s = { annual: { annualBalance: [{ totalCash: 200, liquidFunds: 900 }], annualFCF: [-400] } };
+  const r = ov.overviewMetric(s, { specialTrack: 'biotech' });
+  assert.equal(r.value, 9);
+  assert.equal(r.runwayBasis, 'cash-and-short-term-investments');
+  assert.equal(r.runwayQuartersCashOnly, 2);
+  assert.equal(Object.hasOwn(ov.overviewMetric(s), 'runwayBasis'), false);
+});
+
 console.log(`\noverview.test.js: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);
