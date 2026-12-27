@@ -1,14 +1,36 @@
 # Exchange-quarters store (Tag 1399)
 
 Append-only record of revenue as printed by exchange-fed sources, kept for the pair guard and the
-gap fill of `lib/exchange-quarter-check.js` (Tag 1403, `docs/exchange-quarter-check.md`). That step is
-**off** for every reader (`configs/exchange-quarter-policy.json`); only the shadow report reads the store,
-no board number can move through it.
+gap fill of `lib/exchange-quarter-check.js` (Tag 1403, `docs/exchange-quarter-check.md`). That step runs in
+mode `fill-only` (`configs/exchange-quarter-policy.json`): it fills an empty third quarter of 2025 at read time, so
+this store moves board numbers.
 
 | File | Source | Content |
 |---|---|---|
 | `external-data/exchange-quarters/cn.json` | Eastmoney `RPT_F10_FINANCE_GINCOME` (general companies) and `RPT_F10_FINANCE_SINCOME` (securities firms), whole market per period, filtered to `watchlist.json` | Year-to-date revenue in yuan as printed: `total` = `TOTAL_OPERATE_INCOME`, `operate` = `OPERATE_INCOME`, `reportType` (一季报/中报/三季报/年报), `noticeDate` |
 | `external-data/exchange-quarters/tw.json` | MOPS `POST https://mops.twse.com.tw/mops/api/t164sb04`, one company and season per call | The row `營業收入合計` (or `收益合計` for securities/futures firms) with the printed column titles, in thousand TWD |
+
+**Taiwan, step 1 (W17, 25.12.2026).** `exchange-quarters.yml` still fills `tw.json` from MOPS and now also reads the
+government open data into `external-data/tw-openapi/` (`scripts/fetch-tw-openapi.js`, terms in `docs/w17/taiwan-ansicht.md`),
+because those files hold only the newest period. No board reads that store.
+Step 2, a change of its own, ends the MOPS call. Reason: [TWSE says](https://eshop.twse.com.tw/en/mops/about) it provides MOPS,
+and its [terms](https://www.twse.com.tw/en/terms/use.html) forbid downloads by program without its consent. They do not name
+MOPS, and no page was found that exempts it.
+
+What the end of the MOPS reads alone would do to the present boards (an earlier version of this text said 53 firms; that was counted in files that hold only
+part of the listings):
+- 83 Taiwan listings carry a third quarter of 2025 from `tw.json` (`pit.revenueQExchange` in `board-history/2026-12-25`).
+- A fill ends with the listing's next full fetch that is more than 8 days after the last MOPS read (`maxStoreAgeDays` is
+  measured against the snapshot's `fetchedAt`), not on one day. With a last read on 30.12.2026 and the refresh after 30 days
+  about 49 would be gone by 15.01. and all 83 by 25.01.2027 (count of the fourth reader; ours was 46 and 81).
+- Measured with two full export runs on the data day 19.12.2026 (86 fills that day; code of 22.12., its files for this check equal to
+  main of 25.12.), the second with the store too old: growth
+  changes for 83 listings, 81 of them with a fill; 78 fall back to fiscal year 2025, 5 show none (3029, 4576, 4991, 6561, 7799); median
+  change 23 points, 44 by more than 20, 20 change the sign; 37 of them stand on a list. The Rule of 40 list loses 10 Taiwan
+  listings (2337 and 2344 from the first ten) and gains one, the list of all boards loses 3 and gains 2. Scores of 4,467 listings elsewhere move too, by 0.1
+  in the median and 2.0 at most, because they are measured against all others.
+- **The official Taiwan list does not prevent this: no board reads it.** It holds the same quarter for 71 of the 83, all equal
+  to the MOPS value within 0.1 percent.
 
 Writer: `scripts/fetch-exchange-quarters.js`, run by `.github/workflows/exchange-quarters.yml`
 (daily 13:47 UTC; branch runs are dry runs). Precedent for storing Eastmoney data:
