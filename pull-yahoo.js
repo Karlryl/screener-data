@@ -4737,10 +4737,16 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // 25.12.2026: the high of the same quote message. Beside today's price the one of the last full pull (up to 30 days old) missed every
       // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
       // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
-      // 27.12.2026: so it does when Yahoo sends an older message than the stored one (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
-      const older = Date.parse(_quoteTime(q.regularMarketTime)) < Date.parse(previousQuote.marketCap.regularMarketTime);
-      if (Number.isFinite(q.fiftyTwoWeekHigh) && q.fiftyTwoWeekHigh > 0 && !older) {
-        (existing.metrics ??= {}).fiftyTwoWeekHigh = _metric(q.fiftyTwoWeekHigh * tradingFactor, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf);
+      // 27.12.2026: so it does when Yahoo sends an older message than the stored high's (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
+      // The high keeps its own quote time, because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
+      // and a message without a time does not replace a high whose time is known (none of the 15,911 quotes read on 25.12. was such a message).
+      const known = t => { const iso = _quoteTime(t); return iso && iso <= newAsOf ? iso : null; };
+      const sentAt = known(q.regularMarketTime), held = existing.metrics?.fiftyTwoWeekHigh;
+      const heldAt = known(held?.regularMarketTime ?? previousQuote.marketCap.regularMarketTime);
+      const high = Number.isFinite(q.fiftyTwoWeekHigh) ? q.fiftyTwoWeekHigh * tradingFactor : null;
+      if (held?.value > 0 && heldAt && !(sentAt >= heldAt)) held.regularMarketTime = heldAt;
+      else if (Number.isFinite(high) && high > 0) {
+        (existing.metrics ??= {}).fiftyTwoWeekHigh = { ..._metric(high, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf), ...(sentAt && { regularMarketTime: sentAt }) };
       }
     }
     if (q.marketCap != null) {

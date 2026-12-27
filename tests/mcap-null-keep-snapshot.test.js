@@ -457,17 +457,24 @@ async function run() {
   print('PASS B5 finite quote recovery clears missing flag and preserves fundamentals');
   // 25.12.2026: the daily quote brings the 52-week high beside its price; without a usable one the stored high stays with its date.
   const old = { value: 110, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(10) };
-  for (const [sent, want] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0) }], [undefined, old], [null, old], [0, old], [-1, old], [NaN, old], ['125', old], [[125], old]]) {
-    reset(); quoteHigh = sent; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; files.set(snapPath, JSON.stringify(x));
+  for (const [sent, want, currency = 'USD'] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0), regularMarketTime: PRIOR_CLOSE }], [Number.MAX_VALUE, old, 'GBP'], [undefined, old], [null, old], [0, old], [-1, old], [NaN, old], ['125', old], [[125], old]]) {
+    reset(); quoteHigh = sent; quoteCurrency = currency; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; files.set(snapPath, JSON.stringify(x));
     r = await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
-    assert.equal(r.results[0].status, 'price-only'); assert.equal(s.price.regularMarketPrice, 120);
+    assert.equal(r.results[0].status, 'price-only'); if (currency === 'USD') assert.equal(s.price.regularMarketPrice, 120);
     assert.deepEqual(s.metrics.fiftyTwoWeekHigh, want, '52-week high of the quote: ' + sent);
   }
-  // 27.12.2026: a quote message older than the stored one cannot know the highs since; the stored high stays. The same message again counts.
-  for (const [stored, want] of [['2026-09-26T20:00:01.000Z', old.value], [PRIOR_CLOSE, 125]]) {
+  // 27.12.2026: a quote message older than the stored one cannot know the highs since; the stored high stays, also when that message comes again.
+  // The same message again counts, a stored time in the future does not block, and a message without a usable time replaces only a high without one.
+  const NEWER = '2026-09-26T20:00:01.000Z';
+  for (const [stored, sentTime, want] of [[NEWER, PRIOR_CLOSE, old.value], [PRIOR_CLOSE, PRIOR_CLOSE, 125], ['2027-09-26T20:00:01.000Z', PRIOR_CLOSE, 125], [NEWER, undefined, old.value],
+    [NEWER, '2027-09-26T20:00:01.000Z', old.value], [undefined, undefined, 125]]) {
     reset(); quoteHigh = 125; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; x.marketCap.regularMarketTime = stored; files.set(snapPath, JSON.stringify(x));
-    await pullAll({ stocks: [stock] }, out, 0); assert.equal(read(snapPath).metrics.fiftyTwoWeekHigh.value, want, 'stored quote of ' + stored);
+    for (const round of [1, 2]) {
+      quoteTime = sentTime; await pullAll({ stocks: [stock] }, out, 0);
+      assert.equal(read(snapPath).metrics.fiftyTwoWeekHigh.value, want, `stored quote of ${stored}, sent ${sentTime}, round ${round}`);
+    }
   }
+  quoteTime = PRIOR_CLOSE;
   // Pence: the high carries the factor of the price, not the one of the market cap.
   reset(); quoteHigh = 125; quoteCurrency = 'GBp'; await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
   assert.ok(s.price.regularMarketPrice < 3); assert.ok(Math.abs(s.metrics.fiftyTwoWeekHigh.value / s.price.regularMarketPrice - 125 / 120) < 1e-9, 'pence');

@@ -1675,7 +1675,7 @@ from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain 
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
 **52-week high of the day (25.12.2026):** the daily price-only update takes the high from the same Yahoo quote as the price. The stored high stays, with
-its own date, when the quote names no usable high or is older than the stored quote; only then does `d52` still set a price against an older high.
+its own date, when the quote names no usable high, is undated or is older than the stored high's quote; only then does `d52` still set a price against an older high.
 Yahoo's own high can be wrong. Of 14,139 rows checked against the project's own closes on 25.12.2026 (without 21.12.), 63 had a high more than 0.5% below at
 least two of them, many of these because the stored closes were not restated after a split. Four highs that two sources contradict are held in
 `configs/financial-known-cases.json` (0501.HK, 0668.HK, 0699.HK, PSTEY; 27.12.2026).
