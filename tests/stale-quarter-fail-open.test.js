@@ -143,7 +143,8 @@ function assertRetained(f, m, ticker, shown = null) {
   assert.equal(out.marketCap.source, 'yahoo_quoteSummary');
   assert.equal(out.meta.asOf, new Date(regressionNow).toISOString());
   assert.equal(out.meta.fundamentalsRetainedReason, reason);
-  assert.deepEqual([out.metrics.fiftyTwoWeekHigh.value, out.metrics.fiftyTwoWeekHigh.source], [777, 'yahoo_quoteSummary'], "the answer's 52-week high goes with its price");
+  assert.deepEqual(out.metrics.fiftyTwoWeekHigh, { value: 777, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: new Date(regressionNow).toISOString() },
+    "the answer's 52-week high goes with its price");
   assert(f.files.get(f.cp).equals(f.before.cache));
   assert.equal(m.results[0].status, 'price-only'); assert.equal(m.results[0].fundamentalsRetainedReason, reason);
   assert.equal(m.n_ok, 1); assert.equal(m.n_failed, 0); assert.equal(m.n_full_period_regression_blocked, 1);

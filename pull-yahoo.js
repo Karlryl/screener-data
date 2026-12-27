@@ -4737,8 +4737,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // 25.12.2026: the high of the same quote message. Beside today's price the one of the last full pull (up to 30 days old) missed every
       // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
       // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
-      const high = _metric(q.fiftyTwoWeekHigh * tradingFactor, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf);
-      if (high && high.value > 0) (existing.metrics ??= {}).fiftyTwoWeekHigh = high;
+      // 27.12.2026: so it does when Yahoo sends an older message than the stored one (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
+      const older = Date.parse(_quoteTime(q.regularMarketTime)) < Date.parse(previousQuote.marketCap.regularMarketTime);
+      if (Number.isFinite(q.fiftyTwoWeekHigh) && q.fiftyTwoWeekHigh > 0 && !older) {
+        (existing.metrics ??= {}).fiftyTwoWeekHigh = _metric(q.fiftyTwoWeekHigh * tradingFactor, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf);
+      }
     }
     if (q.marketCap != null) {
       existing.marketCap = existing.marketCap || {};

@@ -333,7 +333,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       assert.equal(status, 'price-only');
       assert.deepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v));
       assert.equal(out.meta.fundamentalsRetainedReason, m.results[0].fundamentalsRetainedReason);
-      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/); assert.equal(out.metrics.fiftyTwoWeekHigh.value, 130);
+      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/); assert.deepEqual(out.metrics.fiftyTwoWeekHigh, { value: 130, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: out.meta.asOf });
       assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
       assert(logs.some(l => l.includes('1 tickers retained by the revenue guard')));
     });
