@@ -22,7 +22,7 @@ const { mischVal, mischVerhaeltnisUnkorrigiert } = require('./write-board-histor
 const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
-const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
+const { shownGrowthHold, growthReason } = require('../lib/shown-growth-hold.js');
 const { table: knownCases, storeHeld, reviewHold } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
@@ -225,21 +225,6 @@ function usableRule40(snapshot, generatedAt) {
   return end !== null && (Date.parse(generatedAt) - end) / 86400000 <= r40.MAX_FISCAL_AGE_DAYS;
 }
 
-// S11 Stufe 4 (22.11.2026): German reason when the shown revenue growth of a China A-share misses the exchange figures of
-// the same two periods (lib/shown-growth-check.js). No number in it: the feed shows none in its place.
-const GROWTH_REASON_LEG = { quarter: 'Quartal', year: 'Geschäftsjahr', yearNewerRecord: 'Geschäftsjahr' };
-/**
- * German reason for a growth figure withheld by shownGrowthCheck.
- * @param {{basis: string, periodEnd: string, priorPeriodEnd: string}} check A 'mixed' result of shownGrowthCheck.
- * @param {boolean} withR40 Whether the row's Rule of 40 is withheld with it.
- * @returns {string} One sentence naming the two periods, without a number in place of the value.
- */
-function growthReason(check, withR40) {
-  const day = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
-  return (withR40 ? 'Umsatzwachstum und Rule of 40 werden' : 'Umsatzwachstum wird') + ' nicht gezeigt, weil das Wachstum ' +
-    `nicht zu den Umsätzen der Börsenmeldung (Eastmoney) für dieselben Zeiträume passt (${GROWTH_REASON_LEG[check.basis]} bis ` +
-    `${day(check.periodEnd)} gegen ${day(check.priorPeriodEnd)}, Abweichung mehr als 2 Prozentpunkte und mehr als 5 % des Wachstums laut Börsenmeldung).`;
-}
 // Field defaults a withheld price value leaves behind, so peSt and dySt stay consistent with their empty value.
 const FROZEN_STATUS = { pe: ['peSt', 'unbekannt'], dy: ['dySt', 'unbekannt'] };
 
@@ -430,11 +415,12 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       ath: athAlt ? null : round(ath?.distancePct), asOf: dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
       aus: [...new Set(aus)],
     };
-    // S11 Stufe 4: growth that misses the exchange figures of its own two periods (China A-shares; null elsewhere).
-    const growthCheck = row.g !== null && row.g !== undefined ? shownGrowthCheck(snapshot) : null;
-    if (growthCheck?.status === 'mixed') {
+    // Read the snapshot even when the board has already withheld this growth.
+    const growthHold = shownGrowthHold(snapshot);
+    if (growthHold && !meta.financialDataIssue && (g != null || board?.revGrowthReason === growthHold.reason || board?.revGrowthReason === growthHold.reasonWithR40)) {
       // Rule of 40 adds this growth, so it goes with it.
-      row.aus.push(growthReason(growthCheck, row.r40 !== null && row.r40 !== undefined));
+      const reason = row.r40 != null ? growthHold.reasonWithR40 : growthHold.reason;
+      row.aus = [...new Set([...row.aus.filter(r => r !== growthHold.reason && r !== growthHold.reasonWithR40), reason])];
       row.g = null; row.r40 = null;
     }
     withholdForeign(row);
