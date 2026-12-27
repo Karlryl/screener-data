@@ -82,7 +82,7 @@ test('zero operands: bank, Fairvest, quarter, ALLO and exact boundaries', () => 
     assert.equal(H.shownGrowthHold(s)?.rule, 'zero');
     assert.deepEqual(s, saved);
   }
-  assert.equal(H.shownGrowthHold(bank).reason, 'Umsatzwachstum wird nicht gezeigt, weil der Anbieter für den neuesten Zeitraum (Geschäftsjahr bis 31.12.2025) einen Umsatz von null liefert, für die letzten zwölf Monate aber einen Umsatz ausweist, der sich nicht aus den übrigen Quartalen ergibt.');
+  assert.equal(H.shownGrowthHold(bank).reason, 'Umsatzwachstum wird nicht gezeigt, weil der Anbieter für den verglichenen Zeitraum (Geschäftsjahr bis 31.12.2025) einen Umsatz von null liefert, für die letzten zwölf Monate aber einen Umsatz ausweist, der sich nicht aus den übrigen Quartalen ergibt.');
   assert.match(H.shownGrowthHold(cmclf).reason, /Quartal bis 30\.09\.2026/);
   assert.equal(H.shownGrowthHold(allo), null); assert.equal(revGrowthLeg(allo).pct, -100);
   const minus95 = zero(); minus95.annual.annualRev[0] = 5;
