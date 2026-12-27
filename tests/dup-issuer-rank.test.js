@@ -5,7 +5,7 @@
  *
  * Rule: the hand table's homeListingProposal is the primary listing. Every other listing of
  * that issuer holds no rank (rankGrund "dupIssuer") when the home listing stands in the same
- * ranking; alone it keeps its rank. Issuers with an open proposal (null) stay unchanged.
+ * ranking; without the home the first listed ticker keeps it. Issuers with an open proposal (null) stay unchanged.
  *
  * Runs the real export chain (mapBoardRow/mapOverviewRow -> vergebeRaenge -> validateFile)
  * on synthetic rows built from the REAL hand table. Nothing is read from snapshots or engine
@@ -355,6 +355,22 @@ test('literal new issuers: only the home ranks; alone and unrelated issuers keep
     assert.equal(out[0].dupIssuer.of, home);
     assert.deepEqual(check(out), []);
   }
+});
+
+test('three listings without the home: the first listed one ranks, the others do not', () => {
+  assert.deepEqual(tableById['ge-aerospace'].tickers, ['GE', 'GCP.DE', 'GE.VI', '1GE.MI']);
+  for (const [list, expected] of [
+    [['1GE.MI', 'GCP.DE', 'AFTER'], [[null, 'dupIssuer'], [1, null], [2, null]]], // table order decides, not the score
+    [['1GE.MI', 'AFTER'], [[1, null], [2, null]]],
+    [['1GE.MI', 'GCP.DE', 'GE'], [[null, 'dupIssuer'], [null, 'dupIssuer'], [1, null]]],
+  ]) {
+    const out = board(rows(list));
+    assert.deepEqual(out.map(r => [r.rank, r.rankGrund]), expected, list.join(','));
+    assert.deepEqual(check(out), []);
+  }
+  const two = board(rows(['1GE.MI', 'GCP.DE']));
+  two.forEach((r, i) => { r.rank = i + 1; r.rankGrund = null; });
+  assert.ok(check(two).some(e => /profitable\[0\].*dupIssuer/.test(e)), 'the validator refuses two ranks of one issuer');
 });
 
 test('cross-track duplicate rule keeps the existing coverage reason', () => {
