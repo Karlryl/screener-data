@@ -1639,6 +1639,23 @@ the EV ratios with market cap + debt - cash (USD, newest annual balance) within 
 `mixed` (factor above 1 only) takes the vendor EV as market cap plus net debt as a reporting-currency number and computes EV = market cap + (EV - market cap) / factor,
 ratios from it, source `computed:ev-mixed-reading`. No fit, a missing balance, or a market cap more than 25 % from the stored one leaves the EV ratios empty
 (`withheld`, with `meta.evWithheldReason`), and `aus` gets `evs-waehrung`. Rows from before the change keep the two detectors above until their next full pull.
+**Trailing revenue of New Zealand lines (25.12.2026):** when the line trades in NZD, the firm reports in AUD and the vendor's trailing revenue is more than 1.3 times the last fiscal
+year or cannot be compared with it, `ps` and `evs` are absent and `aus` carries the sentence "P/S und EV/Sales werden nicht gezeigt, weil …". The vendor's figure is 1.753 times that of the Australian line on all four
+such lines (VNT, EBO, ANZ, WBC); why is not known. The value comes back by itself once it fits.
+**EV of two close currencies and the mark `evsSt` (25.12.2026, `lib/ev-proof.js`):** the pull tests no reading when the trading/reporting factor lies inside 1/e to e (GBP, EUR,
+CHF, HKD against USD), and there the vendor EV itself can be wrong (BTI 19.95 against 5.04 for BATS.L; NGG, RELX, WPP, SRAD, ONON; why is not known). On these rows `evs` stays only
+when the vendor EV lies within 25 % of market cap + debt - cash (USD, newest annual balance; without total debt the vendor's debt-to-equity times equity), otherwise `evs-implausible`.
+When market cap, debt or cash is missing, `evs` is absent too and `aus` carries the sentence "EV/Sales wird nicht gezeigt, weil …".
+`evsSt: "geprueft"` stands on rows with `mischwaehrung` whose shown `evs` passes this check with the figures of the day; the word has no other value. It is written only with `EVS_MARK: '1'` in
+`daily-pull.yml` (`'0'` until findash#302 knows the field). A `mischwaehrung` row that shows
+`evs` without it fails the check or cannot be checked: pence or cent lines of one currency (GBp/GBP, ZAc/ZAR), or a far factor whose reading fitted at the pull and no longer does.
+The mark confirms the enterprise value, not the vendor's revenue. On rows without `mischwaehrung` it is always absent and says nothing.
+The limit on 19.12.2026: of 615 US firms with one currency and official figures 61 would fail it, 38 of them with a right vendor ratio (minority interests, preferred shares, leases),
+and 23 of the 28 vendor ratios more than 25 % off the official one would be caught. Rows with one currency keep the limit e^1.5 where debt is known, and every row is emptied
+(`evs-implausible`) when the vendor EV is more than 4 times market cap + the larger of total assets and total liabilities (ARGX 262.86, NICE 40.42). No right value of those 615 US firms
+is lost from 1.2 on; 4 leaves room for borrowing after the last annual balance (Katapult 2.8). ADR lines of dollar reporters below that can still be wrong; eight listings refuted by their
+annual reports are held by hand (`configs/financial-known-cases.json`, revision `2026-12-25-evsales`). The stored cash leaves out short-term investments, so on a firm that holds many of
+them the check can pass a value that is too high (0013.HK 4.22 for about 2.2, held by hand). Board history stores `evSales` null on the rows this rule empties, with the gap note `evsales-unternehmenswert-ungeprueft`, from this day on.
 
 **Held metric with its own sentence (23.12.2026):** when the table reason of a hold reads "<fields> wird/werden nicht gezeigt, weil …", `aus` carries that sentence
 instead of a code (KB Home: gross margin equal to the operating margin). A `pe` explained this way has `peSt` `unbekannt`, never `verlust`, and no `pe-implausible`.
@@ -1652,7 +1669,8 @@ not needed for Bosch: its jump guard withholds every series that mixes old and n
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,
 HEGAM.NS, VEDL.NS (both with their .BO line), 301219.SZ, 002831.SZ, 688489.SS, 302132.SZ: `d52` with one sentence, and `price12m`. 301607.SZ: `price12m`, but not `d52`
 (its high is later than the split, so it is right; `metrics` may be empty when `storeFields` names a field). 302132.SZ has no `preisschritt` either: Yahoo sent one frozen price for a year. Since 25.12.2026 also `dy` and `po` of 301219.SZ and 301607.SZ (a dividend per old share
-against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per share instead of about 0.80). The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
+against the price of a new one) and `pe` of 302132.SZ (earnings of 0.21 CNY per share instead of about 0.80), `ps`, `pe`, `fpe`, `dy` and `d52` of 6870.TWO (one share becomes four on
+28.12.2026), and `ath` of CORD.L and OCI.L (Yahoo's close of 21.12.2026 is the net asset value per share, above the high of that day); a row that names `ath` brings its sentence even without a held metric. The all-time high of 25 listings whose series mixes two price bases reads `reseed-needed`
 from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain reseed would bring the wrong value back, so each needs a checked history.
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
