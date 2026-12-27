@@ -27,10 +27,16 @@
  * Die Fenster-Erweiterung und die Quellenfrage sind unabhaengig voneinander: AALs
  * Milliardenverluste 2020/21 liegen AUSSERHALB von Yahoos Fenster, dort gibt es keinen
  * Widerspruch, nur eine Luecke. Deshalb ist dieser Teil schon jetzt sauber baubar.
+ *
+ * Missing years (27.12.2026): a loss, a null value or a missing report stops the streak. The store holds
+ * no period ends and its fiscal-year labels are shifted for some reports (NVDA, WMT, GIL), so the distance
+ * between two filing dates decides; the labels are a fallback when a filing date is unknown. A newest
+ * filing older than 480 days hides the streak once a data day is given. No rule here reads the clock.
  */
 const fs = require('fs');
 const path = require('path');
 const { table: financialCases } = require('../../lib/financial-known-cases.js');
+const { _tagesnummer, dataDay } = require('../../lib/annual-pairs.js');
 
 const QUELLE = process.env.SEC_BULK_PATH
   || path.join(__dirname, '..', '..', 'external-data', 'sec-annual-bulk.jsonl');
@@ -76,19 +82,19 @@ function serieAb(werte) {
 }
 
 /**
+ * Counts the corrected annual values, newest first, without bridging missing reports.
+ * @param {string} ticker Listing used for documented corrections.
+ * @param {object|null} annual SEC annual rows, labels and filing dates.
+ * @param {string|null} [day] ISO data day; without it the age rule is off.
  * @returns {{jahre:number, basis:'opInc'|'netIncome', tiefe:number, mindestens:boolean,
  *            letzterVerlust:number|null, financialCorrections?:object[]} | null}
- *   jahre          ununterbrochen profitable Geschaeftsjahre, ab dem juengsten
- *   basis          welche Groesse gezaehlt wurde (163 Firmen melden kein Betriebsergebnis)
- *   tiefe          how many years the series offers; when the streak ends at a gap, only the years up to it
- *   mindestens     true when the streak runs to the start of the series or to a gap: the real streak may
- *                  be longer, the data just end here
- *   letzterVerlust the fiscal year of the real negative value that ended the series, null if none is
- *                  in sight. A gap never sets it (F-02, blind review 31.10.2026): findash turns it into
- *                  "Davor steht ein Verlustjahr", and Paycom earned 15.7 M USD in its gap year 2014.
- *   null           also when the newest year itself is a gap: nothing is known about the current streak.
+ *   jahre: proven consecutive profit years; basis: operating income, else net income.
+ *   tiefe: stored years, or only counted years when a null value or missing report stops the streak.
+ *   mindestens: true at the end of the data or a gap; false at a real loss, even without its year.
+ *   letzterVerlust: loss label, unless its filing year is at least two years later; gaps never name a loss.
+ *   null: no current value, no history, or newest filing more than 480 days before the data day.
  */
-function profitStreak(ticker, annual) {
+function profitStreak(ticker, annual, day = null) {
   if (!annual) return null;
   const fys = Array.isArray(annual._fys) ? annual._fys : [];
   const op = (annual.annualOpInc || []).map(zahl);
@@ -117,25 +123,39 @@ function profitStreak(ticker, annual) {
     return c.replacementValue;
   });
   if (!werte.length) return null;
-  const jahre = serieAb(werte);
-  const luecke = werte[jahre] === null;
+  const filed = werte.map((_, i) => {
+    const row = annual.annualFiled?.[i];
+    return row && typeof row === 'object' ? row.value : row;
+  });
+  const days = filed.map(_tagesnummer), today = _tagesnummer(day);
+  if (today !== null && days[0] !== null && today - days[0] > 480) return null;
+  let jahre = serieAb(werte);
+  let luecke = werte[jahre] === null;
+  // Stop before crossing a missing year, but never inspect beyond an earlier loss or null gap.
+  for (let i = 1; i <= jahre && i < werte.length; i++) {
+    const missing = days[i - 1] !== null && days[i] !== null
+      ? days[i - 1] - days[i] > 550
+      : Number.isInteger(fys[i - 1]) && Number.isInteger(fys[i]) && fys[i - 1] - fys[i] > 1;
+    if (missing) { jahre = i; luecke = true; break; }
+  }
   if (luecke && jahre === 0) return null;
   const mindestens = luecke || jahre === werte.length;
+  const shiftedLoss = days[jahre] != null && Number.isInteger(fys[jahre]) && Number(filed[jahre].slice(0, 4)) - fys[jahre] >= 2;
   return {
     jahre,
     basis: nutzeOp ? 'opInc' : 'netIncome',
     tiefe: luecke ? jahre : werte.length,
     mindestens,
-    letzterVerlust: mindestens ? null : (fys[jahre] != null ? fys[jahre] : null),
+    letzterVerlust: mindestens || shiftedLoss ? null : (fys[jahre] != null ? fys[jahre] : null),
     ...(financialCorrections.length ? { financialCorrections } : {}),
   };
 }
 
-/** Nachschlag je Ticker gegen die (einmal gelesene) Langhistorie. */
-function profitStreakOf(ticker) {
+/** Looks up the cached SEC history. @param {string} ticker Listing. @param {string|null} [day] Data day, defaults to RUN_DATE_UTC. @returns {object|null} Display streak. */
+function profitStreakOf(ticker, day = dataDay()) {
   if (!ticker) return null;
   if (karte === null) karte = ladeKarte();
-  return profitStreak(ticker, karte.get(ticker));
+  return profitStreak(ticker, karte.get(ticker), day);
 }
 
 /** Nur fuer Tests: Karte zuruecksetzen bzw. setzen. */
