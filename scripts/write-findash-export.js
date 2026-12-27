@@ -1174,6 +1174,11 @@ function boardRanking(board, rankings) {
     ...listOrEmpty(board[track]), ...listOrEmpty(board[track + 'Smallcap']),
   ]))]));
 }
+// Builder side of boardRanking: a row the mapper drops for its market cap is not in the written file, so the
+// second listing keeps the rank. The validator derives the same set from the file. Same store and floor as the mapper.
+function writtenRanking(board, rankings, snapshotStore, floor) {
+  return new Set([...boardRanking(board, rankings)].filter(ticker => !marketCapVerwerfGrund({ ticker }, snapshotStore, floor)));
+}
 // Vergibt die Raenge EINER score-desc-Liste: eine gegatete Zeile bekommt rank:null + Grund
 // und verbraucht KEINE Rangnummer — die uebrigen bleiben dadurch luecken- und sprungfrei
 // 1..k. Sie behaelt ihre Array-Position (Score-Ordnung bleibt lesbar) und ihren Score.
@@ -1374,7 +1379,7 @@ function buildBoard(id, coverage, opts = {}) {
   const srcDir = opts.srcDir || HG_DIR;
   const rangOpts = opts.rangOpts;
   const b = opts.sourceBoard || readJSON(path.join(srcDir, id + '.json'));
-  const ranking = boardRanking(b, opts.rankings);
+  const ranking = writtenRanking(b, opts.rankings);
   const board = {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
@@ -1627,7 +1632,7 @@ function qualityStem(file) { return file.replace(/^quality-/, '').replace(/\.jso
 function buildQualityBoard(file, coverage, qualityDir) {
   const stem = qualityStem(file);
   const b = readJSON(path.join(qualityDir || QUALITY_DIR, file));
-  const ranking = boardRanking(b);
+  const ranking = writtenRanking(b);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
@@ -1784,7 +1789,7 @@ function smallcapGrowthSource() {
 function buildSmallcapBoard(file, coverage, smallcapDir) {
   const stem = smallcapStem(file);
   const b = readJSON(path.join(smallcapDir || SMALLCAP_DIR, file));
-  const ranking = boardRanking(b);
+  const ranking = writtenRanking(b, undefined, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),

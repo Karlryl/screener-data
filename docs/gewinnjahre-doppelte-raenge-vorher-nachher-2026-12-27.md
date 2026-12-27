@@ -12,7 +12,9 @@ Zwei Einschränkungen: Der eigene Small-Cap-Speicher und der Kursspeicher des La
 
 Ursache: Die SEC-Langhistorie enthält je Jahr ein Etikett und ein Einreichungsdatum, aber kein Periodenende. Die Zählung sprang über Jahre, die im Speicher fehlen, und sprach auch bei Firmen in der Gegenwart, deren letzter gespeicherter Abschluss lange zurückliegt.
 
-Die Etiketten taugen nicht zum Erkennen einer Lücke. Bei 76 Nachbarpaaren springt das Etikett um zwei Jahre, obwohl die Berichte 342 bis 455 Tage auseinanderliegen (etwa NVIDIA, Walmart, Kroger); dort fehlt nichts. Bei 60 Paaren sind die Etiketten lückenlos, die Berichte liegen aber mehr als 550 Tage auseinander; dort fehlt ein Jahr. Deshalb entscheidet der Abstand der Einreichungen.
+Die Etiketten taugen nicht zum Erkennen einer Lücke. Bei 76 Nachbarpaaren springt das Etikett um zwei Jahre, obwohl die Berichte 342 bis 455 Tage auseinanderliegen (etwa NVIDIA, Walmart, Kroger); dort fehlt nichts. Bei 60 Paaren sind die Etiketten lückenlos, die Berichte liegen aber mehr als 550 Tage auseinander. Dort fehlt ein Jahr im Speicher, oder das Geschäftsjahr wurde umgestellt (Übergangsbericht 10-KT, etwa Royal Gold, Centerspace und Forestar), oder ein Bericht kam sehr spät (Super Micro 2017, 994 Tage nach dem Bericht für 2016). Aus dem Speicher allein lässt sich das nicht unterscheiden. Deshalb entscheidet der Abstand der Einreichungen, und die Zählung endet dort mit einer Mindestangabe.
+
+Eine Ausnahme bleibt: Folgen zwei Berichte nach einer Verspätung dicht aufeinander, fällt ein fehlendes Jahr dazwischen nicht auf. Im ganzen Speicher (22.003 Nachbarpaare) gibt es genau einen solchen Fall, Super Micro: Das Geschäftsjahr bis 30.06.2018 fehlt, die Berichte davor und danach liegen 216 Tage auseinander. Die SEC nennt für dieses Jahr einen Betriebsgewinn von 94,7 Mio. USD, die gezeigte Angabe „mindestens 9“ ist also wahr.
 
 | Feld | Vollboards | Kurzlisten | Qualität | Rule of 40 |
 |---|---:|---:|---:|---:|
@@ -30,9 +32,9 @@ Von den 139 Firmen zeigen 39 keine Serie mehr, weil der letzte gespeicherte Absc
 | NVIDIA (NVDA) | mind. 16 | mind. 16 | nichts fehlt, bleibt |
 | Hecla (HL) | 6, Verlustjahr 2019 | unverändert | nicht Teil dieser Änderung |
 
-Gegenprobe an den amtlichen SEC-Einzelreihen mit echtem Periodenende (`companyconcept`), für 138 der 139 Firmen: Bei 67 war die alte Angabe richtig und bleibt es (die Mindestzahl wird nur kleiner), bei 28 war sie falsch und ist jetzt richtig, 39 zeigen jetzt keine Serie (für 26 davon gab die Abfrage nichts her), für 3 weitere gab die dort abgefragte Reihe nichts her (Gildan, Tenaris und Brookfield; alle drei danach an der IFRS-Reihe der SEC bestätigt). Eine bleibt falsch: Waste Connections zeigt mindestens 13 Jahre, in den amtlichen Reihen ist das Vorzeichen des Jahres 2015 strittig. Die Prüfung umfasst nur die geänderten Zeilen.
+Gegenprobe an den amtlichen SEC-Einzelreihen mit echtem Periodenende (`companyconcept`), für 138 der 139 Firmen: Bei 69 war die alte Angabe richtig und bleibt es, bei 25 war sie falsch und ist jetzt richtig, bei Leidos hängt das Urteil am elf Monate langen Übergangsjahr 2015, 39 zeigen jetzt keine Serie (für 26 davon gab die Abfrage nichts her), für 3 weitere gab die dort abgefragte Reihe nichts her (Gildan, Tenaris und Brookfield; alle drei danach an der IFRS-Reihe der SEC bestätigt). Eine bleibt falsch: Waste Connections zeigt mindestens 13 Jahre, in den amtlichen Reihen ist das Vorzeichen des Jahres 2015 strittig. Die Prüfung umfasst nur die geänderten Zeilen. Centerspace und Forestar hatte die Abfrage zuerst als falsch gezählt, weil sie das Übergangsjahr für eine Lücke hielt; von Hand nachgezählt war die alte Zahl dort richtig.
 
-Der Preis: Bei Firmen wie Costco, Kroger oder S&P Global fehlt nur im eigenen Speicher ein Jahr. Dort steht jetzt eine kleinere, aber wahre Mindestzahl. Die fehlenden Jahre nachzutragen ist eine eigene Aufgabe.
+Der Preis: Bei acht Firmen war die alte genaue Zahl richtig und wird jetzt zur Mindestangabe (PDD 5, ASTH 9, TGLS 13, INVH 7, CSR 7, ACLS 11, DELL 7 und FOR 10, dort jetzt mindestens 8). Bei Firmen wie Costco, Kroger oder S&P Global fehlt nur im eigenen Speicher ein Jahr. Dort steht jetzt eine kleinere, aber wahre Mindestzahl. Die fehlenden Jahre nachzutragen ist eine eigene Aufgabe.
 
 ## Teil 2: eine Firma, ein Rang (Stand 2 gegen Stand 3)
 
@@ -54,8 +56,12 @@ Ursache: Die Zusammenführung der Notierungen arbeitet mit dem Firmennamen des D
 
 Die Zwischenausgabe der Rechenmaschine ist in beiden Ständen gleich.
 
+Nachtrag nach der blinden Prüfung: Wird die Heimatnotierung wegen ihres Börsenwerts verworfen, steht sie nicht in der ausgelieferten Datei. Die zweite Notierung behält dann den Rang, sonst hätte die Firma gar keinen. Vorher zählte der Bau die verworfene Zeile noch mit. An den Daten dieses Tages ändert das nichts, weil keine Zeile verworfen wird.
+
 ## Offen
 
+- **Anzeige in findash:** Seit dieser Änderung gibt es Firmen mit belegtem Verlustjahr ohne genanntes Jahr (Shopify, Tenaris). Der Erklärsatz in findash war dafür nicht gebaut und muss vorher oder gleichzeitig angepasst werden.
+- **Später berichtigte Jahre:** Bei DAN, BGC, VSEC, CODI, PENG, FWONK und WCN liegt in der gezeigten Mindestangabe ein Jahr, das zuerst als Gewinn und in einem späteren Bericht als Verlust gemeldet wurde. Das war vorher schon so und ist eine eigene Aufgabe.
 - **Galaxy:** Die beiden Notierungen zeigen verschiedene Börsenwerte (GLXY 4,13 Mrd. USD, 0P0.DE 5,60 Mrd. USD). Welcher stimmt, ist hier nicht entschieden. Die belegten Korrekturen der Betriebszahlen in `configs/financial-known-cases.json` gelten für GLXY und 1GLXY.MI, nicht für 0P0.DE; das ist der wahrscheinliche Grund, warum 0P0.DE in der Liste mit Gewinn steht.
 - **Lygend:** Beide Notierungen rechnen mit 2.734.058.409 Aktien des Datenlieferanten. Die [Monatsmeldung an die Börse Hongkong](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1204/2026120400191.pdf) nennt zum 30.11.2026 zusammen 1.728.821.350 Aktien (550.694.291 H und 1.178.127.059 A). Die gezeigten Börsenwerte (6,10 und 10,17 Mrd. USD) sind damit zu hoch; die Summe der beiden Aktiengattungen ergibt 5,61 Mrd. USD.
 - **Hecla und Waste Connections:** Die strittigen Vorzeichen einzelner Jahre bleiben unberührt.

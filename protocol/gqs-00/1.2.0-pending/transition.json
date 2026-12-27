@@ -238,7 +238,7 @@
     "previousSourceSha256LF": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
     "sourceSha256LF": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
-    "scope": "Only the display profitStreak: two neighbouring reports filed more than 550 days apart end the count as a gap (labels decide only when a filing date is unknown); a newest filing more than 480 days before RUN_DATE_UTC gives null; a loss whose filing year is two or more years after its label carries no year. No score, rank, profitTierOf or stored SEC input change.",
+    "scope": "Only the display profitStreak: two neighbouring reports filed more than 550 days apart (a missing year, a changed fiscal year end or a very late report) end the count as a gap (labels decide only when a filing date is unknown); a newest filing more than 480 days before RUN_DATE_UTC gives null; a loss whose filing year is two or more years after its label carries no year. No score, rank, profitTierOf or stored SEC input change.",
     "evidence": "tests/scoring/profit-streak.test.js; docs/gewinnjahre-doppelte-raenge-vorher-nachher-2026-12-27.md",
     "review": "Pending independent blind review. No initialization or reseal.",
     "rollback": "Revert this source change and only this pending hash registration together in a reviewed new commit."
