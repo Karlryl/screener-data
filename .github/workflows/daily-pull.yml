@@ -76,6 +76,12 @@ on:
         description: 'Gezielter Voll-Pull: Komma-Liste benannter Ticker (max 50), einmalig fuer DIESEN Lauf. Leer = aus.'
         type: string
         default: ''
+      # Job sec-warnings refuses a file that lost rows or confirmed signs against the published one. When somebody has looked
+      # at the loss and it is right (SEC took a filing back), one run gets the permission here; the next run compares again.
+      warnzeichen_freigabe:
+        description: 'Warnzeichen nach Ansehen freigeben: Komma-Liste der Meldungsnummern, die wegfallen duerfen, oder schrumpfen, oder erster-lauf. Leer = aus.'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -1978,6 +1984,8 @@ jobs:
       lag_watcher_ok: ${{ steps.lag_verdict.outputs.ok }}
       lag_watcher_reason: ${{ steps.lag_verdict.outputs.reason }}
       lag_watcher_kind: ${{ steps.lag_verdict.outputs.kind }}
+      # "neu" when the warning signs of this run go out, else the published file stays; read by laufstatus.
+      sec_warnings: ${{ steps.sec_warnings.outputs.stand }}
     # Daylauf 16 (12.11.2026): 15 -> 30. Run 42793685547 (10.11.) hit the 15-min cap at 15:12 in
     # "Rank-IC-Report erzeugen", after the board deploy, so the F-17a publish below was skipped
     # (findash arrows stale). Green runs took 8:23 (07.11.) and about 13 min (11.11.); Checkout
@@ -2480,6 +2488,34 @@ jobs:
             node scripts/write-preisschritt-export.js --check
           } || { rm -rf outputs/findash-export/v1/filter/preisschritt.json*; echo "::warning::preisschritt.json could not be built or checked; the daily boards are deployed anyway."; false; } || true
 
+      # Official warning signs per US listing (v1/warnzeichen/meldungen.json), built by the job sec-warnings, which this job
+      # does not wait for. FAIL-SOFT: without an artifact or when the check refuses it, the folder is not created here and the
+      # deploy below keeps the published file. The check compares with the same published file the job compared with.
+      # Both steps take seconds; their caps are backstops within the reserve of this job.
+      - name: Download official warning signs (additive, fail-soft)
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sec-warnings
+          path: ${{ runner.temp }}/sec-warnings
+
+      - name: Check official warning signs (additive, fail-soft)
+        id: sec_warnings
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          neu="$RUNNER_TEMP/sec-warnings"
+          if [ -f "$neu/vergleich.txt" ] && mapfile -t vergleich < "$neu/vergleich.txt" &&
+            (cd "$neu" && node "$GITHUB_WORKSPACE/scripts/sec-warnings.js" check --file meldungen.json --as-of "$RUN_DATE_UTC" "${vergleich[@]}") &&
+            mkdir -p outputs/findash-export/v1/warnzeichen && mv -T "$neu/meldungen.json" outputs/findash-export/v1/warnzeichen/meldungen.json; then
+            echo "stand=neu" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf outputs/findash-export/v1/warnzeichen
+            echo "stand=alt" >> "$GITHUB_OUTPUT"
+            echo "::warning::No new warnzeichen/meldungen.json in this run; the published file stays and the daily boards are deployed anyway."
+          fi
+
       # ------------------------------------------------------------------
       # Druckenmiller Chunk 1: Auslieferung schreiben und pruefen.
       #
@@ -2606,6 +2642,13 @@ jobs:
             rm -rf outputs/findash-export/v1
             mkdir -p outputs/findash-export/v1
             cp -r ../outputs/findash-export/v1/. outputs/findash-export/v1/
+            # One file outlives a run that did not build it: the official warning signs are facts about past days, and findash
+            # judges their age by the days inside the file. It comes from the tip of gh-pages this attempt stands on, so no
+            # network fault, refusal or crash of the job sec-warnings can take it away. Guard: tests/sec-warnings-job.test.js.
+            warnzeichen=outputs/findash-export/v1/warnzeichen/meldungen.json
+            if [ ! -f "$warnzeichen" ] && git cat-file -e "HEAD:$warnzeichen" 2>/dev/null; then
+              git checkout -q HEAD -- "$warnzeichen" || echo "::warning::$warnzeichen could not be carried over."
+            fi
             git add -A
             # Siehe die gleichlautende Stelle im merge-Deploy: ab Versuch 2 bedeutet
             # "kein Diff" einen eigenen, noch nicht gepushten Commit — nicht "nichts zu tun".
@@ -3186,8 +3229,141 @@ jobs:
           fi
           echo "Board quarter lag watcher: $LAG_REASON"
 
+  # ============================================================================
+  # SEC-WARNINGS (display only): auditor changes, withdrawn statements, bankruptcies and late reports of each US listing, as
+  # filed with SEC (docs/warnzeichen.md). Runs beside the pull; only laufstatus waits for it, scoring takes the artifact if it
+  # is there. When anything here fails, the published file stays (deploy step of scoring) and laufstatus names this job in
+  # a warning and in `reason` of its marker; the run stays as green as it is. The state lives in the cross-run cache; without it
+  # the committed seed is brought up to date from SEC's daily index. The universe is the last published one.
+  # Every step has its own cap and together they stay below the cap of the job.
+  # ============================================================================
+  sec-warnings:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    permissions:
+      contents: read
+    # The workflow hands its secrets to every step. Here only the one step that needs them gets them.
+    env:
+      RUN_DATE_UTC: ${{ needs.prep.outputs.run_date }}
+      SEC_CONTACT: ''
+      PII_GUARD_TERMS: ''
+      FONDS_GUARD_TERMS: ''
+    outputs:
+      stand: ${{ steps.urteil.outputs.stand }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        timeout-minutes: 3
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Restore state of the warning signs
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: outputs/sec-warnings/state.json.gz
+          key: sec-warnings-${{ github.run_id }}
+          restore-keys: |
+            sec-warnings-
+
+      # The new file is compared with the published one. "Never published" is only a 404 while the neighbouring file of the
+      # same branch answers 200; any other answer means "could not be fetched", and then this run builds nothing.
+      - name: Fetch the published file and the listing universe
+        id: holen
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          FREIGABE: ${{ github.event.inputs.warnzeichen_freigabe }}
+          BASIS: https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/outputs/findash-export/v1
+        run: |
+          mkdir -p outputs/sec-warnings/ergebnis
+          cd outputs/sec-warnings
+          holen() { curl -sSL --retry 4 --retry-all-errors --max-time 50 -w '%{http_code}' -o "$2" "$BASIS/$1" || echo 000; }
+          universum=$(holen filter/universum.json universe.json)
+          alt=$(holen warnzeichen/meldungen.json ergebnis/veroeffentlicht.json)
+          if [ "$universum" != 200 ]; then
+            rm -f universe.json
+            echo "::warning::listing universe not available (HTTP $universum); the listings of the last run are used."
+          fi
+          if [ "$FREIGABE" = erster-lauf ] || { [ "$alt" = 404 ] && [ "$universum" = 200 ]; }; then
+            rm -f ergebnis/veroeffentlicht.json
+            printf '%s\n' --first yes > ergebnis/vergleich.txt
+            echo "Nothing published to compare with (HTTP $alt)."
+          elif [ "$alt" = 200 ]; then
+            printf '%s\n' --previous veroeffentlicht.json > ergebnis/vergleich.txt
+          else
+            echo "::error::The published warning signs could not be fetched (HTTP $alt); without them no new file is built."
+            exit 1
+          fi
+          case "$FREIGABE" in
+            ''|erster-lauf) ;;
+            schrumpfen) printf '%s\n' --accept-shrink yes >> ergebnis/vergleich.txt ;;
+            *) printf '%s\n' --accept-lost "$FREIGABE" >> ergebnis/vergleich.txt ;;
+          esac
+
+      - name: Update warning signs
+        id: update
+        if: steps.holen.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 50
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          PII_GUARD_TERMS: ${{ secrets.PII_GUARD_TERMS }}
+          FONDS_GUARD_TERMS: ${{ secrets.FONDS_GUARD_TERMS }}
+        run: |
+          cd outputs/sec-warnings/ergebnis
+          mapfile -t vergleich < vergleich.txt
+          node "$GITHUB_WORKSPACE/scripts/sec-warnings.js" update --universe ../universe.json --state ../state.json.gz --seed "$GITHUB_WORKSPACE/external-data/sec-warnings-state.json.gz" --out meldungen.json --as-of "$RUN_DATE_UTC" --budget-min 40 "${vergleich[@]}"
+
+      # Only after a run whose file was accepted: a state in which signs got lost is thrown away, the next run starts from the good one.
+      - name: Save state of the warning signs
+        if: steps.update.outcome == 'success' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: outputs/sec-warnings/state.json.gz
+          key: sec-warnings-${{ github.run_id }}
+
+      - name: Upload warning signs
+        id: upload
+        if: steps.update.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sec-warnings
+          path: outputs/sec-warnings/ergebnis
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+      - name: A new file was built (red when not)
+        id: urteil
+        if: always()
+        timeout-minutes: 1
+        env:
+          UPLOAD: ${{ steps.upload.outcome }}
+        run: |
+          if [ "$UPLOAD" = success ]; then
+            echo "stand=neu" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "stand=alt" >> "$GITHUB_OUTPUT"
+          echo "::error::No new warning signs today, the published file stays. The reason is in the steps above."
+          exit 1
+
   laufstatus:
-    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, quartals-rueckstand-waechter]
+    needs: [prep, entdeckungs-waechter, quarter-candidates, quarter-selection, pull, prices, merge, earnings-transport-waechter, scoring, jahres-ausreisser-waechter, druckenmiller-guard, feed-fill-waechter, quartals-rueckstand-waechter, sec-warnings]
     if: always()
     runs-on: ubuntu-latest
     env:

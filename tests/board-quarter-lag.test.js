@@ -1125,7 +1125,7 @@ m.prepareSnapshot = () => { const e = new Error('Yahoo Q4 hand table failed: tes
     assert.match(verdict, /\n {10}LAG_WATCHER_OUTCOME: \$\{\{ steps\.lag_watcher\.outcome \}\}\n/);
     assert.match(verdict, /\n {8}run: node scripts\/board-quarter-lag-check\.js\n/);
     assert.ok(scoring.indexOf(verdict) === scoring.indexOf(watcher) + watcher.length, 'the verdict follows the watcher directly');
-    const job = block('\n  quartals-rueckstand-waechter:\n', '\n  laufstatus:\n');
+    const job = block('\n  quartals-rueckstand-waechter:\n', '\n  # ====');
     assert.match(job, /\n {4}needs: scoring\n/);
     assert.match(job, /\n {4}if: \$\{\{ !cancelled\(\) && needs\.scoring\.result == 'success' \}\}\n/, 'the job does not add a second red to a failed scoring');
     assert.match(job, /\n {10}LAG_OK: \$\{\{ needs\.scoring\.outputs\.lag_watcher_ok \}\}\n/);
