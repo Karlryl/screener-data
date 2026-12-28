@@ -90,13 +90,13 @@ Module.prototype._compile = function (source, name) {
     'floor-merge-keeps-stale': ['pull-yahoo.js', 'stored.marketCap = incoming.marketCap;', '// mutant: the merge keeps the last value above the floor'],
     // The state before this fix: the pull clock stands in for the quote time.
     'carrier-from-clock': ['pull-yahoo.js', 'regularMarketTime: quoteStamp(quote.time),', 'regularMarketTime: observedAt,'],
-    'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
-    'full-path-no-stamp': ['pull-yahoo.js', "{ time: _y(yahoo.price, 'regularMarketTime'), currency:", '{ currency:'],
-    'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ time: q.regularMarketTime, rawValue: q.marketCap }'],
+    'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.quoteTimes?.marketCap, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
+    'full-path-no-stamp': ['pull-yahoo.js', '{ time: yahoo.price?.quoteTimes?.marketCap, currency:', '{ currency:'],
+    'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.quoteTimes?.marketCap, currency: q.currency, rawValue: q.marketCap }', '{ time: q.quoteTimes?.marketCap, rawValue: q.marketCap }'],
   };
   // The pull clock taken before the answer instead of after it; in memory, two places each.
   const stampFirst = {
-    'fast-path-stamp-first': [['const q = suppliedQuote ?? await _gatedQuote(', 'const stampedFirst = new Date().toISOString(); const q = suppliedQuote ?? await _gatedQuote('], ['const newAsOf = new Date().toISOString();', 'const newAsOf = stampedFirst;']],
+    'fast-path-stamp-first': [['const q = suppliedQuote ?? _receiveAnswer(await _gatedQuote(', 'const stampedFirst = new Date().toISOString(); const q = suppliedQuote ?? _receiveAnswer(await _gatedQuote('], ['const newAsOf = new Date().toISOString();', 'const newAsOf = stampedFirst;']],
     'full-path-stamp-first': [['try { yahoo = await quoteSummaryWithRetry(stock.yahoo_symbol, stock.ticker); }', 'const stampedFirst = new Date().toISOString(); try { yahoo = await quoteSummaryWithRetry(stock.yahoo_symbol, stock.ticker); }'], ['const asOf = new Date().toISOString();', 'const asOf = stampedFirst;']],
   }[process.env.B5_MUTATION];
   if (stampFirst && name === path.join(ROOT, 'pull-yahoo.js')) {

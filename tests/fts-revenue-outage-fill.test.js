@@ -345,6 +345,35 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     });
   }
 
+  // Review 28.12.2026: the accounts arrive after the price answer. A message time ahead of the clock on arrival is unknown, also when it
+  // is past before this path stores the high; else the next valid message (15 s older) could not replace that high.
+  async function highOverHold(pullSource = source) {
+    const c = flipCases.a, plus = s => new Date(NOW + 86400000 + s * 1000).toISOString();
+    const first = fixture({ summaryResponse: c.qs, annualResponses: { financials: c.normal, 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const answer = structuredClone(c.qs); answer.price.regularMarketPrice = 120;
+    let end = 0; const accounts = { 'cash-flow': [], 'balance-sheet': [], get financials() { next.setNow(end); return c.outage; } };
+    const next = fixture({ snapshots: [s], summaryResponse: answer, annualResponses: accounts, manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const pull = async (high, sent, from, to) => {
+      answer.summaryDetail.fiftyTwoWeekHigh = high; answer.price.regularMarketTime = sent; next.setNow(Date.parse(from)); end = Date.parse(to);
+      const m = await next.run(), out = next.stored('OLD');
+      assert.equal(m.results[0].status, 'price-only'); assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
+      assert.equal(out.meta.asOf, to, 'the clock moved inside the pull');
+      return [out.metrics.fiftyTwoWeekHigh.value, out.metrics.fiftyTwoWeekHigh.regularMarketTime, out.marketCap.regularMarketTime];
+    };
+    return [await pull(125, plus(30), plus(0), plus(60)), await pull(150, plus(15), plus(120), plus(180))];
+  }
+  await check('pullAll (review 28.12.): a price answer kept by the revenue guard is judged by the clock at which it arrived', async () => {
+    const at = s => new Date(NOW + 86400000 + s * 1000).toISOString();
+    assert.deepEqual(await highOverHold(), [[125, null, at(30)], [150, at(15), at(15)]]);
+    const line = '0.9, newAsOf, q.quoteTimes);';
+    assert.equal(source.split(line).length, 2, 'anchor must hit the one writer');
+    const again = await highOverHold(source.replace(line, '0.9, newAsOf, { high: _usableQuoteTime(q.quoteTimes?.marketCap, newAsOf) });'));
+    assert.deepEqual(again.map(r => r.slice(0, 2)), [[125, at(30)], [125, at(30)]], 'break-once: a second verdict keeps the lower high');
+  });
+
   // Review r1 M1: totalRevenue returns for the newest year only; the older rows still answer operatingRevenue only.
   async function partialPull(pullSource = source) {
     const first = fixture({ summaryResponse: flipQs(['2025', '2024', '2023', '2022'], () => 0.9),
