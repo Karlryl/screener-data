@@ -145,6 +145,7 @@ const LAMP_LABELS = {
   shareCountDilution: 'Aktienzahl wächst schnell', opIncSynthetisch: 'Betriebsergebnis zurückgerechnet',
   opIncYahooAdjusted: 'Betriebsergebnis vom Datenanbieter', einmalertrag: 'Ein Quartal trägt den halben Umsatz',
 };
+const UNJUDGED_LABELS = { shortRunway: 'Kasse knapp: nicht beurteilbar' }; // field lampsUnjudged, same words as the app
 const REASON_TEXT = {
   fcfMarginReason: {
     stale: 'Die Marge des freien Cashflows bleibt leer, weil die Daten zu alt sind.',
@@ -179,6 +180,7 @@ const jsonContainer = text => {
 function hintTexts(key, value) {
   if (value == null || detailsOnly(key)) return [];
   if (key === 'lamps' && Array.isArray(value)) return value.map(l => Object.hasOwn(LAMP_LABELS, l) ? LAMP_LABELS[l] : 'Unbekannte Warnlampe. Daten mit Vorsicht genießen.');
+  if (key === 'lampsUnjudged' && Array.isArray(value)) return value.map(l => UNJUDGED_LABELS[l] ?? 'Eine Warnlampe ist nicht beurteilbar.');
   if (key === 'valueFlags' && Array.isArray(value)) return value.map(f => {
     const field = FIELD_LABELS[f.field] || 'Kennzahl';
     const period = isDay(f.periodEnd) ? ` für den Zeitraum bis ${tag(f.periodEnd)}` : ' ohne angegebenen Zeitraum';

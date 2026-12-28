@@ -75,13 +75,13 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529",
+    "src/scoring/score.js": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
     "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
-    "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
+    "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
     "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+    "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
@@ -855,5 +855,28 @@
     "review": "Build registration only; the Codex blind review decides the draft. The builder does not merge.",
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
+  },
+  "runwayWithheld20261228": {
+    "date": "2026-12-28",
+    "authority": "Interim for one data run in place of PR #302; draft for the independent blind review by the other AI. No release claimed.",
+    "scope": "With a cash outflow no SURVIVAL runway is shown (runwayBasis unproven where cash is known) and shortRunway is never judged; lampsUnjudged names it. Without an outflow nothing changes. No bound is calculated. No score, threshold, weight, route or rank outside SURVIVAL changes.",
+    "files": [
+      "src/scoring/overview.js",
+      "src/scoring/lamps.js",
+      "src/scoring/score.js"
+    ],
+    "sourceSha256LF": {
+      "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+      "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd",
+      "src/scoring/score.js": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627"
+    },
+    "previousPendingSha256LF": {
+      "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
+      "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
+      "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529"
+    },
+    "evidence": "tests/runway-withheld.test.js. On the stored packets of 26.12.2026 the old code reproduces all 175 published SURVIVAL figures and every published lamp; the new code empties all 108 finite figures, and every withdrawn lamp carries the marker.",
+    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
+    "rollback": "Revert this commit before merging PR #302; it carries its own registration."
   }
 }

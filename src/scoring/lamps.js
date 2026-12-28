@@ -77,15 +77,11 @@ function burning(s) {
 }
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
+// Interim of 28.12.2026 until PR #302: with a cash outflow the verdict stays open, because the store has no line for
+// short-term investments. unjudgedLamps() names it, so the dark lamp does not read like an all-clear.
 function shortRunway(s) {
   const f = firstPresent(norm(s, 'annualFCF'));
-  if (f === null) return null;
-  if (f >= 0) return false; // generiert Cash -> kein Runway-Risiko
-  const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
-  if (cash === null) return null;
-  const burnPerQuarter = Math.abs(f) / 4;
-  if (burnPerQuarter === 0) return false;
-  return (cash / burnPerQuarter) < TH.SHORT_RUNWAY_Q;
+  return f !== null && f >= 0 ? false : null; // generiert Cash -> kein Runway-Risiko
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------
@@ -866,7 +862,16 @@ const LAMPS = {
 };
 
 /**
- * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true] }
+ * Lamps whose verdict is open for a reason the reader must know. The only place that decides the exported field lampsUnjudged.
+ * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
+ * @returns {string[]} ['shortRunway'] for every firm with a cash outflow, otherwise empty.
+ */
+function unjudgedLamps(flags) {
+  return flags.burning === true && flags.shortRunway === null ? ['shortRunway'] : [];
+}
+
+/**
+ * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true], unjudged: unjudgedLamps() }
  * Reine Anzeige — fliesst NIE in den Score ein. ctx ist optional (Kohorten-Kontext fuer Lampen wie
  * shareCountDilution) — die Lampen 1-14 haben Stellenzahl 1 und ignorieren ctx (byte-identisch).
  */
@@ -878,7 +883,7 @@ function evaluateLamps(s, ctx) {
     flags[name] = v;
     if (v === true) active.push(name);
   }
-  return { flags, active };
+  return { flags, active, unjudged: unjudgedLamps(flags) };
 }
 
 module.exports = {
