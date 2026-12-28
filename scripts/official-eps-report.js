@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * scripts/official-eps-report.js: diluted earnings per share of twelve months and the claims of other owners on the newest balance sheet for
+ * scripts/official-eps-report.js: diluted earnings per share of twelve months the claims of other owners on the newest balance sheet and the profit and equity of the common holders for
  * every admitted firm (lib/official-ratios.js), as one small file for scripts/official-corpus.js, with the price
  * the market value of the store rests on. Reads the company facts of the SEC from disk and fetches nothing.
  *
@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const zlib = require('node:zlib');
-const { epsTwelveMonths, otherClaims } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims, commonHolders } = require('../lib/official-ratios.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 /**
@@ -28,7 +28,7 @@ async function build({ records, facts, asOf }) {
     const file = path.join(facts, r.cik + '.json.gz'), end = r.snapshot.meta?.mostRecentQuarter?.slice(0, 10);
     if (!cache.has(r.cik)) {
       const sheet = end && fs.existsSync(file) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(file))) : null;
-      cache.set(r.cik, !end ? { value: null, reason: 'no-newest-report' } : { ...epsTwelveMonths(sheet, { end, asOf }), claims: sheet && otherClaims(sheet, { end, asOf }) });
+      cache.set(r.cik, !end ? { value: null, reason: 'no-newest-report' } : { ...epsTwelveMonths(sheet, { end, asOf }), claims: sheet && otherClaims(sheet, { end, asOf }), common: sheet && commonHolders(sheet, r.snapshot, asOf) });
     }
     const cell = firms[r.ticker] = { ...cache.get(r.cik), price: r.snapshot.price?.regularMarketPrice ?? null }, key = cell.reason || 'figure';
     counts[key] = (counts[key] || 0) + 1;

@@ -43,9 +43,10 @@ test('hand fixture arithmetic is exact: net income 100 on market cap 1000 gives 
   for (const r of feed.rows) assert.deepEqual(Object.keys(r), ROW_KEYS.filter(k => Object.hasOwn(r, k)));
 });
 
-test('official run: the cash flow of the whole group is divided by the full value only; switched off the row is the same byte for byte', () => {
+test('official run: every figure over the value of its own claims; switched off the row is the same byte for byte', () => {
   const off = JSON.stringify(rowFor(clone('FULL'))), s = clone('FULL'), run = (x) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return rowFor(x); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
-  assert.equal(run(s).cp, undefined, 'no full value'); assert.equal(run(s).bp, 50); assert.equal(run(s).ep, 10);
+  assert.deepEqual([run(s).ep, run(s).cp, run(s).bp], [undefined, undefined, undefined], 'neither the full value nor the part of the common holders is proven'); assert.equal(run(s).nd !== undefined, true);
+  s.commonHolders = { profit: { value: 90, end: s.annual.annualNetIncomeEnds?.[0]?.slice(0, 10) }, equity: { value: 400, end: s.annual.annualBalanceEnds?.[0]?.slice(0, 10) } }; assert.deepEqual([run(s).ep, run(s).bp], [9, 40], 'after preferred stock and other owners');
   s.equityValue = { value: null, reason: 'claims-not-proven' }; assert.equal(run(s).cp, undefined); assert.equal(JSON.stringify(rowFor(s)), off, 'the switch is off');
   s.equityValue = { value: 2000 }; assert.equal(run(s).cp, 10, '200 of cash flow on 2000, not on the listed 1000');
 });

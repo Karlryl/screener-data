@@ -168,7 +168,7 @@ function sideErrors(dir) {
 /** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */
 function valuationDifferences(row, record, cap) {
   const a = record.annual || {}, sheet = a.annualBalance?.[0] || {}, cash = figure(a.annualOCF?.[0]), of = (v) => v / cap * 100;
-  const want = { ep: of(figure(a.annualNetIncome?.[0]) ?? NaN), cp: (cash ?? NaN) / (figure(record.equityValue) ?? NaN) * 100, bp: of(figure(sheet.totalEquity) ?? NaN), nd: ((figure(sheet.totalDebt) ?? NaN) - (figure(sheet.totalCash) ?? NaN)) / (cash ?? NaN) };
+  const want = { ep: of(figure(record.commonHolders?.profit) ?? NaN), cp: (cash ?? NaN) / (figure(record.equityValue) ?? NaN) * 100, bp: of(figure(record.commonHolders?.equity) ?? NaN), nd: ((figure(sheet.totalDebt) ?? NaN) - (figure(sheet.totalCash) ?? NaN)) / (cash ?? NaN) };
   const out = Object.entries(want).filter(([k, v]) => Number.isFinite(row[k]) && !near(row[k], v, 0.006)).map(([k, v]) => `${k} ${row[k]}, from the record ${v}`);
   if (row.q4 !== undefined) out.push('q4, quarterly earnings per share without an official source');
   return out;

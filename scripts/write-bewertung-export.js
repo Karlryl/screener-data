@@ -103,12 +103,14 @@ function rowFor(snapshot) {
   const gj = end('annualNetIncomeEnds'), ocfEnd = end('annualOCFEnds'), balanceEnd = end('annualBalanceEnds');
   // One period label (gj) serves ep, cp and bp, so a statement that provably belongs to another year is withheld.
   const clash = (a, b) => a !== null && b !== null && a !== b;
-  const ep = priced && usable(income) ? round(income / mc * 100) : null;
-  // The operating cash flow is that of the whole group. Official figures: only over the full value of the equity, which other owners and preferred stock
-  // belong to (lib/official-ratios.js), never over the value of the listed stock.
+  // Official figures: every figure over the value of its own claims (lib/official-ratios.js). The listed stock is that of the common holders, so profit and
+  // equity are their part, without preferred stock and other owners.
+  const part = officialOnly() ? { income: snapshot.commonHolders?.profit?.value, equity: snapshot.commonHolders?.equity?.value } : { income, equity };
+  const ep = priced && usable(part.income) ? round(part.income / mc * 100) : null;
+  // The operating cash flow is that of the whole group: only over the full value of the equity, never over the value of the listed stock.
   const whole = officialOnly() ? snapshot.equityValue?.value : mc;
   const cp = priced && whole > 0 && usable(ocf) && !clash(gj, ocfEnd) ? round(ocf / whole * 100) : null;
-  const bp = priced && usable(equity) && !clash(gj, balanceEnd) ? round(equity / mc * 100) : null;
+  const bp = priced && usable(part.equity) && !clash(gj, balanceEnd) ? round(part.equity / mc * 100) : null;
   // Partial debt rows miss one debt leg (absence counted as zero upstream): net debt would be understated.
   const checked = finite(debt) && finite(cash) && finite(ocf) && ocf > 0
     && annual.annualBalance?.[0]?._debtPartial !== true && !clash(ocfEnd, balanceEnd);

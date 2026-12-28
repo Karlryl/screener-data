@@ -22,7 +22,7 @@ const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path
 put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('admission/listings.json', F.admission); put('admission/report.json', { asOf: F.asOf });
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
-const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1 } } });
+const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1, common: { profit: { value: 132175000000, end: '2026-09-26' }, equity: { value: 112093000000, end: '2026-09-26' } } } } });
 const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
 const storeOf = (more = {}) => ({ schema: 'official-store/v1', asOf: F.asOf, notInFacts: {}, notListed: {}, daysWithoutIndex: [], ...more }), STORE = put('store.json', storeOf());
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
@@ -204,6 +204,8 @@ const child = (on, code) => {
     'a P/S on another market value': [(b) => { b.profitable[0].ps = 99; }, /P\/S 99/],
     'a P/S on the value of the listed stock, while the full value is not proven': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); assert.ok(s.metrics.revenueTTM.value > 0); b.profitable[1].ps = Math.round(s.marketCap.value / s.metrics.revenueTTM.value * 100) / 100; }, /P\/S [\d.]+, from the record NaN/],
     'a cash flow of the group over the value of the listed stock': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); b.profitable[1].cp = Math.round(s.annual.annualOCF[0].value / s.marketCap.value * 1e4) / 100; }, /cp -?[\d.]+, from the record NaN/],
+    'an earnings yield on the net income, while the part of the common holders is not proven': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); b.profitable[1].ep = Math.round(s.annual.annualNetIncome[0].value / s.marketCap.value * 1e4) / 100; }, /ep -?[\d.]+, from the record NaN/],
+    'a book value with the preferred stock in it, over the listed stock': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); b.profitable[1].bp = Math.round(s.annual.annualBalance[0].totalEquity / s.marketCap.value * 1e4) / 100; }, /bp -?[\d.]+, from the record NaN/],
     'a P/E the record does not carry': [(b) => { b.profitable[0].pe = 12.5; }, /P\/E 12.5/],
     'a dividend yield the record does not carry': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1\.2, in the record/],
     'an EV/sales the record does not carry': [(b) => { b.profitable[0].evs = 3.4; }, /evs 3\.4, in the record/],
@@ -226,15 +228,16 @@ const child = (on, code) => {
     firms[0].annual.annualBalance[0].totalDebt = 2 * firms[0].annual.annualBalance[0].totalCash;
     fs.writeFileSync(path.join(good.out, firms[0].meta.ticker + '.json'), JSON.stringify(firms[0]));
   }
-  // No firm has a proven full value yet; one record of the test gets one that is not its listed value.
+  // No firm has a proven full value yet; one record of the test gets one that is not its listed value, and a part of the common holders that is not the whole.
+  firms[0].commonHolders = { profit: { value: 0.9 * firms[0].annual.annualNetIncome[0].value }, equity: { value: 0.8 * firms[0].annual.annualBalance[0].totalEquity } };
   firms[0].equityValue = { ...firms[0].equityValue, value: 2 * firms[0].marketCap.value, reason: null }; firms[0].metrics.priceSales = { value: firms[0].equityValue.value / firms[0].metrics.revenueTTM.value };
   fs.writeFileSync(path.join(good.out, firms[0].meta.ticker + '.json'), JSON.stringify(firms[0]));
   await check('barrier: the filter growth, the three-year growth and the valuation figures of the record itself pass', () => {
     const two = (v) => Math.round(v * 100) / 100, seen = { g: 0, g3: 0, ep: 0, cp: 0, bp: 0, nd: 0 };
     const r = exported((b) => b.profitable.forEach((row, i) => {
       const s = firms[i], a = s.annual, sheet = a.annualBalance[0], cap = s.marketCap.value, v = (x) => x?.value;
-      Object.assign(row, { g: two(row.revGrowthYoYPct), g3: two((Math.cbrt(v(a.annualRev[0]) / v(a.annualRev[3])) - 1) * 100), ep: two(v(a.annualNetIncome[0]) / cap * 100),
-        ...(s.equityValue.value && { cp: two(v(a.annualOCF[0]) / s.equityValue.value * 100) }), bp: two(sheet.totalEquity / cap * 100), nd: two(((sheet.totalDebt ?? NaN) - (sheet.totalCash ?? NaN)) / v(a.annualOCF[0])) });
+      Object.assign(row, { g: two(row.revGrowthYoYPct), g3: two((Math.cbrt(v(a.annualRev[0]) / v(a.annualRev[3])) - 1) * 100), ...(s.commonHolders.profit.value && { ep: two(s.commonHolders.profit.value / cap * 100) }),
+        ...(s.equityValue.value && { cp: two(v(a.annualOCF[0]) / s.equityValue.value * 100) }), ...(s.commonHolders.equity.value && { bp: two(s.commonHolders.equity.value / cap * 100) }), nd: two(((sheet.totalDebt ?? NaN) - (sheet.totalCash ?? NaN)) / v(a.annualOCF[0])) });
       for (const k of Object.keys(seen)) if (Number.isFinite(row[k])) seen[k]++;
     }));
     assert.deepEqual(r.errors, []);
