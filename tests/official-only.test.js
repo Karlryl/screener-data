@@ -269,6 +269,7 @@ const child = (on, code) => {
   const held = (reason, board, reasonText = 'x') => ({ ticker: firms[0].meta.ticker, reason, board, reasonText });
   const beside = (reason, board, more) => (b, x) => { x.rows.push(held(reason, board)); delete b.profitable[0].revGrowthYoYPct; Object.assign(b.profitable[0], more); };
   const ttm = () => firms[0].metrics.fcfMarginTTM.value, hint = (label) => [`${label} wird nicht gezeigt, weil es fehlt.`];
+  const { frozenReason } = require('../lib/frozen-close.js'), frozen = (fields) => frozenReason(fields, { since: '2026-01-21', days: 231 });
   Object.assign(barrier, {
     'a growth beside the reason that no growth is proven, on another page than the reason': [(b, x) => { x.rows.push(held('no-proven-growth', 'energy')); }, /revGrowthYoYPct [-\d.]+ beside the reason no-proven-growth/],
     'a three-year growth beside the reason that no growth is proven': [beside('no-proven-growth', 'energy', { g3: 5 }), /g3 5 beside the reason no-proven-growth/],
@@ -280,6 +281,7 @@ const child = (on, code) => {
     'a market value beside the reason that the size is not proven': [(b, x) => { x.rows.push(held('size-not-proven', undefined)); }, /marketCap [\d.]+ beside the reason size-not-proven/],
     'a figure beside the sentence that it is not shown': [(b) => { Object.assign(b.profitable[0], { pe: 12, financialDataReasons: hint('P/E') }); }, /pe 12 beside "P\/E wird nicht gezeigt/],
     'one of several figures a sentence says are not shown': [(b) => { Object.assign(b.profitable[0], { d52: -9, aus: ['Umsatzwachstum, P/S und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil es fehlt.'] }); }, /d52 -9 beside "Umsatzwachstum, P\/S und/],
+    'a market value beside the sentence that the close of the OTC listing is frozen': [(b) => { b.profitable[0].aus = [frozen(['mc', 'd52'])]; }, /marketCap [\d.]+ beside "Börsenwert und Abstand zum 52-Wochen-Hoch/],
     'a sentence about a figure nobody has classed': [(b) => { b.profitable[0].aus = hint('Zinsdeckung'); }, /"Zinsdeckung wird nicht gezeigt.*names a figure nobody has classed/],
     'a growth beside its own reason for being empty': [(b) => { b.profitable[0].revGrowthReason = 'Kein gültiges Wertepaar.'; }, /revGrowthYoYPct [-\d.]+ beside revGrowthReason/],
     'a value the row marks as missing': [(b) => { b.profitable[0].fieldStatus = { marketCap: { presence: 'missing' } }; }, /marketCap [\d.]+ marked as missing/],

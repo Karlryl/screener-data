@@ -185,7 +185,9 @@ function lossYearFits(state, record) {
 const GROWTH = ['revGrowthYoYPct', 'revGrowthPctUsed', 'g', 'g3', 'r40'], CASH_BRANCHES = ['health-care', 'software-comm-services'];
 const HELD = { 'no-proven-growth': () => GROWTH, 'size-not-proven': () => ['marketCap', 'mc'], 'track-undecided': (board) => (CASH_BRANCHES.includes(board) ? ['fcfMarginPct', 'fcf', 'r40'] : ['ep', 'profitState']) };
 const LABELS = { Umsatzwachstum: GROWTH.slice(0, 3), 'P/E': ['pe'], 'Forward P/E': ['fpe'], 'P/S': ['ps'], 'EV/Sales': ['evs'], Dividendenrendite: ['dy'], 'Rule of 40': ['r40'], 'Abstand zum 52-Wochen-Hoch': ['d52'], 'Abstand zum Allzeithoch': ['ath'],
-  'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'] };
+  'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'],
+  // Names other rules write that act on official records too: frozen OTC closes, holds on prices, statements of a former group or withdrawn ones. tests/official-reason-names.test.js takes them from their source.
+  Börsenwert: ['marketCap', 'mc'], 'Der Kursvergleich': ['d0', 'c0', 'd1', 'c1'], Ausschüttungsquote: ['po'], Eigenkapitalrendite: ['roe'], Bruttomarge: ['gm'], 'Free-Cash-Flow-Marge': ['fcf', 'fcfMarginPct'] };
 
 /** Whether a growth is the one of the record to a period end, against the same period a year before. */
 function growsTo(record, end, shown) {
@@ -209,9 +211,9 @@ function contradictions(row, record, held) {
     for (const k of ['revGrowthYoYPct', 'g'].filter(filled)) if (!y || !growsTo(record, `${y}-${m}-${d}`, row[k])) add(k, `${k} ${row[k]}, whose period the reason does not name`);
   }
   for (const text of [].concat(row.aus || [], row.financialDataReasons || [])) {
-    const [labels, rest] = String(text).split(/ (?:wird|werden) nicht gezeigt/);
-    if (rest !== undefined) for (const label of labels.split(/, | und /)) {
-      if (!LABELS[label]) add(null, `"${text.slice(0, 80)}" names a figure nobody has classed`);
+    // Sentence by sentence: the reason of an old quote names its day first and the empty value after it.
+    for (const sentence of String(text).split(/(?<=\.) +(?=[A-ZÄÖÜ])/)) for (const label of / (?:wird|werden) nicht gezeigt/.test(sentence) ? sentence.split(/ (?:wird|werden) nicht gezeigt/)[0].split(/, | und /) : []) {
+      if (!Object.hasOwn(LABELS, label)) add(null, `"${text.slice(0, 80)}" names a figure nobody has classed`);
       else for (const k of LABELS[label].filter(filled)) add(k, `${k} ${shown(k)} beside "${text.slice(0, 80)}"`);
     }
   }
