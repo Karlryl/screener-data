@@ -104,9 +104,12 @@ function books(seed) {
   return { rows, cells, always: (p, from, val) => history.every((b) => b.filed < from || sum(p, b) === val) };
 }
 
+/** Seeds that found a wrong quarter: the first under the rules of the third blind reading, the others while the next ones were written. They count only as long as books() makes up the same filings. */
+const CAUGHT = [54340, 11005472, 11008709, 11259734, 11524345];
+
 test('a quarter stays only while no later filing speaks against it, whatever else stands under a wrong date', () => {
   let shown = 0, all = 0;
-  for (let seed = FIRST; seed < FIRST + SEEDS; seed++) {
+  for (const seed of [...CAUGHT, ...Array.from({ length: SEEDS }, (_, n) => FIRST + n)]) {
     const { rows, cells, always } = books(seed), day = Object.fromEntries(FILINGS.map((f) => [f[0], f[1]])), span = (p) => ({ start: SPAN[p][0], end: SPAN[p][1] });
     const quarters = QUARTERS.map((q) => { const c = cells[q]; return { end: SPAN[q][1], revenue: { ...span(q), value: c.value * M, concept: 'Revenues', accn: c.accn || 'k', derivation: c.parts ? 'year-minus-9M' : 'reported-3M', ...(c.parts && { uncertainty: M, parts: c.parts.map(([accn, p, val]) => ({ accn, ...span(p), val: val * M })) }) } }; });
     const facts = { facts: { 'us-gaap': { Revenues: { units: { USD: rows.map((r) => ({ accn: r.accn, ...span(r.p), val: r.val * M })) } } } } };
