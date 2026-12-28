@@ -15,7 +15,7 @@ const gz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-chain-')), at = (...p) => path.join(dir, ...p), log = console.log;
   try {
     const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sec-official-shares/covers.json'), 'utf8')), rows = Object.fromEntries(['sub', 'num', 'txt', 'dim'].map((k) => [k, all[k]]));
-    gz(at('cache', 'fsn', '2026-10.json.gz'), rows); gz(at('cache', 'search.json.gz'), { hits: [{ ciks: [CIK], accn: PLANNED, file: 'sndk-20261029.htm', filed: '2026-10-29', form: '8-K', type: '8-K' }] }); gz(at('cache', 'texts', PLANNED, 'sndk-20261029.htm.gz'), JSON.stringify(PLAN)); gz(at('cache', 'texts', NOTICE, 'sndk-20261119.htm.gz'), JSON.stringify(DONE));
+    gz(at('cache', 'fsn', '2026-10.json.gz'), rows); gz(at('cache', 'search.json.gz'), { asOf: AS_OF, complete: true, hits: [{ ciks: [CIK], accn: PLANNED, file: 'sndk-20261029.htm', filed: '2026-10-29', form: '8-K', type: '8-K' }] }); gz(at('cache', 'texts', PLANNED, 'sndk-20261029.htm.gz'), JSON.stringify(PLAN)); gz(at('cache', 'texts', NOTICE, 'sndk-20261119.htm.gz'), JSON.stringify(DONE));
     const list = [['8-K', '2026-11-19', NOTICE, '5.03,9.01', 'sndk-20261119.htm'], ['10-Q', '2026-10-30', REPORT, '', 'sndk-20261002.htm']];
     gz(at('subs', CIK + '.json.gz'), { cik: CIK, name: 'Sandisk Corp', formerNames: [], filings: { files: [], recent: Object.fromEntries(['form', 'filingDate', 'accessionNumber', 'items', 'primaryDocument'].map((k, i) => [k, list.map((r) => r[i])]).concat([['reportDate', ['', '']], ['isInlineXBRL', [1, 1]]])) } });
     fs.writeFileSync(at('cache', 'tickers.json'), JSON.stringify({ ciks: { [CIK]: ['SNDK'] } })); fs.writeFileSync(at('cache', 'receipts.json'), '{}');
@@ -23,22 +23,23 @@ const gz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true 
     console.log = () => {};
     await events({ cache: at('cache'), subs: at('subs'), asOf: AS_OF }, async (url) => { throw new Error('no request: ' + url); });
     console.log = log;
-    const firm = firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json') }), AS_OF);
+    const firm = firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json'), asOf: AS_OF }), AS_OF);
 
     await test('the events step stores the day in force', () => {
       const d = JSON.parse(zlib.gunzipSync(fs.readFileSync(at('cache', 'events.json.gz')))).documents.find((x) => x.accn === NOTICE);
       assert.deepEqual(d.inForce, ['2026-11-19']);
     });
-    const ask = (change) => { const cache = at('cache', 'events.json.gz'), whole = JSON.parse(zlib.gunzipSync(fs.readFileSync(cache))); gz(cache, change(whole)); try { const { value, reason, events: open } = firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json') }), AS_OF); return [value, reason, open.map((e) => e.kind + ' ' + e.accn)]; } finally { gz(cache, whole); } };
+    const ask = (change) => { const cache = at('cache', 'events.json.gz'), whole = JSON.parse(zlib.gunzipSync(fs.readFileSync(cache))); gz(cache, change(whole)); try { const { value, reason, events: open = [], unread = [] } = firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json'), asOf: AS_OF }), AS_OF); return [value, reason, [...open.map((e) => e.kind + ' ' + e.accn), ...unread.map((u) => u.what + ' ' + u.accn)]]; } finally { gz(cache, whole); } };
     await test('the size stays empty, with the report of the plan, of the split in force, or both', () => {
       const tag = 'corporate-action-after-count:split-ratio-in-report', ratio = 'split-ratio-in-report ' + REPORT;
       assert.deepEqual([firm.value, firm.reason], [null, tag]);
-      for (const accn of [PLANNED, NOTICE]) assert.deepEqual(ask((e) => ({ ...e, documents: e.documents.filter((d) => d.accn === accn) })), [null, tag, [ratio, 'split-in-8-K ' + accn]], accn);
+      for (const accn of [PLANNED, NOTICE]) assert.deepEqual(ask((e) => ({ ...e, documents: e.documents.filter((d) => d.accn === accn) })), [null, tag, [ratio, 'split-in-8-K ' + accn, 'split-ratio-not-in-count ' + accn]], accn);
     });
     await test('a document that was wanted and not loaded empties the size', () => {
       const lost = (filed) => ask((e) => ({ ...e, documents: [], missing: [{ cik: CIK, accn: PLANNED, filed }] }));
-      assert.deepEqual(lost('2026-10-29').slice(0, 2), [null, 'corporate-action-after-count:document-not-read']);
-      assert.deepEqual(lost('2026-10-01')[2], ['split-ratio-in-report ' + REPORT], 'filed before the count');
+      // Also one filed before the count: it can announce a split that takes effect after it, so the events step wants the 120 days before as well.
+      for (const filed of ['2026-10-29', '2026-10-01']) assert.deepEqual(lost(filed), [null, 'later-filing-not-read', ['text ' + PLANNED]], filed);
+      assert.deepEqual(lost('2026-12-20')[2], ['split-ratio-in-report ' + REPORT], 'filed after the data day');
     });
   } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
   console.log('official-split-chain: ' + passed + ' passed, ' + failed + ' failed');

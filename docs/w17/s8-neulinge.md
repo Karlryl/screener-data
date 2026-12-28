@@ -27,7 +27,7 @@ What stays from that work are further signs. Each can only empty a size:
 - splits and dividends in shares told without the words "stock split": "two-for-one split", "dividend of one additional share", "100% common stock dividend", a declared stock dividend, "every eight shares exchanged for one";
 - the day on which an amendment, a certificate or the split "became effective", "will become effective" or is "effective as of", also in another sentence than the split (`daysInForce`, stored as `inForce` by the events step). The document must name a split with a ratio or an amendment to effect one;
 - a day of the split equal to the day of the count;
-- a document that was wanted and could not be loaded (`document-not-read`).
+- a document that was wanted and could not be loaded (since the union with step 5b: `later-filing-not-read`, also for one filed in the 120 days before the count).
 
 Measured on 2026-12-19: 1,317 documents, 3,015 firms, value and reason of every firm as before this branch. The size report over 4,317 listings is byte for byte the one of the state before.
 
@@ -56,8 +56,8 @@ The rounding step (`scripts/filed-precision-report.js`) looks for the instance o
 
 ## Limits
 
-- An 8-K filed before the count day is not read, although its split or dividend in shares can be carried out after it (Southern Copper, ServisFirst). A completed split told only with the day of an announcement before the count is no sign either.
+- Since the union with step 5b the 8-Ks of the 120 days before the count are read as well (`docs/w17/s5b-aktien.md`); Southern Copper and ServisFirst are not measured again yet. A completed split told only with the day of an announcement before the count is no sign either.
 - A split ratio in the XBRL of a report dated to the very day of the count is no sign; an older test fixes that. Only the words of an 8-K or 6-K count for that day.
 - The signs are word patterns; a split told in yet another wording is missed.
 - The pages with the revenue before hedging (`breakdown`, industry code 1311) are read only under the new CIK. Neither firm joined here has that code.
-- An `events.json.gz` written before this branch lacks `inForce`; run `scripts/sec-share-events-fetch.js --step events` again, it reads the cached texts.
+- An `events.json.gz` written before this branch lacks `inForce`, and one written before the union lacks the sentences that follow a split and stops the size step; run `scripts/sec-share-events-fetch.js --step events` again, it reads the cached texts.
