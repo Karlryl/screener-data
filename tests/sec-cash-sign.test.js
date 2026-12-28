@@ -9,7 +9,7 @@ const { provenCashSide, STAMP } = require('../lib/official-record.js');
 const S = require('../src/scoring/score.js'), formulas = require('../src/scoring/formulas/index.js');
 
 const KEY = '202512|12', G = (c) => (c.startsWith(':') ? 'us-gaap' + c : c), OCF = ':NetCashProvidedByUsedInOperatingActivities', PPE = ':PaymentsToAcquirePropertyPlantAndEquipment', FIRMS = ':PaymentsToAcquireBusinessesNetOfCashAcquired';
-const statement = (ocf, rows) => [[':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 5], [OCF, 'Net cash provided by operating activities', ocf], ...rows, [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', -1], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used in financing activities', -1]];
+const statement = (ocf, rows, invested = -1) => [[':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 5], [OCF, 'Net cash provided by operating activities', ocf], ...rows, [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', invested], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used in financing activities', -1]];
 /** The year 2025 of a firm with this cash flow statement, amounts in millions. */
 function year(ocf, rows, { sic = 2834, tol = 5e5, edit } = {}) {
   const all = statement(ocf, rows), gaap = {}, f = (val) => ({ start: '2025-01-01', end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' });
@@ -69,12 +69,12 @@ const PARTS = [['k25', '10-K', '2026-02-20', '2025-01-01', '2025-12-31', '202512
 /** A firm with an annual report and a later quarterly one, amounts in millions; `more` adds filings. */
 function firm12(full, now, before, { edit = () => {}, tol = 5e5 } = {}) {
   const gaap = {}, prints = {};
-  const add = ([accn, form, filed, start, end, key], [ocf, rows]) => {
+  const add = ([accn, form, filed, start, end, key], [ocf, rows, invested]) => {
     const printed = (prints[accn] ||= [{ kind: 'cash', tol, rows: [] }])[0].rows;
-    for (const [c, label, v] of statement(ocf, rows)) {
-      if (v === null) continue;
-      if (c.startsWith(':')) (gaap[c.slice(1)] ||= { units: { USD: [] } }).units.USD.push({ start, end, val: (/^:(Payments|Proceeds)/.test(c) ? Math.abs(v) : v) * 1e6, filed, accn, form });
-      const row = printed.find((r) => r.label === label) || printed[printed.push({ concept: G(c), label, values: {} }) - 1]; row.values[key] = v * 1e6;
+    for (const [c, label, v] of statement(ocf, rows, invested)) {
+      if (v === null && c === OCF) continue;
+      if (c.startsWith(':') && v !== null) (gaap[c.slice(1)] ||= { units: { USD: [] } }).units.USD.push({ start, end, val: (/^:(Payments|Proceeds)/.test(c) ? Math.abs(v) : v) * 1e6, filed, accn, form });
+      const row = printed.find((r) => r.label === label) || printed[printed.push({ concept: G(c), label, values: {} }) - 1]; if (v !== null) row.values[key] = v * 1e6; // null: the row is printed, the column is blank
     }
   };
   [full, now, before].forEach((x, i) => x && add(PARTS[i], x)); edit(add, gaap);
@@ -130,6 +130,44 @@ test('twelve months: receipts, missing plant rows, rounding and older versions p
   // A correction of the older report that came after the newest one prints a row the newest one lacks: the months of last year would come from two filings.
   const later = (add, gaap) => { add(['q25a', '10-Q/A', '2026-11-20', '2025-01-01', '2025-09-30', '202509|9'], [700, [CAP(-100), IPRD(-20)]]); gaap.NetIncomeLoss = { units: { USD: [{ start: '2025-01-01', end: '2025-09-30', val: 5e7, filed: '2026-11-20', accn: 'q25a', form: '10-Q/A' }] } }; };
   assert.equal(sign12([1000, [CAP(-100), IPRD(-20)]], [900, [CAP(-100), IPRD(-20)]], [700, [CAP(-100)]], { edit: later }), null);
+});
+
+// Three of the nine firms the rule of 2026-12-28 took the rank from, with the amounts as printed: the rule was wider than the decision for Jazz and Harmony.
+const ROW = (label, v, concept = 'x:' + label.replace(/\W/g, '')) => [concept, label, v], LAST_AUTUMN = ['q25', '10-Q', '2025-10-30', '2025-01-01', '2025-09-30', '202509|9'];
+test('Jazz: a payment that relates to a sale sets nothing off, and a coarser print of the same months is no other version', () => {
+  const IP = (v) => [':PaymentsToAcquireIntangibleAssets', 'Acquisition of intangible assets', v], VOUCHER = 'Payments related to sale of priority review voucher';
+  const jazz = ({ label = VOUCHER, ocf = 993.255, plant = -42.023 } = {}) => { const v = (x) => ROW(label, x, ':PaymentsToAcquireOtherProductiveAssets');
+    return sign12([1355.773, [CAP(-58.752), IP(-108.5), IPRD(-42.5)]], [1330, [CAP(-54), IP(0), IPRD(-77), v(-77.2)]], [993.3, [CAP(-42), IP(-55), IPRD(-42.5), v(0)]], { tol: 5e4, edit: (add) => add(LAST_AUTUMN, [ocf, [CAP(plant), IP(-55), IPRD(-42.5)]]) })?.map((x) => +x.toFixed(3)) ?? null; };
+  assert.deepEqual(jazz(), [1, 1371.521, 1610.721], 'the voucher payment counts in full');
+  for (const label of ['Payments related to vouchers, net of sales of vouchers', 'Payments for and sales of priority review vouchers', 'Payments related to sale of priority review voucher, net of proceeds']) assert.equal(jazz({ label }), null, label);
+  assert.equal(jazz({ plant: -42.2 }), null, 'the two prints of the plant row lie further apart than their rounding');
+  assert.equal(jazz({ ocf: 992.9 }), null, 'or those of the operating cash flow');
+});
+test('Boston Scientific: a row that a later report splits into payments and receipts was net in the year', () => {
+  const TECH = (v) => ROW('Payments for investments and acquisitions of certain technologies', v), SOLD = ROW('Proceeds from sale of investments and dispositions of certain technologies', 60);
+  assert.equal(sign12([4534, [CAP(-876), TECH(-254)]], [2870, [CAP(-552), TECH(-1801)]], [3170, [CAP(-525), TECH(-240), SOLD]], { edit: (add) => add(LAST_AUTUMN, [3170, [CAP(-525), TECH(-180)]]) }), null, '240 paid less 60 received stood as 180 in the report of that year');
+  // Before the later report came, only the firm's own tag told that the row was net.
+  for (const [tag, want] of [['own:PaymentsForCertainTechnologies', [1, 3347, 3928]], ['own:ProceedsFromPaymentsForCertainTechnologies', null], ['bsx:PaymentForProceedsFromCertainTechnologies', null]]) {
+    const at = (v) => [tag, 'Payments for investments and acquisitions of certain technologies', v]; assert.deepEqual(sign12([4534, [CAP(-876), at(-254)]], [2300, [CAP(-500), at(-200)]], [2000, [CAP(-343), at(-127)]]), want, tag);
+  }
+});
+test('Harmony: a printed row for plant without an amount is nothing paid only where the section adds up without it', () => {
+  const UP = (v) => ROW('Payment of upfront fee related to license agreements', v), MILE = (v) => ROW('Payment of milestones', v), BONDS = (v) => ROW('Purchase of investment securities', v, ':PaymentsToAcquireInvestments'), SOLD = (v) => ROW('Proceeds from maturities and sales of investment securities', v, ':ProceedsFromSaleMaturityAndCollectionsOfInvestments');
+  const harmony = (total, plant = CAP(-0.203), more = []) => sign12([348.199, [CAP(-0.31), UP(-15), MILE(-19.25)]], [196.885, [BONDS(-369.946), SOLD(94.474), ...(plant ? [plant.with(2, null)] : []), UP(-32), ...more], total], [222.048, [BONDS(-67.313), SOLD(60.5), ...(plant ? [plant] : []), UP(-15)], -22.016], { tol: 500 })?.map((x) => +x.toFixed(3)) ?? null;
+  assert.deepEqual(harmony(-307.472), [1, 271.679, 290.929]);
+  const later = (v) => firm12([900, [CAP(-10), UP(-5), MILE(-5)]], [500, [CAP(null), UP(-20)], -20], [400, [CAP(v), UP(-30)]]).derived.freeCashFlowSign;
+  assert.deepEqual([later(-1).atLeast / 1e6, later(-1).atMost / 1e6, later(-1).filed], [991, 996, '2026-10-30']);
+  assert.equal(later(null), undefined, 'a row blank in every column can carry amounts for parts of the firm only');
+  assert.equal(harmony(-347.472), null, '40 of the section stand in no printed row');
+  assert.deepEqual([harmony(null), harmony(null, CAP(-0.203), [ROW('Proceeds from sale of bonds', 307.472)])], [null, null], 'without its total the section proves nothing, also where its rows cancel out');
+  assert.equal(harmony(-307.472, null), null, 'no row for plant on the statement at all');
+  assert.equal(harmony(-307.472, ROW('Purchase of property and equipment, net of disposals', -0.203, PPE)), null, 'a row that sets receipts off is empty also where both cancel out');
+  assert.equal(harmony(-307.872, CAP(-0.203), [ROW('Other', -0.4)]), null, 'the plant can stand in the remainder');
+  assert.equal(harmony(-307.072, CAP(-0.203), [ROW('Widget programme', 0.4)]), null, 'or in a row nobody can place');
+  assert.equal(harmony(-302.972, CAP(-0.203), [ROW('Proceeds from Sale of Property, Plant, and Equipment', 4.5, ':ProceedsFromSaleOfPropertyPlantAndEquipment')]), null, 'or in a net row that is a receipt this time (Franklin)');
+  const water = [{ kind: 'cash', tol: 500, rows: statement(300, [ROW('Additions to utility plant:', null, ':PaymentsToAcquireProductiveAssetsAbstract'), ROW('Company-funded', -304.091, 'hto:PaymentsToAcquireWaterSystemsUsingCompanyFunds'), UP(-5)], -309.091).map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v === null ? null : v * 1e6 } })) }];
+  assert.notEqual(printedLines(water)('capex', KEY).reason, 'nothing-paid-for-plant', 'a heading is no row for plant (H2O America)');
+  const houses = year(1000, [['x:S', 'Purchases of software', -10], ROW('Acquisitions of real estate', -50)]); assert.deepEqual([houses.capex.reason, houses.freeCashFlowSign], ['only-aircraft-rental-or-real-estate-purchases-on-statement', undefined], 'no undecided row is no proof that all purchases are known');
 });
 
 const kind = (label, concept = 'x:X') => investmentKind({ concept: G(concept), label });
