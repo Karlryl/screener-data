@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { cashRunwayQuarters, overviewMetric } = require('../src/scoring/overview.js');
-const { shortRunway } = require('../src/scoring/lamps.js');
+const { cashRunway } = require('../src/scoring/snapshot.js');
+// The conservative verdict; the lamp itself takes it over in a later step.
+const shortRunway = s => cashRunway(s, 8).shortRunway;
 const { produceRankings, scoreUniverse } = require('../src/scoring/score.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { onDay } = require('./helpers/comparison-day.js');
@@ -77,9 +79,12 @@ test('INDOMIM scales liquid funds together with totalCash', () => {
   assert.equal(out.annual.annualBalance[0].liquidFunds, s.annual.annualBalance[0].liquidFunds * 10);
   assert.equal(out.annual.annualBalance[0].totalCash, s.annual.annualBalance[0].totalCash * 10);
 });
-test('ELVN shows 26.26 quarters with funds and 5.61 with cash only', () => {
+test('ELVN shows 26.26 quarters with funds; without them the 5.61 of bare cash is withheld and stays the comparison', () => {
   assert.equal(cashRunwayQuarters(vendor('ELVN', true)).toFixed(2), '26.26');
-  assert.equal(cashRunwayQuarters(vendor('ELVN', false)).toFixed(2), '5.61');
+  assert.equal(cashRunwayQuarters(vendor('ELVN', false)), null);
+  const metric = overviewMetric(vendor('ELVN', false), { specialTrack: 'biotech' });
+  assert.equal(metric.runwayBasis, 'unproven');
+  assert.equal(metric.runwayQuartersCashOnly.toFixed(2), '5.61');
 });
 for (const ticker of Object.keys(vendors)) {
   test(ticker + ' lamp false with funds', () => assert.equal(shortRunway(vendor(ticker, true)), false));
@@ -91,18 +96,18 @@ test('WOLF remains proven short across both fiscal years', () => {
     { totalCash: 467200000, currentAssets: 2542200000, accountsReceivable: 176100000 },
   ], [null, -1748000000], ['2026-06-30', '2025-06-30'], ['2026-06-30', '2025-06-30'])), true);
 });
-test('4023.T lamp unknown across ends; latest figure still 8.31', () => {
+test('4023.T lamp unknown across ends; the figure of bare cash is withheld', () => {
   const s = snap([
     { totalCash: 184199935, currentAssets: 686941951, accountsReceivable: 201909799 },
     { totalCash: 133226758, currentAssets: 649241877, accountsReceivable: 193662134 },
   ], [-88685645], ['2026-03-31', '2025-03-31'], ['2025-03-31']);
   assert.equal(shortRunway(s), null);
-  assert.equal(cashRunwayQuarters(s).toFixed(2), '8.31');
+  assert.equal(cashRunwayQuarters(s), null);
 });
 test('upper bound proves short but is never displayed; cash is its floor', () => {
   const s = snap([{ totalCash: 200, currentAssets: 1000, accountsReceivable: 300 }], [-400]);
   assert.equal(shortRunway(s), true);
-  assert.equal(cashRunwayQuarters(s), 2);
+  assert.equal(cashRunwayQuarters(s), null); // 2 to 7 quarters: proven short, no provable figure
   assert.equal(shortRunway(snap([{ totalCash: 200, currentAssets: 700 }], [-400])), true);
   assert.equal(shortRunway(snap([{ totalCash: 800, currentAssets: 100, accountsReceivable: 900 }], [-400])), false);
   assert.equal(shortRunway(snap([{ totalCash: 200, currentAssets: 800 }], [-400])), null);
@@ -132,7 +137,7 @@ test('selected indexes retain own ends; bad funds ignored; no borrowing from oth
   assert.equal(cashRunwayQuarters(s), 8);
   assert.equal(shortRunway(s), false);
   s.annual.annualBalance[1].liquidFunds = 99;
-  assert.equal(cashRunwayQuarters(s), 1);
+  assert.equal(cashRunwayQuarters(s), null);
   assert.equal(shortRunway(s), null);
 });
 test('non-burning and missing-input contracts; no basis without dividing burn', () => {
@@ -151,7 +156,7 @@ test('non-burning and missing-input contracts; no basis without dividing burn', 
   assert.equal(shortRunway(snap([], [-400])), null);
 });
 test('SURVIVAL sorts new figure and exports cash comparison before and from end day', () => {
-  const rows = produceRankings([['ELVN', vendor('ELVN', true)], ['CASH', snap([{ totalCash: 1000 }], [-400])]]
+  const rows = produceRankings([['ELVN', vendor('ELVN', true)], ['CASH', snap([{ totalCash: 1000, currentAssets: 1010 }], [-400])]]
     .map(([ticker, s]) => ({ ticker, action: 'survival', overview: overviewMetric(s, { specialTrack: 'biotech' }), lamps: [] }))).survival;
   assert.deepEqual(rows.map(r => r.ticker), ['ELVN', 'CASH']);
   assert.equal(rows[0].runwayBasis, 'cash-and-short-term-investments');

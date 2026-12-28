@@ -78,7 +78,11 @@ function burning(s) {
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
 function shortRunway(s) {
-  return cashRunway(s, TH.SHORT_RUNWAY_Q).shortRunway;
+  // Interim: the lamp follows the best line the balance carries, so it never contradicts the figure shown beside it.
+  // Without the combined line that is bare cash, as before; the conservative verdict is ready in cashRunway().
+  const r = cashRunway(s, TH.SHORT_RUNWAY_Q);
+  if (r.runwayBasis === null) return r.shortRunway; // no outflow, or an input is missing
+  return (r.runwayBasis === 'cash-and-short-term-investments' ? r.quarters : r.runwayQuartersCashOnly) < TH.SHORT_RUNWAY_Q;
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------

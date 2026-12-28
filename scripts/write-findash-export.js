@@ -2549,6 +2549,15 @@ function validateOverviewRow(r, where, errs, ranking) {
   checkTextGruende(r, where, errs);
 }
 
+// What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the cash outflow is known, but the
+// stored balance does not prove the whole quarter. null beside an empty figure means that an input is missing.
+const RUNWAY_BASES = Object.freeze(['cash-only', 'cash-and-short-term-investments', 'unproven']);
+function checkRunwayBasis(r, where, errs) {
+  const { runwayBasis: basis, runwayQuarters: q } = r;
+  if (basis !== null && !RUNWAY_BASES.includes(basis)) errs.push(where + ': runwayBasis invalid');
+  else if (basis !== null && (basis === 'unproven') !== (q === null)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
+}
+
 function validateSurvivalRow(r, where, errs) {
   if (!r || typeof r !== 'object') { errs.push(`${where}: not an object`); return; }
   // Survival ist von Belegbarkeits-Gate AUSGENOMMEN (nie gescort, traegt coverageAxes nie):
@@ -2566,7 +2575,7 @@ function validateSurvivalRow(r, where, errs) {
   if (typeof r.ticker !== 'string' || !r.ticker) errs.push(`${where}: ticker`);
   if (!('runwayQuarters' in r)) errs.push(`${where}: runwayQuarters missing`);
   else if (r.runwayQuarters !== null && !Number.isFinite(r.runwayQuarters)) errs.push(`${where}: runwayQuarters not finite|null`);
-  if ('runwayBasis' in r && r.runwayBasis !== null && !['cash-only', 'cash-and-short-term-investments'].includes(r.runwayBasis)) errs.push(where + ': runwayBasis invalid');
+  if ('runwayBasis' in r) checkRunwayBasis(r, where, errs);
   if ('runwayQuartersCashOnly' in r) checkNumOrNull(r, 'runwayQuartersCashOnly', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
   validateGeo(r, where, errs);
@@ -3135,6 +3144,8 @@ function selftest() {
   trip(validateSurvivalRow, { ...s0, marketCap: 'GARBAGE' }, 'survival marketCap garbage');
   trip(validateSurvivalRow, { ...s0, phase: 'zombie' }, 'survival phase bad enum');
   trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runway basis');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: 'cash-only' }, 'survival basis without figure');
   trip(validateSurvivalRow, { ...s0, runwayQuartersCashOnly: '8' }, 'survival runway comparison');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check
   // sauber, obwohl der Vertrag (§4) sie dort ausdruecklich ausschliesst. Beide

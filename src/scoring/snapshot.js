@@ -329,41 +329,49 @@ function metricVal(snapshot, key) {
 }
 
 /**
- * Shared runway calculation; only the lamp caller supplies its warning threshold.
+ * Shared runway calculation; only the lamp caller supplies its warning threshold. Without the vendor's combined line the
+ * figure stands only if bare cash and the upper bound (current assets without receivables) print as the same whole
+ * quarter; otherwise it is withheld with runwayBasis 'unproven' until the next full pull stores the line.
  * @param {object} s Prepared snapshot.
  * @param {number} [shortThreshold] Lamp threshold in quarters; omitted for figure-only callers.
- * @returns {object} Figure, cash-only comparison, basis and nullable short-runway verdict.
+ * @returns {object} Figure, cash-only comparison, basis and nullable short-runway verdict; fundsUnknown = that verdict is
+ *   open and a balance it reads has no usable combined line, whatever else is missing there. With the line present on
+ *   every balance it reads, an open verdict (dates apart) stays unnamed.
  */
 function cashRunway(s, shortThreshold) {
   const cash = norm(s, 'annualBalance', 'totalCash');
   const fcf = norm(s, 'annualFCF');
   const bi = cash.findIndex(Number.isFinite), fi = fcf.findIndex(Number.isFinite);
-  const out = { quarters: null, runwayQuartersCashOnly: null, runwayBasis: null, shortRunway: null };
+  const out = { quarters: null, runwayQuartersCashOnly: null, runwayBasis: null, shortRunway: null, fundsUnknown: false };
   if (fi < 0) return out;
   if (fcf[fi] >= 0) {
     out.shortRunway = false;
     if (bi >= 0) out.quarters = out.runwayQuartersCashOnly = 9999;
     return out;
   }
-  if (bi < 0) return out;
   const funds = norm(s, 'annualBalance', 'liquidFunds');
+  if (bi < 0) { out.fundsUnknown = funds.every(x => x == null); return out; }
   const usableFunds = i => funds[i] != null && cash[i] != null && funds[i] >= cash[i];
   const burn = Math.abs(fcf[fi]) / 4;
-  out.runwayBasis = usableFunds(bi) ? 'cash-and-short-term-investments' : 'cash-only';
-  out.runwayQuartersCashOnly = cash[bi] / burn;
-  out.quarters = (usableFunds(bi) ? funds[bi] : cash[bi]) / burn;
-  if (shortThreshold === undefined) return out;
   const assets = norm(s, 'annualBalance', 'currentAssets');
   const receivables = norm(s, 'annualBalance', 'accountsReceivable');
+  // The upper bound is evidence only, never a displayed amount.
+  const upper = i => (assets[i] == null ? null : Math.max(cash[i], assets[i] - (receivables[i] ?? 0)) / burn);
+  const low = cash[bi] / burn, high = upper(bi);
+  out.runwayQuartersCashOnly = low;
+  if (usableFunds(bi)) { out.runwayBasis = 'cash-and-short-term-investments'; out.quarters = funds[bi] / burn; }
+  else if (high !== null && Math.round(low) === Math.round(high)) { out.runwayBasis = 'cash-only'; out.quarters = low; }
+  else out.runwayBasis = 'unproven';
+  if (shortThreshold === undefined) return out;
   const judge = i => {
     if (cash[i] == null) return null;
     if (usableFunds(i)) return funds[i] / burn < shortThreshold;
     if (cash[i] / burn >= shortThreshold) return false;
-    if (assets[i] == null) return null;
-    // The upper bound is evidence for the lamp only, never a displayed amount.
-    return Math.max(cash[i], assets[i] - (receivables[i] ?? 0)) / burn < shortThreshold ? true : null;
+    return upper(i) !== null && upper(i) < shortThreshold ? true : null;
   };
+  const lineMissing = i => i >= 0 && (funds[i] == null || funds[i] < cash[i]);
   out.shortRunway = judge(bi);
+  out.fundsUnknown = out.shortRunway === null && lineMissing(bi);
   const bsEnds = s?.annual?.annualBalanceEnds, cfEnds = s?.annual?.annualFCFEnds;
   // A length mismatch cannot label the selected index reliably.
   if (!Array.isArray(bsEnds) || bsEnds.length !== cash.length ||
@@ -376,6 +384,7 @@ function cashRunway(s, shortThreshold) {
   });
   const other = partner < 0 ? null : judge(partner);
   if (out.shortRunway !== other) out.shortRunway = null;
+  out.fundsUnknown = out.shortRunway === null && (lineMissing(bi) || lineMissing(partner));
   return out;
 }
 

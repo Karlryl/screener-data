@@ -21,8 +21,8 @@
     "board": "survival",
     "feld": "runwayBasis",
     "op": "contains",
-    "muster": "^cash-(only|and-short-term-investments)$",
-    "grund": "Jede Zeile mit Geldabfluss nennt, ob die Reichweite nur die Kasse oder auch kurzfristige Geldanlagen zählt."
+    "muster": "^(cash-(only|and-short-term-investments)|unproven)$",
+    "grund": "Jede Zeile mit Geldabfluss nennt, was die Reichweite zählt, oder dass sie nicht belegt ist."
   },
   {
     "id": "pr302-WOLF-lampe",
@@ -35,32 +35,6 @@
     "op": "contains",
     "wert": "shortRunway",
     "grund": "Bei Wolfspeed ist die kurze Reichweite mit und ohne kurzfristige Geldanlagen bewiesen, die Lampe bleibt an (gemessen am 26.12.2026)."
-  },
-  {
-    "id": "pr302-lampen-industrials",
-    "pr": 302,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-02",
-    "zaehle": "shortRunway",
-    "board": "full/industrials",
-    "feld": "lamps",
-    "op": "between",
-    "min": 43,
-    "max": 115,
-    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 54 statt 231 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
-  },
-  {
-    "id": "pr302-lampen-health-care",
-    "pr": 302,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-02",
-    "zaehle": "shortRunway",
-    "board": "full/health-care",
-    "feld": "lamps",
-    "op": "between",
-    "min": 36,
-    "max": 90,
-    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 45 statt 148 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
   },
   {
     "id": "pr302-neuer-wert-kommt-an",
