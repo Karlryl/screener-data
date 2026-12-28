@@ -47,6 +47,27 @@ const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + na
     for (const m of [W.mapBoardRow(row('OPEN'), 0), W.mapOverviewRow(ranked.overviewFull.find((r) => r.ticker === 'OPEN') || ranked.overview.find((r) => r.ticker === 'OPEN'), 0)]) assert.deepEqual([m.cycleYears, m.cycleOpen], [4, 'Schwankung nicht vollständig belegt']);
     assert.doesNotMatch(JSON.stringify([ranked, rows.map((r) => W.mapBoardRow(r, 0))]), /yearPairs|revenueChange|signNewer|signOlder/, 'the internal chain reached a row');
   });
+  check('a local measurement over seventeen years learns its own threshold, marks every row, and none of them can be exported', () => {
+    const { OPTION } = require('../lib/cycle-window.js'), old = ['CI', 'GITHUB_ACTIONS', OPTION].map((k) => [k, process.env[k]]);
+    // Ten more years behind the seven: the firms without a fall get one there.
+    const deep = universe.map((s, i) => { const c = structuredClone(s), y = c.yearPairs; if (y.ends.length !== 7) return c;
+      for (let k = 0; k < 10; k++) { y.ends.push(`${2018 - k}-12-31`); y.revenueChange.push(k === 5 ? 0.3 + i / 50 : 1); y.signNewer.push(1); y.signOlder.push(1); } return c; });
+    const seven = S.scoreUniverse(deep, formulas, {});
+    assert.equal(seven.calibration.cycleDDThreshold, t, 'the rule reads the seven newest years, however many the record holds');
+    let rows, long;
+    try {
+      delete process.env.CI; delete process.env.GITHUB_ACTIONS; process.env[OPTION] = '17';
+      long = S.scoreUniverse(deep, formulas, {}); rows = Object.values(S.produceRankings(long, { topN: 50 }).full).flatMap((b) => [...b.profitable, ...b.unprofitable]);
+      assert.throws(() => W.mapBoardRow(rows[0], 0), /not published/);
+    } finally { for (const [k, v] of old) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    assert.ok(long.calibration.cycleDDThreshold > t);
+    assert.ok(rows.length === universe.length && rows.every((r) => r.measuredCycleYears === 17));
+    // The option is gone when the export runs later, and a firm with three years looks like one of the rule: the mark still stops it.
+    const short = rows.find((r) => r.ticker === 'SHORT');
+    assert.equal(short.cycleYears, 3);
+    for (const m of [W.mapBoardRow, W.mapOverviewRow]) assert.throws(() => m(short, 0), /measuring run is not published/);
+    assert.ok(!JSON.stringify(S.produceRankings(seven, { topN: 50 })).includes('measuredCycleYears'));
+  });
   check('a run on the figures of today gets neither field', () => {
     const plain = structuredClone(require('./scoring/fixtures/MU.json')), old = S.scoreUniverse([plain], formulas, {}), ranked = S.produceRankings(old, { topN: 5 });
     const rows = Object.values(ranked.full).flatMap((b) => [...b.profitable, ...b.unprofitable]);

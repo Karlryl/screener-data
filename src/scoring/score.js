@@ -28,6 +28,7 @@ const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); 
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
 const { officialOnly } = require('../../lib/official-only.js');
+const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
@@ -730,7 +731,8 @@ function normSec(s, field) {
  */
 function comparedYears(s) {
   if (!isOfficialRecord(s)) return null;
-  const { ends = [], revenueChange = [], signNewer = [], signOlder = [] } = s.yearPairs || {}, rev = [1], op = [];
+  const { ends: all = [], revenueChange = [], signNewer = [], signOlder = [] } = s.yearPairs || {}, rev = [1], op = [], most = cycleYears();
+  const ends = all.slice(0, most).filter((end) => (Date.parse(all[0]) - Date.parse(end)) / 86400000 <= (most - 1) * 366 + 10); // the record holds more years than the rule compares
   let level = 1, peak = 1, fall = 0, flips = 0, openRevenue = 0, openSigns = 0, last = null, before = null; // last: sign to compare with, before: of the shared year in the older filing
   for (let i = ends.length - 2; i >= 0; i--) {
     if (revenueChange[i] > 0) { level *= revenueChange[i]; peak = Math.max(peak, level); fall = Math.max(fall, (peak - level) / peak); } else { openRevenue++; level = peak = 1; }
@@ -1565,8 +1567,8 @@ function breakdown(e) {
   const axisBreakdown = Array.isArray(e._axes)
     ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight, ...(a.note && { note: a.note }) }))
     : null;
-  const base = e._scoreBase, pre = e._scorePreFactor;
-  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown };
+  const base = e._scoreBase, pre = e._scorePreFactor, measured = cycleYears() !== CYCLE_YEARS && { measuredCycleYears: cycleYears() }; // a local measurement: no such row gets into the export
+  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown, ...measured };
   return {
     scoreBase: round1(base),
     scoreShrunk: round1(pre),
@@ -1575,6 +1577,7 @@ function breakdown(e) {
     axisBreakdown,
     ...(e._cycleYears !== undefined && { cycleYears: e._cycleYears }), // fiscal years compared, seven at most; fewer is a shorter history
     ...(e._cycleOpen && { cycleOpen: CYCLE_OPEN_TEXT }),
+    ...measured,
   };
 }
 
