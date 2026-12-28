@@ -183,7 +183,7 @@ test('claims beside the cover: the full value goes, the listed class keeps the f
   const two = listedOnly({ ...record([tied({ class: A, symbols: ['X'] }), tied({ class: B, value: 100, price: 20, symbols: ['Y'] })]), value: 12000, reason: null }, beside);
   assert.deepEqual([of(two).listedSharesValue.value, of(two).listedSharesValue.shares], [12000, null]);
   // A count that is known to be too low is a lower bound and no value of the listed shares; without a bound there is none either.
-  for (const r of [{ ...held, oldCountIsLow: true, reason: 'corporate-action-after-count:split-in-8-K' }, { ...held, reason: 'new-shares-after-count' }, { ...held, reason: 'class-not-listed', newShares: { result: 'new-shares', issues: [] } }]) { assert.ok(of(r).marketCapLowerBound); assert.equal(of(r).listedSharesValue, undefined); }
+  for (const r of [{ ...held, oldCountIsLow: true, reason: 'corporate-action-after-count:split-in-8-K' }, { ...held, reason: 'new-shares-after-count' }, { ...held, reason: 'class-not-listed', newShares: { result: 'new-shares', issues: [] } }, { ...held, reason: 'new-shares-not-settled', newShares: { result: 'unclear', onlyMore: true, issues: [] } }]) { assert.ok(of(r).marketCapLowerBound); assert.equal(of(r).listedSharesValue, undefined); }
   assert.equal(of(listedOnly({ ...full, classes: [tied({ classProof: null })] }, beside)).listedSharesValue, undefined, 'the class is not tied to its count');
 });
 test('Blackstone and the 16 others stand in the table that the report always reads', () => {
