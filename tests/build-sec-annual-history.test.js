@@ -26,9 +26,16 @@ test('a statement set is cut to the useful printed rows of the annual reports', 
   const sub = 'adsh\tcik\tsic\tform\tfiled\na-1\t77\t3571\t10-K\t20200201\na-2\t77\t3572\t10-Q\t20200501\na-3\t88\t\t10-K/A\t20200301\n';
   const pre = ['adsh\treport\tline\tstmt\tinpth\ttag\tversion\tplabel', 'a-1\t2\t5\tBS\t0\tAssets\tus-gaap/2019\tTotal assets', 'a-1\t2\t6\tBS\t1\tAssets\tus-gaap/2019\tin brackets', 'a-1\t2\t7\tBS\t0\tMyLoan\ta-1\tMortgage loan',
     'a-1\t2\t8\tBS\t0\tInventoryNet\tus-gaap/2019\tInventories', 'a-1\t9\t1\tUN\t0\tAssets\tus-gaap/2019\tx', 'a-2\t2\t5\tBS\t0\tAssets\tus-gaap/2019\tTotal assets', 'a-3\t4\t1\tCF\t0\tDepreciation\tus-gaap/2019\tDepreciation'].join('\r\n');
-  const lines = B.cutSet(Buffer.from(sub), Buffer.from(pre)).split('\n');
-  assert.deepEqual(lines, ['I\t0000000077\t3572', 'R\t0000000077\ta-1\tBS\t2005\t0\tAssets\tTotal assets', 'R\t0000000077\ta-1\tBS\t2007\t1\tMyLoan\tMortgage loan', 'R\t0000000088\ta-3\tCF\t4001\t0\tDepreciation\tDepreciation']);
-  assert.deepEqual(B.rowsByFiling(lines.slice(2, 3)), { 'a-1': [{ statement: 'BS', line: 2007, own: true, tag: 'MyLoan', label: 'Mortgage loan' }] });
+  const num = ['adsh\ttag\tversion\tddate\tqtrs\tuom\tsegments\tcoreg\tvalue\tfootnote', 'a-1\tMyLoan\ta-1\t20191231\t0\tUSD\t\t\t7.0000\t', 'a-1\tMyLoan\ta-1\t20191231\t0\tUSD\tLegalEntity=Sub;\tSub\t3.0000\t', 'a-1\tMyLoan\ta-1\t20181231\t0\tUSD\tLegalEntity=Sub;\tSub\t2.0000\t',
+    'a-1\tAssets\tus-gaap/2019\t20191231\t0\tUSD\t\t\t9.0000\t', 'a-1\tAssets\tus-gaap/2019\t20181231\t0\tUSD\t\t\t\t', 'a-1\tAssets\tus-gaap/2019\t20191231\t0\tUSD\tBusinessSegments=A;\t\t4.0000\t', 'a-1\tAssets\tus-gaap/2019\t20191231\t0\tUSD\tA=1;B=2;\t\t4.0000\t',
+    'a-1\tInventoryNet\tus-gaap/2019\t20191231\t0\tUSD\t\t\t\t', 'a-3\tDepreciation\tus-gaap/2019\t20191231\t1\tUSD\t\t\t\t', 'a-3\tDepreciation\tus-gaap/2019\t20191231\t4\tUSD\t\t\t\t'].join('\n');
+  const lines = B.cutSet(Buffer.from(sub), Buffer.from(pre), Buffer.from(num)).split('\n');
+  assert.deepEqual(lines, ['I\t0000000077\t3572', 'R\t0000000077\ta-1\tBS\t2005\t0\tAssets\tTotal assets', 'R\t0000000077\ta-1\tBS\t2007\t1\tMyLoan\tMortgage loan', 'R\t0000000088\ta-3\tCF\t4001\t0\tDepreciation\tDepreciation',
+    // Beside company facts: the value of an own tag, a mark for another registrant (once), an empty cell, a value by part, a mark for several axes.
+    'V\t0000000077\ta-1\tMyLoan\t2019-12-31\t0\tUSD\t\t7', 'V\t0000000077\ta-1\tMyLoan\t2019-12-31\t0\tUSD\t~other\t', 'V\t0000000077\ta-1\tAssets\t2018-12-31\t0\tUSD\t\t',
+    'V\t0000000077\ta-1\tAssets\t2019-12-31\t0\tUSD\tBusinessSegments=A\t4', 'V\t0000000077\ta-1\tAssets\t2019-12-31\t0\tUSD\t~parts\t', 'V\t0000000088\ta-3\tDepreciation\t2019-12-31\t1\tUSD\t\t']);
+  assert.deepEqual(B.rowsByFiling([lines[2], lines[4], lines[6]]), { rows: { 'a-1': [{ statement: 'BS', line: 2007, own: true, tag: 'MyLoan', label: 'Mortgage loan' }] },
+    figures: { 'a-1': [{ tag: 'MyLoan', end: '2019-12-31', flow: false, unit: 'USD', part: '', val: 7 }, { tag: 'Assets', end: '2018-12-31', flow: false, unit: 'USD', part: '', val: null }] } });
 });
 
 test('tickers by filer', () => {

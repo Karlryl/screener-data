@@ -5,7 +5,7 @@
  *
  * Reads three free SEC sources and writes one JSON row per filer, gzipped:
  *   companyfacts.zip                      every figure of every filer (range reads of scripts/fetch-secbulk.js, or a local copy)
- *   Financial Statement Data Sets         which rows each 10-K prints on its statements, and the industry code
+ *   Financial Statement Data Sets         which rows each 10-K prints on its statements, the figures of its own tags and by class of shares, and the industry code
  *   company_tickers.json                  the filers with a ticker today
  *
  *   node scripts/build-sec-annual-history.js [--zip <companyfacts.zip>] [--tickers <company_tickers.json>] [--cache <dir>] [--out <file>] [--all-filers <file>]
@@ -85,10 +85,13 @@ function table(buffer, each) {
 
 /**
  * Cuts one quarterly statement set down to what the history needs.
- * @param {Buffer} sub sub.txt. @param {Buffer} pre pre.txt.
- * @returns {string} Lines "I cik sic" (newest filing of a filer) and "R cik accn statement line own tag label" (useful rows of every 10-K).
+ * @param {Buffer} sub sub.txt. @param {Buffer} pre pre.txt. @param {Buffer} num num.txt.
+ * @returns {string} Lines "I cik sic" (newest filing of a filer), "R cik accn statement line own tag label" (useful rows of every 10-K) and "V cik accn tag end year unit part value":
+ *   what company facts do not hold about those rows, i.e. values of the filer's own tags, values by the parts of one axis, and empty cells. The part "~parts" marks a row
+ *   given by several axes at once, "~other" one of another registrant in the same report.
  */
-function cutSet(sub, pre) {
+function cutSet(sub, pre, num) {
+  const useful = new Map(), marked = new Set();
   const out = [], tens = new Map(), industry = new Map();
   table(sub, (c, h) => {
     const cik = c[h.cik].padStart(10, '0'), old = industry.get(cik);
@@ -100,7 +103,17 @@ function cutSet(sub, pre) {
     const cik = tens.get(c[h.adsh]);
     if (!cik || c[h.inpth] === '1' || !['BS', 'IS', 'CI', 'CF'].includes(c[h.stmt])) return;
     const own = !/^us-gaap/.test(c[h.version]);
-    if (isUsefulRow(c[h.stmt], c[h.tag], own, c[h.plabel])) out.push(['R', cik, c[h.adsh], c[h.stmt], Number(c[h.report]) * 1000 + Number(c[h.line]), own ? 1 : 0, c[h.tag], c[h.plabel]].join('\t'));
+    if (!isUsefulRow(c[h.stmt], c[h.tag], own, c[h.plabel])) return;
+    useful.set(c[h.adsh] + '|' + c[h.tag], own || useful.get(c[h.adsh] + '|' + c[h.tag]) || false);
+    out.push(['R', cik, c[h.adsh], c[h.stmt], Number(c[h.report]) * 1000 + Number(c[h.line]), own ? 1 : 0, c[h.tag], c[h.plabel]].join('\t'));
+  });
+  table(num, (c, h) => {
+    const key = c[h.adsh] + '|' + c[h.tag], own = useful.get(key), parts = c[h.segments].split(';').filter(Boolean);
+    if (own === undefined || (c[h.qtrs] !== '0' && c[h.qtrs] !== '4') || c[h.segments].startsWith('EquityComponents=')) return;
+    const mark = c[h.coreg] ? '~other' : parts.length > 1 ? '~parts' : null;
+    if (mark ? marked.has(key + mark) : !parts.length && !own && c[h.value] !== '') return;
+    if (mark) marked.add(key + mark);
+    out.push(['V', tens.get(c[h.adsh]), c[h.adsh], c[h.tag], c[h.ddate].replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'), c[h.qtrs] === '4' ? 1 : 0, c[h.uom], mark || parts[0] || '', mark || c[h.value] === '' ? '' : Number(c[h.value])].join('\t'));
   });
   return out.join('\n');
 }
@@ -133,30 +146,34 @@ async function statementRows(cache, today) {
       try { archive = await openArchive(SETS + name + '.zip'); }
       catch (e) { if (i < names.length - 2 || !/HTTP 404/.test(e.message)) throw e; console.log('statement set ' + name + ' not published yet'); continue; }
       const parts = {};
-      for (const e of await directory(archive)) if (e.name === 'sub.txt' || e.name === 'pre.txt') parts[e.name] = zip.entpackeEintrag(await readEntry(archive, e), e);
-      if (!parts['sub.txt'] || !parts['pre.txt']) throw new Error('statement set ' + name + ' without sub.txt or pre.txt');
-      fs.writeFileSync(file + '.part', zlib.gzipSync(cutSet(parts['sub.txt'], parts['pre.txt'])));
+      for (const e of await directory(archive)) if (e.name === 'sub.txt' || e.name === 'pre.txt' || e.name === 'num.txt') parts[e.name] = zip.entpackeEintrag(await readEntry(archive, e), e);
+      if (!parts['sub.txt'] || !parts['pre.txt'] || !parts['num.txt']) throw new Error('statement set ' + name + ' without sub.txt, pre.txt or num.txt');
+      fs.writeFileSync(file + '.part', zlib.gzipSync(cutSet(parts['sub.txt'], parts['pre.txt'], parts['num.txt'])));
       fs.renameSync(file + '.part', file);
       console.log('statement set ' + name + ' read');
     }
     for (const line of zlib.gunzipSync(fs.readFileSync(file)).toString('utf8').split('\n')) {
       const [kind, cik, more] = line.split('\t', 3);
       if (kind === 'I') industry.set(cik, more);
-      else if (kind === 'R') { const list = rows.get(cik); if (list) list.push(line); else rows.set(cik, [line]); }
+      else if (kind === 'R' || kind === 'V') { const list = rows.get(cik); if (list) list.push(line); else rows.set(cik, [line]); }
     }
   }
   return { rows, industry };
 }
 
 /**
- * The cut lines of a filer as printed rows by accession number.
- * @param {string[]} lines "R" lines of cutSet.
- * @returns {Object<string, Array<{statement: string, line: number, own: boolean, tag: string, label: string}>>} Input `rows` of annualHistory.
+ * The cut lines of a filer by accession number.
+ * @param {string[]} lines "R" and "V" lines of cutSet.
+ * @returns {{rows: Object<string, object[]>, figures: Object<string, object[]>}} Input `rows` and `figures` of annualHistory.
  */
 function rowsByFiling(lines) {
-  const out = {};
-  for (const l of lines) { const [, , accn, statement, line, own, tag, label] = l.split('\t'); (out[accn] ||= []).push({ statement, line: Number(line), own: own === '1', tag, label }); }
-  return out;
+  const rows = {}, figures = {};
+  for (const l of lines) {
+    const c = l.split('\t');
+    if (c[0] === 'R') (rows[c[2]] ||= []).push({ statement: c[3], line: Number(c[4]), own: c[5] === '1', tag: c[6], label: c[7] });
+    else (figures[c[2]] ||= []).push({ tag: c[3], end: c[4], flow: c[5] === '1', unit: c[6], part: c[7], val: c[8] === '' ? null : Number(c[8]) });
+  }
+  return { rows, figures };
 }
 
 const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeEintrag(Buffer.from(block.buffer, block.byteOffset, block.length), entry).toString('utf8')), { cik });
@@ -164,13 +181,13 @@ const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeE
 /** The work of one thread: a filer alone, or a filer with the registrants it continues (`filers` newest first). */
 function work({ filers, lines, tickers, sic, evidence }) {
   if (!evidence) {
-    const facts = unpack(filers[0]), row = annualHistory(facts, { rows: rowsByFiling(lines), tickers, sic });
+    const facts = unpack(filers[0]), row = annualHistory(facts, { ...rowsByFiling(lines), tickers, sic });
     return { print: fingerprint(facts), row: row && zlib.gzipSync(JSON.stringify(row)) };
   }
   const all = filers.map(unpack);
   let joined = all.pop(), cikOf = {};
   while (all.length) { const now = all.pop(), step = joinFacts(now, joined, fingerprint(now).firstReport); cikOf = { ...step.cikOf, ...cikOf }; joined = step.facts; }
-  const row = annualHistory(joined, { rows: rowsByFiling(lines), tickers, sic, predecessors: evidence, cikOf });
+  const row = annualHistory(joined, { ...rowsByFiling(lines), tickers, sic, predecessors: evidence, cikOf });
   return { row: row && zlib.gzipSync(JSON.stringify(row)) };
 }
 
