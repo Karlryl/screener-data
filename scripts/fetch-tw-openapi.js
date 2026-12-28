@@ -4,8 +4,8 @@
  * Fetches the Taiwan open datasets (TWSE + TPEx) into external-data/tw-openapi/<group>.json.
  * The services keep only the newest period, so this has to run regularly. Append-only per firm and
  * period (lib/tw-openapi.js). A dataset that cannot be fetched, is unreadable, shrunken or in another unit: its group is not
- * written and the exit is 1. After a failed download nothing more is asked. The monthly reports come first, and each exchange's
- * is written at once: it is served for a month only.
+ * written and the exit is 1. After a failed download nothing more is asked but the monthly report of the other exchange. The monthly reports come first, and each
+ * exchange's is written at once: it is served for a month only. Where no stored statement can show its unit, it waits for the statements of the same run.
  *
  *   node scripts/fetch-tw-openapi.js [--out DIR] [--raw DIR (read saved answers, no network)] [--save-raw DIR]
  *
@@ -41,13 +41,13 @@ const taipeiDate = (now) => new Date(now.getTime() + 8 * 3600 * 1000).toISOStrin
  * @returns {{store: object, fault: (string|null)}} fault: the group is neither read nor written */
 function readStore(outDir, g) {
   const f = path.join(outDir, g + '.json');
-  const store = { schemaVersion: 1, group: g, unit: g === 'company' ? 'shares; paidInCapitalTwd in TWD' : 'thousand TWD', datasets: {}, companies: {} };
+  const store = T.emptyStore(g);
   if (!fs.existsSync(f)) {
     const others = GROUPS.filter((x) => fs.existsSync(path.join(outDir, x + '.json')));
     return { store, fault: others.length ? 'stored file is gone though others are there; bring it back from the history' : null };
   }
   let held, fault;
-  try { held = JSON.parse(fs.readFileSync(f, 'utf8')); fault = T.storeFault(held); } catch (e) { fault = 'not readable: ' + e.message; }
+  try { held = JSON.parse(fs.readFileSync(f, 'utf8')); fault = T.storeFault(held, g); } catch (e) { fault = 'not readable: ' + e.message; }
   return fault ? { store, fault: 'stored file: ' + fault } : { store: held, fault: null };
 }
 
@@ -78,18 +78,20 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
     if (fault) for (const p of parts) if (p.group === g) refused[p.name].push(g + ': ' + fault);
   }
 
+  const waiting = new Set(); // exchanges whose monthly report waits for the statements
   const parsed = [], until = Date.now() + limitMs;
   let failed = null;
   async function ask(ds) {
     const problems = refused[partOf(ds).name];
-    // Stop at the first failure: do not keep asking a server that just refused. Only the monthly report of the other exchange, another server, is still worth a request.
-    if (failed && (ds.group !== 'monthly' || Date.now() >= until)) {
+    // Stop at the first failure: do not keep asking a server that just refused. Only the monthly report of the other exchange, another server, is still worth a request, and the statements that report waits for (the first table asked of its server).
+    const worth = ds.group === 'monthly' || (ds.id === ds.exchange + ':income:ci' && waiting.has(ds.exchange));
+    if (failed && (!worth || Date.now() >= until)) {
       if (!problems.length) problems.push(ds.id + ' and more not asked after ' + failed.id);
       return;
     }
     let rows;
     try { rows = await within((async () => load(ds))(), until - Date.now()); } catch (e) { failed = ds; problems.push(ds.id + ': ' + e.message); return; }
-    try { parsed.push({ ds, ...T.parseDataset(ds, rows, today) }); } catch (e) { problems.push(ds.id + ': ' + e.message); }
+    try { parsed.push({ ds, ...T.parseDataset(ds, rows, today, stores[ds.group].datasets[ds.id]?.sourceDate) }); } catch (e) { problems.push(ds.id + ': ' + e.message); }
   }
 
   // A small industry form is empty at the start of a season until its first firm files. That must
@@ -107,19 +109,19 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
     for (const { ds, records, rejected, noRemarks } of parsed.filter((p) => part.sets.includes(p.ds))) {
       if (noRemarks) console.log('::warning::[tw-openapi] ' + ds.id + ' has no column of remarks any more');
       if (rejected.length > Math.max(2, records.length * 0.01)) problems.push(ds.id + ': ' + rejected.length + ' rows rejected, e.g. ' + rejected[0]);
-      const known = store.datasets[ds.id];
+      const known = store.datasets[ds.id], moved = T.movedOn(store, ds, records);
       const counts = {};
       for (const r of records) counts[r.period] = (counts[r.period] || 0) + 1;
       const big = ds.form === 'ci' || ds.form === null;
       if (!known) {
         if (big && records.length < FIRST_MIN[ds.exchange]) problems.push(ds.id + ': only ' + records.length + ' firms');
       } else if (!records.length && Object.keys(known.periods).length && !rolledOver(ds, known)) {
-        problems.push(ds.id + ': empty, held rows before');
+        problems.push(ds.id + ': empty, held rows before' + (rejected.length ? '; ' + rejected[0] : ''));
       } else {
         // A new period starts with the early filers only, so compare like with like.
         for (const [period, n] of Object.entries(counts)) {
-          const before = known.periods[period];
-          if (before && n < Math.floor(before * SHRINK_FLOOR)) problems.push(ds.id + ': ' + period + ' shrank from ' + before + ' to ' + n);
+          const before = known.periods[period], left = moved[period]?.size || 0;
+          if (before && n + left < Math.floor(before * SHRINK_FLOOR)) problems.push(ds.id + ': ' + period + ' shrank from ' + before + ' to ' + n + ', ' + left + ' more moved on');
         }
       }
       problems.push(...[...T.blankFields(store, ds, records, SHRINK_FLOOR), ...T.ownUnit(store, ds, records)].map((x) => ds.id + ': ' + x));
@@ -127,13 +129,15 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
   }
 
   // Where today's table is refused for any reason, the newest stored states stand in, so that no unit check falls away with it.
-  // Both markets together: the checks pair by ticker.
+  // Where nothing is stored either, today's table is the only yardstick left. Both markets together: the checks pair by ticker.
   const stored = (group, form) => Object.entries(stores[group].companies)
     .map(([ticker, periods]) => { const period = Object.keys(periods).sort().pop(); return { ticker, period, ...periods[period] }; }).filter((r) => !form || r.form === form);
   const of = (group, exchange, form) => {
     const p = parsed.filter((x) => x.ds.group === group && x.ds.exchange === exchange && (!form || x.ds.form === form));
-    return p.length && !refused[partOf(p[0].ds).name].length ? p.flatMap((x) => x.records) : stored(group, form);
+    const now = p.flatMap((x) => x.records), held = p.length && !refused[partOf(p[0].ds).name].length ? [] : stored(group, form);
+    return held.some((r) => r.ticker.endsWith(exchange === 'twse' ? '.TW' : '.TWO')) ? held : now;
   };
+  const unitShown = (ex) => T.checkMonthlyUnit(of('income', ex, 'ci'), of('monthly', ex)).compared > 0;
   // The checks between two tables give their refusals back: one that is entered at once would swap today's table for the stored states in the check of the other exchange.
   function monthlyUnit(ex, names) {
     const monthly = T.checkMonthlyUnit(of('income', ex, 'ci'), of('monthly', ex));
@@ -150,6 +154,7 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
     if (refused[name].length) return;
     const store = structuredClone(stores[g]);
     const total = { added: 0, revised: 0, unchanged: 0, written: false, rejected: [] };
+    let newer = false; // a confirmed newer print day is kept without a changed value: it is what tells an older answer
     for (const { ds, records, rejected, sourceDate } of parsed.filter((p) => sets.includes(p.ds))) {
       const c = T.mergeRecords(store, records, today);
       total.added += c.added; total.revised += c.revised; total.unchanged += c.unchanged;
@@ -158,12 +163,13 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
       const periods = { ...known.periods };
       for (const r of records) periods[r.period] = Math.max(periods[r.period] || 0, records.filter((x) => x.period === r.period).length);
       store.datasets[ds.id] = { periods, sourceDate: sourceDate || known.sourceDate || null };
+      if (store.datasets[ds.id].sourceDate !== (known.sourceDate || null)) newer = true;
     }
     const lost = T.lostStates(stores[g], store);
     if (lost.length) { refused[name].push(g + ': ' + lost.length + ' stored states would be lost, e.g. ' + lost[0]); return; }
     const attribution = T.attributionOf(g, today.slice(0, 4)), renamed = store.attribution !== attribution;
     store.attribution = attribution;
-    if (total.added || total.revised || renamed || !fs.existsSync(path.join(outDir, g + '.json'))) {
+    if (total.added || total.revised || newer || renamed || !fs.existsSync(path.join(outDir, g + '.json'))) {
       fs.mkdirSync(outDir, { recursive: true });
       writeFileAtomic(path.join(outDir, g + '.json'), T.serialiseStore(store));
       total.written = true;
@@ -173,18 +179,22 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
   }
 
   const monthly = parts.filter((p) => p.group === 'monthly'), rest = parts.filter((p) => p.group !== 'monthly');
-  // On the very first run nothing stored could tell a changed unit: then the monthly reports wait for the statements.
+  // On the very first run nothing stored could tell a changed unit, nor can it without a usable store of the statements: then the monthly reports wait for the statements.
   const first = !Object.keys(stores.monthly.companies).length;
   for (const p of monthly) {
     await ask(p.sets[0]);
     checkTables(p);
-    if (!first) { refuse(monthlyUnit(p.sets[0].exchange, [p.name])); write(p); }
+    const ex = p.sets[0].exchange;
+    if (!refused[p.name].length && (first || !unitShown(ex))) waiting.add(ex);
+    else { refuse(monthlyUnit(ex, [p.name])); write(p); }
   }
   for (const ds of all) if (ds.group !== 'monthly') await ask(ds);
   for (const p of rest) checkTables(p);
   // Either of the two tables may have changed its unit, so neither is written, unless one is already.
-  refuse(['twse', 'tpex'].flatMap((ex) => [...capitalUnit(ex), ...monthlyUnit(ex, first ? ['income', 'monthly ' + ex] : ['income'])]));
-  for (const p of first ? parts : rest) write(p);
+  const late = monthly.filter((p) => waiting.has(p.sets[0].exchange));
+  refuse([...['twse', 'tpex'].flatMap((ex) => [...capitalUnit(ex), ...monthlyUnit(ex, waiting.has(ex) ? ['income', 'monthly ' + ex] : ['income'])]),
+    ...[...waiting].filter((ex) => !unitShown(ex)).map((ex) => ['monthly ' + ex, ex + ': monthly revenue not checked, no statement figures stored or loaded'])]);
+  for (const p of [...late, ...rest]) write(p);
 
   for (const { ds, sourceDate } of parsed) {
     if (sourceDate && (Date.parse(today) - Date.parse(sourceDate)) / 86400000 > STANDS_STILL_DAYS) console.log('::warning::[tw-openapi] ' + ds.id + ' still carries the table of ' + sourceDate);
