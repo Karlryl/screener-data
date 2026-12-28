@@ -34,13 +34,13 @@ Firms of the admission gate (data day 2026-12-19) that miss only the board, beca
   no board either. An entry under `objections` takes a board away (Casey's: no split, and nearly all stores sell fuel); it can never give one. No third reader has decided anything so far (objections come from third readers, but only take away); criteria rule 7 (a third reader decides) is still open for these firms.
 - Every quote was compared by script with the excerpt the reader had. That proves the quote, not the board.
 
-## Numbers (readings of 22. and 25.12.2026, rules of 24.12.2026)
+## Numbers (readings of 22., 25. and 28.12.2026, rules of 24.12.2026)
 
-| 979 firms read twice | |
+| 1,005 firms read twice | |
 | --- | ---: |
-| same board from both | 860 |
-| same exclusion from both (12 investment vehicles, 5 lenders, 2 banks, 2 insurers, 1 telecom) | 22 |
-| open: at least one reader left it open, was unsure, or the rows did not carry the answer | 84 |
+| same board from both | 880 |
+| same exclusion from both (12 investment vehicles, 5 lenders, 3 banks, 2 insurers, 1 telecom) | 23 |
+| open: at least one reader left it open, was unsure, or the rows did not carry the answer | 89 |
 | open: both decided, differently | 8 |
 | open: objection (Casey's, Mettler-Toledo, Ulta, NetScout, Rockwell) | 5 |
 
@@ -48,6 +48,11 @@ Firms of the admission gate (data day 2026-12-19) that miss only the board, beca
 that were open now have a board, none lost one; 29 of the 32 new ones have a board. Casey's was among them: neither reader gives it a board any more, its objection stays.
 None of the nine second splits belongs to a firm that was read again. Sandisk stays open: the second of its two readers leaves it open, and a third, whose answer has no
 rows, named another board than the first.
+
+**Read on 28.12.2026:** 29 firms with the second excerpt and the rules of 25.12.; how the answers count was written down before any existed. 26 are new here: 20 boards, one
+bank (Capital One) and five without a board (BlackRock, Interactive Brokers, Royalty Pharma, IonQ, Liberty Live), which stand here so that nobody reads them a third time.
+Target, Dollar Tree and Principal Financial had an entry already; it was not replaced. The new pair leaves the first two open as before. For Principal Financial both name an
+insurer, as the first pair did, but the rows do not carry it by the rule of this file, so it stays open with that question.
 
 **Not in this file:** SiTime (CIK 0001451809). Two readers gave it a board on 26.12., but only the result was kept, not the rows, the certainty and the reason this file needs.
 

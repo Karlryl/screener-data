@@ -101,7 +101,7 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   const results = indexReadings(file);
   assert.equal(results.size, Object.keys(file.firms).length);
   const count = (state) => [...results.values()].filter((r) => r.state === state).length;
-  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [979, 860, 22, 97], 'the numbers of docs/w17/annual-report-readings.md');
+  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [1005, 880, 23, 102], 'the numbers of docs/w17/annual-report-readings.md');
   assert.deepEqual(parseReadings(fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8')), file, 'no key twice');
   assert.ok(fs.existsSync(path.join(__dirname, '..', file.criteria)));
   for (const [cik, r] of results) assert.equal(r.board !== null, r.state === 'agreed', cik);
