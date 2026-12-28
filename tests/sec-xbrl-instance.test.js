@@ -72,3 +72,16 @@ test('the own file fills in what companyfacts holds of a filing in part, once; a
 test('an amendment whose file has no figure of the filer itself is read, and empty', () => {
   assert.equal(readInstance(doc(fact('Revenues', 'other', 'usd', '1')), { ...FILING, form: '10-K/A' }).facts, 0);
 });
+const { officialStatements } = require('../lib/sec-official-statements.js');
+/** A real firm without and with the report companyfacts lacks. */
+const both = (name, accn) => { const c = require('./fixtures/sec-own-files/' + name + '.json'), facts = { facts: c.facts }, run = (f) => officialStatements(f, { asOf: '2026-12-19', prints: c.prints }); return { ...c, without: run(facts), with: run(withInstances(facts, [{ accn, concepts: c.own }])) }; };
+test('Clorox, real: the annual report companyfacts lacks brings its own year and leaves the older ones as printed', () => {
+  const c = both('clx', '0000021076-26-000034'), years = (o) => o.years.slice(0, 3).map((y) => [y.end, y.revenue.value / 1e6]);
+  assert.deepEqual(years(c.with), [['2026-06-30', 6720], ['2025-06-30', 7104], ['2024-06-30', 7093]]);
+  assert.equal(years(c.without)[0][0], '2025-06-30', 'without the report the newest year is missing');
+});
+test('Alnylam, real: the report read from its own file gives the quarter before another operating cash flow; neither version is shown', () => {
+  const c = both('alny', '0001628280-26-028605'), cell = (o) => o.quarters.find((q) => q.end === '2025-03-31').operatingCashFlow;
+  assert.equal(cell(c.without).value, -118314000, 'unread, the older version would stand unchallenged');
+  assert.deepEqual([cell(c.with).value, cell(c.with).other], [null, [-118314000, -120312000]]);
+});
