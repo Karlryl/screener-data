@@ -11,18 +11,18 @@ const [D_OP, D_INV, D_FIN] = ['Operating', 'Investing', 'Financing'].map((k) => 
 const pages = (rows, tol) => [{ kind: 'cash', tol, rows: rows.map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v } })) }];
 const ask = (rows, line = 'operatingCashFlow', tol = 0.5) => { const a = printedLines(pages(rows, tol))(line, KEY); return a.rows ? a.rows.reduce((s, r) => s + r.values[KEY], 0) : a.reason; };
 /** The year 2025 as the store gives it, amounts in millions. */
-function year(rows, sic = 2834) {
+function year(rows, sic = 2834, options = {}) {
   const gaap = {}, f = (val) => ({ start: '2025-01-01', end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' });
   for (const [c, , v] of rows) if (c.startsWith(':')) (gaap[c.slice(1)] ||= { units: { USD: [] } }).units.USD = [f(/^:(Payments|Proceeds)/.test(c) ? Math.abs(v) * 1e6 : v * 1e6)];
-  return officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic, prints: { k25: pages(rows.map(([c, l, v]) => [c, l, v * 1e6]), 5e4) } }).years[0];
+  return officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic, prints: { k25: pages(rows.map(([c, l, v]) => [c, l, v * 1e6]), 5e4) }, ...options }).years[0];
 }
 const flow = (ocf, ...rows) => [[OCF, 'Net cash provided by operating activities', ocf], ...rows, [INV, 'Net cash used in investing activities', -1], [FIN, 'Net cash used in financing activities', -1]];
 const kind = (label, concept = 'own:X') => investmentKind({ concept: G(concept), label });
 const PART = 'only-continuing-operations-on-statement';
 
 test('net assets bought with a company and filed as a business are a takeover', () => {
-  for (const l of ['Purchase of net assets of acquired companies, net of cash and restricted cash acquired', 'Net assets of businesses acquired']) { assert.equal(kind(l, FIRMS), null, l); assert.equal(kind(l), 'mixed', 'another tag: ' + l); }
-  for (const l of ['Assets and liabilities acquired in connection with acquisition', 'Acquisition of businesses and assets, net', 'Purchase of net assets of acquired companies and software', 'Acquisitions of businesses and intangible assets, net of cash acquired']) assert.equal(kind(l, FIRMS), 'mixed', l);
+  for (const l of ['Purchase of net assets of acquired companies, net of cash and restricted cash acquired', 'Net assets of businesses acquired']) { assert.equal(kind(l, FIRMS), null, l); assert.equal(kind(l), 'acquisition', 'another tag: ' + l); }
+  for (const l of ['Assets and liabilities acquired in connection with acquisition', 'Acquisition of businesses and assets, net', 'Purchase of net assets of acquired companies and software', 'Acquisitions of businesses and intangible assets, net of cash acquired']) assert.equal(kind(l, FIRMS), 'acquisition', l);
   const y = year(flow(265.6, [PPE, 'Purchase of property and equipment', -7.8], [':PaymentsToDevelopSoftware', 'Capitalized software development costs', -54.2], [FIRMS, 'Purchase of net assets of acquired companies, net of cash and restricted cash acquired', -0.7]), 7372);
   assert.equal(Math.round(y.freeCashFlow.value / 1e5), 2036, 'Blackbaud 2025, 0001280058-26-000006');
 });
@@ -30,14 +30,14 @@ test('a currency trade for the price of a takeover, publication rights and an ac
   assert.equal(kind('Settlement of foreign currency derivatives related to acquisition'), null, 'Wabtec');
   assert.equal(kind('Escrow (funding) release associated with acquisitions'), 'mixed', 'Verisk: stays undecided');
   assert.equal(kind('Acquisitions of publishing rights'), 'intangible');
-  assert.equal(kind('Acquisitions of publication rights and other'), 'unknown', 'Wiley 0001628280-26-045111: a net row that turned positive in the half year to 10/2024');
+  assert.equal(kind('Acquisitions of publication rights and other'), 'acquisition', 'Wiley 0001628280-26-045111: a net row that turned positive in the half year to 10/2024');
   for (const label of ['Settlement of foreign currency contracts and property acquisitions', 'Settlement of foreign currency forward contracts related to land acquisition', 'Settlement of foreign currency forwards for software license acquisitions']) assert.notEqual(kind(label), null, label);
   for (const c of ['own:PaymentsForCapitalImprovementsAndDevelopments', 'wen:PaymentsForCapitalImprovementsAndDevelopments']) assert.equal(kind('Franchise development fund', c), kind('Franchise development fund', 'own:PaymentsForCapitalImprovementsAndDevelopments'), c);
   assert.notEqual(kind('Franchise development fund', 'wen:PaymentsForCapitalImprovementsAndDevelopments'), kind('Franchise development fund', 'us-gaap:PaymentsForCapitalImprovementsAndDevelopments'), 'only a tag of the firm itself');
   for (const c of ['own:AdvancePaymentRelatedToPropertyPlantAndEquipment', 'uthr:AdvancePaymentRelatedToPropertyPlantAndEquipment']) assert.equal(kind('Deposits', c), 'plant', 'United Therapeutics in the data sets and on the page of 0001082554-26-000035');
   assert.notEqual(kind('Deposits', ':AdvancePaymentRelatedToPropertyPlantAndEquipment'), 'plant');
   const TDOC = 'Asset acquisition resulting in net intangible assets', SOFT = ':PaymentsToAcquireIntangibleAssets';
-  assert.deepEqual([kind(TDOC, SOFT), kind(TDOC), kind('Asset acquisitions', SOFT)], ['intangible', 'mixed', 'mixed']);
+  assert.deepEqual([kind(TDOC, SOFT), kind(TDOC), kind('Asset acquisitions', SOFT)], ['intangible', 'acquisition', 'acquisition']);
 });
 test("deposits are plant only under the firm's own tag that says so (United Therapeutics)", () => {
   const OWN = 'own:AdvancePaymentRelatedToPropertyPlantAndEquipment';
@@ -102,6 +102,11 @@ test('a payment that lost its minus is turned where the section gives its total 
   assert.equal(fcf(1.8, -290).reason, AGAINST, 'neither way gives the total');
   assert.equal(fcf(1.8, -268.3, 'Payments to Acquire Intangible Assets').reason, AGAINST, 'the words of the tag are not the printed name (EPR 0001045450-26-000042)');
   assert.equal(Math.round(fcf(1.8, -268.2).value / 1e5), 411, 'a total rounded by itself');
+  const read = [{ line: 'acquisition', holds: 'purchase', from: 202401, until: 203012, concept: 'us-gaap:PaymentsToAcquireIntangibleAssets', label: 'Payments to Acquire Intangible Assets', accn: 'page' }];
+  assert.equal(Math.round(year(page(1.8, -268.3, read[0].label), 7370, { readings: read }).freeCashFlow.value / 1e5), 411, 'the words of the tag are the printed name where somebody has read the page (Biogen)');
+  assert.equal(year(page(1.8, -264.7, read[0].label), 7370, { readings: read }).freeCashFlow.reason, AGAINST, 'the section has to prove the minus all the same');
+  const firm = page(1.8, -318.3, read[0].label); firm.splice(firm.findIndex(([c]) => c === INV), 0, [':OtherPaymentsToAcquireBusinesses', 'Acquisition of Apellis, net of cash acquired', 50]);
+  assert.equal(Math.round(year(firm, 7370, { readings: read }).freeCashFlow.value / 1e5), 411, 'a takeover beside it lost its minus as well (Biogen 0000875045-26-000096)');
   const net = page(1.8, -267.3), at = net.findIndex(([c]) => c === INV); net.splice(at, 0, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', 1.0]);
   assert.equal(Math.round(year(net, 7370).freeCashFlow.value / 1e5), 411, 'a net row above zero brought money in and is not turned');
   // A refund the firm filed as a negative payment stays one, whatever the sum says.

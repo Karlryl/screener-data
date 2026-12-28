@@ -11,11 +11,11 @@ const S = require('../src/scoring/score.js'), formulas = require('../src/scoring
 const KEY = '202512|12', G = (c) => (c.startsWith(':') ? 'us-gaap' + c : c), OCF = ':NetCashProvidedByUsedInOperatingActivities', PPE = ':PaymentsToAcquirePropertyPlantAndEquipment', FIRMS = ':PaymentsToAcquireBusinessesNetOfCashAcquired';
 const statement = (ocf, rows, invested = -1) => [[':DepreciationDepletionAndAmortization', 'Depreciation and amortization', 5], [OCF, 'Net cash provided by operating activities', ocf], ...rows, [':NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', invested], [':NetCashProvidedByUsedInFinancingActivities', 'Net cash used in financing activities', -1]];
 /** The year 2025 of a firm with this cash flow statement, amounts in millions. */
-function year(ocf, rows, { sic = 2834, tol = 5e5, edit } = {}) {
+function year(ocf, rows, { sic = 2834, tol = 5e5, edit, readings } = {}) {
   const all = statement(ocf, rows), gaap = {}, f = (val) => ({ start: '2025-01-01', end: '2025-12-31', val, filed: '2026-02-20', accn: 'k25', form: '10-K' });
   for (const [c, , v] of all) if (c.startsWith(':')) (gaap[c.slice(1)] ||= { units: { USD: [] } }).units.USD = [f(/^:(Payments|Proceeds)/.test(c) ? Math.abs(v) * 1e6 : v * 1e6)];
   if (edit) edit(gaap, f);
-  const o = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic, prints: { k25: [{ kind: 'cash', tol, rows: all.map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v * 1e6 } })) }] } });
+  const o = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic, readings, prints: { k25: [{ kind: 'cash', tol, rows: all.map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v * 1e6 } })) }] } });
   return o.years[0];
 }
 const short = (y) => { const s = y.freeCashFlowSign; return s ? [s.value, s.atLeast === null ? null : s.atLeast / 1e6, s.atMost / 1e6] : [y.freeCashFlow.value === null ? y.freeCashFlow.reason.replace('capex:', '') : y.freeCashFlow.value / 1e6]; };
@@ -23,7 +23,7 @@ const CAP = (v) => [PPE, 'Purchases of property and equipment', v], IPRD = (v) =
   FUEL = (v, label = 'Nuclear fuel expenditures') => ['x:N', label, v], OPEN = 'investment-row-not-understood'; // a pure payment whose content the reader does not know
 
 test('a pure payment bounds the purchases: both ends on one side of zero prove the sign', () => {
-  assert.deepEqual(short(year(16813, [CAP(-7841), IPRD(-3008)])), [1, 5964, 8972], 'Eli Lilly 2025');
+  assert.deepEqual(short(year(16813, [CAP(-7841), FUEL(-3008)])), [1, 5964, 8972]);
   assert.deepEqual(short(year(100, [CAP(-30), FUEL(-70)])), [OPEN], 'an end of zero proves nothing');
   assert.deepEqual(short(year(100, [CAP(-30), FUEL(-90)])), [OPEN], 'the span crosses zero');
   assert.deepEqual(short(year(100, [CAP(-130), FUEL(-90)])), [-1, -120, -30]);
@@ -48,17 +48,17 @@ test('a row that sets receipts off can hide larger purchases: it never proves a 
 });
 test('no sign beside an amount, without a certain purchase, for vehicles for rent, or when print and filing differ', () => {
   const plain = year(100, [CAP(-30)]); assert.deepEqual([plain.freeCashFlow.value, plain.freeCashFlowSign], [70e6, undefined]);
-  assert.equal(year(100, [IPRD(-30)]).freeCashFlowSign, undefined, 'no row says what was bought for certain');
-  assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], IPRD(-5)], { sic: 7510 }).freeCashFlowSign, undefined);
-  assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], ['x:E', 'Acquisition and development of real estate assets', -5]]).freeCashFlowSign, undefined);
-  assert.equal(year(100, [CAP(-30), IPRD(-5)], { edit: (g, f) => { g.PaymentsToAcquirePropertyPlantAndEquipment.units.USD = [f(45e6)]; } }).freeCashFlowSign, undefined);
-  assert.equal(year(100, [CAP(-30), [':PaymentsToAcquireInProcessResearchAndDevelopment', 'Purchases of in-process research and development', -5]], { edit: (g, f) => { g.PaymentsToAcquireInProcessResearchAndDevelopment.units.USD = [f(95e6)]; } }).freeCashFlowSign, undefined);
+  assert.equal(year(100, [FUEL(-30)]).freeCashFlowSign, undefined, 'no row says what was bought for certain');
+  assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], FUEL(-5)], { sic: 7510 }).freeCashFlowSign, undefined);
+  assert.equal(year(100, [CAP(-30), ['x:V', 'Investment in vehicles', -10], ['x:E', 'Payments of initial direct lease costs', -5]]).freeCashFlowSign, undefined);
+  assert.equal(year(100, [CAP(-30), FUEL(-5)], { edit: (g, f) => { g.PaymentsToAcquirePropertyPlantAndEquipment.units.USD = [f(45e6)]; } }).freeCashFlowSign, undefined);
+  assert.equal(year(100, [CAP(-30), [':PaymentsToAcquireOtherProductiveAssets', 'Nuclear fuel expenditures', -5]], { edit: (g, f) => { g.PaymentsToAcquireOtherProductiveAssets.units.USD = [f(95e6)]; } }).freeCashFlowSign, undefined);
 });
 test('every kind of undecided payment counts into the lower end', () => {
-  assert.deepEqual(short(year(500, [CAP(-100), ['x:L', 'Payments of initial direct lease costs', -20], IPRD(-30), ['x:N', 'Nuclear fuel expenditures', -40]])), [1, 310, 400]);
-  assert.deepEqual(short(year(500, [CAP(-100), ['x:E', 'Acquisition and development of real estate assets', -60], IPRD(-30)])), [1, 310, 400], 'CBRE');
-  assert.deepEqual(short(year(500, [CAP(-100), ['x:F', 'Purchases of rental equipment', -200], IPRD(-30)])), [1, 170, 200], 'a fleet is a certain purchase');
-  assert.deepEqual(short(year(500, [CAP(-100), ['x:S', 'Purchases of software', -50], IPRD(-30)])), [1, 320, 350], 'software is a certain purchase');
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:L', 'Payments of initial direct lease costs', -20], ['x:M', 'Purchases of businesses and intangible assets', -30], ['x:N', 'Nuclear fuel expenditures', -40]])), [1, 310, 400]);
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:E', 'Acquisition and development of real estate assets', -60], FUEL(-30)])), [1, 310, 340], 'land, buildings and the work on them are certain purchases (CBRE)');
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:F', 'Purchases of rental equipment', -200], FUEL(-30)])), [1, 170, 200], 'a fleet is a certain purchase');
+  assert.deepEqual(short(year(500, [CAP(-100), ['x:S', 'Purchases of software', -50], FUEL(-30)])), [1, 320, 350], 'software is a certain purchase');
 });
 test('intellectual property in a mixed row takes nothing from the printed purchases of plant (Intuitive Surgical)', () => {
   const y = year(3031, [CAP(-540), ['x:I', 'Acquisition of businesses, net of cash, and intellectual property and other investing activities', -40]]);
@@ -68,7 +68,7 @@ test('intellectual property in a mixed row takes nothing from the printed purcha
 // The twelve months to the newest report (method decision of 2026-12-28, point 1): the year, and the nine months of this year and of the last one.
 const PARTS = [['k25', '10-K', '2026-02-20', '2025-01-01', '2025-12-31', '202512|12'], ['q26', '10-Q', '2026-10-30', '2026-01-01', '2026-09-30', '202609|9'], ['q26', '10-Q', '2026-10-30', '2025-01-01', '2025-09-30', '202509|9']];
 /** A firm with an annual report and a later quarterly one, amounts in millions; `more` adds filings. */
-function firm12(full, now, before, { edit = () => {}, tol = 5e5 } = {}) {
+function firm12(full, now, before, { edit = () => {}, tol = 5e5, readings } = {}) {
   const gaap = {}, prints = {};
   const add = ([accn, form, filed, start, end, key], [ocf, rows, invested]) => {
     const printed = (prints[accn] ||= [{ kind: 'cash', tol, rows: [] }])[0].rows;
@@ -81,7 +81,7 @@ function firm12(full, now, before, { edit = () => {}, tol = 5e5 } = {}) {
     }
   };
   [full, now, before].forEach((x, i) => x && add(PARTS[i], x)); edit(add, gaap);
-  return officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic: 2834, prints });
+  return officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic: 2834, prints, readings });
 }
 const sign12 = (...a) => { const s = firm12(...a).derived.freeCashFlowSign; return s ? [s.value, s.atLeast === null ? null : s.atLeast / 1e6, s.atMost / 1e6] : null; };
 const MIXED = (v) => ['x:M', 'Acquisitions, net of cash acquired, and purchases of intangible and other assets', v];
@@ -151,7 +151,8 @@ test('twelve months: receipts, missing plant rows, rounding and older versions p
   assert.equal(three([CAP(-100), ['x:F', 'Asset acquisitions', 5]]), null, 'a net receipt under the name of a payment');
   assert.equal(three([['x:S', 'Purchases of software', -100], FUEL(-20)]), null, 'no row for plant');
   assert.equal(three([[PPE, 'Purchases of property and equipment, net of disposals', -100], FUEL(-20)]), null, 'sales set off in the row for plant');
-  assert.equal(three([[PPE, 'Purchases of property and equipment and other', -100], FUEL(-20)]), null);
+  assert.deepEqual(three([[PPE, 'Purchases of property and equipment and other', -100], FUEL(-20)]), [1, 1080, 1100], 'the tag files all of it as purchases of plant; alone the row gave an amount before, too');
+  assert.equal(three([['own:PurchasesOfPropertyAndEquipmentAndOther', 'Purchases of property and equipment and other', -100], FUEL(-20)]), null);
   assert.deepEqual(sign12([-50, []], [-20, []], [-30, []]), [-1, null, -40], 'investments only reduce it: cash used in operations proves the loss');
   assert.equal(sign12([-50, []], [100, []], [-30, []]), null, 'a year of cash used does not prove it for the twelve months');
   // Half a million for each of the eight printed rows behind the lower end: four are not proven, five are.
@@ -170,7 +171,7 @@ test('Jazz: a payment that relates to a sale sets nothing off, and a coarser pri
   const IP = (v) => [':PaymentsToAcquireIntangibleAssets', 'Acquisition of intangible assets', v], VOUCHER = 'Payments related to sale of priority review voucher';
   const jazz = ({ label = VOUCHER, ocf = 993.255, plant = -42.023 } = {}) => { const v = (x) => ROW(label, x, ':PaymentsToAcquireOtherProductiveAssets');
     return sign12([1355.773, [CAP(-58.752), IP(-108.5), IPRD(-42.5)]], [1330, [CAP(-54), IP(0), IPRD(-77), v(-77.2)]], [993.3, [CAP(-42), IP(-55), IPRD(-42.5), v(0)]], { tol: 5e4, edit: (add) => add(LAST_AUTUMN, [ocf, [CAP(plant), IP(-55), IPRD(-42.5)]]) })?.map((x) => +x.toFixed(3)) ?? null; };
-  assert.deepEqual(jazz(), [1, 1414.021, 1568.221], 'the voucher payment counts in full');
+  assert.deepEqual(jazz(), [1, 1414.021, 1491.221], 'the voucher payment counts in full');
   for (const label of ['Payments related to vouchers, net of sales of vouchers', 'Payments for and sales of priority review vouchers', 'Payments related to sale of priority review voucher, net of proceeds']) assert.equal(jazz({ label }), null, label);
   assert.equal(jazz({ plant: -42.2 }), null, 'the two prints of the plant row lie further apart than their rounding');
   assert.equal(jazz({ ocf: 992.9 }), null, 'or those of the operating cash flow');
@@ -191,6 +192,10 @@ test('Harmony: a printed row for plant without an amount is nothing paid only wh
   assert.deepEqual([later(-1).atLeast / 1e6, later(-1).atMost / 1e6, later(-1).filed], [991, 996, '2026-10-30']);
   assert.equal(later(null), undefined, 'a row blank in every column can carry amounts for parts of the firm only');
   assert.equal(harmony(-347.472), null, '40 of the section stand in no printed row');
+  assert.deepEqual([[ROW('Purchase of intangible assets, net', -40, ':PaymentsToAcquireIntangibleAssets')], [ROW('Acquisition of Widget, net of cash acquired', -40)], [ROW('Deposits', -40)], [ROW('Payments of lease costs', -40)]].map((more) => harmony(-347.472, CAP(-0.203), more)), [null, null, null, null], 'nor beside a row that is netted, unclear or unknown');
+  assert.deepEqual([harmony(-347.472, CAP(-0.203), [ROW('Purchase of software', -40)]), harmony(-347.472, CAP(-0.203), [ROW('Acquisitions of businesses, net of cash acquired', -40, FIRMS)])], [[1, 231.679, 250.929], [1, 271.679, 290.929]], 'what is known does no harm');
+  // The payment of 20 and the total of the section, each printed to the million, can hide one million of plant: beside the three for the other six rows 4 above zero prove nothing.
+  const near = (cash) => sign12([100, [CAP(-10)]], [cash, [CAP(null), UP(-20)], -20], [100, [CAP(-1)]]); assert.deepEqual([near(33), near(34)], [null, [1, 5, 5]]);
   assert.deepEqual([harmony(null), harmony(null, CAP(-0.203), [ROW('Proceeds from sale of bonds', 307.472)])], [null, null], 'without its total the section proves nothing, also where its rows cancel out');
   assert.equal(harmony(-307.472, null), null, 'no row for plant on the statement at all');
   assert.equal(harmony(-307.472, ROW('Purchase of property and equipment, net of disposals', -0.203, PPE)), null, 'a row that sets receipts off is empty also where both cancel out');
@@ -202,6 +207,93 @@ test('Harmony: a printed row for plant without an amount is nothing paid only wh
   const houses = year(1000, [['x:S', 'Purchases of software', -10], ROW('Acquisitions of real estate', -50)]); assert.deepEqual([houses.capex.reason, houses.freeCashFlowSign], ['only-aircraft-rental-or-real-estate-purchases-on-statement', undefined], 'no undecided row is no proof that all purchases are known');
 });
 
+// Decision of 2026-12-28, second round, point 3: a purchase printed less the sales is no amount of purchases; it bounds the free cash flow from above and never from below.
+const NETTED = (v, label = 'Purchases of property and equipment, net of disposals') => [PPE, label, v], SOFT = (v) => ['x:S', 'Purchases of software', v], NET = 'row-sets-receipts-off';
+const SOLD_PLANT = (v, label = 'Proceeds from sale of property and equipment', concept = ':ProceedsFromSaleOfPropertyPlantAndEquipment') => [concept, label, v];
+test('a purchase printed less the sales gives no amount and no positive sign, alone and beside any other row', () => {
+  // Constructed: 110 bought and 100 sold stand as 10; the cash flow of 100 leaves -10, not 90.
+  for (const [concept, label] of [[PPE, 'Purchases of property and equipment, net of disposals'], [PPE, 'Purchases of property and equipment, net'], [PPE, 'Net purchases of property and equipment'], [':PaymentsForProceedsFromProductiveAssets', 'Capital expenditures'], ['own:PaymentsForProceedsFromPropertyPlantAndEquipment', 'Property and equipment purchases, net'], ['own:ProceedsPaymentsFromCapitalExpenditures', 'Capital expenditures']]) for (const more of [[], [SOFT(-1)], [FUEL(-1)], [['x:B', 'Acquisitions of businesses', -5]]]) {
+    const y = year(100, [[concept, label, -10], ...more]); assert.deepEqual([y.capex.reason, y.freeCashFlow.value, y.freeCashFlowSign], [NET, null, undefined], label);
+    if (!more.includes(more.find((r) => r[1].startsWith('Nuclear')))) assert.equal(y.freeCashFlow.reason, 'capex:' + NET);
+    assert.deepEqual(short(year(5, [[concept, label, -10], ...more.map((r) => r.with(2, -1))])), [-1, null, more[0] && /Software/i.test(more[0][1]) ? -6 : -5], 'at least that much was paid: ' + label);
+  }
+  const soft = year(100, [CAP(-20), [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets, net', -5]]); assert.deepEqual([soft.capex.value, soft.freeCashFlow.reason], [20e6, 'capex:' + NET], 'the plant stays, the sum of the purchases does not');
+});
+test('Madrigal 2025: 0.467 million of plant net of disposals and 3.000 of intangible assets prove the loss and no amount', () => {
+  const y = year(-189.553, [NETTED(-0.467), [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets', -3]], { tol: 500 });
+  assert.deepEqual([y.freeCashFlow.value, y.freeCashFlow.reason, y.freeCashFlowSign.value, y.freeCashFlowSign.atLeast, +(y.freeCashFlowSign.atMost / 1e6).toFixed(3)], [null, 'capex:' + NET, -1, null, -193.02]);
+});
+test('more came in than went out: the row says nothing about the purchases', () => {
+  const IN = ['x:N', 'Purchases of property and equipment, net of disposals', 5];
+  assert.deepEqual([short(year(100, [IN, SOFT(-20)])), short(year(100, [IN]))], [[NET], [NET]]);
+  assert.deepEqual(short(year(100, [IN, SOFT(-120)])), [-1, null, -20], 'the other purchases still bound it');
+});
+test('a row that only says net stays an amount where the sales stand in a row of their own', () => {
+  const at = (rows) => { const y = year(100, rows); return y.freeCashFlow.value === null ? y.freeCashFlow.reason.replace('capex:', '') : y.freeCashFlow.value / 1e6; }, BARE = NETTED(-10, 'Purchases of property and equipment, net');
+  assert.deepEqual([at([BARE, SOLD_PLANT(3)]), at([BARE, SOLD_PLANT(3, 'Proceeds from disposal of assets', 'x:P')]), at([['x:H', 'Acquisition of hotel properties, net', -10], ['x:Q', 'Proceeds from sale of hotel properties, net', 4], CAP(-1)])], [90, 90, 89], 'Analog Devices, Green Plains, Apple Hospitality');
+  for (const row of [SOLD_PLANT(3, 'Proceeds from sale of building', 'x:P'), SOLD_PLANT(3, 'Proceeds from sale of ships', 'x:P'), SOLD_PLANT(3, 'Proceeds from sale of investments', 'x:P'), SOLD_PLANT(3, 'Proceeds from sale of intangible assets', 'x:P'), SOLD_PLANT(3, 'Proceeds from sale of a business', 'x:P')]) assert.equal(at([BARE, row]), NET, row[1]);
+  assert.equal(at([NETTED(-10), SOLD_PLANT(3)]), NET, 'a name that says net of disposals means it, whatever stands beside it');
+  assert.equal(at([CAP(-20), [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets, net', -5], SOLD_PLANT(3)]), NET, 'sold plant says nothing about sold rights');
+  assert.equal(at([CAP(-20), [':PaymentsToAcquireIntangibleAssets', 'Purchase of intangible assets, net', -5], SOLD_PLANT(3, 'Proceeds from sale of intangible assets', 'x:P')]), 75);
+});
+test('American Express: the sales set off in the row are filed beside it, so the full payment is known', () => {
+  const sold = (v) => ({ edit: (g, f) => { g.ProceedsFromSaleOfPropertyPlantAndEquipment = { units: { USD: [f(v)] } }; } }), AXP = 'Purchase of premises and equipment, net of sales';
+  const y = year(18426, [NETTED(-2435, AXP)], sold(1e6)); assert.deepEqual([y.capex.value, y.freeCashFlow.value], [2436e6, 15990e6]);
+  assert.deepEqual([short(year(18426, [NETTED(-2435, AXP)])), short(year(18426, [NETTED(-2435, 'Purchase of premises and equipment, net')], sold(1e6)))], [[NET], [NET]], 'not without the filed amount, and not where the name does not say what is set off');
+});
+test('net is not always net of sales: these rows are payments', () => {
+  for (const [label, concept] of [['Asset acquisition resulting in net intangible assets', ':PaymentsToAcquireIntangibleAssets'], ['Capital expenditures, net of related payables'], ['Capital expenditures, net of construction payables and retention'], ['Capital expenditures (less allowance for equity funds used during construction)'], ['Purchases of property, plant and equipment, net of financings'], ['Additions to property and equipment, net of $35, $46 and $32, respectively, of non-cash capital expenditures'], ['Capital expenditures, net of cost of removal'], ['Pre-delivery deposits for flight equipment, net of refunds'], ['Net cash paid for property and equipment']]) assert.equal(year(100, [concept ? CAP(-1) : SOFT(-1), [concept || PPE, label, -10]]).freeCashFlow.value, 89e6, label);
+});
+test('a row "other" that may hold purchases proves neither an amount nor a bound; a pure payment for several things bounds the purchases in it', () => {
+  const OTHER = 'collective-row-other', at = (label, concept, v = -5) => { const y = year(1000, [CAP(-100), [concept, label, v]]); return [...short(y), y.freeCashFlow.reason]; };
+  for (const [l, c] of [['Other (including capitalized licenses and milestones)', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Purchase of intangible assets and other investing activities', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Acquisition of intangible assets and other', 'lvs:PaymentsToAcquireIntangibleAssetsAndOther']]) assert.deepEqual([at(l, c), at(l, c, 5)], [[OTHER, 'capex:' + OTHER], [OTHER, 'capex:' + OTHER]], l);
+  assert.deepEqual(at('Purchases of businesses and intangible assets', 'x:G', -200), [1, 700, 900, 'capex:investment-row-cannot-be-split']);
+  assert.equal(year(1000, [CAP(-100), ['x:O', 'Other investing activities, net', -5]]).freeCashFlow.value, 900e6, 'a row that names no purchase is none');
+});
+test('twelve months need the same basis in all three periods', () => {
+  // Constructed after Humana: gross in the annual report, net in the quarterly ones. What the year's nine months hold in sales is unknown.
+  const o = (cash) => firm12([cash, [CAP(-100)]], [900, [NETTED(-80)]], [700, [NETTED(-60)]]).derived.freeCashFlowSign;
+  assert.equal(o(1000), undefined); assert.equal(sign12([1000, [CAP(-100)]], [900, [CAP(-80)]], [700, [CAP(-60)]])[1], 1080);
+  assert.deepEqual(sign12([-400, [CAP(-100)]], [-300, [NETTED(-80)]], [-200, [NETTED(-60)]]), [-1, null, -500], 'only the cash used proves the loss: the older months may hold larger purchases than printed');
+});
+
+// Point 4: the business that was bought decides, not the shell and not the cash that came with it.
+const READ = (holds, more = {}) => [{ cik: 1, line: 'acquisition', holds, from: 202501, until: 202609, concept: 'x:A', label: 'Asset acquisition, net of cash acquired', accn: 'note', ...more }];
+test('a proven takeover stays out, rights count in whatever shell they came, and an unclear acquisition leaves the amount open', () => {
+  const at = (label, concept = 'x:A', options) => short(year(1000, [CAP(-100), [concept, label, -50]], options)), UNCLEAR = 'acquisition-content-unclear';
+  for (const [l, c] of [['Acquisition of businesses, net of cash acquired', FIRMS], ['Acquisitions, net of cash acquired', FIRMS], ['Acquisitions of companies, net of cash acquired'], ['Merger, net of cash acquired'], ['Acquisitions, net of cash acquired', 'own:PaymentsToAcquireOtherBusinessesNetOfCashAcquired'], ['Net assets acquired in business combination', 'own:PaymentsToAcquireAssetsBusinessCombination'], ['Oil & gas reserve business combinations', FIRMS]]) assert.deepEqual(at(l, c), [900], l);
+  for (const l of ['Acquisition of gaming rights, net of cash acquired', 'Acquisition of in-process research and development, net of cash acquired', 'Purchases of IPR&D, net of cash acquired', 'Product candidate license acquisitions', 'Payments to acquire in process research and development']) assert.deepEqual(at(l), [850], l);
+  for (const [l, c] of [['Asset acquisition, net of cash acquired'], ['Acquisition, net of cash acquired'], ['Acquisitions of businesses and technologies, net of cash acquired', FIRMS], ['Asset and business acquisitions, net of cash acquired', FIRMS], ['Acquisitions, net of cash acquired', ':PaymentsToAcquireIntangibleAssets'], ['Acquisition of midstream assets', FIRMS]]) {
+    assert.deepEqual(at(l, c), [UNCLEAR], l); assert.deepEqual(short(year(50, [CAP(-100), [c || 'x:A', l, -50]])), [-1, null, -50], 'the loss is proven without it: ' + l);
+  }
+  for (const l of ['Proceeds from acquisition of a business', 'Purchase of shares for the acquisition of treasury stock', 'Acquisition of bitcoin', 'Purchase of life insurance policy acquired']) assert.deepEqual(at(l), [900], l);
+  assert.deepEqual([at('Business combinations and asset acquisitions'), year(1000, [CAP(-100), ['x:A', 'Business combinations and asset acquisitions', -50]]).freeCashFlow.reason], [[1, 850, 900], 'capex:' + UNCLEAR], 'a payment and nothing else: the amount is open, both ends are known');
+  assert.equal(investmentKind({ concept: 'us-gaap:ProceedsFromPreviousAcquisition', label: 'Measurement period adjustments related to prior year acquisition' }), null, 'only a business has a measurement period');
+});
+test('what somebody read in the acquisition note decides an unclear row, for the months it was read for', () => {
+  const rows = [CAP(-100), ['x:A', 'Asset acquisition, net of cash acquired', -50]], at = (readings) => { const y = year(1000, rows, { readings }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason : y.freeCashFlow.value / 1e6; }, UNCLEAR = 'capex:acquisition-content-unclear';
+  assert.deepEqual([at(READ('purchase')), at(READ('business')), at([])], [850, 900, UNCLEAR]);
+  const firms = (readings) => short(year(1000, [CAP(-100), [FIRMS, 'Payments for acquisitions, net of cash acquired', -50]], { readings }))[0]; assert.deepEqual([firms([]), firms(READ('unclear', { concept: 'us-gaap' + FIRMS, label: 'Payments for acquisitions, net of cash acquired' }))], [900, 'acquisition-content-unclear'], 'Astrana: another report of the firm calls the same payment one for businesses and assets');
+  assert.deepEqual([at(READ('purchase', { until: 202509 })), at(READ('purchase', { from: 202601 })), at(READ('purchase', { label: 'Asset acquisition' })), at(READ('purchase', { concept: 'x:B' }))], Array(4).fill(UNCLEAR), 'another period, name or tag is not what was read');
+  const jazz = (readings) => sign12([1355.773, [CAP(-58.752), ROW('Asset acquisition, net of cash acquired', -858.053, 'x:A')]], [1330, [CAP(-54), ROW('Asset acquisition, net of cash acquired', -830.8, 'x:A')]], [993.3, [CAP(-42), ROW('Asset acquisition, net of cash acquired', -858.1, 'x:A')]], { tol: 5e4, readings })?.map((x) => +x.toFixed(3)) ?? null;
+  assert.deepEqual([jazz(READ('purchase')), jazz([])], [[1, 790.968, 790.968], null], 'the months before cancel the payment of 2025 out');
+});
+test('every reading of an acquisition names its months, its report and a short quote, and is needed', () => {
+  const list = require('../configs/sec-line-readings.json').entries.filter((x) => x.line === 'acquisition'), seen = new Set(); assert.ok(list.length > 15);
+  for (const x of list) {
+    const what = x.ticker + ' ' + x.label, key = [x.cik, x.concept, x.label].join('|'), isMonth = (m) => Number.isInteger(m) && m > 202000 && m < 203000 && m % 100 >= 1 && m % 100 <= 12;
+    assert.ok(['purchase', 'business', 'unclear'].includes(x.holds) && isMonth(x.from) && isMonth(x.until) && x.from <= x.until && /^\d{10}-\d{2}-\d{6}$/.test(x.accn) && x.why, what); assert.ok(!seen.has(key), what + ' twice'); seen.add(key);
+    for (const [, q] of x.why.matchAll(/"([^"]+)"/g)) assert.ok(q.split(/\s+/).length < 15, what);
+    if (x.holds !== 'unclear' && !/without its minus/.test(x.why)) assert.equal(investmentKind(x), 'acquisition', what + ' is decided by its name already');
+  }
+});
+test('finished buildings are purchases, a debt taken over with them is not paid, and an empty cell is no zero', () => {
+  const at = (...rows) => { const y = year(1000, [CAP(-100), ...rows], { sic: 6798 }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason.replace('capex:', '') : y.freeCashFlow.value / 1e6; };
+  assert.deepEqual([at(ROW('Acquisitions of real estate', -50)), at(ROW('Acquisition of new communities', -14)), at(ROW('Purchase of manufactured home communities, net of mortgages assumed', -50)), at(ROW('Net investment in real estate property', -50))], [850, 886, 850, NET]);
+  const y = year(1000, [CAP(-100), ROW('Acquisitions of real estate', null)], { sic: 6798 }); assert.equal(y.freeCashFlow.value, 900e6, 'nothing printed in the cell of another year');
+  const debt = printedLines([{ kind: 'cash', tol: 0.5, rows: [...statement(1000, [CAP(-100)]), ROW('Mortgages assumed in the acquisition of real estate', 70), ROW('Acquisition of real estate through the assumption of debt', -70)].map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v } })) }]); assert.equal(debt('investment', KEY).rows.length, 1, 'the notes below the statement are no payments');
+});
+
 const kind = (label, concept = 'x:X') => investmentKind({ concept: G(concept), label });
 test('an investment in software or intangible assets is a purchase of them', () => {
   for (const l of ['Investment in software', 'Investments in developed software', 'Investments in internally developed software', 'Investments in capitalized software', 'Investment in software development costs', 'Investment in website development and internal-use software', 'Investments in intangible assets', 'Investments in intangible assets and licenses']) assert.equal(kind(l), 'intangible', l);
@@ -211,7 +303,7 @@ test('an investment in software or intangible assets is a purchase of them', () 
 test("a firm's own tag that names a purchase keeps the amount open where the label does not (Wendy's 2025)", () => {
   const FUND = 'own:PaymentsToAcquireProductiveAssetsFranchiseDevelopmentFund';
   assert.deepEqual([kind('Franchise development fund', FUND), kind('Franchise development fund'), kind('Investment in properties', 'own:PaymentsForCapitalImprovementsAndDevelopmentsOfRealEstate')], ['unknown', null, 'unknown']);
-  assert.deepEqual([kind('Acquisition of VectivBio Holding AG, net of cash acquired', 'own:PaymentsToAcquireProductiveAssetsNetOfCashAcquired'), kind('Purchase of crypto assets held', 'own:PaymentsToAcquireIndefiniteLivedIntangibleCryptoAssets')], [null, null]);
+  assert.deepEqual([kind('Acquisition of VectivBio Holding AG, net of cash acquired', 'own:PaymentsToAcquireProductiveAssetsNetOfCashAcquired'), kind('Purchase of crypto assets held', 'own:PaymentsToAcquireIndefiniteLivedIntangibleCryptoAssets')], ['acquisition', null], 'Ironwood filed VectivBio as productive assets');
   const SAND = 'own:PaymentsToAcquireIntangibleAssetsSandLogistics'; assert.deepEqual([kind('Sale of equity securities', SAND), kind('Sand logistics', SAND)], [null, 'unknown'], 'Liberty Energy');
   assert.equal(year(610, [CAP(-595), [SAND, 'Sale of equity securities', 151]]).freeCashFlow.value, 15e6);
   const y = year(345, [CAP(-102), [FUND, 'Franchise development fund', 38]]); assert.deepEqual([y.freeCashFlow.value, y.freeCashFlowSign], [null, undefined], 'printed as a receipt although it is paid');
@@ -222,7 +314,7 @@ test('purchases and sales of securities in one row are no purchase of plant (Pfi
   for (const l of ['(Purchases of) proceeds from investments and other', 'Purchases of property and equipment and proceeds from sale property and equipment', 'Purchases of investments and other assets, net of proceeds', 'Purchases of securities and software, net of proceeds', 'Purchases of securities and equipment, net of proceeds', 'Purchases of widgets, net of proceeds']) assert.equal(kind(l), 'mixed', l);
 });
 test('"Acquisitions" and no more, filed as the purchase of businesses, is a takeover; other names, tags and trades stay open', () => {
-  const at = (label, concept = FIRMS, sic = 7841) => { const y = year(1000, [CAP(-100), [concept, label, -50]], { sic }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason : y.freeCashFlow.value / 1e6; }, OPEN = 'capex:investment-row-cannot-be-split';
+  const at = (label, concept = FIRMS, sic = 7841) => { const y = year(1000, [CAP(-100), [concept, label, -50]], { sic }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason : y.freeCashFlow.value / 1e6; }, OPEN = 'capex:acquisition-content-unclear';
   for (const l of ['Acquisitions', 'Cash paid for acquisitions', 'Net cash paid for acquisitions', 'Payment for acquisitions', 'Cash used in acquisitions', 'Net cash invested in acquisition', 'Consideration paid for acquisitions']) assert.equal(at(l), 900, l);
   assert.deepEqual([at('Asset acquisitions'), at('Acquisitions, including in-process research and development'), at('Deposits on acquisitions'), at('Acquisitions', 'x:A'), at('Acquisitions', ':PaymentsToAcquireOtherProductiveAssets')], Array(5).fill(OPEN));
   assert.deepEqual([at('Acquisitions', FIRMS, 1311), at('Acquisitions', FIRMS, 6798), at('Acquisitions', FIRMS, 1500), at('Acquisitions', FIRMS, 6800), at('Acquisitions', FIRMS, 999), at('Acquisitions', FIRMS, 6499)], [OPEN, OPEN, 900, 900, 900, 900], 'fields of a driller, buildings of a landlord');

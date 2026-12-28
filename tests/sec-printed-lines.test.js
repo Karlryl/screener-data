@@ -52,10 +52,10 @@ test('depreciation and amortisation is what the cash flow statement adds back', 
 });
 test('investment: plant, separately paid software and intangibles once; aircraft, equipment for rent and work on real estate with them (plan 7a, c; rules 1 to 3)', () => {
   assert.deepEqual(['PPC', 'PLOW', 'AA', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'capex')), [-711.066, -11.133, -618, -24.331, 'part-of-the-purchases', 'only-aircraft-rental-or-real-estate-purchases-on-statement']);
-  assert.deepEqual(['PPC', 'MPWR', 'CLSK', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'investment')), [-711.066, -174.941, 'investment-row-cannot-be-split', -342.016, -653.366, -347.616], 'deposits on aircraft with SkyWest; the 218 million Kimco paid for finished real estate stand apart');
+  assert.deepEqual(['PPC', 'MPWR', 'CLSK', 'WSC', 'SKYW', 'KIM'].map((t) => read(t + ' cash', 'investment')), [-711.066, -174.941, 'acquisition-content-unclear', -342.016, -653.366, -565.993], 'deposits on aircraft with SkyWest; the 218 million Kimco paid for finished real estate count (decision of 2026-12-28, second round, point 4)');
   assert.equal(read('KIM cash', 'propertyPurchases'), -218.377);
   const kind = (label, concept = 'x:Own') => investmentKind({ concept, label });
-  assert.deepEqual(['Purchases of property and equipment', 'Capitalized software development costs', 'Purchases of flight equipment', 'Acquisition of businesses, net of cash acquired', 'Purchases of marketable securities', 'Additions to debt', 'Proceeds from sale of property', 'Acquisitions of businesses and intangible assets', 'Capital expenditures excluding equipment leased to others', 'Customer advances related to capital expenditures'].map((l) => kind(l)), ['plant', 'intangible', 'fleet', null, null, null, null, 'mixed', 'plant', null]);
+  assert.deepEqual(['Purchases of property and equipment', 'Capitalized software development costs', 'Purchases of flight equipment', 'Acquisition of businesses, net of cash acquired', 'Purchases of marketable securities', 'Additions to debt', 'Proceeds from sale of property', 'Acquisitions of businesses and intangible assets', 'Capital expenditures excluding equipment leased to others', 'Customer advances related to capital expenditures'].map((l) => kind(l)), ['plant', 'intangible', 'fleet', null, null, null, null, 'acquisition', 'plant', null]);
   assert.equal(kind('Purchases of intangible assets', 'us-gaap:PaymentsToAcquireEquipmentOnLease'), 'intangible', 'the printed name goes before the tag');
 });
 test('dividends and buybacks: the row of the common shareholders, nothing paid to others beside it', () => {
@@ -553,7 +553,7 @@ test('rare rows that only stand near a line are not that line (findash report ch
   assert.equal(capex(['x:Own', 'Company-funded', -489607], [':PaymentsForProceedsFromRemovalCosts', 'Cost to retire utility plant, net of salvage', -3149]), 'not-on-statement', 'HTO');
   assert.equal(capex([':PaymentsForProceedsFromRemovalCosts', 'Utility plant, net of salvage', -3149]), 'not-on-statement', 'the tag alone says it');
   assert.equal(capex([PPE, 'Capital expenditures (excludes assets placed under finance lease)', -3824], [OTHER, 'Cost to retire property and other investing activities', -214]), -3824, 'CMS');
-  assert.equal(capex([OTHER, 'Other, including capital expenditures', -24]), 'investment-row-cannot-be-split', 'BFH');
+  assert.equal(capex([OTHER, 'Other, including capital expenditures', -24]), 'collective-row-other', 'BFH');
   assert.equal(capex([':PaymentsToAcquireOtherProductiveAssets', 'Renewals and replacements', -100], [':PaymentsForCapitalImprovements', 'Return on investment', -46]), -146, 'HST');
   assert.equal(capex(['x:Own', 'Reduction of cash from derecognition of property in receivership', -5], [':PaymentsForCapitalImprovements', 'Additions to building and improvements', -42]), -42, 'ESRT');
   assert.equal(capex([PPE, 'Utility business construction and acquisition expenditures', -342], [':PaymentsToAcquireOtherProductiveAssets', 'Other construction and acquisition expenditures', -72]), -414, 'LNT');
@@ -712,13 +712,14 @@ test('debt: a row that cannot be read empties only the lines it can belong to', 
 });
 test('purchases: a payment that is not understood is named, a part of the firm is not the firm', () => {
   const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), PPE = [':PaymentsToAcquirePropertyPlantAndEquipment', 'Purchases of property and equipment', -36.6];
-  assert.equal(inv('investment', PPE, ['x:H', 'Hangar expansion activity, net', -28.8]), -65.4, 'AIR');
+  assert.equal(inv('investment', PPE, ['x:H', 'Hangar expansion activity, net', -28.8]), 'row-sets-receipts-off', 'AIR: what came in is not printed');
   assert.equal(inv('investment', PPE, ['x:S', 'Payments for the costs of solar energy systems', -1992.9]), -2029.5, 'RUN');
   assert.equal(inv('investment', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), 'investment-row-not-understood', 'NI');
   assert.equal(inv('capex', PPE, ['x:M', 'Milestone and final payments to renewable generation asset developers', -1098.7]), -36.6);
   assert.equal(inv('investment', PPE, ['x:M', 'Settlement of milestones', 1098.7]), -36.6, 'money that came in');
   for (const label of ['Purchases', 'Other investing activities, net', 'Change in other assets', 'Purchases of FHLB stock', 'Cost of removal', 'Purchase of crypto assets', 'Limited partnerships', 'Net cash provided by (used in) operating activities', 'Cross-currency swap terminations', 'Payment of contingent consideration', 'Purchase of Bricata Inc.', 'Deconsolidation of Helix cash', 'Purchases of term deposits']) assert.equal(inv('investment', PPE, ['x:O', label, -5]), -36.6, label);
-  for (const label of ['Nuclear fuel expenditures', 'Acquisition of West Riverside', 'Purchase of priority review voucher', 'Deposits for future sites']) assert.equal(inv('investment', PPE, ['x:O', label, -5]), 'investment-row-not-understood', label);
+  assert.equal(inv('investment', PPE, ['x:O', 'Acquisition of West Riverside', -5]), 'acquisition-content-unclear');
+  for (const label of ['Nuclear fuel expenditures', 'Purchase of priority review voucher', 'Deposits for future sites']) assert.equal(inv('investment', PPE, ['x:O', label, -5]), 'investment-row-not-understood', label);
   assert.equal(inv('capex', ['x:D', 'Capital expenditures - development and redevelopment', -49.3], ['x:P', 'Capital expenditures - other', -33.6]), 'part-of-the-purchases', 'FRT');
   const NEE = [['x:F', 'Capital expenditures of FPL', -8719], ['x:N', 'Independent power and other investments of NEER', -15332], ['x:O', 'Other capital expenditures', -2]];
   assert.deepEqual(['capex', 'investment'].map((l) => inv(l, ...NEE)), ['part-of-the-purchases', 'investment-row-cannot-be-split'], 'NEE');
@@ -802,7 +803,12 @@ test('purchases: what the names of the rows say was bought', () => {
     ['Expenditures for property, plant and equipment and intangible assets, net of assets under operating lease and assets sold under buy-back commitments'], ['Acquisition of property and equipment and capitalized software to be sold', PPE], ['Utility Plant Expenditures, Including AFUDC of $154 in 2025, $74 in 2024', ':ProceedsFromDivestitureOfBusinessesNetOfCashDivested'],
     ['Capitalized interest', ':InterestPaidCapitalized'], ['Capitalized interest paid', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Acquisition of Water Systems', ':PaymentsToAcquireWaterSystems'], ['Acreage purchases']);
   is('intangible', ['Acquisition of capitalized software to be sold', ':PaymentsToAcquireSoftware'], ['Investments in technology', ':PaymentsToAcquireIntangibleAssets'], ['Investment in patent and trademark assets', ':PaymentsToAcquireIntangibleAssets'], ['Costs incurred for purchase of information technology applications, net of refunds'],
-    ['Advance payment on intangible assets', ':PaymentsToAcquireOtherInvestments'], ['Purchase of distribution rights'], ['Purchase of product rights'], ['Payments for product rights and other, net', ':PaymentsForProceedsFromOtherInvestingActivities']);
+    ['Advance payment on intangible assets', ':PaymentsToAcquireOtherInvestments'], ['Purchase of distribution rights'], ['Purchase of product rights']);
+  is('collective', ['Payments for product rights and other, net', ':PaymentsForProceedsFromOtherInvestingActivities'], ['Acquisition of intangible assets and other', 'lvs:PaymentsToAcquireIntangibleAssetsAndOther']);
+  is('acquisition', ['Asset acquisition, net of cash acquired'], ['Purchase of Cobalt Technology Inc., net of cash acquired'], ['Acquisition of midstream assets', ':PaymentsToAcquireBusinessesNetOfCashAcquired']);
+  is('deposit', ['Escrow deposits for potential acquisitions of real estate', ':PaymentsForDepositsOnRealEstateAcquisitions'], ['Deposits for property acquisitions'], ['Change in escrow deposits for purchase of single-family properties'], ['Refund of deposits for properties under purchase contract']);
+  is('mixed', ['Escrow (funding) release associated with acquisitions', ':PaymentsForProceedsFromDepositsOnRealEstateAcquisitions']);
+  is(null, ['Deposits received associated with the sale of real estate assets', ':ProceedsFromDepositsOnRealEstateSales'], ['Deposit for acquisition of a business', ':PaymentsToAcquireBusinessesGross']);
   is('vehicles', ['Investment in vehicles'], ['Purchases of property and revenue earning equipment'], ['Purchases of leased vehicles, net'], ['Purchases of operating lease assets']);
   is('unsplit', ['Investment in real estate assets and capital expenditures']);
   is('building', ['Purchases of equipment, furniture and fixtures and improvements to real estate']);
@@ -816,49 +822,53 @@ test('purchases: what the names of the rows say was bought', () => {
   is('unsplit', ['Investment in homesite inventory, net of builder deposits'], ['Acquisition and development of real estate assets'], ['Acquisition and initial renovations of single-family residential properties', ':PaymentsToAcquireResidentialRealEstate'], ['Investment in real estate, including capital expenditures'], ['Investment in real estate'], ['Purchase of Investment Property and Equipment'], ['Acquisitions of real estate and other'], ['Acquisitions of hotel properties and land'],
     ['Acquisitions of land and buildings and improvements', ':PaymentsForCapitalImprovements'], ['Net investment in real estate property', ':PaymentsToAcquireRealEstate']);
   is('lease', ['Cash paid for an assumed lease', ':PaymentsToAcquireEquipmentOnLease'], ['Leasing commissions'], ['Deferred leasing costs'], ['Improvements to real estate, including leasing costs'], ['Tenant improvements and lease commissions on previously leased space'], ['Payment to acquire operating lease right-of-use assets'], ['Prepayments on financing lease'], ['Payments made before lease commencement'], ['Lease incentives paid']);
-  is(null, ['Investments in and advances to real estate joint ventures'], ['Investments in and advances to other investments', ':PaymentsForProceedsFromOtherRealEstatePartnerships'], ['Investments in real estate debt'], ['Mortgage loans on real estate'], ['Deposits for property acquisitions'], ['Change in escrow deposits for purchase of single-family properties'], ['Net cash assumed in foreclosure of real estate'], ['Lease portfolio sales'], ['Investments in leases - sales-type'], ['Value added taxes paid in connection with acquisition of real estate']);
+  is(null, ['Investments in and advances to real estate joint ventures'], ['Investments in and advances to other investments', ':PaymentsForProceedsFromOtherRealEstatePartnerships'], ['Investments in real estate debt'], ['Mortgage loans on real estate'], ['Net cash assumed in foreclosure of real estate'], ['Lease portfolio sales'], ['Investments in leases - sales-type'], ['Value added taxes paid in connection with acquisition of real estate']);
   is('mixed', ['Acquisitions of finance receivables and operating leases', ':PaymentsToAcquireLoansAndLeasesHeldForInvestment'], ['Purchase of equipment held for operating lease and for sale'], ['Capital expenditures for developments and purchase of note receivable secured by real estate']);
   is('mixed', ['Portfolio investments and capital additions'], ['Capital additions and other investments, net'], ['Investment in private companies and purchases of licenses'], ['Acquisitions of developed technology and investments', ':PaymentsToAcquireIntangibleAssets'], ['Payments for investments and acquisitions of certain technologies']);
   is('unknown', ['Purchase of intangible assets', ':PaymentsToAcquireBusinessesNetOfCashAcquired'], ['Advances to vendors'], ['Advances to suppliers'], ['Net expenditures from breeding stock transactions'], ['Nuclear fuel expenditures']);
   is(null, ['Payments for Offshore Wind Contingent Liability', ':PaymentForContingentConsiderationLiabilityInvestingActivities'], ['Casualty-related recoveries (charges)'], ['Payments related to sale of non-financial assets'], ['Purchase price settlement from sale of HHI', ':PaymentsForProceedsFromBusinessesAndInterestInAffiliates'], ['Payment to former shareholders of TCC'], ['Resolute Holdings cash deconsoldiated as a result of the Spin-Off'],
     ['Additions to non-real estate investments', ':PaymentsToAcquireInvestments'], ['Purchase of technology investments', ':PaymentsToAcquireEquityMethodInvestments'], ['Investments in technology-related initiatives'], ['Investments in solar energy projects', ':PaymentsToAcquireEquityMethodInvestments'], ['Investment in Falcon Oil & Gas Ltd.', ':PaymentsToAcquireEquityMethodInvestments'],
-    ['Repurchase of independent distribution rights'], ['Sales of homesite inventory, net of builder deposit credits'], ['Escrow deposits for potential investments'], ['Repayment of Q-Pipe Transaction deposit'], ['Property and other assets sold', ':ProceedsFromSaleOfProductiveAssets'], ['Purchase of Cobalt Technology Inc., net of cash acquired'], ['Refunds on machinery and equipment'], ['Advances to affiliates']);
+    ['Repurchase of independent distribution rights'], ['Sales of homesite inventory, net of builder deposit credits'], ['Escrow deposits for potential investments'], ['Repayment of Q-Pipe Transaction deposit'], ['Property and other assets sold', ':ProceedsFromSaleOfProductiveAssets'], ['Refunds on machinery and equipment'], ['Advances to affiliates']);
 });
 test('purchases: beside building work the plant is a part; beside aircraft or a rental fleet the general row is enough', () => {
-  const ask = (...rows) => ['capex', 'investment'].map((l) => own('cash', flow('investing', ...rows), l)).map((v) => (typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v)), SPLIT = 'real-estate-row-cannot-be-split';
+  const ask = (...rows) => ['capex', 'investment'].map((l) => own('cash', flow('investing', ...rows), l)).map((v) => (typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v));
   assert.deepEqual(ask(['x:P', 'Property and equipment expenditures', -3.499], ['x:I', 'Operating property improvements', -44.758], ['x:D', 'Property development and redevelopment', -170.959]), ['part-of-the-purchases', -219.216], 'HHH');
-  assert.deepEqual(ask([PPE, 'Capital expenditures', -363.863], ['x:N', 'Net investment in real estate property', -2293.769], [':PaymentsToDevelopRealEstateAssets', 'Development project expenditures', -280.752]), ['part-of-the-purchases', SPLIT], 'VTR');
-  assert.deepEqual(ask([':PaymentsToAcquireOtherRealEstate', 'Cash disbursed for acquisitions, net of cash acquired', -9704.995], [':PaymentsForCapitalImprovements', 'Cash disbursed for capital improvements to existing properties', -937.095], [':InterestPaidCapitalized', 'Capitalized interest', -30.024]), ['part-of-the-purchases', -967.119], 'WELL: 9,705 million for finished houses are no part of it');
+  const VTR = [[PPE, 'Capital expenditures', -363.863], ['x:N', 'Net investment in real estate property', -2293.769], [':PaymentsToDevelopRealEstateAssets', 'Development project expenditures', -280.752]];
+  assert.deepEqual([ask(...VTR), ask(...VTR, ['x:D', 'Proceeds from real estate disposals', 246.5])], [['part-of-the-purchases', 'row-sets-receipts-off'], ['part-of-the-purchases', -2938.384]], 'VTR prints its sales in a row of their own');
+  assert.deepEqual(ask([':PaymentsToAcquireOtherRealEstate', 'Cash disbursed for acquisitions, net of cash acquired', -9704.995], [':PaymentsForCapitalImprovements', 'Cash disbursed for capital improvements to existing properties', -937.095], [':InterestPaidCapitalized', 'Capitalized interest', -30.024]), ['part-of-the-purchases', -10672.114], 'WELL: with 9,705 million for finished houses');
   assert.deepEqual(ask([PPE, 'Purchases of property, plant and equipment', -383.9], [':InterestPaidCapitalized', 'Capitalized interest', -6.1]), [-390, -390], 'JHX');
   assert.deepEqual(ask([':InterestPaidCapitalized', 'Capitalized interest', -29.869]), Array(2).fill('part-of-the-purchases'), 'SPHR, a column that carries nothing else');
   assert.deepEqual(ask([PPE, 'Capital expenditures', -1078], ['x:F', 'Pre-delivery deposits for flight equipment', -44]), [-1078, -1122], 'JBLU');
-  assert.deepEqual(ask([PPE, 'Capital expenditures', -366], ['x:F', 'Acquisition and development of real estate assets', -390]), [-366, SPLIT], 'CBRE');
+  assert.deepEqual(ask([PPE, 'Capital expenditures', -366], ['x:F', 'Acquisition and development of real estate assets', -390]), [-366, -756], 'CBRE');
   assert.deepEqual(ask([PPE, 'Purchases of property and equipment', -175.7], ['x:R', 'Rental equipment expenditures', -1097]), [-175.7, -1272.7], 'HRI');
 });
-test('purchases of finished properties are named apart and never mixed with work on real estate (rules 3 and 4)', () => {
+test('purchases of finished properties count and are named once more on their own (rules 3 and 4; decision of 2026-12-28, second round, point 4)', () => {
   const at = (...rows) => { const get = printedLines([statement('cash', Y, flow('investing', ...rows), 0.05)]), one = (l) => { const a = get(l, Y); return a.rows ? Math.round(a.rows.reduce((s, r) => s + r.values[Y], 0) * 10) / 10 : a.reason; }; return ['investment', 'propertyPurchases'].map(one); }, SPLIT = 'real-estate-row-cannot-be-split';
   const DEV = [':PaymentsToDevelopRealEstateAssets', 'Real estate development', -100], ADD = ['x:A', 'Additions to real estate', -50], BUY = [':PaymentsToAcquireRealEstate', 'Purchases of real estate', -700];
-  assert.deepEqual([at(DEV, ADD, BUY), at(DEV, ADD, [...BUY.slice(0, 2), 0]), at(DEV, ADD)], [[-150, -700], [-150, 0], [SPLIT, SPLIT]], 'ARE: additions are work only where the purchases have a row of their own');
-  assert.deepEqual(at(BUY, [PPE, 'Capital expenditures', -30]), [-30, -700]);
-  assert.deepEqual(at(BUY), ['only-finished-properties-bought', -700], 'nothing says what was spent on the houses');
+  assert.deepEqual([at(DEV, ADD, BUY), at(DEV, ADD, [...BUY.slice(0, 2), 0]), at(DEV, ADD)], [[-850, -700], [-150, 0], [-150, SPLIT]], 'ARE: that additions are work only where the purchases have a row of their own matters for the line of the purchases alone');
+  assert.deepEqual(at(BUY, [PPE, 'Capital expenditures', -30]), [-730, -700]);
+  assert.deepEqual(at(BUY), [-700, -700]);
+  const DOWN = ['x:D', 'Escrow deposits for potential acquisitions of real estate', -20]; assert.deepEqual([at(BUY, DOWN), at(BUY, [...DOWN.slice(0, 2), 5]), at(DOWN)], [[-720, -700], [-695, -700], [-20, 'not-on-statement']], 'CTRE: what is paid down belongs to the purchase, and so does what comes back');
+  const DEP = [':PaymentsForProceedsFromDepositsOnRealEstateAcquisitions', 'Acquisition deposits, net', -3]; assert.deepEqual([6798, 7374].map((sic) => own('cash', flow('investing', BUY, DEP), 'investment', Y, sic)), [-703, 'acquisition-content-unclear'], 'STAG, and the same tag at a firm that is no landlord');
   assert.deepEqual(at(DEV, BUY, ['x:L', 'Leasing costs', -9]), ['payments-for-leases-undecided', -700], 'FRT, MAC');
-  assert.deepEqual(at(DEV, BUY, ['x:I', 'Investment in real estate', -5]), [SPLIT, SPLIT], 'O');
-  assert.deepEqual(at(DEV, BUY, ['x:J', 'Investments in unconsolidated real estate joint ventures', -11], ['x:N', 'Investment in mortgage and other financing receivables', -264]), [-100, -700], 'loans and shares in ventures count nowhere');
+  assert.deepEqual(at(DEV, BUY, ['x:I', 'Investment in real estate', -5]), [-805, SPLIT], 'O');
+  assert.deepEqual(at(DEV, BUY, ['x:J', 'Investments in unconsolidated real estate joint ventures', -11], ['x:N', 'Investment in mortgage and other financing receivables', -264]), [-800, -700], 'loans and shares in ventures count nowhere');
   const get = printedLines([statement('cash', Y, flow('investing', DEV, BUY), 0.05)]), a = get('investment', Y);
-  assert.deepEqual([a.proof, a.beside], ['with-aircraft-rental-equipment-or-building-work', [{ label: 'Purchases of real estate', value: -700 }]]);
+  assert.deepEqual([a.proof, a.rows.map((r) => r.label)], ['with-finished-properties', ['Real estate development', 'Purchases of real estate']]);
 });
 test('a printed total stands once for the aircraft above it, and a mixed row counts only when its parts are printed (rules 1 and 4)', () => {
   const at = (...rows) => own('cash', flow('investing', ...rows), 'investment'), AIR = ['x:F', 'Aircraft and aircraft purchase deposits', -900], OTHER = ['x:O', 'Other property and equipment', -100], TOTAL = (v) => [PPE, 'Total property and equipment additions', v];
   assert.deepEqual([at(AIR, OTHER, TOTAL(-1000)), at(AIR, OTHER, TOTAL(-100)), at(AIR, OTHER, TOTAL(-600))], [-1000, -1000, 'total-does-not-fit-its-rows'], 'ALK');
-  assert.equal(at([PPE, 'Capital expenditures', -100], AIR, ['x:H', 'Acquisition of Hawaiian Holdings, Inc., net of cash acquired', -659]), -1000, 'a whole airline is no aircraft');
+  assert.equal(at([PPE, 'Capital expenditures', -100], AIR, [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisition of Hawaiian Holdings, Inc., net of cash acquired', -659]), -1000, 'a whole airline is no aircraft');
+  assert.equal(at([PPE, 'Capital expenditures', -100], AIR, ['x:H', 'Acquisition of Hawaiian Holdings, Inc., net of cash acquired', -659]), 'acquisition-content-unclear', 'the name of a firm alone does not say that its business was bought');
   assert.equal(at(AIR, OTHER, ['x:R', 'Deposits returned on aircraft', 40]), -960);
   const CAPEX = [PPE, 'Capital expenditures', -80], FIRMS = [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisitions of businesses, net of cash acquired', -200], MIX = (v) => ['x:M', 'Acquisitions of businesses and capital equipment, net of cash acquired', v];
-  assert.deepEqual([at(CAPEX, FIRMS, MIX(-280)), at(CAPEX, FIRMS, MIX(-300))], [-80, 'investment-row-cannot-be-split']);
+  assert.deepEqual([at(CAPEX, FIRMS, MIX(-280)), at(CAPEX, FIRMS, MIX(-300))], [-80, 'acquisition-content-unclear']);
   // California Resources 0001609253-26-000147: three million beside "Other, net" of three million is chance, no proof.
   const CRC = (other) => [[PPE, 'Capital investments', -158], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Purchase of a business, net of cash acquired', -68], [':PaymentsToAcquireOtherProductiveAssets', 'Asset acquisitions', -3], [':ProceedsFromEquityMethodInvestmentDividendsOrDistributionsReturnOfCapital', 'Distribution from unconsolidated subsidiary', 0], other];
-  assert.deepEqual([at(...CRC([':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -3])), at(...CRC(['x:V', 'Investment in an unconsolidated venture', -3]))], Array(2).fill('investment-row-cannot-be-split'));
+  assert.deepEqual([at(...CRC([':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -3])), at(...CRC(['x:V', 'Investment in an unconsolidated venture', -3]))], Array(2).fill('acquisition-content-unclear'));
   const few = [[PPE, 'Capital expenditures', -8], [':PaymentsToAcquireBusinessesNetOfCashAcquired', 'Acquisitions of businesses, net of cash acquired', -4], MIX(-12)];
-  assert.deepEqual([at(FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -100], CAPEX, MIX(-300)), at(...few), at([PPE, 'Capital expenditures', -80], FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -20], MIX(-300))], Array(3).fill('investment-row-cannot-be-split'));
+  assert.deepEqual([at(FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -100], CAPEX, MIX(-300)), at(...few), at([PPE, 'Capital expenditures', -80], FIRMS, [':PaymentsForProceedsFromOtherInvestingActivities', 'Other, net', -20], MIX(-300))], Array(3).fill('acquisition-content-unclear'));
 });
 test('purchases: the total of the operating activities printed twice does not open the section early', () => {
   const T = [':NetCashProvidedByUsedInOperatingActivities', 'Total net cash provided by operating activities', 700];
@@ -875,7 +885,7 @@ test('debt: on a sheet without current rows the short-term loans are told by nam
 test('rules of the reader that no test held: each is the printed statement of a firm', () => {
   const inv = (line, ...rows) => own('cash', flow('investing', ...rows), line), UNREAD = 'investment-row-not-understood';
   assert.deepEqual([inv('investment', ['x:C', 'Purchases of capital assets', -94.5]), inv('investment', ['x:C', 'Return of capital assets', 94.5])], [UNREAD, 'not-on-statement'], 'DLX: without a purchase beside it, money paid out is what may be one');
-  assert.deepEqual([inv('investment', [PPE, 'Purchases of property and equipment', -175.7], ['x:S', 'Subscriber system asset expenditures', -396]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40], ['x:B', 'Acquisitions of storage properties', -300])], [-571.7, 'real-estate-row-cannot-be-split', -40], 'ADT, CUBE');
+  assert.deepEqual([inv('investment', [PPE, 'Purchases of property and equipment', -175.7], ['x:S', 'Subscriber system asset expenditures', -396]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40]), inv('investment', ['x:A', 'Additions and improvements to storage properties', -40], ['x:B', 'Acquisitions of storage properties', -300])], [-571.7, -40, -340], 'ADT, CUBE');
   const sti = (...rows) => own('balance', [[':CashAndCashEquivalentsAtCarryingValue', 'Cash', 9], ...rows, [':StockholdersEquity', 'Total equity', 40]], 'shortTermInvestments', D);
   assert.equal(sti([':MarketableSecuritiesCurrent', 'Marketable securities', 18763], [':AssetsCurrent', 'Total current assets', 147957], [':MarketableSecuritiesNoncurrent', 'Marketable securities', 77723], [':Assets', 'Total assets', 359241]), 18763, 'AAPL: what stands below the current assets is not short-term');
   assert.notEqual(sti([':ShortTermInvestments', 'Short-term investments', 60], [':MarketableSecuritiesCurrent', 'Total marketable securities', 95], [':AssetsCurrent', 'Total current assets', 500], [':Assets', 'Total assets', 900]), 155, 'a printed total is never added to a row beside it');
@@ -915,13 +925,13 @@ test('the plant keeps its figure when only the row beside it has the other sign 
   assert.deepEqual(inv([':PaymentsToAcquireEquipmentOnLease', 'Acquisition of leasing equipment', -489.8], [PPE, 'Acquisition of property, plant and equipment', -17.5], ['x:AcquisitionOfLeaseIntangiblesNet', 'Acquisition of lease intangibles', 2.8]).slice(0, 2), [-17.5, SIGNS]);
   // Equinix 0001101239-26-000180: "other" names what is no finished property; beside a rental fleet it stays a part.
   const OTHER = [':PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of other property, plant and equipment', -4392];
-  assert.deepEqual(inv([':PaymentsToAcquireRealEstate', 'Real estate acquisitions', -234], OTHER), [-4392, -4392, -234]);
+  assert.deepEqual(inv([':PaymentsToAcquireRealEstate', 'Real estate acquisitions', -234], OTHER), [-4392, -4626, -234]);
   assert.equal(inv([':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -234], OTHER)[0], 'part-of-the-purchases');
   // Willis Lease: engines for lease and for sale in one row; its own plant is printed apart.
   assert.deepEqual(inv(['x:PaymentsForEquipmentHeldForLeaseAndForSale', 'Purchase of equipment held for operating lease and for sale', -400], [PPE, 'Purchase of property, equipment and furnishings', -31.1]).slice(0, 2), [-31.1, 'investment-row-cannot-be-split']);
   // Expand Energy buys oil and gas fields; Chiron, a landlord, buys finished houses; a maker's own building stays plant.
   const land = [['x:L', 'Purchase of land, buildings, and other tangible and intangible assets and liabilities', -147], [':PaymentsForCapitalImprovements', 'Capital expenditures on existing real estate investments', -9]], fields = [[':PaymentsToExploreAndDevelopOilAndGasProperties', 'Capital expenditures', -2736], [':PaymentsToAcquireProductiveAssets', 'Property acquisitions', -195]];
-  assert.deepEqual([own('cash', flow('investing', ...fields), 'investment', Y, 1311), own('cash', flow('investing', ...fields), 'investment', Y, 2834), own('cash', flow('investing', ...land), 'investment', Y, 6798), own('cash', flow('investing', ...land), 'propertyPurchases', Y, 6798)], [-2931, -2736, -9, -147]);
+  assert.deepEqual([own('cash', flow('investing', ...fields), 'investment', Y, 1311), own('cash', flow('investing', ...fields), 'investment', Y, 2834), own('cash', flow('investing', ...land), 'investment', Y, 6798), own('cash', flow('investing', ...land), 'propertyPurchases', Y, 6798)], [-2931, -2931, -156, -147]);
   // Banks print the purchases of leased equipment less its sales.
   for (const label of ['Net change in operating leases', 'Net decrease (increase) in equipment leased to others under operating leases', 'Disposition (acquisition) of operating lease equipment, net']) assert.equal(inv([PPE, 'Purchases of premises and equipment', -10], ['x:N', label, -5])[1], 'investment-row-cannot-be-split', label);
   // W. R. Berkley 0000011544-25: sales and purchases in one amount are not the purchases.
@@ -931,7 +941,7 @@ test('the plant keeps its figure when only the row beside it has the other sign 
 test('a figure of several printed rows carries the rounding of all of them', () => {
   const facts = (kind, sic, ...rows) => { const list = kind === 'cash' ? flow('investing', ...rows) : rows; return lineFacts({ accn: 'a', form: '10-K', filed: '2026-02-01' }, [statement(kind, Y, list, 0.5)], new Map(list.map(([c, , v]) => [c.replace(/^\w*:/, ''), [{ start: '2025-01-01', end: '2025-12-31', val: Math.abs(v) }]])), [], 'USD', sic).facts; };
   const cash = facts('cash', 6798, [PPE, 'Capital expenditures', -30], [':PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -90], [':PaymentsToAcquireRealEstate', 'Acquisitions of real estate', -200], [':PaymentsToAcquireResidentialRealEstate', 'Acquisitions of single-family properties', -100]);
-  assert.deepEqual([cash.investment[0], cash.propertyPurchases[0], cash.capex[0]].map((f) => [f.val, f.rows, f.tol]), [[120, 2, 1], [300, 2, 1], [30, 1, 0.5]]);
+  assert.deepEqual([cash.investment[0], cash.propertyPurchases[0], cash.capex[0]].map((f) => [f.val, f.rows, f.tol]), [[420, 4, 2], [300, 2, 1], [30, 1, 0.5]]);
 });
 
 test('short-term investments: the printed total of the current assets proves which row repeats the others (invented, review rounds 1 and 2)', () => {
