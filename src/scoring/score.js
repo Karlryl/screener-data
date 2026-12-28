@@ -29,6 +29,7 @@ const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
 const { officialOnly } = require('../../lib/official-only.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
+const { compareShownClass } = require('../../lib/share-class-shown.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
@@ -376,7 +377,7 @@ const axesKey = (e) => { const c = dedupCoverage(e); return c && c.m > 0 ? c.n /
  * 4. the evidenced home listing (lib/home-listing.js). Share classes on one home exchange then go by a 10 % market-cap step,
  * other legs by market cap, last the ticker. Near-equal market caps cross daily and their statements agree.
  * W17: a leg whose size is only a lower bound comes after one with a market value (nurMindestwert), and between two such legs the
- * ticker decides. The amount of a bound is never compared: it leaves out a share class and says nothing about which leg is larger.
+ * ticker decides. Before that, between two official records of one firm, the class shown today (gezeigteKlasse, configs/share-class-shown.json). The amount of a bound is never compared: it leaves out a share class and says nothing about which leg is larger.
  */
 const DEDUP_KEYS = [
   ['keinRang', (a, b) => rankKey(b) - rankKey(a)],
@@ -397,6 +398,8 @@ function issuerDedupDecision(a, b) {
   }
   const bounds = boundOnly(a.snapshot) - boundOnly(b.snapshot);
   if (bounds) return { key: 'nurMindestwert', d: bounds };
+  const shown = isOfficialRecord(a.snapshot) && isOfficialRecord(b.snapshot) ? compareShownClass(a.ticker, b.ticker) : 0;
+  if (shown) return { key: 'gezeigteKlasse', d: shown };
   if (boundOnly(a.snapshot)) return { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) };
   const home = homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country) < NOT_HOME;
   const d = home ? mcapStep(b.snapshot) - mcapStep(a.snapshot) : mcapOf(b.snapshot) - mcapOf(a.snapshot);
