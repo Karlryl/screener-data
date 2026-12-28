@@ -1,0 +1,103 @@
+'use strict';
+// tests/sec-balance-days.test.js: a later filing that repeats a few rows of an older day never replaces the whole sheet of that day (W17, method question 9).
+// Dow and CSX are cut from SEC's data sets and pages; the made-up firm prints a small sheet that adds up.
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const { officialStatements } = require('../lib/sec-official-statements.js');
+const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-balance-days', name + '.json'), 'utf8'));
+const day = (c, end, asOf = '2026-12-19') => officialStatements({ cik: c.cik, facts: c.facts }, { asOf, prints: c.prints }).balance.find((r) => r.end === end);
+const mio = (c) => (c.value === null ? c.reason : Math.round(c.value / 1e4) / 100);
+const lines = (row, ...names) => names.map((n) => mio(row[n]));
+
+const SHEET = { cash: ['CashAndCashEquivalentsAtCarryingValue', 'Cash and cash equivalents', 100], marketable: ['ShortTermInvestments', 'Short-term investments', 50], receivables: ['AccountsReceivableNetCurrent', 'Accounts receivable, net', 80], currentAssets: ['AssetsCurrent', 'Total current assets', 230],
+  plant: ['PropertyPlantAndEquipmentNet', 'Property, plant and equipment, net', 270], assets: ['Assets', 'Total assets', 500], payables: ['AccountsPayableCurrent', 'Accounts payable', 60], due: ['LongTermDebtCurrent', 'Current portion of long-term debt', 20], currentLiabilities: ['LiabilitiesCurrent', 'Total current liabilities', 80],
+  debt: ['LongTermDebtNoncurrent', 'Long-term debt', 120], liabilities: ['Liabilities', 'Total liabilities', 200], capital: ['CommonStockValue', 'Common stock', 40], retained: ['RetainedEarningsAccumulatedDeficit', 'Retained earnings', 260], equity: ['StockholdersEquity', "Total stockholders' equity", 300], total: ['LiabilitiesAndStockholdersEquity', "Total liabilities and stockholders' equity", 500] };
+const D = '2025-06-30', E = '2026-06-30';
+/** A firm with the full report of June 2025 and later filings; `at` gives the amounts in millions each one prints for June 2025, null for a row it leaves out. */
+function firm(...later) {
+  const gaap = {}, prints = {}, file = (concept, x) => ((gaap[concept] ||= { units: { USD: [] } }).units.USD.push(x));
+  for (const { accn, form = '10-Q', filed, own, at } of [{ accn: 'first', filed: '2025-08-01', own: D, at: {} }, ...later]) {
+    const only = own !== D && !at.whole, keep = (k) => (k in at ? at[k] : only ? null : SHEET[k][2]), rows = [];
+    for (const [k, [concept, label, base]] of Object.entries({ ...SHEET, ...at.add })) {
+      const old = at.add?.[k] ? base : keep(k), now = own === D ? null : at.now && k in at.now ? at.now[k] : base + (base ? 1 : 0) * 0, values = {};
+      if (old !== null) { values['202506|0'] = old * 1e6; file(concept, { end: D, val: old * 1e6, accn, form, filed }); }
+      if (now !== null) { values['202606|0'] = now * 1e6; file(concept, { end: E, val: now * 1e6, accn, form, filed }); }
+      if (Object.keys(values).length) rows.push({ concept: 'us-gaap:' + concept, label, values });
+    }
+    file('NetIncomeLoss', { start: own === D ? '2025-04-01' : '2026-04-01', end: own, val: 7e6 + 1, accn, form, filed });
+    prints[accn] = [{ kind: 'balance', tol: 0.5e6, rows }];
+  }
+  return { cik: 1, facts: { 'us-gaap': gaap }, prints };
+}
+const next = (at) => ({ accn: 'next', filed: '2026-08-01', own: E, at });
+const ALL = ['cash', 'shortTermInvestments', 'receivables', 'currentAssets', 'netPPE', 'assets', 'longTermDebtNoncurrent', 'debtCurrent', 'totalDebt', 'currentLiabilities', 'liabilities', 'equity'], FULL = [100, 50, 80, 230, 270, 500, 120, 20, 140, 80, 200, 300];
+
+test('Dow, real: the reports of 2026 repeat four rows of a day in 2025; the full sheet of 2025 stands', () => {
+  const june = day(real('dow'), D), march = day(real('dow'), '2025-03-31');
+  assert.deepEqual(lines(june, 'assets', 'cash', 'equity'), [58991, 2399, 17231]);
+  assert.deepEqual(lines(march, 'assets', 'cash', 'equity'), [57499, 1465, 16788]);
+  assert.deepEqual([june.assets.accn, march.assets.accn], ['0001751788-25-000145', '0001751788-25-000129']);
+});
+
+test('CSX, real: a table of corrected figures prints both totals and 17 of 34 rows; it is no sheet, and what it corrects is empty', () => {
+  const r = day(real('csx'), '2023-09-30');
+  assert.deepEqual(lines(r, 'cash', 'receivables', 'currentLiabilities', 'shortTermInvestments'), [1360, 1399, 2934, 79], 'repeated unchanged, or not touched because the printed corrections explain the whole change of the sum');
+  assert.deepEqual(lines(r, 'assets', 'currentAssets', 'netPPE', 'liabilities'), Array(4).fill('later-filing-prints-another-figure'));
+  assert.equal(r.equity.value, null);
+  assert.deepEqual(r.assets.other, [41589e6]);
+});
+
+test('a whole sheet of a later filing replaces the older one, restated amounts included', () => {
+  const r = day(firm(next({ whole: true, cash: 90, marketable: 60 })), D);
+  assert.deepEqual(lines(r, ...ALL), [90, 60, ...FULL.slice(2)]);
+  assert.equal(r.cash.accn, 'next');
+});
+
+test('a part of a sheet that repeats the same amounts changes nothing, with or without totals', () => {
+  for (const at of [{ cash: 100, equity: 300, capital: 40 }, { assets: 500, total: 500, equity: 300, cash: 100 }, { cash: 100 }]) {
+    const r = day(firm(next(at)), D);
+    assert.deepEqual(lines(r, ...ALL), FULL, JSON.stringify(at));
+    assert.equal(r.assets.accn, 'first');
+  }
+});
+
+test('a move between two rows with the same equity: both rows and the sum the part does not repeat are empty', () => {
+  const r = day(firm(next({ cash: 70, marketable: 80, equity: 300 })), D);
+  assert.deepEqual(lines(r, 'cash', 'shortTermInvestments'), Array(2).fill('later-filing-prints-another-figure'));
+  assert.deepEqual(lines(r, 'currentAssets', 'assets'), Array(2).fill('depends-on-a-restated-figure'));
+  assert.deepEqual(lines(r, 'receivables', 'netPPE', 'equity', 'totalDebt'), [80, 270, 300, 140]);
+  const kept = day(firm(next({ cash: 70, marketable: 80, currentAssets: 230, equity: 300 })), D);
+  assert.deepEqual(lines(kept, 'currentAssets', 'assets'), [230, 500], 'a sum printed again unchanged stands');
+});
+
+test('one restated part of the debt empties the total debt, and a restated sum the parts nobody can tell apart', () => {
+  const debt = day(firm(next({ debt: 130, equity: 300, assets: 500 })), D);
+  assert.deepEqual(lines(debt, 'longTermDebtNoncurrent', 'totalDebt', 'debtCurrent', 'assets'), ['later-filing-prints-another-figure', 'depends-on-a-restated-figure', 20, 500]);
+  const sum = day(firm(next({ currentAssets: 240, cash: 100, equity: 300 })), D);
+  assert.deepEqual(lines(sum, 'cash', 'currentAssets', 'receivables', 'shortTermInvestments'), [100, 'later-filing-prints-another-figure', 'depends-on-a-restated-figure', 'depends-on-a-restated-figure']);
+});
+
+test('a printed zero is an amount: it restates a figure, and it stands on a whole sheet', () => {
+  assert.equal(mio(day(firm(next({ marketable: 0, cash: 100, equity: 300 })), D).shortTermInvestments), 'later-filing-prints-another-figure');
+  const whole = day(firm(next({ whole: true, marketable: 0, cash: 150 })), D);
+  assert.deepEqual(lines(whole, 'cash', 'shortTermInvestments', 'currentAssets'), [150, 0, 230]);
+});
+
+test('a correction (10-K/A or 10-Q/A) with a few rows is a part like any other; one with a whole sheet counts', () => {
+  const amended = (at) => day(firm({ accn: 'amended', form: '10-Q/A', filed: '2025-10-01', own: D, at }), D), none = Object.fromEntries(Object.keys(SHEET).map((k) => [k, null]));
+  assert.deepEqual(lines(amended({ ...none, assets: 510, equity: 310, total: 510 }), 'cash', 'assets', 'equity', 'netPPE').map((x) => typeof x), ['string', 'string', 'string', 'string'], 'nobody can tell which part of the assets grew');
+  assert.deepEqual(lines(amended({ plant: 280, assets: 510, retained: 270, equity: 310, total: 510 }), 'cash', 'assets', 'equity', 'netPPE'), [100, 510, 310, 280]);
+});
+
+test('a whole sheet under other names replaces the older one; without the amounts adding up only a sheet that lacks no row does', () => {
+  const renamed = { whole: true, marketable: null, add: { other: ['MarketableSecuritiesCurrent', 'Marketable securities', 50] } };
+  assert.equal(day(firm(next(renamed)), D).assets.accn, 'next', 'the rows add up');
+  const lost = { whole: true, capital: null };   // SEC's data sets drop rows that are printed per share class
+  assert.equal(day(firm(next(lost)), D).assets.accn, 'first', 'the later sheet lacks a row the older one and its own newest column print');
+  assert.equal(day(firm(next({ ...lost, now: { capital: null } })), D).assets.accn, 'next', 'the row is gone from the whole filing');
+});
+
+test('a day known only from a part of a sheet has no figure', () => {
+  const c = firm(next({ cash: 100, assets: 500, total: 500 })), without = { ...c, prints: { next: c.prints.next }, facts: { 'us-gaap': Object.fromEntries(Object.entries(c.facts['us-gaap']).map(([k, n]) => [k, { units: { USD: n.units.USD.filter((f) => f.accn === 'next') } }])) } };
+  const o = officialStatements({ cik: 1, facts: without.facts }, { asOf: '2026-12-19', prints: without.prints, filings: [{ form: '10-Q', filed: '2025-08-01', reportDate: D, accn: 'first' }] }), r = o.balance.find((x) => x.end === D);
+  assert.deepEqual(lines(r, 'cash', 'assets', 'debtCurrent'), Array(3).fill('only-a-part-of-the-sheet-printed'));
+});
