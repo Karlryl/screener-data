@@ -30,7 +30,7 @@ function writer(apply = shadow.applyDupIssuerShadow, loader = shadow.loadDupIssu
       if (id === '../lib/price12m.js') return require('../../lib/price12m.js');
       if (id === '../lib/fcf-ttm.js') return require('../../lib/fcf-ttm.js');
       if (id === '../lib/price-history-store.js') return { loadMeta: () => null, loadShard: () => ({}), shardOf: () => 0 };
-      return { displayFor: () => null, athReasonFor: () => 'fixture', financialReasons: () => [], safeSnapshotFilename: (ticker) => ticker + '.json', overviewGrowthHold: () => null, sealedEraSnapshot: () => false }; // P186 hold stays inert in this fixture
+      return { displayFor: () => null, athReasonFor: () => 'fixture', financialReasons: () => [], storeHeld: () => false, safeSnapshotFilename: (ticker) => ticker + '.json', overviewGrowthHold: () => null, sealedEraSnapshot: () => false }; // P186 hold stays inert in this fixture
     },
   };
   vm.runInNewContext(writerSource, context, { filename: writerFile });
@@ -91,6 +91,14 @@ test('secondary alone is still marked, including the short-list AVAV.SW case', (
   const rows = fixture(['AVAV.SW']).map(writer().mapBoardRow);
   assertMarked(rows);
   assert.equal(rows[0].dupIssuer.of, 'AVAV');
+});
+
+test('Galaxy, SpaceX and Lygend carry literal markers in all three mappers', () => {
+  const mapped = writer();
+  for (const mapper of ['mapBoardRow', 'mapOverviewRow', 'mapSurvivalRow']) {
+    const rows = fixture(['0P0.DE', 'SPCX.WA', '001246.SZ']).map(mapped[mapper]);
+    assert.deepEqual(rows.map(r => r.dupIssuer?.of), ['GLXY', 'SPCX', '2245.HK']);
+  }
 });
 
 test('distinct issuers remain two rows, absent table issuers cause no flag or error', () => {

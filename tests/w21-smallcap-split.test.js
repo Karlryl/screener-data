@@ -126,6 +126,37 @@ function langeListe(prefix, n, nSmall) {
 }
 const mitSchalter = (fn) => { process.env.W21_SMALLCAP_SPLIT = '1'; try { return fn(); } finally { delete process.env.W21_SMALLCAP_SPLIT; } };
 
+check('Galaxy split: both tracks and size lists share the issuer rule, with or without supplied rankings', () => {
+  const guard = require('../lib/market-cap-guard.js');
+  for (const ticker of ['GLXY', '0P0.DE']) { delete guard.table[ticker]; delete guard.holds[ticker]; snap(ticker); }
+  for (const [legClass, homeClass] of [['small', 'mid'], ['mid', 'small']]) {
+    const make = (ticker, score, track, size) => ({ ...engineRows[0], ticker, score, track,
+      marketCap: MC[size], mcapKlasse: size, formulaId: 'financials', cohortN: 3, cohortFallback: false });
+    const source = { profitable: [make('0P0.DE', 80, 'profitable', legClass), make('T0', 70, 'profitable', legClass)],
+      unprofitable: [make('GLXY', 60, 'unprofitable', homeClass)] };
+    const rankings = { profitable: new Set(['0P0.DE', 'T0']), unprofitable: new Set(['GLXY']) };
+    for (const supplied of [rankings, undefined]) {
+      const board = wx.buildSplitBoard('financials', null, source, supplied);
+      const legList = legClass === 'small' ? 'profitableSmallcap' : 'profitable';
+      const homeList = homeClass === 'small' ? 'unprofitableSmallcap' : 'unprofitable';
+      assert.deepEqual(board[legList].map(r => [r.ticker, r.rank, r.rankGrund, r.score]),
+        [['0P0.DE', null, 'dupIssuer', 80], ['T0', 1, null, 70]]);
+      assert.deepEqual(board[homeList].map(r => [r.ticker, r.rank, r.score]), [['GLXY', 1, 60]]);
+      assert.equal(board.cohortDelivery.profitable.total + board.smallcapSplit.cohortDelivery.profitable.total, 2);
+      for (const options of [{}, { rankings }]) {
+        const errors = [];
+        wx.validateFile(board, 'financials', errors, options);
+        assert.deepEqual(errors, []);
+        const broken = structuredClone(board);
+        broken[legList][0].rank = 1; broken[legList][0].rankGrund = null; broken[legList][1].rank = 2;
+        const bad = [];
+        wx.validateFile(broken, 'financials', bad, options);
+        assert.ok(bad.some(e => e.includes(legList + '[0]') && /dupIssuer/.test(e)), bad.join('\n'));
+      }
+    }
+  }
+});
+
 check('(e) board: 60 small caps above 100 mid caps -> main list still delivers 100 (split before the cap)', () => {
   const lang = langeListe('B', 160, 60);
   const board = wx.buildSplitBoard('energy', null, { profitable: lang, unprofitable: [] },

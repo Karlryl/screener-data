@@ -22,6 +22,7 @@ const { loadRegistry, computeClassesShadow, deviationPct } = require(MODULE);
 const writer = require('../scripts/write-findash-export.js');
 // P184 shadows and the G31 comparison fields (switch 18.10.2026) trail every older key.
 const { G31_TRAILING_KEYS } = require('../lib/g31-recency.js');
+const { reviewHold } = require('../lib/financial-known-cases.js');
 const { buildReport } = require(REPORT);
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const entry = loadRegistry(REGISTRY).synthetic;
@@ -148,11 +149,20 @@ test('(f) every old key and its order are byte-identical to the pre-change expor
   const baseline = read(path.join(FIXTURE, 'mapped-before.json'));
   for (const mapper of Object.keys(baseline)) {
     const actual = board.profitable.map((row, i) => writer[mapper](row, i));
+    // 25.12.2026: 688428.SS stands in the live hand table (P/E held). Where a row carries reasons, it is exactly that sentence;
+    // taken out here, so the frozen mapping does not follow the live table.
+    for (const row of actual) {
+      const held = reviewHold(row.ticker);
+      if (held) assert.deepEqual(row.financialDataReasons ?? [held.reason], [held.reason], mapper);
+      if (held) delete row.financialDataReasons;
+    }
     const stripped = actual.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) =>
       // P184 appends independent shadows; the complete older mapping and its order remain frozen.
       // W8 (28.10.2026) adds two text-only reason keys (tests/export-w8-*.test.js); every other key stays frozen.
       // 07.11.2026 adds the display-only acceleration basis label (tests/rev-acceleration-basis-label.test.js).
       // 23.11.2026 card data contract adds display-only keys after ath (tests/card-contract-fields.test.js).
+      // 28.12.2026 adds the runway basis, on SURVIVAL rows alone (tests/runway-provable-figure.test.js).
+      !(mapper === 'mapSurvivalRow' && key === 'runwayBasis') &&
       !['marketCapClassesShadow', 'marketCapClassesDeviationPct', 'ffoReason', 'revGrowthReason', 'revAccelerationBasis', 'newerPeriod', ...G31_TRAILING_KEYS,
         'athReason', 'price12m', 'price12mReason', 'fcfMarginPct', 'fcfMarginSource', 'fcfMarginPeriodEnd', 'fcfMarginReason'].includes(key)))); // newerPeriod: Stufe 4 label (22.11.2026)
     assert.equal(JSON.stringify(stripped), JSON.stringify(baseline[mapper]), mapper);

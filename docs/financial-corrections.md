@@ -1368,8 +1368,203 @@ Prüfdatum aller Zeilen ist der 31.12.2026. Ohne Erneuerung bleibt der Wert dana
 
 **Enlight (ENLT), bewusst nicht geändert.** Das Board rechnet mit „Revenues“ (Juniquartal 2026: 165.990 gegen 116.117 Tsd. USD, +42,95 %; auf dem Export vom 07.11.2026 schon das Septemberquartal mit +34,77 %, 186.711 gegen 138.536 Tsd. USD, gleich den Revenues im Bericht zum dritten Quartal). Die Gesamtzeile „Total revenues and income“ (209.691 gegen 134.978) nimmt Erträge aus Steuervorteilen dazu (Bericht zum zweiten Quartal 2026, Anhang 1, PDF Seite 16). Das ist nach der Regel kein Umsatz, der Board-Wert ist richtig. Liest eine spätere Prüfung „Total revenues and income“ als Umsatz, ist das kein Fehler des Boards.
 
+## Yahoos Zwölfmonatsumsatz bei Finanzwerten vom chinesischen Festland (28.12.2026)
+
+Dieser Abschnitt steht hier, damit richtige Zahlen nicht noch einmal als falsch gemeldet werden. Er gilt für die Abrufe vom 18.11. bis 05.12.2026. Yahoos Umsatz in der Zwölfmonatszeile (`external-data/fcf-ttm-vendor.json`) war bei diesen Firmen der gemeldete Umsatz (营业收入), vermindert um das Ergebnis aus assoziierten Unternehmen und Gemeinschaftsunternehmen und um Gewinne aus dem Abgang von Vermögenswerten. Eine Abweichung vom gemeldeten Umsatz in dieser Höhe ist damit eine andere Abgrenzung und kein Fehler.
+
+- Aus den Berichten der Firmen nachgerechnet, Abweichung unter 0,01 Mio. CNY: 000712.SZ, 000750.SZ, 000166.SZ, 600909.SS, 601878.SS (zwölf Monate bis 30.09.2026). Bei 000750.SZ, 600909.SS und 601878.SS stammt der kleine Posten aus dem Abgang von Vermögenswerten (höchstens 1,0 Mio. CNY) von Eastmoney, alles andere aus den Berichten. Am stärksten wirkt es bei 000712.SZ mit 58,6 statt 34,6 Prozent, weil dort 41 Prozent des gemeldeten Umsatzes aus Beteiligungen kommen.
+- 601995.SS folgte dem Hongkonger Bericht (Zahlungsströme gleich, Umsatz 0,05 Prozent darüber). Die Marge von 68,6 Prozent ist auf dieser Grundlage richtig.
+- 688981.SS und 688235.SS unterscheiden sich nur in der Währung. Yahoo rechnete dort in US-Dollar wie die Firmen in ihren Berichten nach internationalen oder amerikanischen Regeln.
+- Nie den Mittelfluss des einen Berichts durch den Umsatz des anderen teilen. Firmen mit Notierung in Hongkong veröffentlichen zwei Berichte mit verschiedenen Mittelflüssen. Die Werte „etwa 94“ für 601995.SS und „etwa minus 199“ für 601456.SS entstanden so und sind falsch.
+- Die Abgrenzung passt auf 21 von 25 geprüften Finanzwerten (Stand 26.12.2026, zum Teil nur mit Zahlen von Eastmoney). Die übrigen vier sind auch in Hongkong notiert: 601995.SS, 601456.SS, 601881.SS und 601319.SS. Eine Abweichung, die weder diese beiden Posten noch der Hongkonger Bericht erklären, bleibt ein Befund und wird geprüft.
+
+Zurückgehalten wird eine solche Marge nur, wenn dieselbe Zeile einen von Hand ersetzten Jahresumsatz mit anderer Abgrenzung zeigt (002939.SZ und 601456.SS).
+
+### 28.12.2026: FCF-Marge von Guolian Minsheng Securities
+
+Die FCF-Marge von 601456.SS (minus 145,4 Prozent, zwölf Monate bis 30.06.2026) und der Begleitwert Rule of X (427,8) bleiben leer, ebenso bei der Hongkonger Notierung 1456.HK. Der gezeigte Jahresumsatz stammt seit dem 30.10.2026 aus dem Bericht für das chinesische Festland (7.673,4 Mio. CNY für 2025, PDF-Seite 171). Beim Abruf vom 18.11.2026 beruhte Yahoos Marge dagegen auf dem Hongkonger Bericht: Mittelabfluss aus dem Geschäft und Investitionen stimmten für dieselben zwölf Monate auf tausend CNY mit ihm überein (minus 16.107.487 und 306.515 Tausend CNY). Der Umsatz dieser zwölf Monate beträgt nach dem Festlandbericht 8.232,3 Mio. CNY, nach dem Hongkonger Bericht 11.131,8 Mio. CNY. Yahoo rechnete mit 11.289,7 Mio. CNY, also 1,4 Prozent mehr als der Hongkonger Bericht; der Grund dafür ist nicht bekannt. Beide Berichte sind nebeneinander richtig, sie folgen anderen Bilanzregeln. Leer bleibt die Marge, bis ein neuer Wert von Hand geprüft und die Zeile der Handtabelle entfernt ist, auch wenn Yahoo später auf den Festlandbericht umstellt.
+
+Der Begleitwert 427,8 war schon vorher nur das Wachstum (2,3 mal 186,0), denn das Bewertungsmodell verwendet keine Marge, wenn der Mittelfluss der letzten zwei Jahre zusammen negativ ist. Aus demselben Grund stand die Marge nie im Filter; dort kommt nur der Satz hinzu. Prüfdatum ist der 30.04.2027. `seenValue` fehlt in dieser Zeile, weil die Tabelle dort nur positive Werte annimmt; eine Änderung beim Anbieter meldet sich hier also nicht von selbst.
+
+## 28.12.2026: vier FCF-Margen auf einem widerlegten Zwölfmonatsumsatz
+
+Bei diesen Firmen nennen die Berichte für dieselben zwölf Monate bis 30.09.2026, in derselben Währung und Abgrenzung, einen anderen Umsatz als den, durch den die Marge geteilt wurde. Die Marge bleibt leer, bis eine Person die Zeile in `reviewHolds` entfernt. Ein eigener Wert wird nicht eingetragen. Beträge in Mio.
+
+| Firma | Umsatz in der Marge | Umsatz nach den Berichten | Marge bis dahin | Marge nach den Berichten | Ursache |
+|---|---|---|---|---|---|
+| PARADEEP.NS, PARADEEP.BO | 123.037,8 INR | 239.389,5 INR | -34,1 % | -17,5 % | Yahoo führte beim Abruf für das Geschäftsjahr bis 31.03.2026 nur 101.911,7 statt 218.263,4 Mio. INR |
+| AAUC, AAUC.TO | 944,9 USD | 1.546,3 USD | +17,2 % | -16,1 % | Yahoo vertauschte 2025 und 2024; dazu nur 28,0 statt 438,6 Mio. USD Investitionen (Ursache nicht bekannt) |
+| JAN | 1.008,0 USD | 840,9 USD | 15,2 % | 18,3 % | Yahoo begann mit dem Pro-forma-Umsatz 2025 aus dem Börsenprospekt (771,2 statt 604,0) |
+| HL, HL.SW, 1HL.MI, HCL.DE, HLMI.VI | 1.822,8 USD | 1.503,7 USD ohne, 1.658,5 USD mit Casa Berardi | 29,2 % | 35,3 % ohne, rund 34 % mit Casa Berardi | Jahr 2025 wie zuerst gemeldet (mit der Mine), abgezogen aber die neu ausgewiesenen neun Monate 2025 (ohne sie); so blieb der Umsatz der Mine aus dem ganzen Jahr 2025 in der Summe (319,1) |
+
+Der Mittelfluss aus dem Geschäft stimmt in allen vier Fällen mit den Berichten überein, die Investitionen bei PARADEEP und JAN. Bei HL teilten auch P/S (4,32) und EV/Sales (3,89) durch denselben Umsatz und bleiben deshalb mit leer. findash lässt dort neben einem leeren EV/Umsatz auch das EV/EBITDA leer. Das ist Vorsicht und kein Beleg, dass dieser Wert falsch war; findash sagt das im Satz dazu. Bei den drei anderen war der Umsatz in den Kursdaten von Yahoo am 26.12.2026 richtig, P/S und EV/Sales bleiben stehen.
+
+**Der Fall HL betrifft auch unsere eigene Rechnung.** `scripts/fcf-ttm-overlay.js` bildet die Marge aus SEC-Daten als letztes Geschäftsjahr plus laufende Monate minus Vorjahresmonate. Weist eine Firma nach einem Verkauf die Vorjahresmonate neu aus, steht das alte Geschäftsjahr auf einer anderen Grundlage als der Abzug. Erkennbar ist das daran, dass die SEC-Daten für dieselben Vorjahresmonate zwei verschiedene Umsätze führen (bei Hecla 974,9 und 740,3). Eine Prüfung im Programm gab es dafür am 28.12.2026 noch nicht.
+
+Gemessen an den Paketen vom 26.12.2026, vorher (Stand badcb0cc) und nachher:
+
+| Firma | Score | Rang volle Liste | Rang Kurzliste | Rule of X |
+|---|---|---|---|---|
+| AAUC | 73,5 auf 73,1 | Materials 79 auf 86 | 61 auf 66 | 121,5 auf 104,3 |
+| HL | 71,2 auf 69,6 | Materials 104 auf 116 | 78 auf 82 | 86,5 auf 57,4 |
+| JAN | 66,3 auf 66,0 | Immobilien, ohne Rang | ohne Rang | 195,4 auf 180,1 |
+| PARADEEP.NS | 69,8 unverändert | Materials 113 auf 112 | Small Caps 32 unverändert | 48,7 auf 82,8 |
+
+In der Bewertung zählt ohne Marge das Wachstum allein, auf dem Board bleibt der Begleitwert leer. Bei AAUC kommt damit dasselbe heraus wie mit der richtigen Marge, denn eine negative Marge zählt dort nicht. Bei HL und JAN liegt die Marge nach den Berichten über der gezeigten, mit ihr stünde die Rule of X bei rund 92,7 und 198,4. Beide Scores sind deshalb zu niedrig, bis ein geprüfter Wert da ist.
+
+Zwölf weitere Firmen ändern ihren Score um 0,1, weil sich die Vergleichswerte ihrer Branche leicht verschieben (2245.HK, 010130.KS, CMOCTEZ.MX, LUN.TO, 688035.SS, JUBLINGREA.NS, 002648.SZ, 002064.SZ, 601609.SS, 002408.SZ in Materials; 8803.T und 5200.KL bei Immobilien). Um mehr als einen Rang bewegen sich außer AAUC und HL nur 001246.SZ (Materials 82 auf 80, Kurzliste 64 auf 62) und 8803.T (Übersicht der Small Caps 154 auf 152). AAUC verlässt die Liste Rule of 40 (Rang 270), 6505.TW kommt auf Rang 333 hinzu.
+
+Kein Fehler, sondern eine andere Abgrenzung: 1THC.MI. Yahoos 23.626 Mio. USD enthalten 1.472 Mio. USD aus einer Vertragsauflösung, die Tenet in einer eigenen Zeile führt (646, 413 und 413 in den drei Quartalen 2026). Ohne sie sind es 22.154 Mio. USD wie bei der Notierung in New York.
+
+## 28.12.2026: Allied Gold, Notierung in Toronto (AAUC.TO)
+
+Die 14 Zeilen vom 30.10.2026 zu den vertauschten Jahren 2025 und 2024 galten nur für AAUC in New York. AAUC.TO bekommt von Yahoo dasselbe Datenpaket mit denselben vertauschten Jahren. Der Filter zeigte dort deshalb ein Umsatzwachstum über drei Jahre von 2,94 Prozent pro Jahr, richtig sind 25,76 Prozent (von 669,6 Mio. USD für 2022 auf 1.331,8 Mio. USD für 2025, 40-F Seite 7 und Abschluss 2023). Die Zeilen tragen jetzt `listingAliases: ["AAUC.TO"]`.
+
+Eine Sperre war hier nicht nötig, weil die richtigen Jahreswerte schon belegt in der Tabelle stehen. Andere gezeigte Werte von AAUC.TO beruhen nicht auf den Jahresreihen: Das Umsatzwachstum von 45,4 Prozent vergleicht Quartale, die übrigen Kennzahlen sind Kursdaten. Score und Rang ändern sich bei keiner Firma, weil AAUC.TO als Zweitnotierung auf keinem Board steht (gemessen an den Paketen vom 26.12.2026). Liefert Yahoo das Geschäftsjahr 2026, bleibt die Reihe wie bei AAUC leer, bis das neue Jahr geprüft eingetragen ist.
+
+## 28.12.2026: Honeywell, FCF-Marge, P/S und EV/Sales
+
+Honeywell hat am 29.06.2026 die Luftfahrtsparte (Honeywell Aerospace, HONA) abgespalten und weist sie seit dem Bericht zum dritten Quartal 2026 rückwirkend nicht mehr im Umsatz aus. Es ist dieselbe Ursache wie bei Hecla: Das Geschäftsjahr 2025 steht mit der Sparte in der Rechnung, die abgezogenen neun Monate 2025 ohne sie. Beträge in Mio. USD, zwölf Monate bis 30.09.2026.
+
+| Größe | gezeigt | nach den Berichten ohne Luftfahrt |
+|---|---|---|
+| Umsatz | 37.743 (37.442 minus 14.703 plus 15.004) | 20.246 (19.945 minus 14.703 plus 15.004) |
+| P/S | 1,97 | rund 3,7 |
+| EV/Sales | 2,22 | rund 4,1 |
+| FCF-Marge | 2,6 % | nicht bekannt |
+
+Für das vierte Quartal 2025 bleiben in der alten Summe 22.739 übrig, der Geschäftsbericht nennt 9.758. Auch mit der Luftfahrt bis zur Abspaltung ergeben die gemeldeten Quartale nur 33.614. Der Mittelfluss aus dem Geschäft (1.947) enthält die Luftfahrt bis zur Abspaltung, die Investitionen (980) sind gemischt wie der Umsatz. Den Mittelfluss 2025 ohne Luftfahrt nennen die gelesenen Berichte nicht. Die richtige Marge steht deshalb nicht fest und kann auch unter der gezeigten liegen.
+
+Die 19.945 sind der Nettoumsatz des Jahres 2025 ohne Luftfahrt (8-K vom 29.06.2026, Anlage 99.2). Die Zeile darüber, der Umsatz der Segmente mit 19.915, lässt Quantinuum mit 30 Mio. USD aus und passt nicht zu den neun Monaten, die Nettoumsatz sind. Neben dem leeren EV/Umsatz lässt findash auch das EV/EBITDA leer. Das ist Vorsicht und kein Beleg, dass dieser Wert falsch war.
+
+Die Sperre gilt für HON, 1HON.MI, ALD0.DE und HON2.VI, nicht für Honeywell Aerospace. Das Umsatzwachstum von 1,3 Prozent vergleicht zwei Quartale ohne Luftfahrt und bleibt stehen. Prüfdatum ist der 30.04.2027.
+
+Gemessen an den Paketen vom 26.12.2026 gegen den Stand mit den vier Firmen vom selben Tag: Honeywell geht von Score 48,3 auf 48,0 und bei Industrials von Rang 962 auf 971, weil ohne Marge das Wachstum allein zählt. INRN.SW (50,6 auf 50,7) und 089860.KS (42,5 auf 42,6) ändern ihren Score um 0,1, kein anderer Score ändert sich. Um mehr als einen Rang bewegt sich dort sonst nur DKSH.SW mit zwei Plätzen, ohne eigene Änderung.
+
 ## Fehlende Vorjahresquartale (`vendorGap`, PR #116, 07.11. und 12.11.2026)
 
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.
 
 Die Füllung gilt nur, solange alles dazu passt, und das wird bei jedem Lauf neu geprüft, auch für eine schon gespeicherte Füllung (Codex-Prüfrunden 2 und 3 am 12.11.2026). Weichen Währung, Einheit, Faktor, Zeitraum oder Quelle der Zelle ab, steht das Vergleichsdatum zweimal in der Reihe oder lassen sich die Berichtszeiträume nicht Stelle für Stelle zuordnen (andere Länge oder andere Enden), bleibt die Zelle leer mit `context-changed`. War die Quelle beim Abruf noch nicht veröffentlicht, bleibt sie leer mit `not-public-at-fetch` und wird gefüllt, sobald ein späterer Abruf das belegt. Liefert der Anbieter später selbst eine Zahl, bleibt die Zelle leer mit `vendor-value-changed`. Jede solche Zurückhaltung trägt den Formatvermerk `holdFormat: 2` und bewahrt die ganze gespeicherte Kette auf. Eine ältere Zurückhaltung ohne diesen Vermerk bleibt leer mit `legacy-hold-unverified`, bis der Anbieter die Zelle neu liefert. Absicherung: `tests/hand-table-sdhand4b-20261107.test.js`.
+
+## 25.12.2026: EBOS, Jahreszahlen in falscher Währung
+
+EBOS (EBO.AX, EBO.NZ, EBOSF, EBOSY) berichtet in australischen Dollar. Der Anbieter liefert die Jahreszahlen in neuseeländischen Dollar und schreibt das auch dazu (`currencyCode: NZD`, abgerufen am 25.12.2026).
+Unser Abruf verliert dieses Kennzeichen und liest sie als australische Dollar; sie liegen deshalb um 1,2165 (2026), 1,0768 (2025) und 1,0926 (2024) über den gedruckten. Gezeigt wurden 24,2 Prozent Umsatzwachstum, laut Geschäftsbericht sind es 9,9 Prozent.
+
+Warum eine Sperre und keine Korrektur: Der Fehler betrifft die ganze Jahresrechnung samt Bilanz und Cashflow. Nur den Umsatz zu ersetzen, würde Margen und Kapitalrendite aus zwei Währungen mischen. Vorbild ist Wisdom Marine (2637.TW).
+P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, weil sie nicht auf den Jahreszahlen beruhen oder Verhältnisse innerhalb einer Währung sind. Gewinn- und Buchwertrendite im Bewertungs-Export fallen weg, sie beruhen auf denselben Jahreszahlen.
+Offen: KGV (15,98 gezeigt, aus dem gedruckten Gewinn je Aktie rund 17,0) und Ausschüttungsquote von EBO.AX passen nicht zum Geschäftsbericht. Beide kommen fertig vom Anbieter, die Ursache ist ungeklärt; diese Sperre ändert sie nicht.
+
+Grenze: Der Fingerabdruck besteht aus Name und Berichtswährung, weil die gespeicherten Beträge täglich mit dem Kurs umgerechnet werden. Er meldet deshalb nicht, wenn die Zahlen wieder stimmen.
+Entfernt werden die vier Zeilen, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 13.486,7 und 12.266,9 Mio. AUD übereinstimmt; spätestens nachprüfen im Februar 2027. Eine gespeicherte Sperre verschwindet erst mit dem nächsten vollen Abruf der Notierung.
+
+## 25.12.2026: Xero, Jahreszahlen in falscher Währung
+
+Dieselbe Ursache wie bei EBOS, nur umgekehrt: Xero (XRO.AX) berichtet in neuseeländischen Dollar, der Anbieter liefert die Jahreszahlen in australischen (`currencyCode: AUD`, abgerufen am 25.12.2026), und unser Abruf liest sie als neuseeländische.
+Sie liegen deshalb beim 0,8339fachen (2026), 0,9088fachen (2025) und 0,9173fachen (2024) der gedruckten. Gezeigt wurden 20,15 Prozent Umsatzwachstum; aus den Zahlen der Jahresmeldung errechnen sich 30,9 Prozent.
+
+Gesperrt statt korrigiert aus demselben Grund wie bei EBOS: Die ganze Jahresrechnung ist betroffen. Wachstum und Dreijahreswachstum werden leer; P/S, EV/Sales, Bruttomarge und Eigenkapitalrendite bleiben, sie beruhen auf den letzten zwölf Monaten.
+Die Sperre hebt sich nicht von selbst auf. Entfernt wird die Zeile, sobald der Abruf die Währung der Jahreszahlen übernimmt und der Jahresumsatz mit 2.753,1 und 2.102,7 Mio. NZD übereinstimmt; spätestens nachprüfen im Februar 2027. Gefunden bei der Zählung der Währungszeichen (nächster Abschnitt).
+
+## 25.12.2026: Beträge in der falschen Währung gelesen, neun weitere Firmen
+
+Der Anbieter schreibt an jede Jahreszeile eine Währung (`currencyCode`), der Abruf verliert dieses Zeichen. Bei der Zählung über alle Board-Notierungen wurden die Zeichen mit der gespeicherten Berichtswährung verglichen und die Abweichungen am Firmenbericht geprüft. Korrigiert ist nur, was ein Bericht belegt.
+
+| Firma | Fehler | Korrektur | Beleg |
+|---|---|---|---|
+| Amicro 2065.HK, Denglin 9917.HK, HOSIN 2681.HK, Xinde 7672.HK, Adaspace 6935.HK, RelyEZ 9621.HK | Abschluss in Yuan, der Anbieter nennt keine Berichtswährung, der Abruf nahm den Hongkong-Dollar: alle Beträge rund 15 Prozent zu klein, KUV rund 17 Prozent zu hoch | Zeile in `configs/reporting-currency-hand-table.json` | Börsenprospekte vom 30.10. und 05.11.2026, Seite und Zitat je Zeile |
+| SMIC 688981.SS | Abschluss in US-Dollar, der Anbieter nennt Yuan: Jahres- und Quartalsreihen 6,7-mal zu klein | Zeile in `configs/statement-currency-hand-table.json` | Jahresergebnisse 2025, PDF-Seite 29 |
+| Compass CPG.L, CMPGF, XGR2.DE | Umsatz 2022 zum Kurs des Bilanzstichtags statt zum Jahresdurchschnitt umgerechnet: 28,5 statt rund 32,7 Mrd. USD, Dreijahreswachstum 17,4 statt rund 12,2 Prozent | Jahr 2022 zurückgehalten | Jahresergebnisse 2023, PDF-Seiten 46 und 103 |
+| Denglin 9917.HK | Unter 2022 steht der Umsatz der vier Monate bis 30.04.2026: Dreijahreswachstum minus 5,1 Prozent | Jahr 2022 zurückgehalten | Börsenprospekt, PDF-Seiten 19 und 347 |
+| Xinde 7672.HK | Unter 2022 steht ebenfalls der Umsatz der vier Monate bis 30.04.2026 (359,672 Mio. CNY): Dreijahreswachstum 41,2 Prozent | Jahr 2022 zurückgehalten | Börsenprospekt, PDF-Seite 278 |
+| Pasqal PSQL | Abschluss in Euro, der Anbieter liefert die Jahreszahlen seit November in US-Dollar, der Abruf las sie als Euro (Umsatz 2025 und 2024 um 17 und 4 Prozent zu groß): Wachstum 430 statt 369 Prozent, Rang 7. Der Zwölfmonatsumsatz des Anbieters (23,7 Mio.) passt nicht zu den Berichten (17,1 Mio. EUR bis 30.06.2026) | Kein Score; Wachstum, P/S, EV/Sales und Bruttomarge leer | Prospekt vom 18.09.2026, Seite F-46; Halbjahresabschluss, gedruckte Seite 3 |
+
+Die Währungszeilen wirken erst mit einem neuen Vollabruf der Firma; beide Tabellen erzwingen ihn im nächsten Tageslauf. Das Umsatzwachstum der sechs Firmen und von SMIC ändert sich nicht, weil Zähler und Nenner denselben Faktor tragen.
+Die Yuan-Zeilen gelten bis zum belegten Zeitraum (`provenThrough`); meldet der Anbieter Neueres, bleiben die Beträge leer, bis der neue Bericht eingetragen ist. Die Notierung 0981.HK von SMIC liest der Abruf schon in US-Dollar.
+Offen: Bei SMIC weicht das zweite Quartal 2026 des Anbieters (3.127,1 Mio. USD) vom Quartalsbericht ab (3.005,6 Mio. USD), das dritte Quartal stimmt. Auch das vierte Quartal 2025 (2.577,6 gegen 2.488,7 Mio. USD, Jahresergebnisse 2025, PDF-Seite 17) und das erste Quartal 2026 (2.594,2 gegen 2.505,5 Mio. USD) weichen ab.
+Sichtbar ändert sich außerdem: Amicro, Denglin, Xinde und Adaspace verlieren die Bewertungskennzahlen und HOSIN und RelyEZ das KGV, weil Abschluss und Kurs jetzt erkennbar in zwei Währungen stehen. Bei SMIC steigt der Buchwert zum Börsenwert von rund 4 auf rund 28 Prozent. Scheitert der Vollabruf, bleiben die alten Werte stehen; bei Denglin und Xinde wird dann die ganze Umsatzreihe zurückgehalten, weil das gesperrte Jahr in Yuan eingetragen ist, und beide verlieren bis zum nächsten Abruf den Score.
+Umsatz im erzwungenen Vollabruf (26.12.2026): Yahoo liefert seit dem 08.12.2026 für viele Firmen keinen `totalRevenue`; der Abruf behält dann den gespeicherten Umsatz, aber nur unter derselben Währung. Bei den sechs Hongkong-Firmen war der gespeicherte Hongkong-Dollar nur unsere Annahme, der Umsatz wäre deshalb verloren gegangen, mit ihm Wachstum und Score. Seitdem gilt eine angenommene Währung als die belegte der Tabellenzeile (`relabelGuessedCurrency`), die Beträge bleiben die des Anbieters. Offen: Bei Compass (CPG.L, CMPGF, XGR2.DE) hält der Schutz vor verlorenem Umsatz jeden Vollabruf an, solange der Ausfall dauert, weil das gesperrte Jahr 2022 wie ein verlorener Umsatz aussieht; Kurs und Börsenwert laufen weiter, neue Abschlusszahlen kämen erst danach.
+
+Die Eigenkapitalrendite von Pasqal bleibt sichtbar und ist nicht nachgeprüft. Die Bruttomarge (60,65 Prozent) ist seit dem 26.12.2026 leer (`metricHolds`): Sie beruht auf dem falschen Zwölfmonatsumsatz, aus den Berichten ergeben sich für 2025 rund 49 Prozent.
+
+## 26.12.2026: Vinhomes, KUV mit der halben Aktienzahl
+
+Vinhomes (VHM.VN) hat im August 2026 Gratisaktien im Verhältnis 1:1 ausgegeben; seitdem sind es 8.214.824.008 Aktien (Quartalsabschluss zum 30.09.2026, PDF-Seite 59). Der Anbieter rechnete beim Vollabruf vom 04.12.2026 noch mit der Hälfte. Der Börsenwert stimmt seit dem Lauf vom 26.12. wieder (15,96 Mrd. USD), P/S (0,75) und EV/Sales (2,15) stammen aber aus dem alten Vollabruf; aus dem Umsatz der zwölf Monate bis 30.09.2026 (305.444 Mrd. VND) ergibt sich ein P/S von rund 1,4. Beim Gewinn je Aktie des zweiten Quartals 2026 sind die Gratisaktien dagegen doppelt eingerechnet (1.374,5 statt rund 2.761 Dong; Abschluss: 8.395 Dong in neun Monaten, 2.523 im dritten Quartal, PDF-Seite 11), dadurch ist auch das P/E (5,12) falsch. P/S, EV/Sales, P/E und die Quartalsgewinne je Aktie bleiben leer (`reviewHolds`), bis die Zeile entfernt ist; nachprüfen nach dem nächsten Vollabruf Anfang Januar 2027.
+
+## 26.12.2026: koreanische Quartale
+
+Drei koreanische Firmen hatten beim Anbieter Quartalszahlen, die nicht zu ihren Berichten im amtlichen Register DART passen. Die falschen Zellen sind leer, ersetzt wird nichts. Beträge in Mrd. Won, Konzernabschluss.
+
+| Firma | Zelle | Anbieter | Bericht | Woher die falsche Zahl kommt |
+|---|---|---|---|---|
+| Hanmi Science 008930.KS | Umsatz 3. Quartal 2025 | 362,1 | 342,5 | gleich Umsatz plus Ergebnis aus Beteiligungen (19,6), bis auf wenige Won genau |
+| Hanmi Science | Umsatz 4. Quartal 2025 | 285,7 | 344,0 (Jahr minus neun Monate) | Jahresumsatz minus neun Monate, in denen das Ergebnis aus Beteiligungen (58,4) mitgezählt ist |
+| Hanmi Science | Umsatz 1. Quartal 2026 | 375,6 | 353,7 | gleich Umsatz plus Ergebnis aus Beteiligungen (21,9) |
+| Hanmi Science | Bruttogewinn 3. Quartal 2025 | 362,1 | keiner, der Umsatz ist 342,5 | gleich dem falschen Umsatz, also größer als der gemeldete |
+| CJ CheilJedang 097950.KS, 097955.KS | Umsatz 4. Quartal 2025 | 5.457,4 | 7.005,7 (Jahr minus angepasste neun Monate) | Jahresumsatz minus die neun Monate vor ihrer Anpassung (21.885,1 statt 20.336,9) |
+| Daewoong Pharmaceutical 069620.KS | Umsatz 2. Quartal 2026 | 400,2 | 448,5 | Umsatz der Muttergesellschaft allein, die anderen Quartale sind Konzernzahlen |
+
+Belege: DART, Gesamtergebnisrechnung des Konzerns, Adresse und Zitat je Zeile in `configs/financial-known-cases.json`. Der Text auf der Seite nennt bei Hanmi nur beide Zahlen und nicht die Herkunft.
+
+Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi zeigt 5,73 statt 0,22 Prozent Umsatzwachstum, der Score steigt von 52,2 auf 56,2. Wachstum, Score und Rang von CJ und Daewoong bleiben durch diese sechs Zeilen gleich.
+
+**CJ CheilJedang, Jahresumsätze.** Die Firma hat ihr Futtermittelgeschäft (CJ Feed&Care und 13 weitere Gesellschaften) verkauft, der Vertrag ist vom Oktober 2025, abgeschlossen war der Verkauf im März 2026. Seit dem Jahresbericht 2025 steht es als aufgegebenes Geschäft außerhalb des Umsatzes. Der Anbieter mischt beide Fassungen in einer Reihe:
+
+| Jahr | Anbieter | Jahresbericht 2025, ohne Futtermittel | Jahresbericht 2023, mit Futtermittel |
+|---|---|---|---|
+| 2025 | 27.342,6 | 27.342,6 | |
+| 2024 | 27.239,7 | 27.239,7 | |
+| 2023 | 29.023,5 | 26.822,4 | 29.023,5 |
+| 2022 | 30.079,5 | nicht ausgewiesen | 30.079,5 |
+
+Zwei Zeilen leeren deshalb die Jahre 2023 und 2022. Bis zum 28.12.2026 gab es nur die Zeile für 2023, und 2022 fiel nach der Regel für Jahresreihen mit weg. Diese Regel greift aber nur, solange der Anbieter für 2023 einen Wert schickt. Im nachgestellten Abruf mit leerem Jahr 2023 kam 2022 zurück, und das Wachstum von minus 3,13 Prozent stand wieder ohne Begründung da. Folgen für beide Notierungen:
+
+- Das Umsatzwachstum über drei Jahre (bisher minus 3,13 Prozent im Jahr) ist leer, und der Filter nennt den Grund. Mit 2023 ohne Futtermittel wäre das Wachstum 2024 gegen 2023 plus 1,6 statt minus 6,1 Prozent.
+- Die Achse Beschleunigung ist leer. Sie verglich das Wachstum 2025 gegen 2024 mit dem Wachstum 2024 gegen 2023.
+- Die Achse Bruttogewinnwachstum vergleicht die Marge 2025 jetzt mit 2024 statt mit 2022, von Hand gerechnet minus 5,0 statt minus 4,2 Prozent.
+- Das Umsatzwachstum von 7,01 Prozent (drittes Quartal 2026 gegen drittes Quartal 2025), die Jahre 2025 und 2024 und das P/S bleiben. Score und Rang bewegen sich über die beiden Achsen, die Messung steht am 26.12.2026 noch aus.
+- Bruttogewinn und Betriebsergebnis für 2023 und 2022 enthalten das Futtermittelgeschäft ebenfalls (2023: 6.052,6 statt 5.896,5 und 1.291,6 statt 1.369,9). Der Bruttogewinn dieser Jahre wird nur im Verhältnis zum Umsatz gelesen und fällt damit von selbst weg. Das Betriebsergebnis bleibt stehen: Die Achse Kapitalrendite teilt es durch das Kapital desselben Jahres, das 2023 und 2022 auch noch mit Futtermittel gerechnet ist.
+- Beide Zeilen tragen das Feld `scopeBreak`. Es sagt, dass dieses Jahr und alle älteren ein Geschäft enthalten, das in den neueren Jahren fehlt. Nur mit diesem Feld gelten die nächsten drei Punkte, keine andere Firma ist betroffen.
+- Die ganze Reihe der Jahresumsätze wird zurückgehalten, wenn der Anbieter den Betrag für 2023 oder 2022 ändert, einer der beiden bekannten Beträge an einer anderen Stelle steht, ein Jahresende nicht der 31.12. ist oder die Jahre doppelt oder nicht der Reihe nach kommen. Dann ist offen, auf welcher Seite des Verkaufs eine Zahl steht. Das gilt auch für ein falsches Enddatum bei einem neueren Jahr. Schickt der Anbieter wieder die geprüfte Reihe, endet das Zurückhalten beim nächsten Vollabruf.
+- Alle Jahre bis 2023 bleiben auch dann leer, wenn der Anbieter 2023 oder 2022 leer schickt oder weglässt.
+- Der Filter nennt für das leere Wachstum über drei Jahre genau einen Grund: den Verkauf, oder bei zurückgehaltener Reihe, dass der Anbieter die Jahresumsätze anders liefert als zuletzt geprüft. Reichen die drei Jahre nur noch bis 2024 zurück, also ab dem Jahresumsatz 2027, erscheint das Wachstum wieder von selbst.
+- Eine weitere Zeile für den Jahresumsatz von CJ müsste das Feld ebenfalls tragen, sonst lehnt die Prüfung der Tabelle sie ab. Das jüngste Jahr mit diesem Feld gilt als letztes Jahr vor dem Verkauf.
+
+Der Filter nennt den Grund einer leeren Jahreszelle nur, wenn er vom Wachstum über drei Jahre spricht. Das betrifft außer CJ auch Covivio (COV.PA, COVI.VI), Compass (CPG.L, CMPGF, XGR2.DE), Denglin (9917.HK) und Xinde (7672.HK). Die Gründe der übrigen gesperrten Jahre handeln vom Wachstum über ein Jahr oder von einem fehlenden Umsatz und würden dort in die Irre führen.
+
+Grenzen:
+
+- Das Wachstum von Hanmi beruht jetzt auf dem Jahr 2025 gegen 2024, weil das Vorjahresquartal leer ist. Aus den Berichten ergeben sich für das dritte Quartal 2026 5,95 Prozent.
+- Die Margenachse von Hanmi vergleicht jetzt das dritte Quartal 2026 mit dem zweiten Quartal 2026 statt mit dem Vorjahresquartal, weil die drei Quartale davor keinen Umsatz mehr haben. Sie fällt deshalb von 19,0 auf 10,2 (Rangwert von 0 bis 100).
+- Die Prüfung auf einen Einmalertrag ist bei allen drei Firmen nicht mehr möglich, weil von den letzten vier Quartalen eines oder mehrere fehlen.
+- Die Quartalszeilen für CJ und Daewoong sind Vorsorge: Heute verändern sie Wachstum und Score nicht, ohne sie würden die falschen Quartale später zur Vergleichsbasis.
+- Eine Zeile hebt sich nie selbst auf. Ändert der Anbieter den Wert, bleibt die Zelle leer, bis die Zeile geprüft und entfernt ist.
+- Nicht geändert: Bei Hanmi steht im zweiten und dritten Quartal 2026 ein Bruttogewinn in Höhe des Umsatzes. Die Firma weist im Konzernabschluss keine Umsatzkosten und keinen Bruttogewinn aus, deshalb ist kein richtiger Wert belegt.
+
+Offen bis Februar 2027: Diese vier Werte sind ebenfalls falsch, heute aber auf keiner Seite zu sehen. Sie müssen leer sein, bevor das vierte Quartal 2026 kommt, denn dann werden sie zur Vergleichsbasis. Das gehört zusammen mit der Änderung am Umsatzschutz (nächster Absatz).
+
+| Firma | Zelle | Anbieter | Richtig | Rechnung |
+|---|---|---|---|---|
+| Hanmi Science | Bruttogewinn 4. Quartal 2025 | 26,4 | 84,8 | Anbieterwert plus das Ergebnis aus Beteiligungen der neun Monate (58,4) |
+| Hanmi Science | Bruttogewinn 1. Quartal 2026 | 103,1 | 81,2 | Anbieterwert minus das Ergebnis aus Beteiligungen (21,9) |
+| CJ CheilJedang | Bruttogewinn 4. Quartal 2025 | 1.177,4 | 1.435,0 | Jahr minus angepasste neun Monate |
+| CJ CheilJedang | Betriebsergebnis 4. Quartal 2025 | 204,8 | 295,9 | Jahr minus angepasste neun Monate |
+
+Die beiden Werte für Hanmi sind abgeleitet und stehen so in keinem Bericht, weil die Firma im Konzernabschluss keinen Bruttogewinn ausweist.
+
+Offen, neue Quartale: Solange Yahoo keinen `totalRevenue` liefert, hält der Schutz vor verlorenem Umsatz in `pull-yahoo.js` jeden Vollabruf dieser vier Notierungen an, weil das geleerte Quartal wie ein verlorener Umsatz aussieht (dieselbe Lage wie bei Compass, nachgestellt am 26.12.2026). Die geleerten Jahre 2023 und 2022 von CJ zählen nach dem Code genauso. Kurs und Börsenwert laufen weiter, das vierte Quartal 2026 käme erst nach dem Ausfall oder nach einer Änderung dieses Schutzes. Liefert Yahoo den Umsatz wieder, kommt das neue Quartal, und die gesperrten Zellen bleiben leer.
+
+## 27.12.2026: Umsatznull und widersprüchliches Wachstum
+
+Boards, Filter und Ausschlussliste blenden dasselbe Umsatzwachstum aus, wenn der bestehende Börsenabgleich einer chinesischen A-Aktie widerspricht. Die zweite Regel betrifft genau minus 100 Prozent mit einem gespeicherten Umsatz von null im angezeigten Zeitraum: Die übrigen passenden Quartale erklären weniger als 98 Prozent des positiven Zwölfmonatsumsatzes. Fehlt dieser Umsatz, genügt ein positives Kurs-Umsatz-Verhältnis als Widerspruch. ALLO bleibt bei minus 100 Prozent, weil das spätere Quartal den gesamten Zwölfmonatsumsatz erklärt. Werte unter minus 100 Prozent bleiben unverändert. Abhängige Wachstumsanzeigen werden ebenfalls leer; Score und Rang ändern sich durch diese Regel nicht.
+
+Fairvest (FTA.JO und FTB.JO) erhält vier belegte Jahresumsätze für 2023 bis 2026, aus Tausend Rand in Rand umgerechnet. Das Jahreswachstum beträgt 18,3 Prozent. China Great Wall Securities (002939.SZ) erhält drei Jahresumsätze für 2023 bis 2025, das Jahreswachstum beträgt 29,2 Prozent. Das unbelegte Jahr 2022 bleibt leer. Die Berichte wurden am 27.12.2026 geöffnet und auf den gerenderten Seiten gelesen, Seite und Zitat stehen in der Handtabelle: Fairvest, Geschäftsberichte 2026, 2025 und 2024, PDF-Seiten 20, 19 und 17; China Great Wall Securities, Geschäftsbericht 2025, PDF-Seiten 113 und 14.
+
+Grenze: Ein neuer Anbieterjahrgang hält die gesamte korrigierte Jahresreihe leer, bis seine eigene belegte Zeile eingetragen ist. Nicht passende Anbieterwerte werden weiterhin nach den bestehenden Regeln zurückgehalten. Bei den ausgeblendeten chinesischen Firmen steckt das bezweifelte Wachstum weiterhin im Score, denn die Berechnung der Scores wurde hier nicht geändert. Die sieben belegten Jahreszeilen ändern dagegen die Scores von Fairvest und China Great Wall Securities und verschieben andere Scores um höchstens einige Zehntel, weil Vergleichsgruppen und Grenzwerte aus allen Firmen gelernt werden.
+
+### 28.12.2026: FCF-Marge von China Great Wall Securities
+
+Die FCF-Marge von 002939.SZ (7,4 Prozent, zwölf Monate bis 30.09.2026) und der Begleitwert Rule of X (74,6) bleiben leer. Yahoo teilt durch einen Umsatz von 4.137,3 Mio. CNY. Aus den Berichten der Firma ergeben sich 5.078,0 Mio. CNY: Geschäftsjahr 2025 mit 5.195.751.651,24 CNY (Geschäftsbericht 2025, PDF-Seite 113), abzüglich der ersten neun Monate 2025 mit 4.120.987.989,34 CNY, zuzüglich der ersten neun Monate 2026 mit 4.003.229.334,27 CNY (beide im Quartalsbericht zum 30.09.2026, PDF-Seite 8). Beide Seiten wurden gerendert gelesen, die des Quartalsberichts am 28.12.2026. Denselben Umsatz von 5.078 Mio. CNY nennt Yahoo selbst in seinen Kursdaten; die Zwölfmonatszeile lässt die Ergebnisse aus assoziierten Unternehmen und Gemeinschaftsunternehmen weg (940,7 Mio. CNY im selben Zeitraum). Sie ist also anders abgegrenzt und kein falscher Betrag. Leer bleibt die Marge, weil der gezeigte Jahresumsatz dieser Firma seit dem 27.12.2026 aus dem Geschäftsbericht stammt und sonst zwei Abgrenzungen in einer Zeile stünden. Fünf weitere chinesische Werte mit derselben Abgrenzung bei Yahoo (000712.SZ, 000750.SZ, 000166.SZ, 600909.SS, 601878.SS) behalten ihre Marge, denn dort ist kein Umsatz ersetzt.
+
+Die Zeile steht unter `reviewHolds` mit dem Feld `fcfMarginTTM`. Kein neuer Anbieterwert hebt sie auf, das Prüfdatum ist der 30.04.2027. Eine selbst gerechnete Marge ist nicht eingetragen. Anders als die übrigen Felder dieser Liste liest der Score die Marge: Die Achse Rule of X der Firma zählt danach nur das Wachstum, wie bei jeder Firma ohne Marge.
