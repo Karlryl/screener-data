@@ -592,7 +592,7 @@ Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and so
   its replacement is measured against it. The first report that prints its own day needs no proof.
 - **Every later part is held against it row by row**; the newest part that prints a row decides. Another amount empties the row
   (`later-filing-prints-another-figure`) and the sums that contain it, unless the part prints the sum again unchanged (`depends-on-a-restated-figure`).
-  Equal equity excuses nothing. A rounded repeat (up to 0.1 %) is no change. An amount that is the total of another day is a wrong date and is ignored.
+  Equal equity excuses nothing. A rounded repeat (within one printed unit of the later amount, up to 0.1 %) is no change. An amount that is the total of another day is a wrong date and is ignored.
 - A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`).
 
 Wrong figures this takes out of the store, each looked up in the data sets of both filings (total assets in USD million; before: the total of another day under this day):
@@ -613,6 +613,6 @@ What this cannot see, and what it costs:
 - About a fifth of the real sheets do not add up in the data sets, because rows printed per share class or subsidiary are left out there. Therefore the
   second proof exists. A later sheet that adds up neither way counts as a part, and the older whole sheet stays.
 - Weis Markets and Century Aluminum withdrew sheets and corrected them in tables of the changed rows only. No whole valid sheet exists, so these days are
-  empty, although the issuer printed the corrected totals. Question for the second AI: may a corrected total stand alone there?
-- A later row under the same name can be a sub-item (Dominion 2024-09-30: 18 beside 65,422) or the issuer's own careless rounding (Primoris 1,534.5 for
-  1,534.559). Both empty a right figure; no exception was made.
+  empty, although the issuer printed the corrected totals. Kept so for now; question for the second AI: may a corrected total stand alone there?
+- A later row can carry a wrong amount under the right name (Dominion's property on 2024-09-30: 18 for 65,422). It empties a right figure; only its size
+  gives it away, so no exception was made.
