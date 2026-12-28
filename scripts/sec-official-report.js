@@ -150,8 +150,10 @@ function printedSets(dir, cik) {
  */
 function printedStatements(opt, cik, facts, withdrawn) {
   const prints = {}, sets = printedSets(opt.print, cik);
-  for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
+  const taken = new Set(newestReports(facts, { asOf: opt.asOf, withdrawn }).all.map((d) => d.accn));
+  for (const doc of newestReports(facts, { asOf: opt.asOf }).all) {
     if (sets[doc.accn]) { prints[doc.accn] = sets[doc.accn]; continue; }
+    if (!taken.has(doc.accn)) continue;   // a withdrawn filing gives no figure; from the sets it shows what a whole sheet has
     const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };

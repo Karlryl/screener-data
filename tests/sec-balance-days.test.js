@@ -151,6 +151,19 @@ test('a fund prints net assets and no total of the other side; its whole sheet c
   const fund = (...later) => { const c = firm(...later); for (const s of Object.values(c.prints).flat()) s.rows = s.rows.filter((r) => r.concept !== 'us-gaap:LiabilitiesAndStockholdersEquity'); delete c.facts['us-gaap'].LiabilitiesAndStockholdersEquity; return c; };
   const alone = fund(next({ whole: true, cash: 90, marketable: 60 })); delete alone.prints.first;
   for (const c of [alone, fund(next({ whole: true, cash: 90, marketable: 60 }))]) { const r = day(c, D); assert.deepEqual(lines(r, 'cash', 'assets', 'liabilities', 'equity'), [90, 500, 200, 300]); assert.equal(r.assets.accn, 'next'); }
+  assert.equal(mio(day(fund(next({ whole: true, liabilities: 230 })), D).liabilities), 'later-filing-prints-another-figure', 'net assets and liabilities must give the total');
   const part = day(fund(next({ assets: 500, liabilities: 200, equity: 300, cash: 90 })), D);
   assert.deepEqual([mio(part.assets), part.assets.accn, mio(part.cash)], [500, 'first', 'later-filing-prints-another-figure']);
+});
+
+test('a sheet the issuer has withdrawn gives no figure, but it shows whether its replacement is whole (Compass Diversified, Weis Markets, Century Aluminum)', () => {
+  // The replacement prints a row for its own day that June 2025 does not have, and one amount keeps it from adding up.
+  const withdrawn = { hold: null, notices: [], rules: [{ notice: 'n', end: D, kind: 'quarter', from: '2026-08-01' }] }, corrected = (at) => { const c = firm(next(at)); c.prints.next[0].rows.splice(0, 0, { concept: 'us-gaap:AssetsOfDisposalGroupIncludingDiscontinuedOperationCurrent', label: 'Held for sale', values: { '202606|0': 5e6 } }); return c; };
+  const read = (c) => officialStatements({ cik: 1, facts: c.facts }, { asOf: '2026-12-19', prints: c.prints, withdrawn, filings: [{ form: '10-Q', filed: '2025-08-01', reportDate: D, accn: 'first' }, { form: '10-Q', filed: '2026-08-01', reportDate: E, accn: 'next' }] }).balance.find((r) => r.end === D);
+  const whole = read(corrected({ whole: true, cash: 90, marketable: 60, capital: 10 }));
+  assert.deepEqual([mio(whole.cash), mio(whole.assets), whole.assets.accn], [90, 500, 'next']);
+  const part = read(corrected({ assets: 500, total: 500, equity: 300, cash: 90 }));
+  assert.deepEqual([part.cash.value, part.assets.value], [null, null], 'neither the part nor the withdrawn sheet');
+  const again = read(firm({ accn: 'next', form: '10-Q/A', filed: '2026-08-01', own: D, at: { cash: 95, marketable: null } }));
+  assert.deepEqual([mio(again.cash), mio(again.assets)], [95, 500], 'the corrected report of the day itself needs no proof against the withdrawn one');
 });
