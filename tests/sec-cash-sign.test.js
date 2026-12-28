@@ -292,7 +292,20 @@ test('every reading of an acquisition names its months, its report and a short q
     const what = x.ticker + ' ' + x.label, key = [x.cik, x.concept, x.label].join('|'), isMonth = (m) => Number.isInteger(m) && m > 202000 && m < 203000 && m % 100 >= 1 && m % 100 <= 12;
     assert.ok(['purchase', 'business', 'unclear'].includes(x.holds) && isMonth(x.from) && isMonth(x.until) && x.from <= x.until && /^\d{10}-\d{2}-\d{6}$/.test(x.accn) && x.why, what); assert.ok(!seen.has(key), what + ' twice'); seen.add(key);
     for (const [, q] of x.why.matchAll(/"([^"]+)"/g)) assert.ok(q.split(/\s+/).length < 15, what);
-    if (x.holds !== 'unclear' && !/without its minus/.test(x.why)) assert.equal(investmentKind(x), 'acquisition', what + ' is decided by its name already');
+    // Beside the takeover of a whole firm the name of a row is not enough (Halozyme, second round, point 4): such an entry names the other row, and it says what the name says.
+    if (x.beside) assert.deepEqual([x.beside !== x.label, investmentKind(x)], [true, x.holds === 'purchase' ? 'intangible' : null], what + ' contradicts its name');
+    else if (x.holds !== 'unclear' && !/without its minus/.test(x.why)) assert.equal(investmentKind(x), 'acquisition', what + ' is decided by its name already');
+  }
+});
+test('research or single assets bought beside a whole firm: the note of each was read (Halozyme, Teladoc, Biogen, Cal-Maine, Eli Lilly)', () => {
+  const list = require('../configs/sec-line-readings.json').entries, of = (t) => list.filter((x) => x.ticker === t && x.beside).map((x) => ({ ...x, cik: 1 })), RND = 'PaymentToAcquireInProcessResearchAndDevelopmentNetOfCashAcquired';
+  // The annual report of 2025 as printed: Elektrofi is a business combination, Surf Bio "did not meet the definition of a business".
+  const at = (readings) => { const y = year(651.558, [[FIRMS, 'Acquisition of business, net of cash acquired', -725.965], ['halo:' + RND, 'Acquisition of in-process research and development, net of cash acquired', -287.771], CAP(-6.97)], { tol: 500, readings }); return y.freeCashFlow.value === null ? y.freeCashFlow.reason : y.freeCashFlow.value / 1e6; };
+  assert.deepEqual(of('HALO').map((x) => x.holds), ['business', 'purchase']); assert.equal(at(of('HALO')), 356.817);
+  for (const i of [0, 1]) assert.equal(at(of('HALO').map((x, n) => (n === i ? { ...x, holds: 'unclear' } : x))), 'capex:acquisition-content-unclear', 'a note that decides nothing leaves the amount open');
+  assert.equal(at(of('HALO').map((x) => ({ ...x, holds: 'purchase' }))).toFixed(3), '-369.148', 'both rows are read, not named'); assert.equal(at(of('HALO').map((x) => ({ ...x, holds: 'business' }))), 644.588);
+  for (const [t, month, concept] of [['TDOC', 202512, 'PaymentsToAcquireIntangibleAssets'], ['TDOC', 202609, 'PaymentsToAcquireIntangibleAssets'], ['BIIB', 202512, 'PaymentsToAcquireInProcessResearchAndDevelopment'], ['CALM', 202605, 'PaymentsToAcquireIntangibleAssets'], ['LLY', 202512, 'PaymentsToAcquireInProcessResearchAndDevelopment']]) {
+    assert.deepEqual(of(t).filter((x) => x.concept === 'us-gaap:' + concept && month >= x.from && month <= x.until).map((x) => x.holds), ['purchase'], t + ' ' + month);
   }
 });
 test('finished buildings are purchases, a debt taken over with them is not paid, and an empty cell is no zero', () => {
