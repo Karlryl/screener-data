@@ -1,91 +1,82 @@
 'use strict';
-// tests/official-long-series.test.js: the long series in the scoring snapshot (lib/official-snapshot.js, W17) and what the scoring makes of it.
+// tests/official-long-series.test.js: the pairs of fiscal years in the scoring snapshot (lib/official-snapshot.js, W17) and how far back the scoring reads them.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
-const { filedStatements } = require('../lib/sec-official-statements.js');
-const { longYears } = require('../lib/sec-long-years.js');
-const { cycleDamperFactor, cycleSeriesPair } = require('../src/scoring/score.js');
+const { officialStatements } = require('../lib/sec-official-statements.js');
+const { yearPairs } = require('../lib/sec-long-years.js');
+const { cycleYears, refuseMeasured, OPTION } = require('../lib/cycle-window.js');
+const { comparedYears } = require('../src/scoring/score.js');
 const { capitalEfficiency, roicStability } = require('../src/scoring/axes.js');
 const load = (...at) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', ...at), 'utf8'));
-const RAW = load('official-snapshot', 'raw.json').AIR, PARTS = load('official-snapshot', 'parts.json');
-const FX = { rates: PARTS.usdPerUnit }, ASOF = '2026-12-19', M = 1e6;
-// The facts of the 10-Ks stand in for the printed years here; the reader of the pages has tests of its own.
-const nrg = (() => { const facts = load('sec-long-years', 'nrg.json'), opt = { asOf: ASOF, sic: 4911 }, s = filedStatements(facts, opt);
-  Object.assign(s.years.find((y) => y.end === '2021-12-31').revenue, { value: 26989 * M, concept: 'Revenues' }); // as the page prints it; the facts alone give the contract part
-  return { ...s, cik: '0001013871', sic: '4911', longYears: longYears(facts, s, opt) }; })();
-const without = ({ longYears: gone, ...s }) => s;
-const change = (fn) => { const c = JSON.parse(JSON.stringify(nrg)); fn(c); return c; };
-const build = (statements, raw = RAW) => officialSnapshot(raw, { statements, fx: FX });
-const amounts = (list) => list.map((x) => (x === null ? null : x.value / M));
-const T = 0.2; // a threshold near the learned one of 27.12.2026 (0.193)
+const RAW = load('official-snapshot', 'raw.json').AIR, PARTS = load('official-snapshot', 'parts.json'), ASOF = '2026-12-19';
+const fbin = (() => { const f = load('sec-long-years', 'fbin.json'), opt = { asOf: ASOF, sic: f.sic, filings: f.filings, prints: f.prints }, s = officialStatements(f.facts, opt);
+  return { ...s, cik: f.cik, sic: f.sic, yearPairs: yearPairs(f.facts, s, opt) }; })();
+const change = (fn) => { const c = structuredClone(fbin); fn(c); return c; };
+const build = (statements, raw = RAW) => officialSnapshot(raw, { statements, fx: { rates: PARTS.usdPerUnit } });
 
-test('the printed years stay as they are; the long series begins with them and goes on with the older ones', () => {
-  const { snapshot, sources, empty } = build(nrg), plain = build(without(nrg)), long = snapshot.secAnnual;
-  assert.deepEqual(Object.keys(long).sort(), ['annualOpInc', 'annualRev', 'yearEnds']);
-  assert.equal(snapshot.annual.annualRev.length, 7);
-  assert.deepEqual(long.annualOpInc.slice(0, 7), snapshot.annual.annualOpInc);
-  assert.deepEqual([long.yearEnds[7], ...amounts(long.annualOpInc).slice(7, 12)], ['2018-12-31', 982, -741, 33, -4051, 1271]);
-  assert.deepEqual(amounts(long.annualRev).slice(7, 12), [9478, 9074, 8915, 12328, 15868]);
-  for (const k of Object.keys(long)) assert.equal(long[k].length, long.yearEnds.length, k + ': one place per year in every series');
-  // Everything outside the block is what it was, and each figure names its filing.
-  const { secAnnual, ...rest } = snapshot;
+test('changes and signs only, each with its filing; everything else in the record stays as it was', () => {
+  const { snapshot, sources, empty } = build(fbin), box = snapshot.yearPairs, { yearPairs: gone, ...without } = fbin, plain = build(without);
+  assert.deepEqual(Object.keys(box), ['ends', 'revenueChange', 'signNewer', 'signOlder']);
+  assert.ok(box.ends.length >= 7 && box.revenueChange.length === box.ends.length - 1);
+  assert.deepEqual(box.revenueChange.slice(0, 6).map((x) => Math.round(x * 1000) / 1000), [0.968, 0.996, 0.98, 0.984, 1.326, 1.057]);
+  assert.ok([...box.signNewer.slice(0, 6), ...box.signOlder.slice(0, 6)].every((x) => x === 1));
+  assert.ok([...box.revenueChange, ...box.signNewer, ...box.signOlder].every((x) => x === null || Math.abs(x) < 20), 'an amount got into the record');
+  const { yearPairs: block, ...rest } = snapshot;
   assert.deepEqual(rest, plain.snapshot);
-  assert.deepEqual([sources['secAnnual.annualOpInc[10].value'].accns, sources['secAnnual.annualOpInc[10].value'].end], [['0001013871-18-000011'], '2015-12-31']);
-  for (const k of ['annualOpInc', 'annualRev']) long[k].forEach((x, i) => assert.ok(x === null ? empty[`secAnnual.${k}[${i}]`] : sources[`secAnnual.${k}[${i}].value`], `${k}[${i}] has a source or a reason`));
+  assert.deepEqual([sources['yearPairs.revenueChange[5]'].accns, sources['yearPairs.revenueChange[5]'].end, sources['yearPairs.signOlder[5]'].end], [['0000950170-22-002294'], '2020-12-31', '2019-12-31']);
+  for (const k of Object.keys(box)) box[k].forEach((x, i) => assert.ok(x === null ? empty[`yearPairs.${k}[${i}]`] : sources[`yearPairs.${k}[${i}]`], `${k}[${i}] says neither where it is from nor why it is empty`));
 });
 
-test('the cycle deduction of NRG comes back with the older years, and only with them', () => {
-  assert.equal(cycleDamperFactor(build(without(nrg)).snapshot, T), 1);
-  assert.equal(cycleDamperFactor(build(nrg).snapshot, T), 0.4);
-  const pair = cycleSeriesPair(build(nrg).snapshot);
-  assert.ok(pair.op.length > 7 && pair.rev.length > 7);
+test('an open pair is null with its reason; a pair with a flaw is refused, the others stay', () => {
+  const at = (fn) => { const { snapshot, empty } = build(change((c) => fn(c.yearPairs.pairs))); return [snapshot.yearPairs.revenueChange[1], snapshot.yearPairs.signNewer[1], empty['yearPairs.revenueChange[1]'], empty['yearPairs.signOlder[1]'], snapshot.yearPairs.revenueChange[0] > 0]; };
+  assert.deepEqual(at((p) => { delete p[1].revenue; p[1].open = { revenue: 'revenue-not-positive' }; }), [null, 1, 'statements:revenue-not-positive', undefined, true]);
+  assert.deepEqual(at((p) => { p[1].revenue.older = 0; }), [null, 1, 'refused:value-is-no-number', undefined, true]);
+  assert.deepEqual(at((p) => { p[1].revenue.unit = 'EUR'; p[1].operatingIncome.unit = 'EUR'; }), [null, null, 'refused:currency', 'refused:currency', true]);
+  assert.deepEqual(at((p) => { delete p[1].accn; }), [null, null, 'refused:label-incomplete', 'refused:label-incomplete', true]);
 });
 
-test('the return on capital keeps the printed years: the older balance sheets are in the store, not in the snapshot', () => {
-  assert.ok(nrg.longYears.years[0].assets.value > 0 && nrg.longYears.years[0].currentLiabilities.value > 0);
-  const long = build(nrg).snapshot, short = build(without(nrg)).snapshot;
-  assert.deepEqual([capitalEfficiency(long), roicStability(long)], [capitalEfficiency(short), roicStability(short)]);
-  assert.ok(Number.isFinite(roicStability(long)), 'the seven printed years are enough for its six');
+test('pairs that do not belong to the fiscal years of the record give no history at all', () => {
+  for (const fn of [(y) => y.ends.shift(), (y) => { y.pairs[2].older = '2021-12-31'; }, (y) => { y.ends = y.ends.slice(1); y.pairs = y.pairs.slice(1); }]) {
+    const { snapshot, empty } = build(change((c) => fn(c.yearPairs)));
+    assert.deepEqual([snapshot.yearPairs, empty['yearPairs.ends[0]']], [{ ends: [], revenueChange: [], signNewer: [], signOlder: [] }, 'refused:pairs-do-not-fit-the-fiscal-years']);
+  }
 });
 
-test('the newest year decides as before: empty on the page, the pair stays empty', () => {
-  const s = change((c) => { c.years[0].revenue = { value: null, reason: 'two-revenue-totals-on-the-statement' }; });
-  const { snapshot, empty } = build(s);
-  assert.equal(snapshot.secAnnual.annualRev[0], null);
-  assert.match(empty['secAnnual.annualRev[0]'], /two-revenue-totals-on-the-statement/);
-  assert.deepEqual(cycleSeriesPair(snapshot), { op: [], rev: [] });
+test('nothing of the vendor passes: neither its long series nor a block of this name', () => {
+  const raw = { ...RAW, secAnnual: { annualOpInc: [9e9, -8e9, 7e9], annualRev: [{ value: 9e10 }] }, yearPairs: { ends: ['2025-12-27'], revenueChange: [0.1], signNewer: [-1], signOlder: [1] } };
+  const { snapshot } = build(fbin, raw), { yearPairs: gone, ...without } = fbin, bare = build(without, raw);
+  assert.deepEqual(['secAnnual' in snapshot, snapshot.yearPairs.revenueChange[0] > 0.9], [false, true]);
+  assert.deepEqual(['secAnnual' in bare.snapshot, 'yearPairs' in bare.snapshot], [false, false]);
+  assert.equal(bare.empty['yearPairs.revenueChange[0]'], 'no-official-row');
 });
 
-test('a printed year without a page is answered by the older ones, a refused one is not', () => {
-  const cell = nrg.years[6].revenue, end = nrg.years[6].end;
-  const page = build(change((c) => { c.years[6].revenue = { value: null, reason: 'statement-not-read' }; c.longYears.years.unshift({ end, revenue: cell }); })).snapshot;
-  assert.deepEqual([page.annual.annualRev[6], page.secAnnual.annualRev[6].value / M], [null, 9821]);
-  const refused = build(change((c) => { c.years[6].revenue = { value: null, reason: 'several-revenue-rows-without-a-total' }; }));
-  assert.equal(refused.snapshot.secAnnual.annualRev[6], null);
+test('the return on capital reads the seven printed years, with the pairs in the record or without', () => {
+  const { snapshot } = build(fbin), { yearPairs: gone, ...rest } = snapshot;
+  for (const f of [capitalEfficiency, roicStability]) assert.deepEqual(f(snapshot), f(rest));
 });
 
-test('no older years, a gap before them or a figure in another unit: no block at all', () => {
-  assert.equal('secAnnual' in build(without(nrg)).snapshot, false);
-  assert.equal('secAnnual' in build(change((c) => { c.longYears.years.splice(0, 1); })).snapshot, false, 'the year after the last printed one is missing');
-  assert.equal('secAnnual' in build(change((c) => { c.longYears.years[3].revenue.unit = 'EUR'; })).snapshot, false);
-  const gap = build(change((c) => { c.longYears.years.splice(3, 1); })).snapshot.secAnnual;
-  assert.equal(gap.yearEnds.length, 10, 'a gap further back ends the series there');
-  const nameless = build(change((c) => { delete c.longYears.years[1].revenue.accn; }));
-  assert.deepEqual([nameless.snapshot.secAnnual.annualRev[8], nameless.empty['secAnnual.annualRev[8]']], [null, 'refused:label-incomplete:accn']);
+/** Runs with other variables in the environment and puts the old ones back. */
+const within = (vars, fn) => { const old = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]])); const set = (o) => { for (const [k, v] of Object.entries(o)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }; set(vars); try { return fn(); } finally { set(old); } };
+const local = (n) => ({ CI: undefined, GITHUB_ACTIONS: undefined, [OPTION]: n });
+
+test('the scoring compares seven fiscal years; a local measurement may compare up to seventeen', () => {
+  const ends = Array.from({ length: 17 }, (_, i) => `${2025 - i}-12-31`), of = (list) => ({ officialRecord: 'lib/official-snapshot.js v1', yearPairs: { ends: list, revenueChange: list.slice(1).map((_, i) => (i === 9 ? 0.5 : 1)), signNewer: list.slice(1).map(() => 1), signOlder: list.slice(1).map(() => 1) } });
+  assert.deepEqual([comparedYears(of(ends)).years, comparedYears(of(ends)).fall, comparedYears(of(ends)).openRevenue], [7, 0, 0]);
+  within(local('17'), () => assert.deepEqual([comparedYears(of(ends)).years, comparedYears(of(ends)).fall], [17, 0.5]));
+  // Over a gap the days count, not the number of rows: seven fiscal years end six years before the newest one, whatever is missing between.
+  const gap = ends.filter((e) => !/^202[34]/.test(e));
+  assert.deepEqual([comparedYears(of(gap)).years, within(local('17'), () => comparedYears(of(gap)).years)], [5, 15]);
 });
 
-test('a series the vendor snapshot carries never passes', () => {
-  const raw = { ...RAW, secAnnual: { annualOpInc: [9e9, -8e9, 7e9], annualRev: [{ value: 9e10 }], annualAssets: [], annualShares: [1] } };
-  assert.deepEqual(build(nrg, raw).snapshot, build(nrg).snapshot);
-  const { snapshot, empty } = build(without(nrg), raw);
-  assert.equal('secAnnual' in snapshot, false);
-  assert.deepEqual([empty['secAnnual.annualOpInc[1]'], empty['secAnnual.annualRev[0].value']], ['no-official-row', 'no-official-row']);
-});
-
-test('the older years are turned into US dollars once, with the rate of the record', () => {
-  const cad = change((c) => { c.currency = 'CAD'; for (const list of [c.years, c.balance, c.quarters, c.longYears.years]) for (const row of list) for (const x of Object.values(row)) if (x && x.unit === 'USD') x.unit = 'CAD'; });
-  const { snapshot, sources } = build(cad), rate = FX.rates.CAD.usdPerUnit ?? FX.rates.CAD.rate;
-  if (!snapshot.secAnnual) assert.fail('no block for a firm that reports in Canadian dollars');
-  assert.ok(Math.abs(snapshot.secAnnual.annualOpInc[7].value / (982 * M) - snapshot.secAnnual.annualRev[7].value / (9478 * M)) < 1e-12 && snapshot.secAnnual.annualOpInc[7].value < 982 * M, String(rate));
-  assert.equal(sources['secAnnual.annualRev[7].value'].originalValue, 9478 * M);
+test('the measuring option: a whole number from 7 to 17, never on GitHub, and nothing of it can be published', () => {
+  assert.equal(cycleYears({}), 7);
+  assert.deepEqual([cycleYears({ [OPTION]: '17' }), cycleYears({ [OPTION]: '' })], [17, 7]);
+  for (const bad of ['6', '18', '7.5', '-9', 'all', '017', ' 9']) assert.throws(() => cycleYears({ [OPTION]: bad }), /7 to 17/, bad);
+  for (const run of [{ GITHUB_ACTIONS: 'true' }, { CI: '1' }]) assert.throws(() => cycleYears({ ...run, [OPTION]: '17' }), /never for a run that publishes/);
+  for (const run of [{ GITHUB_ACTIONS: 'true' }, { CI: '1' }]) assert.equal(cycleYears(run), 7);
+  assert.throws(() => refuseMeasured({ ticker: 'X' }, { [OPTION]: '17' }), /not published/);
+  assert.throws(() => refuseMeasured({ ticker: 'X', cycleYears: 7, measuredCycleYears: 17 }, {}), /not published/);
+  assert.doesNotThrow(() => refuseMeasured({ ticker: 'X', cycleYears: 7 }, {}));
+  const flows = path.join(__dirname, '..', '.github', 'workflows');
+  for (const f of fs.readdirSync(flows)) assert.ok(!fs.readFileSync(path.join(flows, f), 'utf8').includes(OPTION), f + ' sets the measuring option');
 });

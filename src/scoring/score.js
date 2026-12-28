@@ -28,6 +28,7 @@ const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); 
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
 const { officialOnly } = require('../../lib/official-only.js');
+const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
 const { compareShownClass } = require('../../lib/share-class-shown.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
@@ -724,6 +725,30 @@ function normSec(s, field) {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   return raw.map((e) => { const v = (e && typeof e === 'object') ? e.value : e; return Number.isFinite(v) ? v : null; });
 }
+/**
+ * W17, official records only (method decision of 2026-12-28, points 5 and 6): at most seven fiscal years, and every change from year to year out of
+ * one filing that prints both, so a restated year or a sold business is no fall. The changes are chained; the largest fall since an earlier high and
+ * the changes of sign are counted on that chain. A pair no filing shows breaks it: what lies on both sides stays proven, the change across is open.
+ * @param {object} s Snapshot. @returns {{years: number, rev: number[], op: number[], fall: number, flips: number, openRevenue: number, openSigns: number}|null}
+ *   rev: internal index, newest first, 1 in the oldest year, never a revenue figure; empty when a pair is open. null for a record of today.
+ */
+function comparedYears(s) {
+  if (!isOfficialRecord(s)) return null;
+  const { ends: all = [], revenueChange = [], signNewer = [], signOlder = [] } = s.yearPairs || {}, rev = [1], op = [], most = cycleYears();
+  const ends = all.slice(0, most).filter((end) => (Date.parse(all[0]) - Date.parse(end)) / 86400000 <= (most - 1) * 366 + 10); // the record holds more years than the rule compares
+  let level = 1, peak = 1, fall = 0, flips = 0, openRevenue = 0, openSigns = 0, last = null, before = null; // last: sign to compare with, before: of the shared year in the older filing
+  for (let i = ends.length - 2; i >= 0; i--) {
+    if (revenueChange[i] > 0) { level *= revenueChange[i]; peak = Math.max(peak, level); fall = Math.max(fall, (peak - level) / peak); } else { openRevenue++; level = peak = 1; }
+    rev.unshift(level);
+    const older = signOlder[i] ?? null, newer = signNewer[i] ?? null;
+    if (older === null || newer === null) { openSigns++; last = before = null; continue; }
+    if (older !== before) last = older || null;   // the newer filing gives the shared year another sign: a new version, no change
+    if (newer !== 0) { if (last !== null && newer !== last) flips++; last = newer; }
+    before = newer; op.unshift(older);
+  }
+  const whole = ends.length > 0 && !openRevenue && !openSigns;
+  return { years: ends.length, rev: whole ? rev : [], op: whole ? [...(ends.length > 1 ? [signNewer[0]] : []), ...op] : [], fall, flips, openRevenue, openSigns };
+}
 // cycleSeriesPair: liefert BEIDE Daempfer-Beine (op, rev) aus EINER kohaerenten Quelle. secAnnual (tief) NUR
 // wenn BEIDE Felder present-tief >= Yahoo sind, sonst fuer BEIDE Yahoo-4J. KOHAERENZ-ZWANG: sonst koennten
 // Oszillations-Bein (Yahoo-4J) und Drawdown-Bein (SEC-11J) aus verschiedenen Zeittiefen stammen und ein
@@ -731,6 +756,8 @@ function normSec(s, field) {
 // spaet-startende SEC-Filer. signFlips/revMaxDrawdown sind vorzeichen-/verhaeltnis-basiert -> robust gegen
 // SEC-vs-Yahoo FY-Versatz + Level-Restatement. Kein secAnnual -> Yahoo (byte-identisch zum 4J-Verhalten).
 function cycleSeriesPair(s) {
+  const pairs = comparedYears(s);
+  if (pairs) return { op: pairs.op, rev: pairs.rev };
   // K2-Gate: der Zyklus-Daempfer ist die longitudinalste Groesse der Engine (Vorzeichenwechsel
   // ueber die Jahresreihe). Eine per TTM-Marge zurueckgerechnete Reihe hat KONSTANTES
   // Vorzeichen — sie kann nur Ruhe melden, nie Zyklus. Mit histOpInc faellt das Yahoo-Bein bei
@@ -764,20 +791,39 @@ function cycleSeriesPair(s) {
 // Jahr (Fonds-/Buchungsartefakt) -> Signal 0 (konservativ). ddThreshold null (Degeneration) -> 0. BEIDE Beine
 // aus DERSELBEN cycleSeriesPair-Quelle (sec-bevorzugt, tief) -> refresh-robust + kohaerent.
 function cycleSignal(s, ddThreshold, legacy = false) {
+  if (isOfficialRecord(s)) { const [least, most] = cycleBounds(s, ddThreshold, legacy); return least === most ? least : 0; } // open: no deduction and a mark on the row
   const { op, rev } = cycleSeriesPair(s);
   if (op.length < 3) return 0;
   if (oscExcess(op) < 1) return 0;
   if (rev.some((v) => v <= 0)) return 0;                     // Datenmuell-Guard (negatives/0-Umsatzjahr)
   if (ddThreshold === null) return 0;
-  const dd = revMaxDrawdown(rev);
+  return cycleWeight(oscExcess(op), revMaxDrawdown(rev), ddThreshold, legacy);
+}
+function cycleWeight(excess, dd, ddThreshold, legacy) {
   // Same learned p75 and data guards. Only the drawdown gate changes; at dd=t the
   // weight (not the factor) is one half. A zero threshold has no band and retains
   // the old behavior, including dd=0. Legacy is the temporary comparison arm.
-  if (legacy || ddThreshold === 0) return dd < ddThreshold ? 0 : oscExcess(op);
+  if (legacy || ddThreshold === 0) return dd < ddThreshold ? 0 : excess;
   if (dd <= CYCLE_RAMP_LO * ddThreshold) return 0;
-  if (dd >= CYCLE_RAMP_HI * ddThreshold) return oscExcess(op);
-  return oscExcess(op) * Math.max(0, Math.min(1, (dd - CYCLE_RAMP_LO * ddThreshold) / (CYCLE_RAMP_WIDTH * ddThreshold)));
+  if (dd >= CYCLE_RAMP_HI * ddThreshold) return excess;
+  return excess * Math.max(0, Math.min(1, (dd - CYCLE_RAMP_LO * ddThreshold) / (CYCLE_RAMP_WIDTH * ddThreshold)));
 }
+/** The least and the most signal the proven pairs allow: an open pair hides at most one change of sign, or a fall of any size. Equal ends: proven. */
+function cycleBounds(s, ddThreshold, legacy = false) {
+  const { years, fall, flips, openRevenue, openSigns } = comparedYears(s), signal = (f, dd) => cycleWeight(Math.max(0, f - 1), dd, ddThreshold, legacy);
+  if (years < 3 || ddThreshold === null) return [0, 0];
+  return [signal(flips, fall), signal(flips + openSigns, openRevenue ? 1 : fall)];
+}
+/**
+ * Whether a missing pair of years leaves the cycle deduction of an official record open.
+ * @param {object} s Snapshot. @param {number|null} ddThreshold Learned threshold. @returns {boolean} False for every record of today.
+ */
+function cycleOpen(s, ddThreshold) {
+  if (!isOfficialRecord(s)) return false;
+  const [least, most] = cycleBounds(s, ddThreshold);
+  return least !== most;
+}
+const CYCLE_OPEN_TEXT = 'Schwankung nicht vollständig belegt';
 // Daempfer 1/(1+kd*signal) in (0,1]; signal=0 -> Faktor EXAKT 1.0 (byte-identisch).
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
@@ -1138,7 +1184,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
   // PHASE 3: data-learned DD-Schwelle = p75 der universums-weiten Drawdown-Verteilung (Basis C oben).
   // Degenerations-Guard analog GROWTH_MIN_DISTINCT: <CYCLE_MIN_DISTINCT distinkte DD-Werte -> null ->
   // cycleSignal gatet alle Faktoren auf exakt 1.0 (byte-identisch, kein Phantom-Daempfer).
-  const cycleDDThreshold = refCal ? refCal.cycleDDThreshold
+  // W17: a frozen threshold was learned on another series than the year pairs of official records; they are held against their own.
+  const cycleDDThreshold = refCal && !results.some((e) => isOfficialRecord(e.snapshot)) ? refCal.cycleDDThreshold
     : ((new Set(cycleDDSamples.filter(Number.isFinite)).size >= CYCLE_MIN_DISTINCT)
       ? quantile(cycleDDSamples, CYCLE_DD_PCTL) : null);
   const growthBounds = refCal ? refCal.growthBounds : winsorTailBounds(growthSamples); // null bei leerer Stichprobe -> robustG-null-Guard faengt
@@ -1359,6 +1406,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
       e._scorePreFactor = e.score;
       e._factorBurn = burn; e._factorGrowth = boost; e._factorCycle = cyc;
       e._factorCycleLegacy = cycLegacy;
+      const compared = comparedYears(e.snapshot); // W17: null for a record of today, so its row gets neither field
+      if (compared) { e._cycleYears = compared.years; e._cycleOpen = cycleOpen(e.snapshot, cycleDDThreshold); }
       // Same multiplication order as the old head, without dividing a rounded score.
       e.scoreCycleLegacy = e.score * burn * boost * cycLegacy;
       e.score = e.score * burn * boost * cyc;
@@ -1547,14 +1596,17 @@ function breakdown(e) {
   const axisBreakdown = Array.isArray(e._axes)
     ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight, ...(a.note && { note: a.note }) }))
     : null;
-  const base = e._scoreBase, pre = e._scorePreFactor;
-  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown };
+  const base = e._scoreBase, pre = e._scorePreFactor, measured = cycleYears() !== CYCLE_YEARS && { measuredCycleYears: cycleYears() }; // a local measurement: no such row gets into the export
+  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown, ...measured };
   return {
     scoreBase: round1(base),
     scoreShrunk: round1(pre),
     factors: { burn: round3(e._factorBurn), growth: round3(e._factorGrowth), cycle: round3(e._factorCycle), cycleLegacy: round3(e._factorCycleLegacy) },
     scoreCycleLegacy: round1(e.scoreCycleLegacy),
     axisBreakdown,
+    ...(e._cycleYears !== undefined && { cycleYears: e._cycleYears }), // fiscal years compared, seven at most; fewer is a shorter history
+    ...(e._cycleOpen && { cycleOpen: CYCLE_OPEN_TEXT }),
+    ...measured,
   };
 }
 
@@ -1719,6 +1771,7 @@ module.exports = { scoreUniverse, routeEntry, rankBy, trackOf, rawAxisValue, pro
   CYCLE_RAMP_LO, CYCLE_RAMP_HI, CYCLE_RAMP_WIDTH,
   // PHASE 4 (Refresh-Robustheit via committete SEC-Tiefe): fuer TDD
   normSec, cycleSeriesPair,
+  comparedYears, cycleBounds, cycleOpen, // W17: the cycle on year pairs, official records only
   // 2.10 (n-bewusste Scores): fuer TDD der synthetischen Kohorten-Tests
   shrinkToNeutral, SHRINK_K, MIN_COHORT_N,
   // 5.2 Small-Cap-Board: reine Funktion, additiv exportiert fuer den Coverage-Floor (run-screener.js)

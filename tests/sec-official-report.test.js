@@ -92,6 +92,11 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
       assert.deepEqual(red(), [1, lacks, []]);
       assert.deepEqual(JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).newestOffPage, { firms: 1, red: true, list: [{ cik: '0000320193', accn: '0000320193-26-000026', lines }] });
     }
+    // The store alone reads operating income under a name of the firm's own (ownNames).
+    fs.writeFileSync(sheet, zlib.gzipSync(html.replaceAll('>Operating income<', '>Operating income before other items<').replaceAll('>Total operating expenses<', '>All expenses<')));
+    spawnSync(process.execPath, args, { encoding: 'utf8' });
+    const named = JSON.parse(zlib.gunzipSync(fs.readFileSync(p('out/statements.ndjson.gz'))).toString('utf8').trim().split('\n').at(-1)).years[0].operatingIncome;
+    assert.equal(named.label, 'Operating income before other items'); assert.ok(named.value > 1e11);
     fs.writeFileSync(sheet, page);
     fs.writeFileSync(p('sec/subs/0000320193.json.gz'), zlib.gzipSync(JSON.stringify({ cik: '0000320193', formerNames: [], filings: { files: [], recent: { form: ['10-Q'], filingDate: ['2026-12-14'], reportDate: ['2026-12-05'], items: [''], accessionNumber: ['0000320193-26-000099'], primaryDocument: ['q1.htm'] } } })));
     assert.deepEqual(red(), [1, [['0000320193-26-000099', 'figures']], []]);

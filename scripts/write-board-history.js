@@ -64,6 +64,7 @@ const { table: financialCases } = require('../lib/financial-known-cases.js');
 const { fileMark, officialOnly } = require('../lib/official-only.js');
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
 const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
+const { refuseMeasuredBoard } = require('../lib/cycle-window.js');
 
 // ── benannte Konstanten (keine Magic Numbers; Herkunft dokumentiert) ─────────
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -1854,6 +1855,7 @@ function run(opts) {
   };
   const boards = fs.readdirSync(P.FULL_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort();
   if (boards.length === 0) throw new Error('no full-cohort board files in ' + P.FULL_DIR);
+  for (const board of boards) refuseMeasuredBoard(readJsonOrNull(path.join(P.FULL_DIR, board + '.json'))); // W17: a local measurement is no state of the boards
 
   readOrScaffoldExcluded(dryRun);
   const gateCalib = readJsonExistingOrThrow(P.GATE_CALIB_FILE)

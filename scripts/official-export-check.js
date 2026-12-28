@@ -56,7 +56,7 @@ const VENDOR_ALLOWED = /(?:\.price12m\.source|\.ath(?:\.[a-z]+)*|\.listingId|\.p
 // score, or is a price, a target or an estimate. A figure of the vendor that no official source has (payout ratio, EBITDA margin, value per
 // share class, open items) is missing here on purpose.
 const ROW_NUMBERS = new Set(`rank rk score sc scoreBase scoreCycleLegacy scoreShrunk cohortN coverageWeight axisBreakdown.pct axisBreakdown.weight
-  factors.burn factors.cycle factors.cycleLegacy factors.growth marketCap mc marketCapLowerBound.value tradingFxRateApplied
+  factors.burn factors.cycle factors.cycleLegacy factors.growth cycleYears marketCap mc marketCapLowerBound.value tradingFxRateApplied
   revGrowthYoYPct revGrowthPctUsed g g3 g31Shadow.v1.pct revAccelerationBasis.quarterComparisons fcf fcfMarginPct gm r40 ps evs pe dy ep cp bp nd
   overview.value overview.companion overviewValue overviewCompanion g31OverviewShadow.value profitStreak.jahre profitStreak.letzterVerlust
   profitStreak.tiefe qPunkte qSpanTage runwayQuarters annualPairsShadow.windowDays fcfShadow.fcfMarginStmtFY fcfShadow.r40Shadow

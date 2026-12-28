@@ -1,50 +1,55 @@
-# W17 step 11: the long annual series behind the switch
+# W17 step 11: the years behind the deduction for cyclical businesses
 
-Effective only with the switch on (`W17_OFFICIAL_ONLY=1`). `W17_SWITCH` stays `0`.
+Effective only with the switch on (`W17_OFFICIAL_ONLY=1`). `W17_SWITCH` stays `0`. Decided on 2026-12-28 by the independent reading of method (points 5 and 6): seven fiscal years for every firm, and a change from one year to the next only out of one filing that prints both.
 
-## The gap
+## Why not simply the stored years
 
-The cycle deduction (`cycleSeriesPair`, `cycleSignal` in `src/scoring/score.js`) needs changes of sign of the operating result and a fall of revenue over many years. Today about 160 firms bring 5 to 17 years from `external-data/sec-secannual*.json`, all others about four vendor years. With the switch on that store is skipped, because it was accepted against the vendor, and the official years end after seven: the stored statement pages begin with the filings of 2022, whose oldest column is fiscal 2019. Older years stand in companyfacts only, without a page.
+Today about 160 firms bring 5 to 17 years from `external-data/sec-secannual*.json`, all others about four vendor years. With the switch on that store is skipped, because it was accepted against the vendor. The official years hold for each year its newest printed value. That is right for a year and wrong for a change: where a business was sold, the newer reports print the years they still show without it, and the year before stands in an older report with it. Fortune Brands would show a fall of 37 percent from 2019 to 2020 that no filing prints; year by year inside one filing there is none.
 
 ## Rule (`lib/sec-long-years.js`)
 
-`filedStatements` reads companyfacts at a depth of seventeen years, the deepest series the scoring uses today. `MAX_YEARS` stays 7; the depth is an option of the reader. A figure older than the printed years counts only when all of this holds:
+1. **Which filing.** Each pair of neighbouring fiscal years is read out of the newest valid 10-K that prints both. If that filing does not give a line, the link is open. No older filing stands in for it.
+2. **Which line.** Filings since 2022 are read from their stored page. An older one is read from companyfacts, and a figure counts only where its tag held the printed figure in every filing that has a page, where another name of revenue is proven by a year that carries both names with one figure, and where no larger total stands beside it.
+3. **One row.** Both years come from one row in one currency. Revenue must be above zero. An amount that as many filings turn round as give it proves no sign (Onto 2021).
+4. **One history.** Each 10-K repeats a figure of the year before as that year's own 10-K gave it, at least its balance sheet total within 5 percent. Where neither holds another business reported under the number, and what it filed is left out. Measured: 0.98 to 1.03 where the business stayed (Penske, Chewy), 1.07 and more after a merger into another registrant.
+5. **No gap.** Years follow each other by 340 to 390 days. Across a changed fiscal year end the link is open.
 
-1. **Printed.** It comes from a 10-K for that year or one of the two after it (balance sheets: one after it). Older years in a filing stand in notes. Of these the newest one counts, a figure the issuer withdrew does not.
-2. **The same line.** In every printed year whose filing carries the tag, the tag holds the printed figure. One contradiction refuses the tag.
-3. **One definition.** Another name of revenue joins where one year carries both names with one figure, or where the filing's own sum proves the total. A figure below another total of the same filing, and a zero, stay empty.
-4. **One history.** Each 10-K repeats a figure of the year before as that year's own 10-K gave it. Where none is repeated, another business reported under the number; what was filed before is cut off.
-5. **No gap.** Years follow each other by 340 to 390 days. The series ends with the oldest year that has both revenue and operating income.
-
-Nothing is filled. A year the page refuses stays empty; only a year without any stored page is answered from companyfacts.
+Nothing is filled. Every open link carries its reason.
 
 ## Where it goes
 
-The statement store carries `longYears` (`scripts/sec-official-report.js`): revenue, operating income, total assets and current liabilities with their filings. The loader writes `snapshot.secAnnual = { yearEnds, annualOpInc, annualRev }`, printed years first. A figure in another unit refuses the block.
+- Store of the statements: `yearPairs` with up to 17 fiscal years, both amounts, filing and reason.
+- Record: `snapshot.yearPairs = { ends, revenueChange, signNewer, signOlder }`, newest first; only ratios and signs. The chain made of them is an internal index and reaches neither a row nor the export.
+- Scoring (`comparedYears` in `src/scoring/score.js`): the seven newest years by count and by days. The ratios are chained, the largest fall since an earlier high counts, and a change of sign counts only between comparable versions. The formula, the ramp and the rule of the threshold are unchanged. The threshold is learned in the run, on the same chain, from every routed firm with a whole one and at least three years, each firm once.
+- Row: `cycleYears`, the number of years compared; fewer than seven is a shorter history. `cycleOpen` ("Schwankung nicht vollständig belegt") where an open link can change the deduction. Such a firm has factor 1 for now; whether that stays is a question for the final reading.
+- `capitalEfficiency` and `roicStability` read the seven printed years and nothing else. The pairs do not touch them.
 
-Total assets and current liabilities stay in the store. With them `capitalEfficiency`, a weighted axis, would turn from seven to seventeen years: it moves for 750 of 1,149 firms, 160 of them by more than 0.05. The effect has two sides. The 1,014 firms that read four vendor years today move away from today's value (494 farther, 169 closer; median distance 0.014 with seven years, 0.024 with the long ones). The 125 firms that read the deep series today come closer to it (68 closer, 14 farther; 0.026 and 0.012). For those 125 this axis still loses depth with the switch on; see the open decisions. `roicStability` (weight 0) comes from the printed years for 454 firms, 108 of the same firms have it today; with the older balance sheets it would be 797.
+## A longer window, for a measurement only
 
-## Result, data day 2026-12-19
+`W17_MEASURE_CYCLE_YEARS=17` (`lib/cycle-window.js`) lets a local scoring run read all stored years. It learns its own threshold on that window and differs in nothing else. The run stops with the option on GitHub, every row it writes carries `measuredCycleYears`, and the export, the check in front of the publication, the history of the boards and the list of the newcomers refuse such a row. The scoring also writes `outputs/calibration.json`; after a measurement the one of the rule has to be put back.
 
-- 901 of 1,448 admitted firms get older years. The rest: 207 print no operating result, 141 have fewer than seven years, 12 no printed year, for 187 nothing older could be joined under the five conditions.
-- Against an independent reading of the printed rows since 2009 (draft pull request #304): revenue 6,374 of 6,374 equal, operating income 6,382 of 6,384 (Rayonier 2012 and 2013: the newer 10-Ks give the figures used here), assets 6,009 and current liabilities 5,851 without a difference.
-- Statement store: 13.47 to 14.14 MB (2,168 firms, everything outside `longYears` unchanged). A snapshot with the block grows by 0.8 KB, all of them by 0.74 MB. The export does not show the series.
-- Learned threshold of the growth boards: 0.143 today, 0.193 with seven official years, 0.304 with the long ones. Firms with a deduction: 377 (of a pool of 9,025), 141, 214 (of 1,406).
-- Of the 42 firms that lost their deduction 6 have today's factor again, among them NRG, Boeing and Vertex. Of the others most see the same history as today but fall short of the higher threshold.
+## Result, data day 2026-12-19, growth boards, on the snapshots of the union run
 
-## Open decisions
+| | threshold | firms with a deduction | open |
+|---|---|---|---|
+| today (vendor, 9,025 firms) | 0.143 | 377, 84 of them among the 1,425 | |
+| newest value per year, seven years | 0.197 | 142 | |
+| A: pairs, seven years (the rule) | 0.170 | 146 | 138 |
+| B: pairs, 17 years (measurement) | 0.240 | 169 | 378 |
 
-- **Who gets the long series.** Built: all official firms (`takesLongSeries` in `lib/official-snapshot.js`). The other reading is only the 101 firms of the committed vendor list. Growth boards, 1,224 firms that stand in both runs, against today:
+- Against today 61 firms have a weaker deduction and 95 a stronger one. Weaker: 27 because the years before the seven no longer count (NRG, Boeing, Vertex, Semtech), 13 through the threshold, 13 open, 8 through other figures than the vendor's. Stronger: 87 of the 95 have only four vendor years today.
+- 165 firms have a shorter history, six fewer than three years.
+- 37 firms lack revenue or operating income in the newest fiscal year although an older one has it. None of them is waiting for a report: the line is no longer printed (USA TODAY), is printed only with other income in it (BKV), or its filing is missing in companyfacts (Clorox, Seneca, Ameresco).
+- All 70,911 amounts of the pairs that are filed under their concept equal the raw companyfacts row of the same filing and period; 131 stand under a concept of the firm's own or are printed only.
+- Statement store 13.47 to 14.57 MB.
 
-  | | threshold | with a deduction | weaker than today | stronger |
-  |---|---|---|---|---|
-  | today | 0.143 | 377 (pool of 9,025) | | |
-  | seven official years | 0.193 | 141 | 42 | 76 |
-  | long series for all | 0.304 | 214 | 40 | 141 |
-  | long series for the list | 0.203 | 159 | 27 | 80 |
+## Reader of the statements
 
-  The list stays closer to today, because the threshold is learned on mostly short series as it is now. It was picked by vendor figures, though, and cannot be continued without the vendor; two firms with the same history are then measured at different depths. With the series for all the depth follows from the filings alone, and the higher threshold is the price: Semtech, Lumentum and Extreme Networks keep no deduction.
-- **A sold business looks like a fall.** The newest value counts for each year, so a restated year can stand beside an older one that no filing restated. 28 of the 214 deductions exist only through such a step, NRG among them (44 percent; 21 percent when growth is chained inside single filings), RTX, Pentair, Spectrum Brands. Today's series has the same trait. Chaining would be a change of method.
-- **Old withdrawal notices.** A notice of non-reliance from before June 2025 that nobody has read drops every earlier filing. Reading them would give 50 firms more years.
-- **Return on capital.** `capitalEfficiency` reads the seven printed years. The older balance sheets are in the store for the day this is decided; handing them over changes the axis for all firms, not only for the 125 that have the depth today.
-- **Depth.** Seventeen years is the deepest series the scoring uses today, not all that companyfacts holds. With twenty years 902 firms get older ones, the threshold is 0.320 and 223 firms have a deduction.
+Found on the way: operating income under a name of the firm's own (Clover, Digital Turbine: total revenue less the printed total of the costs), "before other income" and "before other items" (Tarsus, Simon Property), a profit under "Loss from operations" (ACM Research). Only the store asks for it (`ownNames`); the newest-report box and the quarter files of the daily run use the same reader and stay as they are. Middleby needs a reading.
+
+## Limits
+
+- Only the columns of the statements count, not older years a report repeats in its notes. STAAR's 10-K of 2026 files its revenue of 2025 under 2022 as well.
+- What a firm restates only in an 8-K, and an explicit reconciliation table in a note, is not read. A rule adopted without restating the year before cannot be seen inside a filing.
+- A notice of non-reliance nobody has read leaves the links of the older filings open.
+- Seven years hide an older slump. That is the price of one window for all.
