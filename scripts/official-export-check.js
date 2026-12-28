@@ -25,7 +25,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
-const { isOfficialRecord } = require('../lib/official-record.js');
+const { isOfficialRecord, BASIS } = require('../lib/official-record.js');
 
 const ROOT = path.join(__dirname, '..');
 const BRANCH = 'consumer-discretionary|consumer-staples|energy|financials|health-care|industrials|it-services|materials|real-estate|semiconductors|software-comm-services|tech-hardware|utilities';
@@ -88,6 +88,18 @@ function atEnd(record, basis, end) {
   return i < 0 ? null : figure((record.growthRevenue ?? record[box])[field][i]);
 }
 
+/**
+ * Revenue a year before the newest quarter as the newest report prints it beside that quarter. The series leaves the older quarter empty where two
+ * filings give it differently, and the boards then take this one, for the growth of the newest quarter alone.
+ * @param {object} record Official record. @returns {{end: string, value: number}|null} null without such a figure, or where it stands beside another quarter.
+ */
+function printedBeside(record) {
+  const own = record.growthComparison, newest = record.timeseries?.revenueQEnds?.[0]?.slice(0, 10);
+  if (!own || own.basis !== BASIS || !newest || own.currentEnd?.slice(0, 10) !== newest || typeof own.end !== 'string') return null;
+  const value = record.growthRevenue ? own.beforeHedging : own.value, days = (Date.parse(newest) - Date.parse(own.end)) / 86400000;
+  return Number.isFinite(value) && value > 0 && days > 330 && days < 400 ? { end: own.end.slice(0, 10), value } : null;
+}
+
 /** Whether a ratio is the change of a series between two of its positions a year apart. */
 function isChangeOf(values, ends, shown, tolerance) {
   const days = (ends || []).map((e) => Date.parse(e) / 86400000);
@@ -118,6 +130,8 @@ function derivedDifferences(row, record) {
 
 /** Whether a growth without a named end is one between two positions of the record a year apart. The feed of the filter names no end. */
 function isGrowthOf(record, shown) {
+  const beside = printedBeside(record), newest = beside && atEnd(record, 'quarter', record.timeseries.revenueQEnds[0].slice(0, 10));
+  if (beside && newest !== null && near(shown, (newest / beside.value - 1) * 100, 0.006)) return true;
   return [['timeseries', 'revenueQ'], ['annual', 'annualRev']].some(([box, field]) => {
     const values = (record.growthRevenue ?? record[box])?.[field] || [], days = (record[box]?.[field + 'Ends'] || []).map((e) => Date.parse(e) / 86400000);
     return values.some((now, i) => values.some((before, k) => days[i] - days[k] > 330 && days[i] - days[k] < 400 && figure(before) > 0 && figure(now) !== null
@@ -189,7 +203,8 @@ function differences(row, record) {
   if (Number.isFinite(row.d52) && !near(row.d52, Math.min(0, (price / (high ?? NaN) - 1) * 100), 0.006)) out.push(`d52 ${row.d52}, from the record's price ${price} and high ${high}`);
   for (const key of ['po', 'roe']) if (Number.isFinite(row[key])) out.push(`${key} ${row[key]}, which has no official figure`);
   if (Number.isFinite(row.revGrowthYoYPct) && row.revGrowthSourcePeriodEnd !== undefined) {
-    const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd);
+    const beside = row.revGrowthBasis === 'quarter' && row.revGrowthSourcePeriodEnd === record.timeseries?.revenueQEnds?.[0]?.slice(0, 10) ? printedBeside(record) : null;
+    const now = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePeriodEnd), before = atEnd(record, row.revGrowthBasis, row.revGrowthSourcePriorPeriodEnd) ?? (beside?.end === row.revGrowthSourcePriorPeriodEnd ? beside.value : null);
     if (now === null || !(before > 0) || !near(row.revGrowthYoYPct, (now / before - 1) * 100, 0.06)) {
       out.push(`growth ${row.revGrowthYoYPct} (${row.revGrowthBasis} to ${row.revGrowthSourcePeriodEnd}), in the record ${now} against ${before}`);
     }
