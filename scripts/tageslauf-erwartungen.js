@@ -59,6 +59,7 @@ const path = require('path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { germanBoards } = require('./tagesdifferenz.js');
 const { fristen } = require('../lib/handtabellen-fristen.js');
+const { abbruchFristen } = require('../lib/ausfall-fristen.js');
 const { dividendenZwillinge } = require('../lib/dividenden-zwillinge.js');
 const { SHARES_TABLE_PATH: SHARES_TABLE } = require('../lib/ads-hand-table.js');
 
@@ -303,11 +304,16 @@ const cell = s => String(s).replace(/\|/g, '\\|').replace(/\s+/g, ' ');
  */
 async function run({ exportBase, erwartungen, datum: override, tabelle }) {
   if (override !== undefined && !DATE.test(override)) return { code: 2, lines: ['--datum muss YYYY-MM-DD sein: ' + override], report: null };
+  // The canary's deadlines count from today, not from the export day: when a run stands still, the export day stands still too.
+  // They are named on every path, also when the export cannot be loaded.
+  let abbruch;
+  try { abbruch = abbruchFristen(override ?? berlinDay(new Date())).zeilen; }
+  catch (err) { abbruch = [`Hinweis: Die Abbruchfristen sind nicht prüfbar (${err.message}); das ist keine Entwarnung.`]; }
   let list;
   try {
     list = validate(loadErwartungen(erwartungen));
   } catch (err) {
-    return { code: 2, lines: ['Erwartungsdatei nicht prüfbar: ' + err.message], report: null };
+    return { code: 2, lines: ['Erwartungsdatei nicht prüfbar: ' + err.message, ...abbruch], report: null };
   }
   const load = loader(exportBase);
   let index;
@@ -316,7 +322,7 @@ async function run({ exportBase, erwartungen, datum: override, tabelle }) {
     if (!Array.isArray(index.branches) || !index.branches.length) throw new Error('index.json ohne branches');
     if (!Number.isFinite(Date.parse(index.generated_at))) throw new Error('index.json ohne generated_at');
   } catch (err) {
-    return { code: 2, lines: ['Export nicht ladbar: ' + err.message], report: null };
+    return { code: 2, lines: ['Export nicht ladbar: ' + err.message, ...abbruch], report: null };
   }
   const exportDay = berlinDay(index.generated_at);
   const datum = override ?? exportDay;
@@ -358,6 +364,7 @@ async function run({ exportBase, erwartungen, datum: override, tabelle }) {
   // listings of one firm. A missing filter feed or table says so; it is no all-clear.
   const reports = { fristen: null, dividenden: null };
   const notice = (what, err) => lines.push(`Hinweis: ${what} nicht prüfbar (${err.message}); das ist keine Entwarnung.`);
+  lines.push(...abbruch);
   let universum = null;
   try { const rows = (await load('filter/universum.json')).rows; if (!Array.isArray(rows)) throw new Error('filter/universum.json ohne rows'); universum = rows; }
   catch (err) { notice('Die Fristen der Handtabelle der Aktienzahlen und die Dividendenrenditen der Zwillingsnotierungen sind', err); }
