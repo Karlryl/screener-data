@@ -49,7 +49,10 @@ const child = (on, code) => {
     assert.equal(good.manifest.n_eingang_snapshots, 25);
     assert.deepEqual(good.manifest.withoutIdentity, []);
     assert.equal(read('AAPL').meta.name, F.raw.AAPL.meta.name);
-    assert.ok(Math.abs(read('AAPL').metrics.pe.value - F.raw.AAPL.price.regularMarketPrice / 8.98) < 1e-9); assert.ok(read('AAPL').metrics.priceSales.value > 5);
+    assert.ok(Math.abs(read('AAPL').metrics.pe.value - F.raw.AAPL.price.regularMarketPrice / 8.98) < 1e-9);
+    // The market value is that of the listed common stock; the full value of the equity, and with it P/S, is empty until every claim is proven (28.12.2026).
+    const { marketCap: cap, equityValue: whole, metrics: { priceSales: ps } } = read('AAPL'); assert.ok(cap.value > 1e12); assert.equal(cap.label, 'Börsenwert der notierten Stammaktien');
+    assert.deepEqual(whole, { value: null, currency: 'USD', label: 'Vollständiger Eigenkapital-Vergleichswert', reason: 'claims-not-proven' }); assert.deepEqual([ps.value, ps.financialMissing.caseId], [null, 'official:claims-not-proven']);
     assert.ok(Math.abs(read('AAPL').metrics.dividendYield.value - 106 / F.raw.AAPL.price.regularMarketPrice) < 1e-9); assert.equal(read('AAPL').metrics.enterpriseToRevenue.value, null);
     const margins = files.map((f) => JSON.parse(fs.readFileSync(path.join(good.out, f), 'utf8')).metrics.fcfMarginTTM).filter((m) => Number.isFinite(m?.value));
     assert.ok(margins.length > 5); assert.ok(margins.every((m) => m.source === 'sec-ttm'));
@@ -142,10 +145,10 @@ const child = (on, code) => {
     const env = process.env.RUN_DATE_UTC; process.env.RUN_DATE_UTC = F.asOf;
     let r, off; try { r = child(true, code); off = child(false, "console.log(JSON.stringify(require('./lib/financial-known-cases.js').table.quarantines.map(q=>[q.ticker,q.reason])))"); } finally { if (env === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = env; }
     assert.deepEqual(r.held, ['1CTVA.MI', '2X0.DE', 'CTVA', 'CTVA.VI', 'DRVN', 'GSHD', 'HUBG', 'VYLR']);
-    assert.ok(Number.isFinite(r.free.ps) && Number.isFinite(r.free.g)); for (const k of ['ps', 'evs', 'pe', 'g', 'g3', 'fcf', 'gm', 'r40']) assert.equal(r.ctva[k] ?? null, null, k);
+    assert.ok(Number.isFinite(r.free.mc) && Number.isFinite(r.free.g)); assert.equal(r.free.ps, undefined); assert.ok(r.free.aus.some((a) => a.startsWith('P/S wird nicht gezeigt, weil ')), 'the filter says why'); for (const k of ['ps', 'evs', 'pe', 'g', 'g3', 'fcf', 'gm', 'r40']) assert.equal(r.ctva[k] ?? null, null, k);
     assert.deepEqual([r.loss.peSt, r.loss.zb, r.year.peSt], ['verlust', '2026-09-26', 'unbekannt'], 'the twelve months decide, not the last year');
     assert.equal(r.route[0], 'route'); assert.equal(r.heldRoutes.length, 8); assert.ok(r.heldRoutes.every(([action, reason]) => action === 'exclude' && reason === 'data-suspect'), JSON.stringify(r.heldRoutes));
-    assert.ok(r.valued[0] >= 3); assert.ok(r.heldValued.every((n) => n === 0), 'no valuation figure of a held firm');
+    assert.ok(r.valued[0] >= 2); assert.ok(r.heldValued.every((n) => n === 0), 'no valuation figure of a held firm');
     assert.deepEqual([r.only.peSt, r.only.zb], ['verlust', '2026-09-26'], 'a loss alone names the end of its twelve months');
     assert.equal(r.value, null); assert.match(r.reason, /^Letzte Kursmeldung vom 01\.12\.2026, .* sobald eine aktuelle Kursmeldung vorliegt\./);
     assert.ok(r.old.aus.some((a) => /die Kursmeldung vom 01\.12\.2026 ist zu alt\.$/.test(a)), JSON.stringify(r.old.aus));
@@ -199,6 +202,8 @@ const child = (on, code) => {
     'a growth against a period the record does not have': [(b) => { b.profitable[2].revGrowthSourcePriorPeriodEnd = '2020-01-01'; }, /growth/],
     'a free cash flow margin of another source': [(b) => { b.profitable[0].fcfMarginPct = 99; }, /free cash flow margin/],
     'a P/S on another market value': [(b) => { b.profitable[0].ps = 99; }, /P\/S 99/],
+    'a P/S on the value of the listed stock, while the full value is not proven': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); assert.ok(s.metrics.revenueTTM.value > 0); b.profitable[1].ps = Math.round(s.marketCap.value / s.metrics.revenueTTM.value * 100) / 100; }, /P\/S [\d.]+, from the record NaN/],
+    'a cash flow of the group over the value of the listed stock': [(b) => { const s = firms.find((f) => f.meta.ticker === b.profitable[1].ticker); b.profitable[1].cp = Math.round(s.annual.annualOCF[0].value / s.marketCap.value * 1e4) / 100; }, /cp -?[\d.]+, from the record NaN/],
     'a P/E the record does not carry': [(b) => { b.profitable[0].pe = 12.5; }, /P\/E 12.5/],
     'a dividend yield the record does not carry': [(b) => { b.profitable[0].dy = 1.2; }, /dy 1\.2, in the record/],
     'an EV/sales the record does not carry': [(b) => { b.profitable[0].evs = 3.4; }, /evs 3\.4, in the record/],
@@ -221,12 +226,15 @@ const child = (on, code) => {
     firms[0].annual.annualBalance[0].totalDebt = 2 * firms[0].annual.annualBalance[0].totalCash;
     fs.writeFileSync(path.join(good.out, firms[0].meta.ticker + '.json'), JSON.stringify(firms[0]));
   }
+  // No firm has a proven full value yet; one record of the test gets one that is not its listed value.
+  firms[0].equityValue = { ...firms[0].equityValue, value: 2 * firms[0].marketCap.value, reason: null }; firms[0].metrics.priceSales = { value: firms[0].equityValue.value / firms[0].metrics.revenueTTM.value };
+  fs.writeFileSync(path.join(good.out, firms[0].meta.ticker + '.json'), JSON.stringify(firms[0]));
   await check('barrier: the filter growth, the three-year growth and the valuation figures of the record itself pass', () => {
     const two = (v) => Math.round(v * 100) / 100, seen = { g: 0, g3: 0, ep: 0, cp: 0, bp: 0, nd: 0 };
     const r = exported((b) => b.profitable.forEach((row, i) => {
       const s = firms[i], a = s.annual, sheet = a.annualBalance[0], cap = s.marketCap.value, v = (x) => x?.value;
       Object.assign(row, { g: two(row.revGrowthYoYPct), g3: two((Math.cbrt(v(a.annualRev[0]) / v(a.annualRev[3])) - 1) * 100), ep: two(v(a.annualNetIncome[0]) / cap * 100),
-        cp: two(v(a.annualOCF[0]) / cap * 100), bp: two(sheet.totalEquity / cap * 100), nd: two(((sheet.totalDebt ?? NaN) - (sheet.totalCash ?? NaN)) / v(a.annualOCF[0])) });
+        ...(s.equityValue.value && { cp: two(v(a.annualOCF[0]) / s.equityValue.value * 100) }), bp: two(sheet.totalEquity / cap * 100), nd: two(((sheet.totalDebt ?? NaN) - (sheet.totalCash ?? NaN)) / v(a.annualOCF[0])) });
       for (const k of Object.keys(seen)) if (Number.isFinite(row[k])) seen[k]++;
     }));
     assert.deepEqual(r.errors, []);
