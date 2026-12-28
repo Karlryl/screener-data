@@ -358,6 +358,26 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(S.trackOf(CRM, software), 'profitable');
     assert.deepEqual([crm(-5, 1), crm(5, -1), crm(5, null), crm(-5, null), crm(5, null, { value: null })], ['profitable', 'unprofitable', 'undecided', 'undecided', 'undecided']);
   });
+  // Johnson & Johnson and Exelixis with four other drug makers, as the loader builds them from the statements of 2026-12-19 (second round, point 1).
+  check('an open cash flow holds the rank on the branch board alone: the quality board does not use it, and nothing is filled in or weighted anew for it', () => {
+    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
+    const onQuality = (snaps) => switched(() => S.scoreUniverse(snaps, quality, { classify: qualityRoute, growthBoost: false })), onBranch = (snaps) => switched(() => S.scoreUniverse(snaps, formulas)), one = (rows, t) => rows.find((r) => r.ticker === t), axes = (r) => r._axes.map((a) => [a.key, a.pct, a.weight]);
+    const sure = Q.map((x) => change(x, (s) => { s.freeCashFlowSign = { value: 1, end: '2026-09-30' }; })), open = onQuality(Q), known = onQuality(sure);
+    for (const t of ['JNJ', 'EXEL']) {
+      const snap = Q.find((s) => s.meta.ticker === t), branch = one(onBranch(Q), t); assert.equal(snap.freeCashFlowSign, undefined, t); assert.equal(snap.metrics.fcfMarginTTM?.value ?? null, null, t);
+      assert.deepEqual([branch.score, branch.reason, branch.board], [null, 'track-undecided', 'health-care'], t); assert.match(branch.reasonText, /^Die Rangliste der Branche trennt Firmen danach, ob nach allen Ausgaben Geld übrig bleibt\. .* Deshalb dort ohne Rang\.$/);
+      const row = one(open, t); assert.ok(Number.isFinite(row.score), t); assert.deepEqual([row.reason, row.reasonText, row.board], [undefined, undefined, undefined], t + ': the quality board has no reason to name');
+      assert.deepEqual(row, one(known, t), t + ': the sign changes nothing there'); assert.ok(Number.isFinite(one(onBranch(sure), t).score), t);
+    }
+    assert.deepEqual(open, known);
+    // A quality figure that is missing stays missing: no figure stands in for it and the weights stay the formula's own.
+    const weights = quality['quality-health-care'].axes.map((a) => [a.key, a.w.profitable]), bare = Q.map((x) => (x.meta.ticker === 'JNJ' ? change(x, (s) => { s.annual.annualGP = s.annual.annualGP.map(() => null); s.meta.statementPeriods.annualGP = s.annual.annualGP.map(() => null); s.metrics.grossMargin = { value: null }; }) : x)), jnj = one(onQuality(bare), 'JNJ');
+    for (const r of [...open, jnj]) assert.deepEqual(axes(r).map(([k, , w]) => [k, w]), weights, r.ticker);
+    assert.ok(axes(one(open, 'JNJ')).some(([k, pct]) => k === 'marginLevel' && pct !== null)); assert.deepEqual(axes(jnj).filter(([k]) => /marginLevel|gpGrowth/.test(k)).map(([, pct]) => pct), [null, null]);
+    // Whether the firm earns money is still asked there: without a proven result it does not get on the quality board.
+    const unsure = one(onQuality(Q.map((x) => (x.meta.ticker === 'EXEL' ? change(x, (s) => { s.annual.annualOpInc[0] = null; s.annual.annualNetIncome[0] = null; s.meta.statementPeriods.annualOpInc[0] = null; s.meta.statementPeriods.annualNetIncome[0] = null; }) : x))), 'EXEL');
+    assert.deepEqual([unsure.action, unsure.reason], ['exclude', 'qc-not-compounder']);
+  });
   check('operating income: missing in the newest year, the newest net income decides; without both nothing does', () => {
     const t = (op, ni) => S.trackOf(change(AMD, (s) => { s.annual.annualOpInc[0] = op; s.annual.annualNetIncome[0] = ni; }), semis);
     assert.deepEqual([t({ value: 1 }, null), t({ value: -1 }, null), t(null, { value: 3 }), t(null, { value: -3 }), t(null, null)], ['profitable', 'unprofitable', 'profitable', 'unprofitable', 'undecided']);
