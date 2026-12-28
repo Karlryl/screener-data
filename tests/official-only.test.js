@@ -228,6 +228,15 @@ const child = (on, code) => {
     assert.deepEqual(r.errors, []);
     for (const [k, n] of Object.entries(seen)) assert.ok(n > 0, 'no firm of the test has ' + k);
   });
+  await check('barrier: the loss of a year and the newest quarter beside it have to be those of the record, after one definition of profit', () => {
+    const i = firms.findIndex((x) => x.timeseries.opIncQ?.[0] && x.annual.annualOpInc?.[0]), s = firms[i], file = path.join(good.out, s.meta.ticker + '.json'), was = fs.readFileSync(file), quarter = s.timeseries.opIncQ[0].value, end = s.annual.annualOpIncEnds[0], now = s.timeseries.opIncQEnds[0];
+    const at = (bend = () => {}) => exported((b) => { b.profitable[i].profitState = { definition: 'operatingIncome', year: { end, result: 'loss' }, quarter: { end: now, result: quarter > 0 ? 'profit' : 'loss' }, text: 'x' }; bend(b.profitable[i].profitState); }).errors;
+    assert.match(at().join(), /profitState .*, not what the record says/, 'the year has a profit');
+    try {
+      const loss = structuredClone(s); loss.annual.annualOpInc[0].value = -9e6; fs.writeFileSync(file, JSON.stringify(loss)); assert.deepEqual(at(), []);
+      for (const bend of [(x) => { x.quarter.result = quarter > 0 ? 'loss' : 'profit'; }, (x) => { x.quarter = null; }, (x) => { x.quarter.end = '2020-01-01'; }, (x) => { x.year.end = '2020-01-01'; }, (x) => { x.definition = 'netIncome'; }]) assert.match(at(bend).join(), /not what the record says/);
+    } finally { fs.writeFileSync(file, was); }
+  });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
   await check('barrier: a listing without a record may show its name and its price in the filter, nothing else and nowhere else', () => {
     const other = { t: 'SAP.DE', n: 'SAP SE', c: 'Germany', s: 'Technology', d52: -16.3, ath: -20, asOf: '2026-12-18', peSt: 'unbekannt', dySt: 'unbekannt', aus: ['x'] };

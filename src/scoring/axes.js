@@ -657,6 +657,7 @@ function roicStability(s) {
 module.exports = {
   revGrowthLevel, revAcceleration, gpGrowth, ruleOfX, revYoYComponents,
   revAnnualYoY, revQuartalsYoY, // F-4: die beiden Beine einzeln (Tests/Messung)
+  newestYearWithoutRevenue, // W17: the reason beside an emptied acceleration (lib/annual-pairs.js)
   revAnnualLegYoY, annualLegNewerYear, // Tag 1391: Jahresbein mit vermerktem neuerem Geschaeftsjahr
   marginTrajectory, capitalEfficiency, revisionsMomentum, dilution, marginLevel, roicStability,
   // U-SC-003: die EINE Quellenwahl fuer OpInc/Assets/CurrLiab — auch die Anzeige-Lampe lowRoic

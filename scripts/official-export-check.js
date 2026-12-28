@@ -157,6 +157,13 @@ function valuationDifferences(row, record, cap) {
   return out;
 }
 
+/** Whether the loss of the year and the result of the newest quarter are those of the record, both after the definition of profit the row names. */
+function lossYearFits(state, record) {
+  const a = record.annual || {}, q = record.timeseries || {}, own = figure(a.annualOpInc?.[0]) === null ? 'netIncome' : 'operatingIncome', [year, now] = own === 'netIncome' ? ['annualNetIncome', 'netIncomeQ'] : ['annualOpInc', 'opIncQ'];
+  const at = (box, field) => { const v = figure(box[field]?.[0]); return v === null ? null : `${v > 0 ? 'profit' : v < 0 ? 'loss' : 'zero'} ${box[field + 'Ends']?.[0]?.slice(0, 10) ?? null}`; }, shown = (x) => (x ? `${x.result} ${x.end}` : null);
+  return state?.definition === own && state.year?.result === 'loss' && shown(state.year) === at(a, year) && shown(state.quarter) === at(q, now);
+}
+
 /** Compares one row with the record of its listing. @returns {string[]} What differs. */
 function differences(row, record) {
   const out = [], cap = figure(record.marketCap), shownCap = row.marketCap ?? row.mc;
@@ -188,6 +195,7 @@ function differences(row, record) {
     }
   }
   if (Number.isFinite(row.g) && !isGrowthOf(record, row.g)) out.push(`growth ${row.g}, which no two figures of the record give`);
+  if (row.profitState !== undefined && !lossYearFits(row.profitState, record)) out.push(`profitState ${JSON.stringify(row.profitState)}, not what the record says`);
   const years = record.annual?.annualRev || [], three = (Math.cbrt((figure(years[0]) ?? NaN) / (figure(years[3]) ?? NaN)) - 1) * 100;
   if (Number.isFinite(row.g3) && !near(row.g3, three, 0.006)) out.push(`three-year growth ${row.g3}, from the record ${three}`);
   return out.concat(valuationDifferences(row, record, cap), derivedDifferences(row, record), unknownNumbers(row).map((k) => `${k}, a number nobody has classed`));
