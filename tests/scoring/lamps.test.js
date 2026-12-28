@@ -62,9 +62,9 @@ test('highDilution: kein SBC -> null', () => {
 });
 
 // --- shortRunway (synthetisch) ----------------------------------------------
-test('shortRunway: brennend + wenig Cash -> true', () => {
+test('shortRunway: brennend + wenig Cash -> offen (Zwischenstand bis PR #302)', () => {
   const s = { annual: { annualFCF: [{ value: -400 }], annualBalance: [{ totalCash: 200 }] } };
-  assert.equal(L.shortRunway(s), true); // 200 / (400/4=100) = 2 Quartale < 8
+  assert.equal(L.shortRunway(s), null); // no line for short-term investments: tests/runway-withheld.test.js
 });
 test('shortRunway: cash-generierend -> false', () => {
   assert.equal(L.shortRunway({ annual: { annualFCF: [{ value: 50 }], annualBalance: [{ totalCash: 10 }] } }), false);
