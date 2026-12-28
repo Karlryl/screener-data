@@ -186,6 +186,8 @@ test('a corrected total read in the final column of the correction stands alone,
   assert.deepEqual(lines(read(firm(next({ ...at, currentAssets: null }))), 'currentAssets', 'assets'), ['only-a-part-of-the-sheet-printed', 480], 'a total that is not printed');
   const again = { accn: 'third', filed: '2026-11-01', own: '2026-09-30', at: { equity: 280 } };
   assert.deepEqual(lines(read(firm(next(at), again)), 'equity'), ['later-filing-prints-another-figure'], 'corrected once more');
+  const whole = read(firm(next(at), { accn: 'third', filed: '2026-11-01', own: '2026-09-30', at: { whole: true, cash: 90, marketable: 60 } }));
+  assert.deepEqual([...lines(whole, 'assets', 'cash'), whole.assets.accn], [500, 90, 'third'], 'a whole sheet filed later answers for the day');
   const group = firm(next({ ...at, equity: null, add: { minority: ['MinorityInterest', 'Noncontrolling interests', 5], group: ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'Total equity', 285] } }));
   assert.deepEqual(lines(read(group), 'equity', 'assets'), ['only-a-part-of-the-sheet-printed', 480], 'the equity of the group is not that of the shareholders (Century Aluminum)');
 });
