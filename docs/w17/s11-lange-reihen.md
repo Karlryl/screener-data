@@ -40,7 +40,7 @@ Nothing is filled. Every open link carries its reason.
 - Against today 61 firms have a weaker deduction and 95 a stronger one. Weaker: 27 because the years before the seven no longer count (NRG, Boeing, Vertex, Semtech), 13 through the threshold, 13 open, 8 through other figures than the vendor's. Stronger: 87 of the 95 have only four vendor years today.
 - 165 firms have a shorter history, six fewer than three years.
 - 37 firms lack revenue or operating income in the newest fiscal year although an older one has it. None of them is waiting for a report: the line is no longer printed (USA TODAY), is printed only with other income in it (BKV), or its filing is missing in companyfacts (Clorox, Seneca, Ameresco).
-- All 70,915 amounts of the pairs that are filed under their concept equal the raw companyfacts row of the same filing and period; 131 stand under a concept of the firm's own or are printed only.
+- All 70,911 amounts of the pairs that are filed under their concept equal the raw companyfacts row of the same filing and period; 131 stand under a concept of the firm's own or are printed only.
 - Statement store 13.47 to 14.57 MB.
 
 ## Reader of the statements
@@ -49,6 +49,7 @@ Found on the way: operating income under a name of the firm's own (Clover, Digit
 
 ## Limits
 
+- Only the columns of the statements count, not older years a report repeats in its notes. STAAR's 10-K of 2026 files its revenue of 2025 under 2022 as well.
 - What a firm restates only in an 8-K, and an explicit reconciliation table in a note, is not read. A rule adopted without restating the year before cannot be seen inside a filing.
 - A notice of non-reliance nobody has read leaves the links of the older filings open.
 - Seven years hide an older slump. That is the price of one window for all.
