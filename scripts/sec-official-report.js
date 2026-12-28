@@ -15,7 +15,8 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
-const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { statementPages, ownConcepts, readPage } = require('../lib/sec-statement-page.js');
+const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
@@ -132,7 +133,7 @@ function cachedInstances(dir, cik) {
   if (!folder || !fs.existsSync(folder)) return [];
   return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    return { accn: filing.accn, filed: filing.filed, reportDate: filing.reportDate, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
   });
 }
 
@@ -150,15 +151,17 @@ function printedSets(dir, cik) {
  */
 function printedStatements(opt, cik, facts, withdrawn) {
   const prints = {}, sets = printedSets(opt.print, cik);
-  for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
+  const taken = new Set(newestReports(facts, { asOf: opt.asOf, withdrawn }).all.map((d) => d.accn));
+  for (const doc of newestReports(facts, { asOf: opt.asOf }).all) {
     if (sets[doc.accn]) { prints[doc.accn] = sets[doc.accn]; continue; }
+    if (!taken.has(doc.accn)) continue;   // a withdrawn filing gives no figure; from the sets it shows what a whole sheet has
     const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
     const found = statementPages(text('FilingSummary.xml'));
-    prints[doc.accn] = ['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind)));
+    prints[doc.accn] = ownConcepts(['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind))));
   }
-  return prints;
+  return withAccuracy(prints, accuracyOf(opt.accuracy, cik));
 }
 
 const NOT_LINES = new Set(['end', 'yearEnd', 'check', 'ebitda']);
@@ -511,7 +514,10 @@ function summarise(rows) {
   return report;
 }
 
-async function main(argv) {
+async function main(args) {
+  // --precision <output of scripts/sec-precision-fetch.js>: without it an amount that is repeated in a rougher unit than its sheet empties the figure.
+  const at = args.indexOf('--precision'), precision = at < 0 ? null : args[at + 1], argv = at < 0 ? args : args.toSpliced(at, 2);
+  if (precision === undefined) { console.error('--precision names no folder'); return 2; }
   const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(3, os.availableParallelism() - 1))) };
   const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--out': 'out', '--workers': 'workers' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
@@ -525,6 +531,11 @@ async function main(argv) {
     const cik = byTicker.get(r.t);
     if (!cik) { if (r.t.includes('.')) left.withSuffix++; else left.withoutCik.push(r.t); continue; }
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
+  }
+  if (precision) {
+    const ours = new Set([...firms.keys()].map(Number)), work = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-accuracy-'));
+    process.once('exit', () => fs.rmSync(work, { recursive: true, force: true }));
+    opt.accuracy = await statedAccuracy(precision, path.join(work, 'kept'), (cik) => ours.has(cik));
   }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
   const lines = new Map(), rows = [], errors = [], unread = [], off = [];
@@ -551,4 +562,4 @@ async function main(argv) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, printedStatements, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };

@@ -109,7 +109,8 @@ check('the script writes into no checkout and says when an input is missing', ()
 });
 fs.rmSync(dir, { recursive: true, force: true });
 
-const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
+const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js',
+  'scripts/official-store-build.js', 'tests/official-store.test.js']; // the daily store: off, run by official-store.yml only
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
 // W17 switch: the two places that take the records over; in the daily run only behind the switch.
 const SWITCH = ['.github/workflows/daily-pull.yml', 'scripts/official-corpus.js'], PROOF = 'scripts/official-poison-export.js'; // the proof is run by hand, never by a workflow

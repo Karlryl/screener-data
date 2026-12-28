@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions, printedStatements } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -193,4 +193,16 @@ test('the newest report counts as read by its own amounts, whatever the firm cal
 test('single firms that print another total do not stop the run, many do', () => {
   const list = (n) => Array.from({ length: n }, () => ({ lines: ['revenue'] })), whole = (n, all) => [...list(n), ...Array.from({ length: all - n }, () => ({ lines: [] }))];
   assert.deepEqual([losesRows(whole(0, 1)), losesRows(whole(1, 1)), losesRows(whole(4, 1805)), losesRows(whole(18, 1805)), losesRows(whole(19, 1805)), losesRows([])], [false, true, false, false, true, false]);
+});
+
+test("statements read from pages name a firm's own rows as the data sets do", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-own-')), accn = '0000320193-26-000026', d = path.join(dir, 'sec', 'face', '0000320193', accn);
+  try {
+    fs.mkdirSync(d, { recursive: true }); fs.mkdirSync(path.join(dir, 'print'));
+    fs.writeFileSync(path.join(d, 'FilingSummary.xml.gz'), zlib.gzipSync('<Report><HtmlFileName>R4.htm</HtmlFileName><ShortName>Balance Sheets</ShortName><MenuCategory>Statements</MenuCategory></Report>'));
+    fs.writeFileSync(path.join(d, 'R4.htm.gz'), zlib.gzipSync('<table><tr><th class="tl">Balance Sheets - USD ($) $ in Millions</th><th class="th">Sep. 26, 2026</th></tr>' + ['aapl_ContingentAssets', 'us-gaap_Assets'].map((c) => '<tr><td onclick="\'defref_' + c + '\'">' + c + '</td><td class="nump">5</td></tr>').join('') + '</table>'));
+    const facts = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-official-statements', 'aapl.json')));
+    const prints = printedStatements({ sec: path.join(dir, 'sec'), print: path.join(dir, 'print'), asOf: '2026-12-19' }, '0000320193', facts, { hold: null, rules: [], notices: [] });
+    assert.deepEqual(prints[accn][0].rows.map((r) => r.concept), ['own:ContingentAssets', 'us-gaap:Assets']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

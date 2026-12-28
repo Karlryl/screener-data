@@ -290,7 +290,9 @@ Open from the same review, handled in step 4b: totals printed beside their parts
   a title the page list did not know; now it does (the only one among 3,659 stored filings).
 - A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
   that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
-  followed the newest filing.
+  followed the newest filing. Another amount is one more than half the rougher unit of the two prints away: two prints in the same unit have to be
+  equal, a correction by one unit is no rounding. Only for a quarter calculated from two periods the roundings add up. The unit is the one really
+  printed (`pageHalf`): many pages "in Millions" print a decimal, which counts when a third of the amounts have it.
 - A total that stands under the quarter and the year with one amount shows that the quarter column carries the year (L3Harris filed its revenue of
   2025, 21.9 billion, under the dates of the last quarter; also AZZ, NiSource, HF Sinclair, American Superconductor in single filings). That column
   answers for no quarter (`year-printed-as-a-quarter`); where the year itself is printed the quarter comes from year minus nine months.
@@ -579,3 +581,55 @@ free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
 divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
+
+## Which balance sheet answers for a day (method question 9, decided by the second AI on 2026-12-28)
+
+Later reports repeat a few rows of an older day: opening amounts of the cash flow and equity statements, segment totals, tables of corrected figures.
+SEC's data sets put them into the balance sheet under the older day. Until now the newest filing with more than two such rows answered for the day, so
+Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and some figures were wrong. Now (`lib/sec-balance-days.js`):
+
+- **The newest whole sheet answers.** Whole is shown by the content, never by a number of rows: total assets and the other side (funds: liabilities and
+  net assets) are printed and equal, and either the rows of both sides add up, or no row is missing that the whole sheet before it prints. A row the
+  filing no longer uses for its own newest day is not missing, and share counts are no amounts. A sheet the issuer has withdrawn gives no figure, but
+  its replacement is measured against it. The first report that prints its own day needs no proof.
+- **Every later part is held against it row by row**; the newest part that prints a row decides. Another amount empties the row
+  (`later-filing-prints-another-figure`) and the sums that contain it, unless the part prints the sum again unchanged (`depends-on-a-restated-figure`).
+  Two cases are named apart, and just as empty: `later-filing-prints-a-close-figure-rounding-not-proven` (up to one unit of a later sheet in a rougher unit away, or, without a
+  stated accuracy, its right rounding of up to one percent: the figure may well be right, but nothing proves it) and `later-filing-prints-another-measure`
+  (read by a person, `configs/sec-other-measures.json`; Welltower: principal beside the carrying amount). What rests only on such rows says
+  `depends-on-a-figure-without-proof`.
+  Equal equity excuses nothing. A repeat is no change within half the rougher unit of the two sheets, so in the same unit only when it is equal (Chemours, CSX and NCR Voyix corrected sums by
+  one million), or within the accuracy the later filing states for
+  that amount (SEC's notes data sets, `lib/sec-stated-accuracy.js`; whole dollars count as the accuracy of a filing when a tenth of its amounts state them; Avnet prints 12,209.1 for 12,209.147 and states tenths of a million). A page in millions that prints a decimal is as
+  fine as its decimal (`pageHalf`). A firm's own rows are `own:X` in the data sets and carry the firm's prefix in the pages (`apmd:X`); pages are read with the name of
+  the data sets (`ownConcepts`, only when a filing has exactly one prefix that is no standard one), else a corrected filing would seem to lack the row and a later change
+  of it would not be seen (Apnimed). Zeros at the end
+  prove nothing: Ally Financial's 192,877 became 192,800 by a restatement. Without a stated accuracy (filings before July 2023) a rougher repeat empties
+  the row. An amount that is the total of another day is a wrong date and is ignored.
+- A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`), with one exception (decision of the second AI, 2026-12-28): where the issuer
+  withdrew the day and a person has read the final column of the correction, its totals stand alone (`correctedTotals` in
+  `configs/sec-withdrawn-periods.json`: total assets, current assets, liabilities, current liabilities, equity). Both totals must be printed and equal and each
+  line be one printed row. No row beside them is filled, and what needs one stays empty.
+
+Wrong figures this takes out of the store, each looked up in the data sets of both filings (total assets in USD million; before: the total of another day under this day):
+
+| Firm | Day | Before | Printed |
+| --- | --- | --- | --- |
+| Commercial Metals | 2023-11-30; 2024-02-29; 2024-05-31 | 6,817.839 | 6,695.169; 6,662.265; 6,710.231 |
+| Seaboard | 2024-06-29; 2024-09-28 | 7,665 | 7,698; 7,534 |
+| Levi Strauss | 2025-03-02 | 6,848.8 | 6,198.2 |
+| Watts Water | 2023-09-24 | 2,309.4 | 2,017.6 |
+| Tetra Technologies | 2024-03-31; 2024-06-30 | 605.195 | 491.325; 499.725 |
+| Darden | 2024-08-25; 2024-11-24 | 12,759.6; 12,940.2 | 11,355.5; 12,519.2 |
+| DiamondRock | 2024-03-31; 2024-06-30 | 3,172.251 | 3,238.797; 3,248.652 |
+| Mesa Laboratories | 2024-12-31 | 433.348 (a whole sheet with other amounts) | 437.148 |
+
+What this cannot see, and what it costs:
+- A move between two rows that no later part prints stays unseen; the older figure stands as the last one filed for its row.
+- About a fifth of the real sheets do not add up in the data sets, because rows printed per share class or subsidiary are left out there. Therefore the
+  second proof exists. A later sheet that adds up neither way counts as a part, and the older whole sheet stays.
+- Weis Markets and Century Aluminum withdrew sheets and corrected them in tables of the changed rows only. Read in both 10-Ks (0000105418-26-000024,
+  0001628280-26-013788): each table has the columns as previously reported, adjustment, as restated; in the XBRL file the first two carry the restatement
+  axis, the last none, and they add up. 36 totals of 11 days stand now. Century's equity stays empty there: only the total with minorities is printed.
+- A later row can carry a wrong amount under the right name (Dominion's property on 2024-09-30: 18 for 65,422). It empties a right figure; only its size
+  gives it away, so no exception was made. The same holds for issuers who cut off a repeat (Primoris: 1,534.5 for 1,534.559).

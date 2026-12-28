@@ -6,7 +6,7 @@
  *
  * Reads the start of each main document and stops the transfer once the counts and the text after them have arrived. Keeps
  * accession, URL, the passages and a state in <out>/cover.ndjson, one firm per line; no document is stored. A firm with a line
- * is not fetched again, a failed one is. At most two requests a second; three refusals (403, 429) or failures in a row stop.
+ * is not fetched again, a failed one is. At most two requests a second; three refusals (403, 429) or failures in a row stop, a 404 is none of them.
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
@@ -71,7 +71,7 @@ async function main(argv) {
     }
     if (!result) {
       errors++; console.error(firm.cik + ' ' + firm.accn + ' ' + problem);
-      if (++failed >= 3) { console.error('three failures in a row, stopped'); return 1; }
+      if (problem !== 'HTTP 404' && ++failed >= 3) { console.error('three failures in a row, stopped'); return 1; }
       continue;
     }
     failed = 0;

@@ -95,7 +95,7 @@ async function readCache(file) {
   return { filings, full };
 }
 
-/** A reader for sec.gov with a pause between requests and one retry; three failures in a row end the run. */
+/** A reader for sec.gov with a pause between requests and one retry; three failures in a row end the run, a 404 is none of them. */
 function secReader(agent) {
   let last = 0, failures = 0;
   return async (url) => {
@@ -110,7 +110,7 @@ function secReader(agent) {
         await sleep(15000);
       } catch (error) { problem = error.name + ': ' + (error.cause?.code || error.message); await sleep(3000); }
     }
-    if (++failures >= 3) throw Object.assign(new Error('three failures in a row, last ' + problem), { fatal: true });
+    if (problem !== 'HTTP 404' && ++failures >= 3) throw Object.assign(new Error('three failures in a row, last ' + problem), { fatal: true });
     throw new Error(problem);
   };
 }

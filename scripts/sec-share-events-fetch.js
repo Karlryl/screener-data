@@ -19,6 +19,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { fetchBuffer } = require('../lib/fetch-retry.js');
+const { isAccession, isFileName } = require('../lib/sec-names.js');
 const { coverRowsFromInstance, coversOf, newestCover } = require('../lib/sec-official-shares.js');
 const { plainText, splitSentences } = require('../lib/sec-share-events.js');
 
@@ -29,11 +30,11 @@ const SEARCHES = [
 const readGz = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
 const writeGz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); writeFileAtomic(file, zlib.gzipSync(JSON.stringify(data))); };
 
-/** Counts failures so that a source that refuses is left alone. */
+/** Counts failures so that a source that refuses is left alone; 404 is an answer about one file and none of them. */
 function getter(agent) {
   let failed = 0;
   return async (url) => {
-    try { const r = await fetchBuffer(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
+    try { const r = await fetchBuffer(url, { headers: { 'User-Agent': agent }, pauseMs: PAUSE_MS, versuche: 3, timeoutMs: 90000 }); failed = 0; return r.body; } catch (e) { if (!/ HTTP 404 /.test(e.message) && ++failed >= 3) throw new Error('three failures in a row, stopped: ' + e.message); console.error(e.message); return null; }
   };
 }
 const months = (from, to) => { const out = []; for (let d = from.slice(0, 7); d <= to.slice(0, 7);) { const [y, m] = d.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); out.push([d + '-01', last < to ? last : to]); d = m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); } return out; };
@@ -52,21 +53,31 @@ function filerFiles(dirs) { const out = new Map(); for (const dir of dirs.split(
 const listOf = (subs) => { const r = subs.filings.recent; return r.form.map((form, i) => ({ form, filed: r.filingDate[i], accn: r.accessionNumber[i], items: r.items[i] || '', document: r.primaryDocument[i], reportDate: r.reportDate[i], inline: r.isInlineXBRL[i] })); };
 
 async function late(opt, get) {
-  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), rows = fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [], withoutInstance: [] };
-  for (const list of allCovers(opt.cache).values()) for (const c of list) known.add(c.accn);
-  const newest = fs.readdirSync(path.join(opt.cache, 'fsn')).sort().pop().slice(0, 7), done = new Set([...rows.withoutInstance.map((x) => x.accn)]);
+  const target = path.join(opt.cache, 'late.json.gz'), known = new Set(), files = fs.readdirSync(path.join(opt.cache, 'fsn')).sort(), newest = files.at(-1).slice(0, 7), rows = fs.existsSync(target) ? readGz(target) : { sub: [], num: [], txt: [], dim: [], withoutInstance: [] };
+  for (const file of files) for (const list of coversOf(readGz(path.join(opt.cache, 'fsn', file))).values()) for (const c of list) known.add(c.accn);
+  // A filing that a bulk month holds by now goes; one that could not be read is asked for again, one without an instance is not.
+  const read = new Set(rows.sub.map((s) => s.adsh).filter((accn) => !known.has(accn)));
+  rows.withoutInstance = rows.withoutInstance.filter((x) => !x.failed && x.filed.slice(0, 7) > newest);
+  const done = new Set(rows.withoutInstance.map((x) => x.accn)), byFiling = (a, b) => ((a.adsh || '') < (b.adsh || '') ? -1 : (a.adsh || '') > (b.adsh || '') ? 1 : 0);
+  const keep = () => { for (const k of ['sub', 'num', 'txt']) rows[k] = rows[k].filter((r) => read.has(r.adsh)).sort(byFiling); const used = new Set([...rows.num, ...rows.txt].map((r) => r.dimh)); rows.dim = [...new Map(rows.dim.filter((d) => used.has(d.dimhash)).map((d) => [d.dimhash, d])).values()].sort((a, b) => (a.dimhash < b.dimhash ? -1 : 1)); rows.withoutInstance.sort((a, b) => (a.accn < b.accn ? -1 : 1)); writeGz(target, rows); };
+  let fresh = 0;
   for (const [cik, file] of filerFiles(opt.subs)) {
     const subs = readGz(file);
     for (const f of listOf(subs)) {
-      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || done.has(f.accn)) continue;
-      const body = f.inline ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
-      if (!body) { rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed }); continue; }
-      const read = coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name });
-      for (const k of ['sub', 'num', 'txt', 'dim']) rows[k].push(...read[k]);
+      if (!PERIODIC.test(f.form) || f.filed.slice(0, 7) <= newest || f.filed > opt.asOf || known.has(f.accn) || read.has(f.accn) || done.has(f.accn)) continue;
+      const usable = isAccession(f.accn) && (!f.inline || isFileName(f.document));
+      if (!usable) console.error(cik + ' unusable name in the filing list: ' + JSON.stringify([f.accn, f.document]));
+      const body = f.inline && usable ? await get(documentUrl(cik, f.accn, f.document.replace(/\.htm$/, '_htm.xml'))) : null;
+      let found = null;
+      try { found = body && coverRowsFromInstance(body.toString('utf8'), { cik, accn: f.accn, form: f.form, filed: f.filed, period: f.reportDate, name: subs.name }); } catch (e) { console.error(e.message); }
+      if (!found) { done.add(f.accn); rows.withoutInstance.push({ cik, accn: f.accn, form: f.form, filed: f.filed, ...((f.inline || !usable) && { failed: true }) }); continue; }
+      for (const k of ['sub', 'num', 'txt', 'dim']) rows[k].push(...found[k]);
+      read.add(f.accn);
+      if (++fresh % 50 === 0) keep();   // so that an interrupted run goes on from here
     }
   }
-  writeGz(target, rows);
-  console.log(JSON.stringify({ lateFilings: rows.sub.length, withoutInstance: rows.withoutInstance.length }));
+  keep();
+  console.log(JSON.stringify({ lateFilings: rows.sub.length, withoutInstance: rows.withoutInstance.length, failed: rows.withoutInstance.filter((x) => x.failed).length }));
 }
 
 async function search(opt, get) {
@@ -120,7 +131,7 @@ async function receipts(opt, get) {
     const subs = readGz(file);
     if (receiptsOf(subs) !== null) continue;
     found[cik] = false;
-    for (const page of subs.filings.files) { const body = await get('https://data.sec.gov/submissions/' + page.name); if (!body) { found[cik] = null; break; } if (JSON.parse(body.toString('utf8')).form.some((f) => f.startsWith('F-6'))) { found[cik] = true; break; } }
+    for (const page of subs.filings.files) { const usable = /^CIK\d{10}-submissions-\d+\.json$/.test(page.name); if (!usable) console.error(cik + ' unusable name of a page of the filing list: ' + JSON.stringify(page.name)); const body = usable ? await get('https://data.sec.gov/submissions/' + page.name) : null; if (!body) { found[cik] = null; break; } if (JSON.parse(body.toString('utf8')).form.some((f) => f.startsWith('F-6'))) { found[cik] = true; break; } }
   }
   writeFileAtomic(path.join(opt.cache, 'receipts.json'), JSON.stringify(found, null, 1) + '\n');
   console.log(JSON.stringify({ checked: Object.keys(found).length, withReceipts: Object.values(found).filter(Boolean).length }));
@@ -138,6 +149,7 @@ async function events(opt, get) {
   }
   const documents = [], missing = [];
   for (const w of wanted) {
+    if (!isAccession(w.accn) || !isFileName(w.file)) { console.error(w.cik + ' unusable name of a report: ' + JSON.stringify([w.accn, w.file])); missing.push(w); continue; }
     const file = path.join(opt.cache, 'texts', w.accn, w.file.replace(/[^\w.-]/g, '_') + '.gz');
     if (!fs.existsSync(file)) {
       const body = await get(documentUrl(w.cik, w.accn, w.file));

@@ -113,6 +113,13 @@ test('the report takes --cover, lists the deduction and leaves an unread firm em
     assert.equal(report.cover.offBoardNotRead, 1);
     assert.deepEqual(report.cover.deductions[0].classes, [{ class: '', printedCount: 5000000, ownShares: 1000000, result: 4000000 }]);
     assert.deepEqual([report.cover.deductions[0].valueAfter, report.board.fullUnder, report.board.withoutAmount], [800000000, 1, 1]);
+    // The daily store takes price and price day of a listing, and what is known since the day of the count, from here (W17 step 10).
+    Object.assign(rows[0], { price: 200, currency: 'USD', priceDay: '2026-12-17', asOf: '2026-10-31', issueSigns: ['prospectus'] }); Object.assign(rows[1], { value: null, reason: 'corporate-action-after-count:split-in-8-K', asOf: '2026-11-02', price: 7, classes: [] });
+    fs.writeFileSync(path.join(shares, 'listings.json'), JSON.stringify(rows)); fs.writeFileSync(path.join(shares, 'shares.ndjson.gz'), zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n'))); fs.writeFileSync(path.join(dir, 'new.json'), JSON.stringify({ 1: { result: 'no-new-shares', issues: [] } }));
+    const again = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', '2026-12-19', '--floor', '900000000', '--out', out, '--new-shares', path.join(dir, 'new.json')], { encoding: 'utf8' }); assert.equal(again.status, 0, again.stderr);
+    const [cut, miss, off] = JSON.parse(fs.readFileSync(path.join(out, 'listings.json'), 'utf8'));
+    assert.deepEqual([cut.price, miss.price, off.price], [{ value: 200, currency: 'USD', day: '2026-12-18' }, { value: 7, currency: null, day: null }, null], 'the day of its own class goes before the oldest day of the firm');
+    assert.deepEqual([cut.sinceCount, miss.sinceCount], [{ countDay: '2026-10-31', corporateAction: null, newShares: 'no-new-shares', filings: ['prospectus'] }, { countDay: '2026-11-02', corporateAction: 'split-in-8-K', newShares: null, filings: null }]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

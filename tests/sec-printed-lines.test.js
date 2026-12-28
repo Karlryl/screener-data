@@ -2,7 +2,7 @@
 // tests/sec-printed-lines.test.js: every official figure is a row, or a named sum of rows, of the printed statement (W17 step 4, plan 7a).
 // The cases are statements of the firms the blind review of 2026-12-22 named, cut from SEC's data sets (one column each).
 const test = require('node:test'), assert = require('node:assert/strict');
-const { printedLines, lineFacts, fromPage, investmentKind } = require('../lib/sec-printed-lines.js');
+const { printedLines, lineFacts, pageHalf, fromPage, investmentKind } = require('../lib/sec-printed-lines.js');
 const CASES = require('./fixtures/sec-printed-lines/cases.json'), READINGS = require('../configs/sec-line-readings.json').entries;
 
 const statement = (kind, key, rows, tol = 500) => ({ kind, tol, rows: rows.map(([concept, label, value]) => ({ concept: concept.startsWith(':') ? 'us-gaap' + concept : concept, label, values: { [key]: value } })) });
@@ -818,4 +818,12 @@ test('debt: a total stands only for loans its name covers (invented, review roun
   assert.equal(total(['x:A', 'Long-term bank loan', 50], ['x:B', 'Long-term notes', 30], ['x:T', 'Long-term debt, excluding finance leases', 80]), 80, 'leases are no loan that is missing');
   assert.equal(total(['x:A', 'Long-term credit facility A', 50], ['x:B', 'Long-term credit facility B', 30], ['x:T', 'Total long-term credit facilities', 80]), 80);
   assert.equal(total(['x:A', 'Australian mortgage loan', 50], ['x:B', 'Bank loan', 30], [':LongTermDebt', 'Total US mortgage and bank loans', 80]), WHY, 'also where each word may stand in one row only');
+});
+test('half the printed unit: a decimal counts when a third of the amounts have it, never by shares or percentages', () => {
+  const half = (tol, values, concept = 'us-gaap:Assets') => pageHalf({ tol, rows: values.map((v, i) => ({ concept: concept + (i ? 'X' + i : ''), label: 'x', values: { a: v } })) });
+  assert.deepEqual([half(5e5, [5496e6, 12e6, 7e6]), half(5e5, [5496.1e6, 12.3e6, 7e6]), half(5e5, [5496.12e6, 12.34e6, 7.01e6])], [5e5, 5e4, 5e3]);
+  assert.equal(half(5e5, [5496e6, 12e6, 7e6, 1.5e6]), 5e5, 'one of four');
+  assert.deepEqual([half(500, [5496100, 12300]), half(0.5, [5496.1, 3]), half(undefined, [5496.1e6]), pageHalf(undefined)], [50, 0.5, 0.01, 0.01]);
+  const mixed = { tol: 5e5, rows: ['EarningsPerShareBasic', 'EarningsPerShareDiluted', 'EffectiveTaxRatePercent'].map((c) => ({ concept: 'us-gaap:' + c, values: { a: 1.23e6 } })).concat([{ concept: 'us-gaap:IncomeLossFromContinuingOperations', values: { a: 9e6 } }]) };
+  assert.equal(pageHalf(mixed), 5e5);
 });
