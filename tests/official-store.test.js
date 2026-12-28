@@ -260,6 +260,13 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const normal = scripts(), why = 'own XBRL file without its note, not read: ' + pad(4) + '/' + accn(4, 1) + '.xml.gz', run = async (n, a) => { const r = await normal(n, a); if (n !== 'sec-official-report.js') return r; const f = path.join(arg(a, '--out'), 'report.json'); put(f, { ...JSON.parse(fs.readFileSync(f)), errors: [{ cik: pad(4), error: why }] }); return { ...r, code: 1 }; };
     const r = await input(fresh('noteless'), D1, { run }); assert.deepEqual([r.complete, r.open], [true, { [pad(4)]: { since: D1, reasons: { statements: why } } }]);
   });
+  await check('the build log counts the firms with a plain older report nobody has read, each day and also at none; it does not stop', async () => {
+    // Known limit: a correction or a report outside the filing list takes the firm out (scripts/official-corpus.js), a plain older report that is missing does not.
+    const dir = fresh('older-missing'), file = path.join(dir, 'manifest.json'); await input(dir, D1);
+    const logOf = async (firms, notListed = {}) => { const m = JSON.parse(fs.readFileSync(file)), lines = []; for (const i of [1, 2, 3, 4]) { delete m.firms[pad(i)].notInFacts; delete m.firms[pad(i)].notListed; } for (const [i, forms] of Object.entries(firms)) m.firms[pad(i)].notInFacts = forms.map((form, n) => ({ form, accn: accn(i, 7 + n), filed: '2026-02-01' })); for (const [i, list] of Object.entries(notListed)) m.firms[pad(i)].notListed = list; put(file, m); await parts(dir, D1, { log: (x) => lines.push(x) }); return lines.filter((x) => /older report/.test(x)); };
+    assert.deepEqual(await logOf({}), ['[official-store-build] older report not read, without a correction: 0 firms']);
+    assert.deepEqual(await logOf({ 1: ['10-Q'], 2: ['10-Q', '10-K/A'], 3: ['10-Q'], 4: ['10-K'] }, { 3: [{ form: '10-Q', accn: accn(3, 9), day: '2026-02-02' }] }), ['::warning::[official-store-build] older report not read, without a correction: 2 firms, their figures stay: ' + pad(1) + ', ' + pad(4)]);
+  });
   await check('the page reader names a firm whose own XBRL file lacks its note: that firm waits alone, and its line is the one the script really writes', async () => {
     const normal = scripts(), dir = fresh('noteless-pages'), work = fresh('noteless-real'); let line = null;
     // The real script on a folder of one firm, so that this test and the script cannot drift apart.

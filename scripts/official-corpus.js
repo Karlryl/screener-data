@@ -46,14 +46,13 @@ function keepQuarters(snapshot, quarters) {
 const isCik = (s) => typeof s === 'string' && /^\d{10}$/.test(s), REPORT = /^(?:10-KT?|10-QT?|20-F|40-F)(?:\/A)?$/;
 
 /**
- * The firms the store names a report for that it has not read (see the header).
- * @param {string} file store.json of scripts/official-store-pack.js. @param {string} asOf Day of the figures.
- * @returns {{unread: Map<string, object>, older: Set<string>}} CIK to its first such filing { form, accn }, and the firms that only lack original reports.
+ * Sorts the firms with a report nobody has read. scripts/official-store-build.js counts by the same rule each day.
+ * @param {{notInFacts: object, notListed: object}} store Filings by CIK. @param {string} file Name for the messages.
+ * @returns {{unread: Map<string, {form: string, accn: (string|null)}>, older: Set<string>}} unread: a correction, or a report the filing list never showed: the firm gets no
+ *   figures. older: only a plain older report is missing: the firm keeps its figures (known limit).
  */
-function unreadReports(file, asOf) {
-  const store = JSON.parse(fs.readFileSync(file, 'utf8')), unread = new Map(), older = new Set();
-  if (store?.schema !== 'official-store/v1') throw new Error(`${file} is no store this program knows: ${store?.schema}`);
-  if (store.asOf !== asOf) throw new Error(`the store is of ${store.asOf}, not of ${asOf}`);
+function sortUnread(store, file) {
+  const unread = new Map(), older = new Set();
   for (const key of ['notInFacts', 'notListed']) {
     if (!store[key] || typeof store[key] !== 'object' || Array.isArray(store[key])) throw new Error(`${file} has no ${key}; nobody can say which reports are not read`);
     for (const [cik, filings] of Object.entries(store[key])) {
@@ -64,6 +63,18 @@ function unreadReports(file, asOf) {
   }
   for (const cik of unread.keys()) older.delete(cik);
   return { unread, older };
+}
+
+/**
+ * The firms the store names a report for that it has not read (see the header).
+ * @param {string} file store.json of scripts/official-store-pack.js. @param {string} asOf Day of the figures.
+ * @returns {{unread: Map<string, object>, older: Set<string>}} CIK to its first such filing { form, accn }, and the firms that only lack original reports.
+ */
+function unreadReports(file, asOf) {
+  const store = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (store?.schema !== 'official-store/v1') throw new Error(`${file} is no store this program knows: ${store?.schema}`);
+  if (store.asOf !== asOf) throw new Error(`the store is of ${store.asOf}, not of ${asOf}`);
+  return sortUnread(store, file);
 }
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -167,5 +178,5 @@ async function main(argv) {
   } catch (e) { console.error('::error::[official-corpus] ' + e.message); return 1; }
 }
 
-module.exports = { writeCorpus, unreadReports, main };
+module.exports = { writeCorpus, sortUnread, unreadReports, main };
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });

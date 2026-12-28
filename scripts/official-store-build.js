@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { loadManifest, unfinished, usableRows, changedFiles, shareEvidence } = require('../lib/official-store-inputs.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+const { sortUnread } = require('./official-corpus.js');
 const ROOT = path.join(__dirname, '..'), FLOOR_USD = '800000000', CASH = 'official-cash-balance.js';
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -86,6 +87,9 @@ async function build(opt) {
       daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: unread, notListed: named('notListed'),
       lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
     writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
+    // Known limit, visible and no stop: such a firm keeps its figures.
+    const older = [...sortUnread(report, 'build.json').older].sort();
+    (opt.log || console.log)((older.length ? '::warning::' : '') + '[official-store-build] older report not read, without a correction: ' + older.length + ' firms' + (older.length ? ', their figures stay: ' + older.slice(0, 40).join(', ') + (older.length > 40 ? ' and more' : '') : ''));
   }
   return report;
 }
