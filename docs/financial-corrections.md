@@ -1589,3 +1589,49 @@ Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahr
 Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
 
 Honeywell, Hecla Mining und Janus Living (Handeinträge vom selben Tag, mit eigenem Text im Grund) stehen seit dem 28.12.2026 in derselben Tabelle statt unter `reviewHolds`. Kein gezeigter Wert ändert sich dadurch; neu ist, dass die Sperre mit dem nächsten Bericht von selbst endet.
+
+## 28.12.2026: Dreijahreswachstum mit einem verkauften Geschäft nur im ersten Jahr
+
+Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Geschäft, das vierte bleibt in der alten Abgrenzung. Das gezeigte Wachstum über drei Jahre vergleicht dann zwei verschiedene Firmen. 35 Firmen mit 63 Notierungen sind aus den Berichten belegt und bleiben leer, jede mit einem Satz als Grund. Die rechte Spalte rechnet beide Jahre ohne das Geschäft („mindestens“: nur ein Teil des Geschäfts ist beziffert; „etwa“: ein kleiner Teil der Sparte blieb).
+
+| Firma | gezeigt, % je Jahr | ohne das Geschäft in beiden Jahren |
+|---|---|---|
+| Array Digital Infrastructure | -66,1 | 20,6 |
+| Telephone and Data Systems | -39,0 | -2,8 |
+| Capri Holdings | -14,8 | -8,4 |
+| Ecovyst | -4,1 | 1,0 |
+| Honeywell | 1,8 | 5,5 |
+| TriMas | -9,9 | -2,5 |
+| Edgewell | -3,9 | 1,0 |
+| International Paper | 3,8 | 9,6 |
+| LKQ | 2,2 | 4,2 |
+| PROG Holdings | -2,5 | -1,6 |
+| Vistance Networks | -30,6 | -1,3 |
+| Callaway | -19,8 | mindestens -5,6 |
+| Dana | -9,6 | etwa 1,3 |
+| Global Payments | -5,0 | etwa 4,6 |
+| Kimberly-Clark | -6,6 | etwa -0,2 |
+| LyondellBasell | -15,8 | etwa -8,6 |
+| VSE | 18,4 | 39,7 |
+| Crown Castle | -15,2 | -5,2 |
+| DuPont | -19,3 | mindestens -7,8 |
+| Fortive | -10,6 | etwa 4,2 |
+| Harmonic | -16,8 | 0,9 |
+| Levi Strauss | 0,6 | 2,5 |
+| Middleby | -7,4 | 2,4 |
+| Occidental Petroleum | -16,2 | etwa -10,3 |
+| Teleflex | -10,6 | mindestens -3,2 |
+| Genesis Energy | -16,4 | -4,4 |
+| ePlus | 5,7 | 6,6 |
+| BrightSpring | 18,7 | 24,8 |
+| Cryoport | -9,4 | 0,0 |
+| Griffon | -11,7 | -0,4 |
+| EverCommerce | -1,7 | mindestens 6,6 |
+| Markel | 9,9 | 5,3 |
+| Martin Marietta | -0,1 | nicht bekannt |
+| Ingevity | -11,2 | nicht bekannt |
+| Owens Corning | 1,2 | nicht bekannt |
+
+Bei den letzten drei ist belegt, dass die beiden Jahre verschieden abgegrenzt sind, nicht aber, wie groß das Geschäft 2022 war. Der Bericht für 2022 nennt es als laufend, und das neu gedruckte Jahr 2023 zeigt sein Gewicht (1.021, 476,6 und 1.305 Mio. USD).
+
+Nicht belegt und deshalb weiter gezeigt: Lionsgate (Starz steckt nicht im ersten Jahr), Penske Automotive und BKV (Zukauf, kein Verkauf), Green Brick (berichtigt sind nur die Jahre ab 2023).
