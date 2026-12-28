@@ -101,7 +101,7 @@ test('the file passes its own checks, its criteria exist and every firm has a li
   const results = indexReadings(file);
   assert.equal(results.size, Object.keys(file.firms).length);
   const count = (state) => [...results.values()].filter((r) => r.state === state).length;
-  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [947, 810, 21, 116], 'the numbers of docs/w17/annual-report-readings.md');
+  assert.deepEqual([results.size, count('agreed'), count('excluded'), count('open')], [979, 860, 22, 97], 'the numbers of docs/w17/annual-report-readings.md');
   assert.deepEqual(parseReadings(fs.readFileSync(path.join(__dirname, '..', 'configs', 'annual-report-readings.json'), 'utf8')), file, 'no key twice');
   assert.ok(fs.existsSync(path.join(__dirname, '..', file.criteria)));
   for (const [cik, r] of results) assert.equal(r.board !== null, r.state === 'agreed', cik);
@@ -145,9 +145,9 @@ test('a broken entry is refused, never read as a board', () => {
 });
 
 test('an objection takes a board away and never gives one', () => {
-  const cik = '0000726958';
+  const cik = '0001024478'; // Rockwell; Casey's, the first case, has no board from its readers any more since 25.12.2026
   assert.ok(file.objections[cik]);
-  assert.equal(resultOf(file.firms[cik].readers).board, 'consumer-staples');
+  assert.equal(resultOf(file.firms[cik].readers).board, 'industrials');
   assert.deepEqual(indexReadings(file).get(cik), { board: null, state: 'open', reason: 'objection' });
 });
 
@@ -165,11 +165,11 @@ test('the admission gate gets the computed board, not the word of the reader', (
   }
 });
 
-test('an exclusion that only one reader saw is an open question for the gate (Schwab, PennyMac)', () => {
+test('an exclusion that only one reader saw is an open question for the gate (Schwab, Sharplink)', () => {
   const gate = forAdmissionGate(file), indexed = indexReadings(file), one = Object.entries(gate).filter(([, g]) => g.openExclusion && !g.readers.some((r) => r.exclusion)).map(([cik]) => file.firms[cik].name);
-  assert.ok(one.some((n) => /SCHWAB/i.test(n)) && one.some((n) => /PennyMac/i.test(n)), one.join(', '));
+  assert.ok(one.some((n) => /SCHWAB/i.test(n)) && one.some((n) => /Sharplink/i.test(n)), one.join(', '));
   // Named by a reader whose rows or certainty do not carry it: still a question, not settled (review round 2).
-  assert.deepEqual([gate['0001126328'].openExclusion, gate['0001561894'].openExclusion], ['insurer', 'lender'], 'Principal Financial, HA Sustainable');
+  assert.deepEqual([gate['0001126328'].openExclusion, gate['0001280784'].openExclusion], ['insurer', 'lender'], 'Principal Financial, Hercules Capital');
   for (const [cik, g] of Object.entries(gate)) assert.equal(g.openExclusion !== null, indexed.get(cik).state !== 'agreed' && file.firms[cik].readers.some((r) => EXCLUSIONS.includes(r.main)), cik);
 });
 
