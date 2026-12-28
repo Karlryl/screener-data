@@ -1,6 +1,21 @@
 {
- "_doc": "What the filings say about classes of shares without a listing: whether they can be exchanged into the listed class, at which rate, and whether they have the same claim. Read twice, independently, out of the annual report named in accn; quotes are verbatim. Used only by scripts/official-size-report.js --class-rights (switched off, docs/w17/s11-frage-klasse-ohne-kurs.md). An entry ends with the next annual report; one read in a 10-Q (form) after half a year.",
+ "_doc": "What the filings say about classes of shares without a listing: whether they can be exchanged into the listed class, at which rate, and whether they have the same claim. Read twice, independently, out of the annual report named in accn; quotes are verbatim. The classes are used only by scripts/official-size-report.js --class-rights (switched off, docs/w17/s11-frage-klasse-ohne-kurs.md). `unitsBeside` names claims that stand beside the listed classes and not on the cover; it is always read, empties the full value and does not end by itself. An entry ends with the next annual report; one read in a 10-Q (form) after half a year.",
  "firms": {
+  "0001393818": {
+   "name": "Blackstone Inc.",
+   "symbol": "BX",
+   "form": "10-K",
+   "accn": "0001193125-26-082531",
+   "period": "2025-12-31",
+   "unitsBeside": {
+    "what": "partnership units of Blackstone Holdings held by others; 2,321 of 5,341 million USD of the net income of both belonged to them in 2025",
+    "quote": "Net Income Attributable to Non-Controlling Interests in Blackstone Holdings 2,321,341",
+    "section": "Consolidated Statements of Operations",
+    "url": "https://www.sec.gov/Archives/edgar/data/1393818/000119312526082531/R4.htm",
+    "accn": "0001193125-26-082531"
+   },
+   "classes": {}
+  },
   "0001559720": {
    "name": "Airbnb, Inc.",
    "symbol": "ABNB",

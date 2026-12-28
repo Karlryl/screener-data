@@ -201,6 +201,32 @@ check('EV/sales: market value, net debt and the claims of others over the revenu
   assert.equal(evSales(s, null, null).reason, 'no-net-debt', 'the market value beside it is shown, so its share count is not the reason');
   assert.equal(evSales({ ...firm(), metrics: {} }, cash(), otherClaims(sheet(), DAY)).reason, 'no-revenue-of-twelve-months');
 });
+check('claims beside the listed classes: no ratio on the part value, a P/E only for the shares behind the earnings per share', () => {
+  const part = (shares) => { const s = firm(), n = shares ?? s.marketCap.value / 175.2; s.listedSharesValue = { value: n * 175.2, currency: 'USD', label: 'Wert der notierten Aktien', shares: shares === null ? null : n, priceDay: '2026-12-18', countDay: '2026-11-01' }; s.marketCap = { value: null, asOf: '2026-12-17' }; return s; };
+  const s = part(), entry = { ...eps, end: DAY.end, claims: otherClaims(sheet(), DAY) }, own = s.listedSharesValue.shares;
+  setRatios(s, entry, cash());
+  for (const [field, why] of [['priceSales', 'units-beside-the-cover'], ['enterpriseToRevenue', 'units-beside-the-cover'], ['dividendYield', 'dividend-share-base-unproven']]) assert.deepEqual([s.metrics[field].value, s.metrics[field].financialMissing.caseId], [null, 'official:' + why], field);
+  assert.match(s.metrics.priceSales.financialMissing.reason, /^P\/S wird nicht gezeigt, weil /);
+  assert.ok(Math.abs(s.metrics.pe.value - 175.2 / eps.value) < 1e-9); assert.equal(s.metrics.pe.asOf, '2026-12-18');
+  // Diluted shares that hold the units too (Blackstone prints profit per share of its own stock): not the shares of this price.
+  assert.equal(priceEarnings(part(own * 0.6), entry).reason, 'price-and-earnings-per-share-of-different-shares');
+  assert.equal(priceEarnings(part(null), entry).reason, 'units-beside-the-cover', 'several listed classes');
+  // Without the value of the listed shares nothing changes.
+  const none = firm(); none.marketCap = { value: null }; assert.equal(priceEarnings(none, entry).reason, 'no-market-value');
+});
+check('the value of the listed shares follows the price like a market value, and goes with a step like a split', () => {
+  const at = (now) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: null, asOf: '2026-01-02' } }); s.listedSharesValue = { value: 1000, shares: 10, priceDay: '2026-12-18' }; toPriceOfDay(s, 100, '2026-12-22', 100); return s; };
+  assert.deepEqual(at(110).listedSharesValue, { value: 1100, shares: 10, priceDay: '2026-12-22' });
+  const held = at(50); assert.deepEqual([held.listedSharesValue, held.marketCap.value, held.marketCap.heldFor], [undefined, null, 'price-moved-like-a-split']);
+});
+check('other owners are never counted twice: a value that holds their units by right of exchange gives no EV/sales', () => {
+  const s = firm(); s.marketCap.source = 'SEC 10-Q, share count x price of the listed class, other classes by their right of exchange';
+  assert.equal(evSales(s, cash(), otherClaims(sheet(), DAY)).reason, 'other-owners-unproven');
+  // The true label of such a value, and a firm without other owners: nothing can count twice.
+  const { labelByRights } = require('../lib/share-class-rights.js'), named = labelByRights({ marketCap: { value: 1 } }, { value: 1, form: '10-Q', byRight: [{ class: 'B', accn: 'x' }] });
+  assert.match(named.marketCap.source, /right of exchange/);
+  assert.ok(evSales(s, cash(), otherClaims({ facts: {} }, DAY)).value > 0);
+});
 check('dividend yield: declared dividends over the price; unknown is never zero', () => {
   assert.ok(Math.abs(dividendYield(firm(), cash(), eps).value - 0.24 / 175.2 * 100) < 1e-9);
   assert.equal(dividendYield(firm(), cash({ dividends: { regularTtm: { value: null, reason: 'x' } } }), eps).reason, 'no-declared-dividend');

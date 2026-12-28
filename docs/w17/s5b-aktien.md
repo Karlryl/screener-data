@@ -42,22 +42,39 @@ different words).
 missing, when a newer periodic report is known but was not read, when its later filings were not looked through from the day of the count,
 or when one of their texts could not be loaded. On the boards this is Endeavour Silver (40-F/A of 13 April without figures of its own). The report stops when the texts end on another day than the run.
 
-The texts reach back 120 days before the count, because a split can be announced before and take effect after it. Such a text counts only with a
-date after the count: Southern Copper's stock dividend (0.0106 shares per share, announced 21 October, paid 19 November, count of 29 October) now
-empties the value. A split announced earlier than that, or without a date, is not seen.
+The texts reach back 120 days before the count, and further where a text was read before: an announcement must not drop out because a newer report
+moves the day of the count. Older hits of the search that were never read are counted (`olderNotRead` in the events step), not hidden.
 
-A split can be dated in more ways than a program can read, so the count itself has to show it. Names such a text a ratio beside its split words
-("two-for-one", "1-for-15", "100% stock dividend"), the value stays only if the count changed by that ratio (within 12 %) from one report to the next, in
-every class both reports name. The counts come from the cover pages and, for firms with one class, from the older reports in SEC's company facts
-(`--facts`). A change of a quarter or less proves nothing, because new shares and buybacks make it too. Of the firms on the boards 14 are empty for this
-reason, two of them had a value before: MidCap Financial (no older counts there) and Korsana (merger on the same day). Off the boards BRVE, CBSH, GSAT, OBX
-and UMBF. Not seen: a second split of the same ratio whose day is written in a way that the next rule does not read.
+### When a change of the shares holds the value back, and until when (decision on question 3)
 
-Dates are the second net, also for a split named without a ratio. Which of several dates belongs to it is not guessed. Near the split words any date after
-the count empties the value, elsewhere in the same sentence any within a year, also abbreviated ("Nov. 10"), in figures with the year, or without its day or
-year. The two sentences that follow count too if they speak of shares and of something taking effect. A split without a ratio is missed if its date is written
-otherwise ("11/20", "in three weeks") or stands further down. The price: KLA, Sezzle, Amcor and Amphenol on the boards, Aterian and Regencell off them are
-empty although nothing happened to their shares; they name other dates in a table, a following sentence or a plan.
+An announced split, consolidation or dividend in shares empties the value. A newer report ends that hold as little as the passing of time. It ends when
+
+- a filing tells of the change as carried out, with a day before that of the count ("effected on November 14, 2025"), and the counts on both sides of
+  that day do not contradict it. The new count is taken as it is and not multiplied again. A month without a day counts as its last day, a year as its end;
+- a filing says that the change was called off (not that the board may call it off);
+- the count itself changed by the ratio (within 12 %) after the announcement, or stands within 0.1 % of the number that the filing prints for the time after
+  the change ("from approximately 608,527,305 to approximately 121,705,461", TOP Financial).
+
+A change on the very day of the count stays open, because the order is not known. A change of a quarter or less proves nothing by the count alone, because new
+shares and buybacks make it too. The counts come from the cover pages and, for firms with one class, from the older reports in SEC's company facts (`--facts`).
+
+A split into more shares can only have made the old count too low. If everything that is open describes such a split (a ratio above one in words, the tags of
+the report agreeing with it, and nothing about a reverse split, another unit or shares of another class), the events carry `oldCountIsLow`: the value stays empty
+and the size step may use the old count for the lower bound, with a price from after the day of the count and without an offer of the firm for its own shares
+(Sandisk, SiTime, Sezzle, Southern Copper). Without a ratio, or for a reverse split, there is no bound.
+
+`configs/share-events-not-carried-out.json` holds by hand what no rule can read: a declared dividend of which a later filing says that no share is issued for
+now. So far this is Meta's dividend in new Class C shares. The value stays empty as long as the entry stands; the counted class may carry the bound up to the last day
+for which the proof speaks (the trial begins on 19 April 2027). Only the filings named there (`accn`, the proof, `toldIn`) are read as telling of this dividend; every
+other filing is judged by itself and ends the bound if it speaks of a split.
+
+"Stock dividend" is not a dividend in shares where the sentence lists dividends on a named stock in money per share (Strategy: "STRC Stock Dividend: ... dividends on its STRC
+Stock: ... Dividend (USD/Share)").
+
+Dates stay the net for what is not told as carried out. Which of several dates belongs to a split is not guessed: near the split words any date after the count
+empties the value, elsewhere in the same sentence any within a year, also abbreviated, in figures, or without its day or year, and in the two sentences that follow
+if they speak of shares and of something taking effect. Not seen: a split without a ratio whose date is written otherwise ("11/20", "in three weeks") or
+stands further down, and an older announcement that was never read. The price: Sezzle is held by a slide of its history without a date.
 
 The search has to bring every hit SEC announces, or it stops. The order of the hits can change between two pages: in the first run one hit of August came
 twice and another not at all, which the total alone did not show. The search now repeats such a month, takes

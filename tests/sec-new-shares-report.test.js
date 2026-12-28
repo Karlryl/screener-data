@@ -27,6 +27,11 @@ test('a filing of the count day itself is read, one after the data day is not', 
   const firm = pick([listing()], [filing('424B5', '2026-11-13'), filing('424B5', '2026-12-20'), filing('424B5', '2026-11-12')]).firms[0];
   assert.deepEqual(firm.filings.map((f) => f.filed), ['2026-11-13']);
 });
+test('a firm whose record leaves only a lower bound is read like one with a value; without a bound it is not', () => {
+  const chosen = (more) => pick([{ ...listing(), value: null, ...more }], [filing('424B5', '2026-11-20')]).firms.length, split = 'corporate-action-after-count:split-in-8-K';
+  for (const more of [{ reason: 'class-not-listed' }, { reason: 'other-classes-not-excluded' }, { reason: 'count-with-a-second-axis' }, { reason: split, oldCountIsLow: true }]) assert.equal(chosen(more), 1, more.reason);
+  for (const more of [{ reason: split }, { reason: 'cover-too-old' }]) assert.equal(chosen(more), 0, more.reason);
+});
 test('a firm without a filing list is named, not dropped silently', () => {
   assert.deepEqual(selectFirms([listing()], () => null, AS_OF), { firms: [], withoutList: ['AAA'] });
 });

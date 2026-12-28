@@ -35,6 +35,23 @@ const gz = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true 
       assert.deepEqual([firm.value, firm.reason], [null, tag]);
       for (const accn of [PLANNED, NOTICE]) assert.deepEqual(ask((e) => ({ ...e, documents: e.documents.filter((d) => d.accn === accn) })), [null, tag, [ratio, 'split-in-8-K ' + accn, 'split-ratio-not-in-count ' + accn]], accn);
     });
+    await test('an announcement that was read stays read when newer reports move the day of the count; one that never was is counted, not hidden', async () => {
+      const early = '0001628280-26-000001', lost = '0001628280-26-000002', seen = '0001628280-26-000003', search = at('cache', 'search.json.gz'), before = fs.readFileSync(search), store = at('cache', 'events.json.gz'), kept = fs.readFileSync(store), subs = at('subs', CIK + '.json.gz'), filings = fs.readFileSync(subs);
+      const hit = (accn) => ({ ciks: [CIK], accn, file: 'a.htm', filed: '2026-03-02', form: '8-K', type: '8-K' });
+      gz(search, { asOf: AS_OF, complete: true, hits: [hit(early), hit(lost)] });
+      for (const accn of [early, seen]) gz(at('cache', 'texts', accn, 'a.htm.gz'), JSON.stringify('The Board of Directors approved a two-for-one stock split of the common stock.'));
+      const firmList = JSON.parse(zlib.gunzipSync(filings)), recent = firmList.filings.recent;
+      for (const [key, value] of Object.entries({ form: '8-K', filingDate: '2026-03-03', accessionNumber: seen, items: '5.03', primaryDocument: 'a.htm', reportDate: '', isInlineXBRL: 0 })) recent[key].push(value);
+      gz(subs, firmList);
+      try {
+        console.log = () => {};
+        await events({ cache: at('cache'), subs: at('subs'), asOf: AS_OF }, async (url) => { throw new Error('no request: ' + url); });
+        console.log = log;
+        const after = JSON.parse(zlib.gunzipSync(fs.readFileSync(store)));
+        assert.deepEqual([after.documents.map((d) => d.accn).filter((a) => a < '0001628280-26-000009').sort(), after.olderNotRead], [[early, seen], 1]);
+        assert.ok(firmValue(CIK, load({ cache: at('cache'), subs: at('subs'), prices: at('prices.json'), asOf: AS_OF }), AS_OF).events.some((e) => e.accn === early), 'and it still holds the value');
+      } finally { console.log = log; fs.writeFileSync(search, before); fs.writeFileSync(store, kept); fs.writeFileSync(subs, filings); }
+    });
     await test('a document that was wanted and not loaded empties the size', () => {
       const lost = (filed) => ask((e) => ({ ...e, documents: [], missing: [{ cik: CIK, accn: PLANNED, filed }] }));
       // Also one filed before the count: it can announce a split that takes effect after it, so the events step wants the 120 days before as well.

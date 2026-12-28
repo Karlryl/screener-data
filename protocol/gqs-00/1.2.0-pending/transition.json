@@ -611,7 +611,7 @@
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
     "lib/official-record.js": "8edd4e4f5c43c623c7acada851d610efe24eae509aa2013a91ae60eb239e05ba",
-    "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
+    "lib/official-size.js": "119cfe70f226e9fa3c974f51ca6aa39e1bd88ea5d3d4831ef36372fbb53d49a6",
     "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
     "lib/margin-gap.js": "bcd459ee497c3f992de47d7775251c5ea82231dd5612e6c8a417608b8df0f36b"
   },
@@ -1110,6 +1110,21 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "measurement": "docs/w17/s4e-vorzeichen-des-geldflusses.md, docs/w17/s7-schalter.md and docs/w17/s10-margenverlauf.md; the full scoring before and after is still due.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
+  },
+  "w17SizeRules20261228": {
+    "date": "2026-12-28",
+    "authority": "W17, rules on company size and share classes (DRAFT for the Codex blind review): method verdict of 2026-12-28, questions 2, 3 and 5. Build change on a local branch; no release or ratification is claimed.",
+    "scope": "lib/official-size.js sizeEvidence(), used by the size report of the official records only. A lower bound needs the class tied to its count by the filing itself; it is now also given where another class cannot be excluded or valued, and from the old count of a pure split into more shares after the day of the count, with a price of a later day and without an offer of the firm for its own shares. Claims beside the listed classes (units-beside-the-cover) leave a bound and no market value. sizeProof(), the floor and every score path are unchanged; a record of today carries no such evidence.",
+    "fingerprints": {
+      "lib/official-size.js": {
+        "from": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
+        "to": "119cfe70f226e9fa3c974f51ca6aa39e1bd88ea5d3d4831ef36372fbb53d49a6"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
+    "measurement": "docs/w17/official-size.md and docs/w17/s5b-aktien.md; before and after of 1,140 listings on the data day 2026-12-19 stands in the pull request.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
   }
 }

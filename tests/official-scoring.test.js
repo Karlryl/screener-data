@@ -40,6 +40,8 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
   const withBound = (usd) => change(of('AMD'), (s) => { s.marketCapLowerBound.value = usd; });
   const AMD = of('AMD'), low = withBound(5e8), full = change(AMD, (s) => { delete s.marketCapLowerBound; s.marketCap.value = 9e11; s.marketCap.source = 'x'; });
   const suspects = (s, action = 'route') => S.isDataSuspect(s, [], action);
+  // Accenture's record with the count tied to the listed class, as the cover prints it (lib/sec-cover-own-shares.js).
+  const tiedAcn = () => { const r = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((x) => x.ticker === 'ACN'); r.classes[0].classProof = 'class-tagged-with-the-count'; return r; };
 
   // The cases plan 4.3 asks for.
   check('above the floor: scored, and every figure that depends on the market value stays empty', () => {
@@ -66,6 +68,13 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const mark = change(AMD, (s) => { s.marketCap.missing = true; }); // the pull's mark of a missing size
     assert.ok(!suspects(mark) && !suspects(mark, 'survival')); assert.ok(suspects(change(none, (s) => { s.marketCap.missing = true; }), 'survival'));
   });
+  check('the value of the listed shares beside further claims proves no size and moves no score, rank or route', () => {
+    const part = { value: 9e11, currency: 'USD', label: 'Wert der notierten Aktien', shares: 5e9, priceDay: '2026-12-18', countDay: '2026-11-01' }, beside = (s) => change(s, (c) => { c.listedSharesValue = part; });
+    const none = change(AMD, (s) => { delete s.marketCapLowerBound; }), bare = (rows) => JSON.stringify(rows.map(({ snapshot, ...r }) => r));
+    assert.equal(boundProof(beside(none)), 'none'); assert.equal(rowOf([beside(none)], 'AMD').reason, 'data-suspect'); assert.equal(boundProof(beside(low)), 'not-proven');
+    for (const s of [none, low, AMD]) assert.deepEqual(smallcapRoute(beside(s)), smallcapRoute(s));
+    assert.equal(bare(score(all.map((s) => (s === AMD ? beside(s) : s)))), bare(score(all)));
+  });
   check('the bound counts in US dollars only, and a market value makes it needless', () => {
     assert.equal(boundProof(change(AMD, (s) => { s.marketCapLowerBound.currency = 'EUR'; })), 'not-proven');
     const both = change(AMD, (s) => { s.marketCap.value = 9e11; }); assert.ok(both.marketCapLowerBound); assert.equal(boundProof(both), 'none');
@@ -79,7 +88,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.ok('marketCapLowerBound' in rowOf([AMD], 'AMD')); assert.ok(!('marketCapLowerBound' in rowOf([low], 'AMD')));
   });
   check('beside a refused market value the loader writes no bound', () => {
-    const row = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((r) => r.ticker === 'ACN'), size = sizeEvidence(row, { asOf: F.asOf });
+    const row = tiedAcn(), size = sizeEvidence(row, { asOf: F.asOf });
     const build = (marketCap) => officialSnapshot(F.raw.ACN, { size: { ...size, marketCap }, listing: { ticker: 'ACN', cik: row.cik, source: 'SEC company_tickers.json', asOf: F.asOf } }).snapshot;
     assert.ok(build(size.marketCap).marketCapLowerBound);
     const refused = build({ ...size.marketCap, value: 1e11, currency: 'EUR' });
@@ -96,7 +105,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.equal(bare(a), bare(b)); assert.notEqual(JSON.stringify(a.map((r) => r.marketCapLowerBound)), JSON.stringify(b.map((r) => r.marketCapLowerBound)));
   });
   check('a corporate action after the count leaves no bound, so the firm stays out', () => {
-    const acn = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'))).find((r) => r.ticker === 'ACN');
+    const acn = tiedAcn();
     const build = (row) => officialSnapshot(F.raw.ACN, { size: sizeEvidence(row, { asOf: F.asOf }), listing: { ticker: 'ACN', cik: acn.cik, source: 'SEC company_tickers.json', asOf: F.asOf } }).snapshot;
     assert.equal(boundProof(build(acn)), 'proven');
     const after = build({ ...acn, reason: 'corporate-action-after-count:split-in-8-K' });

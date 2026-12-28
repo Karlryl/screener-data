@@ -7,8 +7,9 @@
  *   --step tickers  SEC's own list of tickers by CIK; a firm's single listing is only proven against the whole list.
  *   --step lists   The filing lists of further firms (<cache>/more-ciks.json), into <cache>/subs.
  *   --step receipts  For 20-F and 40-F filers whose filing list is cut off: whether an older page of the list has a form F-6.
- *   --step events  The text of those hits, filed up to 120 days before the firm's share count or after it, and of 8-Ks with item 2.01, 3.03, 5.01
- *                  or 5.03 filed on or after it, for firms of the list. The text without markup is cached. `checked` names every firm and its day.
+ *   --step events  The text of those hits, filed up to 120 days before the firm's share count or after it, of older hits whose text is cached
+ *                  (`olderNotRead` counts the others), and of 8-Ks with item 2.01, 3.03, 5.01
+ *                  or 5.03 filed on or after it or cached, for firms of the list. The text without markup is cached. `checked` names every firm and its day.
  *
  *   node scripts/sec-share-events-fetch.js --step <step> --cache <dir of sec-cover-fetch.js> --subs <dirs with <cik>.json.gz, by comma>
  *     --as-of YYYY-MM-DD
@@ -145,6 +146,8 @@ async function receipts(opt, get) {
 }
 
 async function events(opt, get) {
+  const textFile = (accn, name) => path.join(opt.cache, 'texts', accn, name.replace(/[^\w.-]/g, '_') + '.gz');
+  let olderNotRead = 0;
   const target = path.join(opt.cache, 'events.json.gz'), covers = allCovers(opt.cache), { asOf: searched, complete, hits: found } = readGz(path.join(opt.cache, 'search.json.gz')), byCik = new Map(), wanted = [], checked = {};
   if (searched !== opt.asOf) throw new Error('the search ends on ' + searched + ', not on ' + opt.asOf);
   if (!complete) throw new Error('the search is from before its hits were counted: run the search step again');
@@ -154,13 +157,18 @@ async function events(opt, get) {
     if (!cover?.asOf) continue;
     const seen = new Set(), from = new Date(Date.parse(cover.asOf) - ANNOUNCED_DAYS * 86400000).toISOString().slice(0, 10);
     checked[cik] = cover.asOf;
-    for (const h of byCik.get(cik) || []) if (h.filed >= from && !seen.has(h.accn + h.file)) { seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null }); }
-    for (const f of listOf(readGz(file))) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.filed >= cover.asOf && f.filed <= opt.asOf && f.document && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
+    for (const h of byCik.get(cik) || []) {
+      if (seen.has(h.accn + h.file)) continue;
+      // What was read once stays: an announcement must not drop out because a newer report moves the day of the count (lib/sec-share-events.js decides whether it is settled).
+      if (h.filed < from && !fs.existsSync(textFile(h.accn, h.file))) { olderNotRead++; continue; }
+      seen.add(h.accn + h.file); wanted.push({ cik, accn: h.accn, file: h.file, filed: h.filed, form: h.form, type: h.type, items: null });
+    }
+    for (const f of listOf(readGz(file))) if (f.form.startsWith('8-K') && READ_ITEMS.test(f.items) && f.document && (f.filed >= cover.asOf || fs.existsSync(textFile(f.accn, f.document))) && f.filed <= opt.asOf && !seen.has(f.accn + f.document)) { seen.add(f.accn + f.document); wanted.push({ cik, accn: f.accn, file: f.document, filed: f.filed, form: f.form, type: f.form, items: f.items }); }
   }
   const documents = [], missing = [];
   for (const w of wanted) {
     if (!isAccession(w.accn) || !isFileName(w.file)) { console.error(w.cik + ' unusable name of a report: ' + JSON.stringify([w.accn, w.file])); missing.push(w); continue; }
-    const file = path.join(opt.cache, 'texts', w.accn, w.file.replace(/[^\w.-]/g, '_') + '.gz');
+    const file = textFile(w.accn, w.file);
     if (!fs.existsSync(file)) {
       const body = await get(documentUrl(w.cik, w.accn, w.file));
       if (!body) { missing.push(w); continue; }
@@ -169,8 +177,8 @@ async function events(opt, get) {
     documents.push({ ...w, ...splitSentences(readGz(file)) });
     if (documents.length % 100 === 0) console.log(documents.length + ' of ' + wanted.length);
   }
-  writeGz(target, { asOf: opt.asOf, following: true, checked, documents, missing: missing.map((w) => ({ cik: w.cik, accn: w.accn, form: w.form, filed: w.filed })) });
-  console.log(JSON.stringify({ wanted: wanted.length, read: documents.length, missing: missing.length }));
+  writeGz(target, { asOf: opt.asOf, following: true, olderNotRead, checked, documents, missing: missing.map((w) => ({ cik: w.cik, accn: w.accn, form: w.form, filed: w.filed })) });
+  console.log(JSON.stringify({ wanted: wanted.length, read: documents.length, missing: missing.length, olderNotRead }));
 }
 
 async function main(argv) {

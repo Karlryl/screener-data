@@ -22,7 +22,9 @@ DraftKings prints 498,291,090 class A and 393,013,951 class B shares on the cove
 | `issue-in-the-quarter` | one class, and the balance sheet of the same day shows the count within 5 % | stays |
 | `proven-exchangeable`, `proven-issue`, `proven-split` | `configs/share-count-gaps.json` proves the gap for the count of this filing | stays |
 | `fits-without-units` | a value by right of exchange (`lib/share-class-rights.js`) counts units that the average leaves out; only the shares without units are compared, so a wrong number of units is not found here | stays |
-| `count-gap-unexplained` | any other gap, in both directions | empty, no lower bound |
+| `average-in-another-unit` | the average cannot be used: count and average are about a thousand or a million times apart, and net income over earnings per share of the same filing proves that the average is the wrong one (printed in thousands or millions, tagged as shares). Nothing is scaled; without that proof it stays a gap, because a cover count can be a thousand times too high as well | stays, not checked |
+| `fits-without-convertible-notes` | the count fits once the shares that convertible notes would become (tagged in the same filing) are taken off the diluted average; the notes are debt and stand on no cover | stays |
+| `count-gap-unexplained` | any other gap, in both directions | empty; a count below the average may still prove the size floor (`count-below-the-average`), a count above it proves nothing, because it may be too high |
 | `not-compared` | no average, or one more than 200 days from the count | stays, named in the report |
 | `no-facts-file` | no company facts of the firm on disk | stays, named in the report |
 
@@ -30,7 +32,7 @@ An empty market value leaves P/S, EV/sales and dividend yield empty, because the
 
 ## Not covered
 
-- An emptied value also takes the proof of the size floor, so the firm can leave the boards. How many are hit is not counted yet.
+- An emptied value above the average also takes the proof of the size floor, so the firm can leave the boards. On 2026-12-19 no firm is left in this state: six had a full value and lost it to the check, and all six were false alarms. McDonald's prints 708.3 (millions), Cytokinetics 139,045 and Nutanix 294,602 (thousands), all tagged as shares; Euronet, Post and ProPetro count 8.0, 5.4 and 29.8 million shares of convertible notes in the diluted average.
 - `not-compared` and `no-facts-file` keep the value. The firms are listed in `shareCountCheck.notCompared`. A folder without any company facts stops the run.
 - The count of all shares in #275 (`shares.count`) still names 891 million for DraftKings. That is the number of shares, not the number that shares in the profit. That head is frozen and was not changed.
 - A market value for DraftKings out of class A alone comes only with the switch `--class-rights` (`s11-frage-klasse-ohne-kurs.md`).

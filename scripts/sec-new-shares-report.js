@@ -12,12 +12,12 @@
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), readline = require('node:readline');
 const { classifyDocument, combineFirm } = require('../lib/sec-new-shares.js');
+const { boundPossible } = require('../lib/official-size.js');
 const { plainText } = require('../lib/sec-share-events.js');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { inStartList } = require('../lib/us-start-list.js');
 
 const PAUSE_MS = 500, KEEP = 40000, MAX_DOCS = 4;
-const BOUND = new Set(['class-not-listed', 'class-missing-on-cover']);
 const EXHIBIT = /ex.?-?_?(99|1[-_.]?1|d99|101)/i;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const item = (filing, pattern) => /^8-K/.test(filing.form) && pattern.test(filing.items || '');
@@ -48,7 +48,7 @@ function selectFirms(listings, filingsOf, asOf) {
   for (const row of listings) {
     if (!inStartList(row) || !row.cik || !row.asOf) continue;
     if (firms.has(row.cik)) { firms.get(row.cik).tickers.push(row.ticker); continue; }
-    const firm = { cik: row.cik, tickers: [row.ticker], name: row.name, countDay: row.asOf, value: row.value ?? null, reason: row.reason || null, filings: null };
+    const firm = { cik: row.cik, tickers: [row.ticker], name: row.name, countDay: row.asOf, value: row.value ?? null, reason: row.reason || null, ...(row.oldCountIsLow && { oldCountIsLow: true }), filings: null };
     const all = filingsOf(row.cik);
     if (!all) withoutList.push(row.ticker);
     else {
@@ -57,7 +57,7 @@ function selectFirms(listings, filingsOf, asOf) {
     }
     firms.set(row.cik, firm);
   }
-  const atStake = (firm) => firm.value !== null || BOUND.has(firm.reason);
+  const atStake = (firm) => firm.value !== null || boundPossible(firm);
   return { firms: [...firms.values()].filter((firm) => firm.filings && atStake(firm)), withoutList };
 }
 

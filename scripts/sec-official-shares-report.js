@@ -21,6 +21,7 @@ const { PERIODIC, allCovers, receiptsOf, filerFiles, listOf } = require('./sec-s
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const NOT_CARRIED_OUT = require('../configs/share-events-not-carried-out.json').entries;
 
 const FLOOR = 800e6, OUTSIDE = 0.05, SEED = 20261222, STEPS = [0.001, 0.005, 0.01, 0.02, 0.05, 0.1];
 const readGz = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
@@ -136,7 +137,7 @@ function firmValue(cik, data, asOf) {
   const file = data.lists.get(cik), covers = data.covers.get(cik) || [], subs = file ? readGz(file) : null;
   const cover = newestCover(covers, asOf), filings = subs ? listOf(subs) : [], items = new Map(filings.map((f) => [f.accn, f.items]));
   const receipts = subs ? receiptsOf(subs) ?? data.older[cik] ?? null : null;
-  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings, older: olderCounts(data.stores.facts, cik, asOf) }) : [];
+  const events = cover?.asOf ? actionsAfter({ countDay: cover.asOf, asOf, covers, documents: (data.documents.get(cik) || []).map((d) => ({ ...d, items: items.get(d.accn) || d.items })), filings, older: olderCounts(data.stores.facts, cik, asOf), notCarriedOut: NOT_CARRIED_OUT.filter((e) => e.cik === cik) }) : [];
   const unread = cover?.asOf ? unreadFilings(cover, { cik, covers, filings: subs && filings, checked: data.checked, missing: data.missing, asOf }) : [];
   const input = { covers, tickers: data.tickers[cik] || [], prices: data.prices, receipts, unread, events, asOf }, first = officialMarketValue(input);
   const result = first.reason === 'other-classes-not-excluded' ? officialMarketValue({ ...input, sheets: balanceSheets(cik, covers.map((c) => c.accn), data.stores) }) : first;

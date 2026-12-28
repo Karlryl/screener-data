@@ -68,6 +68,10 @@ const child = (on, code) => {
     const later = await corpus(records, { day, prices: store(old), newReports: fresh() }), value = (dir, t) => JSON.parse(fs.readFileSync(path.join(dir, t + '.json'), 'utf8')).marketCap.value;
     assert.ok(Math.abs(value(later.out, 'AAPL') / value(good.out, 'AAPL') - 1.1) < 1e-9, 'the market value follows the price of the run day');
     assert.equal(value(later.out, 'AMD'), null, 'without the price of the store there is no market value of the run day');
+    // Claims beside the listed shares: their value follows the price of its own day, and nothing stands in for the market value.
+    const units = await corpus(bent((c) => { const s = c.find((r) => r.ticker === 'AAPL').snapshot; s.listedSharesValue = { value: 1e12, currency: 'USD', label: 'Wert der notierten Aktien', shares: 14720306000, priceDay: then, countDay: then }; s.marketCap = { ...s.marketCap, value: null, asOf: '2026-12-10T21:00:00.000Z' }; }), { day, prices: store(old), newReports: fresh() });
+    const part = JSON.parse(fs.readFileSync(path.join(units.out, 'AAPL.json'), 'utf8'));
+    assert.ok(Math.abs(part.listedSharesValue.value / 1.1e12 - 1) < 1e-9); assert.equal(part.marketCap.value, null); assert.ok(part.metrics.pe.value > 0); assert.equal(part.metrics.priceSales.value, null);
     await assert.rejects(corpus(records, { day: '2026-12-25' }), /6 days before the run day/);
     await assert.rejects(corpus(records, { day: '2026-12-18' }), /after the run day/);
     await assert.rejects(corpus(records, { min: 26 }), /only 25 admitted firms/);

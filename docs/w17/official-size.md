@@ -10,11 +10,40 @@ The official result for each US firm is either a full USD market value or a sepa
 
 The FSN `num.dcml` is the filed XBRL decimals attribute. `32767` means exact, `0` means whole units, `-3` means thousands, and `-32768` or an empty field means not stated. For a stated rounded count, `countLow = count - 0.5 × 10^(-decimals)`; an exact count is unchanged. For unstated decimals, the same half-unit subtraction uses the largest trailing power of ten, capped at one million, and the class says `roundingBasis: trailing-zeros-assumed`. A finer actual precision or an exact count would make this subtraction lower, not raise, the priced subset; a coarser power of ten is incompatible with the printed integer's trailing zeros. The filed precision, when available, takes priority. The reported bound is a priced subset at the count date, with `unverifiedSince` and `ageDays` carried through. A later buyback could reduce actual shares, so it is not a guaranteed present-day market value.
 
-Only `class-not-listed` and `class-missing-on-cover` can produce a bound, and then only when at least one listed class has a valid count and its own fresh USD price. An unlisted class contributes zero; its listed neighbour's price is never assigned to it. Missing cover classes may leave the bound empty when the frozen record has no dated class quote. Prospectuses and unregistered sales are retained as `issueSigns`; their unknown effect does not become an amount.
+A bound comes only from a reason that leaves open what else belongs to the firm, not what the listed class is worth: `class-not-listed`, `class-missing-on-cover`, `other-classes-not-excluded`, `class-counted-under-two-names`, `count-with-a-second-axis` and `new-shares-after-count` (`boundPossible`). Then at least one listed class needs a valid count, its own fresh USD price and a proof that the count is its own (`classProof`, below). What speaks against the count itself (`against`: a balance sheet that contradicts it, an unread later filing, a corporate action after it) empties the bound. An unlisted class contributes zero; its listed neighbour's price is never assigned to it. Prospectuses and unregistered sales are retained as `issueSigns`; their unknown effect does not become an amount.
 
-Every other empty-value reason also empties the bound. A later split, share-paid merger or control change can alter the count; an old count can be overtaken by buybacks or issuance; a count that contradicts the balance sheet or another cover count is unreliable. Receipts need an unproven conversion ratio, and a shell's count need not describe the listed business. An unclear class listing, an unexcluded second class, or a listing that is not common stock does not prove which economic shares the quote prices. A missing, old, non-USD or conflicting class quote cannot price the subset. No periodic report, no readable count, and a missing count date provide no usable denominator. These reasons remain visible instead of producing an inferred number.
+Every other empty-value reason also empties the bound. A later split, share-paid merger or control change can alter the count; an old count can be overtaken by buybacks or issuance; a count that contradicts the balance sheet or another cover count is unreliable. Receipts need an unproven conversion ratio, and a shell's count need not describe the listed business. An unclear class listing or a listing that is not common stock does not prove which economic shares the quote prices. A missing, old, non-USD or conflicting class quote cannot price the subset. No periodic report, no readable count, and a missing count date provide no usable denominator. These reasons remain visible instead of producing an inferred number.
 
 `sizeProof` returns `proven-at-least-floor`, `below-floor`, `above-ceiling`, or `not-proven`, together with `basis` and `reason`. A full value may prove either side of a floor or ceiling. A bound below the floor is `not-proven`; one at or above the floor proves only that floor. With a ceiling, a bound above the ceiling proves `above-ceiling`, while a bound between the two limits is `not-proven`. No size band, class, ratio, or market value is calculated from a bound.
+
+## Which class does a count belong to?
+
+`proveClasses` in `lib/sec-cover-own-shares.js` writes the proof beside every listed class; without one the bound is empty (`class-assignment-not-proven`). Neither the size of a number nor another source nor the title of the listing alone proves anything. Four proofs, all from the filing of the count:
+
+- `class-tagged-with-the-count`: the count is tagged with the class that the title of the listing names, or count and title stand under the same member, or the common stock carries a tag of its own beside lettered classes with theirs (Aktis Oncology). The printed cover must not name another class beside the number.
+- `class-printed-beside-the-count`: the cover prints the class of the title at the number ("252,403,844 shares of Class A common stock", Mobileye). This is the only proof for an untagged count beside a title with a class, and for a count with a second axis.
+- `one-title-and-no-class-printed`: the cover lists one common title, which names no class, prints none beside the number, and the balance sheet counts no lettered class (Arrow Electronics, BlackBerry).
+
+`classBeside` reads only what ties one class to one number. It leaves open: several classes, numbers told apart by "respectively", a class that belongs to the next row or to the number before, and every clause with included, excluded, treasury, exchangeable or convertible shares or receipts. So one count of all classes beside a title of class A stays empty (DLocal, Compass, Nuvation, Brookfield Business), and so does Inter & Co, which tags only its class B under a neutral name. One symbol at two counted classes gives no bound (`one-listing-for-two-classes`). Checked against 2,099 printed counts on file: of 583 counts with a tagged letter 414 read the same letter, 15 read none, 154 stay open, 0 read another.
+
+## A split into more shares after the count
+
+`oldCountIsLow` on a record says that nothing but a split into more shares is open after the count (`docs/w17/s5b-aktien.md`). The market value stays empty; the old count may carry the lower bound under the same class proof, with a price from after the day of the count (`price-basis-open` otherwise) and without an offer of the firm for its own shares (`count-can-have-fallen`).
+
+## Claims beside the listed classes
+
+Some firms have claims that no count on the cover stands for, mostly partnership units held by others. `configs/share-class-rights.json` names them with the sentence of the report (`unitsBeside`): Blackstone and the 16 firms of `s11-klassenrechte.csv`. For these firms, always and without `--class-rights`:
+
+- the market value is empty (`units-beside-the-cover`, unless the record has a gap of its own), and with it P/S, EV/sales and dividend yield;
+- the lower bound may still prove the floor, under the class proof above;
+- `evidence.listedSharesValue` holds what the listed classes are worth, labelled "Wert der notierten Aktien", with price day, count day and the number of shares where one class is listed. It is missing while the count is known to be too low (an open split, new shares). In a record it stands as `listedSharesValue`; no size check, score or board row reads it;
+- P/E stays where the listed shares are within 1.25 of the diluted shares behind the earnings per share, as for every other firm. On 2026-12-19 that holds for ACN, AMH, BROS, BX, EVR, LAMR, PBF and SPG; CVNA and NMRK are held for this reason, the others for want of earnings per share.
+
+An entry does not end by itself: a new report says nothing about units, so it goes only when a report shows that they are gone. Firms that are not in the table are not found by this rule.
+
+A class on the cover without a price (`class-not-listed`) empties the market value the same way and leaves the bound of the listed class.
+
+EV/sales adds the other owners at book value. A value that counts units by their right of exchange (`--class-rights`, off) can already hold them, so it gives no EV/sales while the balance sheet shows other owners.
 
 ## Frozen input check, 2026-12-19
 
