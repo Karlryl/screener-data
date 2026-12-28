@@ -158,7 +158,8 @@ test('every later step that writes a packet carries the field unchanged', async 
   // The nightly merge of the shard packets, as its own process like in the workflow.
   const wl = path.join(dir, 'watchlist.json'), nav = path.join(dir, 'nav.json'), into = path.join(dir, 'merged');
   fs.writeFileSync(wl, JSON.stringify({ stocks: [{ ticker: T, name: 'Runway Test' }] })); fs.writeFileSync(nav, '[]'); put(store, packet);
-  const merge = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'filter-snapshot-merge.js'), '--eingang', store, '--ziel', into, '--watchlist', wl, '--nav-register', nav], { encoding: 'utf8' });
+  const empty = path.join(dir, 'register.json'); fs.writeFileSync(empty, JSON.stringify({ eintraege: [] })); // never the live registers
+  const merge = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'filter-snapshot-merge.js'), '--eingang', store, '--ziel', into, '--watchlist', wl, '--nav-register', nav, '--quarantaene', empty, '--identitaets-register', empty], { encoding: 'utf8' });
   assert.equal(merge.status, 0, String(merge.stderr).slice(-400)); keep(get(into), 'nightly merge');
   const sec = structuredClone(packet);
   require('../scripts/opinc-source-migrate.js').migrateSnapshot(sec, { annualRev: [1e6, 1e6], annualOpInc: [-9e7, -9e7] }); keep(sec, 'operating income source');

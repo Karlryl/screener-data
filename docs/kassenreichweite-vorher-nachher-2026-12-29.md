@@ -1,7 +1,7 @@
 > **Auf einen Blick: Kassenreichweite und Warnlampe rechnen wieder, aber nur noch mit Kasse samt kurzfristigen Geldanlagen aus einem einzigen Jahresbericht. Die Zahlen kommen nach und nach zurück, sobald eine Firma neu abgerufen wurde.**
 >
 > * Am ersten Tag ändert sich nichts gegenüber dem Zwischenstand vom 28.12.2026. Jede Firma mit Geldabfluss hat eine leere Reichweite und den Vermerk, dass die Lampe nicht beurteilbar ist.
-> * Nach allen Abrufen tragen in SURVIVAL nach der Stichprobe 105 von 108 Firmen wieder eine Zahl. 35 Lampen sind an, vorher waren es 66, und 30 davon waren nach der Stichprobe falsch.
+> * Nach allen Abrufen tragen in SURVIVAL nach der Stichprobe 105 von 108 Firmen wieder eine Zahl. 35 Lampen sind an. Vorher waren es 66, davon gehen 29 aus, weil das Geld nach der Stichprobe länger reicht, und 2 bleiben offen.
 > * Kein Score und kein Rang außerhalb von SURVIVAL ändert sich.
 >
 > Entwurf zur blinden Prüfung, noch keine Freigabe.
@@ -40,7 +40,7 @@ Grundlage sind die gespeicherten Firmendateien und die veröffentlichten Listen 
 * **Offen bleiben drei Firmen.** Bei BRVE liefert der Anbieter die nötige Zeile nicht. Bei OICT ist der neueste Geldfluss leer. Bei TRAX ist die Ergebnisrechnung schon ein Jahr weiter als Bilanz und Geldfluss.
 * **Die Rückkehr dauert.** Nach dem 30-Tage-Takt sind 7 dieser Firmen sofort fällig, 15 innerhalb von 7 Tagen, 38 innerhalb von 14 Tagen und alle innerhalb von 30 Tagen. Fällig heißt nicht abgerufen, denn jede Nacht hat nur Platz für eine begrenzte Zahl von Abrufen.
 * **Manche warten länger.** Bei 139 von 16.095 Firmen wurde der letzte Abruf der Bilanzdaten zurückgewiesen, meist wegen fehlender oder älterer Umsatzangaben. Dort kommt das Feld erst, wenn ein Abruf wieder angenommen wird. Unter den 108 Firmen betrifft das nur BRVE.
-* **Firmen ohne Geldabfluss bleiben, wie sie sind.** Ist der neueste Geldfluss lesbar und nicht negativ, spielt die übrige Bilanz keine Rolle. Nur wo der neueste Geldfluss selbst keinen lesbaren Betrag oder kein lesbares Datum hat, kommt der Vermerk „nicht beurteilbar“ dazu. Nach den gespeicherten Dateien betrifft das höchstens 11 von 12.419 Firmen, keine davon steht in SURVIVAL.
+* **Firmen ohne Geldabfluss bleiben, wie sie sind.** Ist der neueste Geldfluss lesbar und nicht negativ, spielt die übrige Bilanz keine Rolle. Nur wo der neueste Geldfluss selbst keinen lesbaren Betrag oder kein lesbares Datum hat, kommt der Vermerk „nicht beurteilbar“ dazu. Nach den gespeicherten Dateien betrifft das 11 von 12.419 Firmen, keine davon steht in SURVIVAL.
 * **In der ganzen Stichprobe** von 292 Firmen gab es nach den Abrufen 240 Zahlen, und keine weicht von der Zeile des Anbieters ab. 51 Firmen blieben offen, 24 davon ohne jede Angabe zum Geldfluss.
 
 ## Grenzen
