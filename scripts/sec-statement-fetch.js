@@ -15,6 +15,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { isAccession } = require('../lib/sec-names.js');
 const { statementPages } = require('../lib/sec-statement-page.js');
 const { newestReports } = require('../lib/sec-official-statements.js');
 const { isProducer } = require('../lib/sec-hedge-revenue.js');
@@ -41,7 +42,7 @@ async function main(argv) {
     last = Date.now();
     let status = 0, body = null;
     try { const res = await fetch(base + name, { headers: { 'User-Agent': agent }, signal: AbortSignal.timeout(60000) }); status = res.status; if (res.ok) body = Buffer.from(await res.arrayBuffer()); } catch (e) { status = e.name; }
-    if (!body) { failed.push(base + name + ' ' + status); if (++refused >= 3) throw new Error('three refusals in a row'); return null; }
+    if (!body) { failed.push(base + name + ' ' + status); if (status !== 404 && ++refused >= 3) throw new Error('three refusals in a row'); return null; }
     refused = 0; fetched++;
     const gz = zlib.gzipSync(body); bytes += gz.length;
     fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(target, gz);
@@ -55,6 +56,7 @@ async function main(argv) {
       const held = new Set(opt.breakdowns ? [] : Object.keys(printedSets(opt.print, cik)));
       const old = opt.breakdowns ? new Date(Date.parse(opt.asOf) - BREAKDOWN_DAYS * 864e5).toISOString().slice(0, 10) : '0000';
       for (const { accn } of reports.all.filter((r) => r.filed >= opt.since && r.filed >= old && !held.has(r.accn))) {
+        if (!isAccession(accn)) { failed.push('https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/ unusable accession number ' + JSON.stringify(accn)); continue; }
         const dir = path.join(opt.sec, opt.breakdowns ? 'breakdown' : 'face', cik, accn), base = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + accn.replace(/-/g, '') + '/';
         filings++;
         const summary = await get(dir, base, 'FilingSummary.xml');

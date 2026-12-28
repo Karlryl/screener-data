@@ -139,7 +139,7 @@ function cachedInstances(dir, cik) {
   if (!folder || !fs.existsSync(folder)) return [];
   return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    return { accn: filing.accn, filed: filing.filed, reportDate: filing.reportDate, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
   });
 }
 
@@ -174,8 +174,10 @@ function withParts(statements, text) {
  */
 function printedStatements(opt, cik, facts, withdrawn, oldCik) {
   const prints = {}, sets = { ...(oldCik && printedSets(path.join(opt.predecessors, 'print'), oldCik)), ...printedSets(opt.print, cik) };
-  for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
+  const taken = new Set(newestReports(facts, { asOf: opt.asOf, withdrawn }).all.map((d) => d.accn));
+  for (const doc of newestReports(facts, { asOf: opt.asOf }).all) {
     if (sets[doc.accn]) prints[doc.accn] = sets[doc.accn];
+    if (!taken.has(doc.accn)) continue;   // a withdrawn filing gives no figure; from the sets it shows what a whole sheet has
     const own = path.join(opt.sec, 'face', cik, doc.accn), dir = oldCik && !fs.existsSync(own) ? path.join(opt.predecessors, 'face', oldCik, doc.accn) : own, file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };

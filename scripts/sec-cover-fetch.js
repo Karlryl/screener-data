@@ -87,9 +87,13 @@ async function entryRows(url, agent, entry, end, reader) {
   return reader.end();
 }
 
-/** One month: the filings, their cover and split facts, and the dimensions those facts name. */
-async function fetchMonth(month, agent) {
-  const url = BASE + month.replace('-', '_') + '_notes.zip';
+/**
+ * Opens one archive of the notes data sets by its byte ranges.
+ * @param {string} name Month YYYY-MM or quarter YYYYqN. @param {string} agent User agent.
+ * @returns {Promise<{url: string, lastModified: string|null, table: function(string, string[], function(object): boolean, function(string): boolean=): Promise<{rows: object[], lines: number}>}>} table() streams one table.
+ */
+async function openArchive(name, agent) {
+  const url = BASE + name.replace('-', '_') + '_notes.zip';
   const probe = await request(url, agent, [0, 0]), size = Number(/\/(\d+)$/.exec(probe.headers['content-range'] || '')?.[1]), lastModified = probe.headers['last-modified'] || null;
   probe.resume();
   if (!size) throw new Error('[sec-cover] no size for ' + url);
@@ -97,14 +101,20 @@ async function fetchMonth(month, agent) {
   const pointer = zip.leseVerzeichnisZeiger(await bytes(url, agent, [Math.max(0, size - zip.EOCD_MAX_SUCHE), size - 1]), size);
   await sleep(PAUSE_MS);
   const entries = zip.leseVerzeichnis(await bytes(url, agent, [pointer.cdOffset, pointer.cdOffset + pointer.cdGroesse - 1]), pointer.anzahl);
-  const table = async (name, wanted, quick) => {
-    const entry = entries.find((e) => e.name === name + '.tsv');
-    if (!entry) throw new Error('[sec-cover] ' + name + '.tsv missing in ' + month);
+  const table = async (part, keep, wanted, quick) => {
+    const entry = entries.find((e) => e.name === part + '.tsv');
+    if (!entry) throw new Error('[sec-cover] ' + part + '.tsv missing in ' + name);
     for (let attempt = 1; ; attempt++) {
       await sleep(PAUSE_MS * attempt * attempt);
-      try { return await entryRows(url, agent, entry, size - 1, tsvReader(KEEP[name], wanted, quick)); } catch (e) { if (attempt === 3) throw e; console.error(month + ' ' + name + ': ' + e.message + ', attempt ' + (attempt + 1)); }
+      try { return await entryRows(url, agent, entry, size - 1, tsvReader(keep, wanted, quick)); } catch (e) { if (attempt === 3) throw e; console.error(name + ' ' + part + ': ' + e.message + ', attempt ' + (attempt + 1)); }
     }
   };
+  return { url, lastModified, table };
+}
+
+/** One month: the filings, their cover and split facts, and the dimensions those facts name. */
+async function fetchMonth(month, agent) {
+  const archive = await openArchive(month, agent), { url, lastModified } = archive, table = (part, ...tests) => archive.table(part, KEEP[part], ...tests);
   const sub = await table('sub', (r) => FORMS.test(r.form)), known = new Set(sub.rows.map((r) => r.adsh));
   const num = await table('num', (r) => NUM_TAGS.has(r.tag) && known.has(r.adsh), (l) => l.includes('StockSharesOutstanding\t') || l.includes('StockSplitConversionRatio1\t'));
   const txt = await table('txt', (r) => TXT_TAGS.has(r.tag) && known.has(r.adsh), (l) => /\t(TradingSymbol|Security12[bg]Title|SecurityExchangeName|NoTradingSymbolFlag|StockholdersEquity(Reverse|Note)StockSplit)\t/.test(l.slice(0, 120)));
@@ -132,4 +142,4 @@ async function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 1; });
-module.exports = { tsvReader, FORMS };
+module.exports = { tsvReader, openArchive, FORMS };

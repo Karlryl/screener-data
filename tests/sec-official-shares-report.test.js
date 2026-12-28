@@ -129,7 +129,7 @@ test('the script: a started firm counts beside the boards and keeps its mark, an
 /** The loading steps on an invented firm; the answers of SEC are given by the test. */
 async function loading() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-load-')), at = (...n) => path.join(dir, ...n), put = (name, data) => { fs.mkdirSync(path.dirname(at(name)), { recursive: true }); fs.writeFileSync(at(name), zlib.gzipSync(JSON.stringify(data))); }, get = (name) => JSON.parse(zlib.gunzipSync(fs.readFileSync(at(name))));
-  const cik = '0000014693', old = '0000014693-26-000001', next = '0000014693-26-000002', opt = { cache: dir, subs: at('subs'), asOf: '2026-12-19' }, log = console.log, error = console.error;
+  const cik = '0000014693', old = '0000014693-26-000001', next = '0000014693-26-000002', before = '0000014693-26-000003', longBefore = '0000014693-26-000004', gone = '0000014693-26-000005', opt = { cache: dir, subs: at('subs'), asOf: '2026-12-19' }, log = console.log, error = console.error;
   const list = (rows) => ({ name: 'Invented', filings: { files: [], recent: { form: rows.map((r) => r[0]), filingDate: rows.map((r) => r[1]), accessionNumber: rows.map((r) => r[2]), items: rows.map((r) => r[3] || ''), primaryDocument: rows.map(() => 'a.htm'), reportDate: rows.map(() => '2026-10-31'), isInlineXBRL: rows.map(() => 1) } } });
   try {
     console.log = console.error = () => {};
@@ -146,10 +146,10 @@ async function loading() {
     await assert.rejects(events(opt, text), /search ends on 2026-12-10/);
     put('search.json.gz', { asOf: opt.asOf, hits: [] });
     await assert.rejects(events(opt, text), /run the search step again/);
-    put('search.json.gz', { asOf: opt.asOf, complete: true, hits: [hit('2026-10-20', 'before', 'x.htm'), hit('2026-05-20', 'long-before', 'y.htm'), hit('2026-12-01', 'gone', 'z.htm')] });
+    put('search.json.gz', { asOf: opt.asOf, complete: true, hits: [hit('2026-10-20', before, 'x.htm'), hit('2026-05-20', longBefore, 'y.htm'), hit('2026-12-01', gone, 'z.htm'), hit('2026-12-02', '../x', 'w.htm')] });
     await events(opt, async (url) => (/z\.htm$/.test(url) ? null : text()));
     const store = get('events.json.gz');
-    assert.deepEqual([store.asOf, store.following && store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, ['before'], [{ cik, accn: 'gone', form: '8-K', filed: '2026-12-01' }]], 'announced 10 days before the count is read, 163 days before is not');
+    assert.deepEqual([store.asOf, store.following && store.checked, store.documents.map((d) => d.accn), store.missing], [opt.asOf, { [cik]: '2026-10-30' }, [before], [{ cik, accn: gone, form: '8-K', filed: '2026-12-01' }, { cik, accn: '../x', form: '8-K', filed: '2026-12-02' }]], 'announced 10 days before the count is read, 163 days before is not; an unusable name is missing, not asked for');
     assert.equal(store.documents[0].sentences.length, 1);
     // The search service on an invented month: ids as given for each page, the total as announced.
     const service = (total, page) => { const seen = {}; return async (url) => { const u = new URL(url), at = Number(u.searchParams.get('from') || 0), key = u.searchParams.get('forms') + u.searchParams.get('startdt'), first = key === '8-K2026-02-01'; if (!at) seen[key] = (seen[key] || 0) + 1; return Buffer.from(JSON.stringify({ hits: { total: { value: !first ? 0 : typeof total === 'function' ? total(at, seen[key]) : total, relation: 'eq' }, hits: first ? page(at, seen[key]).map((n) => ({ _id: 'a' + n + ':f.htm', _source: { ciks: [cik], adsh: 'a' + n, file_date: '2026-02-02', form: '8-K', file_type: '8-K' } })) : [] } })); }; }, span = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
@@ -170,6 +170,9 @@ async function loading() {
     const fails = (message) => getter('agent', async () => { throw new Error(message); }), three = async (g) => { for (let i = 0; i < 3; i++) await g('u'); };
     await three(fails('u -> HTTP 404 (kein Retry)'));
     await assert.rejects(three(fails('u -> nach 3 Versuchen aufgegeben: HTTP 503')), /three failures in a row/);
+    const answers = [503, 404, 503, 404, 503], mixed = getter('agent', async () => { throw new Error('u -> HTTP ' + answers.shift() + ' (x)'); });
+    for (let i = 0; i < 4; i++) await mixed('u');
+    await assert.rejects(mixed('u'), /three failures in a row/, 'a file that is not there between two refusals does not hide them');
     passed++;
   } catch (e) { failed++; error('FAIL loading steps\n  ' + e.message); } finally { console.log = log; console.error = error; fs.rmSync(dir, { recursive: true, force: true }); }
 }
