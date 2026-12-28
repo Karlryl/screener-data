@@ -52,7 +52,10 @@ async function main(argv) {
     for (const [cik, ticker] of [...firms].sort()) {
       const file = path.join(opt.sec, 'subs', cik + '.json.gz');
       if (opt.breakdowns && !(fs.existsSync(file) && isProducer(JSON.parse(zlib.gunzipSync(fs.readFileSync(file))).sic))) continue;
-      const reports = newestReports(loadFacts(opt, cik), { asOf: opt.asOf });
+      let facts;
+      // An own XBRL file without its note: this firm is named, the others go on.
+      try { facts = loadFacts(opt, cik); } catch (e) { failed.push('https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/ ' + e.message); continue; }
+      const reports = newestReports(facts, { asOf: opt.asOf });
       const held = new Set(opt.breakdowns ? [] : Object.keys(printedSets(opt.print, cik)));
       const old = opt.breakdowns ? new Date(Date.parse(opt.asOf) - BREAKDOWN_DAYS * 864e5).toISOString().slice(0, 10) : '0000';
       for (const { accn } of reports.all.filter((r) => r.filed >= opt.since && r.filed >= old && !held.has(r.accn))) {

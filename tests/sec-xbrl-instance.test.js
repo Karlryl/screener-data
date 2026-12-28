@@ -94,13 +94,20 @@ test('Alnylam, real: the report read from its own file gives the quarter before 
   assert.deepEqual([cell(c.with).value, cell(c.with).other], [null, [-118314000, -120312000]]);
 });
 
-test('a stored file without its note gets the note back: the reader goes by the notes and would pass over the file without a word', () => {
+test('a stored file without its note is named by every reader, and gets the note back', () => {
   const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), { spawnSync } = require('node:child_process'), { loadFacts } = require('../scripts/sec-official-report.js');
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'own-file-')), cik = FILING.cik, accn = '0000000001-26-000003', out = path.join(dir, 'out'), at = path.join(out, cik, accn);
   try {
     for (const d of [path.join(dir, 'subs'), path.dirname(at)]) fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(dir, 'subs', cik + '.json.gz'), zlib.gzipSync(JSON.stringify({ filings: { recent: { form: ['10-Q'], accessionNumber: [accn], filingDate: ['2026-11-03'], reportDate: ['2026-09-30'], primaryDocument: ['a.htm'], isInlineXBRL: [1] } } })));
     fs.writeFileSync(at + '.xml.gz', zlib.gzipSync(doc(fact('Revenues', 'q', 'usd', '5'))));
+    // Until 28.12.2026 the reader went by the notes and passed over the file without a word: 32 files of 28 firms in one run.
+    const name = new RegExp('own XBRL file without its note, not read: ' + cik + '/' + accn + '\\.xml\\.gz');
+    assert.throws(() => loadFacts({ sec: dir, instances: out }, cik), name);
+    // The script for the printed pages names the firm and goes on with the next one.
+    fs.writeFileSync(path.join(dir, 'firms.json'), JSON.stringify([{ ticker: 'A', cik, status: 'ok' }, { ticker: 'B', cik: '0000000002', status: 'ok' }])); for (const d of ['facts', 'print']) fs.mkdirSync(path.join(dir, d)); fs.writeFileSync(path.join(dir, 'facts', '0000000002.json.gz'), zlib.gzipSync(JSON.stringify({ cik: 2, facts: { 'us-gaap': {} } })));
+    const pages = spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-statement-fetch.js'), '--sec', dir, '--listings', path.join(dir, 'firms.json'), '--as-of', '2026-12-19', '--print', path.join(dir, 'print'), '--instances', out], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test@example.com' } });
+    assert.equal(pages.status, 1); const { firms, failed } = JSON.parse(pages.stdout); assert.deepEqual([firms, failed.length], [2, 1], pages.stderr); assert.match(failed[0], name); assert.match(failed[0], /\/data\/\d+\//, 'lib/official-store-inputs.js finds the firm by this path');
     fs.writeFileSync(path.join(dir, 'wanted.json'), JSON.stringify([{ cik, accn }]));
     const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-instance-fetch.js'), '--sec', dir, '--out', out, '--filings', path.join(dir, 'wanted.json')], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test@example.com' } });
     assert.equal(r.status, 0, r.stderr);

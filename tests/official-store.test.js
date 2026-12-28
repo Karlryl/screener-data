@@ -247,12 +247,18 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
       const before = sha(fs.readFileSync(file)); FIRMS[4].filings.push(['8-K', '2026-12-23', '2026-12-23']);
       try { await input(dir, '2026-12-23', { source: sec({ day: '2026-12-24' }) }); } finally { FIRMS[4].filings.pop(); }
       assert.equal(sha(fs.readFileSync(file)), before, 'an original that was read is not deleted when the facts bring the report later');
+      // Its note got lost: the script that writes the notes is asked again, also for a report the facts hold by now.
+      const note = file.replace(/\.xml\.gz$/, '.json'); fs.rmSync(note); await input(dir, '2026-12-28', { source: sec({ day: '2026-12-29' }) }); assert.ok(fs.existsSync(note), 'the note is back');
     }
   });
   await check('a report or correction whose own file does not come holds the firm however long it waits', async () => {
     const normal = scripts(), run = async (n, a) => { if (n !== 'sec-instance-fetch.js') return normal(n, a); const failed = JSON.parse(fs.readFileSync(arg(a, '--filings'))).map((f) => 'CIK ' + Number(f.cik) + ' ' + f.accn + ' 503'); return { code: failed.length ? 1 : 0, out: JSON.stringify({ failed }) + '\n', err: '' }; };
     const dir = fresh('waits'), go = (asOf) => input(dir, asOf, { source: sec({ day: after(asOf), partly: [accn(4, 1)] }), run });
     for (const asOf of ['2026-12-19', '2026-12-22', '2026-12-29']) { const r = await go(asOf); assert.deepEqual([asOf, r.open[pad(4)]?.reasons.instances], [asOf, 'own XBRL file not read: CIK 4 ' + accn(4, 1) + ' 503']); }
+  });
+  await check('an own XBRL file without its note holds back its firm alone: the store names the firm and the file, the day goes on', async () => {
+    const normal = scripts(), why = 'own XBRL file without its note, not read: ' + pad(4) + '/' + accn(4, 1) + '.xml.gz', run = async (n, a) => { const r = await normal(n, a); if (n !== 'sec-official-report.js') return r; const f = path.join(arg(a, '--out'), 'report.json'); put(f, { ...JSON.parse(fs.readFileSync(f)), errors: [{ cik: pad(4), error: why }] }); return { ...r, code: 1 }; };
+    const r = await input(fresh('noteless'), D1, { run }); assert.deepEqual([r.complete, r.open], [true, { [pad(4)]: { since: D1, reasons: { statements: why } } }]);
   });
   await check('a failure that no firm can be found for, or that a script does not name, stops the run', async () => {
     const normal = scripts(), as = (script, answer) => input(fresh('mute'), D1, { run: async (n, a) => { const r = await normal(n, a); return n === script ? { code: 1, out: '', err: '', ...answer } : r; } }), out = (o) => JSON.stringify(o) + '\n';
