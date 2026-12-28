@@ -27,6 +27,11 @@ const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtu
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-scoring-'));
 const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, value); };
 put('size/listings.json', JSON.stringify(F.size)); put('dates/listings.json', JSON.stringify(F.dates)); put('admission/listings.json', JSON.stringify(F.admission)); put('admission/report.json', JSON.stringify({ asOf: F.asOf }));
+// The stored statements are older than the sign of the twelve months: a firm whose amount of them is known gets the sign that amount has.
+for (const { derived, quarters } of F.statements) {
+  const t = derived?.ttm, v = t?.freeCashFlow?.value, c = quarters?.[0]?.operatingCashFlow;
+  if (v) derived.freeCashFlowSign = { value: Math.sign(v), atMost: v, atLeast: v, cash: t.operatingCashFlow.value, start: t.freeCashFlow.start, end: t.freeCashFlow.end, unit: t.freeCashFlow.unit, accn: c.accn, form: c.form, filed: c.filed, concept: 'x', derivation: 'sign-only' };
+}
 put('ciks.json', JSON.stringify(F.ciks)); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 
 let failed = 0;
@@ -258,17 +263,18 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.deepEqual(at(old), ['exclude', 'no-proven-growth']);
   });
   check('official figures only: a held firm keeps the board it belongs to and a reason in plain German, in the list of the firms without a rank', () => {
-    const { buildExcludedList } = require('../scripts/write-excluded-list.js'), CASH = 'Ob nach allen Ausgaben Geld übrig bleibt, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.';
+    const { buildExcludedList } = require('../scripts/write-excluded-list.js'), CASH = 'Die Rangliste der Branche trennt Firmen danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt. Deshalb dort ohne Rang.';
     const list = (universe) => buildExcludedList(S.scoreUniverse(universe, formulas), universe).rows, one = (rows, t) => rows.find((r) => r.ticker === t);
     const noProfit = change(AMD, (s) => { s.annual.annualOpInc[0] = null; s.annual.annualNetIncome[0] = null; });
     const noGrowth = change(CRM, (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev'], ['annual', 'annualGP']]) s[box][f] = s[box][f].map((r, i) => (i ? null : r)); });
     const rows = switched(() => list([ORCL, noProfit, noGrowth])), show = (r) => [r.reason, r.board, r.reasonText];
     assert.deepEqual(show(one(rows, 'ORCL')), ['track-undecided', 'software-comm-services', CASH]); assert.deepEqual(show(one(rows, 'ORCL').beine[0]), show(one(rows, 'ORCL')));
-    assert.deepEqual(show(one(rows, 'AMD')), ['track-undecided', 'semiconductors', 'Ob die Firma zuletzt Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.'], 'this board does not ask for the cash');
+    assert.deepEqual(show(one(rows, 'AMD')), ['track-undecided', 'semiconductors', 'Die Rangliste der Branche trennt Firmen nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb dort ohne Rang.'], 'this board does not ask for the cash');
     assert.deepEqual(show(one(rows, 'CRM')), ['no-proven-growth', 'software-comm-services', 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.']);
     assert.ok(one(rows, 'ORCL').marketCap > 0 && Number.isFinite(one(rows, 'ORCL').revGrowthYoYPct)); assert.equal(one(rows, 'CRM').revGrowthYoYPct, null);
     const later = change(of('AAPL'), (s) => { s.timeseries.revenueQ[4] = null; s.timeseries.revenueQEnds[4] = null; s.annual.annualRevEnds[0] = '2026-03-28'; }), newer = change(of('AAPL'), (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
-    for (const s of [later, newer, ORCL, noProfit, noGrowth]) { const e = switched(() => S.routeEntry(s, formulas)); assert.equal(e.board, s === later || s === newer ? 'tech-hardware' : e.board); assert.match(e.reasonText, /^[A-Z][^–—:]+\. Deshalb ohne Rang\.$/); assert.ok(!e.reasonText.includes(e.reason)); }
+    for (const s of [later, newer, ORCL, noProfit, noGrowth]) { const e = switched(() => S.routeEntry(s, formulas)); assert.equal(e.board, s === later || s === newer ? 'tech-hardware' : e.board); assert.match(e.reasonText, /^[A-Z][^–—:]+\. Deshalb (dort )?ohne Rang\.$/); assert.ok(!e.reasonText.includes(e.reason)); }
+    assert.match(switched(() => S.routeEntry(later, formulas)).reasonText, /^Für den neuesten Bericht bis 26\.09\.2026 fehlt der Umsatz des gleichen Zeitraums ein Jahr davor\. Das gezeigte Wachstum gilt für das Quartal bis 27\.06\.2026\. Deshalb ohne Rang\.$/, 'the shown growth is proven, but for another period');
     for (const r of list([ORCL, noProfit])) assert.ok(!('board' in r) && !('reasonText' in r) && r.reason === 'track-undecided', 'switch off: no new field');
   });
   check('official figures only: no current acceleration from older years when the newest year has no revenue (Clorox)', () => {
@@ -356,8 +362,30 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
   check('free cash flow unknown: the operating cash flow of a fiscal year proves nothing for the twelve months, their own proven sign does', () => {
     const ocf = (v, sign) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; delete s.freeCashFlowSign; if (sign) s.freeCashFlowSign = { value: sign, end: '2026-08-31' }; }), software);
     assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], Array(4).fill('undecided')); assert.deepEqual([ocf(-1, 1), ocf(-1, -1), ocf(1, -1)], ['profitable', 'unprofitable', 'unprofitable']);
+    // A known amount of the year, and a margin, decide nothing beside the twelve months: neither against their sign nor in its place.
+    const crm = (year, sign, margin = CRM.metrics.fcfMarginTTM) => S.trackOf(change(CRM, (s) => { s.annual.annualFCF[0] = { value: year }; s.metrics.fcfMarginTTM = margin; if (sign) s.freeCashFlowSign.value = sign; else delete s.freeCashFlowSign; }), software);
     assert.equal(S.trackOf(CRM, software), 'profitable');
-    assert.equal(S.trackOf(change(CRM, (s) => { s.annual.annualFCF[0] = { value: -5 }; s.metrics.fcfMarginTTM = { value: null }; }), software), 'unprofitable');
+    assert.deepEqual([crm(-5, 1), crm(5, -1), crm(5, null), crm(-5, null), crm(5, null, { value: null })], ['profitable', 'unprofitable', 'undecided', 'undecided', 'undecided']);
+  });
+  // Johnson & Johnson and Exelixis with four other drug makers, as the loader builds them from the statements of 2026-12-19 (second round, point 1).
+  check('an open cash flow holds the rank on the branch board alone: the quality board does not use it, and nothing is filled in or weighted anew for it', () => {
+    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
+    const onQuality = (snaps) => switched(() => S.scoreUniverse(snaps, quality, { classify: qualityRoute, growthBoost: false })), onBranch = (snaps) => switched(() => S.scoreUniverse(snaps, formulas)), one = (rows, t) => rows.find((r) => r.ticker === t), axes = (r) => r._axes.map((a) => [a.key, a.pct, a.weight]);
+    const sure = Q.map((x) => change(x, (s) => { s.freeCashFlowSign = { value: 1, end: '2026-09-30' }; })), open = onQuality(Q), known = onQuality(sure);
+    for (const t of ['JNJ', 'EXEL']) {
+      const snap = Q.find((s) => s.meta.ticker === t), branch = one(onBranch(Q), t); assert.equal(snap.freeCashFlowSign, undefined, t); assert.equal(snap.metrics.fcfMarginTTM?.value ?? null, null, t);
+      assert.deepEqual([branch.score, branch.reason, branch.board], [null, 'track-undecided', 'health-care'], t); assert.match(branch.reasonText, /^Die Rangliste der Branche trennt Firmen danach, ob nach allen Ausgaben Geld übrig bleibt\. .* Deshalb dort ohne Rang\.$/);
+      const row = one(open, t); assert.ok(Number.isFinite(row.score), t); assert.deepEqual([row.reason, row.reasonText, row.board], [undefined, undefined, undefined], t + ': the quality board has no reason to name');
+      assert.deepEqual(row, one(known, t), t + ': the sign changes nothing there'); assert.ok(Number.isFinite(one(onBranch(sure), t).score), t);
+    }
+    assert.deepEqual(open, known);
+    // A quality figure that is missing stays missing: no figure stands in for it and the weights stay the formula's own.
+    const weights = quality['quality-health-care'].axes.map((a) => [a.key, a.w.profitable]), bare = Q.map((x) => (x.meta.ticker === 'JNJ' ? change(x, (s) => { s.annual.annualGP = s.annual.annualGP.map(() => null); s.meta.statementPeriods.annualGP = s.annual.annualGP.map(() => null); s.metrics.grossMargin = { value: null }; }) : x)), jnj = one(onQuality(bare), 'JNJ');
+    for (const r of [...open, jnj]) assert.deepEqual(axes(r).map(([k, , w]) => [k, w]), weights, r.ticker);
+    assert.ok(axes(one(open, 'JNJ')).some(([k, pct]) => k === 'marginLevel' && pct !== null)); assert.deepEqual(axes(jnj).filter(([k]) => /marginLevel|gpGrowth/.test(k)).map(([, pct]) => pct), [null, null]);
+    // Whether the firm earns money is still asked there: without a proven result it does not get on the quality board.
+    const unsure = one(onQuality(Q.map((x) => (x.meta.ticker === 'EXEL' ? change(x, (s) => { s.annual.annualOpInc[0] = null; s.annual.annualNetIncome[0] = null; s.meta.statementPeriods.annualOpInc[0] = null; s.meta.statementPeriods.annualNetIncome[0] = null; }) : x))), 'EXEL');
+    assert.deepEqual([unsure.action, unsure.reason], ['exclude', 'qc-not-compounder']);
   });
   check('operating income: missing in the newest year, the newest net income decides; without both nothing does', () => {
     const t = (op, ni) => S.trackOf(change(AMD, (s) => { s.annual.annualOpInc[0] = op; s.annual.annualNetIncome[0] = ni; }), semis);

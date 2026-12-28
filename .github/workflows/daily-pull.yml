@@ -2666,9 +2666,10 @@ jobs:
       # Existenz separat pruefen; existiert er und der Clone scheitert trotzdem, hart
       # abbrechen statt destruktiv zu re-initialisieren.
       # W17: reads the finished export and refuses every figure that is not in the official records. Not fail-soft: red means no deploy.
+      # --report: a single figure beside a reason that calls it unproven is emptied and named in that file; a pattern (more than 20 listings, a whole file) stays red.
       - name: Barrier, official company figures only (W17)
         if: env.W17_OFFICIAL_ONLY == '1'
-        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth --side "$RUNNER_TEMP/bisherige-quellen"
+        run: node scripts/official-export-check.js --corpus snapshots --scoring outputs/hypergrowth --report data-health/official-contradictions.json --side "$RUNNER_TEMP/bisherige-quellen"
 
       - name: Deploy Scoring Output to GitHub Pages
         if: success()
@@ -2897,6 +2898,7 @@ jobs:
           # written by the workflow (the AI daily run lands it through its own PR).
           if [ -f data-health/value-open-items.json ]; then git add data-health/value-open-items.json; fi
           if [ -f data-health/board-quarter-lag.json ]; then git add data-health/board-quarter-lag.json; fi
+          if [ -f data-health/official-contradictions.json ]; then git add data-health/official-contradictions.json; fi
           # Druckenmiller-Ledger (Chunk 0): der merge-Job schreibt und committet ihn per
           # `git add -A` schon selbst — dieser Pfad ist der ZWEITE Weg fuer den Fall, dass
           # der scoring-Job die Reihe aus dem Artefakt bezieht (ab Chunk 1) und dabei Zeilen

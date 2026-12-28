@@ -304,7 +304,7 @@ function withholdWithdrawn(row) {
  * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, tickers with a contradicted 52-week high and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), noGrowth = new Set(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -425,7 +425,8 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       c: text(board?.country ?? geo.country), rg: text(board?.region ?? geo.region), s: text(board?.sector ?? meta.sector),
       mc: meta.marketCapReason || marketCapCases[ticker] ? (finite(snapshot.marketCap?.value) ? round(snapshot.marketCap.value) : null) : board ? (finite(board.marketCap) ? board.marketCap : null)
         : (beurteileWaehrungsbeleg(meta).ok ? round(snapshot.marketCap?.value) : null),
-      g, g3,
+      // No proven growth, no growth over three years either: the same revenue rows stand behind both (official figures only).
+      g, g3: noGrowth.has(ticker) ? null : g3,
       ps: sales.ps, evs: evsCurrency || evsBad || evsProof === 'open' ? null : sales.evs,
       ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : (officialOnly() ? snapshot.metrics?.pe?.loss === true : finite(netIncome) && netIncome < 0 && !explained('pe')) ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
@@ -547,7 +548,7 @@ function validateUniverse(feed, bytes) {
 function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data', 'ath-state.json'), watchlistFile = path.join(ROOT, 'watchlist.json'), pricesDir = path.join(ROOT, 'prices'), namesDir = null }) {
   const index = readJson(path.join(v1Dir, 'index.json'));
   if (index.schema !== SCHEMA || !Array.isArray(index.branches) || !index.branches.length) throw new Error('Invalid board index');
-  const boards = new Map(), excluded = new Map();
+  const boards = new Map(), excluded = new Map(), noGrowth = new Set();
   for (const branch of index.branches) {
     if (!/^[a-z0-9-]+$/.test(branch)) throw new Error('Invalid board path');
     const file = readJson(path.join(v1Dir, 'full', branch + '.json'));
@@ -566,6 +567,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
     for (const leg of group.beine || []) {
       if (!text(leg.ticker) || !text(leg.reason)) throw new Error('Invalid exclusion leg');
       excluded.set(leg.ticker, [leg.reasonText || leg.reason]); // the German text comes only from a run on official figures
+      if (leg.reason === 'no-proven-growth') noGrowth.add(leg.ticker);
     }
   }
   const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));
@@ -598,7 +600,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
   const contradictedHighs = loadContradictedHighs(pricesDir, forHighs, index.generated_at.slice(0, 10));
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
+  const feed = buildUniverse({ snapshots, boards, excluded, noGrowth, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');

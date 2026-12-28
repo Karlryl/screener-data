@@ -30,6 +30,7 @@ const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('..
 const { officialOnly } = require('../../lib/official-only.js');
 const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
+const { revGrowthLeg } = require('../../lib/rev-growth-basis.js');
 const { compareShownClass } = require('../../lib/share-class-shown.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
@@ -834,8 +835,8 @@ function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
-      if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
+      // An official record says which side of zero its newest twelve months lie on; no year and no margin stands in for them (W17 s4e).
+      t = isOfficialRecord(s) ? provenCashSide(s) || 'unknown' : fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
@@ -969,14 +970,25 @@ function growthHold(s) {
   return older ? 'newest-report-without-growth' : null;
 }
 
+const GROWTH_PERIOD = { quarter: 'das Quartal', halfYear: 'das Halbjahr', year: 'das Geschäftsjahr', yearNewerRecord: 'das Geschäftsjahr' };
+
 /**
- * The reason of a held firm for a reader. An unproven group names what is unproven: what is left after all payments, or the profit.
- * @param {string} reason Reason code of routeEntry. @param {object} formula Formula of the board. @returns {string} German sentences.
+ * The reason of a held firm for a reader. It speaks of the period and the figure that are missing only, for the same row shows the proven ones of other periods
+ * (scripts/official-export-check.js holds the two against each other). An unproven group names the ranking that asks for it: another one may rank the firm.
+ * @param {string} reason Reason code of routeEntry. @param {object} formula Formula of the board. @param {object} s Prepared snapshot. @returns {string} German sentences.
  */
-function holdText(reason, formula) {
-  const why = { 'track-undecided': formula.splitMetric === 'FCF' ? 'Ob nach allen Ausgaben Geld übrig bleibt, ist im Bericht nicht eindeutig belegt.' : 'Ob die Firma zuletzt Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt.',
-    'no-proven-growth': 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt.',
-    'newest-report-without-growth': 'Für den neuesten Bericht fehlt der Umsatz des gleichen Zeitraums ein Jahr davor, das Wachstum ist damit nicht belegt.',
+function holdText(reason, formula, s) {
+  const day = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
+  if (reason === 'track-undecided') {
+    return 'Die Rangliste der Branche trennt Firmen ' + (formula.splitMetric === 'FCF' ? 'danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt.'
+      : 'nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt.') + ' Deshalb dort ohne Rang.';
+  }
+  if (reason === 'newest-report-without-growth') {
+    const { basis, periodEnd } = revGrowthLeg(s), newest = newestWithoutGrowth(s);
+    if (!GROWTH_PERIOD[basis] || !periodEnd || !newest) throw new Error(`[score] ${tickerOf(s)}: growth of an older period without its period`);
+    return `Für den neuesten Bericht bis ${day(newest)} fehlt der Umsatz des gleichen Zeitraums ein Jahr davor. Das gezeigte Wachstum gilt für ${GROWTH_PERIOD[basis]} bis ${day(periodEnd)}. Deshalb ohne Rang.`;
+  }
+  const why = { 'no-proven-growth': 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt.',
     'report-not-read': 'Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor.' }[reason];
   if (!why) throw new Error(`[score] no text for the reason ${reason}`);
   return why + ' Deshalb ohne Rang.';
@@ -1006,7 +1018,7 @@ function routeEntry(s, formulas, classify = route) {
   const track = trackOf(s, formula);
   const held = track === 'undecided' ? 'track-undecided' : !officialOnly() ? null : growthHold(s) || (s.meta?.reportNotRead ? 'report-not-read' : null);
   // Official figures only: the firm stays findable below the ranking it would belong to, with the reason in German (method decision of 2026-12-28, point 1).
-  if (held) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: held, ...(officialOnly() && { board: r.formulaId, reasonText: holdText(held, formula) }) };
+  if (held) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: held, ...(officialOnly() && { board: r.formulaId, reasonText: holdText(held, formula, s) }) };
   return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 

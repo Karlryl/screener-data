@@ -2,7 +2,7 @@
 
 Status 2026-12-24: draft for the review by the other AI. Nothing of it is live. The rules act only on the official statement store and on records that `lib/official-snapshot.js` builds; no daily run writes or reads those.
 
-**Since 2026-12-28 (method decision, point 1) the twelve months to the newest report decide, not the fiscal year.** The section "Twelve months" below holds the rule and its before and after; the numbers further down are those of the draft of 2026-12-24.
+**Since 2026-12-28 (method decision, point 1) the twelve months to the newest report decide, not the fiscal year.** The section "Twelve months" below holds the rule and its before and after, the section "Second round" what the decision of the same evening changed; the numbers further down are those of the draft of 2026-12-24.
 
 ## Why
 
@@ -29,18 +29,43 @@ Several boards split their firms into a profitable and an unprofitable group by 
 - **Complete payments only.** The lower end is refused as well when a row for certain purchases sets receipts off ("net of disposals", "Purchases of property and equipment, net", "Other") and when the statement prints no row for plant.
   - A row counts as net by its name, by SEC's tag, or by a tag of the firm's own that names both ways: Boston Scientific's "Payments for investments and acquisitions of certain technologies" (own tag `ProceedsFromPayments...`) were 180 million in the autumn of 2025 and are 240 paid beside 60 received a year later.
   - "Payments related to sale of ..." is a payment, not a receipt set off (Jazz: 77.2 million on a voucher it sold). It counts in full as an undecided payment.
-  - A row for plant that is printed without an amount in one column means nothing paid only where the printed rows of the section give its total to the digit without it and no row beside it can hold the purchase: "other", unknown content, or a receipt for plant (Harmony; not Franklin, whose net row is filed as a sale in months with more receipts, and not H2O America, where the row is a heading). The amounts in the store stay empty as before; only the sign uses it.
+  - A row for plant that is printed without an amount in one column is a bound for nothing paid, with the rounding of the section, only where the printed rows of the section give its total to the digit without it and no row beside it can hold the purchase: "other", unknown content, or a receipt for plant (Harmony; not Franklin, whose net row is filed as a sale in months with more receipts, and not H2O America, where the row is a heading). The amounts in the store stay empty as before; only the sign uses it.
 - **The counterexample is refused.** Cash flow 100, plant 20, intangibles of 110 bought and sales of 100 set off in one row of 10: free cash flow -30, not at least 70 (`tests/sec-cash-sign.test.js`).
 - **Alphabet** stays open: 73,266 + (-4,804) - 48,715 = 19,747 million before the collected rows, -14,523 with them.
 
 Before and after, statements of 1,449 firms from the files on disk (data day 2026-12-19): only the sign fields differ, no figure moved. A sign had 86 records of the trial `neu3`, now 67. On the two boards that group by free cash flow 31 firms rested on the sign of the year:
 
 - **Seven lose their rank** (`track-undecided`, all health care). Johnson & Johnson, Medline, Exelixis, Viatris, Acadia: a row for certain purchases is printed net or as "Other". Boston Scientific: a row was net in the year and in the autumn report of 2025; the split into payments and receipts exists only for the nine months, so the subtraction has no common basis before the report for 2026. Travere: the year prints no row for plant, and counted in full the licence payments turn the sign (-27 against +86 million).
-- **Two that a first version of this rule refused keep it:** Jazz (lower end 1,372 million) and Harmony (272 million). The refusal went further than the decision: a payment read as a receipt, a coarser print read as a restatement, a blank cell read as a missing row. Jazz stands on the reading rule that "Asset acquisition, net of cash acquired" is a takeover.
+- **Two that a first version of this rule refused keep it:** Jazz (lower end 1,372 million) and Harmony (272 million). The refusal went further than the decision: a payment read as a receipt, a coarser print read as a restatement, a blank cell read as a missing row.
 - **Two change their group** from unprofitable to profitable: OrthoPediatrics (lower end 0.35 million) and Liquidia (288 million); their fiscal year was negative.
 - The other 20 keep it. American Electric Power gets a negative sign again (88.9 million, later printed as 89); its board does not group by it. Nobody gains a rank.
 
-Not changed, and a question for the method: a firm whose fiscal year has an **amount** is still grouped by the year. On the trial that concerns 76 firms of these boards without the same sign proven for the twelve months: 61 without an amount of the twelve months, 15 whose twelve months have the opposite sign (ARQT, AXGN, CLOV, GKOS, IART, MIRM, MNKD, NRIX, NTSK, PL, SEPN, STAA, STOK, TARS, TGTX). And the reader takes a purchase row printed "net" as the **amount** where no other row is open, while the same row gives no lower end here.
+## Second round (method decision of 2026-12-28, points 1 to 4)
+
+Rules for the purchases themselves: `s4-sec.md`, section "Second round". For the sign and the group:
+
+- **The branch board alone needs the group.** Health care and software split by free cash flow; a firm without a proven sign gets no score and no rank there (`track-undecided`), and `reasonText` names the split as the cause. The quality boards do not split by it and keep the firm; the amount stays empty, nothing stands in for it and no weight changes (`tests/official-scoring.test.js`, six firms).
+- **The twelve months decide the group, also where the year has an amount.** The year decides only where it is these twelve months. `freeCashFlowSign` stands beside a known amount too.
+- **One payment in both periods cancels out** where it is one row by name and tag in the year and in the months a year before. An equal amount in another row proves nothing.
+- **A net row gives an upper end and no lower one.** It can prove a loss (Madrigal: 0.467 million of plant net of disposals and 3.000 of intangible assets, at most -193.0 million in 2025), never a profit.
+- **Nothing paid for plant** is a bound with the rounding of the section. One more row that nobody can place destroys the proof.
+
+Before and after, 1,449 firms, data day 2026-12-19, against the state of the first round (`7dfe1ebd`). Statements, records and snapshots by the real code, boards by a light run in memory with the admission of the run `union1`; not a full scoring.
+
+| | Firms | Which |
+|---|---|---|
+| Amount of the year emptied | 50 | 38 printed net of sales (Tesla, Morgan Stanley, CME, Synopsys, Cigna), 9 with an unclear acquisition (Abbott, Cloudflare, Robinhood, Garmin, Astrana, Peloton, Perrigo, Symbotic, Essential Utilities), 3 with a collective row (Las Vegas Sands, Patrick, TKO) |
+| Amount of the year filled | 24 | research projects bought (Lilly 5,964 million, Biogen 1,969), finished buildings (Ventas, Extra Space, Vornado) |
+| Amount of the year changed | 42 | Welltower 1,360 to -12,554 million, Gilead 9,456 to 8,386, Equinix -400 to -1,394, Halozyme 645 to 357 |
+| Twelve months | 54 emptied, 21 filled, 29 changed | five of the emptied only because one quarter cannot be told, though the year prints its amount: Analog Devices, EZCORP, American Express, Green Plains, Digital Turbine |
+| Rank lost | 32 | all `track-undecided` on the two boards: 14 printed net of sales, 1 collective row, 5 with an unclear acquisition, 12 because the year no longer stands in for the twelve months (Danaher, Zoetis, Alnylam) |
+| Rank gained | 1 | Travere, unprofitable group |
+| Group changed | 21 | 11 to the profitable one, 10 to the unprofitable one |
+| Rule of 40, all rows | 156 to 149 | 9 leave, 2 enter |
+
+No sign contradicts an amount, no quality board moves, and outside the cash flow lines the 1,449 statements are the same.
+
+The reasons beside an empty amount are `capex:<reason>` for a year and `quarter-N:capex:<reason>` for the twelve months: `row-sets-receipts-off` (printed net of sales), `collective-row-other` (a collective row), `acquisition-content-unclear` (what was bought is not told), `quarter-not-derivable` and `basis-changed-between-filings` (twelve months cannot be put together).
 
 ## Before and after of the draft, data day 2026-12-19
 
