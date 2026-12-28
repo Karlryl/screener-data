@@ -26,7 +26,7 @@ Nothing is filled. Every open link carries its reason.
 
 ## A longer window, for a measurement only
 
-`W17_MEASURE_CYCLE_YEARS=17` (`lib/cycle-window.js`) lets a local scoring run read all stored years. It learns its own threshold on that window and differs in nothing else. The run stops with the option on GitHub, every row it writes carries `measuredCycleYears`, and both the export and the check in front of the publication refuse such a row.
+`W17_MEASURE_CYCLE_YEARS=17` (`lib/cycle-window.js`) lets a local scoring run read all stored years. It learns its own threshold on that window and differs in nothing else. The run stops with the option on GitHub, every row it writes carries `measuredCycleYears`, and the export, the check in front of the publication, the history of the boards and the list of the newcomers refuse such a row. The scoring also writes `outputs/calibration.json`; after a measurement the one of the rule has to be put back.
 
 ## Result, data day 2026-12-19, growth boards, on the snapshots of the union run
 
