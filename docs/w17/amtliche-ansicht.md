@@ -111,7 +111,7 @@ Twelve firms enter the list. Each amount was read on the printed page (million U
 
 The list then has 1,509 rows, 1,493 with growth.
 
-**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. (Done on 2026-12-28 with `READER = 2` and start states of that number.)
+**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. (Done on 2026-12-28, last with `READER = 3` and start states of that number.)
 
 Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI).
 
@@ -138,3 +138,5 @@ The list then has 1,514 rows, 1,491 with growth. As before: if this arrives afte
 ## Corrections after the blind reading of #274, 2026-12-28
 
 Net income stands before the claims of the preferred holders, equal amounts alone no longer prove a wrong date, and each step for `v1/sec` in `scoring` has its own time limit (rules and counts in `docs/w17/firmenreihen.md`). The list loses one row, Enterprise Products (`no-net-income-in-the-newest-quarter`), and one growth with it; no other row changes.
+
+After the second reading of the same day (`READER = 3`) it loses L3Harris for the same reason; no other row changes.
