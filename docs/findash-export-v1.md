@@ -1703,6 +1703,10 @@ period and one set of amounts, show the same (MYE, MIDD, ETSY; count `scopeCheck
 (entries read before this rule). When a later read repairs an entry, the store keeps the old sum (`refuted`) for 270 days after its period end, and packets or trailing rows
 that still carry it stay withheld. Judged is the revenue only: a cash flow of the whole company over the revenue of the remaining one in all months is not found.
 
+**Three-year growth over years reported on two bases (SEC filers, 28.12.2026):** when the newest annual report prints the year before last more than 1 % apart from the report that holds the oldest of the four years, that
+oldest year exists only on the old basis. The cause may be a business sold, one taken over within the group, a corrected error or another presentation; the sentence names only the year printed twice.
+Below 1 % it is rounding or a small reclassification and the growth stays (it would move by about a third of a point). `meta.growth3Hold` then carries the German sentence, the filter leaves `g3` out and adds the sentence to `aus`. No score, rank or other field reads it.
+
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
 The boundaries are inclusive: 0.05 yields -95%; ratios from 1.00 through 1.20

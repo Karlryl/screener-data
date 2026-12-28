@@ -28,7 +28,7 @@ const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { secUserAgent, assertSecContact } = require('../lib/sec-user-agent.js');
 const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
 const { applyFinancialCases } = require('../lib/financial-known-cases.js');
-const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, checkedScope, scopeRefutesMargin, isMixedSum, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
+const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, checkedScope, scopeRefutesMargin, isMixedSum, mixedYears, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -187,7 +187,7 @@ async function refreshSec(dirs, max, budgetMin) {
     // A company whose last read gave no figures is re-read weekly, not after 23-36 days.
     const recheck = e && !e.ok ? Math.min(7, recheckDays(cik)) : recheckDays(cik);
     // An entry read before the scope check (28.12.2026) has no `scope` key and is read once more, oldest first.
-    if (pending.has(cik) ? backoffOver(cik) : (!e || age >= recheck || (e.ok && e.scope === undefined))) due.push({ cik, prio: pending.has(cik) ? 0 : (!e ? 1 : 2), age });
+    if (pending.has(cik) ? backoffOver(cik) : (!e || age >= recheck || (e.ok && (e.scope === undefined || e.mixedYears === undefined)))) due.push({ cik, prio: pending.has(cik) ? 0 : (!e ? 1 : 2), age });
   }
   due.sort((a, b) => a.prio - b.prio || b.age - a.age);
   let fetched = 0, failed = 0, outOfTime = 0;
@@ -202,8 +202,9 @@ async function refreshSec(dirs, max, budgetMin) {
     try {
       const res = await secGet(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`);
       if (res.missing) { failedRead(cik, 'sec-no-companyfacts'); fetched++; continue; }
-      const r = secTtmFromFacts(await res.body.json());
+      const doc = await res.body.json(), r = secTtmFromFacts(doc);
       const old = store.byCik[cik];
+      if (r.ok) r.mixedYears = keepYears(old, mixedYears(doc), now);
       if (r.ok) {
         const refuted = refutedSum(old, r); if (refuted) r.refuted = refuted;
         store.byCik[cik] = Object.assign({ tickers: wanted.get(cik), fetchedAt: now }, r);
@@ -423,6 +424,37 @@ function holdMixedScope(snap, e) {
 }
 
 /**
+ * The annual series found by this read, plus those found earlier: after the next annual report the packets still carry the old four years for a
+ * while. A pair of filed figures on two bases stays wrong, so nothing has to lift it; after two years no packet shows it any more.
+ * @param {object|undefined} old entry before the read.
+ * @param {object[]} found series of this read (lib/fcf-ttm.js mixedYears).
+ * @param {string} now time of the read (ISO).
+ * @returns {object[]}
+ */
+function keepYears(old, found, now) {
+  const young = ((old && old.mixedYears) || []).filter((m) => (Date.parse(now) - Date.parse(m.newestEnd)) / 86400000 <= 730);
+  return found.concat(young.filter((m) => !found.some((f) => f.newest === m.newest && f.oldest === m.oldest)));
+}
+
+/**
+ * Mark a listing whose three-year growth compares years reported on two bases (lib/fcf-ttm.js mixedYears). Found by the two filed figures themselves, so
+ * every listing of the company is marked and a series the vendor has repaired is not. The filter reads the mark.
+ * @param {object} snap snapshot, changed in place.
+ * @param {Array<{newest:number, oldest:number, newestEnd:string, oldestEnd:string}>} mixed series of all companies.
+ * @returns {boolean} whether the mark was set.
+ */
+function markMixedYears(snap, mixed) {
+  const rev = (snap.annual && snap.annual.annualRev) || [], a = cell(rev[0]), b = cell(rev[3]);
+  const same = (x, y) => typeof x === 'number' && Math.abs(x - y) <= FINGERPRINT_TOL * Math.abs(y);
+  const hit = mixed.find((m) => same(a, m.newest) && same(b, m.oldest));
+  if (snap.meta) delete snap.meta.growth3Hold; // an older mark never outlives its proof
+  if (!hit) return false;
+  (snap.meta || (snap.meta = {})).growth3Hold = `Umsatzwachstum über drei Jahre wird nicht gezeigt, weil das erste und das letzte der vier Geschäftsjahre auf verschiedener Grundlage berichtet sind. `
+    + `Für das Geschäftsjahr bis ${deDay(hit.midEnd)} nennt der Jahresbericht zum ${deDay(hit.newestEnd)} einen anderen Umsatz als der Bericht, aus dem das Geschäftsjahr bis ${deDay(hit.oldestEnd)} stammt.`;
+  return true;
+}
+
+/**
  * Newest reported quarter end of a snapshot (timeseries.revenueQEnds, newest first), or null.
  * @param {object} snap snapshot.
  * @returns {string|null}
@@ -445,10 +477,11 @@ function apply(dirs, jsonOut, day = runDay()) {
   const vendor = readStore(VENDOR_STORE, 'byTicker');
   const map = JSON.parse(fs.readFileSync(CIK_MAP, 'utf8')).byTicker || {};
   const counts = { day, total: 0, changed: 0, usListings: 0, 'sec-ttm': 0, 'yahoo-fts-ttm': 0, empty: 0, suppressed: 0, reasons: {},
-    mixedScope: [], scopeChecked: [], stillInside: [], scopeOpen: [], scopeUnread: 0 };
+    mixedScope: [], scopeChecked: [], stillInside: [], scopeOpen: [], mixedYears: [], scopeUnread: 0 };
   const plan = [];
   const entries = Object.values(sec.byCik).filter((e) => e && e.ok && e.scope), mixed = entries.filter((e) => e.scope.state === 'left')
     .concat(Object.values(sec.byCik).map((e) => e && e.ok && e.refuted).filter((r) => r && (Date.parse(day) - Date.parse(r.end)) / 86400000 <= REFUTED_DAYS));
+  const years = Object.values(sec.byCik).flatMap((e) => (e && e.mixedYears) || []);
   for (const [cik, e] of Object.entries(sec.byCik)) for (const x of [e, e && e.refuted]) if (x && x.scope) x.scopeChecked = checkedScope(cik, x);
   counts.scopeUnread = Object.values(sec.byCik).filter((e) => e && e.ok && e.scope === undefined).length; // still to be read once: not protected yet
   for (const e of entries) if (e.scope.state !== 'left') counts[e.scope.state === 'inside' ? 'stillInside' : 'scopeOpen'].push((e.tickers || [])[0]);
@@ -475,9 +508,10 @@ function apply(dirs, jsonOut, day = runDay()) {
     throw new Error(`only ${counts['sec-ttm']} SEC margins for ${counts.usListings} US listings (floor ${SEC_FLOOR.minSecMargins}); store broken?`);
   }
   for (const { file, ticker, snap, choice, mix } of plan) {
-    const changed = applyChoice(snap, choice, day), held = holdMixedScope(snap, mix);
+    const oldMark = snap.meta && snap.meta.growth3Hold, changed = applyChoice(snap, choice, day), held = holdMixedScope(snap, mix), marked = markMixedYears(snap, years);
     if (mix && held.length) counts.mixedScope.push(ticker + ': ' + held.join(', '));
-    if (changed || held.length) { writeJsonAtomic(file, snap); counts.changed++; }
+    if (marked) counts.mixedYears.push(ticker);
+    if (changed || held.length || oldMark !== snap.meta.growth3Hold) { writeJsonAtomic(file, snap); counts.changed++; }
   }
   if (counts.scopeOpen.length) console.warn('::warning::[fcf-ttm] prior-year months printed anew without a sold business, please check by hand: ' + counts.scopeOpen.join(', '));
   console.log('[fcf-ttm] apply: ' + JSON.stringify(counts));
@@ -498,4 +532,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error('[fcf-ttm] ' + e.stack); process.exitCode = 1; });
 
-module.exports = { withChecked, holdMixedScope, mixedEntryFor, refutedSum, applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };
+module.exports = { withChecked, markMixedYears, keepYears, holdMixedScope, mixedEntryFor, refutedSum, applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };

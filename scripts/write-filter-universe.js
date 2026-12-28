@@ -90,6 +90,7 @@ const snapshotFiles = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json')
  * @returns {number|null} Percentage CAGR, or null without two positive endpoints.
  */
 function growth3(snapshot) {
+  if (snapshot.meta?.growth3Hold) return null; // years on two bases (scripts/fcf-ttm-overlay.js markMixedYears, 28.12.2026)
   const revenue = norm(snapshot, 'annualRev');
   const ends = annualPeriodEnds(snapshot, 'annualRev');
   // Period gate (30.10.2026): the ends must lie three years apart, within a month. A calendar-year difference passed
@@ -390,6 +391,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (gmBad) aus.push('gm-implausible');
     if (dyBad) aus.push('dy-implausible');
     if (dyUnnamed) aus.push(DY_UNNAMED);
+    if (meta.growth3Hold && !meta.financialDataIssue) aus.push(meta.growth3Hold);
     if (poBad) aus.push('po-implausible');
     // Stufe 4 (22.11.2026, lib/stale-period.js): compact label `np` when the shown growth or FCF period is older than a newer
     // published one. Growth period: the board row's label, or the leg of exactly the snapshot growth shown off board.
