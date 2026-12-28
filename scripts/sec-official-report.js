@@ -18,6 +18,7 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
+const { longYears } = require('../lib/sec-long-years.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
@@ -316,13 +317,14 @@ function processFirm({ cik, listings }, opt) {
   const instances = cachedInstances(opt.instances, cik), alone = loadFacts(opt, cik), old = predecessor(opt, cik, alone), joined = old?.found.joined === true;
   const facts = joined ? old.facts : alone, known = knownOf(cik, subs, opt.asOf, joined ? old : null), { withdrawn } = known, registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED });
   const basis = { asOf: opt.asOf, sic: subs?.sic, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
+  const older = official.status === 'ok' ? longYears(facts, official, { ...basis, sic: subs?.sic }) : null;
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
   const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
   if (joined) markRegistrant(official, new Set(old.reports.map((f) => f.accn)), old.change);
-  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)) };
+  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)), ...(older && { longYears: older }) };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };
