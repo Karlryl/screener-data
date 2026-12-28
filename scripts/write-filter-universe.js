@@ -112,10 +112,6 @@ function periodsOf(row, snapshot) {
     dyb: shown('dy') ? day(snapshot.metrics?.dividendYield?.periodEnd) : null };
 }
 
-// Why a firm with official figures has no rank; both reasons come only from a run on official figures.
-const OFFICIAL_REASONS = { 'track-undecided': 'Kein Rang, weil aus den Berichten nicht sicher hervorgeht, ob die Firma Gewinn macht.',
-  'newest-report-without-growth': 'Kein Rang, weil für den neuesten Bericht der Umsatz des gleichen Zeitraums ein Jahr davor fehlt.',
-  'report-not-read': 'Kein Rang, weil die Firma einen neueren Bericht eingereicht hat, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor.' };
 const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
@@ -566,7 +562,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   for (const group of exclusionFile.rows) {
     for (const leg of group.beine || []) {
       if (!text(leg.ticker) || !text(leg.reason)) throw new Error('Invalid exclusion leg');
-      excluded.set(leg.ticker, [OFFICIAL_REASONS[leg.reason] || leg.reason]);
+      excluded.set(leg.ticker, [leg.reasonText || leg.reason]); // the German text comes only from a run on official figures
     }
   }
   const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));

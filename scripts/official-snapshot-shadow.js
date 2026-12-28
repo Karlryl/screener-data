@@ -186,7 +186,7 @@ function basisCounts(records) {
     if (series[0] === null || !(num(r.snapshot.timeseries.revenueQ?.[0]) > 0)) { out.noNewestMargin++; continue; }
     add(out.keptQuarters, String(kept));
     const cut = Object.entries(r.empty).find(([p, why]) => /^timeseries\.opIncQ\[\d+\]$/.test(p) && why.startsWith(mark));
-    // The cut left them one quarter, and src/scoring/profit-tier.js calls them not profitable for lack of a second one. An upper limit: some would be called so with all quarters.
+    // Loss years the cut left with one quarter. The label does not depend on a second one (profitState in src/scoring/profit-tier.js); the count says for how many no course can be read.
     if (cut && kept === 1 && profitTierOf(r.snapshot) === 'nicht-profitabel') out.lossYearOneQuarter[num(series[0]) >= 0 ? 'newestPositive' : 'newestNegative']++;
     if (cut) add(kept > 1 ? out.shortened : out.without, cut[1].slice(mark.length));
     else if (kept > 1) out.keptAll++;

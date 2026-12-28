@@ -64,6 +64,74 @@ test('intellectual property in a mixed row takes nothing from the printed purcha
   assert.deepEqual([y.capex.value, y.freeCashFlow.value, y.freeCashFlowSign], [540e6, null, undefined]);
 });
 
+// The twelve months to the newest report (method decision of 2026-12-28, point 1): the year, and the nine months of this year and of the last one.
+const PARTS = [['k25', '10-K', '2026-02-20', '2025-01-01', '2025-12-31', '202512|12'], ['q26', '10-Q', '2026-10-30', '2026-01-01', '2026-09-30', '202609|9'], ['q26', '10-Q', '2026-10-30', '2025-01-01', '2025-09-30', '202509|9']];
+/** A firm with an annual report and a later quarterly one, amounts in millions; `more` adds filings. */
+function firm12(full, now, before, { edit = () => {}, tol = 5e5 } = {}) {
+  const gaap = {}, prints = {};
+  const add = ([accn, form, filed, start, end, key], [ocf, rows]) => {
+    const printed = (prints[accn] ||= [{ kind: 'cash', tol, rows: [] }])[0].rows;
+    for (const [c, label, v] of statement(ocf, rows)) {
+      if (v === null) continue;
+      if (c.startsWith(':')) (gaap[c.slice(1)] ||= { units: { USD: [] } }).units.USD.push({ start, end, val: (/^:(Payments|Proceeds)/.test(c) ? Math.abs(v) : v) * 1e6, filed, accn, form });
+      const row = printed.find((r) => r.label === label) || printed[printed.push({ concept: G(c), label, values: {} }) - 1]; row.values[key] = v * 1e6;
+    }
+  };
+  [full, now, before].forEach((x, i) => x && add(PARTS[i], x)); edit(add, gaap);
+  return officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', sic: 2834, prints });
+}
+const sign12 = (...a) => { const s = firm12(...a).derived.freeCashFlowSign; return s ? [s.value, s.atLeast === null ? null : s.atLeast / 1e6, s.atMost / 1e6] : null; };
+const MIXED = (v) => ['x:M', 'Acquisitions, net of cash acquired, and purchases of intangible and other assets', v];
+test('the constructed counterexample proves nothing: a set-off row of 10 hides purchases of 110', () => {
+  // Cash flow 100, plant 20, intangible assets 110 bought and sales of 100 set off: the free cash flow is -30, not at least 70.
+  const y = year(100, [CAP(-20), MIXED(-10)]); assert.deepEqual([y.freeCashFlow.value, y.freeCashFlowSign], [null, undefined]);
+  const net = ['x:N', 'Acquisition of intangible assets, net of proceeds from disposals', -10], twice = year(100, [CAP(-20), net, IPRD(-1)]); assert.deepEqual([twice.freeCashFlow.value, twice.freeCashFlowSign], [null, undefined], 'also where the name of the row reads as a purchase');
+  assert.equal(sign12([100, [CAP(-20), MIXED(-10)]], [100, [CAP(-20), MIXED(-10)]], [50, [CAP(-10), MIXED(-5)]]), null);
+  assert.equal(sign12([100, [CAP(-20), net, IPRD(-1)]], [100, [CAP(-20), net, IPRD(-1)]], [50, [CAP(-10), net, IPRD(-1)]]), null);
+  assert.deepEqual(short(year(100, [CAP(-200), net, IPRD(-1)])), [-1, null, -110], 'what is paid at least is paid all the same');
+});
+test('twelve months: the year, the months since and the same months a year before, which enter with their opposite end', () => {
+  assert.deepEqual(sign12([1000, [CAP(-100), IPRD(-200)]], [900, [CAP(-100), IPRD(-300)]], [700, [CAP(-50), IPRD(-150)]]), [1, 550, 1200]);
+  // low = (300-100-150) + (200-100-60) - (320-100) = -130; with the ends of the subtracted months swapped it would be 50 + 40 - 60 = 30.
+  assert.equal(sign12([300, [CAP(-100), IPRD(-150)]], [200, [CAP(-100), IPRD(-60)]], [320, [CAP(-100), IPRD(-160)]]), null);
+  // top = (100-90) + (100-150) - (100-90-5) = -45; swapped it is -50 all the same, but with 60 undecided a year before it is +10 against -50.
+  assert.deepEqual(sign12([100, [CAP(-90), IPRD(-5)]], [100, [CAP(-150), IPRD(-5)]], [100, [CAP(-90), IPRD(-5)]]), [-1, -60, -45]);
+  assert.equal(sign12([100, [CAP(-90), IPRD(-5)]], [100, [CAP(-150), IPRD(-5)]], [100, [CAP(-90), IPRD(-60)]]), null);
+});
+test('a fiscal year never stands in for the twelve months', () => {
+  const full = [1000, [CAP(-100), IPRD(-200)]], old = [700, [CAP(-50), IPRD(-150)]];
+  const o = firm12(full, [400, [CAP(-900), IPRD(-300)]], old); assert.deepEqual([o.years[0].freeCashFlowSign.value, o.derived.freeCashFlowSign.value], [1, -1], 'the year is positive, the twelve months are not');
+  // The newest report prints a profit, but its cash flow statement has no operating cash flow of the nine months.
+  const income = { edit: (add, gaap) => { gaap.NetIncomeLoss = { units: { USD: [{ start: '2026-07-01', end: '2026-09-30', val: 5e7, filed: '2026-10-30', accn: 'q26', form: '10-Q' }] } }; } };
+  for (const [now, before] of [[[null, [CAP(-100)]], old], [[400, [CAP(-100), MIXED(-5)]], old], [[400, [CAP(-100), IPRD(-5)]], null], [[400, [CAP(-100), IPRD(-5)]], [null, [CAP(-50)]]]]) { const x = firm12(full, now, before, income); assert.equal(x.quarters[0].end, '2026-09-30'); assert.deepEqual([x.years[0].freeCashFlowSign.value, x.derived.freeCashFlowSign], [1, undefined]); }
+  assert.equal(firm12([1000, [CAP(-100)]], [900, [CAP(-100), IPRD(-20)]], [700, [CAP(-50)]]).derived.freeCashFlowSign, undefined, 'the amount of the year is known, and the group follows it');
+  const only = firm12(full); assert.deepEqual([only.derived.freeCashFlowSign.value, only.derived.freeCashFlowSign.end], [1, '2025-12-31'], 'the year is the newest report');
+  assert.deepEqual(firm12(full, [900, [CAP(-100), IPRD(-300)]], old).derived.freeCashFlowSign.parts.map((p) => p.end), ['2025-12-31', '2026-09-30', '2025-09-30']);
+});
+test('Alphabet: the collected row turns 19,747 into -14,523 million, so no sign is proven', () => {
+  const o = [[164713, [CAP(-91447), MIXED(-1592)]], [127149, [CAP(-131953), MIXED(-34103)]], [112311, [CAP(-63596), MIXED(-1425)]]];
+  assert.equal(sign12(...o), null);
+  const pure = o.map(([c, [p, [, , v]]]) => [c, [p, IPRD(v)]]); assert.deepEqual(sign12(...pure), null, 'also as a pure payment the span crosses zero');
+});
+test('twelve months: receipts, missing plant rows, rounding and older versions prove nothing', () => {
+  const three = (rows, edit) => sign12([1000, rows], [900, rows], [700, rows], { edit });
+  assert.deepEqual(three([CAP(-100), IPRD(-20)]), [1, 1060, 1120]);
+  assert.equal(three([CAP(-100), ['x:F', 'Asset acquisitions', 5]]), null, 'a net receipt under the name of a payment');
+  assert.equal(three([['x:S', 'Purchases of software', -100], IPRD(-20)]), null, 'no row for plant');
+  assert.equal(three([[PPE, 'Purchases of property and equipment, net of disposals', -100], IPRD(-20)]), null, 'sales set off in the row for plant');
+  assert.equal(three([[PPE, 'Purchases of property and equipment and other', -100], IPRD(-20)]), null);
+  assert.deepEqual(sign12([-50, []], [-20, []], [-30, []]), [-1, null, -40], 'investments only reduce it: cash used in operations proves the loss');
+  assert.equal(sign12([-50, []], [100, []], [-30, []]), null, 'a year of cash used does not prove it for the twelve months');
+  // Half a million for each of the eight printed rows behind the lower end: four are not proven, five are.
+  const near0 = (before) => sign12([100, [CAP(-50), IPRD(-20)]], [100, [CAP(-50), IPRD(-20)]], [before, [CAP(-50), IPRD(-20)]]); assert.deepEqual([near0(106), near0(105)], [null, [1, 5, 65]]);
+  // A later filing gives the months of the last year otherwise than the filing of that year: the year still holds the old version.
+  const was = (add) => add(['q25', '10-Q', '2025-10-30', '2025-01-01', '2025-09-30', '202509|9'], [650, [CAP(-100), IPRD(-20)]]); assert.equal(three([CAP(-100), IPRD(-20)], was), null);
+  const same = (add) => add(['q25', '10-Q', '2025-10-30', '2025-01-01', '2025-09-30', '202509|9'], [700, [CAP(-100), IPRD(-20)]]); assert.deepEqual(three([CAP(-100), IPRD(-20)], same), [1, 1060, 1120]);
+  // A correction of the older report that came after the newest one prints a row the newest one lacks: the months of last year would come from two filings.
+  const later = (add, gaap) => { add(['q25a', '10-Q/A', '2026-11-20', '2025-01-01', '2025-09-30', '202509|9'], [700, [CAP(-100), IPRD(-20)]]); gaap.NetIncomeLoss = { units: { USD: [{ start: '2025-01-01', end: '2025-09-30', val: 5e7, filed: '2026-11-20', accn: 'q25a', form: '10-Q/A' }] } }; };
+  assert.equal(sign12([1000, [CAP(-100), IPRD(-20)]], [900, [CAP(-100), IPRD(-20)]], [700, [CAP(-100)]], { edit: later }), null);
+});
+
 const kind = (label, concept = 'x:X') => investmentKind({ concept: G(concept), label });
 test('an investment in software or intangible assets is a purchase of them', () => {
   for (const l of ['Investment in software', 'Investments in developed software', 'Investments in internally developed software', 'Investments in capitalized software', 'Investment in software development costs', 'Investment in website development and internal-use software', 'Investments in intangible assets', 'Investments in intangible assets and licenses']) assert.equal(kind(l), 'intangible', l);
@@ -89,7 +157,7 @@ test('"Acquisitions" and no more, filed as the purchase of businesses, is a take
   assert.deepEqual([at('Asset acquisitions'), at('Acquisitions, including in-process research and development'), at('Deposits on acquisitions'), at('Acquisitions', 'x:A'), at('Acquisitions', ':PaymentsToAcquireOtherProductiveAssets')], Array(5).fill(OPEN));
   assert.deepEqual([at('Acquisitions', FIRMS, 1311), at('Acquisitions', FIRMS, 6798), at('Acquisitions', FIRMS, 1500), at('Acquisitions', FIRMS, 6800), at('Acquisitions', FIRMS, 999), at('Acquisitions', FIRMS, 6499)], [OPEN, OPEN, 900, 900, 900, 900], 'fields of a driller, buildings of a landlord');
 });
-test('quarters carry no sign, and the reader names no bounds where the purchases are known', () => {
+test('the reader names no bounds where the purchases are known', () => {
   const read = printedLines([{ kind: 'cash', tol: 0.5, rows: statement(100, [CAP(-30)]).map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v } })) }]);
   assert.deepEqual([read('certainPurchases', KEY).reason, read('undecidedPurchases', KEY).reason], ['no-undecided-row', 'no-undecided-row']);
 });
@@ -97,9 +165,10 @@ test('quarters carry no sign, and the reader names no bounds where the purchases
 const load = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'official-snapshot', name + '.json'), 'utf8'));
 /** A real store record whose newest free cash flow is unknown. */
 function firm(sign, edit = () => {}) {
-  const s = load('statements').air, y = s.years[0], c = y.operatingCashFlow, cash = c.value;
+  const s = load('statements').air, y = s.years[0], c = s.quarters[0].operatingCashFlow, cash = 200e6;
   y.freeCashFlow = { value: null, reason: 'capex:investment-row-cannot-be-split' }; s.derived.margins.freeCashFlow = { value: null, reason: 'x' };
-  if (sign) y.freeCashFlowSign = { value: 1, atMost: cash * 0.8, atLeast: cash * 0.5, start: c.start, end: c.end, unit: c.unit, accn: c.accn, form: c.form, filed: c.filed, concept: 'A - B', derivation: 'sign-only', ...sign };
+  if (sign) s.derived.freeCashFlowSign = { value: 1, atMost: cash * 0.8, atLeast: cash * 0.5, cash, start: '2025-09-01', end: c.end, unit: c.unit, accn: c.accn, form: c.form, filed: c.filed, concept: 'A - B', derivation: 'sign-only', ...sign };
+  y.freeCashFlowSign = { ...s.derived.freeCashFlowSign, value: 1, start: y.operatingCashFlow.start, end: y.end }; // the sign of the year alone is never read
   edit(y, s); return officialSnapshot(load('raw').AIR, { statements: s });
 }
 const software = formulas['software-comm-services'];
@@ -121,13 +190,16 @@ test('the loader refuses a sign that does not follow from its ends or belongs to
 });
 test('a figure of the newest year goes before the sign, and a record of today must not carry one', () => {
   const s = firm({ value: -1, atMost: -5, atLeast: null }).snapshot, at = (edit) => { const c = structuredClone(s); edit(c); return S.trackOf(c, software); };
-  assert.equal(at((c) => { c.annual.annualOCF[0] = { value: -3 }; c.freeCashFlowSign.value = 1; }), 'unprofitable');
+  assert.equal(at((c) => { c.annual.annualFCF[0] = { value: 3 }; c.meta.statementPeriods.annualFCF[0] = c.meta.statementPeriods.annualOCF[0]; }), 'profitable');
+  assert.equal(at((c) => { c.annual.annualOCF[0] = { value: -3 }; c.freeCashFlowSign.value = 1; }), 'profitable', 'the operating cash flow of a year is not that of the twelve months');
+  assert.equal(at((c) => { c.annual.annualOCF[0] = { value: -3 }; delete c.freeCashFlowSign; }), 'undecided');
   assert.deepEqual([provenCashSide(s), provenCashSide({}), provenCashSide(null), provenCashSide({ officialRecord: STAMP, freeCashFlowSign: { value: 0 } })], ['unprofitable', null, null, null]);
   assert.throws(() => provenCashSide({ meta: { ticker: 'T' }, freeCashFlowSign: { value: 1 } }), /without the stamp/);
 });
 test('the rule for missing margins: a proven negative sign is settled and gets no stand-in, a positive one stays a gap', () => {
   const { marginState, axisInput } = require('../lib/margin-gap.js'), up = firm({}).snapshot, down = firm({ value: -1, atMost: -5, atLeast: null }).snapshot, none = firm(null).snapshot;
   assert.deepEqual([up, down, none].map((s) => marginState(s).kind), ['gap', 'negative', 'gap']);
+  const loss = (s) => { const c = structuredClone(s); c.annual.annualOCF[0] = { value: -3 }; return c; }; assert.deepEqual([up, down, none].map((s) => marginState(loss(s)).kind), ['gap', 'negative', 'gap'], 'as the group: the year does not decide');
   assert.deepEqual(marginState(up), marginState(none), 'a positive sign says nothing about the margin');
   assert.deepEqual(axisInput(down, 40, 40), { raw: 40, growth: 40, settled: true, note: null }); assert.equal(axisInput(up, 40, 40).raw, null);
   const known = structuredClone(down); known.annual.annualFCF[0] = { value: 7 }; known.meta.statementPeriods.annualFCF[0] = known.meta.statementPeriods.annualOCF[0]; assert.notEqual(marginState(known).kind, 'negative', 'a known amount goes before the sign');

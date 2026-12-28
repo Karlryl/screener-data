@@ -1966,6 +1966,28 @@ without its daily file, workflow step order and fail-soft shape).
 `homeListing.oldRuleDiffers` nennt mit `shown` und `oldRule`, wo die Regel vor P290 eine andere Notierung gezeigt haette. Dieser Vergleich bleibt hoechstens vier Wochen.
 Die Auswahl der Notierung: US-Hauptnotierung, US-Sitz, kein Waehrungsverdacht, Notierung kann einen Rang halten, neuester zeigbarer Zeitraum, mehr belegte Achsen, belegte Heimatnotierung (`configs/dup-issuer-shadow-table.json`, dann `configs/home-listing.json`), zuletzt Boersenwert.
 
+## Firmen ohne Rang in `excluded.json` (W17, 28.12.2026)
+
+Nur bei eingeschaltetem Schalter für amtliche Zahlen; ohne ihn fehlen beide Felder und die Datei bleibt Byte für Byte gleich.
+Eine Zeile (und jede Notierung in `beine`) trägt dann zusätzlich `board` und `reasonText`, wenn die Firma nur wegen eines fehlenden Belegs keinen Rang hat.
+`board` ist der Schlüssel des Boards, auf dem die Firma mit Beleg stünde (derselbe Schlüssel wie der Dateiname unter `full/`), `reasonText` der Grund in ganzen deutschen Sätzen.
+Belegte Zahlen der Firma stehen in `marketCap` und `revGrowthYoYPct` derselben Zeile und in ihrer Zeile von `filter/universum.json`; dort steht der gleiche Satz in `aus`.
+
+| `reason` | `reasonText` |
+|---|---|
+| `track-undecided`, Board gruppiert nach dem freien Geldfluss (`health-care`, `software-comm-services`) | Ob nach allen Ausgaben Geld übrig bleibt, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
+| `track-undecided`, übrige Boards | Ob die Firma zuletzt Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
+| `no-proven-growth` | Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
+| `newest-report-without-growth` | Für den neuesten Bericht fehlt der Umsatz des gleichen Zeitraums ein Jahr davor, das Wachstum ist damit nicht belegt. Deshalb ohne Rang. |
+| `report-not-read` | Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor. Deshalb ohne Rang. |
+
+## Jahresverlust und neuestes Quartal (`profitState`, W17, 28.12.2026)
+
+Optionales Feld jeder Board-, Overview- und Survival-Zeile, nur bei amtlichen Zahlen und nur bei einem Verlust im neuesten Geschäftsjahr:
+`{definition: "operatingIncome"|"netIncome", year: {end, result: "loss"}, quarter: {end, result: "profit"|"loss"|"zero"}|null, text}`.
+Jahr und Quartal folgen derselben Gewinndefinition, `text` nennt sie. `quarter` ist `null`, wenn das neueste Quartal nicht belegt ist; ein älteres Quartal steht nie an seiner Stelle.
+`profitTier` nennt eine solche Firma nie `kurz-vor-profitabel`; ist das neueste Quartal unbekannt und nur ein älteres positiv, ist `profitTier` leer. Kein Einfluss auf Score und Rang.
+
 ## Notierungsabgaenge in `excluded.json` (PR 66, 30.10.2026)
 
 `listingExits` enthaelt protokollierte Bestandsabgaenge durch das Notierungsregister und Kuerzelkorrekturen.
