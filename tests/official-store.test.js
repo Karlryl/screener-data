@@ -260,6 +260,15 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const normal = scripts(), why = 'own XBRL file without its note, not read: ' + pad(4) + '/' + accn(4, 1) + '.xml.gz', run = async (n, a) => { const r = await normal(n, a); if (n !== 'sec-official-report.js') return r; const f = path.join(arg(a, '--out'), 'report.json'); put(f, { ...JSON.parse(fs.readFileSync(f)), errors: [{ cik: pad(4), error: why }] }); return { ...r, code: 1 }; };
     const r = await input(fresh('noteless'), D1, { run }); assert.deepEqual([r.complete, r.open], [true, { [pad(4)]: { since: D1, reasons: { statements: why } } }]);
   });
+  await check('the page reader names a firm whose own XBRL file lacks its note: that firm waits alone, and its line is the one the script really writes', async () => {
+    const normal = scripts(), dir = fresh('noteless-pages'), work = fresh('noteless-real'); let line = null;
+    // The real script on a folder of one firm, so that this test and the script cannot drift apart.
+    put(path.join(work, 'inst', pad(4), accn(4, 1) + '.xml.gz'), gz('<xbrl/>')); put(path.join(work, 'firms.json'), JSON.stringify([{ ticker: 'D', cik: pad(4), status: 'ok' }])); fs.mkdirSync(path.join(work, 'print')); fs.mkdirSync(path.join(work, 'sec'));
+    const real = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-statement-fetch.js'), '--sec', path.join(work, 'sec'), '--listings', path.join(work, 'firms.json'), '--as-of', D1, '--print', path.join(work, 'print'), '--instances', path.join(work, 'inst')], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test@example.com' } });
+    [line] = JSON.parse(real.stdout.trim().split('\n').pop()).failed; assert.match(line, /without its note/);
+    const r = await input(dir, D1, { run: async (n, a) => { const x = await normal(n, a); return n === 'sec-statement-fetch.js' && !a.includes('--breakdowns') ? { ...x, code: 1, out: JSON.stringify({ failed: [line] }) } : x; } });
+    assert.equal(r.complete, true); assert.deepEqual(Object.keys(r.open), [pad(4)]); assert.equal(r.open[pad(4)].reasons.pages, 'printed page not read: ' + line);
+  });
   await check('a failure that no firm can be found for, or that a script does not name, stops the run', async () => {
     const normal = scripts(), as = (script, answer) => input(fresh('mute'), D1, { run: async (n, a) => { const r = await normal(n, a); return n === script ? { code: 1, out: '', err: '', ...answer } : r; } }), out = (o) => JSON.stringify(o) + '\n';
     await assert.rejects(as('sec-statement-fetch.js', { out: out({ failed: ['https://www.sec.gov/other 404'] }) }), /names no firm of the list: https/);
