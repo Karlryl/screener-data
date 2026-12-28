@@ -1675,7 +1675,9 @@ from the same day on (`needsReseed` in `external-data/ath-state.json`); a plain 
 In the filter file every listing marked this way carries one sentence in `aus` ("Abstand zum Allzeithoch wird nicht gezeigt, weil …").
 
 **52-week high of the day (25.12.2026):** the daily price-only update takes the high from the same Yahoo quote as the price. The stored high stays, with
-its own date, when the quote names no usable high, is undated or is older than the stored high's quote; only then does `d52` still set a price against an older high.
+its own date, when the quote names no price or no usable high, or when the time of the stored high's own quote message is known and the new message is undated or older;
+only then does `d52` still set a price against an older high. A stored high of unknown time gives way to any usable one. `metrics.fiftyTwoWeekHigh.regularMarketTime` keeps
+that message time (`null`: unknown); every daily writer secures it before the market cap takes a later one (28.12.2026). A full pull writes a new record with the high of its own message.
 Yahoo's own high can be wrong. Of 14,139 rows checked against the project's own closes on 25.12.2026 (without 21.12.), 63 had a high more than 0.5% below at
 least two of them, many of these because the stored closes were not restated after a split. Four highs that two sources contradict are held in
 `configs/financial-known-cases.json` (0501.HK, 0668.HK, 0699.HK, PSTEY; 27.12.2026).

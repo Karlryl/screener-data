@@ -1727,6 +1727,17 @@ function _quoteTime(v) {
   return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
 }
 
+// 28.12.2026: the 52-week high of a stored row carries the time of its own quote message. A file from before that, or one a
+// full pull just wrote, has it only at the market cap, so every writer that changes the market cap secures it here FIRST.
+// null means unknown (missing, invalid or in the future at the time of the run) and stays so: the later time of a message
+// without a usable high must never become the time of the old high.
+function _secureHighTime(snapshot, now) {
+  const high = snapshot?.metrics?.fiftyTwoWeekHigh;
+  if (!high) return null;
+  const iso = _quoteTime(high.regularMarketTime !== undefined ? high.regularMarketTime : snapshot.marketCap?.regularMarketTime);
+  return high.regularMarketTime = iso && iso <= now ? iso : null;
+}
+
 // Reference day of a stale-price hold: the workflow day when it is a real day, else this pull's own clock day. A raw
 // malformed RUN_DATE_UTC counted no age, so a known stale value lost its hold and was shown again.
 const _holdRunDay = asOf => sizeExitRunDay(process.env, () => Date.parse(asOf));
@@ -3978,6 +3989,7 @@ function preserveMissingMarketCap(outputDir, stock, observedAt, source, { keepSt
     throw new Error('Cannot preserve invalid snapshot for ' + stock.ticker);
   }
   retainStalePriceHold(snapshot, snapshot, observedAt.slice(0, 10));
+  _secureHighTime(snapshot, observedAt);
   snapshot.marketCap = { value: null, source, confidence: 0, asOf: observedAt, missing: true };
   // Empty responses invalidate size but do not confirm existence. Carry that
   // distinction through cold SmallCap workers to the restored merge baseline.
@@ -4056,6 +4068,7 @@ function mergeSmallcapSnapshots(incomingDir, outputDir) {
       // A carrier only updates an existing baseline; a firm never stored stays absent.
       if (!fs.existsSync(target)) continue;
       const stored = JSON.parse(fs.readFileSync(target, 'utf8'));
+      _secureHighTime(stored, incoming.marketCap.asOf);
       stored.marketCap = incoming.marketCap;
       writeFileAtomic(target, JSON.stringify(stored));
       floorExits++;
@@ -4696,6 +4709,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     _stampTradingFxSource(existing, tradingFx.provenance);
     existing.meta = existing.meta || {};
     _stampeHandelskurs(existing.meta, tradingFx);
+    const heldAt = _secureHighTime(existing, newAsOf); // before the market cap below takes this message's time, also without a price
     if (q.regularMarketPrice != null) {
       // audit fix BH-045: stamp asOf only when a price was actually written. The
       // unconditional stamp (moved) previously marked the F-CI-016 freshness gate's
@@ -4738,14 +4752,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
       // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
       // 27.12.2026: so it does when Yahoo sends an older message than the stored high's (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
-      // The high keeps its own quote time, because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
+      // The high keeps its own quote time (_secureHighTime), because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
       // and a message without a time does not replace a high whose time is known (none of the 15,911 quotes read on 25.12. was such a message).
-      const known = t => { const iso = _quoteTime(t); return iso && iso <= newAsOf ? iso : null; };
-      const sentAt = known(q.regularMarketTime), held = existing.metrics?.fiftyTwoWeekHigh;
-      const heldAt = known(held?.regularMarketTime ?? previousQuote.marketCap.regularMarketTime);
+      const sentIso = _quoteTime(q.regularMarketTime), sentAt = sentIso && sentIso <= newAsOf ? sentIso : null;
       const high = Number.isFinite(q.fiftyTwoWeekHigh) ? q.fiftyTwoWeekHigh * tradingFactor : null;
-      if (held?.value > 0 && heldAt && !(sentAt >= heldAt)) held.regularMarketTime = heldAt;
-      else if (Number.isFinite(high) && high > 0) {
+      const olderOrUndated = existing.metrics?.fiftyTwoWeekHigh?.value > 0 && heldAt && !(sentAt >= heldAt);
+      if (!olderOrUndated && Number.isFinite(high) && high > 0) {
         (existing.metrics ??= {}).fiftyTwoWeekHigh = { ..._metric(high, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf), ...(sentAt && { regularMarketTime: sentAt }) };
       }
     }

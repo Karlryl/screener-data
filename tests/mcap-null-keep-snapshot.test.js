@@ -341,6 +341,7 @@ const reviewCases = {
   async floorExit() {
     const inPath = path.join(incoming, filename), storePath = path.join(merged, filename);
     const last = structuredClone(seed); last.marketCap.value = 5e8; // last value above the small-cap floor
+    last.marketCap.regularMarketTime = '2026-09-24T20:00:01.000Z'; last.metrics.fiftyTwoWeekHigh = { value: 150, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(3) };
     // Cold worker (the production case, it holds no baseline), then fast path (age 1), full path (age 40),
     // and a fast-path exit whose full pull then fails.
     for (const [age, mode, cold] of [[1, 'normal', true], [1, 'normal'], [40, 'normal'], [1, 'not-found']]) {
@@ -358,6 +359,7 @@ const reviewCases = {
       const m = read(storePath);
       assert.equal(m.marketCap.value, 1e6, 'stale cap must not survive a measured floor exit');
       assert.deepEqual(m.annual, last.annual); assert.deepEqual(m.meta, last.meta);
+      assert.deepEqual(m.metrics.fiftyTwoWeekHigh, { ...last.metrics.fiftyTwoWeekHigh, regularMarketTime: last.marketCap.regularMarketTime }, 'the high keeps the time of its own message');
       assert.equal(smallcapRoute(m).reason, 'smallcap-mcap-out-of-band');
     }
     files.delete(storePath);
@@ -456,8 +458,9 @@ async function run() {
   assert.equal(s.marketCap.asOf, iso(0)); assert.deepEqual(s.annual, before.annual); assert.equal(s.meta.fundamentalsAsOf, before.meta.fundamentalsAsOf);
   print('PASS B5 finite quote recovery clears missing flag and preserves fundamentals');
   // 25.12.2026: the daily quote brings the 52-week high beside its price; without a usable one the stored high stays with its date.
-  const old = { value: 110, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(10) };
-  for (const [sent, want, currency = 'USD'] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0), regularMarketTime: PRIOR_CLOSE }], [Number.MAX_VALUE, old, 'GBP'], [undefined, old], [null, old], [0, old], [-1, old], [NaN, old], ['125', old], [[125], old]]) {
+  // The stored row knows no message time, and the high then says so (null) instead of taking the later one of the market cap.
+  const old = { value: 110, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(10) }, kept = { ...old, regularMarketTime: null };
+  for (const [sent, want, currency = 'USD'] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0), regularMarketTime: PRIOR_CLOSE }], [Number.MAX_VALUE, kept, 'GBP'], [undefined, kept], [null, kept], [0, kept], [-1, kept], [NaN, kept], ['125', kept], [[125], kept]]) {
     reset(); quoteHigh = sent; quoteCurrency = currency; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; files.set(snapPath, JSON.stringify(x));
     r = await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
     assert.equal(r.results[0].status, 'price-only'); if (currency === 'USD') assert.equal(s.price.regularMarketPrice, 120);
