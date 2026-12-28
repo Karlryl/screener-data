@@ -73,15 +73,15 @@
   },
   "aufloesung": "Nach dem ersten GRUENEN PLANMAESSIGEN daily-pull mit dem neuen Code (Cron '17 2 * * 2-6', Di-Sa) wird GQS-00@1.2.0 mit eigener Baseline vollversiegelt (scripts/gqs00-freeze.js --initialize + --seal gegen das snapshots-Artefakt genau dieses Laufs) und dieses Verzeichnis entfaellt. Bis dahin gilt fuer die elf gelisteten Dateien der pending-Hash ALS ZWEITE erlaubte Variante neben dem 1.1.0-Siegelhash; jeder dritte Stand bleibt rot. WICHTIG: gqs00-freeze.js liest aus dieser Datei nur status + from + sourceFiles — die uebrigen Felder sind Beleg fuer Menschen, nicht Steuerung.",
   "sourceFiles": {
-    "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+    "src/scoring/snapshot.js": "a1b0f2757bd8fccec042545a7edc8ec5b91921775ee51a0976f5f35b891b53e4",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
     "src/scoring/score.js": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
     "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
-    "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd",
+    "src/scoring/lamps.js": "acf9ed9cbb99dc2b2d094e6ab8ed614e764be79f51d773ef06db17bb0a03491c",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
     "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+    "src/scoring/overview.js": "4fab24df8b3ae0836bd3ec4ac97dc296fe2d0af2664b56ba27e9400af5ffac77",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
@@ -878,5 +878,28 @@
     "evidence": "tests/runway-withheld.test.js. On the stored packets of 26.12.2026 the old code reproduces all 175 published SURVIVAL figures and every published lamp; the new code empties all 108 finite figures, and every withdrawn lamp carries the marker.",
     "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
     "rollback": "Revert this commit before merging PR #302; it carries its own registration."
+  },
+  "runwayInputs20261229": {
+    "date": "2026-12-29",
+    "authority": "PR #302 in its second design, on top of the interim of 28.12.2026; draft for the independent blind review by the other AI. No release claimed.",
+    "scope": "SURVIVAL runway and the lamp shortRunway: for a cash outflow the ratio, the limit of eight quarters and the verdict are cashRunway() in src/scoring/snapshot.js. lib/runway-inputs.js (not sealed) writes, validates and reads meta.runwayInputs, one vendor answer of one full pull, and calculates nothing. Without the field, or with a readable newest cash flow of zero or more, everything behaves exactly like the interim. No score, threshold, weight, route or rank outside SURVIVAL changes.",
+    "files": [
+      "src/scoring/snapshot.js",
+      "src/scoring/overview.js",
+      "src/scoring/lamps.js"
+    ],
+    "sourceSha256LF": {
+      "src/scoring/snapshot.js": "a1b0f2757bd8fccec042545a7edc8ec5b91921775ee51a0976f5f35b891b53e4",
+      "src/scoring/overview.js": "4fab24df8b3ae0836bd3ec4ac97dc296fe2d0af2664b56ba27e9400af5ffac77",
+      "src/scoring/lamps.js": "acf9ed9cbb99dc2b2d094e6ab8ed614e764be79f51d773ef06db17bb0a03491c"
+    },
+    "previousPendingSha256LF": {
+      "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+      "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+      "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd"
+    },
+    "evidence": "tests/runway-inputs.test.js, tests/runway-inputs-chain.test.js, tests/runway-withheld.test.js. On the stored packets of 26.12.2026 (none carries the field) figures, lamps, markers, scores, routes and ranks equal the interim for all 16,095 firms.",
+    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
+    "rollback": "Revert the commit; stored packets keep an unread field."
   }
 }

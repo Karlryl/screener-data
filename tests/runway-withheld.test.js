@@ -1,6 +1,7 @@
 'use strict';
-// 28.12.2026, interim until PR #302: the store has no line for short-term investments, so with a cash outflow the runway is
-// empty (runwayBasis 'unproven') and the lamp "short runway" is never lit but named in lampsUnjudged. All amounts made up.
+// Packets without meta.runwayInputs (pulled before it existed, or from the statement cache): the store has no line for short-term
+// investments, so with a cash outflow the runway is empty (runwayBasis 'unproven') and the lamp "short runway" is never lit
+// but named in lampsUnjudged. With the field: tests/runway-inputs.test.js. All amounts made up.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { overviewMetric } = require('../src/scoring/overview.js');
 const { evaluateLamps } = require('../src/scoring/lamps.js');

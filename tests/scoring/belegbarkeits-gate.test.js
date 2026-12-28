@@ -123,7 +123,7 @@ test('coverageAxes fehlt ganz: kein Rang, eigener Grund coverageUnbekannt, Zeile
 // Zeilen des Vintages 2026-08-16 geschlossen ihren Runway-Rang verloren.
 test('survival-Zeilen (nie gescort, nie coverageAxes) behalten ihren Runway-Rang', () => {
   const sv = [9999, 12, 4].map((q, i) => wfe.mapSurvivalRow({
-    ticker: 'PRE' + i, runwayQuarters: q, lamps: [],
+    ticker: 'PRE' + i, runwayQuarters: q, runwayBasis: q === 9999 ? null : 'cash-and-short-term-investments', lamps: [],
     country: 'Germany', region: 'Europe', sector: 'Healthcare',
     marketCap: null, phase: null, mcapBand: 'small', ipoRecency: null,
     cohortN: null, cohortFallback: null,
