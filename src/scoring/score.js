@@ -823,7 +823,9 @@ function cycleWeight(excess, dd, ddThreshold, legacy) {
 /** The least and the most signal the proven pairs allow: an open link hides at most one change of sign, or a fall of any size. Equal ends: proven. */
 function cycleBounds(s, ddThreshold, legacy = false) {
   const { links, fall, flips, openRevenue, openSigns } = comparedYears(s), signal = (f, dd) => cycleWeight(Math.max(0, f - 1), dd, ddThreshold, legacy);
-  if (links < 2 || ddThreshold === null) return [0, 0]; // fewer than three fiscal years, as today
+  if (links < 2) return [0, 0]; // fewer than three fiscal years, as today
+  // No threshold learned: a whole chain has no deduction, as today. An open one stays open, or a store without any pairs would give every firm factor 1.
+  if (ddThreshold === null) return [0, openRevenue || (openSigns && fall > 0) ? Math.max(0, flips + openSigns - 1) : 0];
   return [signal(flips, fall), signal(flips + openSigns, openRevenue ? 1 : fall)];
 }
 const CYCLE_OPEN = 'Rang offen, Zyklusabschlag nicht vollständig belegt.'; // these words stand in the place of the rank (method decision of 2026-12-28, D)

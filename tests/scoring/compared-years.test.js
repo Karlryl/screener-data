@@ -141,3 +141,10 @@ test('a record of today never reads pairs, and an official one never reads the s
   const both = firm([steady, steady], { secAnnual: { annualOpInc: [1, -1, 1, -1], annualRev: [1, 9, 1, 9] } });
   assert.equal(cycleDamperFactor(both, T), 1);
 });
+
+test('no threshold learned: an open chain stays open, so a store without pairs can not give every firm factor 1', () => {
+  const none = { officialRecord: STAMP, meta: { ticker: 'T' }, annual: { annualRev: [4, 3, 2, 1] } }, signs = firm([[0.5, null, null], [1, 1, -1], [1.1, -1, 1]]);
+  for (const s of [none, signs]) { assert.equal(open(s, null), MISSING); assert.throws(() => cycleSignal(s, null), /open/); }
+  const whole = firm([[0.5, 1, -1], [1, -1, 1], [1.1, 1, 1]]);
+  assert.deepEqual([cycleHold(whole, null), cycleSignal(whole, null)], [null, 0], 'whole chains without a threshold: no deduction, as today');
+});

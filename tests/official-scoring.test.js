@@ -37,9 +37,13 @@ put('ciks.json', JSON.stringify(F.ciks)); put('statements/statements.ndjson.gz',
 let failed = 0;
 const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.stack).slice(0, 700)); } };
 const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
+// These records are older than the year pairs of the cycle deduction, too. Without any pair the rank of a firm stays open (tests/scoring/compared-years.test.js);
+// here every firm gets a whole chain of even years, so each check below looks at its own rule.
+const steady = (s) => { if (s.yearPairs?.ends?.length) return s; const ends = (s.annual?.annualRevEnds || []).filter(Boolean), of = (v) => ends.slice(1).map(() => v); s.yearPairs = { ends, revenueChange: of(1), signNewer: of(1), signOlder: of(1), noOperatingIncome: of(false), withoutPair: [] }; return s; };
 
 (async () => {
   const { records } = await assemble({ statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), asOf: F.asOf, rawOf: (t) => F.raw[t] || null });
+  for (const r of records) if (r.snapshot) steady(r.snapshot);
   const of = (t) => records.find((r) => r.ticker === t).snapshot, all = records.filter((r) => r.admitted).map((r) => r.snapshot);
   const score = (snaps, opts = {}) => S.scoreUniverse(snaps, formulas, opts), rowOf = (snaps, t, opts) => score(snaps, opts).find((r) => r.ticker === t);
   const withBound = (usd) => change(of('AMD'), (s) => { s.marketCapLowerBound.value = usd; });
@@ -369,7 +373,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
   });
   // Johnson & Johnson and Exelixis with four other drug makers, as the loader builds them from the statements of 2026-12-19 (second round, point 1).
   check('an open cash flow holds the rank on the branch board alone: the quality board does not use it, and nothing is filled in or weighted anew for it', () => {
-    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
+    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))).map(steady), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
     const onQuality = (snaps) => switched(() => S.scoreUniverse(snaps, quality, { classify: qualityRoute, growthBoost: false })), onBranch = (snaps) => switched(() => S.scoreUniverse(snaps, formulas)), one = (rows, t) => rows.find((r) => r.ticker === t), axes = (r) => r._axes.map((a) => [a.key, a.pct, a.weight]);
     const sure = Q.map((x) => change(x, (s) => { s.freeCashFlowSign = { value: 1, end: '2026-09-30' }; })), open = onQuality(Q), known = onQuality(sure);
     for (const t of ['JNJ', 'EXEL']) {
