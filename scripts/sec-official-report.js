@@ -20,6 +20,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { longYears } = require('../lib/sec-long-years.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { statedAccuracy, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
@@ -189,7 +190,7 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     const unlisted = found.income.length ? [] : [{ kind: 'income', rows: [], partsNotRead: { page: 'FilingSummary.xml', why: 'no income statement listed' } }];
     prints[doc.accn] = [...unlisted, ...['income', 'cash', 'balance'].flatMap(read)];
   }
-  return prints;
+  return withAccuracy(prints, opt.accuracy?.get(Number(cik)));
 }
 
 const NOT_LINES = new Set(['end', 'yearEnd', 'check', 'ebitda']);
@@ -589,7 +590,10 @@ function summarise(rows) {
   return report;
 }
 
-async function main(argv) {
+async function main(args) {
+  // --precision <output of scripts/sec-precision-fetch.js>: without it an amount that is repeated in a rougher unit than its sheet empties the figure.
+  const at = args.indexOf('--precision'), precision = at < 0 ? null : args[at + 1], argv = at < 0 ? args : args.toSpliced(at, 2);
+  if (precision === undefined) { console.error('--precision names no folder'); return 2; }
   const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(3, os.availableParallelism() - 1))) };
   const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--predecessors': 'predecessors', '--out': 'out', '--workers': 'workers' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
@@ -604,6 +608,7 @@ async function main(argv) {
     if (!cik) { if (r.t.includes('.')) left.withSuffix++; else left.withoutCik.push(r.t); continue; }
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b || null });
   }
+  if (precision) { const ours = new Set([...firms.keys()].map(Number)); opt.accuracy = await statedAccuracy(precision, (cik) => ours.has(cik)); }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
   const lines = new Map(), rows = [], errors = [], unread = [], off = [], broken = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {

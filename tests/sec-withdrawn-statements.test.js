@@ -51,7 +51,7 @@ test('a notice nobody has read, or an incomplete entry, holds the firm by itself
   assert.equal(hold({}), 'notice-not-read');
   assert.equal(hold({ [NOTICE]: good }), null);
   assert.deepEqual([series(aaon, DAY, {}).status, series(aaon, DAY, {}).quarters], ['withdrawn-by-issuer', []], 'and no figure of it is left');
-  for (const bad of [{ cik: '0000000001' }, { filed: '2026-11-10' }, { periods: [] }, { periods: undefined }, { periods: [{ ...p, end: '2026-13-31' }] }, { periods: [{ ...p, end: '2026-12-31' }] }, { periods: [{ ...p, kind: 'month' }] }, { periods: [{ ...p, clearedBy: undefined }] }, { periods: [{ ...p, clearedBy: 'later' }] }])
+  for (const bad of [{ cik: '0000000001' }, { filed: '2026-11-10' }, { periods: [] }, { periods: undefined }, { periods: [{ ...p, end: '2026-13-31' }] }, { periods: [{ ...p, end: '2026-12-31' }] }, { periods: [{ ...p, kind: 'month' }] }, { periods: [{ ...p, correctedTotals: true }] }, { periods: [{ ...p, correctedTotals: 'As Previously Reported' }] }, { periods: [{ ...p, clearedBy: null, correctedTotals: 'As Restated' }] }, { periods: [{ ...p, clearedBy: undefined }] }, { periods: [{ ...p, clearedBy: 'later' }] }])
     assert.equal(hold({ [NOTICE]: { ...good, ...bad } }), 'entry-incomplete', JSON.stringify(bad));
   assert.equal(withdrawnStatements(known([['8-K/A', '2026-12-01', '2026-11-30', '4.02,9.01', 'n']]), { asOf: DAY }).hold, 'notice-not-read', 'an amended notice counts too');
   assert.equal(withdrawnStatements(known([['8-K', '2026-12-01', '2026-11-30', '4.01,9.01', 'n']]), { asOf: DAY }).hold, null, 'a change of auditor is no notice');

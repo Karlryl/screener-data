@@ -596,8 +596,14 @@ Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and so
   its replacement is measured against it. The first report that prints its own day needs no proof.
 - **Every later part is held against it row by row**; the newest part that prints a row decides. Another amount empties the row
   (`later-filing-prints-another-figure`) and the sums that contain it, unless the part prints the sum again unchanged (`depends-on-a-restated-figure`).
-  Equal equity excuses nothing. A rounded repeat (up to 0.1 %) is no change. An amount that is the total of another day is a wrong date and is ignored.
-- A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`).
+  Equal equity excuses nothing. A repeat is no change within half the unit each sheet is printed in, or within the accuracy the later filing states for
+  that amount (SEC's notes data sets, `lib/sec-stated-accuracy.js`; Avnet prints 12,209.1 for 12,209.147 and states tenths of a million). Zeros at the end
+  prove nothing: Ally Financial's 192,877 became 192,800 by a restatement. Without a stated accuracy (filings before July 2023) a rougher repeat empties
+  the row. An amount that is the total of another day is a wrong date and is ignored.
+- A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`), with one exception (decision of the second AI, 2026-12-28): where the issuer
+  withdrew the day and a person has read the final column of the correction, its totals stand alone (`correctedTotals` in
+  `configs/sec-withdrawn-periods.json`: total assets, current assets, liabilities, current liabilities, equity). Both totals must be printed and equal and each
+  line be one printed row. No row beside them is filled, and what needs one stays empty.
 
 Wrong figures this takes out of the store, each looked up in the data sets of both filings (total assets in USD million; before: the total of another day under this day):
 
@@ -616,9 +622,8 @@ What this cannot see, and what it costs:
 - A move between two rows that no later part prints stays unseen; the older figure stands as the last one filed for its row.
 - About a fifth of the real sheets do not add up in the data sets, because rows printed per share class or subsidiary are left out there. Therefore the
   second proof exists. A later sheet that adds up neither way counts as a part, and the older whole sheet stays.
-- Weis Markets and Century Aluminum withdrew sheets and corrected them in tables of the changed rows only. No whole valid sheet exists, so these days are
-  empty, although the issuer printed the corrected totals. Kept so for now; question for the second AI: may a corrected total stand alone there?
+- Weis Markets and Century Aluminum withdrew sheets and corrected them in tables of the changed rows only. Read in both 10-Ks (0000105418-26-000024,
+  0001628280-26-013788): each table has the columns as previously reported, adjustment, as restated; in the XBRL file the first two carry the restatement
+  axis, the last none, and they add up. 36 totals of 11 days stand now. Century's equity stays empty there: only the total with minorities is printed.
 - A later row can carry a wrong amount under the right name (Dominion's property on 2024-09-30: 18 for 65,422). It empties a right figure; only its size
-  gives it away, so no exception was made. The same holds for issuers who cut off or misround a repeat (Primoris: 1,534.5 for 1,534.559). Accepting a
-  whole printed unit was tried on 2026-12-28 and taken back: Ally Financial's restated total assets of 2024-03-31 (192,877, later 192,800, equity down
-  by the same 77) would have passed as rounding.
+  gives it away, so no exception was made. The same holds for issuers who cut off a repeat (Primoris: 1,534.5 for 1,534.559).

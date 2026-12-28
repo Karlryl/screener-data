@@ -20,6 +20,7 @@ const OWN = new Set([...BOX, 'lib/sec-official-statements.js', 'lib/sec-single-q
   'lib/official-parts.js', 'lib/official-store-inputs.js', 'scripts/official-store-build.js', 'tests/official-store.test.js', 'tests/official-store-fetch.test.js', 'tests/official-snapshot.test.js']); // the last one only names this test in its own guard
 const MARK = /sec-official(?!-view)|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-balance-days|sec-xbrl-instance|sec-instance-fetch|sec-splits|sec-hedge-revenue|sec-long-years/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
+for (const f of ['lib/sec-stated-accuracy.js', 'tests/sec-stated-accuracy.test.js']) OWN.add(f);
 
 /** Every code, workflow and package file under a folder that mentions the shadow and is not one of its own files. */
 function mentions(root) {

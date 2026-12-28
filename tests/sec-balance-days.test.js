@@ -102,18 +102,19 @@ test('a day known only from a part of a sheet has no figure', () => {
   assert.deepEqual(lines(r, 'cash', 'assets', 'debtCurrent'), Array(3).fill('only-a-part-of-the-sheet-printed'));
 });
 
-test('a later amount in a coarser unit repeats the figure, one beyond the rounding does not (Franklin Electric)', () => {
-  const exact = (now, was = 500012e3) => {
+test('only the unit the later sheet is printed in makes an amount a rounding, never its zeros at the end (Franklin Electric, Ally Financial)', () => {
+  const exact = (now, was, tol) => {
     const c = firm(next({ assets: now, equity: 300 }));
-    for (const s of Object.values(c.prints).flat()) { s.tol = 500; s.rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); }   // printed in thousands
+    for (const [accn, half] of [['first', 500], ['next', tol]]) { c.prints[accn][0].tol = half; if (half === 500) c.prints[accn][0].rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); }
     for (const both of ['Assets', 'LiabilitiesAndStockholdersEquity']) {
       c.prints.first[0].rows.find((r) => r.concept === 'us-gaap:' + both).values['202506|0'] = was;
       for (const f of c.facts['us-gaap'][both].units.USD) if (f.accn === 'first') f.val = was;
     }
     return mio(day(c, D).assets);
   };
-  assert.deepEqual([exact(500), exact(500.1), exact(500, 500099e3), exact(500.1, 500099e3), exact(500, 503200e3)], [500.01, 'later-filing-prints-another-figure', 500.1, 500.1, 'later-filing-prints-another-figure'], 'round amounts excuse no more than a tenth of a percent');
-  assert.equal(exact(192800, 192877e6), 'later-filing-prints-another-figure', 'a restated amount can end in zeros by chance (Ally Financial): no more than half a unit is rounding');
+  const other = 'later-filing-prints-another-figure';
+  assert.equal(exact(500, 500012e3, 5e5), 500.01, 'the later sheet is printed in millions');
+  assert.deepEqual([exact(501, 500012e3, 5e5), exact(500, 500012e3, 500), exact(192800, 192877e6, 500), exact(192800, 192877e6, 5e5)], [other, other, other, other]);
 });
 
 test('the total of another day under this day is a wrong date, no restatement (General Dynamics, Commercial Metals)', () => {
@@ -167,4 +168,26 @@ test('a sheet the issuer has withdrawn gives no figure, but it shows whether its
   assert.deepEqual([part.cash.value, part.assets.value], [null, null], 'neither the part nor the withdrawn sheet');
   const again = read(firm({ accn: 'next', form: '10-Q/A', filed: '2026-08-01', own: D, at: { cash: 95, marketable: null } }));
   assert.deepEqual([mio(again.cash), mio(again.assets)], [95, 500], 'the corrected report of the day itself needs no proof against the withdrawn one');
+});
+
+test('a corrected total read in the final column of the correction stands alone, and nothing beside it (Weis Markets)', () => {
+  const at = { receivables: 60, currentAssets: 210, assets: 480, currentLiabilities: 75, liabilities: 195, retained: 245, equity: 285, total: 480 };
+  const read = (c, totalsBy = 'next') => officialStatements({ cik: 1, facts: c.facts }, { asOf: '2026-12-19', prints: c.prints, withdrawn: { hold: null, notices: [], rules: [{ notice: 'n', end: D, kind: 'quarter', from: '2026-08-01', ...(totalsBy && { totalsBy }) }] },
+    filings: [{ form: '10-Q', filed: '2025-08-01', reportDate: D, accn: 'first' }, { form: '10-Q', filed: '2026-08-01', reportDate: E, accn: 'next' }] }).balance.find((r) => r.end === D);
+  const TOTALS = ['assets', 'currentAssets', 'liabilities', 'currentLiabilities', 'equity'], none = Array(5).fill(null), values = (r, names = TOTALS) => names.map((n) => r[n].value);
+  const r = read(firm(next(at)));
+  assert.deepEqual(lines(r, ...TOTALS), [480, 210, 195, 75, 285]);
+  assert.deepEqual(TOTALS.map((n) => r[n].accn), Array(5).fill('next'));
+  assert.deepEqual(values(r, ['cash', 'shortTermInvestments', 'receivables', 'netPPE', 'longTermDebtNoncurrent', 'debtCurrent', 'totalDebt']), Array(7).fill(null), 'no row beside the totals, printed or not');
+  assert.deepEqual(values(read(firm(next(at)), null)), none, 'nobody has read the column');
+  assert.deepEqual(values(read(firm(next(at)), 'other')), none, 'read in another filing');
+  assert.deepEqual(values(read(firm(next({ ...at, total: 470 })))), none, 'the two sides differ');
+  assert.deepEqual(values(read(firm(next({ ...at, total: null, liabilities: null })))), none, 'the other side is not printed');
+  assert.deepEqual(lines(read(firm(next({ ...at, currentAssets: null }))), 'currentAssets', 'assets'), ['only-a-part-of-the-sheet-printed', 480], 'a total that is not printed');
+  const again = { accn: 'third', filed: '2026-11-01', own: '2026-09-30', at: { equity: 280 } };
+  assert.deepEqual(lines(read(firm(next(at), again)), 'equity'), ['later-filing-prints-another-figure'], 'corrected once more');
+  const whole = read(firm(next(at), { accn: 'third', filed: '2026-11-01', own: '2026-09-30', at: { whole: true, cash: 90, marketable: 60 } }));
+  assert.deepEqual([...lines(whole, 'assets', 'cash'), whole.assets.accn], [500, 90, 'third'], 'a whole sheet filed later answers for the day');
+  const group = firm(next({ ...at, equity: null, add: { minority: ['MinorityInterest', 'Noncontrolling interests', 5], group: ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'Total equity', 285] } }));
+  assert.deepEqual(lines(read(group), 'equity', 'assets'), ['only-a-part-of-the-sheet-printed', 480], 'the equity of the group is not that of the shareholders (Century Aluminum)');
 });

@@ -76,7 +76,7 @@ async function build(opt) {
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
     if (part === 'cash' && !(opt.view && fs.existsSync(opt.view))) throw new Error('part cash: --view is missing, the official-view.json of ' + asOf + ' (scripts/write-sec-official-view.js, #260); every other part is there, but without it there is no store');
-    const started = Date.now(), code = await run(script, args);
+    const started = Date.now(), code = await run(script, part === 'statements' ? [...args, '--precision', path.join(opt.inputs, 'precision')] : args);
     if (code !== 0) throw new Error('part ' + part + ': ' + script + ' ended with ' + code);
     if (dated) { const day = asOfIn(part, path.join(out, dated)); if (day !== asOf) throw new Error('part ' + part + ' is of ' + day + ', not of ' + asOf); }
     (opt.log || console.log)('[official-store-build] ' + part + ' ' + Math.round((Date.now() - started) / 1000) + ' s');
