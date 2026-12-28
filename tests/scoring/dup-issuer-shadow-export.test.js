@@ -94,6 +94,14 @@ test('secondary alone is still marked, including the short-list AVAV.SW case', (
   assert.equal(rows[0].dupIssuer.of, 'AVAV');
 });
 
+test('Galaxy, SpaceX and Lygend carry literal markers in all three mappers', () => {
+  const mapped = writer();
+  for (const mapper of ['mapBoardRow', 'mapOverviewRow', 'mapSurvivalRow']) {
+    const rows = fixture(['0P0.DE', 'SPCX.WA', '001246.SZ']).map(mapped[mapper]);
+    assert.deepEqual(rows.map(r => r.dupIssuer?.of), ['GLXY', 'SPCX', '2245.HK']);
+  }
+});
+
 test('distinct issuers remain two rows, absent table issuers cause no flag or error', () => {
   const rows = fixture(['FBNC', 'FBP']).map(writer().mapBoardRow);
   assert.deepEqual(rows.map((row) => row.ticker), ['FBNC', 'FBP']);

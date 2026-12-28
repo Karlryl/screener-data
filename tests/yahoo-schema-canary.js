@@ -26,7 +26,7 @@
  *
  * Self-contained:
  *   No dependency on methods/, no dependency on pull-yahoo's internals.
- *   Only `yahoo-finance2`. Runs in ~10-15 seconds (2 anchors × ~3 calls each).
+ *   Only `yahoo-finance2` and the dated tolerances (lib/ausfall-fristen.js). Runs in ~10-15 seconds (2 anchors × ~3 calls each).
  *
  * Exit codes:
  *   0 = all invariants OK (or Yahoo unreachable after one retry — NON-FATAL).
@@ -42,6 +42,7 @@
 'use strict';
 
 const YF = require('yahoo-finance2').default;
+const { AUSFAELLE, abbruchFristen } = require('../lib/ausfall-fristen.js');
 const yf = new YF({
   suppressNotices: ['yahooSurvey'],
   validation: { logErrors: false, logOptionsErrors: false }
@@ -163,7 +164,7 @@ function checkType(value, kind) {
 // (core rule); renewing it needs a new dated decision, never a silent extension.
 // Decision 22.12.2026: renewed by 14 days, measured in docs/yahoo-ausfall-verlaengerung-2026-12-22.md (outage still total,
 // carried averages unchanged; for revenue one gap found and closed there, a quoteSummary 0). Ends earlier by itself: a returning average is taken at once.
-const SHARES_OUTAGE_WARN_UNTIL = '2027-01-05';
+const SHARES_OUTAGE_WARN_UNTIL = AUSFAELLE.aktien.bis;
 const SHARES_OUTAGE_OWNER = 'screener-master';
 function berlinDay(now = new Date()) {
   return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -192,7 +193,7 @@ function sharesCheck(anchor, value, day) {
 // period only from anchored operatingRevenue (_resolveFTSRevenue, WARN line "Yahoo FTS without totalRevenue").
 // Same rule as the shares warn state: expiry of at most 14 days, a renewal needs a new dated decision.
 // Decision 22.12.2026: renewed by 14 days, same measurement as for the shares above.
-const REVENUE_OUTAGE_WARN_UNTIL = '2027-01-05';
+const REVENUE_OUTAGE_WARN_UNTIL = AUSFAELLE.umsatz.bis;
 const REVENUE_OUTAGE_OWNER = 'screener-master';
 /** Classify the latest revenue values of one anchor.
  * @param {string} anchor Anchor ticker.
@@ -504,7 +505,17 @@ async function runOnce() {
   return { failures, warnings };
 }
 
+// Core rule 33 (22.12.2026): a dated tolerance never stops the run by surprise; named in the run status from three days before on.
+// Printed before the probes, so an unreachable Yahoo or a drift does not hide it.
+function meldeFristen(day = berlinDay()) {
+  let zeilen;
+  // A typo in a date must not end in the workflow's exit-2 branch ("Yahoo unreachable"), which would skip the schema check.
+  try { zeilen = abbruchFristen(day).nah; } catch (e) { zeilen = ['Abbruchfristen nicht prüfbar (' + e.message + '); das ist keine Entwarnung.']; }
+  for (const z of zeilen) console.warn('::warning title=Frist Yahoo-Ausfall::' + z);
+}
+
 async function run() {
+  meldeFristen();
   let result;
   try {
     result = await runOnce();
@@ -566,7 +577,7 @@ module.exports = {
   // Outage 08.12.2026: dated warn state of the revenue check.
   revenueCheck, revenueRow, REVENUE_OUTAGE_WARN_UNTIL, REVENUE_OUTAGE_OWNER,
   // Review #189 r3 L2: checkAnchor with a stubbed client, so the row choice is tested through its wiring.
-  yf, checkAnchor,
+  yf, checkAnchor, meldeFristen,
   // T576: der Screener-Kanarienvogel — Formpruefung netzfrei pruefbar.
   SCREENER_ANKER, SCREENER_FELDER, pruefeScreenerForm, screenerHinweise
 };

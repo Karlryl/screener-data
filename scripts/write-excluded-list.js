@@ -61,6 +61,7 @@ const { isUS } = require('../src/scoring/router.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { homeListingRank, shownGrowthMonth, hasHomeExchange, NOT_HOME } = require('../lib/home-listing.js');
 const { comparisonShown } = require('../lib/comparison-ends.js');
+const { shownGrowthHold } = require('../lib/shown-growth-hold.js');
 const { financialReasons } = require('../lib/financial-known-cases.js');
 const { mergeSizeExits, sizeExitReasonDe, sizeExitRunDay, readSizeExitHistory, validateSizeExitManifest, SIZE_EXITS_FILE } = require('../lib/size-exits.js');
 const { readIntakeLog, deliveredListingExits, readListingExitManifest, LISTING_EXITS_FILE } = require('../discovery/listing-state.js');
@@ -151,7 +152,7 @@ function zeile(e) {
     sector: suspekt ? null : e.sector ?? null,
     industry: !suspekt && meta && typeof meta.industry === 'string' && meta.industry || null,
     marketCap: !suspekt && Number.isFinite(e.marketCap) ? e.marketCap : null,
-    revGrowthYoYPct: !suspekt && Number.isFinite(e.revGrowthYoYPct) ? e.revGrowthYoYPct : null,
+    revGrowthYoYPct: !suspekt && !shownGrowthHold(e.snapshot) && Number.isFinite(e.revGrowthYoYPct) ? e.revGrowthYoYPct : null,
     // Official figures only: the board below whose ranking the firm is listed without a rank, and why in German (routeEntry in score.js).
     ...(e.board && { board: e.board, reasonText: e.reasonText }),
   };

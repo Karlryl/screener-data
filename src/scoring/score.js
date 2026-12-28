@@ -942,8 +942,8 @@ function holdText(reason, formula) {
  */
 function routeEntry(s, formulas, classify = route) {
   const r = classify(s);
-  const lampsActive = evaluateLamps(s).active;
-  const base = { ticker: tickerOf(s), snapshot: s, lamps: lampsActive };
+  const { active: lampsActive, unjudged } = evaluateLamps(s);
+  const base = { ticker: tickerOf(s), snapshot: s, lamps: lampsActive, ...(unjudged.length ? { lampsUnjudged: unjudged } : {}) };
   // A4: Daten-Qualitaets-Gate VOR dem Scoring — data-suspect-Namen aus dem Ranking nehmen.
   if ((r.action === 'route' || r.action === 'survival') && isDataSuspect(s, lampsActive, r.action)) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
@@ -1584,10 +1584,11 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.lampsUnjudged ? { lampsUnjudged: e.lampsUnjudged } : {}), ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
-      survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null, lamps: e.lamps, ...rowMeta(e) });
+      survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null,
+        runwayBasis: e.overview?.runwayBasis ?? null, lamps: e.lamps, ...rowMeta(e) });
       continue;
     }
     if (e.action === 'exclude' || e.action === 'unrouted') {

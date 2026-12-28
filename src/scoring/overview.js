@@ -141,7 +141,9 @@ function ffoProxyGrowthYoY(s) {
   return growthVerdict(s, 'ffo-badge').value;
 }
 
-// Cash-Runway in Quartalen (Pre-Revenue/Biotech-Badge): Cash / (Burn/4).
+// Cash-Runway in Quartalen (Pre-Revenue/Biotech-Badge).
+// Interim of 28.12.2026 until PR #302: the store has no line for short-term investments, and bare cash alone made firms
+// look nearly broke that hold their money there. So nothing is divided: with a cash outflow there is no figure at all.
 function cashRunwayQuarters(s) {
   const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
   const fcf = firstPresent(norm(s, 'annualFCF'));
@@ -149,7 +151,13 @@ function cashRunwayQuarters(s) {
   // Cash-generierend = bester (=hoechster) Runway: endlicher Sentinel statt Infinity,
   // damit q()/Perzentil und JSON (Infinity -> null) den Wert nicht verlieren.
   if (fcf >= 0) return 9999;
-  return cash / (Math.abs(fcf) / 4);
+  return null;
+}
+
+/** 'unproven' = cash and the outflow are known, the figure is withheld; null = no outflow (9999) or an input is missing. */
+function runwayBasis(s) {
+  const fcf = firstPresent(norm(s, 'annualFCF'));
+  return fcf !== null && fcf < 0 && firstPresent(norm(s, 'annualBalance', 'totalCash')) !== null ? 'unproven' : null;
 }
 
 // Rule-of-X-Begleitspalte (growth-dominant, aus 2 freien Feldern).
@@ -206,7 +214,7 @@ function overviewMetric(s, opts = {}) {
 
 function overviewValueMetric(s, opts, companion) {
   if (opts.specialTrack === 'biotech') {
-    return { kind: 'runway-badge', value: cashRunwayQuarters(s), companion };
+    return { kind: 'runway-badge', value: cashRunwayQuarters(s), companion, runwayBasis: runwayBasis(s) };
   }
   const kind = opts.specialTrack === 'reit' ? 'ffo-badge'
     : opts.gpClass === 'degenerate' ? 'revenue-badge' : 'gp';

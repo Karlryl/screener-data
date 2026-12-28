@@ -284,6 +284,7 @@ test('hint text is readable, lists split, shadows and null reasons remain detail
   assert.deepEqual(notes.filter(n => n.quelle === 'financialDataReasons').map(n => n.text), r.financialDataReasons);
   assert.deepEqual(notes.filter(n => n.quelle === 'lamps').map(n => n.text), ['Unprofitabel', 'Schwache Kapitalrendite']);
   assert.match(notes.find(n => n.quelle === 'valueFlags').text, /Quartalsumsatz.*30\.09\.2025/);
+  assert.deepEqual(hinweiseOf({ lampsUnjudged: ['shortRunway'] }, []), [{ quelle: 'lampsUnjudged', text: 'Kasse knapp: nicht beurteilbar', details: ['shortRunway'] }]);
   for (const key of ['annualPairsShadow', 'overviewPeriod', 'g31OverviewShadow', 'marketCapClassesShadow', 'nested']) {
     assert.ok(notes.filter(n => n.quelle === key).every(n => !Object.hasOwn(n, 'text')), key);
   }
