@@ -188,6 +188,11 @@ test('the lists carry the hint: board rows, and a row of the Rule of 40 list tha
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('the list of revenue comparisons shows the hint', () => {
+  const { hinweiseOf } = require('../scripts/write-umsatz-vergleich-export.js'), { quarterJump } = S.routeEntry(record(), formulas);
+  assert.deepEqual(hinweiseOf({ ticker: 'AIR', lamps: [], quarterJump }, []).map((h) => [h.quelle, h.text]), [['quarterJump', quarterJump.text]]);
+});
+
 test('the check in front of the publication refuses the hint without evidence for that quarter', () => {
   const { differences } = require('../scripts/official-export-check.js'), row = (end) => ({ ticker: 'AIR', quarterJump: { end, text: 'x' } });
   assert.deepEqual(differences(row('2026-09-30'), record()), []);

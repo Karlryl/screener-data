@@ -136,7 +136,7 @@ function oneListingPerIssuer(pool) {
   });
 }
 
-const caveatKey = key => /note|hint|hinweis|reason|flag|warning|lamp/i.test(key);
+const caveatKey = key => /note|hint|hinweis|reason|flag|warning|lamp|^quarterJump$/i.test(key);
 const hasCaveat = value => value && typeof value === 'object' && Object.entries(value)
   .some(([key, child]) => caveatKey(key) || hasCaveat(child));
 

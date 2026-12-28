@@ -722,7 +722,7 @@ function sammleKandidaten(opts = {}) {
     let provenanceInputs, provenanceError;
     try { provenanceInputs = captureSnapshot(snapshot); }
     catch (error) { provenanceError = error; }
-    const routed = routeEntry(snapshot, scoringFormulas);
+    const jump = snapshot.officialRecord ? routeEntry(snapshot, scoringFormulas).quarterJump : null; // W17: the hint beside a proven quarter that jumps
     kandidaten.push({
       ticker,
       // Only what the issuer dedup needs: meta, market cap and the shown month (P290). Holding the full snapshots of
@@ -731,8 +731,8 @@ function sammleKandidaten(opts = {}) {
       snapshot: { meta, marketCap: snapshot.marketCap, shownGrowthMonth: shownGrowthMonth(snapshot), ...(snapshot.officialRecord && { officialRecord: snapshot.officialRecord }) },
       // Codex R1 on #89 (P1): the coverage and rank capability the scoring computes for this leg (score.js dedupCoverage on the
       // full prepared snapshot), cached before the snapshot is narrowed, so the rank and axes keys decide here as on the boards.
-      _dedupCoverage: dedupCoverage(routed) || undefined,
-      ...(routed.quarterJump && { quarterJump: routed.quarterJump }),
+      _dedupCoverage: dedupCoverage(routeEntry(snapshot, scoringFormulas)) || undefined,
+      ...(jump && { quarterJump: jump }),
       lampsUnjudged: auchAufBrett ? auchAufBrett.row.lampsUnjudged : evaluateLamps(snapshot).unjudged,
       row: auchAufBrett ? auchAufBrett.row : null,
       branch: auchAufBrett ? auchAufBrett.branch : r.formulaId,
