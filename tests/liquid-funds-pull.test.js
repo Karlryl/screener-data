@@ -7,7 +7,6 @@ const { fixture, snapshot } = require('./stale-quarter-reload.test.js');
 const LFP = require('../lib/liquid-funds-pull.js');
 const NOW = Date.parse('2026-12-29T09:00:00Z');
 const LIST = { since: '2026-12-29', until: '2027-01-02', tickers: ['ELVN'] };
-const committed = JSON.parse(fs.readFileSync(LFP.FILE, 'utf8'));
 
 function packet(ticker = 'ELVN', change = () => {}) {
   const s = snapshot(ticker, '2026-09-30', '2026-12-22T09:00:00Z');
@@ -63,12 +62,12 @@ test('price only without a list, outside its window, off the list, without outfl
   }
 });
 
-test('an empty list switches the pulls off: same requests, packet and counters as without the file, and no warning', async () => {
+test('an empty list and a missing file both switch the pulls off: same requests, packet and counters, no warning', async () => {
   const run = async list => { const f = make({ list }), m = await f.run(); return { calls: f.calls, stored: f.stored('ELVN'), status: m.results[0].status,
     counts: Object.entries(m).filter(([k, v]) => k.startsWith('n_') && typeof v === 'number'), warned: f.logs.filter(l => l.includes(LFP.REASON)) }; };
-  const off = await run({ ...LIST, tickers: [] });
-  assert.deepEqual(off, await run(null));
-  assert.deepEqual([off.status, off.warned], ['price-only', []]);
+  const empty = await run({ ...LIST, tickers: [] }), missing = await run(null);
+  assert.deepEqual(empty, missing);
+  for (const off of [empty, missing]) assert.deepEqual([off.status, off.warned], ['price-only', []]);
 });
 
 test('any failed or partial answer keeps the stored figures, updates the price, and the firm is tried again', async () => {
@@ -86,10 +85,18 @@ test('any failed or partial answer keeps the stored figures, updates the price, 
   }
 });
 
-test('the committed list: a short window, unique tickers, all on the watchlist', () => {
-  const plan = LFP.loadPlan(fs, committed.since, assert.fail);
+test('a listed ticker that left the universe is ignored; the others get their pull', async () => {
+  const f = make({ list: { ...LIST, tickers: ['GONE', 'ELVN'] } }), m = await f.run();
+  assert.deepEqual(Array.from(m.results, r => [r.ticker, r.status]), [['ELVN', 'ok']]);
+  assert.equal(f.calls.some(c => c[0] === 'GONE'), false);
+  assert.equal([...f.files.keys()].some(k => k.includes('GONE')), false);
+  assert.equal(f.logs.some(l => l.includes('list unusable') || l.includes('GONE')), false);
+});
+
+// No membership check against watchlist.json: the daily run removes firms from it, and a red test would stop that run.
+test('the committed list, while it exists: readable, a short window, no ticker twice', () => {
+  if (!fs.existsSync(LFP.FILE)) return;
+  const committed = JSON.parse(fs.readFileSync(LFP.FILE, 'utf8')), plan = LFP.loadPlan(fs, committed.since, assert.fail);
   assert.equal(plan.tickers.size, committed.tickers.length);
   assert.ok(Date.parse(committed.until) - Date.parse(committed.since) <= 7 * 86400000);
-  const known = new Set(require('../watchlist.json').stocks.map(s => s.ticker));
-  assert.deepEqual(committed.tickers.filter(t => !known.has(t)), []);
 });

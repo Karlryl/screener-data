@@ -1,5 +1,5 @@
 {
-  "_note": "SURVIVAL firms whose runway of 26.12.2026 the stored balance does not prove; one full pull each, so the packet gets liquidFunds. Read by lib/liquid-funds-pull.js. Delete after `until`.",
+  "_note": "SURVIVAL firms whose runway of 26.12.2026 the stored balance does not prove; one full pull each, so the packet gets liquidFunds. Read by lib/liquid-funds-pull.js. No effect after `until`. To switch it off, revert the commits that added it or empty `tickers`.",
   "since": "2026-12-29",
   "until": "2027-01-02",
   "tickers": [
