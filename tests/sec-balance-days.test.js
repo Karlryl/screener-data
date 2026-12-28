@@ -138,3 +138,19 @@ test('another equity alone leaves both sides of the sheet open; a part filed bef
   const r = day(firm({ accn: 'autumn', filed: '2025-11-01', own: '2025-09-30', at: { equity: 280, cash: 100 } }, next({ whole: true })), D);
   assert.deepEqual([mio(r.equity), r.equity.accn], [300, 'next']);
 });
+
+test('share counts beside the preferred stock are no amounts a sheet could lack (Compass Diversified)', () => {
+  const c = firm(next({ whole: true, cash: 90, marketable: 60, add: {} })), count = (values) => ({ concept: 'us-gaap:PreferredStockSharesIssued', label: 'Preferred stock, shares issued', unit: 'shares', values });
+  c.prints.first[0].rows.splice(9, 0, count({ '202506|0': 20109000 }));
+  c.prints.next[0].rows.splice(9, 0, count({ '202606|0': 20109000 }));
+  c.prints.next[0].rows.find((r) => r.concept === 'us-gaap:CommonStockValue').values['202506|0'] = 30e6;   // does not add up, so that only the rows can show it
+  assert.deepEqual(lines(day(c, D), 'cash', 'shortTermInvestments', 'assets'), [90, 60, 500]);
+});
+
+test('a fund prints net assets and no total of the other side; its whole sheet counts, a part of it does not (MidCap Financial)', () => {
+  const fund = (...later) => { const c = firm(...later); for (const s of Object.values(c.prints).flat()) s.rows = s.rows.filter((r) => r.concept !== 'us-gaap:LiabilitiesAndStockholdersEquity'); delete c.facts['us-gaap'].LiabilitiesAndStockholdersEquity; return c; };
+  const alone = fund(next({ whole: true, cash: 90, marketable: 60 })); delete alone.prints.first;
+  for (const c of [alone, fund(next({ whole: true, cash: 90, marketable: 60 }))]) { const r = day(c, D); assert.deepEqual(lines(r, 'cash', 'assets', 'liabilities', 'equity'), [90, 500, 200, 300]); assert.equal(r.assets.accn, 'next'); }
+  const part = day(fund(next({ assets: 500, liabilities: 200, equity: 300, cash: 90 })), D);
+  assert.deepEqual([mio(part.assets), part.assets.accn, mio(part.cash)], [500, 'first', 'later-filing-prints-another-figure']);
+});
