@@ -38710,6 +38710,80 @@
           "quote": "segment profit divided by net sales"
         }
       ]
+    },
+    {
+      "caseId": "rfpa-hoch-20261228",
+      "ticker": "RF.PA",
+      "listingAliases": [],
+      "metrics": [],
+      "storeFields": [
+        "ath"
+      ],
+      "recheckBy": "2027-06-28",
+      "revision": "2026-12-28-allzeithoch",
+      "verifiedAt": "2026-12-28",
+      "reason": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo für Eurazeo (damals Eurafrance) am 08. und 09.02.2001 noch den Kurs vor der Aktienteilung eins zu zehn liefert. An diesen beiden Tagen steht deshalb das Zehnfache des richtigen Kurses, und unser Höchststand beruht darauf.",
+      "vendorSeen": "Export of 26.12.2026: ath -83.9 against a high of 304.10 on 08.02.2001 (external-data/ath-state.json). Yahoo on 28.12.2026: close 61.95 on 07.02.2001, 619.49 on 08.02. and 09.02. with volume 0 on both days, 63.35 on 12.02.; it lists the split 10:1 on 08.02.2001. Adjusted closes 30.41, 304.10, 304.10, 31.10.",
+      "reviewByReason": "Yahoo still sends both bars, so a plain reseed (scripts/backfill-prices-max.js) brings the wrong high back. Remove the row only after the high was seeded from a history without the bars of 08.02. and 09.02.2001 and checked against another source.",
+      "sources": [
+        {
+          "url": "https://scholar-dev.cloud.lib.vt.edu/InterNews/LeMonde/issues/2001/monde.20010208.pdf",
+          "form": "Le Monde, Ausgabe vom 08.02.2001, Kurstabelle der Pariser Börse",
+          "verifiedAt": "2026-12-28",
+          "unit": "EUR und FRF je alter Aktie",
+          "page": "PDF-Seite 22, Tabelle Valeurs France, Zeile Eurafrance",
+          "quote": "EURAFRANCE 752 4932,80"
+        },
+        {
+          "url": "https://scholar-dev.cloud.lib.vt.edu/InterNews/LeMonde/issues/2001/monde.20010209.pdf",
+          "form": "Le Monde, Ausgabe vom 09.02.2001, Kurstabelle der Pariser Börse",
+          "verifiedAt": "2026-12-28",
+          "unit": "EUR und FRF je neuer Aktie, Kurs vom 08.02.2001 um 12:30 Uhr",
+          "page": "PDF-Seite 23, Tabelle Valeurs France, Zeile Eurafrance",
+          "quote": "EURAFRANCE 76,90 504,43"
+        }
+      ]
+    },
+    {
+      "caseId": "300628sz-hoch-20261228",
+      "ticker": "300628.SZ",
+      "listingAliases": [],
+      "metrics": [],
+      "storeFields": [
+        "ath"
+      ],
+      "recheckBy": "2027-06-28",
+      "revision": "2026-12-28-allzeithoch",
+      "verifiedAt": "2026-12-28",
+      "reason": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo bei Yealink den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hat. Dort steht noch der damalige Kurs von 127,68 Yuan, obwohl aus einer alten Aktie seitdem 16,8 geworden sind, und unser Höchststand beruht darauf.",
+      "vendorSeen": "Export of 26.12.2026: ath -53.8 against a high of 101.17 on 17.03.2017 (external-data/ath-state.json). Yahoo on 28.12.2026: close 127.68 on 17.03.2017 and 8.36 on 20.03.2017; the traded closes were 127.68 and 140.45 CNY, and 140.45 / 16.8 = 8.36. Only the first bar was not divided by 16.8 (2 x 2 x 2 x 1.5 x 1.4).",
+      "reviewByReason": "Yahoo still sends the bar, so a plain reseed (scripts/backfill-prices-max.js) brings the wrong high back. Remove the row only after the high was seeded from a history without the bar of 17.03.2017 and checked against another source.",
+      "sources": [
+        {
+          "url": "https://www.jiemian.com/article/1179390.html",
+          "form": "Jiemian News zum ersten Handelstag",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY je damaliger Aktie",
+          "page": "Artikeltext",
+          "quote": "10点过后涨停，报127.68元/股"
+        },
+        {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz300628,day,2017-03-15,2017-03-24,10,",
+          "form": "Tageskurse von Tencent, nicht umgerechnet",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY je damaliger Aktie (Tag, Eröffnung, Schluss, Hoch, Tief)",
+          "page": "Einträge 2017-03-17 und 2017-03-20",
+          "quote": "\"2017-03-20\",\"140.450\",\"140.450\",\"140.450\",\"140.450\""
+        },
+        {
+          "url": "https://money.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/300628.phtml",
+          "form": "Ausschüttungstabelle von Sina Finance",
+          "verifiedAt": "2026-12-28",
+          "unit": "Gratisaktien je zehn alte Aktien (Spalte 转增)",
+          "page": "Zeilen 2017-09-22, 2018-05-21, 2019-07-02 (je 10), 2020-05-25 (5), 2023-05-27 (4)",
+          "quote": "2023-05-27 0 4 13 实施 2023-06-02 2023-06-01"
+        }
+      ]
     }
   ]
 }
