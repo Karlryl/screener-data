@@ -314,7 +314,7 @@ function processFirm({ cik, listings }, opt) {
   const subs = fs.existsSync(subsFile) ? readGz(subsFile) : null;
   const instances = cachedInstances(opt.instances, cik), alone = loadFacts(opt, cik), old = predecessor(opt, cik, alone), joined = old?.found.joined === true;
   const facts = joined ? old.facts : alone, known = knownOf(cik, subs, opt.asOf, joined ? old : null), { withdrawn } = known, registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED });
-  const basis = { asOf: opt.asOf, sic: subs?.sic, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, ownNames: true, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
   const pairs = official.status === 'ok' ? yearPairs(facts, official, { ...basis, sic: subs?.sic }) : null;
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
