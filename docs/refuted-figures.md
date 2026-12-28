@@ -12,6 +12,9 @@ Trailing revenue = last fiscal year + months of this year - same months of last 
 - `yearLeg` (BILL only): the fiscal year to 30.06.2026 is the first summand until August 2027, so the sums to 31.12.2026 and 31.03.2027 are mixed again. Only the SEC sum less `offset`, or a SEC sum on a newly printed year, passes.
 - The emptied field has the form of a hand-table hold with one German sentence; every reader treats it as missing.
 
+## Gross margin (`margins`)
+A row of a firm that sold a business empties the gross margin only with its own proof: the margin of the filings, term by term, lies more than 2 points away from the vendor's. A vendor that repairs the margin keeps it. Hecla has a row for this field alone, its other ratios are held by the hand table.
+
 ## Three-year growth (`growth`, called by `scripts/write-filter-universe.js`)
 After a sale the annual report prints the newest three years without the business. The fourth year, the oldest one of the growth, stays as it was first filed, with the business. A row acts only while both year ends agree within 20 days and both revenues within 0.5 %, so the next annual report ends it.
 What a row has to prove is that the two years stand on different scopes: the newest report shows the business as discontinued, the oldest year stands as first filed, and it holds the business. The last part is normally its printed revenue in that year (more than 2 % of it). `left.covers` says what the printed amount is:

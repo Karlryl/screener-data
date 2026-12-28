@@ -1,5 +1,5 @@
 {
- "note": "Trailing revenues that the filings refute, one row per firm and period (28.12.2026, read by lib/refuted-figures.js). A row empties `fields` of its `listings` only while the period end agrees within 20 days and the revenue within 0.5 %; a new report or a repaired sum ends it by itself. `parts` are the filed amounts the refuted sum comes from (year - prior + months), `right` the revenues on one basis, each more than 2 % away. `fits` is the revenue range that belongs to the reported cash flow: for the same period a margin on another revenue stays empty too. `yearLeg` (BILL) names the fiscal year the next sums still start from, until its next annual report. `looked` are firms a person has judged for one period without a row; the report names them again with their next one. How to add or read a row: docs/refuted-figures.md. `growth` empties the three-year revenue growth of its listings while BOTH year ends agree within 20 days and BOTH revenues within 0.5 %: one of the two years holds a business (or a definition) the other does not. `growthLooked` are the firms a person has judged there without a row.",
+ "note": "Trailing revenues that the filings refute, one row per firm and period (28.12.2026, read by lib/refuted-figures.js). A row empties `fields` of its `listings` only while the period end agrees within 20 days and the revenue within 0.5 %; a new report or a repaired sum ends it by itself. `parts` are the filed amounts the refuted sum comes from (year - prior + months), `right` the revenues on one basis, each more than 2 % away. `fits` is the revenue range that belongs to the reported cash flow: for the same period a margin on another revenue stays empty too. `yearLeg` (BILL) names the fiscal year the next sums still start from, until its next annual report. `looked` are firms a person has judged for one period without a row; the report names them again with their next one. How to add or read a row: docs/refuted-figures.md. `growth` empties the three-year revenue growth of its listings while BOTH year ends agree within 20 days and BOTH revenues within 0.5 %: one of the two years holds a business (or a definition) the other does not. `growthLooked` are the firms a person has judged there without a row. `margins` proves an emptied gross margin of a firm that sold a business: the filed one is more than 2 points away from the vendor's (`seen`). Hecla's other ratios are held by the hand table (reviewHolds, #307).",
  "rows": [
   {
    "caseId": "aptv-umsatz-20261228",
@@ -112,7 +112,8 @@
    "fields": [
     "fcfMarginTTM",
     "priceSales",
-    "enterpriseToRevenue"
+    "enterpriseToRevenue",
+    "grossMargin"
    ],
    "parts": {
     "year": 1931600000,
@@ -151,7 +152,81 @@
      "quote": "Ruckus … 351.0 519.7; CCS … 87.4 2,712.9"
     }
    ],
-   "checkedOn": "2026-12-28"
+   "checkedOn": "2026-12-28",
+   "margins": [
+    {
+     "metric": "grossMargin",
+     "seen": 47.0,
+     "revenue": [
+      {
+       "amount": 1931.6,
+       "source": 0
+      },
+      {
+       "amount": -897.5,
+       "source": 1
+      },
+      {
+       "amount": 937.7,
+       "source": 1
+      },
+      {
+       "amount": -519.7,
+       "source": 2
+      },
+      {
+       "amount": 351.0,
+       "source": 2
+      }
+     ],
+     "profit": [
+      {
+       "amount": 955.9,
+       "source": 0
+      },
+      {
+       "amount": -370.3,
+       "source": 1
+      },
+      {
+       "amount": 341.5,
+       "source": 1
+      },
+      {
+       "amount": -351.3,
+       "source": 2
+      },
+      {
+       "amount": 230.9,
+       "source": 2
+      }
+     ],
+     "sources": [
+      {
+       "report": "Vistance, Jahresbericht 2025 (10-K)",
+       "page": "Gewinn- und Verlustrechnung, Jahr 2025",
+       "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526072523/R2.htm",
+       "quote": "Net sales $ 1,931.6 … Gross profit 955.9",
+       "millions": true
+      },
+      {
+       "report": "Vistance, Quartalsbericht zum 30.09.2026 (10-Q)",
+       "page": "Gewinn- und Verlustrechnung, neun Monate 2026 und 2025",
+       "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526448579/R2.htm",
+       "quote": "Segment net sales $ 937.7 $ 897.5 … Gross profit 341.5 370.3",
+       "millions": true
+      },
+      {
+       "report": "Vistance, Quartalsbericht zum 30.09.2026 (10-Q)",
+       "page": "Anmerkung Divestitures, Ruckus, neun Monate 2026 und 2025",
+       "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526448579/R32.htm",
+       "quote": "Net sales 351.0 519.7 … Gross profit 230.9 351.3",
+       "millions": true
+      }
+     ],
+     "scopeNote": "With Ruckus until its sale 44.7 (used). The cable business sold on 09.01.2026 is in neither figure; with it about 42.5 (estimate), further away from the vendor's 47.0."
+    }
+   ]
   },
   {
    "caseId": "npce-umsatz-20261228",
@@ -512,6 +587,154 @@
     "until": "2027-06-30",
     "offset": 347604000
    }
+  },
+  {
+   "caseId": "hl-bruttomarge-20261228",
+   "firm": "Hecla Mining",
+   "cik": "0000719413",
+   "listings": [
+    "HL",
+    "HL.SW",
+    "1HL.MI",
+    "HCL.DE",
+    "HLMI.VI"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 1822799000,
+   "fields": [
+    "grossMargin"
+   ],
+   "parts": {
+    "year": 1423019000,
+    "prior": 740324000,
+    "months": 1140104000,
+    "priorFirstPrint": 974908000,
+    "soldMonths": 70284000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 1658499000
+    },
+    {
+     "basis": "continuing business",
+     "revenue": 1503682000
+    }
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält die im März 2026 verkaufte Mine Casa Berardi noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Hecla Mining, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000719413/us-gaap/RevenueFromContractWithCustomerIncludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 1423019000 (10-K, 0001193125-26-055059, filed 2026-02-17); 2025-01-01 to 2025-09-30: 974908000 (10-Q, 0001193125-25-267093, filed 2025-11-05); 2025-01-01 to 2025-09-30: 740324000 (10-Q, 0001193125-26-445748, filed 2026-11-04); 2026-01-01 to 2026-09-30: 1140104000 (10-Q, 0001193125-26-445748, filed 2026-11-04)"
+    },
+    {
+     "report": "HL, Hecla Mining, results 2025 as first reported (fourth quarters 2025, 2024; years 2025, 2024) of 2026-02-17",
+     "page": "PDF p.13",
+     "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2025/q4/2025-and-Q4-Earnings-Release_FINAL.pdf",
+     "quote": "Sales $ 448,111 $ 409,542 $ 1,423,019 $ 929,925"
+    },
+    {
+     "report": "HL, Hecla Mining, results third quarter 2026 (quarters 3Q26, 2Q26; nine months 2026, 2025) of 2026-11-03",
+     "page": "PDF p.17",
+     "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+     "quote": "Sales $ 394,820 $ 333,851 $ 1,140,104 $ 740,324"
+    },
+    {
+     "report": "HL, Hecla Mining, results third quarter 2026 of 2026-11-03",
+     "page": "PDF p.1",
+     "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+     "quote": "Prior period financial information has been recast to reflect Casa Berardi as a discontinued operation."
+    },
+    {
+     "report": "HL, Hecla Mining, results third quarter 2026, continuing operations (3Q26, 2Q26, 1Q26, 4Q25, 3Q25; nine months 2026, 2025) of 2026-11-03",
+     "page": "PDF p.3",
+     "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+     "quote": "Sales $394,820 $333,851 $411,433 $363,578 $315,998 $1,140,104 $740,324"
+    },
+    {
+     "report": "HL, Hecla Mining, results third quarter 2026, continuing operations (3Q26, 2Q26, 1Q26, 4Q25, 3Q25; nine months 2026, 2025) of 2026-11-03",
+     "page": "PDF p.3",
+     "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+     "quote": "$151,237 $135,777 $143,657 $99,916 $57,131 $430,671 $112,648"
+    }
+   ],
+   "checkedOn": "2026-12-28",
+   "margins": [
+    {
+     "metric": "grossMargin",
+     "seen": 61.8,
+     "revenue": [
+      {
+       "amount": 394820,
+       "source": 0
+      },
+      {
+       "amount": 333851,
+       "source": 0
+      },
+      {
+       "amount": 411433,
+       "source": 0
+      },
+      {
+       "amount": 363578,
+       "source": 0
+      }
+     ],
+     "profit": [
+      {
+       "amount": 394820,
+       "source": 0
+      },
+      {
+       "amount": 333851,
+       "source": 0
+      },
+      {
+       "amount": 411433,
+       "source": 0
+      },
+      {
+       "amount": 363578,
+       "source": 0
+      },
+      {
+       "amount": -158197,
+       "source": 1
+      },
+      {
+       "amount": -117283,
+       "source": 1
+      },
+      {
+       "amount": -124410,
+       "source": 1
+      },
+      {
+       "amount": -122150,
+       "source": 1
+      }
+     ],
+     "sources": [
+      {
+       "report": "Hecla, Meldung zum dritten Quartal 2026",
+       "page": "PDF-Seite 3, Zeile Sales, 3Q26 bis 4Q25",
+       "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+       "quote": "$394,820 $333,851 $411,433 $363,578"
+      },
+      {
+       "report": "Hecla, Meldung zum dritten Quartal 2026",
+       "page": "PDF-Seite 3, Zeile Costs applicable to sales, 3Q26 bis 4Q25",
+       "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+       "quote": "$158,197 $117,283 $124,410 $122,150"
+      }
+     ],
+     "scopeNote": "Continuing business 65.3 (used, the basis of our checked FCF margin). Whole company until the sale 63.7, 1.9 points above the vendor's 61.8, so inside the limit on that basis."
+    }
+   ]
   }
  ],
  "looked": [

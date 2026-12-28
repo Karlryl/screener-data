@@ -1586,6 +1586,8 @@ Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahr
 | Myers Industries | 857,5 | 838,4 | P/S, EV/Sales |
 | BILL Holdings | 1.692,5 | 1.344,9 (Prämien in allen vier Quartalen abgezogen) | FCF-Marge, P/S, EV/Sales, Bruttomarge, EBITDA-Marge |
 
+Leer bleibt auch die Bruttomarge von Hecla Mining mit fünf Notierungen (gezeigt 61,8 %; nach den Berichten 65,3 % ohne die verkaufte Mine, 63,7 % mit ihr bis zum Verkauf) und von Vistance (gezeigt 47,0 %, nach den Berichten 44,7 %). Die übrigen Kennzahlen von Hecla hält die Handtabelle aus #307.
+
 Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
 
 ## 28.12.2026: Dreijahreswachstum mit einem verkauften Geschäft nur im ersten Jahr

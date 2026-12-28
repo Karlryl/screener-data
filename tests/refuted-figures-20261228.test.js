@@ -105,6 +105,22 @@ const REV = 'RevenueFromContractWithCustomerExcludingAssessedTax', OCF = 'NetCas
 const line = ([old, now, year, cur]) => [['2025-01-01', '2025-09-30', old, '2025-11-01', '10-Q'], ['2025-01-01', '2025-09-30', now, '2026-11-01', '10-Q'], ['2025-01-01', '2025-12-31', year, '2026-02-20', '10-K'], ['2026-01-01', '2026-09-30', cur, '2026-11-01', '10-Q']];
 const read = (d) => { const e = T.secTtmFromFacts(d); return { tickers: ['EXAMPLE'], ...e, scope: D.scopeOf(d, e) }; };
 
+test('gross margin of Hecla (61.8 shown, 65.3 in the filings) and Vistance (47.0, 44.7): its own proof, only this field, a repaired one stays', () => {
+  const own = R.TABLE.rows.flatMap((r) => (r.margins || []).map((x) => ({ r, x }))); assert.deepEqual(own.map(({ r, x }) => [r.listings[0], x.metric, Math.round(R.filedMargin(x) * 10)]).sort(), [['HL', 'grossMargin', 653], ['VISN', 'grossMargin', 447]]);
+  for (const { r, x } of own) for (const t of [...x.revenue, ...x.profit]) {
+    const s = x.sources[t.source], amount = Math.abs(t.amount).toLocaleString('en-US', s.millions ? { minimumFractionDigits: 1 } : {}); assert.ok(s.report && s.page && /^https:/.test(s.url));
+    assert.ok(s.quote.split(/[\s$]+/).includes(amount), `${r.firm}: ${amount} is not in the quote`);
+  }
+  const at = (t, gross, revenue = row(t).revenue) => { const s = packet(t, revenue, row(t).end); s.metrics.grossMargin.value = gross; return run([s]).out[t].metrics; };
+  assert.deepEqual(row('HL').fields, ['grossMargin']); assert.equal(row('HL').listings.length, 5);
+  for (const t of row('HL').listings) { const m = at(t, 61.843); assert.deepEqual([m.grossMargin.value, m.priceSales.value, m.enterpriseToRevenue.value], [null, 1.6, 2.1], t + ': the hand table holds the others at read time'); assert.match(m.grossMargin.financialMissing.reason, /^Bruttomarge wird nicht gezeigt, weil .*Casa Berardi/); }
+  assert.equal(at('VISN', 47).grossMargin.value, null);
+  for (const t of ['HL', 'VISN']) { const right = R.filedMargin(row(t).margins[0]); for (const v of [right - 1.99, right + 1.99]) assert.equal(at(t, v).grossMargin.value, v, t); for (const v of [right - 2.01, right + 2.01]) assert.equal(at(t, v).grossMargin.value, null, t); }
+  assert.equal(at('HL', 61.843, 1503682000).grossMargin.value, 61.843, 'the revenue without the mine');
+  const ready = prepareSnapshot(run([packet('HL', row('HL').revenue, row('HL').end)]).out.HL); assert.deepEqual([...ALL, 'grossMargin'].map((f) => (ready.metrics[f] || {}).value ?? null), [null, null, null, null], 'both tables together');
+  assert.throws(() => R.validate(altered('HL', (r) => { delete r.margins; })), /no proof for grossMargin/); assert.throws(() => R.validate(altered('HL', (r) => { r.margins[0].seen = 64; })), /more than 2 points/);
+});
+
 test('the detection only reports, on a scan started by hand: equal margins on both bases, a missing tag, a second small sale, an amended year', async () => {
   const lines = { [REV]: line([750, 600, 1000, 600]), [OCF]: line([75, 60, 100, 60]), [CAPEX]: line([15, 12, 20, 12]) };
   const cases = { equal: { ...lines, [HELD]: [[null, '2025-12-31', 200, '2026-11-01', '10-Q'], [null, '2026-09-30', 0, '2026-11-01', '10-Q']] }, untagged: lines,

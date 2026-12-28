@@ -2191,4 +2191,6 @@ Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt;
 
 **28.12.2026, refuted trailing revenue:** listings named in `configs/refuted-figures.json` lose the ratios that divide by a revenue the filings refute, for that period and amount only (`docs/refuted-figures.md`). No new key: the filter leaves out `fcf`, `fp`, `r40`, `ps`, `evs` and, for BILL, `gm`, and adds one German sentence to `aus`; boards carry it in `financialDataReasons`.
 
+**28.12.2026, gross margin over a refuted revenue:** Hecla (five listings) and Vistance lose `gm` in the filter for the same reason, with the sentence in `aus`. The filings give 65.3 for Hecla without the sold mine (63.7 with it until the sale) and 44.7 for Vistance.
+
 **28.12.2026, refuted three-year growth:** the filter leaves out `g3` for listings named under `growth` in the same table and adds one sentence to `aus`, beginning with "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil". `g` and every other field stay.
