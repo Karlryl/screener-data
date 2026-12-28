@@ -132,6 +132,8 @@ test('an open statement with another meaning, without a number or beside an unre
   assert.deepEqual([firm(plain + '.').result, firm(plain + '.').onlyMore], ['unclear', true]);
   for (const words of ['net of 9,000,000 repurchased shares', 'before the reverse stock split', 'and cancelled 3,000,000 shares', 'after 3,000,000 shares were tendered', 'before the merger with Beta Corp', 'to holders who converted Class B common stock', 'and redeemed its units'])
     assert.deepEqual([firm(plain + ' ' + words + '.').result, firm(plain + ' ' + words + '.').onlyMore], ['unclear', undefined], words);
+  const swapped = passage('usar-placement').text.replace('shares of our common stock, par value', 'shares of our common stock in exchange for Class B common stock, par value');
+  assert.deepEqual([read('usar-placement', { text: swapped }).state, combineFirm([read('usar-placement', { text: swapped })]).onlyMore], ['unclear', undefined], 'an offer in exchange');
   assert.equal(firm(plain + '.', { failed: ['a1'] }).onlyMore, undefined, 'an unread filing can say anything');
   const good = firm(plain + '.').issues[0], other = { ...made(plain + '.', { filed: '2026-12-03' }) };
   assert.ok(good);
@@ -155,7 +157,7 @@ test('form 425: the firm is the buyer only where it filed about another company 
   assert.equal(isBuyer(text.replace('Filed by: GameStop Corp.', 'Filed by: eBay Inc.'), name), false, 'somebody else filed');
   assert.equal(isBuyer(text.replace('Subject Company: eBay Inc.', 'Subject Companies: eBay Inc. and others'), name), false, 'more than one');
   assert.equal(isBuyer('A letter to the employees.', name), false);
-  assert.equal(isBuyer(text, 'AB'), false, 'a name too short to tell apart');
+  assert.equal(isBuyer(text.replace('GameStop Corp.', 'US Steel Corp.'), 'US Foods Holding Corp.'), false, 'a first word too short to tell apart');
 });
 
 console.log(passed + ' passed, ' + failed + ' failed');

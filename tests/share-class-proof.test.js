@@ -44,7 +44,7 @@ test('a class is read only where the cover ties it to the number', () => {
 });
 test('a count of the common stock as a whole names no class', () => { for (const name of ['COMP', 'NUVB', 'QBTS', 'BB', 'EXPE', 'VICR']) assert.equal(read(name), '', name); });
 test('the next heading of the page ends a label, unless it speaks of the shares', () => {
-  for (const words of ['INCLUDING TREASURY SHARES HELD BY A TRUST This report', 'CLASS B SHARES EXCLUDED This report', 'including 400 shares held in trust']) assert.equal(classBeside(PASSAGES.AON[0].replace(/INFORMATION CONCERNING.*/, words), 212157176).named, null, words);
+  for (const words of ['ORDINARY SHARES of which a trust holds some', 'INCLUDING THOSE HELD BY A TRUST This report', 'less those held by a trust, which are excluded', 'including 400 shares held in trust']) assert.equal(classBeside(PASSAGES.AON[0].replace(/INFORMATION CONCERNING.*/, words), 212157176).named, null, words);
   assert.equal(classBeside(PASSAGES.LCID[0], 396252830).named, '', 'a label without a class stays without one');
 });
 test('two classes, a number inside the number or a count that is not there stay open', () => {
