@@ -111,7 +111,7 @@ Twelve firms enter the list. Each amount was read on the printed page (million U
 
 The list then has 1,509 rows, 1,493 with growth.
 
-**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. Do not raise `READER` for it: that takes all files of the quarters away until the firms are read again.
+**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. (Done on 2026-12-28 with `READER = 2` and start states of that number.)
 
 Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI).
 
@@ -134,3 +134,7 @@ The list then has 1,514 rows, 1,491 with growth. As before: if this arrives afte
 - Also likely right and empty: operating income of J&J Snack Foods (2024-12-28, 6.239; its 10-Q files the year before once a thousand times too small), perhaps net income of Kestra (2025-04-30).
 - Third blind reading of these corrections, 2026-12-25 (released): an empty quarter was tried only with amounts filed for it directly. At Kinetik that amount is outdated, and two right quarters (2024-06-30, 37.192; 2025-06-30, 23.645) went empty on the data of 2025-11-20. It is now also tried with the half year less the newest quarter of one report. That can only take contradictions back; the 27 firms with one today are unchanged.
 - Not changed: the rule for overlapping quarters stops at the eighth quarter (no firm today); a withdrawn filing that still counts as a contradiction is covered by no test.
+
+## Corrections after the blind reading of #274, 2026-12-28
+
+Net income stands before the claims of the preferred holders, equal amounts alone no longer prove a wrong date, and each step for `v1/sec` in `scoring` has its own time limit (rules and counts in `docs/w17/firmenreihen.md`). The list loses one row, Enterprise Products (`no-net-income-in-the-newest-quarter`), and one growth with it; no other row changes.

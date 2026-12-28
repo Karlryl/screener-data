@@ -1988,8 +1988,10 @@ jobs:
     # 29.9 minutes (run 50009832444); the longest with SEC took 33.1 minutes, 7.5 of them SEC (run 50462063286).
     # Those jobs did not have the revenue comparison list yet (#209, own cap 4 minutes), so it counts on top:
     # 30 + refresh 10 + comparison list 4 + watcher 5 + verdict 1 leaves 5 minutes of reserve.
-    # Guard: tests/board-quarter-lag.test.js.
-    timeout-minutes: 55
+    # 62 (reading of 2026-12-28): the seven steps of the official SEC figures have a cap of 1 minute each, 7 on top. Measured without them, 16.-26.12.2026:
+    # 21.5 to 29.9 minutes, 33.1 with 7.5 of SEC refresh; so 28.9 minutes are left on the longest day, and 5 when every cap is used up on such a day.
+    # Guards: tests/board-quarter-lag.test.js, tests/scoring-step-limits.test.js.
+    timeout-minutes: 62
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -2416,46 +2418,65 @@ jobs:
             mv -T "$RUNNER_TEMP/vergleich-pruefung/vergleich" outputs/findash-export/v1/vergleich
           } || echo "::warning::vergleich/umsatzwachstum.json could not be built or checked; the daily boards are deployed anyway."
 
-      # W17 (display only): newest printed revenue and net income per US listing, built by the job sec-latest. FAIL-SOFT: a missing
-      # artifact or a failed check removes only v1/sec, findash then shows no box; no board, score or rank reads the file.
+      # W17 (display only): newest printed revenue and net income per US listing, built by the job sec-latest. FAIL-SOFT: with a missing
+      # artifact or a failed check only this file stays out, findash then shows no box; no board, score or rank reads it.
       # The name carries the attempt: a repeated run never takes the figures of the attempt before it. If only this job is repeated, there are none
       # and v1/sec stays away until the next run.
+      # Time limits (reading of 2026-12-28): the seven steps from here on run before the deploy and the board commit, so a hang has to end by itself. Each has a cap of
+      # one minute, the smallest GitHub knows, and each check is stopped after 45 s. The files arrive and are checked outside the published tree, and only a
+      # checked one is renamed into v1/sec (same disk, as for the comparison list above): a step that is cut off leaves nothing there to clean up.
       - name: Download newest SEC reports (fail-soft)
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sec-latest-report-${{ github.run_attempt }}
-          path: outputs/findash-export/v1/sec
+          path: ${{ runner.temp }}/sec-report
 
       - name: Check newest SEC reports (additive, fail-soft)
-        run: |
-          node scripts/sec-latest-report.js check --file outputs/findash-export/v1/sec/latest-report.json --as-of "$RUN_DATE_UTC" ||
-            { rm -rf outputs/findash-export/v1/sec; echo "::warning::sec/latest-report.json is missing or did not pass its check; the daily boards are deployed anyway."; }
-
-      # W17 step 2c (display only): the newest eight official quarters per US listing. Behind the check above, which removes all of v1/sec when it
-      # fails. FAIL-SOFT: a missing or bad folder is removed as a whole; no board, score or rank reads it.
-      - name: Download official SEC quarters (fail-soft)
         continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          { timeout -k 5 45 node scripts/sec-latest-report.js check --file "$RUNNER_TEMP/sec-report/latest-report.json" --as-of "$RUN_DATE_UTC" &&
+            mkdir -p outputs/findash-export/v1/sec && mv -T "$RUNNER_TEMP/sec-report/latest-report.json" outputs/findash-export/v1/sec/latest-report.json; } ||
+            echo "::warning::sec/latest-report.json is missing or did not pass its check; the daily boards are deployed anyway."
+
+      # W17 step 2c (display only): the newest eight official quarters per US listing. FAIL-SOFT: a missing or bad folder stays out as a whole; no
+      # board, score or rank reads it. Only a folder that arrived completely can be refused for its content (exit 3): one cut off on the way is missing.
+      - name: Download official SEC quarters (fail-soft)
+        id: sec_quarters
+        continue-on-error: true
+        timeout-minutes: 1
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sec-quarter-series-${{ github.run_attempt }}
-          path: outputs/findash-export/v1/sec/quarters
+          path: ${{ runner.temp }}/sec-quarters
 
       - name: Check official SEC quarters (additive, fail-soft)
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          ARRIVED: ${{ steps.sec_quarters.outcome }}
         run: |
-          node scripts/write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters --as-of "$RUN_DATE_UTC" ||
-            { [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters; echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."; }
+          if [ "$ARRIVED" = success ] && timeout -k 5 45 node scripts/write-sec-quarter-series.js check --out "$RUNNER_TEMP/sec-quarters" --as-of "$RUN_DATE_UTC"; then
+            mkdir -p outputs/findash-export/v1/sec && mv -T "$RUNNER_TEMP/sec-quarters" outputs/findash-export/v1/sec/quarters
+          else
+            [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"
+            echo "::warning::sec/quarters is missing or did not pass its check; the daily boards are deployed anyway."
+          fi
 
       # W17 step 2d (display only): the list of firms whose figures all come from filings. It must be exactly what the folder above gives, so
       # without that folder there is no list either. When the content of the list or of its quarters is refused, here or already in
       # sec-latest, a withdrawal ({"withdrawn":true}) is published, at which findash empties its copy; a list that never came, is too small or
       # too old is missing, and findash keeps the last good one with a warning. FAIL-SOFT; no board, score or rank reads it.
       - name: Download list of official figures (fail-soft)
+        id: sec_view
         continue-on-error: true
+        timeout-minutes: 1
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sec-official-view-${{ github.run_attempt }}
-          path: outputs/findash-export/v1/sec
+          path: ${{ runner.temp }}/sec-view
 
       # A withdrawal stands until a good list replaces it. The deploy empties v1 first, so on a day without a list it has to be handed on.
       # Own limit: an answer that asks for a long wait (Retry-After) would otherwise use up the time of the boards.
@@ -2467,9 +2488,15 @@ jobs:
             { rm -f "$RUNNER_TEMP/sec-official-view-before.json"; echo "no list of official figures published before, or not available"; }
 
       - name: Check list of official figures (additive, fail-soft)
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          ARRIVED: ${{ steps.sec_view.outcome }}
         run: |
-          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" --published "$RUNNER_TEMP/sec-official-view-before.json" ||
-            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."; }
+          [ "$ARRIVED" = success ] || rm -rf "$RUNNER_TEMP/sec-view"
+          { timeout -k 5 45 node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file "$RUNNER_TEMP/sec-view/official-view.json" --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" --published "$RUNNER_TEMP/sec-official-view-before.json" &&
+            { [ ! -f "$RUNNER_TEMP/sec-view/official-view.json" ] || { mkdir -p outputs/findash-export/v1/sec && mv -T "$RUNNER_TEMP/sec-view/official-view.json" outputs/findash-export/v1/sec/official-view.json; }; }; } ||
+            echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."
 
       # W6 (Karl 11.10.: eigener Filter-Reiter statt Aktienfinder): eine Datei mit allen Firmen
       # unter v1/filter/, der Pages-Deploy kopiert sie mit. FAIL-SOFT wie rule40: Karls Boards
@@ -3241,9 +3268,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-latest-report-
+            sec-latest-report-v2-
       # Asked a second time when nothing came: one failed answer would make the start state count, and what is saved from it would replace the good state.
       - name: Wait before the second try (box)
         if: steps.box.outputs.cache-matched-key == ''
@@ -3254,18 +3281,18 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-latest-report-
+            sec-latest-report-v2-
       - name: Restore state of the official SEC quarters
         id: series
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-quarter-series-
+            sec-quarter-series-v2-
       - name: Wait before the second try (series)
         if: steps.series.outputs.cache-matched-key == ''
         run: sleep 90
@@ -3275,9 +3302,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-quarter-series-
+            sec-quarter-series-v2-
       - name: Update newest SEC reports (fail-soft)
         id: update
         continue-on-error: true
@@ -3293,7 +3320,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload newest SEC reports
         if: steps.update.outcome == 'success'
         continue-on-error: true
@@ -3320,7 +3347,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Check official SEC quarters (fail-soft)
         id: folder
         if: steps.quarters.outcome == 'success'

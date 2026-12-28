@@ -320,6 +320,7 @@ assert.ok(liveBefore === null ? liveAfter === null : liveBefore.equals(liveAfter
 // top of the longest scoring job without them, plus a reserve (Codex review of 2d1c4c84, F6, and of ca81bd40, F1). Measured over all 24 scoring jobs of 19.11.-19.12.2026:
 // longest 33.1 minutes (run 50462063286, with 7.5 minutes of SEC refresh), longest without the refresh 29.90 (run
 // 50009832444); the steps after the watcher (vintage, commit, publish) took at most 0.5 minutes together.
+// The seven steps of the official SEC figures, 1 minute each, are counted on top in tests/scoring-step-limits.test.js.
 const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'daily-pull.yml'), 'utf8');
 const scoring = workflow.slice(workflow.indexOf('\n  scoring:'), workflow.indexOf('\n  druckenmiller-guard:'));
 const jobCap = Number(/\n    timeout-minutes: (\d+)/.exec(scoring)?.[1]);

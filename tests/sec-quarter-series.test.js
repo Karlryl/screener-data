@@ -48,6 +48,11 @@ test('a cell that does not fit is empty with its own reason, never the wrong fig
   assert.equal(reason((c) => { c.unit = 'CAD'; }), 'currency-differs-from-the-newest-report');
   assert.equal(reason((c) => { delete c.accn; }), 'source-incomplete');
   for (const label of ['Net income attributable to noncontrolling interests', 'NET INCOME (LOSS) INCLUDING NON-CONTROLLING INTEREST', 'Net income from continuing operations', 'Comprehensive income']) assert.equal(reason((c) => { c.label = label; }), 'label-names-another-line', label);
+  // A name that speaks of some of the holders needs the proof of the reader (Sunoco, SmartStop: the rest after the preferred ones).
+  for (const label of ['NET INCOME ATTRIBUTABLE TO COMMON UNITS AND IDRs', 'Net income (loss) attributable to SmartStop Self Storage REIT, Inc. common stockholders', 'Net income attributable to ordinary shareholders']) {
+    assert.equal(reason((c) => { c.label = label; }), 'label-names-another-line', label);
+    assert.equal(one((r) => { Object.assign(r.quarters[1].netIncome, { label, proof: 'before-preferred-dividends' }); }).firm.quarters[1].netIncome.label, label);
+  }
   assert.equal(reason((c, r) => { r.quarters[1].grossProfit = { value: null, reason: 'not-reported' }; }, 'grossProfit'), 'not-reported');
   assert.equal(reason((c, r) => { delete r.quarters[1].grossProfit; }, 'grossProfit'), 'line-not-built');
   // The reader's record also carries the other amount; the file does not (L3Harris: the year under the dates of its last quarter).
@@ -454,8 +459,8 @@ test('the data run: the quarters come after the box, cost nothing but themselves
     for (const s of [steps[up], scoring[down]]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: ' + name + '-${{ github.run_attempt }}'], up);
     assert.match(scoring[down], /\n {8}continue-on-error: true\n/);
   }
-  const key = (x) => /key: ([\w-]+-)\$/.exec(x)[1], again = (x) => /restore-keys: \|\n\s+([\w-]+-)/.exec(x)[1], boxes = [steps['Restore state of the newest SEC reports'], steps['Save state of the newest SEC reports']];
-  assert.deepEqual([key(restore), again(restore), key(save), key(boxes[0]), again(boxes[0]), key(boxes[1])], [...Array(3).fill('sec-quarter-series-'), ...Array(3).fill('sec-latest-report-')], 'the box and the quarters keep their states apart');
+  const READER = require('../scripts/sec-latest-report.js').VERSION.split('.')[0], key = (x) => /key: ([\w-]+-)\$/.exec(x)[1], again = (x) => /restore-keys: \|\n\s+([\w-]+-)/.exec(x)[1], boxes = [steps['Restore state of the newest SEC reports'], steps['Save state of the newest SEC reports']];
+  assert.deepEqual([key(restore), again(restore), key(save), key(boxes[0]), again(boxes[0]), key(boxes[1])], [...Array(3).fill('sec-quarter-series-v' + READER + '-'), ...Array(3).fill('sec-latest-report-v' + READER + '-')], 'the box and the quarters keep their states apart, and a state of an older reader is not taken up');
   // One failed answer must not make the start state count: what is saved from it would replace the good one.
   for (const [n, id] of [['Restore state of the newest SEC reports', 'box'], ['Restore state of the official SEC quarters', 'series']]) {
     const again = steps[n + ' (second try)'], body = (s) => s.slice(s.indexOf('        continue-on-error')).split('\n      #')[0].trimEnd();
@@ -469,6 +474,13 @@ test('the data run: the quarters come after the box, cost nothing but themselves
   assert.ok(nth('Restore state of the official SEC quarters') < nth('Update newest SEC reports (fail-soft)') && nth('Upload newest SEC reports') < nth('Write official SEC quarters (fail-soft)'), 'the box is safe before the quarters begin');
   const minutes = [...jobs['sec-latest'].matchAll(/timeout-minutes: (\d+)/g)].map((m) => +m[1]), budgets = [...jobs['sec-latest'].matchAll(/--budget-min (\d+)/g)].map((m) => +m[1]);
   assert.ok(minutes[0] >= minutes[1] + minutes[2] + 8 && budgets.length === 2 && budgets.every((b, i) => b < minutes[i + 1]), 'both steps end before the job is cut off: ' + minutes + ' / ' + budgets);
-  const at = ['rm -rf outputs/findash-export/v1/sec;', 'name: sec-quarter-series-${{ github.run_attempt }}\n          path: outputs/findash-export/v1/sec/quarters', 'write-sec-quarter-series.js check --out outputs/findash-export/v1/sec/quarters', 'rm -rf outputs/findash-export/v1/sec/quarters;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
-  assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'behind the check of the box, before the guard over the export: ' + at);
+  const at = ['mv -T "$RUNNER_TEMP/sec-report/latest-report.json"', 'name: sec-quarter-series-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/sec-quarters\n', 'write-sec-quarter-series.js check --out "$RUNNER_TEMP/sec-quarters"', 'mv -T "$RUNNER_TEMP/sec-quarters" outputs/findash-export/v1/sec/quarters\n', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
+  assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'behind the check of the box, checked before they are put into the export, before the guard over it: ' + at);
+});
+
+test('the start states are those of the present reader, so that the first day has rows and quarters', () => {
+  const zlib = require('node:zlib'), { VERSION } = require('../scripts/sec-latest-report.js'), read = (n) => zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '..', 'external-data', n))).toString('utf8');
+  const box = Object.values(JSON.parse(read('sec-latest-report-state.json.gz')).firms), lines = read('sec-quarter-series-state.ndjson.gz').trimEnd().split('\n').slice(1), present = box.filter((f) => String(f.reader) === VERSION.split('.')[0]);
+  assert.ok(box.length > 2000 && present.length > 0.95 * box.length, present.length + ' of ' + box.length);
+  assert.deepEqual([lines.length > 2000, lines.filter((l) => !l.includes('"version":"' + VERSION + '"')).length], [true, 0]);
 });

@@ -173,6 +173,20 @@ test('a name that belongs to another line gives no row', async () => {
     const change = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + label + '<') : body), got = file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19');
     assert.equal(got.why, 'net-income-not-clean', label);
   }
+  // A name that speaks of some of the holders: it counts where the page proves it, and the box asks for that proof once more, whatever the reader lets through.
+  const some = 'Net income attributable to common stockholders', named = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + some + '<') : body);
+  assert.equal(file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change: named }))).state, '2026-12-19').row.netIncome.label, some, 'pre-tax income less tax proves it');
+  const { readPage } = require('../lib/sec-statement-page.js'), { fromPage } = require('../lib/sec-printed-lines.js'), prints = { [K]: ['income', 'cash'].map((n) => fromPage(readPage(page('aapl-10k-' + n)), n)) };
+  const official = require('../lib/sec-official-statements.js'), at = require.resolve('../lib/sec-latest-report.js'), real = official.officialStatements, loaded = require.cache[at];
+  try {
+    const read = (proof) => {
+      official.officialStatements = (...a) => { const o = real(...a); Object.assign(o.years[0].netIncome, { label: some, proof }); return o; };
+      delete require.cache[at];
+      const { latestReport } = require('../lib/sec-latest-report.js'), recent = { form: ['10-K'], filingDate: ['2026-10-30'], reportDate: ['2026-09-26'], accessionNumber: [K], items: [''], primaryDocument: ['a.htm'] };
+      return latestReport({ subs: { cik: 320193, sic: '3571', formerNames: [], filings: { files: [], recent } }, facts: JSON.parse(facts), prints, asOf: '2026-12-19' });
+    };
+    assert.deepEqual([read(undefined).reason, read('before-preferred-dividends').row?.netIncome.label], ['net-income-not-clean', some]);
+  } finally { official.officialStatements = real; require.cache[at] = loaded; }
   const whole = 'Net income from continuing and discontinued operations', change = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + whole + '<') : body);
   assert.equal(file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19').row.netIncome.label, whole);
 });
@@ -215,11 +229,12 @@ test('every list is read again after a week, and a gap closes only then', async 
   assert.deepEqual([later.stats.read + later.stats.kept, later.state.firms[CIK].seen, week.asked.filter((u) => u.includes('/submissions/')).length], [1, '2026-08-12', 1]);
 });
 
-test('an older reader version is read again and its row stands until then', async () => {
+test('a row of an older reader is not shown until its firm was read again: it can be the one the new reader corrects', async () => {
   const { state } = await summer(), server = () => sec({ filed: [TEN_Q], index: { '2026-08-05': [] } });
   state.firms[CIK].reader = 0;
-  assert.equal(file((await run(state, '2026-08-06', server(), () => true)).state, '2026-08-06').row.kind, 'quarter');
-  assert.equal((await run(state, '2026-08-06', server())).stats.read, 1);
+  assert.equal(file((await run(state, '2026-08-06', server(), () => true)).state, '2026-08-06').why, 'newest-report-not-read-yet');
+  const next = await run(state, '2026-08-06', server());
+  assert.deepEqual([next.stats.read, file(next.state, '2026-08-06').row.kind], [1, 'quarter']);
 });
 
 test('a refusal keeps the stored row, five in a row stop the run, an unreadable answer takes the row away and stops nothing', async () => {
@@ -294,7 +309,8 @@ test('once the filing list is read, no failure after it brings the old row back 
   assert.deepEqual([look(newer, purchase), look(odd, purchase)], [[0, 'newest-report-not-read-yet', 0], [0, 'report-not-readable', 0]]);
   assert.deepEqual([newer.state.firms[CIK].retry, newer.state.firms[CIK].seen, newer.stats.failed.length], [true, '2026-12-19', 1], 'asked again the next day');
   const old = structuredClone(state); old.firms[CIK].reader = 0;
-  assert.deepEqual(look(await go(old, '2026-12-19', at(refuse, [DEAL, TEN_K, TEN_Q]), purchase), purchase), [1, undefined, 0], 'the list names nothing new: the row stands');
+  const refused = await go(old, '2026-12-19', at(refuse, [DEAL, TEN_K, TEN_Q]), purchase);
+  assert.deepEqual([look(refused, purchase), refused.state.firms[CIK].row.kind], [[0, 'newest-report-not-read-yet', 0], 'year'], 'the list names nothing new: the row is kept, but one of the reader before this one is not shown');
   // A row checked under the version before this one is no row while there is no time or no answer.
   const two = structuredClone(state); two.firms[CIK].checked = 2;
   for (const [get, late] of [[sec({ filed: [DEAL, TEN_K, TEN_Q], index }).get, () => true], [async (url) => (url.includes('/submissions/') ? refuse() : sec({ filed: [], index }).get(url)), () => false]]) assert.equal(look(await go(two, '2026-12-19', get, purchase, late), purchase)[0], 0);
@@ -435,6 +451,6 @@ test('the job blocks nothing, writes nothing to the repository and leaves the fe
   const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j])), job = jobs['sec-latest'];
   for (const part of ['\n    needs: prep\n', '\n    continue-on-error: true\n', '\n    permissions:\n      contents: read\n', 'persist-credentials: false']) assert.ok(job.includes(part), part);
   assert.deepEqual(Object.keys(jobs).filter((n) => /^ {4}needs:.*\bsec-latest\b/m.test(jobs[n])), ['laufstatus']);
-  const at = ['name: sec-latest-report', 'sec-latest-report.js check --file outputs/findash-export/v1/sec/latest-report.json', 'rm -rf outputs/findash-export/v1/sec;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
-  assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'fetched, checked or removed, all before the guard over the export: ' + at);
+  const at = ['name: sec-latest-report', 'sec-latest-report.js check --file "$RUNNER_TEMP/sec-report/latest-report.json"', 'mv -T "$RUNNER_TEMP/sec-report/latest-report.json" outputs/findash-export/v1/sec/latest-report.json;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
+  assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'fetched, checked and only then put into the export, all before the guard over it: ' + at);
 });

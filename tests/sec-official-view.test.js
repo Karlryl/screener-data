@@ -231,9 +231,15 @@ test('before the deploy: a refused list is withdrawn, one that never came is mis
 
 const CHECK_STEP = [
   'name: Check list of official figures (additive, fail-soft)',
+  '        continue-on-error: true',
+  '        timeout-minutes: 1',
+  '        env:',
+  '          ARRIVED: ${{ steps.sec_view.outcome }}',
   '        run: |',
-  '          node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file outputs/findash-export/v1/sec/official-view.json --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" --published "$RUNNER_TEMP/sec-official-view-before.json" ||',
-  '            { rm -f outputs/findash-export/v1/sec/official-view.json; echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."; }',
+  '          [ "$ARRIVED" = success ] || rm -rf "$RUNNER_TEMP/sec-view"',
+  '          { timeout -k 5 45 node scripts/write-sec-official-view.js settle --quarters outputs/findash-export/v1/sec/quarters --file "$RUNNER_TEMP/sec-view/official-view.json" --as-of "$RUN_DATE_UTC" --refused "$RUNNER_TEMP/sec-quarters-refused" --published "$RUNNER_TEMP/sec-official-view-before.json" &&',
+  '            { [ ! -f "$RUNNER_TEMP/sec-view/official-view.json" ] || { mkdir -p outputs/findash-export/v1/sec && mv -T "$RUNNER_TEMP/sec-view/official-view.json" outputs/findash-export/v1/sec/official-view.json; }; }; } ||',
+  '            echo "::warning::sec/official-view.json could not be checked and is left out; the daily boards are deployed anyway."',
 ].join('\n');
 test('the data run: the list comes after the quarters, passes only when checked, and is checked again beside the published folder', () => {
   const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.slice(yml.indexOf('\njobs:\n') + 6).split(/\n {2}(?=[\w-]+:\n)/).slice(1).map((j) => [j.split(':')[0], j]));
@@ -248,8 +254,8 @@ test('the data run: the list comes after the quarters, passes only when checked,
   assert.ok(write.indexOf('view.js write --quarters outputs/sec-latest/quarters --state outputs/sec-latest/state.json.gz') > 0 && write.indexOf('view.js check --quarters outputs/sec-latest/quarters') > write.indexOf('view.js write'));
   for (const s of [write, up, down]) assert.match(s, /\n {8}continue-on-error: true\n/);
   for (const s of [up, down]) assert.deepEqual(s.match(/\n {10}(name|pattern|run-id): .*/g), ['\n          name: sec-official-view-${{ github.run_attempt }}'], 'never the list of an earlier attempt');
-  assert.ok(down.includes('path: outputs/findash-export/v1/sec'));
-  assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('{ [ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"; rm -rf outputs/findash-export/v1/sec/quarters;'), 'quarters that came and were refused leave a mark, before they are removed');
+  assert.ok(down.includes('\n        id: sec_view\n') && down.includes('\n          path: ${{ runner.temp }}/sec-view\n'), 'it arrives outside the published tree');
+  assert.ok(b['Check official SEC quarters (additive, fail-soft)'].includes('[ $? -ne 3 ] || touch "$RUNNER_TEMP/sec-quarters-refused"\n'), 'quarters that came and were refused leave a mark');
   const past = b['Fetch the list of official figures published before (fail-soft)'];
   assert.ok(before(b, 'Fetch the list of official figures published before (fail-soft)', 'Check list of official figures (additive, fail-soft)') && /\n {8}continue-on-error: true\n {8}timeout-minutes: 1\n {8}run: \|\n {10}curl -fsSL --retry 2 --max-time 15 --retry-max-time 40 -o/.test(past), 'no condition, and never the time of the boards');
   assert.ok(past.includes('-o "$RUNNER_TEMP/sec-official-view-before.json" "https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/outputs/findash-export/v1/sec/official-view.json" ||') && past.includes('{ rm -f "$RUNNER_TEMP/sec-official-view-before.json";'));

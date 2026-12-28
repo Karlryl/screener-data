@@ -29,8 +29,9 @@ const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ, 
 const { writeFolder } = require('./write-sec-quarter-series.js');
 
 /** Raise it when the reader or one of its hand tables changes (not for configs/sec-business-exits.json: the firms it names are looked at by themselves):
- * every firm is then read again, its old row stands until that. If the old rows are wrong, replace the seed and the cache key too. */
-const READER = 1;
+ * every firm is then read again and has neither row nor quarters until that, whatever a kept state holds. Give the seed and the cache keys the new number too, or the first day has none.
+ * 2: net income before the claims of the preferred holders (reading of 2026-12-28). */
+const READER = 2;
 /** Raise it when lib/sec-business-exits.js changes: until a firm's own list was looked at under this version it has no row. */
 const DEALS = 3;
 const STATE = 'sec-latest-report-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
@@ -310,9 +311,9 @@ function writeSeriesState(file, series) {
   writeFileAtomic(file, zlib.gzipSync(seriesStateText(series)));
 }
 
-/** The published view of a state: a firm that filed since it was read, whose list was not yet checked for deals under the present rules, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before the oldest gap that may still close. */
+/** The published view of a state: a firm that filed since it was read, that an older reader read, whose list was not yet checked for deals under the present rules, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before the oldest gap that may still close. */
 function publish(state, asOf, exits = EXITS) {
-  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
+  const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, unseen(state, f, asOf) || state.pending[cik] || f.reader !== READER || f.checked !== DEALS || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
   return buildFile({ asOf, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
 }
 
