@@ -71,6 +71,21 @@ const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + na
     const { differences } = require('../scripts/official-export-check.js'), found = (r) => differences(r, { meta: {} }).filter((d) => /cycleYears/i.test(d));
     assert.deepEqual([found({ ticker: 'SHORT', cycleYears: 3 }), found({ ticker: 'SHORT', cycleYears: 3, measuredCycleYears: 17 })], [[], ['measuredCycleYears, a number nobody has classed']]);
   });
+  check('the history of the boards and the list of the newcomers take nothing from a measuring run', () => {
+    const H = require('../scripts/write-board-history.js'), N = require('../scripts/write-newcomer-log.js'), row = { ticker: 'AAA', rank: 1, score: 90, scoreBase: 89, scoreShrunk: 89, coverageAxes: '7/7', lamps: [], axisBreakdown: [] };
+    for (const [name, mark] of [['rule', {}], ['measured', { measuredCycleYears: 17 }]]) {
+      const base = path.join(TMP, name), left = () => ['board-history', 'data-health', 'newcomer-log'].filter((d) => fs.existsSync(path.join(base, d)));
+      put(name + '/outputs/calibration.json', JSON.stringify({ schema: 'calibration/v4', generated_at: 'fixture' }));
+      put(name + '/outputs/hypergrowth/full/energy.json', JSON.stringify({ profitable: [{ ...row, ...mark }], unprofitable: [] }));
+      put(name + '/outputs/hypergrowth/overview.json', JSON.stringify([{ ...row, ...mark }]));
+      const history = () => { const log = console.log; console.log = () => {}; H._setPaths(base); try { return H.run({ date: '2026-12-18' }); } finally { H._setPaths(); console.log = log; } };
+      const newcomers = () => N.run({ date: '2026-12-18', overview: path.join(base, 'outputs/hypergrowth/overview.json'), logDir: path.join(base, 'newcomer-log') });
+      if (name === 'rule') { history(); newcomers(); assert.deepEqual(left(), ['board-history', 'data-health', 'newcomer-log'], 'the fixture is good for both'); } else {
+        for (const f of [history, newcomers]) assert.throws(f, /measuring run is not published/);
+        assert.deepEqual(left(), [], 'nothing was written before the refusal');
+      }
+    }
+  });
   check('a run on the figures of today gets neither field', () => {
     const plain = structuredClone(require('./scoring/fixtures/MU.json')), old = S.scoreUniverse([plain], formulas, {}), ranked = S.produceRankings(old, { topN: 5 });
     const rows = Object.values(ranked.full).flatMap((b) => [...b.profitable, ...b.unprofitable]);

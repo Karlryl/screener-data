@@ -29,6 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
+const { refuseMeasuredBoard } = require('../lib/cycle-window.js');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OVERVIEW = path.join(REPO_ROOT, 'outputs', 'hypergrowth', 'overview.json');
@@ -169,6 +170,7 @@ function run(opts = {}) {
     // gar nichts — morgen saehe sie wie 200 Neuzugaenge aus.
     return { status: 'uebersicht-unlesbar', date: datum, error: String(e && e.message || e), exitCode: 1 };
   }
+  refuseMeasuredBoard(raw); // W17: a local measurement is no state of the boards
   const members = mitgliederAus(raw);
   if (!members.length) {
     const statuszeile = { date: datum, board: 'hypergrowth-overview', status: 'nicht-messbar', reason: 'uebersicht-leer' };
