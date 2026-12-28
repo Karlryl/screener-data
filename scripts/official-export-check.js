@@ -28,7 +28,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
-const { isOfficialRecord, BASIS } = require('../lib/official-record.js');
+const { isOfficialRecord, provenNewestQuarter, BASIS } = require('../lib/official-record.js');
 
 const ROOT = path.join(__dirname, '..');
 const BRANCH = 'consumer-discretionary|consumer-staples|energy|financials|health-care|industrials|it-services|materials|real-estate|semiconductors|software-comm-services|tech-hardware|utilities';
@@ -59,7 +59,7 @@ const VENDOR_ALLOWED = /(?:\.price12m\.source|\.ath(?:\.[a-z]+)*|\.listingId|\.p
 // score, or is a price, a target or an estimate. A figure of the vendor that no official source has (payout ratio, EBITDA margin, value per
 // share class, open items) is missing here on purpose.
 const ROW_NUMBERS = new Set(`rank rk score sc scoreBase scoreCycleLegacy scoreShrunk cohortN coverageWeight axisBreakdown.pct axisBreakdown.weight
-  factors.burn factors.cycle factors.cycleLegacy factors.growth cycleYears marketCap mc marketCapLowerBound.value tradingFxRateApplied
+  factors.burn factors.cycle factors.cycleLegacy factors.growth cycleYears cycleDeductionAtLeast marketCap mc marketCapLowerBound.value tradingFxRateApplied
   revGrowthYoYPct revGrowthPctUsed g g3 g31Shadow.v1.pct revAccelerationBasis.quarterComparisons fcf fcfMarginPct gm r40 ps evs pe dy ep cp bp nd
   overview.value overview.companion overviewValue overviewCompanion g31OverviewShadow.value profitStreak.jahre profitStreak.letzterVerlust
   profitStreak.tiefe qPunkte qSpanTage runwayQuarters annualPairsShadow.windowDays fcfShadow.fcfMarginStmtFY fcfShadow.r40Shadow
@@ -185,7 +185,9 @@ function lossYearFits(state, record) {
 const GROWTH = ['revGrowthYoYPct', 'revGrowthPctUsed', 'g', 'g3', 'r40'], CASH_BRANCHES = ['health-care', 'software-comm-services'];
 const HELD = { 'no-proven-growth': () => GROWTH, 'size-not-proven': () => ['marketCap', 'mc'], 'track-undecided': (board) => (CASH_BRANCHES.includes(board) ? ['fcfMarginPct', 'fcf', 'r40'] : ['ep', 'profitState']) };
 const LABELS = { Umsatzwachstum: GROWTH.slice(0, 3), 'P/E': ['pe'], 'Forward P/E': ['fpe'], 'P/S': ['ps'], 'EV/Sales': ['evs'], Dividendenrendite: ['dy'], 'Rule of 40': ['r40'], 'Abstand zum 52-Wochen-Hoch': ['d52'], 'Abstand zum Allzeithoch': ['ath'],
-  'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'] };
+  'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'],
+  // Names other rules write that act on official records too: frozen OTC closes, holds on prices, statements of a former group or withdrawn ones. tests/official-reason-names.test.js takes them from their source.
+  Börsenwert: ['marketCap', 'mc'], 'Der Kursvergleich': ['d0', 'c0', 'd1', 'c1'], Ausschüttungsquote: ['po'], Eigenkapitalrendite: ['roe'], Bruttomarge: ['gm'], 'Free-Cash-Flow-Marge': ['fcf', 'fcfMarginPct'] };
 
 /** Whether a growth is the one of the record to a period end, against the same period a year before. */
 function growsTo(record, end, shown) {
@@ -209,9 +211,9 @@ function contradictions(row, record, held) {
     for (const k of ['revGrowthYoYPct', 'g'].filter(filled)) if (!y || !growsTo(record, `${y}-${m}-${d}`, row[k])) add(k, `${k} ${row[k]}, whose period the reason does not name`);
   }
   for (const text of [].concat(row.aus || [], row.financialDataReasons || [])) {
-    const [labels, rest] = String(text).split(/ (?:wird|werden) nicht gezeigt/);
-    if (rest !== undefined) for (const label of labels.split(/, | und /)) {
-      if (!LABELS[label]) add(null, `"${text.slice(0, 80)}" names a figure nobody has classed`);
+    // Sentence by sentence: the reason of an old quote names its day first and the empty value after it.
+    for (const sentence of String(text).split(/(?<=\.) +(?=[A-ZÄÖÜ])/)) for (const label of / (?:wird|werden) nicht gezeigt/.test(sentence) ? sentence.split(/ (?:wird|werden) nicht gezeigt/)[0].split(/, | und /) : []) {
+      if (!Object.hasOwn(LABELS, label)) add(null, `"${text.slice(0, 80)}" names a figure nobody has classed`);
       else for (const k of LABELS[label].filter(filled)) add(k, `${k} ${shown(k)} beside "${text.slice(0, 80)}"`);
     }
   }
@@ -271,6 +273,7 @@ function differences(row, record) {
   }
   if (Number.isFinite(row.g) && !isGrowthOf(record, row.g)) out.push(`growth ${row.g}, which no two figures of the record give`);
   if (row.profitState !== undefined && !lossYearFits(row.profitState, record)) out.push(`profitState ${JSON.stringify(row.profitState)}, not what the record says`);
+  if (row.quarterJump !== undefined && !(row.quarterJump?.end && row.quarterJump.end === provenNewestQuarter(record)?.end)) out.push(`quarterJump ${JSON.stringify(row.quarterJump)}, without evidence for that quarter in the record`);
   const years = record.annual?.annualRev || [], three = (Math.cbrt((figure(years[0]) ?? NaN) / (figure(years[3]) ?? NaN)) - 1) * 100;
   if (Number.isFinite(row.g3) && !near(row.g3, three, 0.006)) out.push(`three-year growth ${row.g3}, from the record ${three}`);
   return out.concat(valuationDifferences(row, record, cap), derivedDifferences(row, record), unknownNumbers(row).map((k) => `${k}, a number nobody has classed`));

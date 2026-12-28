@@ -19,10 +19,22 @@ Nothing is filled. Every open link carries its reason.
 ## Where it goes
 
 - Store of the statements: `yearPairs` with up to 17 fiscal years, both amounts, filing and reason.
-- Record: `snapshot.yearPairs = { ends, revenueChange, signNewer, signOlder }`, newest first; only ratios and signs. The chain made of them is an internal index and reaches neither a row nor the export.
+- Record: `snapshot.yearPairs = { ends, revenueChange, signNewer, signOlder, noOperatingIncome, withoutPair }`, newest first; only ratios, signs and dates. `noOperatingIncome` is true where the printed statement was read and has no such row; `withoutPair` names fiscal years of the statements that no pair reaches. The chain made of them is an internal index and reaches neither a row nor the export.
 - Scoring (`comparedYears` in `src/scoring/score.js`): the seven newest years by count and by days. The ratios are chained, the largest fall since an earlier high counts, and a change of sign counts only between comparable versions. The formula, the ramp and the rule of the threshold are unchanged. The threshold is learned in the run, on the same chain, from every routed firm with a whole one and at least three years, each firm once.
-- Row: `cycleYears`, the number of years compared; fewer than seven is a shorter history. `cycleOpen` ("Schwankung nicht vollständig belegt") where an open link can change the deduction. Such a firm has factor 1 for now; whether that stays is a question for the final reading.
+- Row: `cycleYears`, the number of years compared; fewer than seven is a shorter history.
+- No row: a firm whose open links can change the deduction (next section).
 - `capitalEfficiency` and `roicStability` read the seven printed years and nothing else. The pairs do not touch them.
+
+## An open deduction leaves score and rank open (`cycleHold`)
+
+Decided on 2026-12-28 by the independent reading (point D). Neither factor 1 nor the least proven deduction stands for a deduction that an open link can still change.
+
+- **Bounds.** An open link hides at most one change of sign or a fall of any size. A whole year missing between two ends (2020 of Chord and California Resources, printed in two parts after the insolvency) is two links, and fiscal years of the statements before the chain count as well: Tanger has seven years and one end, and got factor 1 as a "short history" before. Fewer than three fiscal years in all stay a short history without a deduction. The test holds the bounds against every filling of the open links.
+- **Least equals most:** the factor is decided, also with a gap. It still gives no sample for the threshold, which is learned from whole chains only.
+- **Otherwise** the firm leaves the ranking after the percentiles, the threshold and the size classes are learned, so every other firm keeps its score. It stands in `excluded.json` with its board, its proven figures, the reason and `cycleDeductionAtLeast` (0 is "at least zero"). `cycleSignal` throws for such a record: no caller can get a factor for it.
+- **No threshold** (fewer than ten different falls in the sample, for example a store without any pairs): a firm with an open link that could give a deduction stays open. Before, every firm got factor 1 then.
+- **Two reasons.** `cycle-no-operating-result`: every statement compared was read and none prints an operating result. `cycle-year-missing`: everything else, a mixed history included.
+- Every scoring pass learns its own threshold, so a firm can be open on a branch board and decided on a quality board. `outputs/hypergrowth/w21/cycle-open.json` names the open firms of all three passes; it is not published. The Rule of 40 does not use the deduction and keeps them.
 
 ## A longer window, for a measurement only
 
@@ -34,10 +46,11 @@ Nothing is filled. Every open link carries its reason.
 |---|---|---|---|
 | today (vendor, 9,025 firms) | 0.143 | 377, 84 of them among the 1,425 | |
 | newest value per year, seven years | 0.197 | 142 | |
-| A: pairs, seven years (the rule) | 0.170 | 146 | 138 |
-| B: pairs, 17 years (measurement) | 0.240 | 169 | 378 |
+| A: pairs, seven years (the rule) | 0.170 | 146 | 145 |
+| B: pairs, 17 years (measurement) | 0.240 | 169 | 385 |
 
-- Against today 61 firms have a weaker deduction and 95 a stronger one. Weaker: 27 because the years before the seven no longer count (NRG, Boeing, Vertex, Semtech), 13 through the threshold, 13 open, 8 through other figures than the vendor's. Stronger: 87 of the 95 have only four vendor years today.
+- Against today 61 firms have a weaker deduction and 95 a stronger one. Weaker: 27 because the years before the seven no longer count (NRG, Boeing, Vertex, Semtech), 13 through the threshold, 13 open, 8 through other figures than the vendor's.
+- Open are 74 firms that print no operating result in any of the seven years (Chevron, GE, Pfizer, Goldman Sachs) and 71 with a missing or unproven year. Seven of these counted as decided before: Chord, California Resources, HighPeak, Noble, OneSpaWorld, Tanger, TIC Solutions. The counts are made on the records of the union run; the final run gives the ones of the page. Stronger: 87 of the 95 have only four vendor years today.
 - 165 firms have a shorter history, six fewer than three years.
 - 37 firms lack revenue or operating income in the newest fiscal year although an older one has it. None of them is waiting for a report: the line is no longer printed (USA TODAY), is printed only with other income in it (BKV), or its filing is missing in companyfacts (Clorox, Seneca, Ameresco).
 - All 70,911 amounts of the pairs that are filed under their concept equal the raw companyfacts row of the same filing and period; 131 stand under a concept of the firm's own or are printed only.

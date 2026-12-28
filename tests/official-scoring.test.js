@@ -37,9 +37,13 @@ put('ciks.json', JSON.stringify(F.ciks)); put('statements/statements.ndjson.gz',
 let failed = 0;
 const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.stack).slice(0, 700)); } };
 const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
+// These records are older than the year pairs of the cycle deduction, too. Without any pair the rank of a firm stays open (tests/scoring/compared-years.test.js);
+// here every firm gets a whole chain of even years, so each check below looks at its own rule.
+const steady = (s) => { if (s.yearPairs?.ends?.length) return s; const ends = (s.annual?.annualRevEnds || []).filter(Boolean), of = (v) => ends.slice(1).map(() => v); s.yearPairs = { ends, revenueChange: of(1), signNewer: of(1), signOlder: of(1), noOperatingIncome: of(false), withoutPair: [] }; return s; };
 
 (async () => {
   const { records } = await assemble({ statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), asOf: F.asOf, rawOf: (t) => F.raw[t] || null });
+  for (const r of records) if (r.snapshot) steady(r.snapshot);
   const of = (t) => records.find((r) => r.ticker === t).snapshot, all = records.filter((r) => r.admitted).map((r) => r.snapshot);
   const score = (snaps, opts = {}) => S.scoreUniverse(snaps, formulas, opts), rowOf = (snaps, t, opts) => score(snaps, opts).find((r) => r.ticker === t);
   const withBound = (usd) => change(of('AMD'), (s) => { s.marketCapLowerBound.value = usd; });
@@ -121,13 +125,13 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const at = (price) => boundProof(change(AMD, (s) => { const b = s.marketCapLowerBound; b.classes[0].count = 1e8; b.classes[0].countLow = 9.5e7; b.classes[0].price = price; b.value = 9.5e7 * price; }));
     assert.deepEqual([at(8.1), at(8.5)], ['not-proven', 'proven']);
   });
-  check('two listings of one firm: a market value before a bound, two bounds by the ticker, never by the amount', () => {
+  check('two classes of one firm: the ticker decides, never a market value, a bound or its amount (third round, B)', () => {
     const leg = (s, ticker, usd) => change(s, (c) => { c.meta.ticker = ticker; c.identifier.value = ticker; c.meta.name = 'Advanced Example Inc'; if (usd) c.marketCapLowerBound.value = usd; });
     const won = (...snaps) => score(snaps).find((r) => r.reason !== 'dup-issuer').ticker, key = (a, b) => S.issuerDedupDecision({ ticker: a.meta.ticker, snapshot: a }, { ticker: b.meta.ticker, snapshot: b }).key;
     const a = leg(AMD, 'AMDA', 1e12), b = leg(AMD, 'AMDB', 9e12), c = leg(full, 'AMDC');
     assert.equal(won(a, b), 'AMDA'); assert.equal(won(b, a), 'AMDA'); assert.equal(key(a, b), 'ticker');
-    assert.equal(won(a, c), 'AMDC'); assert.equal(won(c, b, a), 'AMDC'); assert.equal(key(a, c), 'nurMindestwert');
-    assert.equal(key(c, leg(full, 'AMDD')), 'marketCap');
+    assert.equal(won(a, c), 'AMDA'); assert.equal(won(c, b, a), 'AMDA'); assert.equal(key(a, c), 'ticker');
+    assert.equal(key(c, leg(full, 'AMDD')), 'ticker'); assert.equal(won(leg(full, 'AMDB'), a), 'AMDA'); assert.equal(won(leg(full, 'AMDA'), b), 'AMDA');
   });
 
   // The other readers of the P2-6 table.
@@ -369,7 +373,7 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
   });
   // Johnson & Johnson and Exelixis with four other drug makers, as the loader builds them from the statements of 2026-12-19 (second round, point 1).
   check('an open cash flow holds the rank on the branch board alone: the quality board does not use it, and nothing is filled in or weighted anew for it', () => {
-    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
+    const Q = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-quality/firms.json.gz')))).map(steady), quality = require('../src/scoring/formulas/quality/index.js'), { qualityRoute } = require('../src/scoring/quality-route.js');
     const onQuality = (snaps) => switched(() => S.scoreUniverse(snaps, quality, { classify: qualityRoute, growthBoost: false })), onBranch = (snaps) => switched(() => S.scoreUniverse(snaps, formulas)), one = (rows, t) => rows.find((r) => r.ticker === t), axes = (r) => r._axes.map((a) => [a.key, a.pct, a.weight]);
     const sure = Q.map((x) => change(x, (s) => { s.freeCashFlowSign = { value: 1, end: '2026-09-30' }; })), open = onQuality(Q), known = onQuality(sure);
     for (const t of ['JNJ', 'EXEL']) {
