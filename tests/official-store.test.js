@@ -533,7 +533,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
   });
 
   await check('readings: the step for the gate names the firms outside the list and gives the rest unchanged', () => {
-    const { forAdmissionGate } = require('../lib/annual-report-readings.js'), all = forAdmissionGate(JSON.parse(fs.readFileSync(path.join(__dirname, '../configs/annual-report-readings.json')))), two = Object.keys(all).slice(0, 2), d = path.join(fresh('readings'), 'd.json'), out = path.join(fresh('readings'), 'r.json');
+    const { mergeForGate } = require('../lib/annual-report-readings.js'), { FILES } = require('../scripts/annual-report-readings-input.js'), all = mergeForGate(FILES.map((n) => [n, JSON.parse(fs.readFileSync(path.join(__dirname, '../configs', n)))])).readings, two = Object.keys(all).slice(0, 2), d = path.join(fresh('readings'), 'd.json'), out = path.join(fresh('readings'), 'r.json');
     put(d, [...two, '0000000007'].map((cik) => ({ ticker: cik, cik })));
     const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/annual-report-readings-input.js'), '--dates', d, '--out', out], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(fs.readFileSync(out)), Object.fromEntries(two.map((c) => [c, all[c]]))); assert.equal(JSON.parse(r.stdout).ofOtherFirms.length, Object.keys(all).length - 2);
