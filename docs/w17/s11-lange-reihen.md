@@ -28,6 +28,7 @@ Total assets and current liabilities stay in the store. With them `capitalEffici
 
 - 901 of 1,448 admitted firms get older years. The rest: 207 print no operating result, 141 have fewer than seven years, 12 no printed year, 187 fail one of the five conditions.
 - Against an independent reading of the printed rows since 2009 (draft pull request #304): revenue 6,374 of 6,374 equal, operating income 6,382 of 6,384 (Rayonier 2012 and 2013: the newer 10-Ks give the figures used here), assets 6,009 and current liabilities 5,851 without a difference.
+- Statement store: 13.47 to 14.14 MB (2,168 firms, everything outside `longYears` unchanged). A snapshot with the block grows by 0.8 KB, all of them by 0.74 MB. The export does not show the series.
 - Learned threshold of the growth boards: 0.143 today, 0.193 with seven official years, 0.304 with the long ones. Firms with a deduction: 377 (of a pool of 9,025), 141, 214 (of 1,406).
 - Of the 42 firms that lost their deduction 6 have today's factor again, among them NRG, Boeing and Vertex. Of the others most see the same history as today but fall short of the higher threshold.
 
