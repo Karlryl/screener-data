@@ -1588,8 +1588,6 @@ Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahr
 
 Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
 
-Honeywell, Hecla Mining und Janus Living (Handeinträge vom selben Tag, mit eigenem Text im Grund) stehen seit dem 28.12.2026 in derselben Tabelle statt unter `reviewHolds`. Kein gezeigter Wert ändert sich dadurch; neu ist, dass die Sperre mit dem nächsten Bericht von selbst endet.
-
 ## 28.12.2026: Dreijahreswachstum mit einem verkauften Geschäft nur im ersten Jahr
 
 Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Geschäft, das vierte bleibt in der alten Abgrenzung. Das gezeigte Wachstum über drei Jahre vergleicht dann zwei verschiedene Firmen. 35 Firmen mit 63 Notierungen sind aus den Berichten belegt und bleiben leer, jede mit einem Satz als Grund. Die rechte Spalte rechnet beide Jahre ohne das Geschäft („mindestens“: nur ein Teil des Geschäfts ist beziffert; „etwa“: ein kleiner Teil der Sparte blieb).
