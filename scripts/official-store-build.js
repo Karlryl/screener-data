@@ -14,7 +14,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { spawnSync } = require('node:child_process');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
-const { loadManifest, unfinished, usableRows, changedFiles } = require('../lib/official-store-inputs.js');
+const { loadManifest, unfinished, usableRows, changedFiles, shareEvidence } = require('../lib/official-store-inputs.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const ROOT = path.join(__dirname, '..'), FLOOR_USD = '800000000', CASH = 'official-cash-balance.js';
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -22,15 +22,15 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 /** The steps: [part, script, arguments, file whose field asOf has to be the data day (null: the file has none)]. */
 function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }) {
   const i = (...x) => path.join(inputs, ...x), o = (...x) => path.join(out, ...x), universe = ['--universe', o('universe.json')], sec = ['--sec', i('sec')], day = ['--as-of', asOf];
-  const withInstances = (dir) => (fs.existsSync(dir) && fs.readdirSync(dir).length ? ['--instances', dir] : []);
+  const withFolder = (name, dir) => (fs.existsSync(dir) && fs.readdirSync(dir).length ? [name, dir] : []), withInstances = (dir) => withFolder('--instances', dir);
   return [
-    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), '--out', o('statements')], 'statements/report.json'],
+    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), ...withFolder('--predecessors', i('predecessors')), '--out', o('statements')], 'statements/report.json'],
     ['rounding', 'filed-precision-report.js', ['--statements', o('statements'), '--precision', i('precision'), ...withInstances(i('precision-instances')), '--out', o('rounding')], 'rounding/report.json'],
     ['dates', 'report-dates-report.js', [...sec, ...universe, '--history', history, '--calendar', calendar, ...day, '--out', o('dates')], 'dates/report.json'],
     ['sector', 'sic-sector-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--out', o('sector')], 'sector/report.json'],
-    ['shares', 'sec-official-shares-report.js', ['--cache', i('shares'), '--subs', i('sec', 'subs'), ...universe, '--snapshots', snapshots, '--prices', prices, ...day, '--out', o('shares')], 'shares/report.json'],
+    ['shares', 'sec-official-shares-report.js', ['--cache', i('shares'), '--subs', i('sec', 'subs'), ...universe, '--snapshots', snapshots, '--prices', prices, ...shareEvidence(inputs), ...day, '--out', o('shares')], 'shares/report.json'],
     ['new-shares', 'sec-new-shares-report.js', ['--shares', o('shares'), '--subs', i('sec', 'subs'), ...day, '--cache', i('new-shares', 'cache.ndjson'), '--out', o('new-shares')], null],
-    ['size', 'official-size-report.js', ['--shares', o('shares'), '--fsn', i('shares', 'fsn'), ...day, '--floor', FLOOR_USD, '--cover', i('cover', 'cover.ndjson'), '--new-shares', o('new-shares', 'new-shares.json'), '--out', o('size')], 'size/report.json'],
+    ['size', 'official-size-report.js', ['--shares', o('shares'), '--fsn', i('shares', 'fsn'), ...day, '--floor', FLOOR_USD, '--cover', i('cover', 'cover.ndjson'), '--new-shares', o('new-shares', 'new-shares.json'), '--facts', i('sec', 'facts'), '--out', o('size')], 'size/report.json'],
     ['readings', 'annual-report-readings-input.js', ['--dates', o('dates', 'listings.json'), '--out', o('readings.json')], null],
     // The day the filing lists are complete for is the data day: the index of that day has been read.
     ['admission', 'official-admission-report.js', ['--dates', o('dates'), '--statements', o('statements'), '--size', o('size'), '--sector', o('sector'), '--code-release', path.join(ROOT, 'configs', 'sic-code-release.json'), ...day, '--fetched-at', asOf, '--readings', o('readings.json'), '--out', o('admission')], 'admission/report.json'],

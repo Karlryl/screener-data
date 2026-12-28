@@ -81,3 +81,4 @@ State of 2026-12-26: not finished. The build ran on the raw data of 2026-12-22 f
 13. A period end after the data day in an admitted firm is packed without a word (none in 1,805 firms on 2026-12-19).
 14. If SEC answers 403 and not 404 for a single missing file, three of them in a row still stop a run. An unread page of receipts gives an empty field without an entry on the open list.
 15. Second AI: on the programs, then on the switch.
+16. **Old registrants are not read.** The build joins a firm with the registrant it followed (`--predecessors`) when the input folder holds `predecessors/` with `facts/`, `subs/`, `print/` and `ciks.json`. `scripts/official-store-inputs.js` does not fill that folder yet, so in a real run Exxon Mobil and Expro keep their own reports alone (docs/w17/s8-neulinge.md).

@@ -409,6 +409,21 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     for (const [, script] of order) if (script !== 'official-cash-balance.js') assert.ok(fs.existsSync(path.join(__dirname, '../scripts', script)), script);
   });
 
+  await check('the rules on share counts and the join with an old registrant get what they need, in the reading as in the build', async () => {
+    const seen = [], normal = scripts(), dir = fresh('evidence'); await input(dir, D1, { run: async (n, a) => { if (n === 'sec-official-shares-report.js') seen.push(a); return normal(n, a); } });
+    const evidence = ['--print', path.join(dir, 'print'), '--faces', path.join(dir, 'sec', 'face'), '--facts', path.join(dir, 'sec', 'facts')], within = (a) => a.slice(a.indexOf('--print'), a.indexOf('--print') + 6);
+    const argsOf = (part) => steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' }).find(([p]) => p === part)[2];
+    assert.ok(seen.length > 0); for (const a of [...seen, argsOf('shares')]) assert.deepEqual(within(a), evidence);
+    const names = (script) => [...fs.readFileSync(path.join(__dirname, '../scripts', script), 'utf8').matchAll(/'(--[a-z-]+)'/g)].map((x) => x[1]);
+    for (const [part, script, args] of steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' })) if (['statements', 'shares', 'size'].includes(part)) for (const x of args.filter((y) => y.startsWith('--'))) assert.ok(names(script).includes(x), script + ' knows ' + x);
+    assert.equal(arg(argsOf('size'), '--facts'), path.join(dir, 'sec', 'facts'), 'without it the count check never runs'); assert.ok(!argsOf('size').includes('--class-rights'), 'an open question of method');
+    assert.ok(!argsOf('statements').includes('--predecessors')); put(path.join(dir, 'predecessors', 'ciks.json'), '{}'); assert.equal(arg(argsOf('statements'), '--predecessors'), path.join(dir, 'predecessors'));
+  });
+  await check('the build takes the list of official figures from where the daily pull publishes it', () => {
+    const read = (n) => fs.readFileSync(path.join(__dirname, '../.github/workflows', n), 'utf8'), there = 'outputs/findash-export/v1';
+    assert.ok(read('daily-pull.yml').includes('cp -r ../' + there + '/. ' + there + '/')); assert.ok(read('official-store.yml').includes('git show FETCH_HEAD:' + there + '/sec/official-view.json'));
+  });
+
   await check('package: every refusal names itself and nothing is written', async () => {
     const first = packed(good, anew), before = unpack(first.out, first.pointer);
     const refused = (reason, { change = () => {}, inputs = anew, more = {} } = {}) => { const p = fresh('bad'); fs.cpSync(good, p, { recursive: true }); change((n, f) => { const file = path.join(p, n), x = JSON.parse(fs.readFileSync(file)); put(file, f(x) || x); }, p); const r = packed(p, inputs, more); assert.ok(r.reasons.some((x) => x.startsWith(reason + ':')), reason + ' in ' + JSON.stringify(r.reasons)); assert.deepEqual([r.pointer, fs.existsSync(r.out)], [null, false], reason); return r.reasons; };
