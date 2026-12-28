@@ -25,20 +25,16 @@ test('the filing of the year files the quarter itself with another amount (Post 
   assert.deepEqual(after([q4], facts(['OperatingIncomeLoss', 'b3', 'n3', 198.1 * M], ['OperatingIncomeLoss', 'b3', 'n9', 637.6 * M]), 'operatingIncome'), [198.0 * M], 'one printed unit is rounding');
 });
 
-test('an amount under a wrong date speaks against nothing where filings since then say so: the year under the dates of its last quarter (Tractor Supply)', () => {
+test('an amount under a wrong date speaks against nothing only where one filing says so outright: the year under the dates of its last quarter (Tractor Supply)', () => {
   const q4 = derived('q4', 227 * M, [['k', 'year', 1096 * M], ['a3', 'm9', 869 * M]], M), run = (...rows) => after([q4], facts(['Revenues', 'k', 'year', 1096 * M], ['Revenues', 'a3', 'm9', 869 * M], ...rows))[0], wrong = ['Revenues', 'k', 'q4', 1096 * M];
-  assert.deepEqual([run(wrong), run(wrong, ['Revenues', 'b3', 'm9', 869 * M])], [OTHER_QUARTER, 227 * M], 'the nine months from before it prove nothing, the ones a year later do');
-  assert.deepEqual([run(['Revenues', 'k', 'q4', 1095 * M], ['Revenues', 'b3', 'm9', 869 * M]), run(wrong, ['Revenues', 'b3', 'm9', 0])], [OTHER_QUARTER, OTHER_QUARTER], 'another amount than the year, or nothing left for the nine months');
-  assert.equal(run(wrong, ['Revenues', 'b1', 'q1', 179 * M], ['Revenues', 'b2', 'q2', 430 * M], ['Revenues', 'b3', 'q3', 260 * M]), 227 * M, 'or its three quarters, one a report');
-  // The filings since then have to come to the very quarter shown. Here the year is right with nine months of 20, and the third quarter was corrected once more after it.
-  const corrected = derived('q4', -10 * M, [['k', 'year', 70 * M], ['a3', 'm9', 80 * M]], M), rows = [['k', 'year', 70], ['a3', 'm9', 80], ['k', 'm9', 20], ['k', 'h1', 20], ['b2', 'h1', 20], ['b3', 'q3', 10]].map(([f, p, v]) => ['Revenues', f, p, v * M]);
-  assert.deepEqual(after([corrected], facts(...rows)), [TWO_BASES]);
-  // And all of them have to: the annual report has nothing for the third quarter, so the year is that of the fourth, and the 40 of a year later belong to other books.
-  const both = derived('q4', -10 * M, [['k', 'year', 30 * M], ['a3', 'm9', 40 * M]], M), split = [['k', 'year', 30], ['k', 'q4', 30], ['k', 'q1', 0], ['k', 'q3', 0], ['b1', 'q1', 0], ['b2', 'q2', 0], ['b3', 'q3', 40]].map(([f, p, v]) => ['Revenues', f, p, v * M]);
-  assert.deepEqual(after([both], facts(['Revenues', 'a3', 'm9', 40 * M], ...split)), [OTHER_QUARTER]);
-  // The rest has to be given with the longer period or after it: here the half year of 40 comes last, and the first quarter was taken out of it in between.
-  const half = [printed('q2', 'a2', 30 * M), printed('q1', 'a1', 30 * M)], order = (first) => after(half, facts(['Revenues', 'a1', 'q1', 30 * M], ['Revenues', 'a2', 'q2', 30 * M], ['Revenues', 'a3', 'q2', 40 * M], ['Revenues', 'a3', 'h1', 40 * M], ['Revenues', first, 'q1', 10 * M], ['Revenues', 'b2', 'h1', 40 * M]))[0];
-  assert.deepEqual([order('b1'), order('b3')], [LATER, 30 * M]);
+  assert.deepEqual([run(wrong), run(wrong, ['Revenues', 'b3', 'm9', 869 * M])], [OTHER_QUARTER, OTHER_QUARTER], 'the nine months of another report prove nothing, neither from before it nor a year later: they can come from another correction');
+  assert.deepEqual([run(wrong, ['Revenues', 'k', 'm9', 869 * M]), run(wrong, ['Revenues', 'b3', 'm9', 869 * M], ['Revenues', 'b3', 'year', 1096 * M]), run(wrong, ['Revenues', 'b3', 'q4', 227 * M])], [227 * M, 227 * M, 227 * M], 'the filing itself or one after it gives the year and the nine months together, or the quarter');
+  assert.deepEqual([run(['Revenues', 'k', 'q4', 1095 * M], ['Revenues', 'k', 'm9', 869 * M]), run(wrong, ['Revenues', 'k', 'm9', 869 * M], ['Revenues', 'b3', 'm9', 0], ['Revenues', 'b3', 'year', 1096 * M])], [OTHER_QUARTER, OTHER_QUARTER], 'another amount than the year, or a filing after it that says something else');
+  const three = [['q1', 179], ['q2', 430], ['q3', 260]];
+  assert.deepEqual([run(wrong, ...three.map(([p, v]) => ['Revenues', 'k', p, v * M])), run(wrong, ...three.map(([p, v], i) => ['Revenues', ['b1', 'b2', 'b3'][i], p, v * M]))], [227 * M, OTHER_QUARTER], 'or its three quarters, all in one report');
+  // Blind reading of 2026-12-28: the second quarter is corrected from 30 to 40, the first one to nothing and later to 10. Half a year of 40 less 10 only looks like the old 30.
+  const rest = (one, two, fresh, last) => after([printed('q2', 'a2', two * M), printed('q1', 'a1', one * M)], facts(['Revenues', 'a1', 'q1', one * M], ['Revenues', 'a2', 'q2', two * M], ['Revenues', 'a3', 'q2', fresh * M], ['Revenues', 'a3', 'h1', fresh * M], ['Revenues', 'b2', 'h1', fresh * M], ['Revenues', 'b3', 'q1', last * M]));
+  assert.deepEqual([rest(30, 30, 40, 10), rest(57, 47, 63, 16)], [[LATER, LATER], [LATER, LATER]]);
 });
 
 test('the same double date in two years is no proof: both first quarters can have been corrected (H&R Block, first quarters of 2025 and 2026)', () => {
@@ -54,20 +50,20 @@ test('two quarters corrected to the same amount are both contradicted: equal amo
   assert.deepEqual(after(cells(), facts(...own, ['Revenues', 'b1', 'q1', 80 * M], ['Revenues', 'b1', 'q2', 80 * M], ['Revenues', 'b2', 'q1', 100 * M])), [80 * M, 100 * M], 'a filing after it gives the first amount again (Cimpress)');
 });
 
-test('a period inside another one with the same amount: a wrong date only where filings since then say so (second blind reading of 2026-12-28)', () => {
-  const run = (first, ...rows) => { const cells = [printed('q2', 'a2', 25 * M), ...(first === null ? [] : [printed('q1', 'a1', first)])]; return after(cells, facts(['Revenues', 'a2', 'q2', 25 * M], ...(first === null ? [] : [['Revenues', 'a1', 'q1', first]]), ...rows)); };
+test('a period inside another one with the same amount: a wrong date only where one filing says so (second blind reading of 2026-12-28)', () => {
+  const run = (first, ...rows) => { const cells = [printed('q2', 'a2', 25 * M), printed('q1', 'a1', first)]; return after(cells, facts(['Revenues', 'a2', 'q2', 25 * M], ['Revenues', 'a1', 'q1', first], ...rows)); };
   const b2 = [['Revenues', 'b2', 'q2', 25 * M], ['Revenues', 'b2', 'h1', 25 * M]], again = (first, second = 25) => [['Revenues', 'b3', 'q1', first * M], ['Revenues', 'b3', 'q2', second * M]];
   assert.deepEqual(run(15 * M, ...b2), [25 * M, SUM], 'the first quarter can have been taken out: its own old 15 are no proof');
-  assert.deepEqual([run(15 * M, ...b2, ...again(15)), run(15 * M, ...b2, ...again(0)), run(15 * M, ...b2, ...again(5))], [[25 * M, 15 * M], [25 * M, LATER], [25 * M, LATER]], 'the next filing decides');
+  assert.deepEqual([run(15 * M, ...b2, ...again(15)), run(15 * M, ...b2, ...again(0)), run(15 * M, ...b2, ...again(5))], [[25 * M, 15 * M], [25 * M, LATER], [SUM, LATER]], 'the next filing gives both quarters');
   assert.deepEqual(run(15 * M, ...b2, ['Revenues', 'b3', 'q1', 15 * M]), [SUM, SUM], 'the second quarter can be 10: only its own old page speaks for the 25');
-  assert.deepEqual(run(15 * M, ['Revenues', 'b2', 'q2', 20 * M], ['Revenues', 'b2', 'h1', 20 * M]), [LATER, SUM], 'no other filing and no page bears one of the two out');
+  assert.deepEqual(run(15 * M, ['Revenues', 'b2', 'q2', 20 * M], ['Revenues', 'b2', 'h1', 20 * M]), [LATER, SUM], 'no filing bears one of the two out');
   assert.deepEqual(run(0, ...b2), [25 * M, 0], 'nothing before the listing');
-  // A half year and a last quarter with the same amount: neither holds the other, so the time between them, here with a loss in it, says nothing about the half year.
+  // A half year and a last quarter with the same amount: neither holds the other.
   const loss = [printed('q4', 'k', 25 * M), printed('q3', 'a3', -25 * M), printed('q2', 'a2', 25 * M), printed('q1', 'a1', 15 * M)];
   assert.deepEqual(after(loss, facts(['Revenues', 'k', 'q4', 25 * M], ['Revenues', 'k', 'h1', 25 * M], ['Revenues', 'b3', 'm9', 15 * M])).slice(2), [SUM, SUM]);
-  // LandBridge 2025: the page of the quarter bears out one of the two dates, but nothing since then gives the half year before it.
+  // LandBridge 2025: nine months under the amount of their last quarter. The half year a year later is another filing; only one that gives it with the third quarter proves the date.
   const cells = [printed('q3', 'a3', 2656 * K), printed('q2', 'a2', -57653 * K), printed('q1', 'a1', 10776 * K)], land = (...rows) => after(cells, facts(['Revenues', 'a1', 'q1', 10776 * K], ['Revenues', 'a2', 'q2', -57653 * K], ['Revenues', 'a3', 'q3', 2656 * K], ['Revenues', 'a3', 'm9', 2656 * K], ...rows));
-  assert.deepEqual([land(), land(['Revenues', 'b2', 'h1', -46877 * K])], [[2656 * K, SUM, SUM], [2656 * K, -57653 * K, 10776 * K]]);
+  assert.deepEqual([land(), land(['Revenues', 'b2', 'h1', -46877 * K]), land(['Revenues', 'a3', 'h1', -46877 * K])], [[2656 * K, SUM, SUM], [2656 * K, SUM, SUM], [2656 * K, -57653 * K, 10776 * K]]);
 });
 
 test('a loss entered without its minus disputes nothing, neither the quarter nor a sum (U-Haul 2025)', () => {

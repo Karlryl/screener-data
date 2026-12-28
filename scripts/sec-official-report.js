@@ -17,6 +17,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
+const { namesOf } = require('../lib/sec-profit-rows.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
@@ -230,7 +231,7 @@ function processFirm({ cik, listings }, opt) {
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
   const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
-  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik) }, official = officialStatements(facts, { ...basis, registrant });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik), names: namesOf(subs) }, official = officialStatements(facts, { ...basis, registrant });
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;

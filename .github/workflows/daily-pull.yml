@@ -3268,9 +3268,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v4-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-latest-report-v3-
+            sec-latest-report-v4-
       # Asked a second time when nothing came: one failed answer would make the start state count, and what is saved from it would replace the good state.
       - name: Wait before the second try (box)
         if: steps.box.outputs.cache-matched-key == ''
@@ -3281,18 +3281,18 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v4-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-latest-report-v3-
+            sec-latest-report-v4-
       - name: Restore state of the official SEC quarters
         id: series
         continue-on-error: true
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v4-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-quarter-series-v3-
+            sec-quarter-series-v4-
       - name: Wait before the second try (series)
         if: steps.series.outputs.cache-matched-key == ''
         run: sleep 90
@@ -3302,9 +3302,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v4-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            sec-quarter-series-v3-
+            sec-quarter-series-v4-
       - name: Update newest SEC reports (fail-soft)
         id: update
         continue-on-error: true
@@ -3320,7 +3320,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/state.json.gz
-          key: sec-latest-report-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-latest-report-v4-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload newest SEC reports
         if: steps.update.outcome == 'success'
         continue-on-error: true
@@ -3347,7 +3347,7 @@ jobs:
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: outputs/sec-latest/quarters-state.ndjson.gz
-          key: sec-quarter-series-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          key: sec-quarter-series-v4-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Check official SEC quarters (fail-soft)
         id: folder
         if: steps.quarters.outcome == 'success'
