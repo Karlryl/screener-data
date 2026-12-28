@@ -3,6 +3,7 @@
 // Dow and CSX are cut from SEC's data sets and pages; the made-up firm prints a small sheet that adds up.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { officialStatements } = require('../lib/sec-official-statements.js');
+const { ownConcepts } = require('../lib/sec-statement-page.js');
 const OTHER_MEASURES = require('../configs/sec-other-measures.json').entries;
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-balance-days', name + '.json'), 'utf8'));
 const day = (c, end, asOf = '2026-12-19') => officialStatements({ cik: c.cik, facts: c.facts }, { asOf, prints: c.prints }).balance.find((r) => r.end === end);
@@ -226,4 +227,29 @@ test('two sheets in the same unit that differ by one unit are a correction, neve
   // Thousands against millions: exactly half a million may be rounded either way; more than that is no rounding.
   assert.deepEqual([read(2231500e3, 2231e6, [500, 5e5]), read(2231500e3, 2232e6, [500, 5e5])].map(mio), [2231.5, 2231.5]);
   assert.equal(read(2231501e3, 2231e6, [500, 5e5]).value, null, 'one thousand beyond the half');
+});
+
+test('a page in millions that prints a decimal is as fine as its decimal: a correction by 0.3 million is seen', () => {
+  // Two own rows of the size of the others; every amount carries a decimal, as on the pages of Carlisle ("$ in Millions", 5,496.0).
+  const read = (now, decimals) => {
+    const c = firm(next({ currentLiabilities: 80, cash: 100 }));
+    for (const accn of ['first', 'next']) if (decimals) for (const [i, k] of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'].entries()) c.prints[accn][0].rows.push({ concept: 'own:Row' + k, label: 'Row ' + k, values: { [accn === 'first' ? '202506|0' : '202606|0']: (i + 1) * 1e6 + 3e5 } });
+    c.prints.next[0].rows.find((r) => r.concept === 'us-gaap:LiabilitiesCurrent').values['202506|0'] = now;
+    return mio(day(c, D).currentLiabilities);
+  };
+  assert.deepEqual([read(80.3e6, true), read(80e6, true)], ['later-filing-prints-another-figure', 80]);
+  assert.equal(read(80.3e6, false), 80, 'whole millions beside it: the amount can be a rounding');
+});
+
+test("a firm's own row has one name in the data sets and in the pages of a filing (Apnimed)", () => {
+  const own = (c, accn, prefix) => { for (const r of c.prints[accn][0].rows) if (/PropertyPlant/.test(r.concept)) r.concept = prefix + ':Rigs'; };
+  const read = (at, map = ownConcepts) => { const c = firm({ accn: 'next', form: '10-Q/A', filed: '2026-08-01', own: D, at }); own(c, 'first', 'own'); own(c, 'next', 'apmd'); map(c.prints.next); return c; };
+  // The corrected report of the day, read from a page, with equity rows that give no sum: it answers for the day, although the first one names a row otherwise.
+  const whole = (map) => { const c = read({ whole: true, cash: 90, marketable: 60, capital: null, retained: null }, map); for (const p of ['first', 'next']) c.prints[p][0].rows = c.prints[p][0].rows.filter((r) => !/CommonStock|Retained/.test(r.concept)); return day(c, D).cash; };
+  assert.deepEqual([mio(whole()), whole().accn], [90, 'next']);
+  assert.equal(whole((x) => x).value, null, 'without one name the sheet passes as a part and its new amount as a contradiction');
+  // The other direction: a later part that prints the own row with another amount.
+  const debt = (now, map = ownConcepts) => { const c = firm(next({ debt: now })); c.prints.first[0].rows.find((r) => r.label === 'Long-term debt').concept = 'own:LongTermDebtNet'; c.prints.next[0].rows.find((r) => r.label === 'Long-term debt').concept = 'apmd:LongTermDebtNet'; map(c.prints.next); return mio(day(c, D).longTermDebtNoncurrent); };
+  assert.deepEqual([debt(130), debt(120)], ['later-filing-prints-another-figure', 120]);
+  assert.equal(debt(130, (x) => x), 120, 'without one name the correction is not seen');
 });

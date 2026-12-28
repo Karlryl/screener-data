@@ -19,7 +19,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { yearPairs } = require('../lib/sec-long-years.js');
-const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { statementPages, ownConcepts, readPage } = require('../lib/sec-statement-page.js');
 const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
@@ -188,7 +188,7 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
     // A list that names no income statement (or holds an error text) is a page not read: it stands as an income statement without rows, marked like those of withParts.
     const unlisted = found.income.length ? [] : [{ kind: 'income', rows: [], partsNotRead: { page: 'FilingSummary.xml', why: 'no income statement listed' } }];
-    prints[doc.accn] = [...unlisted, ...['income', 'cash', 'balance'].flatMap(read)];
+    prints[doc.accn] = ownConcepts([...unlisted, ...['income', 'cash', 'balance'].flatMap(read)]);
   }
   return withAccuracy(prints, accuracyOf(opt.accuracy, cik));
 }

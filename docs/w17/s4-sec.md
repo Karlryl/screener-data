@@ -293,7 +293,9 @@ Open from the same review, handled in step 4b: totals printed beside their parts
   a title the page list did not know; now it does (the only one among 3,659 stored filings).
 - A quarter is disputed when a later filing prints it, or a period it was calculated from, under the same concept with another amount in a row
   that could not be taken (`later-filing-prints-another-figure`). A turned sign alone disputes nothing, nor does a single row of a sum. Years already
-  followed the newest filing.
+  followed the newest filing. Another amount is one more than half the rougher unit of the two prints away: two prints in the same unit have to be
+  equal, a correction by one unit is no rounding. Only for a quarter calculated from two periods the roundings add up. The unit is the one really
+  printed (`pageHalf`): many pages "in Millions" print a decimal, which counts when a third of the amounts have it.
 - A total that stands under the quarter and the year with one amount shows that the quarter column carries the year (L3Harris filed its revenue of
   2025, 21.9 billion, under the dates of the last quarter; also AZZ, NiSource, HF Sinclair, American Superconductor in single filings). That column
   answers for no quarter (`year-printed-as-a-quarter`); where the year itself is printed the quarter comes from year minus nine months.
@@ -623,7 +625,10 @@ Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and so
   `depends-on-a-figure-without-proof`.
   Equal equity excuses nothing. A repeat is no change within half the rougher unit of the two sheets, so in the same unit only when it is equal (Chemours, CSX and NCR Voyix corrected sums by
   one million), or within the accuracy the later filing states for
-  that amount (SEC's notes data sets, `lib/sec-stated-accuracy.js`; whole dollars count as the accuracy of a filing when a tenth of its amounts state them; Avnet prints 12,209.1 for 12,209.147 and states tenths of a million). Zeros at the end
+  that amount (SEC's notes data sets, `lib/sec-stated-accuracy.js`; whole dollars count as the accuracy of a filing when a tenth of its amounts state them; Avnet prints 12,209.1 for 12,209.147 and states tenths of a million). A page in millions that prints a decimal is as
+  fine as its decimal (`pageHalf`). A firm's own rows are `own:X` in the data sets and carry the firm's prefix in the pages (`apmd:X`); pages are read with the name of
+  the data sets (`ownConcepts`, only when a filing has exactly one prefix that is no standard one), else a corrected filing would seem to lack the row and a later change
+  of it would not be seen (Apnimed). Zeros at the end
   prove nothing: Ally Financial's 192,877 became 192,800 by a restatement. Without a stated accuracy (filings before July 2023) a rougher repeat empties
   the row. An amount that is the total of another day is a wrong date and is ignored.
 - A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`), with one exception (decision of the second AI, 2026-12-28): where the issuer
