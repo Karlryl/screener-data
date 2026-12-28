@@ -22,7 +22,7 @@ DraftKings prints 498,291,090 class A and 393,013,951 class B shares on the cove
 | `issue-in-the-quarter` | one class, and the balance sheet of the same day shows the count within 5 % | stays |
 | `proven-exchangeable`, `proven-issue`, `proven-split` | `configs/share-count-gaps.json` proves the gap for the count of this filing | stays |
 | `fits-without-units` | a value by right of exchange (`lib/share-class-rights.js`) counts units that the average leaves out; only the shares without units are compared, so a wrong number of units is not found here | stays |
-| `fits-in-the-printed-unit` | the filing prints the average in thousands or millions and tags the bare number as shares; net income over earnings per share of the same filing proves the unit, and in it the count fits | stays |
+| `average-in-another-unit` | the average cannot be used: count and average are about a thousand or a million times apart, and net income over earnings per share of the same filing proves that the average is the wrong one (printed in thousands or millions, tagged as shares). Nothing is scaled; without that proof it stays a gap, because a cover count can be a thousand times too high as well | stays, not checked |
 | `fits-without-convertible-notes` | the count fits once the shares that convertible notes would become (tagged in the same filing) are taken off the diluted average; the notes are debt and stand on no cover | stays |
 | `count-gap-unexplained` | any other gap, in both directions | empty; a count below the average may still prove the size floor (`count-below-the-average`), a count above it proves nothing, because it may be too high |
 | `not-compared` | no average, or one more than 200 days from the count | stays, named in the report |

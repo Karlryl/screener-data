@@ -53,15 +53,16 @@ test('a count below the average may prove the floor, one above it may be too hig
 // The filings of the quarter to 2026-09-30 (Nutanix: 2026-10-31, Post: the year): cover count, average, net income and earnings per share as tagged.
 const filing = (start, end, tags) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries(tags).map(([c, v]) => [c, { units: { [/^Earnings/.test(c) ? 'USD/shares' : /^NetIncome/.test(c) ? 'USD' : 'shares']: [fact(start, end, v, '2026-11-19', '10-K')] } }])) } });
 const DIL = 'WeightedAverageNumberOfDilutedSharesOutstanding', EPS = 'EarningsPerShareDiluted', NET = 'NetIncomeLoss', NOTES = 'IncrementalCommonSharesAttributableToConversionOfDebtSecurities', Q = ['2026-07-01', '2026-09-30'];
-test('an average printed in thousands or millions and tagged as shares is read in its printed unit (McDonald\'s, Cytokinetics, Nutanix)', () => {
+test('an average printed in thousands or millions and tagged as shares is no evidence against the cover, and the state says so (McDonald\'s, Cytokinetics, Nutanix)', () => {
   const state = (count, start, end, tags) => shareCountGap(record([row('', count, 'X')]), averageShares(filing(start, end, tags), AS_OF));
   for (const [count, unit, start, end, tags] of [[705784744, 1e6, ...Q, { [DIL]: 708.3, [NET]: 2486e6, [EPS]: 3.51 }], [139303351, 1e3, ...Q, { [DIL]: 139045, [NET]: -190069e3, [EPS]: -1.37 }], [272590654, 1e3, '2026-08-01', '2026-10-31', { [DIL]: 294602, [NET]: 143649e3, [EPS]: 0.49 }]]) {
-    const gap = state(count, start, end, tags); assert.equal(gap.state, 'fits-in-the-printed-unit'); assert.ok(Math.abs(gap.ratio - count / tags[DIL] / unit) < 1e-9);
+    const gap = state(count, start, end, tags); assert.deepEqual(gap, { state: 'average-in-another-unit', ratio: count / tags[DIL] }, 'the ratio stays that of the filed figure');
+    const r = record([row('', count, 'X')]); assert.equal(applyShareCountGap(r, gap), r);
     // Only the income and the earnings per share of the same filing prove the unit: a count a thousand times too high looks the same.
     for (const other of [{ [NET]: undefined }, { [EPS]: undefined }, { [NET]: tags[NET] / unit }, { [NET]: tags[NET] * 2 }]) assert.equal(state(count, start, end, Object.fromEntries(Object.entries({ ...tags, ...other }).filter(([, v]) => v !== undefined))).state, 'count-gap-unexplained');
     const mixed = filing(start, end, tags); for (const c of [NET, EPS]) Object.values(mixed.facts['us-gaap'][c].units)[0][0].accn = 'another';
     assert.equal(shareCountGap(record([row('', count, 'X')]), averageShares(mixed, AS_OF)).state, 'count-gap-unexplained', 'income and earnings per share of another filing');
-    // In the printed unit the count still has to fit.
+    // A gap that is not about the unit alone stays a gap.
     assert.equal(state(count * 1.5, start, end, tags).state, 'count-gap-unexplained');
   }
 });

@@ -157,7 +157,7 @@ function main(argv) {
     const firmsOnBoard = [...new Map(board.filter((row) => gaps.has(row.cik)).map((row) => [row.cik, row])).values()];
     const held = firmsOnBoard.filter((row) => ['count-gap-unexplained', 'count-below-the-average'].includes(row.evidence.marketCap.reason));
     report.shareCountCheck = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (row) => gaps.get(row.cik).state), held: held.map((row) => ({ ticker: row.ticker, name: row.name, board: row.board, state: gaps.get(row.cik).state, ratio: gaps.get(row.cik).ratio })),
-      notCompared: firmsOnBoard.filter((row) => ['not-compared', 'no-facts-file'].includes(gaps.get(row.cik).state)).map((row) => ({ ticker: row.ticker, state: gaps.get(row.cik).state })) };
+      notCompared: firmsOnBoard.filter((row) => ['not-compared', 'no-facts-file', 'average-in-another-unit'].includes(gaps.get(row.cik).state)).map((row) => ({ ticker: row.ticker, state: gaps.get(row.cik).state })) };
   }
   if (proofs) {
     const firmsOnBoard = [...new Map(board.filter((row) => rights.has(row.cik)).map((row) => [row.cik, row])).values()];
