@@ -89,9 +89,9 @@ test('the expectations of the first day are met with the hold and red without it
     write('index.json', { generated_at: '2026-12-29T10:00:00.000Z', branches: Object.values(FIRMS).map(([b]) => b) });
     write('filter/universum.json', { rows: [OTHER, ...Object.keys(FIRMS)].map(row) });
     for (const [t, [b]] of Object.entries(FIRMS)) { const { ath, athReason } = athUndKurs(t); write(`full/${b}.json`, { profitable: [{ ticker: t, ath, ...(athReason ? { athReason } : {}) }], unprofitable: [] }); }
-    const file = path.join(__dirname, '..', 'data-health', 'erwartungen', 'pr-ath-1228.json');
+    const file = path.join(__dirname, '..', 'data-health', 'erwartungen', 'pr307.json');
     const { report } = await run({ exportBase: out, erwartungen: file });
-    return report.ergebnisse.map((e) => e.urteil);
+    return report.ergebnisse.filter((e) => e.id.startsWith('ath1228-')).map((e) => e.urteil);
   };
   assert.deepEqual(await measured(), Array(8).fill('erfüllt'));
   const now = F.table.reviewHolds; F.table.reviewHolds = withoutRows;
