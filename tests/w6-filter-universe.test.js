@@ -321,7 +321,7 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   const header = { schema: 'findash-export/v1', generated_at: generatedAt, generatedFromSnapshots: snapshots.length - 1 };
   write(path.join(v1Dir, 'index.json'), { ...header, branches: ['software-comm-services'] });
   write(path.join(v1Dir, 'full/software-comm-services.json'), { ...header, profitable: [{ ticker: 'PAY', ...boards.get('PAY').row }], unprofitable: [] });
-  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0] }] })) });
+  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0], ...(ticker === 'BANK' && { reasonText: 'Ein Satz.' }) }] })) });
   const options = { snapshotsDir, v1Dir, watchlistFile, athFile: path.join(dir, 'missing-ath.json') };
   const result = build(options);
   assert.equal(result.feed.rows.length, snapshots.length);
@@ -330,7 +330,14 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   assert.equal(outside.sc, undefined);
   assert.equal(outside.rk, undefined);
   assert.deepEqual(outside.aus, ['outside-watchlist', 'data-suspect']);
+  const aus = (t) => result.feed.rows.find((row) => row.t === t).aus; assert.ok(aus('BANK').includes('Ein Satz.') && !aus('BANK').includes('balance-sheet-bank'), 'the German reason of a run on official figures goes before its code'); assert.ok(aus('MIX').includes('dup-issuer'));
   assert.deepEqual(validateUniverse(result.feed, result.bytes), []);
+  // A firm without any proven growth shows none over three years either; the same rows of revenue stand behind both.
+  const bank = snapshots.find((x) => x.meta.ticker === 'BANK'), years = { ...bank.annual, annualRev: [133.1, 121, 110, 100].map((value) => ({ value })), annualRevEnds: ['2025-12-31', '2024-12-31', '2023-12-31', '2022-12-31'] };
+  write(path.join(snapshotsDir, 'BANK.json'), { ...bank, annual: years }); const three = build(options).feed.rows.find((row) => row.t === 'BANK'), list = JSON.parse(fs.readFileSync(path.join(v1Dir, 'excluded.json'), 'utf8'));
+  list.rows.flatMap((r) => r.beine).find((leg) => leg.ticker === three.t).reason = 'no-proven-growth'; write(path.join(v1Dir, 'excluded.json'), list);
+  const without = build(options).feed.rows.find((row) => row.t === three.t), { g3, g3b, aus: said, ...others } = three; assert.equal(g3, 10);
+  assert.deepEqual({ ...without, aus: null }, { ...others, aus: null }); assert.deepEqual(without.aus, said);
   write(path.join(v1Dir, 'index.json'), { ...header, generatedFromSnapshots: snapshots.length, branches: ['software-comm-services'] });
   assert.throws(() => build(options), /Snapshot\/board population mismatch/);
 });

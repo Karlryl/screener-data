@@ -1268,6 +1268,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
     overviewPeriod: r.overview == null ? null : r.overview.period ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
+  if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
   out.ath = athFor(r.ticker); // 2.2: ATH-Anzeige (null wenn nicht geseedet/Split-Wächter)
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
   ergaenzeBelegpunkte(out, snapshotStore); // 29.08.: Belegpunkte neben der Coverage-Behauptung
@@ -1298,6 +1299,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
+  if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
   out.ath = athFor(r.ticker); // 2.2
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
   ergaenzeBelegpunkte(out, snapshotStore); // 29.08.: s. mapBoardRow
@@ -1318,6 +1320,7 @@ function mapSurvivalRow(r, i) {
     lamps: r.lamps || [],
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
+  if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
   out.ath = athFor(r.ticker); // 2.2
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, 'main')); // card contract 23.11.
   return ergaenzeMarketCapClassesShadow(ergaenzeWachstumsBasis(ergaenzeWaehrungsbeleg(out), 'main')); // P88 additive shadow, last keys.

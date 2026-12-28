@@ -152,6 +152,8 @@ function zeile(e) {
     industry: !suspekt && meta && typeof meta.industry === 'string' && meta.industry || null,
     marketCap: !suspekt && Number.isFinite(e.marketCap) ? e.marketCap : null,
     revGrowthYoYPct: !suspekt && Number.isFinite(e.revGrowthYoYPct) ? e.revGrowthYoYPct : null,
+    // Official figures only: the board below whose ranking the firm is listed without a rank, and why in German (routeEntry in score.js).
+    ...(e.board && { board: e.board, reasonText: e.reasonText }),
   };
 }
 

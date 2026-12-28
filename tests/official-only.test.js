@@ -228,7 +228,81 @@ const child = (on, code) => {
     assert.deepEqual(r.errors, []);
     for (const [k, n] of Object.entries(seen)) assert.ok(n > 0, 'no firm of the test has ' + k);
   });
+  await check('barrier: the loss of a year and the newest quarter beside it have to be those of the record, after one definition of profit', () => {
+    const i = firms.findIndex((x) => x.timeseries.opIncQ?.[0] && x.annual.annualOpInc?.[0]), s = firms[i], file = path.join(good.out, s.meta.ticker + '.json'), was = fs.readFileSync(file), quarter = s.timeseries.opIncQ[0].value, end = s.annual.annualOpIncEnds[0], now = s.timeseries.opIncQEnds[0];
+    const at = (bend = () => {}) => exported((b) => { b.profitable[i].profitState = { definition: 'operatingIncome', year: { end, result: 'loss' }, quarter: { end: now, result: quarter > 0 ? 'profit' : 'loss' }, text: 'x' }; bend(b.profitable[i].profitState); }).errors;
+    assert.match(at().join(), /profitState .*, not what the record says/, 'the year has a profit');
+    try {
+      const loss = structuredClone(s); loss.annual.annualOpInc[0].value = -9e6; fs.writeFileSync(file, JSON.stringify(loss)); assert.deepEqual(at(), []);
+      for (const bend of [(x) => { x.quarter.result = quarter > 0 ? 'loss' : 'profit'; }, (x) => { x.quarter = null; }, (x) => { x.quarter.end = '2020-01-01'; }, (x) => { x.year.end = '2020-01-01'; }, (x) => { x.definition = 'netIncome'; }]) assert.match(at(bend).join(), /not what the record says/);
+    } finally { fs.writeFileSync(file, was); }
+  });
+  // A reason "not proven" beside a filled value of the same figure, in any file of the export (INBX: growth 550 % beside "growth not proven").
+  const held = (reason, board, reasonText = 'x') => ({ ticker: firms[0].meta.ticker, reason, board, reasonText });
+  const beside = (reason, board, more) => (b, x) => { x.rows.push(held(reason, board)); delete b.profitable[0].revGrowthYoYPct; Object.assign(b.profitable[0], more); };
+  const ttm = () => firms[0].metrics.fcfMarginTTM.value, hint = (label) => [`${label} wird nicht gezeigt, weil es fehlt.`];
+  Object.assign(barrier, {
+    'a growth beside the reason that no growth is proven, on another page than the reason': [(b, x) => { x.rows.push(held('no-proven-growth', 'energy')); }, /revGrowthYoYPct [-\d.]+ beside the reason no-proven-growth/],
+    'a three-year growth beside the reason that no growth is proven': [beside('no-proven-growth', 'energy', { g3: 5 }), /g3 5 beside the reason no-proven-growth/],
+    'a growth in the list of the firms without a rank itself': [(b, x) => { b.profitable.shift(); x.rows.push({ ...held('no-proven-growth', 'energy'), beine: [{ ...held('no-proven-growth', 'energy'), revGrowthYoYPct: 5 }] }); }, /revGrowthYoYPct 5 beside the reason no-proven-growth/],
+    'a growth of an older period without its end in the reason': [(b, x) => { x.rows.push(held('newest-report-without-growth', 'energy', 'Für den neuesten Bericht fehlt der Umsatz, das Wachstum ist damit nicht belegt.')); }, /revGrowthYoYPct [-\d.]+, whose period the reason does not name/],
+    'a cash margin beside the reason that the sign of the cash is not proven': [(b, x) => { beside('track-undecided', 'health-care', { fcfMarginPct: ttm() })(b, x); }, /fcfMarginPct [-\d.]+ beside the reason track-undecided/],
+    'a yield on earnings beside the reason that the profit of the year is not proven': [beside('track-undecided', 'energy', { ep: 5 }), /ep 5 beside the reason track-undecided/],
+    'a loss of the year beside the reason that the profit of the year is not proven': [beside('track-undecided', 'energy', { profitState: { year: { result: 'loss' } } }), /profitState .* beside the reason track-undecided/],
+    'a market value beside the reason that the size is not proven': [(b, x) => { x.rows.push(held('size-not-proven', undefined)); }, /marketCap [\d.]+ beside the reason size-not-proven/],
+    'a figure beside the sentence that it is not shown': [(b) => { Object.assign(b.profitable[0], { pe: 12, financialDataReasons: hint('P/E') }); }, /pe 12 beside "P\/E wird nicht gezeigt/],
+    'one of several figures a sentence says are not shown': [(b) => { Object.assign(b.profitable[0], { d52: -9, aus: ['Umsatzwachstum, P/S und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil es fehlt.'] }); }, /d52 -9 beside "Umsatzwachstum, P\/S und/],
+    'a sentence about a figure nobody has classed': [(b) => { b.profitable[0].aus = hint('Zinsdeckung'); }, /"Zinsdeckung wird nicht gezeigt.*names a figure nobody has classed/],
+    'a growth beside its own reason for being empty': [(b) => { b.profitable[0].revGrowthReason = 'Kein gültiges Wertepaar.'; }, /revGrowthYoYPct [-\d.]+ beside revGrowthReason/],
+    'a value the row marks as missing': [(b) => { b.profitable[0].fieldStatus = { marketCap: { presence: 'missing' } }; }, /marketCap [\d.]+ marked as missing/],
+    'a market value beside its lower bound': [(b) => { b.profitable[0].marketCapLowerBound = { value: 1 }; }, /marketCap [\d.]+ beside its lower bound/],
+  });
+  await check('barrier: a proven growth of an older period stays beside the reason that names its end, and empty figures stand beside every reason', () => {
+    const s = firms[0], end = s.annual.annualRevEnds[0], pct = (s.annual.annualRev[0].value / s.annual.annualRev[1].value - 1) * 100, de = end.slice(0, 10).split('-').reverse().join('.');
+    const named = (more, day = de) => exported((b, x) => { b.profitable.shift(); x.rows.push({ ...held('newest-report-without-growth', 'energy', `Das gezeigte Wachstum gilt für das Geschäftsjahr bis ${day}.`), revGrowthYoYPct: pct, ...more }); }).errors;
+    assert.deepEqual(named({}), []);
+    assert.match(named({ revGrowthYoYPct: pct + 1 }).join(), /whose period the reason does not name/); assert.match(named({}, '01.01.2020').join(), /whose period the reason does not name/);
+    for (const [reason, board] of [['no-proven-growth', 'energy'], ['track-undecided', 'health-care'], ['track-undecided', 'energy']]) assert.deepEqual(exported((b, x) => { b.profitable.shift(); x.rows.push({ ...held(reason, board), revGrowthYoYPct: reason === 'no-proven-growth' ? null : undefined, aus: hint('P/E'), pe: null }); }).errors, []);
+    assert.deepEqual(exported(beside('track-undecided', 'health-care', { pe: null })).errors, [], 'on a list that does not ask for the cash the firm keeps its other figures');
+  });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
+  await check('daily run: one figure beside a reason that calls it unproven is emptied and reported, a pattern stops the run; without the report file every single pair is refused', () => {
+    const { main } = require('../scripts/official-export-check.js'), all = Array.from({ length: 23 }, (_, i) => { const s = structuredClone(firms[0]); s.meta.ticker = 'CROWD' + i; put('crowd/CROWD' + i + '.json', s); return s; });
+    const head = { figuresSource: 'official', figuresAsOf: F.asOf }, quiet = (fn) => { const was = [console.log, console.error], lines = []; console.log = console.error = (x) => lines.push(x); try { return [fn(), lines.join('\n')]; } finally { [console.log, console.error] = was; } };
+    const day = (files, { daily = true, corpus: from = good.out, scoring } = {}) => {
+      const v1 = path.join(TMP, 'day-' + folders++), report = path.join(v1 + '-health', 'contradictions.json'); for (const [name, value] of Object.entries(files)) put(path.join(path.basename(v1), name), value);
+      const read = () => Object.fromEntries(Object.keys(files).map((n) => [n, fs.readFileSync(path.join(v1, n), 'utf8')])), before = read(), [code, said] = quiet(() => main(['--corpus', from, '--v1', v1, ...(scoring ? ['--scoring', scoring] : []), ...(daily ? ['--report', report] : [])]));
+      return { code, said, before, after: read(), report: fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : null };
+    };
+    const [one, ...others] = firms, t = one.meta.ticker, two = (v) => Math.round(v * 100) / 100, zb = one.meta.mostRecentQuarter.slice(0, 10), pe = one.metrics.pe.value, years = one.annual.annualRev, g = two(row(one).revGrowthYoYPct), g3 = two((Math.cbrt(years[0].value / years[3].value) - 1) * 100), g3b = one.annual.annualRevEnds[0].slice(0, 10), no = { ...held('no-proven-growth', 'energy'), revGrowthYoYPct: 5 }, list = { 'full/energy.json': JSON.stringify({ ...head, profitable: firms.map(row) }), 'excluded.json': { ...head, rows: [held('no-proven-growth', 'energy')] } };
+    const board = JSON.stringify({ ...head, profitable: firms.map(row), unprofitable: [] }, null, 2) + '\n', files = { 'full/energy.json': board, 'filter/universum.json': { ...head, rows: [{ t, g, g3, g3b, pe, zb }] }, 'excluded.json': { ...head, rows: [{ ...no, beine: [no] }] } };
+    const r = day(files), at = (name) => JSON.parse(r.after[name]); assert.equal(r.code, 0, r.said);
+    assert.deepEqual(at('full/energy.json').profitable, [{ ...row(one), revGrowthYoYPct: null, revGrowthBasis: 'none', revGrowthSourcePeriodEnd: null, revGrowthSourcePriorPeriodEnd: null }, ...others.map(row)].map((x) => JSON.parse(JSON.stringify(x))), 'the other rows keep their figures');
+    assert.ok(r.after['full/energy.json'].startsWith('{\n  "') && r.after['full/energy.json'].endsWith('}\n'), 'the file keeps its form');
+    assert.deepEqual([at('filter/universum.json').rows, at('excluded.json').rows], [[{ t, pe, zb }], [{ ...no, revGrowthYoYPct: null, beine: [{ ...no, revGrowthYoYPct: null }] }]], 'a figure of the filter goes with its period');
+    assert.deepEqual([r.report.published, r.report.alerts.map((a) => [a.ticker, a.field, a.file])], [true, [[t, 'revGrowthYoYPct', 'export/excluded.json'], [t, 'revGrowthYoYPct', 'export/excluded.json'], [t, 'g', 'export/filter/universum.json'], [t, 'g3', 'export/filter/universum.json'], [t, 'revGrowthYoYPct', 'export/full/energy.json']]]);
+    assert.match(r.said, new RegExp('::warning::\\[official-export\\] ' + t + ': g3 emptied in export/filter/universum\\.json'));
+    const strict = day(files, { daily: false }); assert.deepEqual([strict.code, strict.after, strict.report], [1, strict.before, null], 'the tests and the gate refuse the single pair');
+    const ratio = day({ 'full/energy.json': board, 'filter/universum.json': { ...head, rows: [{ t, pe, peSt: 'vorhanden', zb, aus: hint('P/E') }] } }); assert.equal(ratio.code, 0, ratio.said);
+    assert.deepEqual(JSON.parse(ratio.after['filter/universum.json']).rows, [{ t, peSt: 'unbekannt', aus: hint('P/E') }], 'with the last figure of the twelve months goes their end');
+    // What is added up from the figure goes with it.
+    const used = Math.round(row(one).revGrowthYoYPct * 10) / 10, margin = one.metrics.fcfMarginTTM.value, sum = { ...row(one), revGrowthPctUsed: used, fcfMarginPct: margin, r40: used + margin, revGrowthReason: 'Kein gültiges Wertepaar.' };
+    const added = day({ 'full/energy.json': { ...head, profitable: [sum, ...others.map(row)] } }); assert.equal(added.code, 0, added.said);
+    assert.deepEqual(['revGrowthPctUsed', 'r40', 'fcfMarginPct'].map((k) => JSON.parse(added.after['full/energy.json']).profitable[0][k]), [null, null, margin]);
+    // A rule that is wrong hits many firms: more than 20 of them, or every row of a file that shows the figure.
+    const missing = (bad, of, field = 'marketCap') => ({ ...head, rows: all.slice(0, of).map((s, i) => ({ ticker: s.meta.ticker, marketCap: s.marketCap.value, ...(i < bad && { fieldStatus: { [field]: { presence: 'missing' } } }) })) });
+    const many = (...a) => day({ 'full/energy.json': missing(0, 1), 'survival.json': missing(...a) }, { corpus: path.join(TMP, 'crowd') });
+    assert.deepEqual([many(20, all.length).code, many(4, 4).code, many(5, 6).code], [0, 0, 0]);
+    for (const [a, why] of [[many(21, all.length), /21 listings with a figure/], [many(5, 5), /in every row that shows it: survival\.json marketCap/]]) { assert.deepEqual([a.code, a.after, a.report.published], [1, a.before, false]); assert.match(a.said, why); }
+    // The files of the scoring are published as well: the list of the export holds there too, and a fault in one folder leaves both alone.
+    const top = (more) => put('top-' + folders++ + '/survival.json', { rows: [{ ...JSON.parse(JSON.stringify(row(one))), ...more }] }), under = top({}), wrong = top({ marketCap: 1 });
+    const both = day(list, { scoring: path.dirname(under) }); assert.equal(both.code, 0, both.said); assert.equal(JSON.parse(fs.readFileSync(under, 'utf8')).rows[0].revGrowthYoYPct, null); assert.ok(both.report.alerts.some((a) => a.file === 'scoring/survival.json'));
+    const half = day(list, { scoring: path.dirname(wrong) }); assert.deepEqual([half.code, half.after, half.report.published], [1, half.before, false]);
+    assert.match(day({ 'full/energy.json': board, 'excluded.json': list['excluded.json'] }, { daily: false, scoring: path.dirname(top({})) }).said, /official-scoring\] survival\.json\.rows: \S+: revGrowthYoYPct/);
+    // Another fault stops the run as before and leaves the files alone; a figure nobody has classed is reported, for there is nothing to empty.
+    const other = day({ ...files, 'survival.json': { ...head, rows: [{ ticker: t, marketCap: 1 }] } }); assert.deepEqual([other.code, other.after], [1, other.before]);
+    const word = day({ 'survival.json': { ...head, rows: [{ ...row(one), aus: hint('Zinsdeckung') }] } }); assert.deepEqual([word.code, word.after, word.report.alerts.map((a) => a.field)], [0, word.before, [null]]);
+  });
   await check('barrier: a listing without a record may show its name and its price in the filter, nothing else and nowhere else', () => {
     const other = { t: 'SAP.DE', n: 'SAP SE', c: 'Germany', s: 'Technology', d52: -16.3, ath: -20, asOf: '2026-12-18', peSt: 'unbekannt', dySt: 'unbekannt', aus: ['x'] };
     assert.deepEqual(exported(undefined, { 'filter/universum.json': { rows: [other] } }).errors, []);
@@ -378,7 +452,8 @@ const child = (on, code) => {
     const steps = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).map((s) => s.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'));
     const one = (re) => { const hits = steps.filter((s) => re.test(s)); assert.equal(hits.length, 1, String(re)); return hits[0]; };
     const barrier = one(/run: node scripts\/official-export-check\.js/), turn = one(/echo "W17_OFFICIAL_ONLY=1" >> "\$GITHUB_ENV"/);
-    assert.match(barrier, /\n {8}if: env\.W17_OFFICIAL_ONLY == '1'\n/); assert.match(barrier, /--corpus snapshots --scoring outputs\/hypergrowth --side "\$RUNNER_TEMP\/bisherige-quellen"$/m);
+    assert.match(barrier, /\n {8}if: env\.W17_OFFICIAL_ONLY == '1'\n/); assert.match(barrier, /--corpus snapshots --scoring outputs\/hypergrowth --report data-health\/official-contradictions\.json --side "\$RUNNER_TEMP\/bisherige-quellen"$/m);
+    assert.match(one(/git add board-history\//), /\n {10}if \[ -f data-health\/official-contradictions\.json \]; then git add data-health\/official-contradictions\.json; fi\n/, 'the alerts of the day are kept with its boards');
     assert.match(turn, /\n {8}if: env\.W17_SWITCH == '1'\n/); assert.match(turn, /echo "W17_OFFICIAL_AS_OF=\$as_of" >> "\$GITHUB_ENV"/);
     for (const s of [barrier, turn]) assert.doesNotMatch(s, /continue-on-error|\|\| (?:true|echo|:)/);
   });

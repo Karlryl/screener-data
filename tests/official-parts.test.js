@@ -15,6 +15,7 @@ const { route } = require('../src/scoring/router.js');
 const { trackOf } = require('../src/scoring/score.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
+const { STAMP } = require('../lib/official-record.js');
 const { basisCounts, checkoutOf, newestOf, recorded } = require('../scripts/official-snapshot-shadow.js');
 const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures/official-poison/firms.json.gz'))));
 const INDEX = indexSicMap(JSON.parse(fs.readFileSync(path.join(ROOT, 'configs/sic-board-map.json'), 'utf8')));
@@ -87,9 +88,10 @@ check('an empty newest period with an older figure behind it is found, in every 
 });
 check('what the split into tracks rests on is named', () => {
   const with_ = (o) => ({ ...SNAP, annual: { ...SNAP.annual, ...o } });
-  assert.equal(trackBasis(SNAP, 'FCF'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualFCF: [{ value: 1 }] }), 'FCF'), 'newest');
+  assert.equal(trackBasis(SNAP, 'FCF'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualFCF: [{ value: 1 }] }), 'FCF'), 'only-the-year');
   assert.equal(trackBasis(with_({ annualFCF: [] }), 'FCF'), 'only-operating-cash-flow'); assert.equal(trackBasis(with_({ annualFCF: [], annualOCF: [] }), 'FCF'), 'no-figure');
-  assert.equal(trackBasis(with_({ annualOCF: [{ value: -3 }] }), 'FCF'), 'negative-operating-cash-flow');
+  assert.equal(trackBasis(with_({ annualOCF: [{ value: -3 }] }), 'FCF'), 'only-an-older-year', 'the operating cash flow of a year is no proof for the twelve months');
+  for (const value of [1, -1]) assert.equal(trackBasis({ ...SNAP, officialRecord: STAMP, freeCashFlowSign: { value, end: '2026-08-31' } }, 'FCF'), 'newest');
   assert.equal(trackBasis(SNAP, 'OpInc'), 'net-income'); assert.equal(trackBasis(with_({ annualNetIncome: [null, { value: 1 }] }), 'OpInc'), 'only-an-older-year'); assert.equal(trackBasis(with_({ annualNetIncome: [] }), 'OpInc'), 'no-figure');
   assert.equal(trackBasis(SNAP, 'none'), 'not-used');
   assert.equal(trackBasis(with_({ annualOpInc: [{ value: 0 }], annualNetIncome: [] }), 'OpInc'), 'zero-operating-income');

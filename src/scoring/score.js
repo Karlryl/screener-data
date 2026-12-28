@@ -20,7 +20,7 @@ const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
 const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
-const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
+const { profitTierOf, profitState } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
 const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im
 // data-suspect-Gate. Der persistierte _quality.grade ist stale (alle aus der Zeit VOR dem
@@ -29,6 +29,7 @@ const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
 const { officialOnly } = require('../../lib/official-only.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
+const { revGrowthLeg } = require('../../lib/rev-growth-basis.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
@@ -785,8 +786,8 @@ function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
-      if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
+      // An official record says which side of zero its newest twelve months lie on; no year and no margin stands in for them (W17 s4e).
+      t = isOfficialRecord(s) ? provenCashSide(s) || 'unknown' : fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
@@ -909,6 +910,42 @@ function quintileBounds(samples) {
 }
 
 /**
+ * Why the growth of a firm carries no rank in a run on official figures. An empty growth is neither zero nor average, and the weights of
+ * the other axes make no rank out of it (method decision of 2026-12-28, point 7); a proven zero is a value.
+ * @param {object} s Prepared snapshot. @returns {string|null} Reason code, or null when the newest report has a growth figure.
+ */
+function growthHold(s) {
+  const older = newestWithoutGrowth(s);
+  if (axesFns.revGrowthLevel(s) === null) return older || axesFns.gpGrowth(s) === null ? 'no-proven-growth' : null;
+  // Growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
+  return older ? 'newest-report-without-growth' : null;
+}
+
+const GROWTH_PERIOD = { quarter: 'das Quartal', halfYear: 'das Halbjahr', year: 'das Geschäftsjahr', yearNewerRecord: 'das Geschäftsjahr' };
+
+/**
+ * The reason of a held firm for a reader. It speaks of the period and the figure that are missing only, for the same row shows the proven ones of other periods
+ * (scripts/official-export-check.js holds the two against each other). An unproven group names the ranking that asks for it: another one may rank the firm.
+ * @param {string} reason Reason code of routeEntry. @param {object} formula Formula of the board. @param {object} s Prepared snapshot. @returns {string} German sentences.
+ */
+function holdText(reason, formula, s) {
+  const day = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
+  if (reason === 'track-undecided') {
+    return 'Die Rangliste der Branche trennt Firmen ' + (formula.splitMetric === 'FCF' ? 'danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt.'
+      : 'nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt.') + ' Deshalb dort ohne Rang.';
+  }
+  if (reason === 'newest-report-without-growth') {
+    const { basis, periodEnd } = revGrowthLeg(s), newest = newestWithoutGrowth(s);
+    if (!GROWTH_PERIOD[basis] || !periodEnd || !newest) throw new Error(`[score] ${tickerOf(s)}: growth of an older period without its period`);
+    return `Für den neuesten Bericht bis ${day(newest)} fehlt der Umsatz des gleichen Zeitraums ein Jahr davor. Das gezeigte Wachstum gilt für ${GROWTH_PERIOD[basis]} bis ${day(periodEnd)}. Deshalb ohne Rang.`;
+  }
+  const why = { 'no-proven-growth': 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt.',
+    'report-not-read': 'Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor.' }[reason];
+  if (!why) throw new Error(`[score] no text for the reason ${reason}`);
+  return why + ' Deshalb ohne Rang.';
+}
+
+/**
  * Step 1 of scoreUniverse for one snapshot: routing, lamps, the A4 data-suspect gate, formula and track. Codex R1 on #89 (P1):
  * the class-sum writer and the Rule-of-40 reader build their dedup entries here, so the listing choice reads the same
  * coverage and rank capability (dedupCoverage) as the scoring instead of treating a missing formula as full coverage.
@@ -930,10 +967,9 @@ function routeEntry(s, formulas, classify = route) {
   const formula = formulas[r.formulaId];
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
   const track = trackOf(s, formula);
-  if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
-  // Official figures only: growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
-  if (officialOnly() && newestWithoutGrowth(s) && Number.isFinite(axesFns.revGrowthLevel(s))) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'newest-report-without-growth' };
-  if (officialOnly() && s.meta?.reportNotRead) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'report-not-read' };
+  const held = track === 'undecided' ? 'track-undecided' : !officialOnly() ? null : growthHold(s) || (s.meta?.reportNotRead ? 'report-not-read' : null);
+  // Official figures only: the firm stays findable below the ranking it would belong to, with the reason in German (method decision of 2026-12-28, point 1).
+  if (held) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: held, ...(officialOnly() && { board: r.formulaId, reasonText: holdText(held, formula, s) }) };
   return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 
@@ -1445,6 +1481,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     // mcapKlasse nicht. Karl filtert nach dieser (Begruendung an MCAP_KLASSEN_USD).
     e.mcapKlasse = mcapKlasseOf(e.marketCap);
     e.profitTier = profitTierOf(e.snapshot);  // Task 1.2: 4-Stufen (nicht/kurz-vor/seit-kurzem/langfristig)
+    const state = profitState(e.snapshot); // W17: null with the switch off, so no row of today gets the field
+    if (state) e.profitState = state;
     // Task 4.5: die Stufe oben sieht nur Yahoos ~4 Jahre — in vier sauberen Jahren ist jede
     // Firma "langfristig profitabel". Gemessen 28.07.: 380 von 1.353 tragen das Etikett,
     // obwohl die Serie binnen acht Jahren abreisst (American Airlines, Autodesk).
@@ -1558,7 +1596,7 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null, lamps: e.lamps, ...rowMeta(e) });
