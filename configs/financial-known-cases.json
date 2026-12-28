@@ -38222,8 +38222,8 @@
       "recheckBy": "2027-04-30",
       "revision": "2026-12-28-fcfmarge",
       "verifiedAt": "2026-12-28",
-      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei China Great Wall Securities mit 4.137 Mio. CNY Umsatz in den zwölf Monaten bis 30.09.2026 rechnet. Aus den Berichten der Firma ergeben sich 5.078 Mio. CNY. Rule of X bleibt deshalb auch leer.",
-      "vendorSeen": "Trailing row of 01.12.2026, twelve months to 30.09.2026: revenue 4,137,333,295.71 CNY, margin 7.39 %. Filings: year 2025 5,195,751,651.24 minus nine months 2025 4,120,987,989.34 plus nine months 2026 4,003,229,334.27 = 5,077,992,996.17 CNY. The four stored vendor quarters add up to the same wrong 4,137 m; the vendor quote data of the same day has the right 5,078 m. Why the two vendor figures differ is not known.",
+      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei China Great Wall Securities mit 4.137 Mio. CNY Umsatz in den zwölf Monaten bis 30.09.2026 rechnet, ohne die Ergebnisse aus Beteiligungen. Mit ihnen ergeben die Berichte der Firma 5.078 Mio. CNY. Auch der Jahresumsatz in dieser Zeile stammt aus dem Bericht. Rule of X bleibt deshalb auch leer.",
+      "vendorSeen": "Trailing row of 01.12.2026, twelve months to 30.09.2026: revenue 4,137,333,295.71 CNY, margin 7.39 %. Filings: year 2025 5,195,751,651.24 minus nine months 2025 4,120,987,989.34 plus nine months 2026 4,003,229,334.27 = 5,077,992,996.17 CNY. The gap of 940,659,700.46 CNY equals the filed result of associates and joint ventures for the same twelve months, so the vendor uses another definition, not a wrong amount. The four stored vendor quarters add up to the same 4,137 m; the vendor quote data of the same day has 5,078 m. The margin is held because this row shows the filed annual revenue (replacements of 2026-12-27) and two definitions would stand side by side.",
       "reviewByReason": "Compare the trailing revenue of the vendor row (external-data/fcf-ttm-vendor.json) with the annual report 2026; remove the row once they agree.",
       "sources": [
         {
