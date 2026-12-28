@@ -2,7 +2,8 @@
 // 28.12.2026: four FCF margins stood on a trailing revenue the filings refute for the same twelve months, currency and definition:
 // PARADEEP.NS (-34.1 % instead of -17.5), AAUC (+17.2 % instead of -16.1), JAN (15.2 % instead of 18.3) and HL (29.2 % on a sum that
 // kept the sold mine's revenue of the whole year 2025; its P/S and EV/Sales divide by the same sum). They stay empty with one German
-// sentence until a person removes the row (reviewHolds); no computed margin is entered.
+// sentence; no computed margin is entered. PARADEEP.NS and AAUC until a person removes the row (reviewHolds), JAN and HL while the period and the
+// refuted sum are the same (configs/refuted-figures.json, applied by the overlay on the way into the packets).
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -15,9 +16,13 @@ for (const dir of [main, small]) fs.mkdirSync(dir);
 process.env.RUN_DATE_UTC = '2026-12-26';
 process.env.FINDASH_SNAPSHOTS_DIR = main;
 process.env.FINDASH_SMALLCAP_SNAPSHOTS_DIR = small;
+process.env.FCF_TTM_SEC_STORE = path.join(tmp, 'sec.json');
+process.env.FCF_TTM_VENDOR_STORE = path.join(tmp, 'vendor.json');
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const H = require('../lib/financial-known-cases.js');
+const R = require('../lib/refuted-figures.js');
+const O = require('../scripts/fcf-ttm-overlay.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { overviewMetric } = require('../src/scoring/overview.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
@@ -33,14 +38,24 @@ const BEFORE = {
   HL: { aliases: ['HL.SW', '1HL.MI', 'HCL.DE', 'HLMI.VI'], pct: 29.2, companion: 86.5, fcf: 29.16, r40: 54.11, ps: 4.32, evs: 3.89, g: 24.94 },
 };
 const TICKERS = Object.keys(BEFORE), RATIOS = new Set(['HL']); // only its P/S and EV/Sales rest on the refuted revenue
-const holdOf = t => H.reviewHold(t);
-const packet = t => structuredClone(fixture.snapshots[t]);
-for (const t of TICKERS) for (const dir of [main, small]) fs.writeFileSync(path.join(dir, t + '.json'), JSON.stringify(packet(t)));
+const TABLED = new Set(['JAN', 'HL']); // these two stand in the table of refuted revenues, the other two in reviewHolds
+const holdOf = t => TABLED.has(t) ? R.rowsFor(t)[0] : H.reviewHold(t);
+/** The packet as the daily run leaves it: for JAN and HL after the overlay, with the store row of that day. */
+function packet(t, change = () => {}) {
+  const s = structuredClone(fixture.snapshots[t]), row = structuredClone(fixture.rows[t]); change(s, row);
+  if (!TABLED.has(t)) return s;
+  fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify({ byCik: t === 'HL' ? { '0000719413': row } : {} }));
+  fs.writeFileSync(process.env.FCF_TTM_VENDOR_STORE, JSON.stringify({ byTicker: t === 'HL' ? {} : { [t]: row } }));
+  const dir = path.join(tmp, 'one'), file = path.join(dir, t + '.json'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(s)); O.apply([dir], null, '2026-12-26'); const out = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(dir, { recursive: true }); return out;
+}
+function store(t) { for (const dir of [main, small]) fs.writeFileSync(path.join(dir, t + '.json'), JSON.stringify(packet(t))); }
+TICKERS.forEach(store);
 
 function writer() { delete require.cache[WRITER]; return require(WRITER); } // fresh each time: it caches what it read of a snapshot
 function withoutRow(t, run) {
-  const rows = H.table.reviewHolds, hold = holdOf(t); H.table.reviewHolds = rows.filter(h => h !== hold);
-  try { return run(); } finally { H.table.reviewHolds = rows; }
+  const [place, key] = TABLED.has(t) ? [R.TABLE, 'rows'] : [H.table, 'reviewHolds'], rows = place[key], hold = holdOf(t); place[key] = rows.filter(h => h !== hold); store(t);
+  try { return run(); } finally { place[key] = rows; store(t); }
 }
 function boardRow(W, t, flat) {
   const s = prepareSnapshot(packet(t)), leg = revGrowthLeg(s), ov = overviewMetric(s);
@@ -80,7 +95,7 @@ function onlyDated(reason) {
 }
 
 test('the quoted filings give another revenue for the same twelve months, and show how the refuted sum arose', () => {
-  const q = t => holdOf(t).sources.map(s => nums(s.quote)), v = fixture.rows;
+  const q = t => holdOf(t).sources.slice(t === 'HL' ? 1 : 0).map(s => nums(s.quote)), v = fixture.rows;
   for (const t of TICKERS) assert.equal(v[t].end, '2026-09-30');
   { const [rev, ocf6, capex6, ocfY, capexY] = q('PARADEEP.NS'), [, , , h27, h26, y26] = rev, r = v['PARADEEP.NS'], C = 1e7;
     near((y26 - h26 + h27) * C, 239389.5e6, 1e5, 'revenue'); near((ocfY[0] - ocf6[1] + ocf6[0]) * C, r.ocf, 1e5, 'cash flow agrees');
@@ -109,9 +124,10 @@ test('the quoted filings give another revenue for the same twelve months, and sh
 test('each reason is one dated sentence form, names no field it does not hold, and is a row of its own', () => {
   for (const t of TICKERS) {
     const h = holdOf(t);
-    assert.deepEqual(h.metrics, RATIOS.has(t) ? ['fcfMarginTTM', 'priceSales', 'enterpriseToRevenue'] : ['fcfMarginTTM']);
+    assert.deepEqual(TABLED.has(t) ? h.fields : h.metrics, RATIOS.has(t) ? ['fcfMarginTTM', 'priceSales', 'enterpriseToRevenue'] : ['fcfMarginTTM']);
     assert.match(h.reason, RATIOS.has(t) ? /^FCF-Marge, P\/S und EV\/Sales werden nicht gezeigt, weil / : /^FCF-Marge wird nicht gezeigt, weil /);
     assert.match(h.reason, /von Hand geprüft werden (muss|müssen)\..*Abrufe?n? (vom|im) .*2026/); assert.doesNotMatch(h.reason, /[–—]/);
+    if (TABLED.has(t)) { assert.deepEqual(h.listings, [t, ...BEFORE[t].aliases]); assert.ok(!H.reviewHold(t), 'one place, not two'); continue; }
     assert.deepEqual(h.listingAliases, BEFORE[t].aliases); for (const a of BEFORE[t].aliases) assert.equal(holdOf(a), h);
   }
 });
@@ -127,13 +143,22 @@ for (const t of TICKERS) test(`${t}: empty with the sentence; red without the ro
 });
 
 test('the vendor delivers other figures tomorrow: the fields wait for the check, and no reason speaks of the present', () => {
-  const right = { 'PARADEEP.NS': -17.5, AAUC: -16.1, JAN: 18.3, HL: 35.3 };
-  for (const t of TICKERS) {
+  const right = { 'PARADEEP.NS': -17.5, AAUC: -16.1 };
+  for (const t of TICKERS.filter(x => !TABLED.has(x))) {
     const s = packet(t), m = s.metrics; m.fcfMarginTTM = { ...m.fcfMarginTTM, value: right[t] }; s.meta.fetchedAt = '2027-03-01T10:00:00Z';
-    if (RATIOS.has(t)) { m.revenueTTM = { ...m.revenueTTM, value: 1503682000 }; m.priceSales = { ...m.priceSales, value: 5.2 }; m.enterpriseToRevenue = { ...m.enterpriseToRevenue, value: 4.7 }; }
     const row = () => F.buildUniverse({ snapshots: [prepareSnapshot(structuredClone(s))], excluded: new Map([[t, ['test']]]), athEntries: {}, generatedAt: '2026-12-29T12:00:00Z' }).rows[0];
-    withoutRow(t, () => { const f = row(); assert.equal(prepareSnapshot(structuredClone(s)).metrics.fcfMarginTTM.value, right[t], t + ': the new value has arrived'); if (RATIOS.has(t)) assert.deepEqual([f.ps, f.evs], [5.2, 4.7]); });
-    const f = row(); assert.equal(f.fcf, undefined, t); if (RATIOS.has(t)) assert.deepEqual([f.ps, f.evs], [undefined, undefined]);
+    withoutRow(t, () => { const f = row(); assert.equal(prepareSnapshot(structuredClone(s)).metrics.fcfMarginTTM.value, right[t], t + ': the new value has arrived'); });
+    const f = row(); assert.equal(f.fcf, undefined, t);
     assert.equal(f.aus.filter(x => x === holdOf(t).reason).length, 1, t); onlyDated(holdOf(t).reason);
   }
+});
+
+test('JAN and HL tomorrow: a repaired sum shows the right margin, the refuted sum stays empty', () => {
+  const at = (t, revenue, ocf, capex) => F.buildUniverse({ snapshots: [prepareSnapshot(packet(t, (s, row) => { const m = s.metrics; Object.assign(row, { revenue, ocf, capex, fcf: ocf - capex, margin: (ocf - capex) / revenue * 100 });
+    if (t === 'HL') { m.revenueTTM = { ...m.revenueTTM, value: revenue }; m.priceSales = { ...m.priceSales, value: 5.2 }; m.enterpriseToRevenue = { ...m.enterpriseToRevenue, value: 4.7 }; } }))],
+    excluded: new Map([[t, ['test']]]), athEntries: {}, generatedAt: '2026-12-29T12:00:00Z' }).rows[0];
+  const j = fixture.rows.JAN; assert.equal(at('JAN', 840850000, j.ocf, j.capex).fcf, 18.27); assert.equal(at('JAN', 1008026000, j.ocf, j.capex).fcf, undefined);
+  let f = at('HL', 1503682000, 530651000, 0); assert.deepEqual([f.fcf, f.ps, f.evs], [35.29, 5.2, 4.7]);
+  f = at('HL', 1822799000, 789171000, 257571000); assert.deepEqual([f.fcf, f.ps, f.evs], [undefined, undefined, undefined]);
+  for (const t of TABLED) onlyDated(holdOf(t).reason);
 });

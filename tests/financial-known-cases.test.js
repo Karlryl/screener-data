@@ -1545,9 +1545,7 @@ test('period labels keep the 212/11/34 authority prefix and 42 fixture results p
   const earlier = clone(table); earlier.cases = earlier.cases.filter(c => !['2026-10-18-sdhand', '2026-10-18-sdg31', '2026-10-23-sdcigc', '2026-10-24-sdumsatz', '2026-10-24-sdumsatz2', '2026-10-24-sdumsatz3', '2026-10-24-sdtriage', '2026-10-30-sdz1', '2026-10-30-sdz2', '2026-10-31-sdabgr', '2026-10-30-jio-quarter-r4'].includes(c.revision));
   earlier.coverage = earlier.coverage.filter(v => !['CDR.WA', '000552.SZ', '2498.HK', '300277.SZ', '603993.SS', '2855.TW', '6005.TW', '600292.SS', 'BRBI', 'GAU', 'JIOFIN.BO'].includes(v.ticker) && !(v.ticker === 'CIG-C' && v.field === 'opIncQ'));
   earlier.metricHolds = []; // 24.10.2026: none of the 42 fixtures is IONQ; the pins below are unchanged.
-  // 28.12.2026: the review hold of HL (FCF margin, P/S, EV/Sales) changes only HL; the older pins stay on the table without that row.
-  const withoutHl = clone(table); withoutHl.reviewHolds = withoutHl.reviewHolds.filter(h => h.caseId !== 'hl-fcf-umsatz-20261228');
-  assert.equal(withoutHl.reviewHolds.length, table.reviewHolds.length - 1); earlier.reviewHolds = clone(withoutHl.reviewHolds);
+  earlier.reviewHolds = clone(table.reviewHolds); // 28.12.2026: HL stands in configs/refuted-figures.json, so no row here touches the 42 fixtures
   // P148 (22.10.2026) bumps the table revision; the two legacy pins below are reproduced under the revision label they were taken with.
   // 23.10.2026: the CIG-C fixture carries the refreshed opIncQ[0]/[4] vendor fingerprints, so the three digests below move
   // in CIG-C only (all other 41 results byte-identical to 1780151ed7, checked with the HEAD table and fixture).
@@ -1557,18 +1555,16 @@ test('period labels keep the 212/11/34 authority prefix and 42 fixture results p
   assert.equal(digest(results(validateTable({ ...earlier, revision: P168D }))), 'd1a2932283e08c9071489437ce278fb49d071ba90cfa50771b355234397c3c0b', // P168d changed only revision annotations in these 42 fixtures; 22.10.2026 changes only TYG (FY2025 packet, re-checked hold); 23.10.2026 only the CIG-C fixture opIncQ fingerprints.
     'P177 results with P168d revision annotations, including events and reader-facing reasons');
   // 18.10.2026 withholds the four VCTR annual gross-profit years; 23.10.2026 corrects the CIG-C operating income; only these two of the 42 results change.
-  const now = results(), before = results(validateTable(withoutHl)), old = results(validateTable(earlier));
-  assert.deepEqual(now.filter((r, i) => serial(r) !== serial(before[i])).map(r => r[0]), ['HL']);
-  assert.deepEqual(before.filter((r, i) => serial(r) !== serial(old[i])).map(r => r[0]), ['VCTR', 'CIG-C']);
+  const now = results(), old = results(validateTable(earlier));
+  assert.deepEqual(now.filter((r, i) => serial(r) !== serial(old[i])).map(r => r[0]), ['VCTR', 'CIG-C']);
   // G31 switch (18.10.2026): the four VCTR quarterly GP holds change only VCTR again (asserted above); new pin.
   // 22.10.2026: the refreshed TYG packet and its re-checked hold change only TYG (checked against origin/main on all 69 fixtures).
   // 23.10.2026 (PLUS hint): moves only by the dated HL missing text (see the first pin above).
-  assert.equal(digest(results(validateTable({ ...withoutHl, revision: P168D }))), '3c0b288537946a9c5a8005f5f45b6a29a555bd2814b1d04168d98273ae9266ba',
+  assert.equal(digest(results(validateTable({ ...table, revision: P168D }))), '3c0b288537946a9c5a8005f5f45b6a29a555bd2814b1d04168d98273ae9266ba',
     'the pre-P148 results (with the TYG refresh and the 23.10.2026 CIG-C rows) are unchanged (the revision bump alters annotations only)');
   // P148 + TYG + 23.10.2026 CIG-C: current results with the current revision label; differs from 1780151ed7 (23f4b479...) only in CIG-C.
   // 23.10.2026 (PLUS hint): moves only by the dated HL missing text.
-  assert.equal(digest(before), 'ff1fd40ae7baf0163ed26754f0c2ba06e85cf4b358d0815f49707d333188e07f', 'results before the HL review hold pinned');
-  assert.equal(digest(now), '3ad15432f26568d4da059c7eb475d5092ff47838692e5002cdcd37d5604e3e39', 'current results pinned'); // 28.12.2026: with the HL review hold
+  assert.equal(digest(now), 'ff1fd40ae7baf0163ed26754f0c2ba06e85cf4b358d0815f49707d333188e07f', 'current results pinned'); // 28.12.2026: the pin from before the HL review hold, which moved to configs/refuted-figures.json
 });
 
 test('period-label validation rejects malformed dates, evidence, duplicate authority and contradictory values', () => {

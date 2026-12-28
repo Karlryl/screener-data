@@ -31,8 +31,8 @@ test('AAUC.TO gets the filed years of AAUC; its three-year growth is 25.76, red 
 });
 
 test('a passed recheck date only warns: the held fields stay empty and the deadline report names the firm', () => {
-  const holds = H.table.reviewHolds.filter(h => ['601456.SS', 'PARADEEP.NS', 'AAUC', 'JAN', 'HL'].includes(h.ticker) && h.revision === '2026-12-28-fcfmarge');
-  assert.equal(holds.length, 5);
+  const holds = H.table.reviewHolds.filter(h => ['601456.SS', 'PARADEEP.NS', 'AAUC'].includes(h.ticker) && h.revision === '2026-12-28-fcfmarge');
+  assert.equal(holds.length, 3);
   for (const [day, late] of [['2026-12-29', false], ['2027-04-30', false], ['2027-06-01', true], ['2028-01-01', true]]) {
     process.env.RUN_DATE_UTC = day;
     for (const h of holds) {
