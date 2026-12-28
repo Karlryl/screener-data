@@ -4321,8 +4321,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     allocation = 'plan-failed';
     console.warn('::warning::stale-quarter plan failed: ' + e.message + '; continuing with ordinary pull logic');
   }
-  const liquidFundsPull = require('./lib/liquid-funds-pull.js');
-  const liquidFundsPlan = liquidFundsPull.loadPlan(fs, _today.toISOString().slice(0, 10), m => console.warn('::warning::' + m));
   const reloadSelected = new Map(reloadPlan.selected.map((row, i) => [row.ticker, { ...row, order: i }]));
   const reloadStats = { eligible: reloadPlan.candidates.length, selected: reloadSelected.size, pulled: 0, newer: 0,
     still_old_yahoo: 0, skipped_cap: reloadPlan.candidates.length - reloadSelected.size, fetch_failed: 0, reload_failed: 0,
@@ -4979,28 +4977,25 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // ein junger Snapshot (asOf wird taeglich neu gestempelt), der trotzdem falsch ist.
       const vollPullAngefordert = _vollPullTicker.has(stock.ticker);
       const staleQuarterSelected = reloadSelected.has(stock.ticker);
-      // One-time full pull (28.12.2026, configs/liquid-funds-pull.json): unbudgeted, and optional like a quarter reload, so
-      // any failed, partial, thinner or older answer keeps the stored packet and updates the price only.
-      const liquidFundsPending = liquidFundsPull.pending(stock.ticker, _parsedSnapshot, liquidFundsPlan);
       // Optional reloads may fall back; an existing repair/refresh must keep its full-pull behavior.
-      const reloadOnly = (staleQuarterSelected || liquidFundsPending) && youngEnough && _parsedSnapshot
+      const reloadOnly = staleQuarterSelected && youngEnough && _parsedSnapshot
         && !staleSchema && !staleCurrency && !staleEarnings && !staleFundamentals && !vollPullAngefordert;
       const reloadFailed = async (cause, originalError) => {
         let r;
         try { r = await _priceOnlyUpdate(stock, outputDir, _parsedSnapshot); }
         catch (e) { throw originalError || e; }
-        if (reloadOnly && staleQuarterSelected) reloadStats.reload_failed++;
-        console.warn(`::warning::${stock.ticker} ${staleQuarterSelected ? reload.REASON : liquidFundsPull.REASON}: reload-failed (${cause}); retaining fundamentals and cache, updating price only`);
+        if (reloadOnly) reloadStats.reload_failed++;
+        console.warn(`::warning::${stock.ticker} ${reload.REASON}: reload-failed (${cause}); retaining fundamentals and cache, updating price only`);
         results.push({ ...r, status: reloadOnly && r.status === 'price-only' ? 'reload-retained' : r.status,
           fundamentalsRetainedReason: cause, ...(staleQuarterSelected ? { quarterReload: { reason: reload.REASON, outcome: 'reload-failed', cause,
           ...(reloadSelected.get(stock.ticker).basis === 'annual' ? { basis: 'annual' } : {}),
           previousQuarter: reloadSelected.get(stock.ticker).end, storedQuarter: reloadSelected.get(stock.ticker).end } } : {}) });
       };
-      let forceFundamentalsFull = staleFundamentals || staleEarnings || vollPullAngefordert || staleQuarterSelected || liquidFundsPending;
+      let forceFundamentalsFull = staleFundamentals || staleEarnings || vollPullAngefordert || staleQuarterSelected;
       // Budget applies ONLY when time-staleness is the SOLE reason. If the ticker
       // is also schema-, currency-, or earnings-stale it takes the full pull for
       // correctness (free ride) and must not consume the time budget.
-      if (staleFundamentals && !staleSchema && !staleCurrency && !staleEarnings && !vollPullAngefordert && !staleQuarterSelected && !liquidFundsPending) {
+      if (staleFundamentals && !staleSchema && !staleCurrency && !staleEarnings && !vollPullAngefordert && !staleQuarterSelected) {
         if (_fundamentalsRefreshUsed < FUNDAMENTALS_REFRESH_BUDGET) {
           _fundamentalsRefreshUsed++;
         } else {
@@ -5026,8 +5021,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         _log('INFO', `  ${stock.ticker} [earnings-stale]: forcing unbudgeted full pull (reported since last full pull)`);
       } else if (staleQuarterSelected) {
         _log('INFO', `  ${stock.ticker} [${reload.REASON}]: ${reloadSelected.get(stock.ticker).basis === 'annual' ? 'fiscal year' : 'quarter'}=${reloadSelected.get(stock.ticker).end}; bypass fundamentals clock and FTS cache`);
-      } else if (liquidFundsPending) {
-        _log('INFO', `  ${stock.ticker} [${liquidFundsPull.REASON}]: one full pull for the combined line of cash and short-term investments`);
       } else if (vollPullAngefordert) {
         _log('INFO', `  ${stock.ticker} [voll-pull-angefordert]: erzwungener Voll-Pull aus der Eingabe voll_pull_ticker (nur dieser Lauf)`);
       } else if (forceFundamentalsFull) {
@@ -5187,7 +5180,6 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         cacheBypassReason = 'snapshot-newer-than-cache';
       }
       if (staleQuarterSelected) cacheBypassReason = reload.REASON;
-      else if (liquidFundsPending) cacheBypassReason = liquidFundsPull.REASON; // a cached bundle has no liquidFunds
       if (cacheBypassReason) {
         if (typeof global.__ftsCacheStaleBypasses === 'undefined') global.__ftsCacheStaleBypasses = 0;
         global.__ftsCacheStaleBypasses++;
@@ -6091,7 +6083,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const nextQuarterEnd = reload.latestReportedQuarter(canonical, Date.now());
         if ((priorAnnualEnd && (!nextAnnualEnd || nextAnnualEnd < priorAnnualEnd)) ||
             (priorQuarterEnd && (!nextQuarterEnd || nextQuarterEnd < priorQuarterEnd))) {
-          if (staleQuarterSelected) reloadStats.fetch_failed++;
+          reloadStats.fetch_failed++;
           return await reloadFailed('reported annual or quarterly period regressed');
         }
         // Class R (23.11.2026, 006800.KS): a reload whose newest quarter arrives without revenue moved the shown growth
@@ -6101,12 +6093,12 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         const priorShown = shownEnd(_parsedSnapshot), nextShown = shownEnd(canonical);
         // Only a strictly older shown period counts; no growth at all after a fiscal-year change keeps the old behaviour.
         if (priorShown && nextShown && nextShown < priorShown) {
-          if (staleQuarterSelected) reloadStats.fetch_failed++;
+          reloadStats.fetch_failed++;
           return await reloadFailed('shown growth period regressed');
         }
       }
       if (reloadOnly && !reportingHold && require('./lib/reload-history.js').historyIsThinner(canonical, previousHistory)) {
-        if (staleQuarterSelected) reloadStats.fetch_failed++;
+        reloadStats.fetch_failed++;
         return await reloadFailed('shared-period fundamentals missing');
       }
       // Retaining an old schema or FX envelope would defeat those forced repairs.
@@ -6223,7 +6215,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           if (_revenueOutage.guardExamples.length < 10) _revenueOutage.guardExamples.push(stock.ticker + ' ' + check.moved[0].end);
           console.warn(`::warning::${stock.ticker} revenue outage guard: ${check.moved.length} stored revenue period(s) would move (${moved}); retaining fundamentals, updating price only`);
           if (reloadOnly) {
-            if (staleQuarterSelected) reloadStats.fetch_failed++;
+            reloadStats.fetch_failed++;
             return await reloadFailed('stored revenue would move during the Yahoo revenue outage');
           }
           const prior = JSON.parse(_priorSnapshotText);
