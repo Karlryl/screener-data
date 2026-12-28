@@ -785,8 +785,8 @@ function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'), isOfficialRecord(s));
-      if (t === 'unknown') t = provenCashSide(s) || t; // W17 s4e: the amount is unknown, its side of zero is proven
+      // An official record says which side of zero its newest twelve months lie on; no year and no margin stands in for them (W17 s4e).
+      t = isOfficialRecord(s) ? provenCashSide(s) || 'unknown' : fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
