@@ -69,6 +69,9 @@ async function build(opt) {
   const run = opt.run || ((script, args) => spawnSync(process.execPath, ['--max-old-space-size=6000', path.join(__dirname, script), ...args], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true }).status);
   const exists = opt.scriptExists || ((script) => fs.existsSync(path.join(__dirname, script)));
   const named = (key) => Object.fromEntries([...new Set(kept.map((r) => cikOf.get(r.t)))].sort().filter((cik) => m.firms[cik][key]).map((cik) => [cik, m.firms[cik][key]]));
+  // The switch gives no figures to a firm with a correction nobody has read. One read from its own XBRL file is read, also when it only adds a pay table.
+  const ownFile = (cik, accn) => ['.xml.gz', '.json'].every((end) => fs.existsSync(path.join(inputs, 'instances', cik, accn + end)));
+  const unread = Object.fromEntries(Object.entries(named('notInFacts')).map(([cik, list]) => [cik, list.filter((x) => !ownFile(cik, x.accn))]).filter(([, list]) => list.length));
   const left = new Set(kept); let report = null;
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
@@ -80,7 +83,7 @@ async function build(opt) {
     if (part !== 'admission') continue;
     // Written here, so that the lapsed readings are named also when a later part stops; a store without all parts is refused by the package.
     report = { schema: 'official-store-build/v1', asOf, listings: kept.length, open: m.open, withoutSnapshot: rows.filter((r) => !left.has(r)).map((r) => r.t), notNamedBySec: m.list.unknown.length, fxSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(inputs, 'official-fx.json'))).digest('hex'),
-      daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: named('notInFacts'), notListed: named('notListed'),
+      daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: unread, notListed: named('notListed'),
       lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
     writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
   }

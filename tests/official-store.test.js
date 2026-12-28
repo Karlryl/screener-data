@@ -95,7 +95,7 @@ function scripts({ noPage = [], log = [], stopAt = null } = {}) {
     'sec-statement-sets.js': (a) => { for (const n of list(arg(a, '--zips'))) put(path.join(arg(a, '--out'), n.slice(0, 6) + '.done'), 'x'); return done(); },
     'sec-precision-fetch.js': (a) => { put(path.join(arg(a, '--out'), arg(a, '--archives') + '.json.gz'), gz({ name: arg(a, '--archives') })); return done(); },
     'sec-cover-fetch.js': (a) => { put(path.join(arg(a, '--out'), 'fsn', arg(a, '--months') + '.json.gz'), gz({ month: arg(a, '--months') })); return done(); },
-    'sec-instance-fetch.js': (a) => { for (const f of JSON.parse(fs.readFileSync(arg(a, '--filings')))) put(path.join(arg(a, '--out'), f.cik, f.accn + '.xml.gz'), gz('<xbrl/>')); return done({ failed: [] }); },
+    'sec-instance-fetch.js': (a) => { for (const f of JSON.parse(fs.readFileSync(arg(a, '--filings')))) { const own = path.join(arg(a, '--out'), f.cik, f.accn); put(own + '.xml.gz', gz('<xbrl/>')); put(own + '.json', f); } return done({ failed: [] }); },
     'sec-statement-fetch.js': (a) => {
       const bad = [], broken = a.includes('--breakdowns');
       if (!broken) for (const l of JSON.parse(fs.readFileSync(arg(a, '--listings')))) for (const r of reports(arg(a, '--sec'), l.cik, arg(a, '--as-of'))) { if (noPage.includes(r.accn)) bad.push('https://www.sec.gov/Archives/edgar/data/' + Number(l.cik) + '/x/R2.htm 404'); else { const d = path.join(arg(a, '--sec'), 'face', l.cik, r.accn); put(path.join(d, 'FilingSummary.xml.gz'), gz(SUMMARY)); put(path.join(d, 'R2.htm.gz'), gz('page ' + r.accn)); } }
@@ -307,13 +307,15 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
       const p = packed(await parts(named, D2), named); assert.deepEqual(p.reasons, []); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(unpack(p.out, p.pointer), 'store.json'))).notListed, { [pad(2)]: [row] });
     } finally { FIRMS[1].filings.pop(); }
   });
-  await check('a correction the facts lack holds the firm for three days, then the store names it; one that arrives later comes in', async () => {
+  await check('a correction the facts lack holds the firm for three days, then its own file is read; without that file the store names it; one that arrives later comes in', async () => {
     const accnOf = accn(1, 3); FIRMS[1].filings.push(['10-K/A', '2026-12-17', '2025-12-31']);
     try {
       const dir = fresh('correction'), lacks = [accnOf], go = async (asOf, more = {}) => input(dir, asOf, { source: sec({ day: after(asOf), ...more }) }); fs.cpSync(whole, dir, { recursive: true });
       const r = await go(D2, { lacks }); assert.deepEqual(r.open, { [pad(1)]: { since: D2, reasons: { firms: '10-K/A ' + accnOf + ' not in the facts' } } });
       assert.ok(!JSON.parse(fs.readFileSync(path.join(await parts(dir, D2), 'admission/listings.json'))).some((l) => l.ticker === 'ALFA'), 'no figure while it waits');
       assert.deepEqual((await go('2026-12-22', { lacks })).open, {}); const named = { [pad(1)]: [{ form: '10-K/A', accn: accnOf, filed: '2026-12-17' }] };
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(await parts(dir, '2026-12-22'), 'build.json'))).notInFacts, {}, 'the switch takes out firms with a named correction; this one was read from its own file');
+      fs.rmSync(path.join(dir, 'instances', pad(1), accnOf + '.json'));   // the reader goes by the note
       const p = await parts(dir, '2026-12-22'); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(p, 'build.json'))).notInFacts, named);
       const list_ = JSON.parse(fs.readFileSync(path.join(p, 'admission/listings.json'))), eps_ = JSON.parse(fs.readFileSync(path.join(p, 'eps.json'))); list_.find((l) => l.ticker === 'ALFA').admitted = true; eps_.firms.ALFA = { value: 1, price: 10 }; put(path.join(p, 'admission/listings.json'), list_); put(path.join(p, 'eps.json'), eps_);
       const k = packed(p, dir); assert.deepEqual(k.reasons, []); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(unpack(k.out, k.pointer), 'store.json'))).notInFacts, named);
