@@ -2,7 +2,7 @@
 // tests/sec-latest-report.test.js: the newest printed revenue and net income per US listing (W17), on Apple's real 10-Q and 10-K with a made-up SEC server.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const os = require('node:os'), zlib = require('node:zlib');
-const { ownFacts, update, publish, unreadDeals, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
+const { ownFacts, update, publish, unreadDeals, publishSeries, fillSeries, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
 const { fileErrors, buildFile, latestReport } = require('../lib/sec-latest-report.js');
 const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
@@ -445,4 +445,51 @@ test('the job blocks nothing, writes nothing to the repository and leaves the fe
   assert.deepEqual(Object.keys(jobs).filter((n) => /^ {4}needs:.*\bsec-latest\b/m.test(jobs[n])), ['laufstatus']);
   const at = ['name: sec-latest-report', 'sec-latest-report.js check --file outputs/findash-export/v1/sec/latest-report.json', 'rm -rf outputs/findash-export/v1/sec;', 'kein-signal-im-oeffentlichen-baum.test.js\n'].map((x) => jobs.scoring.lastIndexOf(x));
   assert.ok(at.every((x, i) => x > (at[i - 1] || 0)), 'fetched, checked or removed, all before the guard over the export: ' + at);
+});
+
+// W17, switch on: the boards then hold fewer firms (Microsoft and Alphabet have no rank), but their figures are proven, so they keep the box and the quarters.
+const WATCH = [{ ticker: 'AAPL', name: 'Apple' }, { ticker: 'APC.DE', name: 'Apple' }, { ticker: 'NOCIK', name: 'x' }, { ticker: 'X1', name: 'x' }, { ticker: 'X2', name: 'x' }];
+/** SEC with Apple, which files reports, and other firms, which file none. */
+const wide = (o = {}) => { const s = sec({ filed: [TEN_Q], ...o }), get = async (url) => (/submissions\/CIK000900000/.test(url) ? JSON.stringify({ cik: 9000001, sic: '6770', filings: { files: [], recent: { form: ['6-K'], filingDate: ['2026-05-01'], reportDate: ['2026-04-30'], items: [''], accessionNumber: ['0009000001-26-000001'], primaryDocument: ['a.htm'], isXBRL: [0], isInlineXBRL: [0] } } }) : s.get(url)); return { ...s, get }; };
+const runWatch = (state, asOf, server, late = () => false, universe = []) => update(state && structuredClone(state), { asOf, universe, watch: WATCH, get: server.get, late });
+
+test('switch on: a firm without a board is read and shown, the list is that of the official store', async () => {
+  const { state } = await runWatch(null, '2026-08-05', wide(), undefined, [{ t: 'AAPL' }]), f = publish(state, '2026-08-05');
+  assert.deepEqual(state.tickers, { AAPL: CIK, X1: '0009000001', X2: '0009000002' }, 'no foreign ticker and none that SEC does not name');
+  assert.deepEqual(f.rows.map((r) => r.ticker), ['AAPL']);
+  assert.equal((await run(null, '2026-08-05', wide())).state.tickers.AAPL, CIK, 'switch off: the board decides');
+  await assert.rejects(update(null, { asOf: '2026-08-05', universe: [{ t: 'AAPL' }], get: wide().get, late: () => false }), /no US listing/, 'switch off: without a board nothing is read');
+});
+
+test('switch on: firms that file no 10-K or 10-Q are looked at but not shown, or the share check would refuse the whole file', async () => {
+  const { state } = await runWatch(null, '2026-08-05', wide()), f = publish(state, '2026-08-05');
+  assert.deepEqual([state.firms['0009000001'].files, state.firms[CIK].files, f.counts.listings, f.without], [false, undefined, 1, []]);
+  assert.deepEqual(fileErrors(f, '2026-08-05'), []);
+  const asked = [], server = wide(), series = { firms: {} };
+  await fillSeries(series, state, { asOf: '2026-08-05', late: () => false, get: async (url) => { asked.push(url); return server.get(url); } });
+  assert.ok(asked.length > 0 && !asked.some((u) => u.includes('9000001')), 'and cost no request for quarters');
+  assert.deepEqual(JSON.parse(publishSeries(series, state, '2026-08-05', '2026-08-05T10:00:00.000Z').get('index.json')).without.map((x) => x.ticker).filter((t) => t !== 'AAPL'), []);
+});
+
+test('switch on: firms the budget did not reach on the first day are left out, unless they are most of the list', async () => {
+  const known = (await summer()).state, server = wide(); let n = 0;
+  const { state, stats } = await runWatch(known, '2026-08-06', server, () => n++ >= 1), f = publish(state, '2026-08-06');
+  assert.deepEqual([stats.left, f.counts.listings, f.rows.length], [1, 1, 1]);
+  const none = publish({ ...state, firms: {} }, '2026-08-06');
+  assert.equal(none.counts.without['newest-report-not-read-yet'], 3, 'a lost state is not hidden');
+  assert.ok(fileErrors(none, '2026-08-06').length);
+});
+
+test('turning the switch on or off is no shrunken list; within one kind it still is', async () => {
+  const on = (await runWatch(null, '2026-08-05', wide())).state;
+  const off = await update(structuredClone(on), { asOf: '2026-08-06', universe: UNIVERSE.slice(0, 1), get: wide().get, late: () => false });
+  assert.deepEqual([Object.keys(off.state.tickers), Object.keys(off.state.firms), 'list' in off.state], [['AAPL'], [CIK], false], 'the way back works');
+  await assert.rejects(update(structuredClone(on), { asOf: '2026-08-06', universe: null, watch: WATCH.slice(0, 1), get: wide().get, late: () => false }), /only 1 US listings after 3/);
+});
+
+test('the job takes the list of the switch, and both jobs hold the same switch', () => {
+  const yml = fs.readFileSync(path.join(__dirname, '../.github/workflows/daily-pull.yml'), 'utf8'), values = [...yml.matchAll(/^ {6}W17_SWITCH: '(.)'$/gm)].map((m) => m[1]);
+  assert.equal(values.length, 2); assert.equal(values[0], values[1], 'one switch, two jobs');
+  assert.match(yml, /if \[ "\$W17_SWITCH" = 1 \]; then set -- --watch watchlist\.json; else set --; fi/);
+  assert.match(yml, /sec-latest-report\.js update [^\n]*"\$@"/);
 });

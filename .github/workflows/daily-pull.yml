@@ -1971,7 +1971,7 @@ jobs:
       # W21: small caps (below 2 bn USD) in lists of their own. Job level on purpose: engine, findash export, Rule of 40,
       # comparison list and board history all need the same value. Checked by "Verify small-cap split" below.
       W21_SMALLCAP_SPLIT: '1'
-      # W17: '1' shows official company figures only (lib/official-only.js), anything else the figures of today. Way back: '0', one commit.
+      # W17: '1' shows official company figures only (lib/official-only.js), anything else the figures of today. Way back: '0', one commit (with the same line in the job sec-latest).
       # The run itself is told by W17_OFFICIAL_ONLY, which the step "Official figures only" sets once the folder is exchanged.
       W17_SWITCH: '0'
       # Own switch: '1' publishes the four files of the old sources in a folder of their own (a running measurement in findash reads them).
@@ -3305,6 +3305,8 @@ jobs:
       contents: read
     env:
       RUN_DATE_UTC: ${{ needs.prep.outputs.run_date }}
+      # The same switch as in the job scoring, change both (tests/sec-latest-report.test.js): '1' reads every US firm of the watch list, also those without a rank.
+      W17_SWITCH: '0'
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -3365,7 +3367,8 @@ jobs:
           mkdir -p outputs/sec-latest
           curl -fsSL --retry 3 --max-time 60 -o outputs/sec-latest/universe.json "https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/outputs/findash-export/v1/filter/universum.json" ||
             { rm -f outputs/sec-latest/universe.json; echo "::warning::listing universe not available; the listings of the last run are used."; }
-          node scripts/sec-latest-report.js update --universe outputs/sec-latest/universe.json --state outputs/sec-latest/state.json.gz --seed external-data/sec-latest-report-state.json.gz --out outputs/sec-latest/latest-report.json --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --as-of "$RUN_DATE_UTC" --budget-min 30
+          if [ "$W17_SWITCH" = 1 ]; then set -- --watch watchlist.json; else set --; fi
+          node scripts/sec-latest-report.js update --universe outputs/sec-latest/universe.json --state outputs/sec-latest/state.json.gz --seed external-data/sec-latest-report-state.json.gz --out outputs/sec-latest/latest-report.json --series-state outputs/sec-latest/quarters-state.ndjson.gz --series-seed external-data/sec-quarter-series-state.ndjson.gz --as-of "$RUN_DATE_UTC" --budget-min 30 "$@"
       - name: Save state of the newest SEC reports
         if: steps.update.outcome == 'success' && github.ref == 'refs/heads/main'
         continue-on-error: true

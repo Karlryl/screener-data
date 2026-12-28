@@ -11,7 +11,8 @@
  * as it is. quarters then fetches what older reports are still missing and writes v1/sec/quarters/ (docs/w17/firmenreihen.md).
  *
  *   node scripts/sec-latest-report.js update --universe <filter/universum.json> --state <file.json.gz> --out <file.json>
- *     [--seed external-data/sec-latest-report-state.json.gz] [--as-of YYYY-MM-DD] [--budget-min 40]
+ *     [--seed external-data/sec-latest-report-state.json.gz] [--as-of YYYY-MM-DD] [--budget-min 40] [--watch watchlist.json]
+ *     --watch (W17_SWITCH on): the firms are those of the official store, with or without a rank; without it the listings with a board.
  *   node scripts/sec-latest-report.js check --file <file.json> [--as-of YYYY-MM-DD]
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
@@ -23,6 +24,7 @@ const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage } = require('../lib/sec-printed-lines.js');
 const { readInstance } = require('../lib/sec-xbrl-instance.js');
 const { guardTerms } = require('../lib/guard-terms.js');
+const { listOf } = require('../lib/us-listings.js');
 const { latestReport, filingsToRead, newestFilings, signature, buildFile, fileErrors, EXITS, NOT_READ } = require('../lib/sec-latest-report.js');
 const { businessExit, tableMark } = require('../lib/sec-business-exits.js');
 const { updateSeries, buildFolder, STATE: SERIES_STATE, SERIES, OLDER_NOT_READ, CHECK_FAILED } = require('../lib/sec-quarter-series.js');
@@ -35,7 +37,7 @@ const READER = 1;
 /** Raise it when lib/sec-business-exits.js changes: until a firm's own list was looked at under this version it has no row. */
 const DEALS = 3;
 const STATE = 'sec-latest-report-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;
-const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, MIN_INDEX_ROWS = 200, MAX_LABEL = 2000, REDIRECTS = 3;
+const LOOK_DAYS = 7, GAP_LOOK_DAYS = 3, LATE_DAYS = 14, FILES_DAYS = 550, MIN_INDEX_ROWS = 200, MAX_LABEL = 2000, REDIRECTS = 3;
 const NOT_READABLE = 'report-not-readable';
 const TRIGGER = /^(10-[QK]|8-K|20-F|40-F)/;
 const today = () => new Date().toISOString().slice(0, 10), plus = (day, n) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10), age = (day, asOf) => (Date.parse(asOf) - Date.parse(day)) / DAY;
@@ -116,7 +118,8 @@ async function readFirm(cik, old, asOf, get, series, exits) {
   if (left.reason && series) { const { firm, retry, ...kept } = series.firms[cik] || {}; series.firms[cik] = { ...kept, sig, version: VERSION, reason: left.reason }; }
   // What only the quarters lack waits for fillSeries: a failure on the way must not cost the box a row that stands.
   if (!series?.fill && old && stands && !old.retry && old.reader === READER && old.sig === sig && old.deals === tableMark(cik, exits)) return { next: Object.assign(old, { checked: DEALS }), listed };
-  const entry = (r) => ({ listed, next: { sig, reader: READER, checked: DEALS, ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...([NOT_READ, NOT_READABLE].includes(r.reason) && { retry: true }) } });
+  const files = newestFilings(subs, asOf).some((f) => age(f.filed, asOf) <= FILES_DAYS);
+  const entry = (r) => ({ listed, next: { sig, reader: READER, checked: DEALS, ...(!files && { files }), ...(r.row ? { row: r.row } : { reason: r.reason }), ...(left.unread.length && { unread: left.unread }), ...([NOT_READ, NOT_READABLE].includes(r.reason) && { retry: true }) } });
   if (left.reason) return entry(left); // before anything else is fetched: a failure there must not undo what the list says
   try { return entry(await readFigures(cik, subs, asOf, get, exits, series, sig)); } catch (e) {
     // The list names filings the stored row does not know. The row is out of date, whatever SEC refuses to send now.
@@ -158,10 +161,11 @@ async function keepSeries(series, cik, read, get) {
  * Brings the state up to date.
  * @param {object|null} state Last state, changed in place. @param {{asOf: string, universe: (object[]|null), get: function(string): Promise<string|null>, late: function(): boolean, exits?: Map<string, object[]>}} run
  *   Data day, rows of filter/universum.json (null: the listings of the last run), the fetcher, whether the time budget is used up and what left which firm.
+ *   watch: the stocks of watchlist.json, then listOf() names the firms as for the official store (switch on), and universe is not asked.
  * @param {{firms: Object<string, object>}} [series] Kept quarters by CIK, changed in place; without it only the newest reports are read.
  * @returns {Promise<{state: object, stats: object}>} The new state and what was done.
  */
-async function update(state, { asOf, universe, get, late, exits = EXITS }, series) {
+async function update(state, { asOf, universe, watch, get, late, exits = EXITS }, series) {
   state = state || { schema: STATE, indexedThrough: plus(asOf, -1), gaps: [], pending: {}, tickers: {}, firms: {} };
   if (state.schema !== STATE) throw new Error('state of another format');
   if (state.asOf > asOf) throw new Error('the state is of ' + state.asOf + ', later than the data day ' + asOf);
@@ -171,12 +175,14 @@ async function update(state, { asOf, universe, get, late, exits = EXITS }, serie
   if (!listed) throw new Error('SEC ticker list not available');
   const entries = Object.values(JSON.parse(listed)), ofSec = new Map(entries.map((x) => [x.ticker, String(x.cik_str).padStart(10, '0')])), titles = new Map(entries.map((x) => [ofSec.get(x.ticker), x.title]));
   if (ofSec.size < 5000) throw new Error('SEC ticker list has only ' + ofSec.size + ' entries');
-  const tickers = {};
-  for (const r of universe || Object.keys(state.tickers).map((t) => ({ t, b: true }))) if (r.b && !r.t.includes('.')) { tickers[r.t] = ofSec.get(r.t) || null; }
+  const tickers = {}, kind = watch ? 'watch' : undefined;
+  if (watch) for (const [cik, list] of Object.entries(listOf(watch, JSON.parse(listed)).ciks)) for (const t of list) tickers[t] = cik;
+  else for (const r of universe || Object.keys(state.tickers).map((t) => ({ t, b: true }))) if (r.b && !r.t.includes('.')) { tickers[r.t] = ofSec.get(r.t) || null; }
   const count = Object.keys(tickers).length, before = Object.keys(state.tickers).length;
   if (!count) throw new Error('no US listing to read');
-  if (count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
+  if (state.list === kind && count < 0.8 * before) throw new Error('only ' + count + ' US listings after ' + before);
   state.tickers = tickers;
+  if (kind) state.list = kind; else delete state.list; // another kind of list is no shrunken one
   // SEC's names of the firms, for the list of official figures (docs/w17/amtliche-ansicht.md); nothing here reads them.
   state.names = Object.fromEntries([...new Set(Object.values(tickers).filter(Boolean))].map((cik) => [cik, titles.get(cik) || null]));
   const ours = new Set(Object.values(tickers).filter(Boolean)), { pending } = state, touched = new Set();
@@ -252,7 +258,7 @@ async function fillSeries(series, state, { asOf, get, late, exits = EXITS }) {
   for (const cik of Object.keys(series.firms)) if (!ours.has(cik)) delete series.firms[cik];
   // A firm tried in vain goes behind all others, the longest ago first: five that SEC refuses every day must not keep the rest waiting.
   const tried = (cik) => series.firms[cik]?.tried || '', fits = (cik) => seriesFits(series.firms[cik], state.firms[cik].sig);
-  const open = Object.keys(state.firms).filter((cik) => !state.firms[cik].retry && !state.pending[cik] && !fits(cik)).sort((a, b) => (tried(a) === tried(b) ? (a < b ? -1 : 1) : tried(a) < tried(b) ? -1 : 1));
+  const open = Object.keys(state.firms).filter((cik) => !state.firms[cik].retry && state.firms[cik].files !== false && !state.pending[cik] && !fits(cik)).sort((a, b) => (tried(a) === tried(b) ? (a < b ? -1 : 1) : tried(a) < tried(b) ? -1 : 1));
   for (const cik of open) {
     if (late() || failures >= STOP_AFTER) { left++; continue; }
     // A page that is out of reach is no error, but the firm still waits: only a series that now stands counts as filled.
@@ -291,7 +297,7 @@ function publishSeries(series, state, asOf, generatedAt, exits = EXITS) {
     if (s.firm && contradicts(f.row, s.firm.quarters[0])) return [cik, { firm: null, reason: CHECK_FAILED }];
     return [cik, s.retry ? { firm: null, reason: s.reason || NOT_READ } : { firm: s.firm ? withTwelveMonths(cik, s) : null, reason: s.reason || null }];
   }));
-  return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
+  return buildFolder({ asOf, generatedAt, indexedThrough: knownThrough(state, asOf), tickers: shownTickers(state), firms });
 }
 
 /**
@@ -302,6 +308,16 @@ const lost = (day, asOf) => age(day, asOf) >= GAP_LOOK_DAYS;
 const unseen = (state, f, asOf) => state.gaps.some((day) => lost(day, asOf) && !(f.seen > day));
 /** Last filing day known without a gap that may still close. */
 const knownThrough = (state, asOf) => [state.indexedThrough, ...state.gaps.filter((day) => !lost(day, asOf)).map((day) => plus(day, -1))].sort()[0];
+
+/**
+ * The listings the files speak of. By board: all of them. By the watch list: without the firms that file no 10-K or 10-Q, and without those the budget has not
+ * reached yet, unless these are most of the list (a lost state must not look like a short list).
+ */
+function shownTickers(state) {
+  if (state.list !== 'watch') return state.tickers;
+  const all = Object.entries(state.tickers).filter(([, cik]) => state.firms[cik]?.files !== false), read = all.filter(([, cik]) => state.firms[cik]);
+  return Object.fromEntries(2 * read.length >= all.length ? read : all);
+}
 
 /** Kept series, one firm per line behind a line with the format; the first file that can be read. An unreadable one costs only the quarters. */
 function readSeriesState(...files) {
@@ -327,7 +343,7 @@ function writeSeriesState(file, series) {
 /** The published view of a state: a firm that filed since it was read, whose list was not yet checked for deals under the present rules, or about which the table of businesses that left says something new, has no row, and the file is only as new as the day before the oldest gap that may still close. */
 function publish(state, asOf, exits = EXITS) {
   const firms = Object.fromEntries(Object.entries(state.firms).map(([cik, f]) => [cik, unseen(state, f, asOf) || state.pending[cik] || f.checked !== DEALS || f.deals !== tableMark(cik, exits) ? { row: null, reason: NOT_READ } : { row: f.row || null, reason: f.reason || null }]));
-  return buildFile({ asOf, indexedThrough: knownThrough(state, asOf), tickers: state.tickers, firms });
+  return buildFile({ asOf, indexedThrough: knownThrough(state, asOf), tickers: shownTickers(state), firms });
 }
 
 /**
@@ -352,7 +368,7 @@ function readState(...files) {
 }
 
 async function main([command, ...argv]) {
-  const opt = { asOf: today(), budget: '40' }, names = { '--universe': 'universe', '--state': 'state', '--seed': 'seed', '--out': 'out', '--as-of': 'asOf', '--budget-min': 'budget', '--file': 'file', '--series-state': 'seriesState', '--series-seed': 'seriesSeed', '--series-out': 'seriesOut' };
+  const opt = { asOf: today(), budget: '40' }, names = { '--universe': 'universe', '--state': 'state', '--seed': 'seed', '--out': 'out', '--as-of': 'asOf', '--budget-min': 'budget', '--file': 'file', '--series-state': 'seriesState', '--series-seed': 'seriesSeed', '--series-out': 'seriesOut', '--watch': 'watch' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   if (command === 'check' && opt.file) {
     const text = fs.readFileSync(opt.file, 'utf8'), errors = fileErrors(JSON.parse(text), opt.asOf);
@@ -376,8 +392,9 @@ async function main([command, ...argv]) {
   }
   if (command !== 'update' || !opt.universe || !opt.state || !opt.out || !(Number(opt.budget) > 0)) { console.error('usage: update --universe --state --out [--series-state] | quarters --state --series-state --series-out | check --file'); return 2; }
   const universe = fs.existsSync(opt.universe) ? JSON.parse(fs.readFileSync(opt.universe, 'utf8')).rows : null;
+  const watch = opt.watch ? JSON.parse(fs.readFileSync(opt.watch, 'utf8')).stocks : undefined;
   const series = opt.seriesState ? readSeriesState(opt.seriesState, opt.seriesSeed) : undefined;
-  const { state, stats } = await update(readState(opt.state, opt.seed), { asOf: opt.asOf, universe, get: get(), late }, series);
+  const { state, stats } = await update(readState(opt.state, opt.seed), { asOf: opt.asOf, universe, watch, get: get(), late }, series);
   for (const f of [opt.state, opt.out]) fs.mkdirSync(path.dirname(path.resolve(f)), { recursive: true });
   writeFileAtomic(opt.state, zlib.gzipSync(JSON.stringify(state)));
   const file = publish(state, opt.asOf);
@@ -385,6 +402,7 @@ async function main([command, ...argv]) {
   console.log(JSON.stringify({ indexedThrough: file.indexedThrough, gaps: state.gaps, ...file.counts, ...stats, failed: stats.failed.length }));
   for (const f of stats.failed.slice(0, 10)) console.log('::warning::[sec-latest-report] ' + f);
   for (const line of unreadDeals(state)) console.log('::warning::[sec-latest-report] ' + line);
+  if (state.list) console.log('[sec-latest-report] ' + Object.keys(state.tickers).length + ' listings of the watch list, ' + Object.values(state.firms).filter((f) => f.files === false).length + ' firms file no 10-K or 10-Q, ' + (new Set(Object.values(state.tickers)).size - Object.keys(state.firms).length) + ' not looked at yet');
   if (stats.left) console.log('::warning::[sec-latest-report] ' + stats.left + ' firms not read in this run');
   if (series) try { writeSeriesState(opt.seriesState, series); } catch (e) { console.log('::warning::[sec-quarter-series] the quarters read today are lost: ' + e.message); }
   return 0;

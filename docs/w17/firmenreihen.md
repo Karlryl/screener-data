@@ -128,3 +128,17 @@ publishes what an earlier attempt built. If only `scoring` is repeated, there is
 - Upload: 1.4 MB on the first day, 0.3 MB on a day with 281 changed files.
 - The guard over the public tree passes with the folder in place and turns red when a forbidden key is put into it. Its check for guarded terms was not armed here (the terms are secrets of the workflow); `check` looks for the same terms.
 - Not measured: the time on GitHub's machines, upload and download of 1,803 files as an artifact, the size of the whole `gh-pages` branch.
+
+## Which firms are read once the switch is on
+
+With `W17_SWITCH` at '0' the firms are the US listings with a board, as before. With '1' the job `sec-latest` passes `--watch watchlist.json`, and the firms are
+those of `lib/us-listings.js`, the same list as that of the official store. Otherwise Microsoft and Alphabet, which then have no rank, would lose the box and
+the quarters although their figures are proven. The switch stands in two jobs (`scoring`, `sec-latest`); a test keeps both equal.
+
+- Firms that file no 10-K or 10-Q (none for 550 days) are looked at once a week and not shown: with them fewer than half of the listings would have a row, and
+  the share check would refuse the whole file. The log names their number.
+- Counted on the data day 2026-12-19: 4,262 listings, 4,017 firms, 1,849 of them new. Of 909 new ones with a stored filing list 372 file a 10-K or 10-Q; for the
+  other 940 no list is stored, so the same share is assumed. That gives about 5,700 requests on the first day, 24 minutes at four a second; the step may use 30
+  minutes (`--budget-min 30`, 7,200 requests), the job 65. What is left over follows the next day and is not shown until then. After that about 264 more
+  requests a day. The older quarters of the new firms follow over several days, 10 minutes a day.
+- Not on the day on which `READER` is raised: reading all firms again takes about 55 minutes by itself.
