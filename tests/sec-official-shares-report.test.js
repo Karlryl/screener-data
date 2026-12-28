@@ -118,14 +118,17 @@ test('the script: a started firm counts beside the boards and keeps its mark, an
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shares-report-')), p = (...x) => path.join(dir, ...x), put = (f, v) => { fs.mkdirSync(path.dirname(p(f)), { recursive: true }); fs.writeFileSync(p(f), f.endsWith('.gz') ? zlib.gzipSync(JSON.stringify(v)) : JSON.stringify(v)); };
   try {
     fs.mkdirSync(p('subs')); fs.mkdirSync(p('snaps'));
-    put('cache/fsn/2026-11.json.gz', JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sec-official-shares/covers.json'), 'utf8'))); put('cache/tickers.json', { ciks: { '0000014693': ['BF-B', 'BF-A'], '0001067983': ['BRK-B', 'BRK-A'], '0001326801': ['META'] } }); put('cache/receipts.json', {}); put('cache/events.json.gz', { asOf: '2026-12-19', following: true, checked: { '0000014693': '2026-01-01' }, documents: [], missing: [] });
+    put('cache/fsn/2026-11.json.gz', JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sec-official-shares/covers.json'), 'utf8'))); put('cache/tickers.json', { ciks: { '0000014693': ['BF-B', 'BF-A'], '0001067983': ['BRK-B', 'BRK-A'], '0001326801': ['META', 'META-B', 'META-C'] } }); put('cache/receipts.json', {}); put('cache/events.json.gz', { asOf: '2026-12-19', following: true, checked: { '0000014693': '2026-01-01' }, documents: [], missing: [] });
     put('subs/0000014693.json.gz', { name: 'Brown-Forman', filings: { files: [], recent: { form: [], filingDate: [], accessionNumber: [], items: [], primaryDocument: [], reportDate: [], isInlineXBRL: [] } } });
-    put('prices.json', Object.fromEntries([['BF-A', 28], ['BF-B', 27], ['BRK-A', 863237], ['BRK-B', 575], ['META', 800]].map(([t, close]) => [t, { close, currency: 'USD', asOf: '2026-12-18' }])));
+    put('prices.json', Object.fromEntries([['BF-A', 28], ['BF-B', 27], ['BRK-A', 863237], ['BRK-B', 575], ['META', 800], ['META-B', 790.0000001], ['META-C', 780]].map(([t, close]) => [t, { close, currency: 'USD', asOf: '2026-12-18' }])));
     put('snaps/BF-A.json', { price: { regularMarketPrice: 99, currency: 'USD' }, marketCap: null, meta: {} });
-    put('u.json', { rows: [{ t: 'BF-A', n: 'BF', b: 'consumer-staples' }, { t: 'BRK-B', n: 'BRK', start: true }, { t: 'META', n: 'META' }] });
+    // META-B stands on no cover: only the price store knows the day of its price. The snapshot of META-C carries another price than the store.
+    for (const [t, price] of [['META-B', 790], ['META-C', 700]]) put('snaps/' + t + '.json', { price: { regularMarketPrice: price, currency: 'USD' }, marketCap: null, meta: {} });
+    put('u.json', { rows: [{ t: 'META-B', n: 'META' }, { t: 'META-C', n: 'META' }, { t: 'BF-A', n: 'BF', b: 'consumer-staples' }, { t: 'BRK-B', n: 'BRK', start: true }, { t: 'META', n: 'META' }] });
     const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-official-shares-report.js'), '--cache', p('cache'), '--subs', p('subs'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--prices', p('prices.json'), '--as-of', '2026-12-19', '--out', p('out')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    const rows = JSON.parse(fs.readFileSync(p('out/listings.json'), 'utf8')), report = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    const [b, c, ...rows] = JSON.parse(fs.readFileSync(p('out/listings.json'), 'utf8')), report = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
+    assert.deepEqual([b.price, b.quote, c.price, c.quote], [790, { currency: 'USD', day: '2026-12-18' }, 700, null], 'the day of the price store belongs to its own price only');
     assert.deepEqual(rows.map((x) => [x.ticker, x.board, x.start]), [['BF-A', 'consumer-staples', undefined], ['BRK-B', null, true], ['META', null, undefined]]);
     assert.equal(rows[0].value, 168480849 * 28 + 290383416 * 27);
     assert.deepEqual([report.board.listings, report.startedListings], [2, 1]);

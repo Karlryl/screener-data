@@ -21,10 +21,10 @@ const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); 
 const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
 const STATES = ['not-found', 'unclear', 'included', 'excluded', 'none'];   // a firm takes the first that one of its classes has
 
-/** The one price of a listing in the store: value, currency and day of its own share class; the day stays empty where the cover names no such class. */
+/** The one price of a listing in the store: value, currency and day of its own share class; where the cover names no such class, currency and day come from the price store (`quote`), else they stay empty. */
 function listingPrice(row) {
   const own = (row.classes || []).find((c) => c.symbols?.includes(symbolKey(row.ticker)) && c.price === row.price);
-  return Number.isFinite(row.price) ? { value: row.price, currency: own?.currency || row.currency || null, day: own?.priceDay || row.priceDay || null } : null;
+  return Number.isFinite(row.price) ? { value: row.price, currency: own?.currency || row.currency || row.quote?.currency || null, day: own?.priceDay || row.priceDay || row.quote?.day || null } : null;
 }
 
 /** What the inputs show about a share count that changed between its own day and the data day; null fields mean not looked at, never "unchanged". */
