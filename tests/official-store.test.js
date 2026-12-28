@@ -404,8 +404,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(as('sic-sector-report.js', () => 1), /part sector: sic-sector-report.js ended with 1/);
     await assert.rejects(as('sic-sector-report.js', () => null), /part sector/, 'a killed script is no finished one');
     await assert.rejects(as('official-size-report.js', (a) => { put(path.join(arg(a, '--out'), 'report.json'), { asOf: D1 }); return 0; }), /part size is of 2026-12-16/);
-    await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: undefined }), /part cash: --view is missing/);
-    const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, view: undefined }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
+    await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: path.join(TMP, 'none.json') }), /part cash: the official-view.json given with --view is not there/);
+    const without = await parts(anew, D2, { view: undefined }); assert.ok(without, 'the build does not need the official list'); assert.ok(!steps({ inputs: anew, out: 'o', asOf: D2, snapshots: 's', prices: 'p', history: 'h', calendar: 'c' }).find(([p]) => p === 'cash')[2].includes('--view'));
+    const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, scriptExists: () => false }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
     await assert.rejects(parts(anew, D2, { sameFx: () => false }), /official-fx.json is not the table/);
     await assert.rejects(parts(anew, D2, { out: good }), /the output folder is not empty/);
     const bent = fresh('bent'); fs.cpSync(anew, bent, { recursive: true }); put(path.join(bent, 'sec/facts/0000000001.json.gz'), gz('{}'));
@@ -426,9 +427,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.equal(arg(argsOf('size'), '--facts'), path.join(dir, 'sec', 'facts'), 'without it the count check never runs'); assert.ok(!argsOf('size').includes('--class-rights'), 'an open question of method');
     assert.ok(!argsOf('statements').includes('--predecessors')); put(path.join(dir, 'predecessors', 'ciks.json'), '{}'); assert.equal(arg(argsOf('statements'), '--predecessors'), path.join(dir, 'predecessors'));
   });
-  await check('the build takes the list of official figures from where the daily pull publishes it', () => {
-    const read = (n) => fs.readFileSync(path.join(__dirname, '../.github/workflows', n), 'utf8'), there = 'outputs/findash-export/v1';
-    assert.ok(read('daily-pull.yml').includes('cp -r ../' + there + '/. ' + there + '/')); assert.ok(read('official-store.yml').includes('git show FETCH_HEAD:' + there + '/sec/official-view.json'));
+  await check('the build does not wait for the published list of official figures: on four of five days it is already that of the next day', () => {
+    const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8');
+    assert.ok(text.includes('scripts/official-store-build.js --inputs')); assert.ok(!text.includes('official-view.json') && !text.includes('--view') && !text.includes('gh-pages'));
   });
 
   await check('package: every refusal names itself and nothing is written', async () => {
@@ -518,7 +519,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     put(path.join(p, 'statements/statements.ndjson.gz'), gz(F.statements.map((s) => JSON.stringify(s)).join('\n') + '\n')); put(path.join(p, 'statements/report.json'), { asOf, errors: [], newestNotRead: [] });
     put(path.join(p, 'dates/listings.json'), F.dates); put(path.join(p, 'dates/report.json'), { asOf }); put(path.join(p, 'admission/listings.json'), F.admission); put(path.join(p, 'admission/report.json'), { asOf }); put(path.join(p, 'size/report.json'), { asOf });
     put(path.join(p, 'size/listings.json'), F.size.map((l) => ({ ...l, price: { value: price(l.ticker), currency: 'USD', day: l.evidence.marketCap.priceDay || '2026-12-18' } }))); put(path.join(p, 'rounding/changes.csv'), 'ticker,line,kind,end,change,amount,why\nNONE,revenue,quarter,2025-12-31,emptied,1,x\n'); put(path.join(p, 'rounding/report.json'), { input: { asOf, firms: F.statements.length } });
-    put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', commonHolders: null, averageShares: null, price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
+    put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', commonHolders: null, averageShares: null, coverClasses: { reason: 'no-newest-report' }, price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
     const late = admitted.find((l) => l.cik !== admitted[0].cik).cik; // its correction is not read: the switch gives it no figures
     put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [], notInFacts: { [late]: [{ form: '10-K/A', accn: late + '-26-000009', filed: '2026-12-15' }] }, notListed: {}, daysWithoutIndex: [], fxSha256: sha(fs.readFileSync(path.join(inputs, 'official-fx.json'))) });
     // One firm had a later period in the store before: it goes out alone, and the real readers take the package without it.

@@ -36,7 +36,7 @@ function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }
     ['admission', 'official-admission-report.js', ['--dates', o('dates'), '--statements', o('statements'), '--size', o('size'), '--sector', o('sector'), '--code-release', path.join(ROOT, 'configs', 'sic-code-release.json'), ...day, '--fetched-at', asOf, '--readings', o('readings.json'), '--out', o('admission')], 'admission/report.json'],
     ['records', 'official-snapshot-shadow.js', ['--snapshots', snapshots, '--statements', o('statements'), '--dates', o('dates'), '--size', o('size'), '--admission', o('admission'), '--rounding', o('rounding'), '--ciks', i('ciks.json'), ...day, '--out', o('records')], 'records/report.json'],
     ['eps', 'official-eps-report.js', ['--records', o('records', 'records.ndjson.gz'), '--facts', i('sec', 'facts'), '--shares', o('shares'), ...day, '--out', o('eps.json')], 'eps.json'],
-    ['cash', CASH, ['--view', view || '', '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--subs', i('sec', 'subs'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
+    ['cash', CASH, [...(view ? ['--view', view] : []), '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--subs', i('sec', 'subs'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
   ];
 }
 
@@ -75,7 +75,7 @@ async function build(opt) {
   const left = new Set(kept); let report = null;
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
-    if (part === 'cash' && !(opt.view && fs.existsSync(opt.view))) throw new Error('part cash: --view is missing, the official-view.json of ' + asOf + ' (scripts/write-sec-official-view.js, #260); every other part is there, but without it there is no store');
+    if (part === 'cash' && opt.view && !fs.existsSync(opt.view)) throw new Error('part cash: the official-view.json given with --view is not there');
     const started = Date.now(), code = await run(script, part === 'statements' ? [...args, '--precision', path.join(opt.inputs, 'precision')] : args);
     if (code !== 0) throw new Error('part ' + part + ': ' + script + ' ended with ' + code);
     if (dated) { const day = asOfIn(part, path.join(out, dated)); if (day !== asOf) throw new Error('part ' + part + ' is of ' + day + ', not of ' + asOf); }

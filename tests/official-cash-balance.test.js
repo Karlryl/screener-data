@@ -354,6 +354,13 @@ test('the rounding list empties free cash flow, and one of another run stops', (
   assert.throws(() => build(i), /does not fit/);
   assert.throws(() => readRounding(head + 'AAA,capex'), /cannot be read/);
 });
+test('without the official list every firm has the same amounts, only what needs its twelve months is empty', () => {
+  const i = input(); Object.assign(i.records.get(CIK), { name: 'A Inc.' }); Object.assign(i.records.get(CIK).newest, { filed: '2026-11-01', accn: Q });
+  const [had] = build(i).file.rows, { file } = build({ ...i, view: null }), [row] = file.rows;
+  for (const part of ['cash', 'balance', 'netDebt', 'shares', 'dividends', 'revenueGrowth3y']) assert.deepEqual(row[part], had[part], part);
+  assert.deepEqual([file.counts.listed, file.counts.fromStatements], [0, 1]); reason(row.margins.freeCashFlow, 'revenue-not-in-the-official-list');
+  assert.deepEqual(build({ ...i, view: null, exitOf: () => 'business-left-after-the-report' }).file.without, [{ ticker: 'AAA', reason: 'business-left-after-the-report' }]);
+});
 test('a list of another day, schema or without twelve months stops', () => {
   const bad = (change) => { const i = input(); change(i); return () => build(i); };
   assert.throws(bad((i) => { i.view.asOf = '2026-12-18'; }), /not of/);
@@ -377,12 +384,13 @@ test('command line: the filing list of a firm the official list lacks is asked, 
   put('st/statements.ndjson.gz', [parts().record, { ...parts().record, cik: other }].map((r) => JSON.stringify(r) + '\n').join('')); for (const c of [CIK, other]) put(`pr/${c}/2026q4.json.gz`, JSON.stringify({ [Q]: printed() }));
   put('sh/listings.json', JSON.stringify([...i.shares, { ...parts().listing, ticker: 'OOO', cik: other }])); put('si/listings.json', JSON.stringify(i.size));
   const subs = (items) => put(`su/${other}.json.gz`, JSON.stringify({ cik: other, filings: { recent: { form: ['8-K', '10-Q'], filingDate: ['2026-11-20', '2026-11-01'], reportDate: ['2026-11-19', END], items: [items, ''], accessionNumber: ['0000000009-26-000002', '0000000009-26-000001'] } } }));
-  const run = () => main(['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--subs', at('su'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]), out = () => JSON.parse(fs.readFileSync(at('out.json'), 'utf8'));
+  const run = (...list) => main([...list, '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--subs', at('su'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]), given = ['--view', at('view.json')], out = () => JSON.parse(fs.readFileSync(at('out.json'), 'utf8'));
   console.log = console.error = () => {};
   try {
-    assert.equal(run(), 1); assert.equal(fs.existsSync(at('out.json')), false);
-    subs('5.02'); assert.equal(run(), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA', 'OOO'], []]);
-    subs('2.01'); assert.equal(run(), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA'], [{ ticker: 'OOO', reason: 'deal-not-read-yet' }]]);
+    assert.equal(run(...given), 1); assert.equal(fs.existsSync(at('out.json')), false);
+    subs('5.02'); assert.equal(run(...given), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA', 'OOO'], []]);
+    subs('2.01'); assert.equal(run(...given), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA'], [{ ticker: 'OOO', reason: 'deal-not-read-yet' }]]);
+    subs('5.02'); put(`su/${CIK}.json.gz`, JSON.stringify({ cik: CIK })); assert.equal(run(), 0, 'the list is not needed'); assert.deepEqual(out().rows.map((r) => r.ticker), ['AAA', 'OOO']);
   } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('command line: writes the file, and writes nothing when an input is broken', () => {

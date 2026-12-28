@@ -122,10 +122,7 @@ jobs:
         run: |
           set -euo pipefail
           cp official-store-inputs/official-fx.json external-data/official-fx.json   # in this checkout only, never committed
-          view=()
-          git fetch --quiet --no-tags --depth 1 origin gh-pages
-          if git show FETCH_HEAD:outputs/findash-export/v1/sec/official-view.json > "$RUNNER_TEMP/official-view.json"; then view=(--view "$RUNNER_TEMP/official-view.json"); else echo "::warning::v1/sec/official-view.json is not published; the build will stop at the part cash"; fi
-          node --max-old-space-size=6000 scripts/official-store-build.js --inputs official-store-inputs --out "$RUNNER_TEMP/parts" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" "${view[@]}"
+          node --max-old-space-size=6000 scripts/official-store-build.js --inputs official-store-inputs --out "$RUNNER_TEMP/parts" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json"
 
       - name: Check and pack
         id: pack
