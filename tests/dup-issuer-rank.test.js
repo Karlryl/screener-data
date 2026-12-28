@@ -4,8 +4,8 @@
  * ranking, and two fund wrappers carry their non-operating class.
  *
  * Rule: the hand table's homeListingProposal is the primary listing. Every other listing of
- * that issuer holds no rank (rankGrund "dupIssuer") when the home listing stands in the same
- * ranking; alone it keeps its rank. Issuers with an open proposal (null) stay unchanged.
+ * that issuer holds no rank (rankGrund "dupIssuer") when the home listing can hold a rank in the same
+ * ranking; otherwise the first listed ticker that can hold one keeps it. Issuers with an open proposal (null) stay unchanged.
  *
  * Runs the real export chain (mapBoardRow/mapOverviewRow -> vergebeRaenge -> validateFile)
  * on synthetic rows built from the REAL hand table. Nothing is read from snapshots or engine
@@ -24,7 +24,7 @@ const nonOperating = require('../configs/non-operating-classes.json');
 
 // These rows have no snapshot, which the writer reads as a rejected row for a ticker with a market-cap case. Inert in memory, like tests/scoring/dup-issuer-shadow-export.test.js.
 const marketCapGuard = require('../lib/market-cap-guard.js');
-for (const t of ['GLXY', '1GLXY.MI']) { delete marketCapGuard.table[t]; delete marketCapGuard.holds[t]; }
+for (const t of ['GLXY', '1GLXY.MI', '0P0.DE', 'SPCX', 'SPCX.WA', '2245.HK', '001246.SZ']) { delete marketCapGuard.table[t]; delete marketCapGuard.holds[t]; }
 const tableById = loadDupIssuerShadowTable();
 const table = Object.values(tableById);
 const decided = table.filter((issuer) => issuer.homeListingProposal !== null);
@@ -296,6 +296,24 @@ test('an existing coverage reason takes precedence over dupIssuer', () => {
   assert.equal(out[0].rankGrund, 'zuWenigBelegteAchsen');
 });
 
+// Blind review 28.12.2026: a listing without enough covered axes took the rank of the only listing that could hold one.
+// All states of one issuer: tests/dup-issuer-rank-exhaustive.test.js.
+for (const [name, profitable, unprofitable] of [
+  ['home absent, first second listing not rankable', [['1GE.MI', 90, '7/7'], ['GCP.DE', 80, '3/7']], []],
+  ['home not rankable, same track', [['1GE.MI', 90, '7/7'], ['GE', 80, '3/7']], []],
+  ['home not rankable, other track', [['1GE.MI', 90, '7/7']], [['GE', 80, '3/7']]],
+]) {
+  test(`a listing that cannot hold a rank does not take it from another one: ${name}`, () => {
+    const out = wfe.buildBoard('industrials', null, { rangOpts: { warn: false }, sourceBoard: {
+      profitable: profitable.map((r) => row(...r)), unprofitable: unprofitable.map((r) => ({ ...row(...r), track: 'unprofitable' })) } });
+    assert.deepEqual([...out.profitable, ...out.unprofitable].map((r) => [r.ticker, r.rank, r.rankGrund]),
+      [['1GE.MI', 1, null], [[...profitable, ...unprofitable][1][0], null, 'zuWenigBelegteAchsen']]);
+    const errors = [];
+    wfe.validateFile(out, 'industrials', errors);
+    assert.deepEqual(errors, []);
+  });
+}
+
 test('the --check rejects a non-home listing that still holds a rank next to its home listing', () => {
   for (const pair of [['AVAV', 'AVAV.SW'], ['CPLE3.SA', 'ELPC']]) {
     const ungated = rows(pair).map((r, i) => wfe.mapBoardRow(r, i)); // no vergebeRaenge
@@ -313,5 +331,97 @@ test('INPP.L and OCI.L are non-operating closed-end funds with a sourced entry',
     assert.ok(entry.sourceQuote.length > 20, ticker + ': verbatim quote');
     const [mapped] = board([row(ticker, 77)]);
     assert.equal(mapped.rankGrundShadow, 'nichtOperativGeschlossenerFonds', ticker + ': export carries the class');
+  }
+});
+
+for (const mode of ['unsplit', 'full', 'short']) {
+  test(`Galaxy across tracks: ${mode} board keeps one rank and validates both tracks together`, () => {
+    const source = { profitable: [row('A', 90), row('0P0.DE', 80), row('B', 70)],
+      unprofitable: [{ ...row('GLXY', 60), track: 'unprofitable' }] };
+    const before = JSON.stringify(source);
+    const rankings = { profitable: new Set(['A', '0P0.DE', 'B']), unprofitable: new Set(['GLXY']) };
+    const opts = { sourceBoard: mode === 'short' ? { ...source, unprofitable: [] } : source, rangOpts: { warn: false },
+      ...(mode === 'short' ? { rankings } : {}),
+      ...(mode === 'full' ? { deliveryMode: 'full', cohortCounts: { profitable: 3, unprofitable: 1 } } : {}) };
+    const out = wfe.buildBoard('financials', null, opts);
+    assert.deepEqual(out.profitable.map(r => [r.ticker, r.rank, r.rankGrund]),
+      [['A', 1, null], ['0P0.DE', null, 'dupIssuer'], ['B', 2, null]]);
+    assert.deepEqual(out.profitable.map(r => r.score), [90, 80, 70]);
+    assert.deepEqual(out.profitable.map(r => [r.lamps, r.cohortN]), [[[], 90], [[], 90], [[], 90]]);
+    if (mode !== 'short') assert.equal(out.unprofitable[0].rank, 1);
+    assert.equal(JSON.stringify(source), before, 'source order and numbers stay untouched');
+    const errors = [];
+    wfe.validateFile(out, 'financials', errors, opts);
+    assert.deepEqual(errors, []);
+    const broken = structuredClone(out);
+    broken.profitable[1].rank = 2; broken.profitable[1].rankGrund = null; broken.profitable[2].rank = 3;
+    const bad = [];
+    wfe.validateFile(broken, 'financials', bad, opts);
+    assert.ok(bad.some(e => /profitable\[1\].*dupIssuer/.test(e)), bad.join('\n'));
+  });
+}
+
+test('literal new issuers: only the home ranks; alone and unrelated issuers keep their ranks', () => {
+  const alone = wfe.buildBoard('financials', null, { sourceBoard: { profitable: [row('0P0.DE', 80)], unprofitable: [row('OTHER', 70)] } });
+  assert.equal(alone.profitable[0].rank, 1);
+  assert.equal(alone.profitable[0].rankGrund, null);
+  const separate = board(rows(['HEIA.AS', 'HEIO.AS', 'CDI.PA', 'MC.PA', 'GGBR4.SA', 'GOAU4.SA']));
+  assert.deepEqual(separate.map(r => r.rank), [1, 2, 3, 4, 5, 6]);
+  for (const [home, leg] of [['SPCX', 'SPCX.WA'], ['2245.HK', '001246.SZ']]) {
+    const out = board(rows([leg, home, 'AFTER']));
+    assert.deepEqual(out.map(r => [r.rank, r.rankGrund]), [[null, 'dupIssuer'], [1, null], [2, null]]);
+    assert.equal(out[0].dupIssuer.of, home);
+    assert.deepEqual(check(out), []);
+  }
+});
+
+test('three listings without the home: the first listed one ranks, the others do not', () => {
+  assert.deepEqual(tableById['ge-aerospace'].tickers, ['GE', 'GCP.DE', 'GE.VI', '1GE.MI']);
+  for (const [list, expected] of [
+    [['1GE.MI', 'GCP.DE', 'AFTER'], [[null, 'dupIssuer'], [1, null], [2, null]]], // table order decides, not the score
+    [['1GE.MI', 'AFTER'], [[1, null], [2, null]]],
+    [['1GE.MI', 'GCP.DE', 'GE'], [[null, 'dupIssuer'], [null, 'dupIssuer'], [1, null]]],
+  ]) {
+    const out = board(rows(list));
+    assert.deepEqual(out.map(r => [r.rank, r.rankGrund]), expected, list.join(','));
+    assert.deepEqual(check(out), []);
+  }
+  const two = board(rows(['1GE.MI', 'GCP.DE']));
+  two.forEach((r, i) => { r.rank = i + 1; r.rankGrund = null; });
+  assert.ok(check(two).some(e => /profitable\[0\].*dupIssuer/.test(e)), 'the validator refuses two ranks of one issuer');
+});
+
+test('cross-track duplicate rule keeps the existing coverage reason', () => {
+  const out = wfe.buildBoard('financials', null, { sourceBoard: {
+    profitable: [row('0P0.DE', 80, '3/7'), row('1GLXY.MI', 70)],
+    unprofitable: [{ ...row('GLXY', 60), track: 'unprofitable' }],
+  }, rangOpts: { warn: false } });
+  assert.equal(out.profitable[0].rankGrund, 'zuWenigBelegteAchsen');
+  assert.equal(out.profitable[1].rankGrund, 'dupIssuer');
+  assert.equal(out.unprofitable[0].rank, 1);
+});
+
+test('quality and smallcap diagnostic boards share the cross-track rule and validator', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const file = require.resolve('../scripts/write-findash-export.js');
+  const diagnostic = new (require('node:module').Module)(file, module);
+  diagnostic.filename = file; diagnostic.paths = module.paths;
+  diagnostic._compile(fs.readFileSync(file, 'utf8') + '\nmodule.exports = { buildQualityBoard, buildSmallcapBoard };', file);
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'issuer-diagnostic-'));
+  const source = { profitable: [row('0P0.DE', 80), row('AFTER', 70)],
+    unprofitable: [{ ...row('GLXY', 60), track: 'unprofitable' }] };
+  for (const [prefix, build] of [['quality', diagnostic.exports.buildQualityBoard], ['smallcap', diagnostic.exports.buildSmallcapBoard]]) {
+    const file = prefix + '-financials.json';
+    fs.writeFileSync(path.join(dir, file), JSON.stringify(source));
+    const out = build(file, null, dir);
+    assert.deepEqual(out.profitable.map(r => [r.rank, r.rankGrund]), [[null, 'dupIssuer'], [1, null]]);
+    assert.equal(out.unprofitable[0].rank, 1);
+    const errors = [];
+    wfe.validateFile(out, 'financials', errors, { forceDiagnostic: true });
+    assert.deepEqual(errors, []);
+    out.profitable[0].rank = 1; out.profitable[0].rankGrund = null; out.profitable[1].rank = 2;
+    const bad = [];
+    wfe.validateFile(out, 'financials', bad, { forceDiagnostic: true });
+    assert.ok(bad.some(e => /profitable\[0\].*dupIssuer/.test(e)), bad.join('\n'));
   }
 });

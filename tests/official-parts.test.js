@@ -109,7 +109,8 @@ check('the script writes into no checkout and says when an input is missing', ()
 });
 fs.rmSync(dir, { recursive: true, force: true });
 
-const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
+// scripts/official-cash-balance.js is a shadow writer itself; tests/official-cash-balance.test.js guards that nothing uses it.
+const OWN = ['scripts/official-cash-balance.js', 'lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js'];
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
 check('nothing in scoring, export or the daily run uses the shadow', () => {
   const ls = spawnSync('git', ['ls-files', '-z', '--', '*.js', '*.mjs', '*.cjs', '*.yml', 'package.json', ':!tests'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });

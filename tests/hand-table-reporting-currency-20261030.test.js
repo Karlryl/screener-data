@@ -13,7 +13,10 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { mapYahooToCanonical, _convertSnapshotToUSD } = require('../pull-yahoo.js');
-const { rowFor } = require('../scripts/write-bewertung-export.js');
+const valuation = require('../scripts/write-bewertung-export.js');
+// Since 25.12.2026 PSQL is also quarantined (configs/financial-known-cases.json), which hides the row before the currency rule is
+// reached. This file tests the currency rule, so the mark of the quarantine is taken off here.
+const rowFor = s => valuation.rowFor({ ...s, meta: { ...s.meta, financialDataIssue: undefined } });
 const { mergeManifests } = require('../scripts/merge-shard-manifests.js');
 const { preserveReloadHistory } = require('../lib/reload-history.js');
 const { loadReportingCurrencyTable, reportingCurrencyFill, reportingRowPending, applyReportingRowHold, PROVENANCE, TABLE_PATH } = require('../lib/reporting-currency-hand-table.js');
@@ -556,7 +559,7 @@ test('the deadline alarm reaches the regular status: marker, export hull and run
 
 test('table: every row is proven and bounded, a USD row, a row without a quote or a bound is refused', () => {
   const rows = loadReportingCurrencyTable(TABLE_PATH);
-  assert.deepEqual(Object.keys(rows), ['PSQL']);
+  assert.deepEqual(Object.keys(rows).sort(), ['2065.HK', '2681.HK', '6935.HK', '7672.HK', '9621.HK', '9917.HK', 'PSQL']); // six Hong Kong listings: tests/hand-table-waehrung-20261225.test.js
   assert.equal(rows.PSQL.statementCurrency, 'EUR');
   assert.deepEqual(reportingCurrencyFill('OTHER', undefined, rows), { currency: undefined });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reporting-ccy-'));
