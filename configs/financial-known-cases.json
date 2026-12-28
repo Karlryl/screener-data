@@ -37190,6 +37190,78 @@
   ],
   "reviewHolds": [
     {
+      "caseId": "601456-ss-fcf-marge-20261228",
+      "ticker": "601456.SS",
+      "listingAliases": [
+        "1456.HK"
+      ],
+      "metrics": [
+        "fcfMarginTTM"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge wird nicht gezeigt, weil diese Zeile sonst zwei Berichte mischen würde. Der gezeigte Jahresumsatz von Guolian Minsheng Securities stammt aus dem Bericht für das chinesische Festland. Beim Abruf vom 18.11.2026 beruhte die Marge von Yahoo auf dem Hongkonger Bericht, der anderen Bilanzregeln folgt. Für die zwölf Monate bis 30.06.2026 ergab der eine Bericht 8.232 Mio. CNY Umsatz, der andere 11.132 Mio. CNY. Die Marge bleibt leer, bis sie von Hand geprüft ist, und Rule of X mit ihr.",
+      "vendorSeen": "Trailing row fetched 18.11.2026, twelve months to 30.06.2026: operating cash flow -16,107,487,000 CNY, outlay 306,515,000 CNY, revenue 11,289,747,000 CNY, margin -145.39 %. Cash flow and outlay equal the Hong Kong report (year 2025 minus half year 2025 plus half year 2026, thousand CNY): -10,175,961 - 47,775 - 5,883,751 = -16,107,487 and 282,892 - 97,342 + 120,965 = 306,515. Its total revenue, net investment gains and other income for the same months is 10,325,601 - 5,309,801 + 6,115,950 = 11,131,750; the vendor is 158 m CNY (1.4 %) higher, unexplained. Mainland report: 7,673,396,283.93 - 4,011,202,732.16 + 4,570,084,788.87 = 8,232,278,340.64 CNY, with another cash flow as well, so the mainland revenue must not divide the Hong Kong cash flow. No wrong amount is claimed: the margin is held because this row shows the mainland annual revenue (replacements of 2026-10-30). seenValue is left out because the table accepts only positive ones.",
+      "reviewByReason": "Check with the annual report 2026 whether the row still shows the mainland annual revenue beside a margin from the Hong Kong report; remove the row once both follow one report.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225046913.PDF",
+          "form": "Guolian Minsheng Securities (国联民生), annual report 2025 (mainland), consolidated income statement (合并利润表)",
+          "published": "2026-03-28",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY",
+          "page": "PDF p.171",
+          "quote": "一、营业收入 7,673,396,283.93 2,683,134,475.63"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-08-29/1225531205.PDF",
+          "form": "Guolian Minsheng Securities (国联民生), half-year report 2026 (mainland), consolidated income statement (合并利润表)",
+          "published": "2026-08-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY",
+          "page": "PDF p.104",
+          "quote": "一、营业总收入 4,570,084,788.87 4,011,202,732.16"
+        },
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0409/2026040901063.pdf",
+          "form": "Guolian Minsheng Securities (国联民生), annual report 2025 (Hong Kong), consolidated income statement",
+          "published": "2026-04-09",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY thousand",
+          "page": "PDF p.178",
+          "quote": "Total revenue, net investment gains and other income 10,325,601 4,214,933"
+        },
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0409/2026040901063.pdf",
+          "form": "Guolian Minsheng Securities (国联民生), annual report 2025 (Hong Kong), consolidated cash flow statement",
+          "published": "2026-04-09",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY thousand",
+          "page": "PDF p.183",
+          "quote": "Net cash (used in)/from operating activities (10,175,961) 8,177,257"
+        },
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0907/2026090700635.pdf",
+          "form": "Guolian Minsheng Securities (国联民生), interim report 2026 (Hong Kong), consolidated income statement",
+          "published": "2026-09-07",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY thousand",
+          "page": "PDF p.72",
+          "quote": "Total revenue, net investment gains and other income 6,115,950 5,309,801"
+        },
+        {
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0907/2026090700635.pdf",
+          "form": "Guolian Minsheng Securities (国联民生), interim report 2026 (Hong Kong), consolidated cash flow statement",
+          "published": "2026-09-07",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY thousand",
+          "page": "PDF p.77",
+          "quote": "Net cash (used in)/from operating activities (5,883,751) 47,775"
+        }
+      ]
+    },
+    {
       "caseId": "boschltdns-split-20261223",
       "ticker": "BOSCHLTD.NS",
       "listingAliases": [

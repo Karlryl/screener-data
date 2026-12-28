@@ -1,0 +1,48 @@
+[
+  {
+    "id": "pr0-601456.SS-financials-fcfMarginPct-null",
+    "pr": 0,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "601456.SS",
+    "board": "full/financials",
+    "feld": "fcfMarginPct",
+    "op": "null",
+    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; die FCF-Marge auf dem Board bleibt deshalb leer. Am 26.12.2026 stand dort minus 145,4 Prozent."
+  },
+  {
+    "id": "pr0-601456.SS-financials-fcfMarginReason-contains",
+    "pr": 0,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "601456.SS",
+    "board": "full/financials",
+    "feld": "fcfMarginReason",
+    "op": "contains",
+    "wert": "implausible",
+    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; die FCF-Marge bleibt deshalb leer. Am 26.12.2026 stand dort noch minus 145,4 Prozent und kein Grund."
+  },
+  {
+    "id": "pr0-601456.SS-financials-overview.companion-null",
+    "pr": 0,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "601456.SS",
+    "board": "full/financials",
+    "feld": "overview.companion",
+    "op": "null",
+    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 427,8, das war nur das Wachstum."
+  },
+  {
+    "id": "pr0-601456.SS-universum-aus-contains",
+    "pr": 0,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "601456.SS",
+    "board": "filter/universum",
+    "feld": "aus",
+    "op": "contains",
+    "wert": "FCF-Marge wird nicht gezeigt, weil diese Zeile sonst zwei Berichte mischen würde",
+    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; der Filter nennt den Grund als Satz. Die Marge selbst stand dort auch vorher nicht."
+  }
+]
