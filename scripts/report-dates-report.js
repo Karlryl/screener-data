@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { reportDates } = require('../lib/report-dates.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { evaluateBoard } = require('../lib/e2-earnings-blowout.js');
+const { inStartList } = require('../lib/us-start-list.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 
 const SAMPLE_SEED = 20261222, SAMPLE_SIZE = 25, SAMPLE_FROM = '2025-07-01';
@@ -86,7 +87,7 @@ function main(argv) {
 
   const byTicker = new Map();
   for (const [cik, ts] of Object.entries(readJson(path.join(opt.sec, 'ciks.json')).ciks)) for (const t of ts) byTicker.set(t, cik);
-  const board = readJson(opt.universe).rows.filter((r) => r.b);
+  const board = readJson(opt.universe).rows.filter(inStartList), started = board.filter((r) => !r.b).length;
   const left = { withSuffix: 0, withoutCik: [] }, rows = [], errors = [];
   for (const r of board) {
     const cik = byTicker.get(r.t);
@@ -96,12 +97,12 @@ function main(argv) {
     catch (e) { errors.push({ ticker: r.t, cik, error: e.code || e.message }); continue; }
     const held = registrantHistory(subs, { asOf: opt.asOf, cleared });
     const d = reportDates(subs, { asOf: opt.asOf });
-    rows.push({ ticker: r.t, board: r.b, cik, name: subs.name, category: d.category, status: held.unclear ? 'changed-registrant' : d.status,
+    rows.push({ ticker: r.t, board: r.b || null, cik, name: subs.name, category: d.category, status: held.unclear ? 'changed-registrant' : d.status,
       ...(held.unclear ? { periods: [], next: null, deregistration: null, unmatchedResults: [] } : { periods: d.periods, next: d.next, deregistration: d.deregistration, unmatchedResults: d.unmatchedResults }) });
   }
   rows.sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
 
-  const report = { asOf: opt.asOf, boardListings: board.length, notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() },
+  const report = { asOf: opt.asOf, boardListings: board.length, ...(started && { startedListings: started }), notLinked: { withSuffix: left.withSuffix, withoutCik: left.withoutCik.sort() },
     linkedListings: rows.length, firms: new Set(rows.map((r) => r.cik)).size, errors, status: {} };
   const newest = report.newestPeriod = {};
   const count = (field, value) => { const c = newest[field] = newest[field] || { date: 0, empty: 0, reasons: {} }; if (value?.date) c.date++; else { c.empty++; inc(c.reasons, value?.reason || 'no-period'); } };

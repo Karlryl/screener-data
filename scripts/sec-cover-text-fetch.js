@@ -11,6 +11,7 @@
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { coverText, findCount, passageOf } = require('../lib/sec-cover-own-shares.js');
+const { inStartList } = require('../lib/us-start-list.js');
 
 const PAUSE_MS = 500, STEP = 48 * 1024, MAX_BYTES = 5 * 1024 * 1024, AFTER = 400, FAR = 20000;
 const SELECTED = new Set(['class-not-listed', 'class-missing-on-cover']);
@@ -24,7 +25,7 @@ const documentUrl = (cik, accn, file) => 'https://www.sec.gov/Archives/edgar/dat
  */
 function selectedFirms(dir) {
   const listings = JSON.parse(fs.readFileSync(path.join(dir, 'listings.json'), 'utf8'));
-  const board = new Set(listings.filter((row) => row.board && row.cik).map((row) => row.cik));
+  const board = new Set(listings.filter((row) => inStartList(row) && row.cik).map((row) => row.cik));
   const firms = zlib.gunzipSync(fs.readFileSync(path.join(dir, 'shares.ndjson.gz'))).toString('utf8').trim().split('\n').map((line) => JSON.parse(line));
   return firms.filter((firm) => board.has(firm.cik) && (firm.value !== null || SELECTED.has(firm.reason)));
 }

@@ -14,6 +14,7 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { classifyDocument, combineFirm } = require('../lib/sec-new-shares.js');
 const { plainText } = require('../lib/sec-share-events.js');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
+const { inStartList } = require('../lib/us-start-list.js');
 
 const PAUSE_MS = 500, KEEP = 40000, MAX_DOCS = 4;
 const BOUND = new Set(['class-not-listed', 'class-missing-on-cover']);
@@ -45,7 +46,7 @@ const isRead = (filing) => /^424B[1-7]$/.test(filing.form) || filing.form === '6
 function selectFirms(listings, filingsOf, asOf) {
   const firms = new Map(), withoutList = [];
   for (const row of listings) {
-    if (!row.board || !row.cik || !row.asOf) continue;
+    if (!inStartList(row) || !row.cik || !row.asOf) continue;
     if (firms.has(row.cik)) { firms.get(row.cik).tickers.push(row.ticker); continue; }
     const firm = { cik: row.cik, tickers: [row.ticker], name: row.name, countDay: row.asOf, value: row.value ?? null, reason: row.reason || null, filings: null };
     const all = filingsOf(row.cik);

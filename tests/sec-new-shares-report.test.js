@@ -30,6 +30,11 @@ test('a filing of the count day itself is read, one after the data day is not', 
 test('a firm without a filing list is named, not dropped silently', () => {
   assert.deepEqual(selectFirms([listing()], () => null, AS_OF), { firms: [], withoutList: ['AAA'] });
 });
+test('a started listing without a board is read like a board listing, one that was not started is not', () => {
+  const filings = [filing('424B5', '2026-11-20')];
+  assert.equal(pick([listing({ board: null, start: true })], filings).firms.length, 1);
+  assert.equal(pick([listing({ board: null })], filings).firms.length, 0);
+});
 test('two listings of a firm are one firm; an empty value without a possible bound is not read', () => {
   const filings = [filing('424B5', '2026-11-20')];
   assert.deepEqual(pick([listing(), listing({ ticker: 'AAB' })], filings).firms.map((f) => f.tickers), [['AAA', 'AAB']]);
