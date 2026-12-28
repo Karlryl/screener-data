@@ -7,11 +7,12 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const store = require('../lib/price-history-store.js');
 const { HIGH_CONTRADICTED } = require('../lib/high52-check.js');
-const { build } = require('../scripts/write-filter-universe.js');
+const { build, ROW_KEYS } = require('../scripts/write-filter-universe.js');
 const { officialProfitStreak } = require('../src/scoring/profit-streak.js');
 const { shownGrowthHold } = require('../lib/shown-growth-hold.js');
 const cases = require('../lib/financial-known-cases.js');
 const { produceRankings } = require('../src/scoring/score.js');
+const W = require('../scripts/write-findash-export.js');
 const { firms } = require('./fixtures/high52-closes-20261226.json');
 
 const AT = '2026-12-26T10:07:12.109Z', DAY = 864e5, temp = fs.mkdtempSync(path.join(os.tmpdir(), 'w17-main-'));
@@ -51,10 +52,13 @@ test('the hold on growth from a revenue of zero names our reading, not the vendo
   }
 });
 
-test('both sides of a joint line act: the names of the hand table, and the row of a ranking', () => {
+test('both sides of a joint line act: the names of the hand table, the row of a ranking and the row of the overview', () => {
   for (const name of ['applyReviewHold', 'scopeBreakReason']) assert.equal(typeof cases[name], 'function', name);
+  for (const key of ['zb', 'g3b', 'dyb']) assert.ok(ROW_KEYS.includes(key), 'the check of the filter refuses a row with the end of its periods: ' + key);
   const e = { ticker: 'BOTH', action: 'survival', overview: { value: null, runwayBasis: 'unproven' }, lamps: ['burning'], lampsUnjudged: ['shortRunway'],
     marketCapLowerBound: { value: 9 }, profitState: { annual: 'loss' } };
   const [row] = produceRankings([e]).survival;
   assert.deepEqual([row.lampsUnjudged, row.marketCapLowerBound, row.profitState], [e.lampsUnjudged, e.marketCapLowerBound, e.profitState]);
+  const note = { margin: null, reason: 'x' }, out = W.mapOverviewRow({ ticker: 'BOTH', track: 'profitable', overviewCompanionNote: note, lamps: ['burning'], lampsUnjudged: ['shortRunway'] }, 0);
+  assert.deepEqual([out.overviewCompanionNote, out.lampsUnjudged], [note, ['shortRunway']]);
 });
