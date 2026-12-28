@@ -1416,6 +1416,12 @@ Zwölf weitere Firmen ändern ihren Score um 0,1, weil sich die Vergleichswerte 
 
 Kein Fehler, sondern eine andere Abgrenzung: 1THC.MI. Yahoos 23.626 Mio. USD enthalten 1.472 Mio. USD aus einer Vertragsauflösung, die Tenet in einer eigenen Zeile führt (646, 413 und 413 in den drei Quartalen 2026). Ohne sie sind es 22.154 Mio. USD wie bei der Notierung in New York.
 
+## 28.12.2026: Allied Gold, Notierung in Toronto (AAUC.TO)
+
+Die 14 Zeilen vom 30.10.2026 zu den vertauschten Jahren 2025 und 2024 galten nur für AAUC in New York. AAUC.TO bekommt von Yahoo dasselbe Datenpaket mit denselben vertauschten Jahren. Der Filter zeigte dort deshalb ein Umsatzwachstum über drei Jahre von 2,94 Prozent pro Jahr, richtig sind 25,76 Prozent (von 669,6 Mio. USD für 2022 auf 1.331,8 Mio. USD für 2025, 40-F Seite 7 und Abschluss 2023). Die Zeilen tragen jetzt `listingAliases: ["AAUC.TO"]`.
+
+Eine Sperre war hier nicht nötig, weil die richtigen Jahreswerte schon belegt in der Tabelle stehen. Andere gezeigte Werte von AAUC.TO beruhen nicht auf den Jahresreihen: Das Umsatzwachstum von 45,4 Prozent vergleicht Quartale, die übrigen Kennzahlen sind Kursdaten. Score und Rang ändern sich bei keiner Firma, weil AAUC.TO als Zweitnotierung auf keinem Board steht (gemessen an den Paketen vom 26.12.2026). Liefert Yahoo das Geschäftsjahr 2026, bleibt die Reihe wie bei AAUC leer, bis das neue Jahr geprüft eingetragen ist.
+
 ## Fehlende Vorjahresquartale (`vendorGap`, PR #116, 07.11. und 12.11.2026)
 
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.
