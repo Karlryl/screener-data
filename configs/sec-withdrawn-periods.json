@@ -1,5 +1,5 @@
 {
-  "_comment": "Periods that an issuer withdrew with an 8-K of item 4.02 (lib/sec-withdrawn-statements.js), read by a person from the notice. Key: accession of the notice. cik (ten digits) and filed (filing day) must match SEC's list. periods: every fiscal year or quarter the notice names, by period end, with clearedBy = accession of the first later 10-K, 10-K/A, 10-Q or 10-Q/A that carries the corrected period, or null while there is none; figures filed before that report are not used. hold (optional): why the whole firm stays empty although periods are named; remove it, and fill clearedBy, once the corrected report is filed and read. A notice since June 2025 without a complete entry holds the firm by itself.",
+  "_comment": "Periods that an issuer withdrew with an 8-K of item 4.02 (lib/sec-withdrawn-statements.js), read by a person from the notice. Key: accession of the notice. cik (ten digits) and filed (filing day) must match SEC's list. periods: every fiscal year or quarter the notice names, by period end, with clearedBy = accession of the first later 10-K, 10-K/A, 10-Q or 10-Q/A that carries the corrected period, or null while there is none; figures filed before that report are not used. hold (optional): why the whole firm stays empty although periods are named; remove it, and fill clearedBy, once the corrected report is filed and read. correctedTotals (optional): the heading of the final column, as read in the clearedBy filing, where it prints a balance sheet day only in part; its printed totals of that day then stand alone, never the rows beside them. A notice since June 2025 without a complete entry holds the firm by itself.",
   "entries": {
     "0001193125-26-460864": {
       "ticker": "APMD", "cik": "0001745648", "filed": "2026-11-13",
@@ -89,12 +89,12 @@
       "periods": [
         { "end": "2023-12-31", "kind": "year", "clearedBy": "0001628280-26-013788" },
         { "end": "2024-12-31", "kind": "year", "clearedBy": "0001628280-26-013788" },
-        { "end": "2024-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
-        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
-        { "end": "2024-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
-        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
-        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" },
-        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788" }
+        { "end": "2024-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" },
+        { "end": "2024-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" },
+        { "end": "2024-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" },
+        { "end": "2025-03-31", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" },
+        { "end": "2025-06-30", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" },
+        { "end": "2025-09-30", "kind": "quarter", "clearedBy": "0001628280-26-013788", "correctedTotals": "As Restated" }
       ]
     },
     "0001628280-26-013214": {
@@ -132,12 +132,12 @@
     "0000105418-26-000009": {
       "ticker": "WMK", "cik": "0000105418", "filed": "2026-02-20",
       "periods": [
-        { "end": "2022-12-31", "kind": "year", "clearedBy": "0000105418-26-000024" },
-        { "end": "2023-12-30", "kind": "year", "clearedBy": "0000105418-26-000024" },
+        { "end": "2022-12-31", "kind": "year", "clearedBy": "0000105418-26-000024", "correctedTotals": "As Restated" },
+        { "end": "2023-12-30", "kind": "year", "clearedBy": "0000105418-26-000024", "correctedTotals": "As Restated" },
         { "end": "2024-12-28", "kind": "year", "clearedBy": "0000105418-26-000024" },
-        { "end": "2025-03-29", "kind": "quarter", "clearedBy": "0000105418-26-000024" },
-        { "end": "2025-06-28", "kind": "quarter", "clearedBy": "0000105418-26-000024" },
-        { "end": "2025-09-27", "kind": "quarter", "clearedBy": "0000105418-26-000024" }
+        { "end": "2025-03-29", "kind": "quarter", "clearedBy": "0000105418-26-000024", "correctedTotals": "As Restated" },
+        { "end": "2025-06-28", "kind": "quarter", "clearedBy": "0000105418-26-000024", "correctedTotals": "As Restated" },
+        { "end": "2025-09-27", "kind": "quarter", "clearedBy": "0000105418-26-000024", "correctedTotals": "As Restated" }
       ]
     },
     "0001692115-26-000004": {
