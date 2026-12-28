@@ -1663,7 +1663,9 @@ instead of a code (KB Home: gross margin equal to the operating margin). A `pe` 
 **Held until review (23.12.2026):** a row of `reviewHolds` in `configs/financial-known-cases.json` empties the named fields of a known firm whatever the vendor
 sends, until a person removes the row; after `recheckBy` they stay empty and the deadline report names them. Bosch (one share became 20): `ps`, `evs`, `pe`, `fpe`, `dy`,
 `po`, `d52` with one sentence, `dySt` `unbekannt`, and `q4` of the valuation file, which has no field for the reason (the sentence names it). 000990.SZ: `ps`, `evs`, `pe`.
-301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. `storeFields` of a row does the same for outputs of the project's own price
+301263.SZ, 301086.SZ, 300863.SZ: `ps`, `evs`; a right market cap does not release them. 002939.SZ (28.12.2026): `fcfMarginTTM`, so `fcf` and `fp` of the
+filter are absent with the sentence; on the boards `fcfMarginPct`, its source and period are absent, `fcfMarginReason` reads `implausible`, the Rule-of-X companion
+(`overview.companion`, `overviewCompanion`) is null and `financialDataReasons` carries the sentence. The score reads this field: its Rule-of-X axis then counts growth alone. `storeFields` of a row does the same for outputs of the project's own price
 store: `ath` (filter row and boards; an existing entry reads `athReason` `reseed-needed`) and `preisschritt` (no row, counted as `invalid-close`). `price12m` is
 not needed for Bosch: its jump guard withholds every series that mixes old and new shares (factors 4, 5 and 20). Since 24.12.2026 `price12m` can be
 named too (value empty, `price12mReason` `jump`): the guard sees factor 3 and more or a round split from 2:1, not a split of 1.4 or a spin-off. 301031.SZ, 688625.SS, OPA.JO,

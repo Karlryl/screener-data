@@ -38210,6 +38210,41 @@
           "quote": "Short-term investments 1,295,945 682,152"
         }
       ]
+    },
+    {
+      "caseId": "002939-sz-fcf-marge-20261228",
+      "ticker": "002939.SZ",
+      "listingAliases": [],
+      "metrics": [
+        "fcfMarginTTM"
+      ],
+      "seenValue": 7.39,
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei China Great Wall Securities mit 4.137 Mio. CNY Umsatz in den zwölf Monaten bis 30.09.2026 rechnet. Aus den Berichten der Firma ergeben sich 5.078 Mio. CNY. Rule of X bleibt deshalb auch leer.",
+      "vendorSeen": "Trailing row of 01.12.2026, twelve months to 30.09.2026: revenue 4,137,333,295.71 CNY, margin 7.39 %. Filings: year 2025 5,195,751,651.24 minus nine months 2025 4,120,987,989.34 plus nine months 2026 4,003,229,334.27 = 5,077,992,996.17 CNY. The four stored vendor quarters add up to the same wrong 4,137 m; the vendor quote data of the same day has the right 5,078 m. Why the two vendor figures differ is not known.",
+      "reviewByReason": "Compare the trailing revenue of the vendor row (external-data/fcf-ttm-vendor.json) with the annual report 2026; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-10-30/1225640080.PDF",
+          "form": "China Great Wall Securities (长城证券), third quarter report 2026, consolidated income statement for the year to date (合并年初到报告期末利润表)",
+          "published": "2026-10-30",
+          "verifiedAt": "2026-12-28",
+          "unit": "CNY",
+          "page": "PDF p.8",
+          "quote": "一、营业总收入 4,003,229,334.27 4,120,987,989.34"
+        },
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-04-21/1225132496.PDF",
+          "form": "China Great Wall Securities (长城证券), annual report 2025, consolidated income statement (合并利润表)",
+          "published": "2026-04-21",
+          "verifiedAt": "2026-12-27",
+          "unit": "CNY",
+          "page": "PDF p.113",
+          "quote": "一、营业总收入 5,195,751,651.24 4,020,172,277.70"
+        }
+      ]
     }
   ]
 }

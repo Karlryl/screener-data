@@ -7,7 +7,9 @@ const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 process.env.RUN_DATE_UTC = '2026-12-27';
 const revision = '2026-12-27-umsatznull';
 const cases = table.cases.filter(c => c.revision === revision);
-const old = { ...table, cases: table.cases.filter(c => c.revision !== revision) };
+// The FCF margin of 002939.SZ is held by its own row (tests/hand-table-fcf-marge-20261228.test.js); this file tests the annual rows alone.
+const annualTable = { ...table, reviewHolds: table.reviewHolds.filter(h => h.revision !== '2026-12-28-fcfmarge') };
+const old = { ...annualTable, cases: table.cases.filter(c => c.revision !== revision) };
 const val = row => typeof row === 'number' ? row : row?.value;
 const fairValues = [2577460000, 2179211000, 2034340000, 1920938000];
 const chinaValues = [5195751651.24, 4020172277.70, 3991223756.79];
@@ -47,13 +49,13 @@ for (const [ticker, fx, expected, growth] of [
     if (ticker === '002939.SZ') assert.equal(result.annual.annualRev[3].financialMissing.reasonCode, 'annual-older-than-cases');
     return result;
   };
-  const corrected = guard(table); assert.throws(() => guard(old), assert.AssertionError);
+  const corrected = guard(annualTable); assert.throws(() => guard(old), assert.AssertionError);
   assert.deepEqual(s, before); assert.deepEqual(corrected.metrics, s.metrics); assert.deepEqual(corrected.timeseries, s.timeseries);
   assert.deepEqual(corrected.annual.annualShares, s.annual.annualShares);
-  assert.deepEqual(applyFinancialCases(corrected).snapshot, corrected);
+  assert.deepEqual(applyFinancialCases(corrected, { table: annualTable }).snapshot, corrected);
   const right = packet(ticker, fx);
   right.annual.annualRev = expected.map(v => ({ value: v === null ? null : v * fx }));
-  assert.deepEqual(applyFinancialCases(right).snapshot, right, 'a repaired vendor packet stays unchanged');
+  assert.deepEqual(applyFinancialCases(right, { table: annualTable }).snapshot, right, 'a repaired vendor packet stays unchanged');
   const next = packet(ticker, fx);
   next.annual.annualRev.unshift({ value: 500 });
   next.annual.annualRevEnds.unshift(ticker === '002939.SZ' ? '2026-12-31' : '2027-09-30');

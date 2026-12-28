@@ -394,6 +394,9 @@ function kartenFelder(ticker, snapshotStore) {
   return { ...rest, ...(abl.fcfAnzeige || fcfAnzeigeAus(null)) };
 }
 
+/** 28.12.2026: is the FCF margin withheld by the hand table (002939.SZ)? @param {object|null} snap Prepared snapshot. @returns {boolean} */
+function fcfMarginHeld(snap) { return Boolean(snap?.metrics?.fcfMarginTTM?.financialMissing); }
+
 /**
  * The FCF margin of one snapshot for the card with source and period, or (no margin keys) its reason code.
  * @param {object|null} snap Snapshot after the FCF overlay (scripts/fcf-ttm-overlay.js), null when none.
@@ -405,6 +408,7 @@ function fcfAnzeigeAus(snap) {
   if (!snap) return leer('no-snapshot');
   const meta = snap.meta || {};
   if (meta.fcfMarginTTMSuppressed) return leer('suppressed');
+  if (fcfMarginHeld(snap)) return leer('implausible'); // the sentence is in financialDataReasons
   const v = metricVal(snap, 'fcfMarginTTM');
   if (!Number.isFinite(v)) {
     const code = typeof meta.fcfMarginTTMReason === 'string' ? meta.fcfMarginTTMReason : '';
@@ -555,6 +559,7 @@ function snapAbleitungenFuer(ticker, snapshotStore = 'main') {
     fcfSchatten: snap ? fcfSchattenJeAlpha(snap, ticker) : null, // P87, additiv
     // Card data contract 23.11.2026; inert where this function is extracted without the module (P159 test).
     fcfAnzeige: typeof fcfAnzeigeAus === 'function' ? fcfAnzeigeAus(snap) : null,
+    fcfHeld: typeof fcfMarginHeld === 'function' && fcfMarginHeld(snap),
     // Stufe 4 label `newerPeriod`, compact facts only. typeof: tests/smallcap-store-evidence-p159.test.js extracts this function
     // without the module's bindings (like g31Export above); the writer itself always has the helper.
     newerPeriodFacts: snap && typeof newerPeriodFacts === 'function' ? newerPeriodFacts(snap, dataDay(), nextReportOf(ticker)) : null,
@@ -860,6 +865,11 @@ function ergaenzeTextGruende(out, snapshotStore) {
   }
   if (Object.hasOwn(out, 'runwayQuarters')) return out;
   const derivations = snapAbleitungenFuer(out.ticker, snapshotStore === 'smallcap' ? 'smallcap' : 'main');
+  // Without its margin the companion would silently fall back to growth alone, so it goes with a withheld margin.
+  if (derivations.fcfHeld) {
+    if (flat) out.overviewCompanion = null;
+    else if (out.overview) out.overview.companion = null;
+  }
   const hold = derivations.growthHold;
   const kind = flat ? out.overviewKind : out.overview?.kind;
   const companion = flat ? out.overviewCompanion : out.overview?.companion;
