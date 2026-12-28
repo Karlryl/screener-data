@@ -30,7 +30,7 @@ const vendors = {
     cashCashEquivalentsAndShortTermInvestments: 2677436000, currentAssets: 2990635000,
     accountsReceivable: 66059000, freeCashFlow: -325667000 },
 };
-const snap = (rows, fcf, bsEnds, cfEnds) => ({ annual: {
+const snap = (rows, fcf, bsEnds, cfEnds) => ({ meta: { reportingCurrency: 'USD' }, annual: {
   annualBalance: rows, annualFCF: fcf.map(value => value === null ? null : { value }),
   ...(bsEnds ? { annualBalanceEnds: bsEnds } : {}), ...(cfEnds ? { annualFCFEnds: cfEnds } : {}),
 } });
@@ -52,12 +52,14 @@ test('mapper stores combined funds without changing cash or its fallback order',
     assert.equal(mapBalance([{ cashAndCashEquivalents: 100, [key]: 800 }])[0].liquidFunds, 800);
   }
 });
-test('mapper omits unusable funds; equal funds remain usable', () => {
-  for (const funds of [undefined, null, 99, NaN, Infinity, '800']) {
-    const [row] = mapBalance([{ cashAndCashEquivalents: 100, cashCashEquivalentsAndShortTermInvestments: funds }]);
-    assert.equal(Object.hasOwn(row, 'liquidFunds'), false);
-    assert.equal(row.totalCash, 100);
-  }
+test('mapper: no line leaves no key, an unusable input leaves null, a line below cash stays visible', () => {
+  const line = 'cashCashEquivalentsAndShortTermInvestments', map = more => mapBalance([{ cashAndCashEquivalents: 100, ...more }])[0];
+  for (const funds of [undefined, null]) assert.equal(Object.hasOwn(map({ [line]: funds }), 'liquidFunds'), false);
+  for (const funds of [99, -5]) assert.equal(map({ [line]: funds }).liquidFunds, funds);
+  for (const x of [NaN, Infinity, '800']) for (const key of [line, 'cashAndShortTermInvestments', 'currentAssets', 'accountsReceivable', 'cashAndCashEquivalents'])
+    assert.equal(map({ [key]: x }).liquidFunds, null, key + ' ' + x);
+  assert.equal(map({ [line]: 800, cashAndShortTermInvestments: 700 }).liquidFunds, null);   // two different lines
+  assert.equal(map({ [line]: 800, cashAndShortTermInvestments: 800 }).liquidFunds, 800);
   assert.equal(mapBalance([{ cashAndCashEquivalents: 100, cashCashEquivalentsAndShortTermInvestments: 100 }])[0].liquidFunds, 100);
 });
 test('actual FX conversion scales mapped liquid funds with their row', () => {
@@ -115,12 +117,11 @@ test('different ends without a matching balance leave the lamp unknown', () => {
   assert.equal(shortRunway(s), null);
   assert.equal(cashRunwayQuarters(s), 3);
 });
-test('missing dates or length mismatch judge selected row; tolerance is seven days', () => {
-  for (const [bs, cf] of [[undefined, ['2025-06-30']], [['2026-06-30'], undefined],
-    [[], ['2025-06-30']], [['2026-06-30'], []], [['2026-06-30'], ['2026-06-23']],
-    [['2026-02-30'], ['2025-06-30']]]) {
-    assert.equal(shortRunway(snap([{ totalCash: 100, liquidFunds: 800 }], [-400], bs, cf)), false);
-  }
+test('without stored dates the selected row stands alone; an unusable date withholds figure and verdict; tolerance is seven days', () => {
+  const at = (bs, cf) => { const s = snap([{ totalCash: 100, liquidFunds: 800 }], [-400], bs, cf); return [cashRunwayQuarters(s), shortRunway(s)]; };
+  for (const [bs, cf] of [[undefined, undefined], [['2026-06-30'], ['2026-06-23']]]) assert.deepEqual(at(bs, cf), [8, false]);
+  for (const [bs, cf] of [[undefined, ['2025-06-30']], [['2026-06-30'], undefined], [[], ['2025-06-30']], [['2026-06-30'], []],
+    [['2026-02-30'], ['2025-06-30']], [[null], ['2025-06-30']], [['2026-06-30'], [null]]]) assert.deepEqual(at(bs, cf), [null, null], JSON.stringify([bs, cf]));
   assert.equal(shortRunway(snap([{ totalCash: 100, liquidFunds: 800 }], [-400], ['2026-06-30'], ['2026-06-22'])), null);
 });
 test('different ends require two agreeing verdicts and validate funds on each row', () => {

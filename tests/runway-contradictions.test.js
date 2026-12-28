@@ -8,14 +8,14 @@ const { evaluateLamps } = require('../src/scoring/lamps.js');
 const W = require('../scripts/write-findash-export.js');
 const R40 = require('../scripts/write-rule40-export.js');
 const F = require('./rule40-fixture.js');
+const USD = { reportingCurrency: 'USD' };
 const read = (row, meta, more = {}) => {
-  const s = { annual: { annualFCF: [{ value: -400 }], annualBalance: [].concat(row), ...more }, ...(meta ? { meta } : {}) };
+  const s = { annual: { annualFCF: [{ value: -400 }], annualBalance: [].concat(row), ...more }, meta: meta || USD };
   const m = overviewMetric(s, { specialTrack: 'biotech' }), l = evaluateLamps(s);
   return [m.value, m.runwayBasis, l.flags.shortRunway, l.unjudged];
 };
 const OPEN = [null, 'unproven', null, ['shortRunway']];
 const row = (totalCash, currentAssets, accountsReceivable, liquidFunds) => ({ totalCash, currentAssets, accountsReceivable, ...(liquidFunds === undefined ? {} : { liquidFunds }) });
-const USD = { reportingCurrency: 'USD' };
 
 test('parts that contradict each other: no figure, lamp open and named', () => {
   for (const [name, r, meta] of [
@@ -50,7 +50,7 @@ test('parts that fit keep their figure and verdict, also at the edge and with th
 });
 
 test('no outflow and missing inputs stay what they were', () => {
-  const s = { annual: { annualFCF: [{ value: 5 }], annualBalance: [row(200, 100, 900)] } };
+  const s = { meta: USD, annual: { annualFCF: [{ value: 5 }], annualBalance: [row(200, 100, 900)] } };
   assert.deepEqual([overviewMetric(s, { specialTrack: 'biotech' }).value, evaluateLamps(s).flags.shortRunway, evaluateLamps(s).unjudged], [9999, false, []]);
   assert.deepEqual(read(row(null, 100, null)), [null, null, null, ['shortRunway']]);
   assert.deepEqual(read(row(null, 100, null, 500)), [null, null, null, ['shortRunway']]);   // the line contradicts the assets

@@ -79,7 +79,7 @@ test('overviewMetric(reit) -> ffo-badge (NetIncome+Depreciation)', () => {
 
 // --- overviewMetric: Biotech -> Runway-Badge --------------------------------
 test('overviewMetric(biotech) -> runway-badge (Quartale)', () => {
-  const s = { annual: { annualBalance: [{ totalCash: 800, currentAssets: 810 }], annualFCF: [{ value: -400 }] } };
+  const s = { meta: { reportingCurrency: 'USD' }, annual: { annualBalance: [{ totalCash: 800, currentAssets: 810 }], annualFCF: [{ value: -400 }] } };
   const r = ov.overviewMetric(s, { specialTrack: 'biotech' });
   assert.equal(r.kind, 'runway-badge');
   assert.ok(Math.abs(r.value - 8) < 1e-9); // 800 / (400/4=100) = 8 Quartale
@@ -124,7 +124,7 @@ test('overviewMetric reicht growthBounds bis in die Begleitspalte durch', () => 
 });
 
 test('runway badge carries basis and cash comparison, other badges do not', () => {
-  const s = { annual: { annualBalance: [{ totalCash: 200, liquidFunds: 900 }], annualFCF: [-400] } };
+  const s = { meta: { reportingCurrency: 'USD' }, annual: { annualBalance: [{ totalCash: 200, liquidFunds: 900 }], annualFCF: [-400] } };
   const r = ov.overviewMetric(s, { specialTrack: 'biotech' });
   assert.equal(r.value, 9);
   assert.equal(r.runwayBasis, 'cash-and-short-term-investments');

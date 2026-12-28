@@ -63,11 +63,11 @@ test('highDilution: kein SBC -> null', () => {
 
 // --- shortRunway (synthetisch) ----------------------------------------------
 test('shortRunway: brennend + wenig Cash -> true', () => {
-  const s = { annual: { annualFCF: [{ value: -400 }], annualBalance: [{ totalCash: 200, currentAssets: 700 }] } };
+  const s = { meta: { reportingCurrency: 'USD' }, annual: { annualFCF: [{ value: -400 }], annualBalance: [{ totalCash: 200, currentAssets: 700 }] } };
   assert.equal(L.shortRunway(s), true); // 200 / (400/4=100) = 2 Quartale < 8
 });
 test('shortRunway: cash alone below threshold without current assets is unknown', () => {
-  assert.equal(L.shortRunway({ annual: { annualFCF: [{ value: -400 }], annualBalance: [{ totalCash: 200 }] } }), null);
+  assert.equal(L.shortRunway({ meta: { reportingCurrency: 'USD' }, annual: { annualFCF: [{ value: -400 }], annualBalance: [{ totalCash: 200 }] } }), null);
 });
 test('shortRunway: cash-generierend -> false', () => {
   assert.equal(L.shortRunway({ annual: { annualFCF: [{ value: 50 }], annualBalance: [{ totalCash: 10 }] } }), false);

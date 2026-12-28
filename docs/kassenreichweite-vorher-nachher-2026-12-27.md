@@ -20,11 +20,12 @@ Alle Beträge in US-Dollar zum 31.12.2025, am 27.12.2026 bei Yahoo abgerufen.
 
 ## Die Regel
 
-* **Neuer Wert:** `liquidFunds` ist die Zeile des Anbieters, nichts wird selbst addiert. Der vollständige Abruf speichert sie, wenn sie mindestens so groß ist wie die reine Kasse derselben Zeile. Ist sie gespeichert, rechnen Reichweite und Lampe damit.
+* **Neuer Wert:** `liquidFunds` ist die Zeile des Anbieters, nichts wird selbst addiert. Der vollständige Abruf speichert sie so, wie sie kommt. Passt sie zur übrigen Bilanz, rechnen Reichweite und Lampe damit.
 * **Reichweite ohne den neuen Wert:** Die reine Kasse ist die Untergrenze, das Umlaufvermögen ohne Forderungen die Obergrenze. Die Zahl steht nur, wenn beide dasselbe gerundete Quartal ergeben. Sonst ist das Feld leer, und `runwayBasis` steht auf `unproven` (nicht belegt). Die Obergrenze wird nie gezeigt oder gespeichert.
 * **Lampe ohne den neuen Wert:** Liegt schon die Untergrenze bei 8 Quartalen oder mehr, ist die Lampe aus. Liegt auch die Obergrenze unter 8 Quartalen, ist sie an. Dazwischen gibt es kein Urteil, die Lampe ist aus, und die Zeile nennt sie in `lampsUnjudged`. Eine leere Reichweite kann deshalb neben einer bewiesenen Lampe stehen.
-* **Widersprüchliche Bilanz:** Passen die Teile einer Bilanz nicht zusammen, beweist sie nichts. Das gilt für negative Beträge, für eine Zeile des Anbieters unter der Kasse, für Kasse und Forderungen über dem Umlaufvermögen und für eine fehlende Währung. Die Reichweite ist dann leer und die Lampe nicht beurteilbar. Am 26.12.2026 traf das eine von 4.015 gespeicherten Firmendateien mit Geldabfluss und Kasse (SOMA/21.MX), sie steht auf keinem Board.
-* **Verschiedene Stichtage:** Enden Bilanz und Geldfluss mehr als 7 Tage auseinander, müssen die neueste Bilanz und die Bilanz aus dem Jahr des Geldflusses dasselbe Urteil über die Lampe ergeben, sonst gibt es keines. Beispiel 4023.T mit 8,3 und 6,0 Quartalen.
+* **Widersprüchliche Bilanz:** Passen die Teile einer Bilanz nicht zusammen, beweist sie nichts. Das gilt für negative Beträge, für eine Zeile des Anbieters unter der Kasse, für Kasse und Forderungen über dem Umlaufvermögen und für eine fehlende Währung. Dasselbe gilt, wenn der Anbieter eine Angabe liefert, die nicht verwendbar ist, etwa einen Betrag, der keine Zahl ist, oder ein unlesbares Datum. Der Abruf merkt sich das, und ein älteres Jahr springt dafür nicht ein. Die Reichweite ist dann leer und die Lampe nicht beurteilbar. Am 26.12.2026 traf das eine von 4.015 gespeicherten Firmendateien mit Geldabfluss und Kasse (SOMA/21.MX), sie steht auf keinem Board.
+* **Grenzfälle:** Alle Vergleiche laufen mit einer festen, winzigen Toleranz von 1 zu 100 Billionen. Damit hängt keine Entscheidung vom Umrechnungskurs ab. Genau 8 Quartale gelten nicht als kurz.
+* **Verschiedene Stichtage:** Enden Bilanz und Geldfluss mehr als 7 Tage auseinander, müssen die neueste Bilanz und die Bilanz aus dem Jahr des Geldflusses dasselbe Urteil über die Lampe ergeben, sonst gibt es keines, und die Zeile trägt den Vermerk. Beispiel 4023.T mit 8,3 und 6,0 Quartalen.
 * **Unverändert:** Ohne Geldabfluss steht 9999 für unbegrenzt. Fehlt eine Angabe wie die Kasse, bleibt das Feld leer ohne den Vermerk „nicht belegt“. SURVIVAL ordnet zuerst 9999, dann die Zahlen absteigend, dann die leeren Zeilen nach Kürzel.
 
 ## Vorher und nachher am selben Datentag
@@ -68,5 +69,5 @@ Für diese Rechnung wurde der Wert aus der Stichprobe vom 27.12.2026 in die gesp
 
 * Bis zu etwa 30 Tage lang stehen in SURVIVAL gefüllte und leere Zeilen nebeneinander, denn der neue Wert kommt erst mit dem normalen vollständigen Abruf jeder Firma. Zusätzliche Abrufe für die 89 Firmen gehören nicht zu dieser Änderung.
 * `runwayQuartersCashOnly` führt die alte Rechnung aus der reinen Kasse bis zum Datentag 24.01.2027 als Vergleich im Export mit. Sie ist nicht die gezeigte Reichweite und bestimmt keinen Platz.
-* Eine Lampe bleibt ohne Vermerk offen, wenn der neue Wert in beiden Bilanzen steht und sie sich widersprechen. Nach der Stichprobe betrifft das nur 4023.T, und dort war die Lampe vorher nicht an.
+* Der neue Wert bringt nicht jeder Firma ein Urteil. Bei 4023.T widersprechen sich nach der Stichprobe die Bilanzen zweier Jahre, dort bleibt die Lampe offen und trägt den Vermerk.
 * `board-history` schreibt Reichweite und Lampen ohne Kennzeichen weiter, dort gibt es ab dem Tag der Umstellung einen Sprung in der Reihe.

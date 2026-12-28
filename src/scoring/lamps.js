@@ -860,15 +860,15 @@ const LAMPS = {
 
 /**
  * Lamps whose verdict is open for a reason the reader must know: a dark lamp would read like an all-clear.
- * Only shortRunway today, and only where cash flows out after investments, the verdict is open and a balance it reads has
- * no line for short-term investments or contradicts itself, also if another input is missing there as well. The only
- * place that decides the content of the exported field lampsUnjudged.
+ * Only shortRunway today: every open verdict of a firm with a known cash outflow, whatever keeps it open, and every packet
+ * whose inputs were delivered but not usable. A firm without any stored cash flow stays unnamed. The only place that
+ * decides the content of the exported field lampsUnjudged.
  * @param {object} s Prepared snapshot.
  * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
  * @returns {string[]} Lamp names, never one that is lit.
  */
 function unjudgedLamps(s, flags) {
-  return flags.burning === true && flags.shortRunway === null && cashRunway(s, TH.SHORT_RUNWAY_Q).fundsUnknown ? ['shortRunway'] : [];
+  return flags.shortRunway === null && cashRunway(s, TH.SHORT_RUNWAY_Q).unjudged ? ['shortRunway'] : [];
 }
 
 /**

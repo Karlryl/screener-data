@@ -6,7 +6,7 @@ const { overviewMetric } = require('../src/scoring/overview.js');
 const { shortRunway } = require('../src/scoring/lamps.js');
 const { produceRankings } = require('../src/scoring/score.js');
 const W = require('../scripts/write-findash-export.js');
-const snap = (fcf, ...rows) => ({ annual: { annualFCF: [].concat(fcf).map(value => (value === null ? null : { value })), annualBalance: rows } });
+const snap = (fcf, ...rows) => ({ meta: { reportingCurrency: 'USD' }, annual: { annualFCF: [].concat(fcf).map(value => (value === null ? null : { value })), annualBalance: rows } });
 const runway = s => { const m = overviewMetric(s, { specialTrack: 'biotech' }); return [m.value, m.runwayBasis, m.runwayQuartersCashOnly]; };
 const FUNDS = 'cash-and-short-term-investments';
 
@@ -24,7 +24,7 @@ test('the stored combined line heals it, also when it equals cash; an unusable l
   assert.deepEqual(runway(snap(-400, { totalCash: 510, liquidFunds: 99, currentAssets: 3000 })), [null, 'unproven', 5.1]);
 });
 
-test('unproven names that one reason only: no outflow and missing inputs keep null', () => {
+test('unproven stands beside a known outflow or an unusable input only: no outflow and missing inputs keep null', () => {
   assert.deepEqual(runway(snap(5, { totalCash: 10 })), [9999, null, 9999]);
   for (const s of [snap(5), snap(null, { totalCash: 10 }), snap(-400), snap(-400, { liquidFunds: 10, currentAssets: 10 }), { annual: {} }]) assert.deepEqual(runway(s), [null, null, null]);
 });
