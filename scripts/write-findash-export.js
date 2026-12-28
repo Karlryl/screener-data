@@ -3293,7 +3293,7 @@ module.exports = {
   // RUNS it against a fixture marker instead of searching the source for generated_at.
   loadCoverage,
   newerReportHint, OLDER_PAIR_SENTENCE, // sd-halbjahr 12.11.2026: hint `neuerer-bericht`, tests/export-hinweis-neuerer-bericht.test.js
-  build, validateExport, validateFile, validateBoardRow, validateOverviewRow, validateSurvivalRow,
+  build, validateExport, validateFile, validateBoardRow, validateOverviewRow, validateSurvivalRow, checkLampsUnjudged,
   // Vollboards (19.08.) als Seam: tests/scoring/export-vollboard.test.js FUEHRT Bau und
   // Pruefung auf Tmp-Verzeichnissen aus, statt den Quelltext nach Schreibmustern abzusuchen.
   buildFullBoards, validateFullExport, buildBoard,

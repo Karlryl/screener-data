@@ -22,7 +22,7 @@
     "feld": "runwayBasis",
     "op": "contains",
     "muster": "^(cash-(only|and-short-term-investments)|unproven)$",
-    "grund": "Jede Zeile mit Geldabfluss nennt, was die Reichweite zählt, oder dass sie nicht belegt ist."
+    "grund": "Bei Enliven fließt Geld ab und die Kasse ist gespeichert, deshalb steht neben der Reichweite, was sie zählt, oder dass sie nicht belegt ist."
   },
   {
     "id": "pr302-WOLF-lampe",
@@ -60,7 +60,7 @@
     "op": "between",
     "min": 43,
     "max": 115,
-    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 54 statt 231 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 54 statt 230 Zeilen, nachgerechnet auf dem Stand vom 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
   },
   {
     "id": "pr302-lampen-health-care",
@@ -73,7 +73,7 @@
     "op": "between",
     "min": 36,
     "max": 90,
-    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 45 statt 148 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 45 statt 148 Zeilen, nachgerechnet auf dem Stand vom 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
   },
   {
     "id": "pr302-lampen-offen-industrials",
@@ -86,7 +86,7 @@
     "op": "between",
     "min": 116,
     "max": 211,
-    "grund": "Jede Zeile, deren Lampe wegen fehlender Angabe zu kurzfristigen Geldanlagen erlischt, sagt es: 176 Zeilen am 26.12.2026. Nach unten ist mehr Platz, weil neu abgerufene Firmen ein Urteil bekommen.",
+    "grund": "Zeilen, deren Lampe erlischt, weil die gespeicherte Bilanz das Urteil offen lässt, sagen es: 176, nachgerechnet auf dem Stand vom 26.12.2026. Nach unten ist mehr Platz, weil neu abgerufene Firmen ein Urteil bekommen.",
     "optional": true
   }
 ]

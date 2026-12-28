@@ -861,8 +861,8 @@ const LAMPS = {
 /**
  * Lamps whose verdict is open for a reason the reader must know: a dark lamp would read like an all-clear.
  * Only shortRunway today, and only where cash flows out after investments, the verdict is open and a balance it reads has
- * no usable line for short-term investments, also if another input is missing there as well. The only place that decides
- * the content of the exported field lampsUnjudged.
+ * no line for short-term investments or contradicts itself, also if another input is missing there as well. The only
+ * place that decides the content of the exported field lampsUnjudged.
  * @param {object} s Prepared snapshot.
  * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
  * @returns {string[]} Lamp names, never one that is lit.

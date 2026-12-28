@@ -15,7 +15,6 @@ test('withheld where the bounds differ, shown where they print as one quarter', 
   assert.deepEqual(at(549), [5.1, 'cash-only', 5.1]);
   assert.deepEqual(at(550), [null, 'unproven', 5.1]);
   assert.deepEqual(runway(snap(-400, { totalCash: 200, currentAssets: 700, accountsReceivable: 480 })), [2, 'cash-only', 2]);
-  assert.deepEqual(runway(snap(-400, { totalCash: 900, currentAssets: 100 })), [9, 'cash-only', 9]);   // assets below cash
   for (const cash of [200, 900]) assert.deepEqual(runway(snap(-400, { totalCash: cash })), [null, 'unproven', cash / 100]);
 });
 

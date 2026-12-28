@@ -102,12 +102,12 @@ test('4023.T lamp unknown across ends; the figure of bare cash is withheld', () 
   assert.equal(shortRunway(s), null);
   assert.equal(cashRunwayQuarters(s), null);
 });
-test('upper bound proves short but is never displayed; cash is its floor', () => {
+test('upper bound proves short but is never displayed; it is never raised to cash', () => {
   const s = snap([{ totalCash: 200, currentAssets: 1000, accountsReceivable: 300 }], [-400]);
   assert.equal(shortRunway(s), true);
   assert.equal(cashRunwayQuarters(s), null); // 2 to 7 quarters: proven short, no provable figure
   assert.equal(shortRunway(snap([{ totalCash: 200, currentAssets: 700 }], [-400])), true);
-  assert.equal(shortRunway(snap([{ totalCash: 800, currentAssets: 100, accountsReceivable: 900 }], [-400])), false);
+  assert.equal(shortRunway(snap([{ totalCash: 800, currentAssets: 100, accountsReceivable: 900 }], [-400])), null);
   assert.equal(shortRunway(snap([{ totalCash: 200, currentAssets: 800 }], [-400])), null);
 });
 test('different ends without a matching balance leave the lamp unknown', () => {
