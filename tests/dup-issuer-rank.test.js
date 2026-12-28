@@ -4,8 +4,8 @@
  * ranking, and two fund wrappers carry their non-operating class.
  *
  * Rule: the hand table's homeListingProposal is the primary listing. Every other listing of
- * that issuer holds no rank (rankGrund "dupIssuer") when the home listing stands in the same
- * ranking; without the home the first listed ticker keeps it. Issuers with an open proposal (null) stay unchanged.
+ * that issuer holds no rank (rankGrund "dupIssuer") when the home listing can hold a rank in the same
+ * ranking; otherwise the first listed ticker that can hold one keeps it. Issuers with an open proposal (null) stay unchanged.
  *
  * Runs the real export chain (mapBoardRow/mapOverviewRow -> vergebeRaenge -> validateFile)
  * on synthetic rows built from the REAL hand table. Nothing is read from snapshots or engine
@@ -295,6 +295,24 @@ test('an existing coverage reason takes precedence over dupIssuer', () => {
   assert.equal(out[0].rank, null);
   assert.equal(out[0].rankGrund, 'zuWenigBelegteAchsen');
 });
+
+// Blind review 28.12.2026: a listing without enough covered axes took the rank of the only listing that could hold one.
+// All states of one issuer: tests/dup-issuer-rank-exhaustive.test.js.
+for (const [name, profitable, unprofitable] of [
+  ['home absent, first second listing not rankable', [['1GE.MI', 90, '7/7'], ['GCP.DE', 80, '3/7']], []],
+  ['home not rankable, same track', [['1GE.MI', 90, '7/7'], ['GE', 80, '3/7']], []],
+  ['home not rankable, other track', [['1GE.MI', 90, '7/7']], [['GE', 80, '3/7']]],
+]) {
+  test(`a listing that cannot hold a rank does not take it from another one: ${name}`, () => {
+    const out = wfe.buildBoard('industrials', null, { rangOpts: { warn: false }, sourceBoard: {
+      profitable: profitable.map((r) => row(...r)), unprofitable: unprofitable.map((r) => ({ ...row(...r), track: 'unprofitable' })) } });
+    assert.deepEqual([...out.profitable, ...out.unprofitable].map((r) => [r.ticker, r.rank, r.rankGrund]),
+      [['1GE.MI', 1, null], [[...profitable, ...unprofitable][1][0], null, 'zuWenigBelegteAchsen']]);
+    const errors = [];
+    wfe.validateFile(out, 'industrials', errors);
+    assert.deepEqual(errors, []);
+  });
+}
 
 test('the --check rejects a non-home listing that still holds a rank next to its home listing', () => {
   for (const pair of [['AVAV', 'AVAV.SW'], ['CPLE3.SA', 'ELPC']]) {

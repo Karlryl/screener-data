@@ -56,7 +56,7 @@ Ursache: Die Zusammenführung der Notierungen arbeitet mit dem Firmennamen des D
 
 Die Zwischenausgabe der Rechenmaschine ist in beiden Ständen gleich.
 
-Nachtrag nach der blinden Prüfung: Wird die Heimatnotierung wegen ihres Börsenwerts verworfen, steht sie nicht in der ausgelieferten Datei. Die zweite Notierung behält dann den Rang, sonst hätte die Firma gar keinen. Vorher zählte der Bau die verworfene Zeile noch mit. Fehlt die Heimatnotierung und stehen mehrere andere Notierungen derselben Firma im Board, trägt nur die erste in der Reihenfolge der Handtabelle den Rang. An den Daten dieses Tages ändert beides nichts: Keine Zeile wird verworfen, und kein Board enthält zwei Notierungen einer Firma ohne ihre Heimatnotierung.
+Nachtrag nach der blinden Prüfung: Wird die Heimatnotierung wegen ihres Börsenwerts verworfen, steht sie nicht in der ausgelieferten Datei. Die zweite Notierung behält dann den Rang, sonst hätte die Firma gar keinen. Vorher zählte der Bau die verworfene Zeile noch mit. Fehlt die Heimatnotierung und stehen mehrere andere Notierungen derselben Firma im Board, trägt nur eine den Rang, und zwar die erste in der Reihenfolge der Handtabelle, die genug belegte Achsen für einen Rang hat. Ebenso nimmt eine Heimatnotierung, die selbst zu wenig belegte Achsen hat, einer anderen Notierung den Rang nicht mehr weg. Für zwei Notierungen in verschiedenen Listen (mit und ohne Gewinn) war das auf main schon so, innerhalb einer Liste verlor die Firma dort ihren einzigen Rang. An den Daten dieses Tages ändert das alles nichts: Keine Zeile wird verworfen, in keinem Board fehlt die festgelegte Heimatnotierung einer dort gezeigten Firma der Handtabelle, und jede dieser Heimatnotierungen hat selbst genug belegte Achsen.
 
 ## Offen
 
