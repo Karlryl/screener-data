@@ -17,10 +17,12 @@
  *      A number inside a row may stand only in a field of ROW_NUMBERS, so a new figure stops here until somebody has said where it comes from;
  *   5. a text or source that names the vendor outside prices, targets and estimates;
  *   6. a reason that calls a figure unproven beside a filled value of the same figure, also when the two stand in different files (INBX: growth 550 %).
+ *      With --report (the daily run) such a figure is emptied and named in that file, so one row does not keep yesterday's figures of all firms on the page;
+ *      a pattern stops the run all the same: more than MANY listings, or every listing of a file that shows this figure.
  * One folder is published beside the export with the sources of before (SIDE, for a running measurement in findash): --side names it. It may
  * hold its four files and nothing else, all of one run and none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
  *
- * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth] [--side <folder>]
+ * node scripts/official-export-check.js --corpus <folder> [--v1 outputs/findash-export/v1] [--scoring outputs/hypergrowth] [--side <folder>] [--report <file>]
  * Exit 0 clean, 1 refused, 2 usage.
  */
 const fs = require('node:fs');
@@ -181,27 +183,45 @@ function growsTo(record, end, shown) {
 
 /**
  * A reason "not proven" beside a filled value of the same figure. A proven figure of another period may stay, when the reason names its end.
- * @param {object} row A row of any file. @param {object} record Its official record. @param {Array<object>} held Rows of its listing in excluded.json. @returns {string[]} What contradicts.
+ * @param {object} row A row of any file. @param {object} record Its official record. @param {Array<object>} held Rows of its listing in excluded.json.
+ * @returns {Array<{field: (string|null), why: string}>} What contradicts; no field where a sentence names a figure nobody has classed.
  */
 function contradictions(row, record, held) {
-  const out = [], filled = (k) => { const v = row[k]; return Number.isFinite(v) || (v !== null && typeof v === 'object'); }, shown = (k) => (typeof row[k] === 'object' ? JSON.stringify(row[k]) : row[k]);
+  const out = [], add = (field, why) => out.push({ field, why }), filled = (k) => { const v = row[k]; return Number.isFinite(v) || (v !== null && typeof v === 'object'); }, shown = (k) => (typeof row[k] === 'object' ? JSON.stringify(row[k]) : row[k]);
   for (const { reason, board, reasonText } of held) {
-    for (const k of (HELD[reason]?.(board) || []).filter(filled)) out.push(`${k} ${shown(k)} beside the reason ${reason}`);
+    for (const k of (HELD[reason]?.(board) || []).filter(filled)) add(k, `${k} ${shown(k)} beside the reason ${reason}`);
     if (reason !== 'newest-report-without-growth') continue;
     const [, d, m, y] = /gilt für das \S+ bis (\d\d)\.(\d\d)\.(\d{4})/.exec(reasonText || '') || [];
-    for (const k of ['revGrowthYoYPct', 'g'].filter(filled)) if (!y || !growsTo(record, `${y}-${m}-${d}`, row[k])) out.push(`${k} ${row[k]}, whose period the reason does not name`);
+    for (const k of ['revGrowthYoYPct', 'g'].filter(filled)) if (!y || !growsTo(record, `${y}-${m}-${d}`, row[k])) add(k, `${k} ${row[k]}, whose period the reason does not name`);
   }
   for (const text of [].concat(row.aus || [], row.financialDataReasons || [])) {
     const [labels, rest] = String(text).split(/ (?:wird|werden) nicht gezeigt/);
     if (rest !== undefined) for (const label of labels.split(/, | und /)) {
-      if (!LABELS[label]) out.push(`"${text.slice(0, 80)}" names a figure nobody has classed`);
-      else for (const k of LABELS[label].filter(filled)) out.push(`${k} ${shown(k)} beside "${text.slice(0, 80)}"`);
+      if (!LABELS[label]) add(null, `"${text.slice(0, 80)}" names a figure nobody has classed`);
+      else for (const k of LABELS[label].filter(filled)) add(k, `${k} ${shown(k)} beside "${text.slice(0, 80)}"`);
     }
   }
-  for (const [k, v] of Object.entries(row.fieldStatus || {})) if (v?.presence === 'missing' && filled(k)) out.push(`${k} ${shown(k)} marked as missing`);
-  if (row.revGrowthReason && filled('revGrowthYoYPct')) out.push(`revGrowthYoYPct ${row.revGrowthYoYPct} beside revGrowthReason`);
-  if (row.marketCapLowerBound) for (const k of ['marketCap', 'mc'].filter(filled)) out.push(`${k} ${row[k]} beside its lower bound`);
+  for (const [k, v] of Object.entries(row.fieldStatus || {})) if (v?.presence === 'missing' && filled(k)) add(k, `${k} ${shown(k)} marked as missing`);
+  if (row.revGrowthReason && filled('revGrowthYoYPct')) add('revGrowthYoYPct', `revGrowthYoYPct ${row.revGrowthYoYPct} beside revGrowthReason`);
+  if (row.marketCapLowerBound) for (const k of ['marketCap', 'mc'].filter(filled)) add(k, `${k} ${row[k]} beside its lower bound`);
   return out;
+}
+
+const MANY = 20, FEW = 5; // a rule that is wrong hits many listings or a whole file, and then no figure of the run is to be trusted
+const MADE_OF = { revGrowthYoYPct: ['revGrowthPctUsed', 'r40'], g: ['r40'], fcfMarginPct: ['r40'], fcf: ['r40'] };
+/** Empties a figure in a row, with what the row says about its period or state and what it adds up from it. A row of the filter leaves an empty figure out. */
+function emptied(row, field) {
+  for (const k of MADE_OF[field] || []) if (Number.isFinite(row[k])) emptied(row, k);
+  if (typeof row.t !== 'string') {
+    row[field] = null;
+    if (field === 'revGrowthYoYPct') for (const k of ['revGrowthBasis', 'revGrowthPeriodEnd', 'revGrowthPriorPeriodEnd', 'revGrowthSourcePeriodEnd', 'revGrowthSourcePriorPeriodEnd']) if (k in row) row[k] = k === 'revGrowthBasis' ? 'none' : null;
+    if (field === 'profitState') delete row.profitState;
+    return;
+  }
+  delete row[field]; delete row[{ g3: 'g3b', dy: 'dyb' }[field]];
+  const state = { pe: 'peSt', dy: 'dySt' }[field];
+  if (state && state in row) row[state] = 'unbekannt';
+  if (row.peSt !== 'verlust' && !['ps', 'evs', 'pe', 'gm', 'r40', 'fcf'].some((k) => Number.isFinite(row[k]))) delete row.zb;
 }
 
 /** Compares one row with the record of its listing. @returns {string[]} What differs. */
@@ -245,10 +265,13 @@ function differences(row, record) {
  * Checks a finished export.
  * @param {string} v1 Folder of the export.
  * @param {string} corpus Folder of the official records.
- * @param {{scoring?: boolean}} [opt] scoring: the folder is outputs/hypergrowth, whose top files are published too, without the marks.
- * @returns {{errors: string[], files: number, rows: number, compared: number}} No error means it may be published.
+ * @param {{scoring?: boolean, list?: string, repair?: boolean}} [opt] scoring: the folder is outputs/hypergrowth, whose top files are published too, without the marks.
+ *   list: excluded.json with the reasons, when it lies elsewhere. repair: a single figure beside a reason that calls it unproven is an alert instead of an error; a pattern stays an error.
+ * @returns {{errors: string[], files: number, rows: number, compared: number, alerts: Array<{ticker: string, field: (string|null), file: string, why: string}>, emptied: Map<string, string>}}
+ *   No error means it may be published, with the texts of emptied in place of those files. Nothing is written here.
  */
-function checkExport(v1, corpus, { scoring = false } = {}) {
+function checkExport(v1, corpus, { scoring = false, list = path.join(v1, 'excluded.json'), repair = false } = {}) {
+  const alerts = [], shown = {}, changed = new Map();
   const errors = [], records = new Map();
   let files = 0, rows = 0, compared = 0, scored = 0;
   for (const f of fs.readdirSync(corpus)) {
@@ -258,14 +281,14 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
     records.set(s.meta.ticker, s);
   }
   if (!records.size) errors.push('corpus: no record');
-  const held = new Map(), list = path.join(v1, 'excluded.json'); // one that cannot be read is refused below
+  const held = new Map(); // one that cannot be read is refused below
   try { for (const r of fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')).rows : []) for (const leg of [r, ...(r.beine || [])]) held.set(leg.ticker, (held.get(leg.ticker) || []).concat(leg)); } catch { held.clear(); }
-  const visit = (node, at, name, mode) => {
+  const visit = (node, at, name, mode, whole) => {
     if (node === null || typeof node !== 'object') {
       if (typeof node === 'string' && VENDOR.test(node) && !VENDOR_ALLOWED.test(at) && !LISTING_WORDS.test(at)) errors.push(`${at}: names the vendor: "${node.slice(0, 120)}"`);
       return;
     }
-    if (Array.isArray(node)) { for (const x of node) visit(x, at, name, mode); return; }
+    if (Array.isArray(node)) { for (const x of node) visit(x, at, name, mode, whole); return; }
     const ticker = typeof node.ticker === 'string' ? node.ticker : typeof node.t === 'string' ? node.t : null;
     if (ticker && mode === 'rows' && !NAMES_ONLY.test(at)) {
       rows++;
@@ -274,10 +297,16 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
       if (!record && OTHERS[name]) { for (const k of Object.keys(node)) if (!OTHERS[name].includes(k)) errors.push(`${at}: ${ticker} has no official record, but shows ${k}`); }
       else if (!record) errors.push(`${at}: ${ticker} has no official record`);
-      else for (const d of new Set([...differences(node, record), ...contradictions(node, record, held.get(ticker) || [])])) errors.push(`${at}: ${ticker}: ${d}`);
+      else {
+        for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
+        for (const k of Object.keys(node)) if (node[k] !== null) (shown[name + ' ' + k] ||= new Set()).add(ticker);
+        const why = new Map(contradictions(node, record, held.get(ticker) || []).map((c) => [c.why, c.field]));
+        if (!repair) for (const w of why.keys()) errors.push(`${at}: ${ticker}: ${w}`);
+        else for (const [w, field] of why) { alerts.push({ ticker, field, file: name, why: w }); if (field) { emptied(node, field); changed.set(name, whole); } }
+      }
       if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'g', 'ep', 'cp', 'bp', 'nd', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
     }
-    for (const [k, v] of Object.entries(node)) visit(v, `${at}.${k}`, name, mode);
+    for (const [k, v] of Object.entries(node)) visit(v, `${at}.${k}`, name, mode, whole);
   };
   const walk = (dir, prefix) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -286,34 +315,47 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       const known = FILES.find(([re]) => re.test(name));
       if (!known) { errors.push(`${name}: a file nobody has classed`); continue; }
       files++;
-      let content;
-      try { content = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); } catch (err) { errors.push(`${name}: not readable (${err.message})`); continue; }
+      let content, text;
+      try { text = fs.readFileSync(path.join(dir, e.name), 'utf8'); content = JSON.parse(text); } catch (err) { errors.push(`${name}: not readable (${err.message})`); continue; }
       scored = 0;
-      visit(content, name, name, known[1]);
+      visit(content, name, name, known[1], { content, text });
       if (!scoring && (scored || MARKED.test(name)) && !(content.figuresSource === 'official' && /^\d{4}-\d{2}-\d{2}$/.test(content.figuresAsOf || ''))) errors.push(`${name}: company figures in a file without the mark and the day of its figures`);
     }
   };
   walk(v1, '');
   if (!compared) errors.push('no figure of any row was compared');
-  return { errors, files, rows, compared };
+  const listings = new Set(alerts.map((a) => a.ticker)), hit = {};
+  for (const a of alerts) if (a.field) (hit[a.file + ' ' + a.field] ||= new Set()).add(a.ticker);
+  const throughout = Object.keys(hit).filter((k) => hit[k].size >= FEW && hit[k].size === shown[k].size);
+  if (listings.size > MANY || throughout.length) errors.push(`${listings.size} listings with a figure beside a reason that calls it unproven${throughout.length ? ', in every row that shows it: ' + throughout.join(', ') : ''}: a pattern, not a single row`);
+  const form = ({ content, text }) => JSON.stringify(content, null, /^[[{]\r?\n/.test(text) ? 2 : 0) + (text.endsWith('\n') ? '\n' : '');
+  return { errors, files, rows, compared, alerts, emptied: new Map([...changed].map(([name, was]) => [path.join(v1, name), form(was)])) };
 }
 
 /** Command line. @param {string[]} argv Arguments. @returns {number} Exit code. */
 function main(argv) {
-  const names = { '--v1': 'v1', '--corpus': 'corpus', '--scoring': 'scoring', '--side': 'side' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
+  const names = { '--v1': 'v1', '--corpus': 'corpus', '--scoring': 'scoring', '--side': 'side', '--report': 'report' }, opt = { v1: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
   for (let i = 0; i < argv.length; i += 2) {
-    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>]'); return 2; }
+    if (!names[argv[i]] || !argv[i + 1]) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>] [--report <file>]'); return 2; }
     opt[names[argv[i]]] = argv[i + 1];
   }
-  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>]'); return 2; }
-  const runs = [['export', checkExport(opt.v1, opt.corpus)]];
-  if (opt.scoring) runs.push(['scoring', checkExport(opt.scoring, opt.corpus, { scoring: true })]);
+  if (!opt.corpus) { console.error('usage: official-export-check.js --corpus <folder> [--v1 <folder>] [--scoring <folder>] [--side <folder>] [--report <file>]'); return 2; }
+  const list = path.join(opt.v1, 'excluded.json'), folders = [['export', opt.v1, {}], ...(opt.scoring ? [['scoring', opt.scoring, { scoring: true, list }]] : [])];
+  const runs = folders.map(([name, dir, more]) => [name, checkExport(dir, opt.corpus, { ...more, repair: !!opt.report })]), clean = () => !runs.some(([, r]) => r.errors.length);
   if (opt.side) { const errors = sideErrors(opt.side); runs.push(['side', { errors, files: fs.existsSync(opt.side) ? fs.readdirSync(opt.side).length : 0, rows: 0, compared: 0 }]); }
   for (const [name, r] of runs) {
     for (const e of r.errors.slice(0, 40)) console.error(`::error::[official-${name}] ${e}`);
     console.log(`[official-${name}] ${r.files} files, ${r.rows} rows, ${r.compared} with a figure compared, ${r.errors.length} refused`);
   }
-  return runs.some(([, r]) => r.errors.length) ? 1 : 0;
+  if (opt.report) {
+    const alerts = runs.flatMap(([name, r]) => (r.alerts || []).map((a) => ({ ...a, file: name + '/' + a.file }))), written = clean();
+    // Written only when nothing speaks against the export: a refused one stays as it is, for whoever looks for the cause.
+    if (written) for (const [, r] of runs) for (const [file, text] of r.emptied || []) fs.writeFileSync(file, text);
+    for (const a of alerts) console.log(`::warning::[official-export] ${a.ticker}: ${a.field || 'a sentence'} ${a.field && written ? 'emptied' : 'to be looked at'} in ${a.file}: ${a.why}`);
+    fs.mkdirSync(path.dirname(opt.report), { recursive: true });
+    fs.writeFileSync(opt.report, JSON.stringify({ schema: 'official-contradictions/v1', checkedAt: new Date().toISOString(), published: written, alerts }, null, 2) + '\n');
+  }
+  return clean() ? 0 : 1;
 }
 
 module.exports = { SIDE, checkExport, sideErrors, differences, contradictions, main };

@@ -1981,7 +1981,7 @@ Belegte Zahlen der Firma stehen in `marketCap` und `revGrowthYoYPct` derselben Z
 | `newest-report-without-growth` | Für den neuesten Bericht bis 30.09.2026 fehlt der Umsatz des gleichen Zeitraums ein Jahr davor. Das gezeigte Wachstum gilt für das Geschäftsjahr bis 31.12.2025. Deshalb ohne Rang. (Daten und Zeitraum je Firma; auch „das Quartal“ oder „das Halbjahr“) |
 | `report-not-read` | Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor. Deshalb ohne Rang. |
 
-Eine Zahl, die ein Grund unbelegt nennt, steht in keiner Datei des Exports; `scripts/official-export-check.js` stoppt sonst die Veröffentlichung.
+Eine Zahl, die ein Grund unbelegt nennt, steht in keiner Datei des Exports. Findet `scripts/official-export-check.js` im täglichen Lauf doch ein solches Paar, wird die Zahl dieser Zeile geleert und mit Ticker, Feld und Datei in `data-health/official-contradictions.json` gemeldet. Bei mehr als 20 Aktien, oder wenn in einer Datei jede von mindestens fünf Zeilen mit dieser Zahl betroffen ist, unterbleibt die Veröffentlichung.
 Bei `newest-report-without-growth` ist `revGrowthYoYPct` (und `g` im Filter) eine belegte Zahl eines älteren Zeitraums, den `reasonText` mit Enddatum nennt. Bei `no-proven-growth` fehlt im Filter auch das Dreijahreswachstum `g3`.
 Bei `track-undecided` kann dieselbe Firma auf einer Quality-Liste einen Rang haben, denn dort wird nicht nach diesem Wert getrennt.
 
