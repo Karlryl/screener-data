@@ -23,7 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases, storeHeld, reviewHold } = require('../lib/financial-known-cases.js');
+const { table: knownCases, storeHeld, reviewHold, scopeBreakReason } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -413,7 +413,10 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const g3 = meta.financialDataIssue ? null : growth3(snapshot);
     // 26.12.2026: an end year the hand table emptied leaves three-year growth empty. Its reason is added only when it speaks of that growth:
     // the other annual holds explain a one-year growth or a missing revenue and would mislead here.
-    if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
+    // 28.12.2026: a listing whose years change scope (scopeBreak rows) gets its one sentence there, whichever years the vendor sends.
+    const scope = g3 === null && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
+    if (scope) aus.push(scope);
+    else if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
       const cell = snapshot.annual?.annualRev?.[i], reason = cell?.value === null ? (cell.financialMissing || cell.financialCorrection)?.reason : null;
       if (reason && /Dreijahreswachstum|wachstum über drei Jahre/i.test(reason)) aus.push(reason);
     }
