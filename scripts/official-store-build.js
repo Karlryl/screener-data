@@ -24,7 +24,7 @@ function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }
   const i = (...x) => path.join(inputs, ...x), o = (...x) => path.join(out, ...x), universe = ['--universe', o('universe.json')], sec = ['--sec', i('sec')], day = ['--as-of', asOf];
   const withInstances = (dir) => (fs.existsSync(dir) && fs.readdirSync(dir).length ? ['--instances', dir] : []);
   return [
-    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), '--precision', i('precision'), '--out', o('statements')], 'statements/report.json'],
+    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), '--out', o('statements')], 'statements/report.json'],
     ['rounding', 'filed-precision-report.js', ['--statements', o('statements'), '--precision', i('precision'), ...withInstances(i('precision-instances')), '--out', o('rounding')], 'rounding/report.json'],
     ['dates', 'report-dates-report.js', [...sec, ...universe, '--history', history, '--calendar', calendar, ...day, '--out', o('dates')], 'dates/report.json'],
     ['sector', 'sic-sector-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--out', o('sector')], 'sector/report.json'],
@@ -76,7 +76,7 @@ async function build(opt) {
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
     if (part === 'cash' && !(opt.view && fs.existsSync(opt.view))) throw new Error('part cash: --view is missing, the official-view.json of ' + asOf + ' (scripts/write-sec-official-view.js, #260); every other part is there, but without it there is no store');
-    const started = Date.now(), code = await run(script, args);
+    const started = Date.now(), code = await run(script, part === 'statements' ? [...args, '--precision', path.join(opt.inputs, 'precision')] : args);
     if (code !== 0) throw new Error('part ' + part + ': ' + script + ' ended with ' + code);
     if (dated) { const day = asOfIn(part, path.join(out, dated)); if (day !== asOf) throw new Error('part ' + part + ' is of ' + day + ', not of ' + asOf); }
     (opt.log || console.log)('[official-store-build] ' + part + ' ' + Math.round((Date.now() - started) / 1000) + ' s');

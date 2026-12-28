@@ -32,7 +32,7 @@ test('an amount stated in tenths of a million repeats the figure; without the st
     const prints = { old: sheet('old', D, { Assets: { [D]: 1534559e3 }, Liabilities: { [D]: 534559e3 }, StockholdersEquity: { [D]: 1000000e3 }, LiabilitiesAndStockholdersEquity: { [D]: 1534559e3 } }),
       next: sheet('next', E, { Assets: both(now), Liabilities: { [E]: 600001e3 }, StockholdersEquity: { [E]: 1100000e3 }, LiabilitiesAndStockholdersEquity: { [E]: 1700001e3 } }) };
     gaap.NetIncomeLoss = { units: { USD: [{ ...f('old', D, 7e6), start: '2025-04-01' }, { ...f('next', E, 8e6), start: '2026-04-01' }] } };
-    prints.next = withAccuracy(prints.next, stated);
+    Object.assign(prints, withAccuracy(prints, stated && { next: stated }));
     const c = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', prints }).balance.find((r) => r.end === D).assets;
     return c.value ?? c.reason;
   };
@@ -42,6 +42,6 @@ test('an amount stated in tenths of a million repeats the figure; without the st
   assert.equal(read(1534600e3, at(1534700e3)), other, 'stated for another amount');
   assert.equal(read(1534500e3, at(1534500e3)), other, 'cut off, not rounded');
   const before = [{ kind: 'balance', rows: [{ concept: 'us-gaap:Assets', label: 'Total assets', values: { [K]: 5 } }] }], copy = JSON.stringify(before);
-  withAccuracy(before, at(5));
+  withAccuracy({ next: before }, { next: at(5) });
   assert.equal(JSON.stringify(before), copy, 'the printed statements stay as they are');
 });

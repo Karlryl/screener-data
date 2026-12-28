@@ -394,6 +394,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const cut = fresh('cut'); await input(cut, D1, { source: sec({ day: after(D1), budget: 9 }) });
     await assert.rejects(parts(cut, D1), /not complete/); await assert.rejects(parts(anew, D1), /not complete for 2026-12-16/);
     const run = scripts(), as = (script, change) => parts(anew, D2, { run: async (n, a) => { const r = await run(n, a); return n === script ? change(a) : r.code; } });
+    await assert.rejects(as('sec-official-report.js', (a) => (arg(a, '--precision') === path.join(anew, 'precision') ? 7 : 8)), /ended with 7/, 'the statements know how exactly the filings state their amounts');
     await assert.rejects(as('sic-sector-report.js', () => 1), /part sector: sic-sector-report.js ended with 1/);
     await assert.rejects(as('sic-sector-report.js', () => null), /part sector/, 'a killed script is no finished one');
     await assert.rejects(as('official-size-report.js', (a) => { put(path.join(arg(a, '--out'), 'report.json'), { asOf: D1 }); return 0; }), /part size is of 2026-12-16/);

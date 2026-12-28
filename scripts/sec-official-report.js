@@ -6,8 +6,7 @@
  * snapshot values are read only to describe the difference; they never reach lib/sec-official-statements.js.
  *
  *   node scripts/sec-official-report.js --sec <dir with facts/, subs/, ciks.json> --universe <filter/universum.json>
- *     --snapshots <dir> --as-of YYYY-MM-DD --print <output of scripts/sec-statement-sets.js> [--instances <cache of scripts/sec-instance-fetch.js>]
- *     [--precision <output of scripts/sec-precision-fetch.js>: without it an amount repeated in a rougher unit empties the figure] [--out outputs/sec-official] [--workers 3]
+ *     --snapshots <dir> --as-of YYYY-MM-DD --print <output of scripts/sec-statement-sets.js> [--instances <cache of scripts/sec-instance-fetch.js>] [--out outputs/sec-official] [--workers 3]
  *
  * Output: <out>/statements.ndjson.gz (one line per firm), <out>/report.json, <out>/listings.json (one row per listing),
  * <out>/pruefliste.csv (what an independent reader checks against the printed filings).
@@ -17,13 +16,13 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { statedAccuracy, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
 const { readInstance, withInstances } = require('../lib/sec-xbrl-instance.js');
-const { statedAccuracy, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 
@@ -154,7 +153,7 @@ function printedStatements(opt, cik, facts, withdrawn) {
   const prints = {}, sets = printedSets(opt.print, cik);
   const taken = new Set(newestReports(facts, { asOf: opt.asOf, withdrawn }).all.map((d) => d.accn));
   for (const doc of newestReports(facts, { asOf: opt.asOf }).all) {
-    if (sets[doc.accn]) { prints[doc.accn] = withAccuracy(sets[doc.accn], opt.accuracy?.get(Number(cik))?.[doc.accn]); continue; }
+    if (sets[doc.accn]) { prints[doc.accn] = sets[doc.accn]; continue; }
     if (!taken.has(doc.accn)) continue;   // a withdrawn filing gives no figure; from the sets it shows what a whole sheet has
     const dir = path.join(opt.sec, 'face', cik, doc.accn), file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
@@ -162,7 +161,7 @@ function printedStatements(opt, cik, facts, withdrawn) {
     const found = statementPages(text('FilingSummary.xml'));
     prints[doc.accn] = ['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind)));
   }
-  return prints;
+  return withAccuracy(prints, opt.accuracy?.get(Number(cik)));
 }
 
 const NOT_LINES = new Set(['end', 'yearEnd', 'check', 'ebitda']);
@@ -515,9 +514,12 @@ function summarise(rows) {
   return report;
 }
 
-async function main(argv) {
+async function main(args) {
+  // --precision <output of scripts/sec-precision-fetch.js>: without it an amount that is repeated in a rougher unit than its sheet empties the figure.
+  const at = args.indexOf('--precision'), precision = at < 0 ? null : args[at + 1], argv = at < 0 ? args : args.toSpliced(at, 2);
+  if (precision === undefined) { console.error('--precision names no folder'); return 2; }
   const opt = { out: path.join('outputs', 'sec-official'), workers: String(Math.max(1, Math.min(3, os.availableParallelism() - 1))) };
-  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--precision': 'precision', '--out': 'out', '--workers': 'workers' };
+  const names = { '--sec': 'sec', '--universe': 'universe', '--snapshots': 'snapshots', '--as-of': 'asOf', '--print': 'print', '--instances': 'instances', '--out': 'out', '--workers': 'workers' };
   for (let i = 0; i < argv.length; i += 2) { if (!names[argv[i]] || argv[i + 1] === undefined) { console.error('unknown or incomplete argument: ' + argv[i]); return 2; } opt[names[argv[i]]] = argv[i + 1]; }
   const lacking = ['sec', 'universe', 'snapshots', 'asOf', 'print'].filter((k) => !opt[k]);
   if (lacking.length) { console.error('missing arguments: ' + lacking.join(', ')); return 2; }
@@ -530,12 +532,11 @@ async function main(argv) {
     if (!cik) { if (r.t.includes('.')) left.withSuffix++; else left.withoutCik.push(r.t); continue; }
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b });
   }
+  if (precision) { const ours = new Set([...firms.keys()].map(Number)); opt.accuracy = await statedAccuracy(precision, (cik) => ours.has(cik)); }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
-  const ours = new Set(list.map((f) => Number(f.cik))), accuracy = opt.precision ? await statedAccuracy(opt.precision, (cik) => ours.has(cik)) : new Map();
   const lines = new Map(), rows = [], errors = [], unread = [], off = [];
-  const share = (k) => { const firms = list.filter((_x, i) => i % n === k), of = firms.map((f) => Number(f.cik)).filter((c) => accuracy.has(c)); return { firms, opt: { ...opt, accuracy: new Map(of.map((c) => [c, accuracy.get(c)])) } }; };
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {
-    const w = new Worker(__filename, { workerData: share(k) });
+    const w = new Worker(__filename, { workerData: { firms: list.filter((_x, i) => i % n === k), opt } });
     w.on('message', (m) => { if (m.error) errors.push({ cik: m.cik, error: m.error }); else { lines.set(m.cik, m.line); rows.push(...m.rows); unread.push(...m.unread.map((x) => ({ cik: m.cik, ...x }))); if (m.off) off.push({ cik: m.cik, ...m.off }); } });
     w.on('error', reject); w.on('exit', (code) => (code ? reject(new Error('worker exit ' + code)) : resolve()));
   })));
