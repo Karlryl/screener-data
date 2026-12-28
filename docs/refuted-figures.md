@@ -25,9 +25,9 @@ The revenue of a whole product line that also holds business that stayed is neve
 ## Days to look
 First on **Monday 01.02.2027**, then every Monday until **01.03.2027** (most annual reports for 2026 appear in these weeks, and most rows end with them). Once more on Monday 23.08.2027 for BILL.
 
-    node scripts/refuted-figures-report.js
+    node scripts/refuted-figures-report.js --scan
 
-It reads the committed stores, changes nothing and is no gate. The daily run prints one warning line with the unchecked firms.
+It reads the committed stores and, with `--scan`, the filed data of about 1,700 US firms (one request each, `SEC_CONTACT` must be set). It writes nothing and is no gate. The daily run never calls it, and no program that writes a figure loads the detection.
 
 **A firm under "Not checked yet":** open the newest 10-Q, note on discontinued operations, and the last 10-K.
 1. The firm still owns the business at the period end, or the fiscal year already leaves it out: add an entry to `looked` with period and one sentence.

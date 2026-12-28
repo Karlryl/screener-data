@@ -30,7 +30,6 @@ const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
 const { applyFinancialCases } = require('../lib/financial-known-cases.js');
 const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
 const refuted = require('../lib/refuted-figures.js');
-const { scopeOf, candidates } = require('../lib/scope-detect.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -106,6 +105,12 @@ function cikFor(ticker, byTicker) {
 
 const REQUEST_TIMEOUT_MS = 30000; // one hanging request must not outlive the time budget
 
+/**
+ * One polite request to the SEC.
+ * @param {string} url address.
+ * @param {number[]} [missingStatuses] answers that mean "there is none".
+ * @returns {Promise<{status:number, missing?:boolean, body?:Response}>} throws on every other answer.
+ */
 async function secGet(url, missingStatuses = [404]) {
   const r = await fetch(url, { headers: { 'User-Agent': secUserAgent(), 'Accept-Encoding': 'gzip, deflate' },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
@@ -146,11 +151,6 @@ async function filedCiks(days, deadline) {
 
 /** Days until a company is re-read without a new filing: 23 to 36, fixed per CIK. */
 const recheckDays = (cik) => RECHECK_BASE_DAYS + (parseInt(cik, 10) % RECHECK_SPREAD_DAYS);
-
-/** The hint of lib/scope-detect.js; an odd document must not cost the firm its figures. */
-function detected(cik, doc, r) {
-  try { return scopeOf(doc, r); } catch (e) { console.warn('::warning::[fcf-ttm] scope hint ' + cik + ': ' + e.message); return null; }
-}
 
 async function refreshSec(dirs, max, budgetMin) {
   assertSecContact();
@@ -208,8 +208,7 @@ async function refreshSec(dirs, max, budgetMin) {
     try {
       const res = await secGet(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`);
       if (res.missing) { failedRead(cik, 'sec-no-companyfacts'); fetched++; continue; }
-      const doc = await res.body.json(), r = secTtmFromFacts(doc);
-      if (r.ok) r.scope = detected(cik, doc, r); // a hint for scripts/refuted-figures-report.js, never read for a figure
+      const r = secTtmFromFacts(await res.body.json());
       const old = store.byCik[cik];
       if (r.ok) {
         store.byCik[cik] = Object.assign({ tickers: wanted.get(cik), fetchedAt: now }, r);
@@ -400,9 +399,6 @@ function apply(dirs, jsonOut, day = runDay()) {
     }
     if (changed) { writeJsonAtomic(file, snap); counts.changed++; }
   }
-  const open = candidates(sec.byCik, refuted.TABLE);
-  if (open.length) console.warn(`::warning::[fcf-ttm] ${open.length} firms printed last year's months anew and are not checked (node scripts/refuted-figures-report.js): ${open.map((c) => c.ticker).join(', ')}`); // no gate
-  counts.scopeCandidates = open.map((c) => c.ticker);
   console.log('[fcf-ttm] apply: ' + JSON.stringify(counts));
   if (jsonOut) writeJsonAtomic(path.isAbsolute(jsonOut) ? jsonOut : path.join(ROOT, jsonOut), counts);
   return counts;
@@ -421,4 +417,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error('[fcf-ttm] ' + e.stack); process.exitCode = 1; });
 
-module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };
+module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec, secGet };

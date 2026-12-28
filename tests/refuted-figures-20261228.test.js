@@ -19,7 +19,7 @@ const D = require('../lib/scope-detect.js');
 const T = require('../lib/fcf-ttm.js');
 const O = require('../scripts/fcf-ttm-overlay.js');
 const F = require('../scripts/write-filter-universe.js');
-const { report } = require('../scripts/refuted-figures-report.js');
+const { report, scan } = require('../scripts/refuted-figures-report.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const bill = require('./fixtures/hand-table-bill-20261228.json');
 
@@ -105,17 +105,37 @@ const REV = 'RevenueFromContractWithCustomerExcludingAssessedTax', OCF = 'NetCas
 const line = ([old, now, year, cur]) => [['2025-01-01', '2025-09-30', old, '2025-11-01', '10-Q'], ['2025-01-01', '2025-09-30', now, '2026-11-01', '10-Q'], ['2025-01-01', '2025-12-31', year, '2026-02-20', '10-K'], ['2026-01-01', '2026-09-30', cur, '2026-11-01', '10-Q']];
 const read = (d) => { const e = T.secTtmFromFacts(d); return { tickers: ['EXAMPLE'], ...e, scope: D.scopeOf(d, e) }; };
 
-test('the detection reports and never empties: equal margins on both bases, a missing tag, a second small sale, an amended year', () => {
+test('the detection only reports, on a scan started by hand: equal margins on both bases, a missing tag, a second small sale, an amended year', async () => {
   const lines = { [REV]: line([750, 600, 1000, 600]), [OCF]: line([75, 60, 100, 60]), [CAPEX]: line([15, 12, 20, 12]) };
   const cases = { equal: { ...lines, [HELD]: [[null, '2025-12-31', 200, '2026-11-01', '10-Q'], [null, '2026-09-30', 0, '2026-11-01', '10-Q']] }, untagged: lines,
     second: { ...lines, [HELD]: [[null, '2025-12-31', 200, '2026-02-20', '10-K'], [null, '2025-12-31', 210, '2026-11-01', '10-Q'], [null, '2026-09-30', 0, '2026-11-01', '10-Q']] },
     amended: { ...lines, [REV]: [...lines[REV], ['2025-01-01', '2025-12-31', 1000.001, '2026-12-29', '10-K/A']] } };
   for (const [name, l] of Object.entries(cases)) {
     const e = read(doc(l)), { out, counts } = run([packet('AAPL', e.revenue, e.end)], { '0000320193': { ...e, tickers: ['AAPL'] } }, {});
-    assert.equal(e.scope.gap, 150 * M, name); assert.deepEqual(shown(out.AAPL), [8, 1.6, 2.1], name); assert.deepEqual(counts.scopeCandidates, ['AAPL'], name);
+    assert.equal(e.scope.gap, 150 * M, name); assert.deepEqual(shown(out.AAPL), [8, 1.6, 2.1], name); assert.deepEqual(counts.refuted, [], name);
+    const sec = { '0000320193': { ok: true, form: '10-Q', tickers: ['AAPL'] }, '0000000002': { ok: true, form: '10-K', tickers: ['YEAR'] }, '0000000003': { ok: true, form: '10-Q', tickers: ['GONE'] }, '0000000004': { ok: true, form: '10-Q', tickers: ['BROKEN'] } }, asked = [];
+    const seen = await scan(sec, async (cik) => { asked.push(cik); if (cik.endsWith('4')) throw new Error('HTTP 503'); return cik.endsWith('193') ? doc(l) : null; });
+    assert.deepEqual([asked.length, seen.read, seen.failed], [3, 1, ['GONE', 'BROKEN']], name + ': a fiscal year needs no reading, an unread firm is named');
+    assert.deepEqual(report({ sec, vendor: {}, snaps: new Map(), day: DAY, found: seen.found }).candidates.map((c) => c.ticker), ['AAPL'], name);
   }
   assert.deepEqual([read(doc(cases.untagged)).scope.heldNow, read(doc(cases.equal)).scope.heldNow], [null, 0], 'not tagged is not zero');
   assert.equal(read(doc({ ...lines, [REV]: line([605, 600, 1000, 600]) })).scope, null, 'less than 1 % is rounding');
+});
+
+test('no program that writes a figure loads the detection: every script of the workflows and every writer, with all they require', () => {
+  const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(f, 'utf8'), flows = path.join(root, '.github', 'workflows');
+  const inFlows = fs.readdirSync(flows).flatMap((f) => read(path.join(flows, f)).match(/(?:scripts|src)\/[\w./-]+\.js/g) || []);
+  const inPackage = Object.values(JSON.parse(read(path.join(root, 'package.json'))).scripts || {}).flatMap((x) => x.match(/(?:scripts|src)\/[\w./-]+\.js/g) || []);
+  const writers = fs.readdirSync(path.join(root, 'scripts')).filter((f) => /^(write|apply|pull|build|merge|refresh)-.*\.js$/.test(f)).map((f) => 'scripts/' + f);
+  const start = [...new Set([...inFlows, ...inPackage, ...writers, 'scripts/fcf-ttm-overlay.js', 'src/scoring/run-screener.js'])].filter((f) => fs.existsSync(path.join(root, f)));
+  const file = (from, x) => [x, x + '.js', x + '/index.js'].map((y) => path.resolve(path.dirname(from), y)).find((y) => fs.existsSync(y) && fs.statSync(y).isFile() && y.endsWith('.js'));
+  const reached = new Set(), walk = (f) => { if (reached.has(f)) return; reached.add(f); for (const m of read(f).matchAll(/(?:require\(|from |import\()\s*['"](\.{1,2}\/[^'"]+)['"]/g)) { const y = file(f, m[1]); if (y) walk(y); } };
+  for (const f of start) walk(path.join(root, f));
+  const names = [...reached].map((f) => path.relative(root, f).replace(/\\/g, '/'));
+  assert.ok(start.length > 60 && names.length > 150, `the walk sees the programs (${start.length}, ${names.length})`);
+  for (const f of ['lib/refuted-figures.js', 'lib/fcf-ttm.js', 'scripts/write-filter-universe.js', 'scripts/write-findash-export.js']) assert.ok(names.includes(f), f);
+  for (const f of ['lib/scope-detect.js', 'scripts/refuted-figures-report.js']) assert.ok(!names.includes(f), f + ' is loaded by a program that writes figures');
+  const store = read(path.join(root, 'scripts', 'fcf-ttm-overlay.js')); assert.doesNotMatch(store, /scope/, 'the SEC store carries no hint');
 });
 
 test('BILL: mixed today, and the fiscal year of August 2026 keeps the next three sums refuted', () => {
@@ -156,7 +176,7 @@ test('the SEC entry says which fiscal year its sum starts from; a full year has 
 });
 
 test('the report: unchecked firms, rows that end, old sums that remain; a judged firm comes back with its next period', () => {
-  const zd = row('ZD'), scope = { yearEnd: '2025-12-31', year: 1, yearRest: 1, gap: 5 * M, share: 0.1, heldAtYearEnd: null, heldNow: null }, at = (sec, day, vendor = {}, snaps = new Map()) => report({ sec, vendor, snaps, day });
+  const zd = row('ZD'), scope = { yearEnd: '2025-12-31', year: 1, yearRest: 1, gap: 5 * M, share: 0.1, heldAtYearEnd: null, heldNow: null }, at = (sec, day, vendor = {}, snaps = new Map()) => report({ sec, vendor, snaps, day, found: sec });
   const state = (o) => o.rows.find((r) => r.firm === 'Ziff Davis').state, etsy = R.TABLE.looked.find((l) => l.ticker === 'ETSY');
   const cur = { [zd.cik]: { ...entry(zd.revenue, zd.end), scope }, [etsy.cik]: { ...entry(3010 * M, etsy.end), tickers: ['ETSY'], scope }, '0000000001': { ...entry(10 * M, '2026-09-30'), tickers: ['NEW'], scope } };
   assert.deepEqual(at(cur, '2026-10-20').candidates.map((c) => c.ticker), ['NEW']); assert.equal(state(at(cur, '2026-10-20')), 'active');
