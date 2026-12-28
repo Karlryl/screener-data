@@ -1349,8 +1349,8 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     overviewValue: r.overviewValue,         // number|null, CAN be negative
     overviewCompanion: r.overviewCompanion, // number|null
     lamps: r.lamps || [],
-    ...(r.overviewCompanionNote && { overviewCompanionNote: r.overviewCompanionNote }),
     ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
+    ...(r.overviewCompanionNote && { overviewCompanionNote: r.overviewCompanionNote }),
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);

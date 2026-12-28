@@ -1189,5 +1189,35 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
+  },
+  "w17MergeMain20261228": {
+    "date": "2026-12-28",
+    "authority": "Normal merge of main 0f4a26f1 (#307) into the W17 draft #275. Build change on a branch; no release or ratification is claimed.",
+    "scope": "Joins registered changes of both sides, no new rule: runwayWithheld20261228 and profitStreakMissingYear of main, the rules for official records and the margin rule of the branch. A row can carry marketCapLowerBound and lampsUnjudged at once.",
+    "fingerprints": {
+      "src/scoring/score.js": {
+        "fromBranch": "093ea2de705dea9837fb2496c9d608af87d22022f4dcc25da1d3c010776d8d87",
+        "fromMain": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627",
+        "to": "071eec22cf4f7cbeac49a19f20e368d4cbf8a9e3d01129a6de74fe4b03373055"
+      },
+      "src/scoring/lamps.js": {
+        "fromBranch": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
+        "fromMain": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd",
+        "to": "61d1f4f9d0dc12d54f1e9f0bee0f33d1a3e40f468ec5a413a37694891886c587"
+      },
+      "src/scoring/overview.js": {
+        "fromBranch": "775d395edd6027fbbe775d047845473f33b1e10598e51398ab4cfc09bc9e101f",
+        "fromMain": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+        "to": "75e8bb79f4a8c45e9347fe98ef9013fecc3c433a6ec8142a89ff75c71a766077"
+      },
+      "src/scoring/profit-streak.js": {
+        "fromBranch": "f6c1300457bac80ccf46ca3642db0c7b40887ccd66d1d8e126f9d1131a910ee0",
+        "fromMain": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
+        "to": "5a9965d20655ab26da6f12871697b5f87f3e0fc2a6a06a963b35046e9e762982"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "None expected: verify() rebuilds the golden traces, tests/scoring/gqs00-freeze.test.js.",
+    "evidence": "tests/merge-main-20261228.test.js: each side goes red when its half is taken out."
   }
 }

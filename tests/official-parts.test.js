@@ -134,7 +134,8 @@ check('the count of the margin trajectory keeps apart: no quarters, no newest ma
   assert.ok(real.without['statements-without-this-check'] > 0, JSON.stringify(real));
 });
 
-const OWN = ['lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js',
+// scripts/official-cash-balance.js is a shadow writer itself; tests/official-cash-balance.test.js guards that nothing uses it.
+const OWN = ['scripts/official-cash-balance.js', 'lib/official-parts.js', 'scripts/official-snapshot-shadow.js', 'scripts/official-poison-run.js', 'tests/official-parts.test.js', 'tests/official-poison.test.js',
   'scripts/official-store-build.js', 'tests/official-store.test.js']; // the daily store: off, run by official-store.yml only
 const usersOf = (files) => [...files].filter(([f, src]) => !OWN.includes(f) && /official-(?:parts|snapshot-shadow|poison-run)(?:\.js)?['"`\s]/.test(src)).map(([f]) => f);
 // W17 switch: the two places that take the records over; in the daily run only behind the switch.

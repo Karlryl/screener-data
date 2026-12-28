@@ -407,7 +407,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const less = fresh('snapshots'); fs.cpSync(SNAPS, less, { recursive: true }); fs.rmSync(path.join(less, 'ZETA.json'));
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(await parts(anew, D2, { snapshots: less }), 'build.json'))).withoutSnapshot, ['ZETA']);
     const order = steps({ inputs: anew, out: 'o', asOf: D2, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' });
-    for (const [, script] of order) if (script !== 'official-cash-balance.js') assert.ok(fs.existsSync(path.join(__dirname, '../scripts', script)), script);
+    for (const [, script] of order) assert.ok(fs.existsSync(path.join(__dirname, '../scripts', script)), script);
   });
 
   await check('the rules on share counts and the join with an old registrant get what they need, in the reading as in the build', async () => {
