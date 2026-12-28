@@ -876,6 +876,11 @@ Rule-of-40-Fall, den Karl sehen will. Die Kopie im Schreiber wird von
 `tests/rule40-universe.test.js` an das Original gehalten: jede von der Engine akzeptierte
 Kombination muss auch hier akzeptiert sein, und jeder Unterschied muss G3 sein.
 
+**Zurueckgehaltenes Wachstum (28.12.2026, #301).** Haelt die gemeinsame Regel in `lib/shown-growth-hold.js` das Umsatzwachstum
+zurueck (Boersenabgleich gemischt oder Umsatz null beim Anbieter), wird der Name hier behandelt wie eine Firma ohne Wachstum:
+keine Zeile, Zaehler `abgewiesen.keinWachstum`. Das Tor steht als letztes, ein Name, der schon an einem anderen Tor scheitert,
+zaehlt weiter dort. Waechter: `tests/rule40-growth-hold-20261228.test.js`.
+
 **Datenqualitaets-Gate mit der Entscheidung der Produktion.** `scoreUniverse()` wirft Namen
 mit einer FABRIKATIONS-Lampe (erfundenes juengstes Quartal, annual-currency-Leak) oder Grade D
 aus dem Ranking. Dieses Brett ruft `scoreUniverse()` nicht auf und sah diese Signale fuer Namen

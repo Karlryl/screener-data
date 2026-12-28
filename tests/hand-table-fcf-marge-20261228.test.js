@@ -1,7 +1,7 @@
 'use strict';
 // 28.12.2026: China Great Wall Securities (002939.SZ) showed an FCF margin of 7.4 % and a Rule-of-X companion of 74.6. The vendor
-// divides by a trailing revenue of 4,137 m CNY, the firm's reports give 5,078 m for the same twelve months. Margin and companion
-// stay empty with one German sentence until a person removes the row (reviewHolds); no computed margin is entered.
+// divides by a trailing revenue of 4,137 m CNY without the result of associates, the firm's reports give 5,078 m for the same twelve
+// months, and the annual revenue of this firm comes from its report. Margin and companion stay empty with one German sentence until a person removes the row (reviewHolds); no computed margin is entered.
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -75,16 +75,21 @@ function checkFilter() {
   assert.equal(Math.round(r.g * 10) / 10, 29.2);
 }
 
-test('the row names the two filings, whose twelve months refute the vendor denominator, and carries no margin of ours', () => {
+test('the row names the two filings, dates what the vendor sent, and carries no margin of ours', () => {
   assert.deepEqual([hold.metrics, hold.revision, hold.recheckBy], [['fcfMarginTTM'], '2026-12-28-fcfmarge', '2027-04-30']);
   const [nine26, nine25] = hold.sources[0].quote.match(/[\d,]+\.\d\d/g).map(x => Number(x.replace(/,/g, '')));
   const year25 = Number(hold.sources[1].quote.match(/[\d,]+\.\d\d/)[0].replace(/,/g, ''));
   const filed = year25 - nine25 + nine26, v = fixture.vendorTrailing;
   assert.equal(filed.toFixed(2), '5077992996.17');
   assert.equal(v.end, '2026-09-30');
-  assert.ok(Math.abs(v.revenue / filed - 1) > 0.18, 'the vendor row is 18.5 % too low');
+  assert.equal((filed - v.revenue).toFixed(2), '940659700.46', 'the vendor row leaves out the result of associates and joint ventures');
   assert.ok(Math.abs(fixture.snapshot.metrics.revenueTTM.value / fixture.snapshot.meta.fxRateApplied / filed - 1) < 0.0001, 'the vendor quote data has the filed sum');
-  assert.match(hold.reason, /^FCF-Marge wird nicht gezeigt, weil .*4\.137 Mio\. CNY.*5\.078 Mio\. CNY\./);
+  // The hold outlives every vendor value, so the reason itself says nothing about what the vendor sends today; the finding is dated.
+  const [lasting, dated, filing] = hold.reason.split(/(?<=\.) (?!CNY)/);
+  assert.match(lasting, /^FCF-Marge wird nicht gezeigt, weil der Jahresumsatz .* aus dem Geschäftsbericht stammt und .* von Hand .* geprüft werden muss\.$/);
+  assert.doesNotMatch(lasting, /\d/);
+  assert.match(dated, /^Beim Abruf vom 01\.12\.2026 rechnete Yahoo .* bis 30\.09\.2026 mit 4\.137 Mio\. CNY Umsatz, ohne die Ergebnisse aus Beteiligungen\.$/);
+  assert.match(filing, /5\.078 Mio\. CNY\.$/); assert.equal(hold.reason.split('4.137').length, 2);
   assert.doesNotMatch(JSON.stringify(hold), /6[.,]02/);
 });
 

@@ -163,6 +163,17 @@
     "grund": "Der Anbieter liefert für das neueste Quartal einen Umsatz von null, weist aber einen positiven Zwölfmonatsumsatz aus; minus 100 Prozent wird deshalb nicht gezeigt."
   },
   {
+    "id": "pr301-002939.SZ-financials-fcfMarginPct-null",
+    "pr": 301,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "002939.SZ",
+    "board": "full/financials",
+    "feld": "fcfMarginPct",
+    "op": "null",
+    "grund": "Der Jahresumsatz von China Great Wall Securities stammt hier aus dem Geschäftsbericht, Yahoo rechnete beim Abruf vom 01.12.2026 ohne die Ergebnisse aus Beteiligungen (4.137 statt 5.078 Mio. CNY in zwölf Monaten); die FCF-Marge selbst steht deshalb nicht auf dem Board. Am 26.12.2026 stand dort noch 7,4 Prozent."
+  },
+  {
     "id": "pr301-002939.SZ-financials-fcfMarginReason-contains",
     "pr": 301,
     "gueltigAb": "2026-12-29",
@@ -172,7 +183,7 @@
     "feld": "fcfMarginReason",
     "op": "contains",
     "wert": "implausible",
-    "grund": "Yahoo teilt durch 4.137 Mio. CNY Umsatz, aus den Berichten von China Great Wall Securities ergeben sich 5.078 Mio. CNY; die FCF-Marge bleibt deshalb leer. Am 26.12.2026 stand dort noch 7,4 Prozent und kein Grund."
+    "grund": "Der Jahresumsatz von China Great Wall Securities stammt hier aus dem Geschäftsbericht, Yahoo rechnete beim Abruf vom 01.12.2026 ohne die Ergebnisse aus Beteiligungen (4.137 statt 5.078 Mio. CNY in zwölf Monaten); die FCF-Marge bleibt deshalb leer. Am 26.12.2026 stand dort noch 7,4 Prozent und kein Grund."
   },
   {
     "id": "pr301-002939.SZ-financials-overview.companion-null",
@@ -183,7 +194,7 @@
     "board": "full/financials",
     "feld": "overview.companion",
     "op": "null",
-    "grund": "Yahoo teilt durch 4.137 Mio. CNY Umsatz, aus den Berichten von China Great Wall Securities ergeben sich 5.078 Mio. CNY; der Begleitwert Rule of X beruht auf dieser Marge und bleibt ebenfalls leer."
+    "grund": "Der Jahresumsatz von China Great Wall Securities stammt hier aus dem Geschäftsbericht, Yahoo rechnete beim Abruf vom 01.12.2026 ohne die Ergebnisse aus Beteiligungen (4.137 statt 5.078 Mio. CNY in zwölf Monaten); der Begleitwert Rule of X beruht auf dieser Marge und bleibt ebenfalls leer."
   },
   {
     "id": "pr301-002939.SZ-universum-fcf-null",
@@ -194,7 +205,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Yahoo teilt durch 4.137 Mio. CNY Umsatz, aus den Berichten von China Great Wall Securities ergeben sich 5.078 Mio. CNY; die FCF-Marge bleibt deshalb auch im Filter leer. Am 26.12.2026 stand dort noch 7,39 Prozent."
+    "grund": "Der Jahresumsatz von China Great Wall Securities stammt hier aus dem Geschäftsbericht, Yahoo rechnete beim Abruf vom 01.12.2026 ohne die Ergebnisse aus Beteiligungen (4.137 statt 5.078 Mio. CNY in zwölf Monaten); die FCF-Marge bleibt deshalb auch im Filter leer. Am 26.12.2026 stand dort noch 7,39 Prozent."
   },
   {
     "id": "pr301-002939.SZ-universum-aus-contains",
@@ -205,7 +216,7 @@
     "board": "filter/universum",
     "feld": "aus",
     "op": "contains",
-    "wert": "FCF-Marge wird nicht gezeigt, weil Yahoo bei China Great Wall Securities",
-    "grund": "Yahoo teilt durch 4.137 Mio. CNY Umsatz, aus den Berichten von China Great Wall Securities ergeben sich 5.078 Mio. CNY; der Filter nennt den Grund als Satz."
+    "wert": "FCF-Marge wird nicht gezeigt, weil der Jahresumsatz von China Great Wall Securities hier aus dem Geschäftsbericht stammt",
+    "grund": "Der Jahresumsatz von China Great Wall Securities stammt hier aus dem Geschäftsbericht, Yahoo rechnete beim Abruf vom 01.12.2026 ohne die Ergebnisse aus Beteiligungen (4.137 statt 5.078 Mio. CNY in zwölf Monaten); der Filter nennt den Grund als Satz."
   }
 ]

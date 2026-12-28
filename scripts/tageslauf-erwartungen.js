@@ -177,8 +177,10 @@ const fileHasKey = (rows, k) => {
   return keySets.get(rows).has(k);
 };
 
-/** Reads a dot path; MISSING when a key is absent (null-dropping files: null if another row has the key). */
+/** Reads a dot path; MISSING when a key is absent (null-dropping files: null if another row has the key; fcfMarginPct: null
+ * where the row names fcfMarginReason instead, the card contract in docs/findash-export-v1.md section 3). */
 function read(row, feld, rows, rel) {
+  if (feld === 'fcfMarginPct' && !Object.hasOwn(row, feld) && typeof row.fcfMarginReason === 'string') return null;
   let v = row;
   for (const k of feld.split('.')) {
     if (v === null || typeof v !== 'object' || !Object.hasOwn(v, k)) {

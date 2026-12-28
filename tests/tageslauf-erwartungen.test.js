@@ -113,6 +113,15 @@ test('nicht messbar: missing board field is reported, never erfüllt; filter fee
   assert.ok(r.lines.some(l => l.includes('Feld g31Hinweis fehlt')));
 });
 
+test('fcfMarginPct on a board: null where the row names fcfMarginReason instead, a value next to the reason fails, neither key stays nicht messbar', async () => {
+  const root = exportTree(), file = path.join(root, 'full', 'energy.json'), board = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const [held, both, bare] = board.profitable;
+  held.fcfMarginReason = 'implausible'; both.fcfMarginReason = 'implausible'; both.fcfMarginPct = 7.4; delete bare.fcfMarginPct; delete bare.fcfMarginReason;
+  fs.writeFileSync(file, JSON.stringify(board));
+  const r = await verdicts([held, both, bare].map(x => e({ ticker: x.ticker, board: 'full/energy', feld: 'fcfMarginPct', op: 'null' })), root);
+  assert.deepEqual(r.u, ['erfüllt', 'nicht erfüllt', 'nicht messbar']);
+});
+
 test('filter/bewertung drops null keys too: absent = null for a known key, a mistyped key stays nicht messbar', async () => {
   const root = exportTree(), board = 'filter/bewertung', q4 = [{ q: '2026-09-30', eps: 192.76 }];
   fs.writeFileSync(path.join(root, 'filter', 'bewertung.json'), JSON.stringify({ schema: 'findash-export/v1', rows: [{ t: 'AAA', ep: 5, q4 }, { t: 'NOQ4', ep: 4 }] }));
