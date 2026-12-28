@@ -228,7 +228,8 @@ test('shadow report: pence, missing currency, bands and both directions', () => 
 
 test('shadow: nothing that computes or shows a board number reads the official FX store', () => {
   // configs/snapshot-field-classes.json only lists the store. lib/official-snapshot.js takes the rate as an input and names the store in its label; tests/official-snapshot.test.js keeps it out of the chain.
-  const own = ['lib/official-fx.js', 'scripts/fetch-official-fx.js', 'scripts/official-fx-shadow-report.js', 'lib/official-snapshot.js', 'configs/snapshot-field-classes.json', 'scripts/official-snapshot-shadow.js'];
+  const own = ['lib/official-fx.js', 'scripts/fetch-official-fx.js', 'scripts/official-fx-shadow-report.js', 'lib/official-snapshot.js', 'configs/snapshot-field-classes.json', 'scripts/official-snapshot-shadow.js',
+    '.github/workflows/daily-pull.yml']; // W17 switch: hands the rates of the store to the loader, only behind the switch
   const hits = [];
   let scanned = 0;
   const walk = (dir, deep) => {
