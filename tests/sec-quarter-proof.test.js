@@ -147,6 +147,9 @@ const record = (see = () => {}) => {
   put('revenueQ', [340.472, 256.147, 164.903, 202.125, 207.638]); put('opIncQ', [114.724, 41.3, -49.601, 4.487, 10.219]); put('grossProfitQ', [335.864]);
   s.meta.mostRecentQuarter = '2026-09-30'; s.metrics.revenueTTM.value = 963.647 * M;
   Object.assign(s.newestQuarterProof, { revenue: 340.472 * M, operatingIncome: 114.724 * M, grossProfit: 335.864 * M, start: '2026-07-01', end: '2026-09-30' });
+  // A whole chain of even years: without it the open cycle deduction keeps the firm out of the ranking (tests/scoring/compared-years.test.js).
+  const ends = s.annual.annualRevEnds.filter(Boolean), of = (v) => ends.slice(1).map(() => v); assert.ok(ends.length > 2);
+  s.yearPairs = { ends, revenueChange: of(1), signNewer: of(1), signOlder: of(1), noOperatingIncome: of(false), withoutPair: [] };
   see(s); return s;
 };
 const suspect = (s) => S.isDataSuspect(s, newestQtrSuspect(s) ? ['newestQtrSuspect'] : [], 'route');
@@ -174,6 +177,13 @@ test('the hint stays: no fault of the data, no lasting growth; nothing without a
   assert.equal(e.quarterJump.end, '2026-09-30'); assert.match(e.quarterJump.text, /30\.09\.2026.*weit über.*stimmen mit dem Bericht.*einmalig/); assert.doesNotMatch(e.quarterJump.text, /fehler|dauerhaft|nachhaltig|[–—]/i);
   assert.deepEqual([held.action, held.reason, held.lamps.includes('newestQtrSuspect'), held.quarterJump], ['exclude', 'data-suspect', true, undefined]);
   const calm = S.routeEntry(record((s) => { s.timeseries.opIncQ[0] = 20 * M; s.newestQuarterProof.operatingIncome = 20 * M; }), formulas); assert.equal(calm.quarterJump, undefined);
+});
+
+test('the proof of the quarter and the open cycle deduction act side by side: released from the guard, and without a rank all the same', () => {
+  const ranked = (see) => S.scoreUniverse([record(see)], formulas, {})[0], gap = (s) => { for (const k of ['revenueChange', 'signNewer', 'signOlder', 'noOperatingIncome']) s.yearPairs[k] = s.yearPairs[k].map(() => null); };
+  const whole = ranked(), open = ranked(gap), unproven = ranked((s) => { gap(s); delete s.newestQuarterProof; });
+  assert.deepEqual([whole.action === 'exclude', open.action, open.reason, unproven.reason], [false, 'exclude', 'cycle-year-missing', 'data-suspect']);
+  assert.deepEqual([whole.quarterJump?.end, open.quarterJump?.end], ['2026-09-30', '2026-09-30']);
 });
 
 test('the lists carry the hint: board rows, and a row of the Rule of 40 list that stands on no board', () => {
