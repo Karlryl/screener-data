@@ -57,11 +57,13 @@ Before and after, 1,449 firms, data day 2026-12-19, against the state of the fir
 | Amount of the year emptied | 50 | 38 printed net of sales (Tesla, Morgan Stanley, CME, Synopsys, Cigna), 9 with an unclear acquisition (Abbott, Cloudflare, Robinhood, Garmin, Astrana, Peloton, Perrigo, Symbotic, Essential Utilities), 3 with a collective row (Las Vegas Sands, Patrick, TKO) |
 | Amount of the year filled | 24 | research projects bought (Lilly 5,964 million, Biogen 1,969), finished buildings (Ventas, Extra Space, Vornado) |
 | Amount of the year changed | 42 | Welltower 1,360 to -12,554 million, Gilead 9,456 to 8,386, Equinix -400 to -1,394, Halozyme 645 to 357 |
-| Twelve months | 54 emptied, 21 filled, 29 changed | five of the emptied only because one quarter cannot be told, though the year prints its amount: Analog Devices, EZCORP, American Express, Green Plains, Digital Turbine |
+| Twelve months | 52 emptied, 29 filled, 29 changed | three of the emptied only because one quarter cannot be told: American Express, Green Plains, Digital Turbine |
 | Rank lost | 32 | all `track-undecided` on the two boards: 14 printed net of sales, 1 collective row, 5 with an unclear acquisition, 12 because the year no longer stands in for the twelve months (Danaher, Zoetis, Alnylam) |
 | Rank gained | 1 | Travere, unprofitable group |
 | Group changed | 21 | 11 to the profitable one, 10 to the unprofitable one |
-| Rule of 40, all rows | 156 to 149 | 9 leave, 2 enter |
+| Rule of 40, all rows | 156 to 153 | leave: Xeris, Madison Square Garden Entertainment, Gilead, Cloudflare, Synopsys, ANI, Targa; enter: Kulicke & Soffa, MACOM, Hims & Hers, Innoviva |
+
+The year counts as the twelve months where it ends on the day of the newest report and is that report's own figure (`QUARTER_NOT_TOLD` in `lib/sec-official-statements.js`): then its free cash flow stands although one of its quarters cannot be told. That holds for ten firms (Analog Devices, EZCORP, Kulicke & Soffa, Tyson, Spectrum, Tetra Tech, Greenbrier, MACOM, Twist, Adient) and moves no rank. A quarter that contradicts the year still empties it, and all other lines keep their gap.
 
 No sign contradicts an amount, no quality board moves, and outside the cash flow lines the 1,449 statements are the same.
 

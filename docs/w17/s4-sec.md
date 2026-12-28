@@ -411,6 +411,8 @@ One rule for the amount and for its sign; it replaces rule 3 as far as finished 
   no lower end either where cash that came along was taken off.
 - **Readings.** `configs/sec-line-readings.json`, line `acquisition`: what the note of the named filing says the row bought (`holds`: purchase, business, unclear), for this firm, tag, exact
   name and the months `from` to `until`. **A new report needs a new look: past `until` the row is unclear again.** Biogen's entry proves in addition that a page lost a minus.
+- **The year as the twelve months.** Where the newest report is the annual report, the free cash flow it prints for its year is that of the twelve months, also when one quarter cannot be
+  told (not derivable, printed on another basis, net of sales in the 10-Q). One newer quarter, read or only filed, ends that, and a quarter that contradicts the year empties it.
 - **Nothing paid for plant (Harmony).** A bound, no zero: the rounding of the section stays in the lower end, and one more row that nobody can place destroys the proof. A net row beside it gives no lower end by itself.
 
 ## Questions about rules (the fields stay empty until decided)

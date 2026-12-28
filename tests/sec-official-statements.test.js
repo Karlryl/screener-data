@@ -208,11 +208,13 @@ test('a fiscal year that ends with the newest report is the twelve months: its f
   const flows = (paid, more = {}) => ({ [OCF]: Y.map(([a, b, d, n, form], i) => f(a, b, (i + 1) * 100 * M, d, n, form)), [CAPEX]: Y.flatMap(([a, b, d, n, form], i) => (paid[i] === null ? [] : [f(a, b, paid[i] * M, d, n, form)])), ...more });
   const ttm = (...args) => filedStatements(firm(flows(...args)), { asOf: DAY }).derived.ttm, whole = ttm([10, 20, 30, 40]).freeCashFlow, open = ttm([10, null, 30, 40]);
   assert.deepEqual([mio(whole), whole.derivation], [360, 'printed-year']);
-  assert.deepEqual([mio(open.freeCashFlow), open.freeCashFlow.derivation, open.freeCashFlow.end, open.freeCashFlow.accns], [360, 'printed-year', '2025-12-31', ['k25']]);
+  assert.deepEqual([mio(open.freeCashFlow), open.freeCashFlow.derivation, open.freeCashFlow.end, open.freeCashFlow.form, open.freeCashFlow.accns], [360, 'printed-year', '2025-12-31', '10-K', ['k25']], 'the figure of the annual report itself');
   assert.equal(open.capex.reason, 'quarter-2:quarter-not-derivable', 'the other lines keep their gap');
   const later = flows([10, null, 30, 40]);
   later[OCF].push(f('2026-01-01', '2026-03-31', 100 * M, '2026-05-02', 'q126')); later[CAPEX].push(f('2026-01-01', '2026-03-31', 10 * M, '2026-05-02', 'q126'));
   assert.equal(filedStatements(firm(later), { asOf: DAY }).derived.ttm.freeCashFlow.reason, 'quarter-3:capex:quarter-not-derivable', 'a year that ended before the newest report never stands in');
+  const filedOnly = filedStatements(firm(flows([10, null, 30, 40])), { asOf: '2026-06-01', filings: [{ form: '10-Q', filed: '2026-05-02', reportDate: '2026-03-31', accn: 'q126' }] });
+  assert.deepEqual([filedOnly.quarters[0].end, filedOnly.derived.ttm.freeCashFlow.value], ['2026-03-31', null], 'a newer quarter that is filed and not yet in the data ends the year as well');
   assert.equal(ttm([10, null, 30, null]).freeCashFlow.value, null, 'no amount in the year either');
   assert.match(String(ttm([10, 20, 45, 40]).freeCashFlow.reason), /^quarter-1:capex.*negative/, 'nine months above the year contradict it');
   const against = flows([10, 20, 30, 40]); against[CAPEX].push(f('2025-04-01', '2025-06-30', 90 * M, '2025-08-01', 'q2'));
