@@ -13,7 +13,8 @@ const { ownSharesOf, applyOwnShares, proveClasses } = require('../lib/sec-cover-
 const { applyNewShares } = require('../lib/sec-new-shares.js');
 const { inStartList } = require('../lib/us-start-list.js');
 const { averageShares, shareCountGap, applyShareCountGap } = require('../lib/share-count-check.js');
-const { valueByRights, labelByRights } = require('../lib/share-class-rights.js');
+const { valueByRights, labelByRights, listedOnly, listedSharesOf } = require('../lib/share-class-rights.js');
+const CLAIMS = require('../configs/share-class-rights.json').firms; // of these only `unitsBeside`; the rights need --class-rights
 const GAP_PROOFS = require('../configs/share-count-gaps.json').firms;
 
 const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
@@ -111,9 +112,9 @@ function main(argv) {
     const firmIssues = issued?.get(row.cik);
     const counted = firmIssues ? applyNewShares(checked, firmIssues) : checked;
     const settled = proofs && counted.cik ? withRights(firmIssues ? counted : { ...counted, newShares: { result: 'not-checked', issues: [] } }) : counted;
-    const current = gaps && settled.cik && settled.classes?.length ? applyShareCountGap(settled, gapOf(settled)) : settled;
+    const current = listedOnly(gaps && settled.cik && settled.classes?.length ? applyShareCountGap(settled, gapOf(settled)) : settled, CLAIMS[row.cik]);
     if (Number.isFinite(checked.value) && counted.value === null && inStartList(row)) emptied.set(row.cik, { ticker: row.ticker, board: row.board || null, state: firmIssues.result, valueBefore: checked.value, issues: firmIssues.issues.map((issue) => ({ shares: issue.shares, date: issue.date, url: issue.url })) });
-    const evidence = labelByRights(sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount }), current);
+    const evidence = listedSharesOf(labelByRights(sizeEvidence(official(current), { asOf: opt.asOf, decimalsByCount }), current), current);
     if (evidence.cik !== (row.cik || null)) throw new Error('Size record of another firm: ' + row.ticker);
     if (evidence.marketCap.value !== null && evidence.marketCapLowerBound !== null) throw new Error('Full value and bound overlap: ' + row.ticker);
     return { ticker: row.ticker, name: row.name, board: row.board || null, cik: row.cik || null, evidence, proof: sizeProof(evidence, { floorUsd: floor }), ...(row.start && { start: true }) };
@@ -151,6 +152,7 @@ function main(argv) {
     report.newShares = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (cik) => issued.get(cik).result), emptied: [...emptied.values()] };
     for (const row of emptied.values()) row.boundAfter = listings.find((l) => l.ticker === row.ticker).evidence.marketCapLowerBound?.value ?? null;
   }
+  report.unitsBeside = [...new Map(board.filter((row) => CLAIMS[row.cik]?.unitsBeside).map((row) => [row.cik, { ticker: row.ticker, listedSharesValue: row.evidence.listedSharesValue?.value ?? null }])).values()];
   if (gaps) {
     const firmsOnBoard = [...new Map(board.filter((row) => gaps.has(row.cik)).map((row) => [row.cik, row])).values()];
     const held = firmsOnBoard.filter((row) => row.evidence.marketCap.reason === 'count-gap-unexplained');

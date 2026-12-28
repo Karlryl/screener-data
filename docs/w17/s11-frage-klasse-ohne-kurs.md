@@ -122,7 +122,7 @@ Some firms have units of the partnership below that can be exchanged for shares,
 
 Found in the first 100 firms: Newmark (limited partnership units, 69.8 million on average in 2025), Simon Property (units of the operating partnership), Hamilton Lane (class C units of HLA), Dutch Bros (units the co-founder kept after surrendering 23 million class B shares), Evercore, Moelis, PBF Energy (862,780 units, 0.7 %), Blue Owl (29.5 million incentive units), Carvana (2 million class B units as adjusted), Accenture (579,052 exchangeable shares of Accenture Canada, under 0.1 %). In the other 89: American Homes 4 Rent and Empire State Realty (units of the operating partnership; Empire State owns 61.4 % of them), Lamar (1.4 % of the units with others), Medline (incentive units), PJT Partners (its 128 class B shares are votes only and do not count the units), Ryan Specialty (class C incentive units).
 
-**Rule until Codex decides:** the value stays empty with the reason `units-outside-the-cover-page`; no ratio is built on it. The proof table names the sentence in the report (`unitsBeside`).
+**Rule (decided on 2026-12-28):** the value stays empty, with or without `--class-rights`, and every ratio built on it; the listed classes may prove the size and stand as "Wert der notierten Aktien" (`official-size.md`, Claims beside the listed classes). With `--class-rights` the record names `units-outside-the-cover-page` beside it. The proof table names the sentence in the report (`unitsBeside`).
 
 Open for the decision:
 

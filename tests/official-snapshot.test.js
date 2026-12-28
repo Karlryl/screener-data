@@ -422,6 +422,18 @@ check('a lower bound never becomes a market value; it stands in its own block wi
   assert.deepEqual([got.classes[0].accn, got.classes[0].countLow, got.classes[0].price], [bound.classes[0].sources.accn, bound.classes[0].countLow, bound.classes[0].price]);
   assert.equal(sources['marketCapLowerBound.value'].derivation, 'lower-bound');
 });
+check('the value of the listed shares stands under its own name and label, beside an empty market value only', () => {
+  const size = change({ ...PARTS.size.bound, cik: LISTING.cik }, (s) => { const c = s.marketCapLowerBound.classes; s.listedSharesValue = { value: c.reduce((n, x) => n + x.count * x.price, 0), currency: 'USD', label: 'Wert der notierten Aktien', shares: c[0].count, priceDay: s.marketCapLowerBound.priceDay, countDay: s.marketCapLowerBound.countDay }; });
+  const build = (s) => officialSnapshot(RAW.AIR, { size: s, listing: LISTING }), { snapshot, sources } = build(size), { listedSharesValue: got, ...rest } = snapshot;
+  assert.deepEqual(got, size.listedSharesValue); assert.equal(snapshot.marketCap.value, null); assert.ok(!JSON.stringify(rest).includes(String(got.value)));
+  assert.equal(sources['listedSharesValue.value'].derivation, 'sum-over-listed-classes');
+  assert.deepEqual(require('../configs/snapshot-field-classes.json').entries.filter((e) => e.anchor === 'listedSharesValue').map((e) => e.path).sort(), Object.keys(got).map((k) => 'listedSharesValue.' + k).sort());
+  for (const [fn, why] of [[(s) => { s.listedSharesValue.value *= 1.01; }, 'refused:value-does-not-follow-from-its-classes'], [(s) => { s.listedSharesValue.currency = 'EUR'; }, 'refused:currency-is-not-usd'], [(s) => { s.listedSharesValue.label = ''; }, 'refused:label-incomplete:label']]) {
+    const bad = build(change(size, fn)); assert.equal(bad.snapshot.listedSharesValue, undefined); assert.equal(bad.empty['listedSharesValue.value'], why);
+  }
+  assert.equal(build({ ...SIZE, listedSharesValue: size.listedSharesValue }).snapshot.listedSharesValue, undefined, 'never beside a market value');
+  assert.equal(officialSnapshot({ ...RAW.AIR, listedSharesValue: { value: 9e12 } }, { size: PARTS.size.bound && { ...PARTS.size.bound, cik: LISTING.cik }, listing: LISTING }).snapshot.listedSharesValue, undefined, 'the vendor sends no such field');
+});
 check('a lower bound that does not follow from its classes, counts one twice or lacks evidence is refused', () => {
   const why = (fn) => { const { snapshot, empty } = officialSnapshot(RAW.AIR, { size: change({ ...PARTS.size.bound, cik: LISTING.cik }, s => fn(s.marketCapLowerBound, s)), listing: LISTING }); assert.equal(snapshot.marketCapLowerBound, undefined); return empty['marketCapLowerBound.value']; };
   assert.equal(why(b => { b.value *= 1.01; }), 'refused:bound-does-not-follow-from-its-classes');

@@ -129,7 +129,7 @@ async function writeCorpus({ records, raw, out, store, eps, cash, day, asOf, pri
     }
     keepQuarters(r.snapshot, quarters);
     if (later) {
-      const had = r.snapshot.marketCap?.value > 0, then = String(r.snapshot.marketCap?.asOf).slice(0, 10);
+      const had = r.snapshot.marketCap?.value > 0, then = String((!had && r.snapshot.listedSharesValue?.priceDay) || r.snapshot.marketCap?.asOf).slice(0, 10);
       toPriceOfDay(r.snapshot, earnings.firms[r.ticker]?.price ?? null, (r.snapshot.marketCap?.regularMarketTime || day).slice(0, 10), closes.get(r.ticker)?.find((c) => c.date === then)?.close ?? null);
       if (had && r.snapshot.marketCap.value === null) splitOrNoClose.push(r.ticker);
       const report = filed.reports[r.cik];

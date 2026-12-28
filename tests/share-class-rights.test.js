@@ -167,6 +167,46 @@ test('Newmark: units that no share on the cover stands for leave the value empty
   assert.equal(out.value, null); assert.equal(out.reason, 'class-not-listed'); assert.equal(out.byRight, undefined);
   assert.equal(out.rightsReason, 'units-outside-the-cover-page');
 });
+test('claims beside the cover: the full value goes, the listed class keeps the floor and a value under its own name', () => {
+  const { listedOnly, listedSharesOf } = require('../lib/share-class-rights.js'), { sizeEvidence } = require('../lib/official-size.js');
+  const beside = { unitsBeside: { what: 'partnership units' } }, tied = (more = {}) => ({ ...row('', 1000, 'X'), classProof: 'one-title-and-no-class-printed', ...more });
+  const full = { ...record([tied()]), value: 10000, reason: null }, held = listedOnly(full, beside), of = (r) => listedSharesOf(sizeEvidence(r, { asOf: AS_OF }), r);
+  assert.deepEqual([held.value, held.reason], [null, 'units-beside-the-cover']);
+  assert.equal(of(held).marketCap.value, null); assert.ok(of(held).marketCapLowerBound.value > 9900);
+  assert.deepEqual(of(held).listedSharesValue, { value: 10000, currency: 'USD', label: 'Wert der notierten Aktien', shares: 1000, priceDay: full.classes[0].priceDay, countDay: full.asOf });
+  // Its own gap stays the reason where there is one, and a firm that is not in the table is left alone.
+  assert.equal(listedOnly({ ...full, value: null, reason: 'class-not-listed' }, beside).reason, 'class-not-listed');
+  for (const proofOf of [undefined, { classes: {} }]) { assert.equal(listedOnly(full, proofOf), full); assert.equal(of(full).listedSharesValue, undefined); }
+  // A class without a price and no known claims beside the cover: a lower bound, and no value of that name.
+  const gap = of({ ...record([tied({ class: A }), row(B, 100)]) }); assert.ok(gap.marketCapLowerBound); assert.equal(gap.listedSharesValue, undefined);
+  // Two listed classes: one value, but no single number of shares for the earnings per share.
+  const two = listedOnly({ ...record([tied({ class: A, symbols: ['X'] }), tied({ class: B, value: 100, price: 20, symbols: ['Y'] })]), value: 12000, reason: null }, beside);
+  assert.deepEqual([of(two).listedSharesValue.value, of(two).listedSharesValue.shares], [12000, null]);
+  // A count that is known to be too low is a lower bound and no value of the listed shares; without a bound there is none either.
+  for (const r of [{ ...held, oldCountIsLow: true, reason: 'corporate-action-after-count:split-in-8-K' }, { ...held, reason: 'new-shares-after-count' }]) { assert.ok(of(r).marketCapLowerBound); assert.equal(of(r).listedSharesValue, undefined); }
+  assert.equal(of(listedOnly({ ...full, classes: [tied({ classProof: null })] }, beside)).listedSharesValue, undefined, 'the class is not tied to its count');
+});
+test('Blackstone and the 16 others stand in the table that the report always reads', () => {
+  const { firms } = require('../configs/share-class-rights.json');
+  assert.deepEqual(Object.values(firms).filter((f) => f.unitsBeside).map((f) => f.symbol).sort(), ['ACN', 'AMH', 'BROS', 'BX', 'CVNA', 'ESRT', 'EVR', 'HLNE', 'LAMR', 'MC', 'MDLN', 'NMRK', 'OWL', 'PBF', 'PJT', 'RYAN', 'SPG']);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'units-report-'));
+  try {
+    const [shares, fsn] = ['shares', 'fsn'].map((name) => { fs.mkdirSync(path.join(dir, name)); return path.join(dir, name); }), write = (name, text) => { fs.writeFileSync(path.join(dir, name), text); return path.join(dir, name); };
+    const firm = (ticker, cik) => ({ ...record([row('', 1000, ticker)], { cik }), value: 10000, reason: null, ticker, name: ticker, board: 'b', today: 10000 }), rows = [firm('BX', '0001393818'), firm('KEEPS', '0000000009')];
+    const none = { ...record([row(A, 1000, 'NOPRICE'), row(B, 100)], { cik: '0000000008' }), ticker: 'NOPRICE', name: 'NOPRICE', board: 'b', today: 99000 }; rows.push(none);
+    write('shares/listings.json', JSON.stringify(rows)); write('shares/report.json', JSON.stringify({ asOf: AS_OF, board: { listings: rows.length } }));
+    write('shares/shares.ndjson.gz', zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n'))); write('fsn/2026-11.json.gz', zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
+    const cover = write('cover.ndjson', rows.map((r) => JSON.stringify({ cik: r.cik, accn: r.accn, url: 'u', classes: r.classes.map((c) => ({ class: c.class, value: c.value, passage: `There were ${c.value.toLocaleString('en-US')} shares of ${c.class === A ? 'Class A ' : c.class === B ? 'Class B ' : ''}common stock outstanding.` })) })).join('\n'));
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', AS_OF, '--floor', '5000', '--out', path.join(dir, 'out'), '--cover', cover], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const by = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'listings.json'), 'utf8')).map((l) => [l.ticker, l])), report = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'report.json'), 'utf8'));
+    assert.deepEqual([by.BX.evidence.marketCap.value, by.BX.evidence.marketCap.reason, by.BX.evidence.listedSharesValue.value, by.BX.proof.status], [null, 'units-beside-the-cover', 10000, 'proven-at-least-floor']);
+    assert.deepEqual([by.KEEPS.evidence.marketCap.value, by.KEEPS.evidence.listedSharesValue], [10000, undefined]);
+    // --class-rights is off: a class without a price leaves the full value empty, and the listed class alone carries the floor.
+    assert.deepEqual([by.NOPRICE.evidence.marketCap.value, by.NOPRICE.evidence.marketCap.reason, by.NOPRICE.proof.status, by.NOPRICE.proof.basis, by.NOPRICE.evidence.marketCapLowerBound.classes.map((c) => c.class)], [null, 'class-not-listed', 'proven-at-least-floor', 'lower-bound', [A]]);
+    assert.deepEqual(report.unitsBeside, [{ ticker: 'BX', listedSharesValue: 10000 }]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('proof table: every entry names its filing, its sentence and a target that can be valued', () => {
   const { firms } = require('../configs/share-class-rights.json'), ACCN = /^\d{10}-\d{2}-\d{6}$/;
   const RESULTS = ['count-fixed', 'count-published', 'no-claim', 'held-by-firm', 'sum-of-classes', 'same-claim-not-convertible', 'not-proven'];
@@ -175,7 +215,7 @@ test('proof table: every entry names its filing, its sentence and a target that 
   assert.ok(Object.keys(firms).length > 0);
   for (const [cik, firm] of Object.entries(firms)) {
     assert.match(cik, /^\d{10}$/); assert.match(firm.accn, ACCN, firm.symbol); assert.match(firm.form, /^(10-K|10-Q)$/, firm.symbol); assert.match(firm.period, /^\d{4}-\d{2}-\d{2}$/, firm.symbol);
-    assert.ok(Object.keys(firm.classes).length > 0, firm.symbol);
+    assert.ok(Object.keys(firm.classes).length > 0 || firm.unitsBeside, firm.symbol);
     if ('unitsBeside' in firm) { const u = firm.unitsBeside; assert.ok(u.what && u.quote.length > 20 && u.section && u.url.includes('/' + u.accn.replace(/-/g, '') + '/'), firm.symbol); }
     if ('apart' in firm) { const { deviation, cause, proof: seen } = firm.apart; assert.ok(Math.abs(deviation) > 0.05 && cause && seen.length && seen.every((q) => q.quote && q.section && q.url.includes('/' + q.accn.replace(/-/g, '') + '/')), firm.symbol); }
     for (const [name, right] of Object.entries(firm.classes)) {

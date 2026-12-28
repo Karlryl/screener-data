@@ -198,6 +198,8 @@ and refuses one that does not follow from its classes. The scoring reads it at o
 | Size class, band, ratios, enterprise value, weights, currency check | Empty or not run |
 | Board row | `marketCapLowerBound` beside the empty `marketCap`; rows without one look as before |
 
+`listedSharesValue` ("Wert der notierten Aktien") stands beside the bound for a firm with known claims beside its listed classes (`official-size.md`). The scoring never reads it.
+
 Each reader in the list of finding P2-6 outside `src/scoring` has a check that it stays empty (`tests/official-scoring.test.js`, for the market internals
 `tests/druckenmiller/missing-market-cap.test.js`; exports, filter list, Rule of 40, sales comparison,
 history, list of the excluded, provenance, market internals, size guards). findash is another repository and not covered.
