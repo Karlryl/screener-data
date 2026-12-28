@@ -107,6 +107,7 @@ test('operating income that the firm files as such under a name of another line:
   assert.equal(tarsus('Loss from operations before income taxes'), 'label-names-another-line');
   assert.equal(tarsus('Operating income before other items'), -71, 'Simon Property');
   assert.equal(tarsus('Income before taxes and other items'), 'label-names-another-line', 'Equity LifeStyle');
+  assert.equal(tarsus('Loss from operations before other income and before income taxes'), 'label-names-another-line');
   // Digital Turbine 2020: the printed total holds the costs of revenue and the operating expenses.
   const turbine = (label, total) => own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net revenue', 138.7], [':CostOfGoodsAndServicesSold', 'License fees and revenue share', 85.1], [S, 'Selling, general and administrative', 40.4], [':CostsAndExpenses', label, total], [OP, 'Income from continuing operations', 13.2], PRE], 'operatingIncome');
   assert.deepEqual([turbine('Total costs of revenue and operating expenses', 125.5), turbine('Total costs of revenue and operating expenses', 120), turbine('Total costs of revenue and interest expense', 125.5)], [13.2, 'label-names-another-line', 'label-names-another-line']);

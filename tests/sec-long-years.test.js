@@ -146,6 +146,7 @@ test('no revenue, or a negative one, proves no change; the sign of the result st
     assert.deepEqual(r.pairs.map((p) => p.open?.revenue || null), v ? [null, null, 'negative-revenue', 'negative-revenue', null, null] : [null, null, 'zero-revenue', 'zero-revenue', null, null]);
     assert.ok(r.pairs.every((p) => p.operatingIncome));
   }
+  for (const v of [0, -3 * M]) assert.ok(read({ Revenues: (y) => (y === 2018 ? v : 100 * M) }, { from: 2016, more: { years: 9 } }).pairs.filter((p) => /2018/.test(p.newer + p.older)).every((p) => p.open?.revenue), 'a filing without a stored page');
 });
 
 test('another business under the same number: its own filings are no history of this one', () => {
@@ -154,6 +155,10 @@ test('another business under the same number: its own filings are no history of 
   const r = read(Object.fromEntries(Object.entries(LINES).map(([c, f]) => [c, other(f)])));
   assert.deepEqual([r.ends.at(-1), r.cut.year], ['2020-12-31', '2021-12-31']);
   assert.deepEqual(filedFor(r), [2025, 2025, 2024, 2023, 2022]);
+  // The filing for 2022 leaves out the flows of 2021. Only the other firm's filing for 2021 prints 2021 beside 2020, and it stays out.
+  const all = Object.fromEntries(Object.entries({ ...LINES, Assets: (y) => (9000 + y) * M }).map(([c, f]) => [c, other(f)]));
+  const w = read(all, { edit: ({ facts }) => { for (const node of Object.values(facts.facts['us-gaap'])) node.units.USD = node.units.USD.filter((f) => !(f.start && f.accn === accnOf(2022) && f.end === '2021-12-31')); } });
+  assert.deepEqual([w.cut?.year, filedFor(w).at(-1), w.pairs.at(-1).open?.revenue], ['2021-12-31', null, 'no-filing-prints-both-years']);
 });
 
 test('the same business whose figures were all restated keeps its history: its balance sheet total of that day hardly moved (Penske 2024: 17,121 after 16,721)', () => {
@@ -176,6 +181,24 @@ test('one amount with two signs: the filing that turned it proves nothing, the s
   assert.deepEqual(turned(7, 2023).pairs.map((p) => p.open?.operatingIncome || null), Array(6).fill(null), 'two filings corrected the one before them');
   assert.ok(turned(7).pairs.every((p) => p.revenue), 'the revenue of these years stands');
   assert.deepEqual(turned(8).pairs.map((p) => p.open || null), Array(6).fill(null), 'another amount is a restatement');
+});
+
+test('only an annual report gives a pair: full years in a 10-Q or recast in an 8-K do not', () => {
+  for (const form of ['10-Q', '8-K']) {
+    const recast = ({ facts, options }) => { options.filings.push({ accn: '0000000001-26-000088', form, filed: '2026-06-01', reportDate: '2026-03-31' });
+      for (const [c, node] of Object.entries(facts.facts['us-gaap'])) for (const [start, end] of [['2026-01-01', '2026-03-31'], ['2025-01-01', '2025-12-31'], ['2024-01-01', '2024-12-31']]) node.units.USD.push({ start, end, val: c === 'Revenues' ? 99 * M : 9 * M, accn: '0000000001-26-000088', form, filed: '2026-06-01' }); };
+    assert.deepEqual(read({}, { edit: recast }).pairs.map((p) => p.accn), read().pairs.map((p) => p.accn), form);
+  }
+});
+
+test('a filing that prints its statements in another currency gives no pair in this one', () => {
+  const accn = accnOf(2022), euros = ({ facts, options }) => {
+    for (const node of Object.values(facts.facts['us-gaap'])) node.units.EUR = node.units.USD.filter((f) => f.accn === accn).map((f) => ({ ...f }));
+    const page = options.prints[accn][0]; for (const r of page.rows) r.unit = 'EUR';
+    for (const kind of ['cash', 'balance']) options.prints[accn].push({ kind, tol: 0.01, rows: [{ concept: 'us-gaap:NetCashProvidedByUsedInOperatingActivities', label: 'Net cash', unit: 'EUR', values: { '202212|12': 4 * M } }] });
+  };
+  const r = read({}, { edit: euros, columns: 2 });
+  assert.deepEqual(r.pairs.map((p) => p.open?.revenue || null), [null, null, null, 'another-unit', null, null]);
 });
 
 test('two columns that do not stand in one row are no pair', () => {

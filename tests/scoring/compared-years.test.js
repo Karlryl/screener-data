@@ -64,6 +64,13 @@ test('the formula is the one of today: the same series as pairs and as a plain s
   assert.equal(cycleSeriesPair(pairs).op.length, 5);
 });
 
+test('seven fiscal years by count and by days', () => {
+  const at = (ends) => comparedYears({ ...firm(ends.slice(1).map(() => steady)), yearPairs: { ...firm(ends.slice(1).map(() => steady)).yearPairs, ends } }).years;
+  assert.equal(at(Array.from({ length: 17 }, (_, i) => `${2025 - i}-12-31`)), 7);
+  assert.equal(at(['2025-12-31', '2024-12-31', '2023-12-31', '2023-06-30', '2022-06-30', '2021-06-30', '2020-12-31', '2019-12-31']), 7, 'two changes of the fiscal year end: eight reports in six years');
+  assert.equal(at(['2025-12-31', '2024-12-31', '2021-12-31', '2020-12-31', '2019-12-31', '2018-12-31', '2017-12-31']), 5, 'a gap does not reach further back');
+});
+
 test('fewer than three years give no deduction and no sample, as today', () => {
   const s = firm([[0.5, 1, -1]]);
   assert.deepEqual([cycleDamperFactor(s, T), cycleOpen(s, T), cycleSeriesPair(s).op.length], [1, false, 2]);
