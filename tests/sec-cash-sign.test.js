@@ -175,6 +175,9 @@ test('Jazz: a payment that relates to a sale sets nothing off, and a coarser pri
   for (const label of ['Payments related to vouchers, net of sales of vouchers', 'Payments for and sales of priority review vouchers', 'Payments related to sale of priority review voucher, net of proceeds']) assert.equal(jazz({ label }), null, label);
   assert.equal(jazz({ plant: -42.2 }), null, 'the two prints of the plant row lie further apart than their rounding');
   assert.equal(jazz({ ocf: 992.9 }), null, 'or those of the operating cash flow');
+  // A small row shows it alone: 4.2 in the newest print, before 4.178 (its rounding) or 4.1 (another version).
+  const small = (was) => sign12([100, [CAP(-10), FUEL(-5)]], [90, [CAP(-9), FUEL(-5)]], [80, [CAP(-4.2)]], { tol: 5e4, edit: (add) => add(LAST_AUTUMN, [80, [CAP(was)]]) })?.map((x) => +x.toFixed(3)) ?? null;
+  assert.deepEqual([small(-4.178), small(-4.1)], [[1, 85.2, 95.2], null]);
 });
 test('Boston Scientific: a row that a later report splits into payments and receipts was net in the year', () => {
   const TECH = (v) => ROW('Payments for investments and acquisitions of certain technologies', v), SOLD = ROW('Proceeds from sale of investments and dispositions of certain technologies', 60);
@@ -201,10 +204,15 @@ test('Harmony: a printed row for plant without an amount is nothing paid only wh
   assert.equal(harmony(-307.472, ROW('Purchase of property and equipment, net of disposals', -0.203, PPE)), null, 'a row that sets receipts off is empty also where both cancel out');
   assert.equal(harmony(-307.872, CAP(-0.203), [ROW('Other', -0.4)]), null, 'the plant can stand in the remainder');
   assert.equal(harmony(-307.072, CAP(-0.203), [ROW('Widget programme', 0.4)]), null, 'or in a row nobody can place');
+  assert.equal(harmony(-307.872, CAP(-0.203), [ROW('Purchases of investments and other', -0.4)]), null, 'or behind securities, in the rest of their row');
+  assert.equal(harmony(-302.972, CAP(-0.203), [ROW('Proceeds from sale of investments and property', 4.5)]), null, 'or set off against what the sale of both brought');
+  assert.equal(harmony(-347.472, CAP(-0.203), [ROW('Loss of cash on deconsolidation', -40)]), null, 'or in a row that is no purchase by its name and neither securities nor a takeover');
   assert.equal(harmony(-302.972, CAP(-0.203), [ROW('Proceeds from Sale of Property, Plant, and Equipment', 4.5, ':ProceedsFromSaleOfPropertyPlantAndEquipment')]), null, 'or in a net row that is a receipt this time (Franklin)');
   const water = [{ kind: 'cash', tol: 500, rows: statement(300, [ROW('Additions to utility plant:', null, ':PaymentsToAcquireProductiveAssetsAbstract'), ROW('Company-funded', -304.091, 'hto:PaymentsToAcquireWaterSystemsUsingCompanyFunds'), UP(-5)], -309.091).map(([c, label, v]) => ({ concept: G(c), label, values: { [KEY]: v === null ? null : v * 1e6 } })) }];
   assert.notEqual(printedLines(water)('capex', KEY).reason, 'nothing-paid-for-plant', 'a heading is no row for plant (H2O America)');
+  water[0].rows.find((r) => r.label === 'Company-funded').label = 'Purchases of software'; assert.equal(printedLines(water)('capex', KEY).reason, 'not-on-statement', 'also where every other row is known');
   const houses = year(1000, [['x:S', 'Purchases of software', -10], ROW('Acquisitions of real estate', -50)]); assert.deepEqual([houses.capex.reason, houses.freeCashFlowSign], ['only-aircraft-rental-or-real-estate-purchases-on-statement', undefined], 'no undecided row is no proof that all purchases are known');
+  const none = year(1000, [['x:S', 'Purchases of software', -10], ROW('Acquisitions of real estate', 0)]); assert.deepEqual([none.capex.reason, none.freeCashFlow.value, none.freeCashFlowSign], ['not-on-statement', null, undefined], 'nor where the houses were none this year and no row for plant is printed');
 });
 
 // Decision of 2026-12-28, second round, point 3: a purchase printed less the sales is no amount of purchases; it bounds the free cash flow from above and never from below.

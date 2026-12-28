@@ -849,6 +849,7 @@ test('purchases of finished properties count and are named once more on their ow
   assert.deepEqual(at(BUY, [PPE, 'Capital expenditures', -30]), [-730, -700]);
   assert.deepEqual(at(BUY), [-700, -700]);
   const DOWN = ['x:D', 'Escrow deposits for potential acquisitions of real estate', -20]; assert.deepEqual([at(BUY, DOWN), at(BUY, [...DOWN.slice(0, 2), 5]), at(DOWN)], [[-720, -700], [-695, -700], [-20, 'not-on-statement']], 'CTRE: what is paid down belongs to the purchase, and so does what comes back');
+  assert.deepEqual(at(BUY, ['x:D', 'Escrow deposits for potential acquisitions of real estate, net', -20]), [-720, -700], 'net of what came back of the same deposits is no sale');
   const DEP = [':PaymentsForProceedsFromDepositsOnRealEstateAcquisitions', 'Acquisition deposits, net', -3]; assert.deepEqual([6798, 7374].map((sic) => own('cash', flow('investing', BUY, DEP), 'investment', Y, sic)), [-703, 'acquisition-content-unclear'], 'STAG, and the same tag at a firm that is no landlord');
   assert.deepEqual(at(DEV, BUY, ['x:L', 'Leasing costs', -9]), ['payments-for-leases-undecided', -700], 'FRT, MAC');
   assert.deepEqual(at(DEV, BUY, ['x:I', 'Investment in real estate', -5]), [-805, SPLIT], 'O');
