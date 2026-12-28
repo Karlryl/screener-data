@@ -1,5 +1,5 @@
 'use strict';
-// 28.12.2026: the all-time high of two ranked firms rests on a bar Yahoo never restated. RF.PA: 08. and 09.02.2001 at ten times the price (split 10:1).
+// 28.12.2026: the stored all-time high of two ranked firms rested on a bar Yahoo had not restated. RF.PA: 08. and 09.02.2001 at ten times the price (split 10:1).
 // 300628.SZ: the first trading day 17.03.2017 (one share became 16.8 since). The distance stays empty in filter and boards until the row in
 // configs/financial-known-cases.json is removed; nothing else of the firm moves. Hermetic: stored entries, snapshot and export are built here.
 // Break switch: --prove-red-rows (the table without the two rows, as before the change).
@@ -18,7 +18,7 @@ const ENTRIES = {
   '300628.SZ': { ath: 101.17214965820312, athDate: '2017-03-17', lastClose: 46.709999084472656, lastDate: TODAY, needsReseed: false },
   [OTHER]: { ath: 100, athDate: '2026-01-05', lastClose: 80, lastDate: TODAY, needsReseed: false },
 };
-const FIRMS = { 'RF.PA': ['financials', -83.9, 'weil Yahoo für Eurazeo '], '300628.SZ': ['tech-hardware', -53.8, 'weil Yahoo bei Yealink '] };
+const FIRMS = { 'RF.PA': ['financials', -83.9, 'weil der Höchststand von Eurazeo '], '300628.SZ': ['tech-hardware', -53.8, 'weil der Höchststand von Yealink '] };
 process.env.FINDASH_PRICES_DIR = dir;
 process.env.FINDASH_ATH_STATE = path.join(dir, 'ath.json');
 fs.writeFileSync(process.env.FINDASH_ATH_STATE, JSON.stringify({ entries: ENTRIES }));
@@ -28,7 +28,7 @@ const withRows = F.table.reviewHolds, withoutRows = withRows.filter((h) => !Obje
 if (process.argv.includes('--prove-red-rows')) F.table.reviewHolds = withoutRows;
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
-const { displayFor } = require('../scripts/update-ath-state.js');
+const { displayFor, advanceEntry } = require('../scripts/update-ath-state.js');
 const { athUndKurs } = require('../scripts/write-findash-export.js');
 const { run } = require('../scripts/tageslauf-erwartungen.js');
 
@@ -45,6 +45,15 @@ const row = (ticker) => {
 };
 const before = (fn) => { const now = F.table.reviewHolds; F.table.reviewHolds = withoutRows; try { return fn(); } finally { F.table.reviewHolds = now; } };
 const sentences = (r) => r.aus.filter((a) => a.startsWith('Abstand zum Allzeithoch wird nicht gezeigt, weil '));
+
+// Every sentence of a reason is a dated finding, or continues the one before it in the past tense; none speaks of what the vendor or our
+// store holds at the moment of reading, because that may have changed since.
+function onlyDated(reason) {
+  const [first, ...rest] = reason.replace(/(Mio|Mrd)\. /g, '$1.\u00a0').split(/(?<=\.) (?=[A-ZÄÖÜ])/);
+  assert.match(first, /nicht gezeigt, weil .*von Hand geprüft werden (muss|müssen)\.$/, 'the lasting reason is the open check');
+  for (const s of rest) assert.match(s, /20\d\d|^Dort stand /, 'undated: ' + s);
+  assert.doesNotMatch(reason, /(^|[^a-zäöüß])(mischt|mischen|stammt|beruht|steckt|steht|liefert|verwendet|nutzt|sonst|hier|weiterhin|derzeit)([^a-zäöüß]|$)/i);
+}
 
 test('the stored highs give the wrong distances that were shown on 26.12.2026', () => {
   for (const [t, [, shown]] of Object.entries(FIRMS)) {
@@ -87,4 +96,21 @@ test('the expectations of the first day are met with the hold and red without it
   assert.deepEqual(await measured(), Array(8).fill('erfüllt'));
   const now = F.table.reviewHolds; F.table.reviewHolds = withoutRows;
   try { assert.ok((await measured()).every((u) => u !== 'erfüllt')); } finally { F.table.reviewHolds = now; }
+});
+
+test('a new high or a rebuilt store tomorrow: the distance waits for the check, and the reason does not speak of the present', () => {
+  const back = (n) => new Date(Date.parse(TODAY) - n * 864e5).toISOString().slice(0, 10);
+  for (const [t, [, , why]] of Object.entries(FIRMS)) {
+    const old = { ...ENTRIES[t], lastDate: back(2), refDate: back(2), refClose: ENTRIES[t].lastClose }, high = Math.ceil(old.ath) + 9;
+    const next = advanceEntry(old, [{ date: back(2), close: old.lastClose }, { date: back(1), close: high }, { date: TODAY, close: high * 0.9 }]);
+    assert.deepEqual([next.ath, next.athDate, displayFor(next).distancePct], [high, back(1), -10], t);
+    for (const entry of [next, { ...ENTRIES[t], ath: 60, athDate: '2025-06-02' }]) {
+      const kept = { ...ENTRIES[t] }; Object.assign(ENTRIES[t], entry);
+      try {
+        before(() => assert.ok(Number.isFinite(row(t).ath), t + ': the new value has arrived'));
+        const r = row(t); assert.equal(r.ath, undefined, t); assert.equal(sentences(r).length, 1, t); assert.ok(sentences(r)[0].includes(why), t); onlyDated(sentences(r)[0]);
+      } finally { for (const k of Object.keys(ENTRIES[t])) delete ENTRIES[t][k]; Object.assign(ENTRIES[t], kept); }
+    }
+  }
+  assert.throws(() => onlyDated('Abstand zum Allzeithoch wird nicht gezeigt, weil der Kurs erst von Hand geprüft werden muss. Unser Höchststand beruht darauf.'), assert.AssertionError);
 });

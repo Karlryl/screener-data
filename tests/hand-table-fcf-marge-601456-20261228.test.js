@@ -65,6 +65,15 @@ function checkFilter(ticker) {
   assert.equal(Math.round(r.g * 10) / 10, 186);
 }
 
+// Every sentence of a reason is a dated finding, a figure of the reports, or a consequence of the hold itself; none speaks of what the vendor or our
+// store holds at the moment of reading, because that may have changed since.
+function onlyDated(reason) {
+  const [first, ...rest] = reason.replace(/(Mio|Mrd)\. /g, '$1.\u00a0').split(/(?<=\.) (?=[A-ZÄÖÜ])/);
+  assert.match(first, /nicht gezeigt, weil .*von Hand geprüft werden (muss|müssen)\.$/, 'the lasting reason is the open check');
+  for (const s of rest) assert.match(s, /20\d\d|^Die Berichte |^Rule of X .*bleib(t|en) deshalb auch leer\.$/, 'undated: ' + s);
+  assert.doesNotMatch(reason, /(^|[^a-zäöüß])(mischt|mischen|stammt|beruht|steckt|steht|liefert|verwendet|nutzt|sonst|hier|weiterhin|derzeit)([^a-zäöüß]|$)/i);
+}
+
 test('the row proves the mix: the cash flow is the Hong Kong one, the shown annual revenue the mainland one', () => {
   assert.deepEqual([hold.metrics, hold.listingAliases, hold.revision, hold.recheckBy, hold.seenValue],
     [['fcfMarginTTM'], ['1456.HK'], '2026-12-28-fcfmarge', '2027-04-30', undefined]);
@@ -80,7 +89,7 @@ test('the row proves the mix: the cash flow is the Hong Kong one, the shown annu
   assert.equal(H.table.cases.find(c => c.ticker === LISTINGS[0] && c.field === 'annualRev' && c.period === '2025-12-31').replacementValue, year[0]);
   // What the vendor did carries the day of the fetch, so the sentence stays true when the vendor changes its figure.
   assert.equal(v.fetchedAt.slice(0, 10), '2026-11-18');
-  assert.match(hold.reason, /^FCF-Marge wird nicht gezeigt, weil .*zwei Berichte.*Festland.*Beim Abruf vom 18\.11\.2026.*Hongkonger Bericht.*8\.232 Mio\. CNY.*11\.132 Mio\. CNY.*von Hand geprüft/);
+  assert.match(hold.reason, /^FCF-Marge wird nicht gezeigt, weil .*von Hand geprüft werden muss\..*Beim Abruf vom 18\.11\.2026.*Hongkonger Bericht.*Festland.*11\.132 Mio\. CNY.*8\.232 Mio\. CNY/);
 });
 
 for (const ticker of LISTINGS) test(`${ticker}: margin and companion empty with the sentence; red without the row`, () => {
@@ -100,4 +109,16 @@ test('no overlay run releases the hold', () => {
   applyChoice(next, chooseFcfMargin({ sec: null, vendor: fixture.vendorTrailing, newestQuarterEnd: '2026-06-30', today: '2026-12-29' }), '2026-12-29');
   assert.equal(next.metrics.fcfMarginTTM.value, fixture.vendorTrailing.margin, 'the overlay writes the raw value back');
   assert.equal(prepareSnapshot(next).metrics.fcfMarginTTM.value, null);
+});
+
+test('the vendor moves to the mainland report: the margin waits for the check, and the reason stays true', () => {
+  // Reports for the mainland, CNY, year 2025 minus half year 2025 plus half year 2026.
+  const revenue = 7673396283.93 - 4011202732.16 + 4570084788.87, ocf = -5445492821.34 - 499267887.04 + 479801999.77, capex = 300976885.69 - 97341511.25 + 120966216.79;
+  const vendor = { ...fixture.vendorTrailing, revenue, ocf, capex, fcf: ocf - capex, margin: (ocf - capex) / revenue * 100, fetchedAt: '2026-12-29T10:00:00Z' };
+  const s = packet(LISTINGS[0]);
+  applyChoice(s, chooseFcfMargin({ sec: null, vendor, newestQuarterEnd: '2026-06-30', today: '2026-12-29' }), '2026-12-29');
+  assert.equal(Math.round(s.metrics.fcfMarginTTM.value * 10) / 10, -70.3, 'the new value has arrived');
+  const r = F.buildUniverse({ snapshots: [prepareSnapshot(s)], excluded: new Map([[LISTINGS[0], ['test']]]), athEntries: {}, generatedAt: '2026-12-29T12:00:00Z' }).rows[0];
+  assert.equal(r.fcf, undefined); assert.equal(sentences(r.aus), 1); onlyDated(hold.reason);
+  assert.throws(() => onlyDated('FCF-Marge wird nicht gezeigt, weil diese Zeile sonst zwei Berichte mischen würde.'), assert.AssertionError);
 });

@@ -1568,7 +1568,7 @@ test('period labels keep the 212/11/34 authority prefix and 42 fixture results p
   // P148 + TYG + 23.10.2026 CIG-C: current results with the current revision label; differs from 1780151ed7 (23f4b479...) only in CIG-C.
   // 23.10.2026 (PLUS hint): moves only by the dated HL missing text.
   assert.equal(digest(before), 'ff1fd40ae7baf0163ed26754f0c2ba06e85cf4b358d0815f49707d333188e07f', 'results before the HL review hold pinned');
-  assert.equal(digest(now), 'b70225c367de00cbc2f2d7d887c2e3c1f3350d245906eaad1dec400984f0160b', 'current results pinned'); // 28.12.2026: with the HL review hold
+  assert.equal(digest(now), '3ad15432f26568d4da059c7eb475d5092ff47838692e5002cdcd37d5604e3e39', 'current results pinned'); // 28.12.2026: with the HL review hold
 });
 
 test('period-label validation rejects malformed dates, evidence, duplicate authority and contradictory values', () => {

@@ -1382,7 +1382,7 @@ Zurückgehalten wird eine solche Marge nur, wenn dieselbe Zeile einen von Hand e
 
 ### 28.12.2026: FCF-Marge von Guolian Minsheng Securities
 
-Die FCF-Marge von 601456.SS (minus 145,4 Prozent, zwölf Monate bis 30.06.2026) und der Begleitwert Rule of X (427,8) bleiben leer, ebenso bei der Hongkonger Notierung 1456.HK. Der gezeigte Jahresumsatz stammt seit dem 30.10.2026 aus dem Bericht für das chinesische Festland (7.673,4 Mio. CNY für 2025, PDF-Seite 171). Beim Abruf vom 18.11.2026 beruhte Yahoos Marge dagegen auf dem Hongkonger Bericht: Mittelabfluss aus dem Geschäft und Investitionen stimmten für dieselben zwölf Monate auf tausend CNY mit ihm überein (minus 16.107.487 und 306.515 Tausend CNY). Der Umsatz dieser zwölf Monate beträgt nach dem Festlandbericht 8.232,3 Mio. CNY, nach dem Hongkonger Bericht 11.131,8 Mio. CNY. Yahoo rechnete mit 11.289,7 Mio. CNY, also 1,4 Prozent mehr als der Hongkonger Bericht; der Grund dafür ist nicht bekannt. Beide Berichte sind nebeneinander richtig, sie folgen anderen Bilanzregeln. Leer bleibt die Marge, weil sonst zwei Berichte in einer Zeile stünden, und zwar bis sie von Hand geprüft und die Zeile der Handtabelle entfernt ist.
+Die FCF-Marge von 601456.SS (minus 145,4 Prozent, zwölf Monate bis 30.06.2026) und der Begleitwert Rule of X (427,8) bleiben leer, ebenso bei der Hongkonger Notierung 1456.HK. Der gezeigte Jahresumsatz stammt seit dem 30.10.2026 aus dem Bericht für das chinesische Festland (7.673,4 Mio. CNY für 2025, PDF-Seite 171). Beim Abruf vom 18.11.2026 beruhte Yahoos Marge dagegen auf dem Hongkonger Bericht: Mittelabfluss aus dem Geschäft und Investitionen stimmten für dieselben zwölf Monate auf tausend CNY mit ihm überein (minus 16.107.487 und 306.515 Tausend CNY). Der Umsatz dieser zwölf Monate beträgt nach dem Festlandbericht 8.232,3 Mio. CNY, nach dem Hongkonger Bericht 11.131,8 Mio. CNY. Yahoo rechnete mit 11.289,7 Mio. CNY, also 1,4 Prozent mehr als der Hongkonger Bericht; der Grund dafür ist nicht bekannt. Beide Berichte sind nebeneinander richtig, sie folgen anderen Bilanzregeln. Leer bleibt die Marge, bis ein neuer Wert von Hand geprüft und die Zeile der Handtabelle entfernt ist, auch wenn Yahoo später auf den Festlandbericht umstellt.
 
 Der Begleitwert 427,8 war schon vorher nur das Wachstum (2,3 mal 186,0), denn das Bewertungsmodell verwendet keine Marge, wenn der Mittelfluss der letzten zwei Jahre zusammen negativ ist. Aus demselben Grund stand die Marge nie im Filter; dort kommt nur der Satz hinzu. Prüfdatum ist der 30.04.2027. `seenValue` fehlt in dieser Zeile, weil die Tabelle dort nur positive Werte annimmt; eine Änderung beim Anbieter meldet sich hier also nicht von selbst.
 
@@ -1392,14 +1392,14 @@ Bei diesen Firmen nennen die Berichte für dieselben zwölf Monate bis 30.09.202
 
 | Firma | Umsatz in der Marge | Umsatz nach den Berichten | Marge bis dahin | Marge nach den Berichten | Ursache |
 |---|---|---|---|---|---|
-| PARADEEP.NS, PARADEEP.BO | 123.037,8 INR | 239.389,5 INR | -34,1 % | -17,5 % | Yahoo führt für das Geschäftsjahr bis 31.03.2026 nur 101.911,7 statt 218.263,4 Mio. INR |
-| AAUC, AAUC.TO | 944,9 USD | 1.546,3 USD | +17,2 % | rund -16 % | Yahoo vertauscht 2025 und 2024; dazu nur 28,0 statt 438,6 Mio. USD Investitionen (Ursache nicht bekannt) |
-| JAN | 1.008,0 USD | 840,9 USD | 15,2 % | 18,3 % | Yahoo beginnt mit dem Pro-forma-Umsatz 2025 aus dem Börsenprospekt (771,2 statt 604,0) |
-| HL, HL.SW, 1HL.MI, HCL.DE, HLMI.VI | 1.822,8 USD | 1.503,7 USD ohne, 1.658,5 USD mit Casa Berardi | 29,2 % | 35,3 % ohne, rund 34 % mit Casa Berardi | Jahr 2025 wie zuerst gemeldet (mit der Mine), abgezogen aber die neu ausgewiesenen neun Monate 2025 (ohne sie) |
+| PARADEEP.NS, PARADEEP.BO | 123.037,8 INR | 239.389,5 INR | -34,1 % | -17,5 % | Yahoo führte beim Abruf für das Geschäftsjahr bis 31.03.2026 nur 101.911,7 statt 218.263,4 Mio. INR |
+| AAUC, AAUC.TO | 944,9 USD | 1.546,3 USD | +17,2 % | -16,1 % | Yahoo vertauschte 2025 und 2024; dazu nur 28,0 statt 438,6 Mio. USD Investitionen (Ursache nicht bekannt) |
+| JAN | 1.008,0 USD | 840,9 USD | 15,2 % | 18,3 % | Yahoo begann mit dem Pro-forma-Umsatz 2025 aus dem Börsenprospekt (771,2 statt 604,0) |
+| HL, HL.SW, 1HL.MI, HCL.DE, HLMI.VI | 1.822,8 USD | 1.503,7 USD ohne, 1.658,5 USD mit Casa Berardi | 29,2 % | 35,3 % ohne, rund 34 % mit Casa Berardi | Jahr 2025 wie zuerst gemeldet (mit der Mine), abgezogen aber die neu ausgewiesenen neun Monate 2025 (ohne sie); so blieb der Umsatz der Mine aus dem ganzen Jahr 2025 in der Summe (319,1) |
 
-Der Mittelfluss aus dem Geschäft stimmt in allen vier Fällen mit den Berichten überein, die Investitionen bei PARADEEP und JAN. Bei HL teilen auch P/S (4,32) und EV/Sales (3,89) durch denselben Umsatz und bleiben deshalb mit leer. Bei den drei anderen ist der Umsatz in den Kursdaten von Yahoo richtig, P/S und EV/Sales bleiben stehen.
+Der Mittelfluss aus dem Geschäft stimmt in allen vier Fällen mit den Berichten überein, die Investitionen bei PARADEEP und JAN. Bei HL teilten auch P/S (4,32) und EV/Sales (3,89) durch denselben Umsatz und bleiben deshalb mit leer. findash lässt dort neben einem leeren EV/Umsatz auch das EV/EBITDA leer. Das ist Vorsicht und kein Beleg, dass dieser Wert falsch war; findash sagt das im Satz dazu. Bei den drei anderen war der Umsatz in den Kursdaten von Yahoo am 26.12.2026 richtig, P/S und EV/Sales bleiben stehen.
 
-**Der Fall HL betrifft auch unsere eigene Rechnung.** `scripts/fcf-ttm-overlay.js` bildet die Marge aus SEC-Daten als letztes Geschäftsjahr plus laufende Monate minus Vorjahresmonate. Weist eine Firma nach einem Verkauf die Vorjahresmonate neu aus, steht das alte Geschäftsjahr auf einer anderen Grundlage als der Abzug. Erkennbar ist das daran, dass die SEC-Daten für dieselben Vorjahresmonate zwei verschiedene Umsätze führen (bei Hecla 974,9 und 740,3). Eine Prüfung im Programm gibt es dafür noch nicht.
+**Der Fall HL betrifft auch unsere eigene Rechnung.** `scripts/fcf-ttm-overlay.js` bildet die Marge aus SEC-Daten als letztes Geschäftsjahr plus laufende Monate minus Vorjahresmonate. Weist eine Firma nach einem Verkauf die Vorjahresmonate neu aus, steht das alte Geschäftsjahr auf einer anderen Grundlage als der Abzug. Erkennbar ist das daran, dass die SEC-Daten für dieselben Vorjahresmonate zwei verschiedene Umsätze führen (bei Hecla 974,9 und 740,3). Eine Prüfung im Programm gab es dafür am 28.12.2026 noch nicht.
 
 Gemessen an den Paketen vom 26.12.2026, vorher (Stand badcb0cc) und nachher:
 
@@ -1428,12 +1428,14 @@ Honeywell hat am 29.06.2026 die Luftfahrtsparte (Honeywell Aerospace, HONA) abge
 
 | Größe | gezeigt | nach den Berichten ohne Luftfahrt |
 |---|---|---|
-| Umsatz | 37.743 (37.442 minus 14.703 plus 15.004) | 20.216 (19.915 minus 14.703 plus 15.004) |
+| Umsatz | 37.743 (37.442 minus 14.703 plus 15.004) | 20.246 (19.945 minus 14.703 plus 15.004) |
 | P/S | 1,97 | rund 3,7 |
 | EV/Sales | 2,22 | rund 4,1 |
 | FCF-Marge | 2,6 % | nicht bekannt |
 
 Für das vierte Quartal 2025 bleiben in der alten Summe 22.739 übrig, der Geschäftsbericht nennt 9.758. Auch mit der Luftfahrt bis zur Abspaltung ergeben die gemeldeten Quartale nur 33.614. Der Mittelfluss aus dem Geschäft (1.947) enthält die Luftfahrt bis zur Abspaltung, die Investitionen (980) sind gemischt wie der Umsatz. Den Mittelfluss 2025 ohne Luftfahrt nennen die gelesenen Berichte nicht. Die richtige Marge steht deshalb nicht fest und kann auch unter der gezeigten liegen.
+
+Die 19.945 sind der Nettoumsatz des Jahres 2025 ohne Luftfahrt (8-K vom 29.06.2026, Anlage 99.2). Die Zeile darüber, der Umsatz der Segmente mit 19.915, lässt Quantinuum mit 30 Mio. USD aus und passt nicht zu den neun Monaten, die Nettoumsatz sind. Neben dem leeren EV/Umsatz lässt findash auch das EV/EBITDA leer. Das ist Vorsicht und kein Beleg, dass dieser Wert falsch war.
 
 Die Sperre gilt für HON, 1HON.MI, ALD0.DE und HON2.VI, nicht für Honeywell Aerospace. Das Umsatzwachstum von 1,3 Prozent vergleicht zwei Quartale ohne Luftfahrt und bleibt stehen. Prüfdatum ist der 30.04.2027.
 
@@ -1523,8 +1525,11 @@ Zwei Zeilen leeren deshalb die Jahre 2023 und 2022. Bis zum 28.12.2026 gab es nu
 - Die Achse Bruttogewinnwachstum vergleicht die Marge 2025 jetzt mit 2024 statt mit 2022, von Hand gerechnet minus 5,0 statt minus 4,2 Prozent.
 - Das Umsatzwachstum von 7,01 Prozent (drittes Quartal 2026 gegen drittes Quartal 2025), die Jahre 2025 und 2024 und das P/S bleiben. Score und Rang bewegen sich über die beiden Achsen, die Messung steht am 26.12.2026 noch aus.
 - Bruttogewinn und Betriebsergebnis für 2023 und 2022 enthalten das Futtermittelgeschäft ebenfalls (2023: 6.052,6 statt 5.896,5 und 1.291,6 statt 1.369,9). Der Bruttogewinn dieser Jahre wird nur im Verhältnis zum Umsatz gelesen und fällt damit von selbst weg. Das Betriebsergebnis bleibt stehen: Die Achse Kapitalrendite teilt es durch das Kapital desselben Jahres, das 2023 und 2022 auch noch mit Futtermittel gerechnet ist.
-- Ändert der Anbieter den Wert für 2023 oder für 2022, wird die ganze Jahresreihe zurückgehalten, bis die Zeile geprüft ist.
-- Nachgestellt ist auch: 2022 leer, 2023 gar nicht aufgeführt, nur 2022 vorhanden, ein neues Jahr 2026 mit und ohne 2023, eine Reihe ohne Jahresangaben. In keinem Fall erscheint das falsche Wachstum. Die Zeilen erkennen ein Jahr am genauen Enddatum 31.12.; ein anderes Enddatum des Anbieters für beide Jahre würden sie wie alle Jahreszeilen dieser Tabelle nicht erkennen.
+- Beide Zeilen tragen das Feld `scopeBreak`. Es sagt, dass dieses Jahr und alle älteren ein Geschäft enthalten, das in den neueren Jahren fehlt. Nur mit diesem Feld gelten die nächsten drei Punkte, keine andere Firma ist betroffen.
+- Die ganze Reihe der Jahresumsätze wird zurückgehalten, wenn der Anbieter den Betrag für 2023 oder 2022 ändert, einer der beiden bekannten Beträge an einer anderen Stelle steht, ein Jahresende nicht der 31.12. ist oder die Jahre doppelt oder nicht der Reihe nach kommen. Dann ist offen, auf welcher Seite des Verkaufs eine Zahl steht. Das gilt auch für ein falsches Enddatum bei einem neueren Jahr. Schickt der Anbieter wieder die geprüfte Reihe, endet das Zurückhalten beim nächsten Vollabruf.
+- Alle Jahre bis 2023 bleiben auch dann leer, wenn der Anbieter 2023 oder 2022 leer schickt oder weglässt.
+- Der Filter nennt für das leere Wachstum über drei Jahre genau einen Grund: den Verkauf, oder bei zurückgehaltener Reihe, dass der Anbieter die Jahresumsätze anders liefert als zuletzt geprüft. Reichen die drei Jahre nur noch bis 2024 zurück, also ab dem Jahresumsatz 2027, erscheint das Wachstum wieder von selbst.
+- Eine weitere Zeile für den Jahresumsatz von CJ müsste das Feld ebenfalls tragen, sonst lehnt die Prüfung der Tabelle sie ab. Das jüngste Jahr mit diesem Feld gilt als letztes Jahr vor dem Verkauf.
 
 Der Filter nennt den Grund einer leeren Jahreszelle nur, wenn er vom Wachstum über drei Jahre spricht. Das betrifft außer CJ auch Covivio (COV.PA, COVI.VI), Compass (CPG.L, CMPGF, XGR2.DE), Denglin (9917.HK) und Xinde (7672.HK). Die Gründe der übrigen gesperrten Jahre handeln vom Wachstum über ein Jahr oder von einem fehlenden Umsatz und würden dort in die Irre führen.
 

@@ -9,7 +9,7 @@
  * true (an) / false (aus) / null (nicht bewertbar).
  */
 
-const { cashRunway, norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
+const { norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
   jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic } = require('./snapshot.js');
 // U-SC-003: die ROIC-Quellenwahl der ACHSEN (SEC-Trio wo vollstaendig, sonst Yahoo) — lowRoic liest
 // sie, statt eine zweite Yahoo-Kopie zu pflegen. axes.js kennt lamps.js nicht -> kein Zyklus.
@@ -78,7 +78,14 @@ function burning(s) {
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
 function shortRunway(s) {
-  return cashRunway(s, TH.SHORT_RUNWAY_Q).shortRunway;
+  const f = firstPresent(norm(s, 'annualFCF'));
+  if (f === null) return null;
+  if (f >= 0) return false; // generiert Cash -> kein Runway-Risiko
+  const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
+  if (cash === null) return null;
+  const burnPerQuarter = Math.abs(f) / 4;
+  if (burnPerQuarter === 0) return false;
+  return (cash / burnPerQuarter) < TH.SHORT_RUNWAY_Q;
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------
@@ -859,20 +866,7 @@ const LAMPS = {
 };
 
 /**
- * Lamps whose verdict is open for a reason the reader must know: a dark lamp would read like an all-clear.
- * Only shortRunway today, and only where cash flows out after investments, the verdict is open and a balance it reads has
- * no line for short-term investments or contradicts itself, also if another input is missing there as well. The only
- * place that decides the content of the exported field lampsUnjudged.
- * @param {object} s Prepared snapshot.
- * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
- * @returns {string[]} Lamp names, never one that is lit.
- */
-function unjudgedLamps(s, flags) {
-  return flags.burning === true && flags.shortRunway === null && cashRunway(s, TH.SHORT_RUNWAY_Q).fundsUnknown ? ['shortRunway'] : [];
-}
-
-/**
- * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true], unjudged: unjudgedLamps() }
+ * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true] }
  * Reine Anzeige — fliesst NIE in den Score ein. ctx ist optional (Kohorten-Kontext fuer Lampen wie
  * shareCountDilution) — die Lampen 1-14 haben Stellenzahl 1 und ignorieren ctx (byte-identisch).
  */
@@ -884,7 +878,7 @@ function evaluateLamps(s, ctx) {
     flags[name] = v;
     if (v === true) active.push(name);
   }
-  return { flags, active, unjudged: unjudgedLamps(s, flags) };
+  return { flags, active };
 }
 
 module.exports = {

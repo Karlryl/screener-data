@@ -1,6 +1,6 @@
 'use strict';
 // 28.12.2026: the trailing revenue of Honeywell mixed the year 2025 with the Aerospace business and nine months 2025 without it (37,743 instead of
-// 20,216 m USD). FCF margin, P/S and EV/Sales stood on it. They stay empty with one German sentence until a person removes the row (reviewHolds);
+// 20,246 m USD). FCF margin, P/S and EV/Sales stood on it. They stay empty with one German sentence until a person removes the row (reviewHolds);
 // no figure of our own is entered. Growth compares two recast quarters and stays.
 
 const assert = require('node:assert/strict');
@@ -46,15 +46,26 @@ function check() {
   assert.equal(f.aus.filter(x => x === hold.reason).length, 1); assert.equal(f.g, 1.32);
 }
 
+// Every sentence of a reason is a dated finding, a figure of the reports, or a consequence of the hold itself; none speaks of what the vendor or our
+// store holds at the moment of reading, because that may have changed since.
+function onlyDated(reason) {
+  const [first, ...rest] = reason.replace(/(Mio|Mrd)\. /g, '$1.\u00a0').split(/(?<=\.) (?=[A-ZÄÖÜ])/);
+  assert.match(first, /nicht gezeigt, weil .*von Hand geprüft werden (muss|müssen)\.$/, 'the lasting reason is the open check');
+  for (const s of rest) assert.match(s, /20\d\d|(^D|ergeben d)ie Berichte |^Rule of X .*bleib(t|en) deshalb auch leer\.$/, 'undated: ' + s);
+  assert.doesNotMatch(reason, /(^|[^a-zäöüß])(mischt|mischen|stammt|beruht|steckt|steht|liefert|verwendet|nutzt|sonst|hier|weiterhin|derzeit)([^a-zäöüß]|$)/i);
+}
+
 test('the filings refute the trailing revenue for the same twelve months', () => {
-  const n = hold.sources.slice(0, 4).map(s => s.quote.match(/\d[\d,]*/g).map(x => Number(x.replace(/,/g, ''))));
-  const [[year], [q4], [, , now, prior], [, , yearRecast]] = n, m = 1e6, shown = fixture.row.revenue;
+  const n = hold.sources.slice(0, 5).map(s => s.quote.match(/\d[\d,]*/g).map(x => Number(x.replace(/,/g, ''))));
+  const [[year], [q4], [, , now, prior], [yearRecast], [, ...quarters]] = n, m = 1e6, shown = fixture.row.revenue;
   assert.equal(fixture.row.end, '2026-09-30');
   assert.equal(year - prior * m + now * m, shown, 'filed year minus recast nine months'); assert.ok((shown - now * m) / q4 > 2.3, 'the same report gives less than half for the fourth quarter');
-  assert.equal(yearRecast - prior + now, 20216); assert.ok(shown / (20216 * m) > 1.86);
+  // Same definition: the first three quarters of the net sales line are the nine months of the 10-Q, all four are the year. Segment sales (19,915) fail here.
+  assert.match(hold.sources[3].quote, /^Total Net sales from continuing operations/); assert.equal(quarters[0] + quarters[1] + quarters[2], prior); assert.equal(quarters.reduce((a, b) => a + b), yearRecast);
+  assert.equal(yearRecast - prior + now, 20246); assert.ok(shown / (20246 * m) > 1.86); assert.ok(hold.reason.includes('Ohne sie ergeben die Berichte 20.246 Mio. USD.'));
   assert.ok(Math.abs(fixture.snapshot.metrics.revenueTTM.value - shown) < 1e4, 'P/S and EV/Sales divide by the same sum');
-  assert.equal(round(fixture.snapshot.metrics.priceSales.value * shown / (20216 * m), 1), 3.7);
-  assert.equal(round(fixture.snapshot.metrics.enterpriseToRevenue.value * shown / (20216 * m), 1), 4.1);
+  assert.equal(round(fixture.snapshot.metrics.priceSales.value * shown / (20246 * m), 1), 3.7);
+  assert.equal(round(fixture.snapshot.metrics.enterpriseToRevenue.value * shown / (20246 * m), 1), 4.1);
 });
 
 test('one dated reason, all listings of the firm, exactly three figures; Honeywell Aerospace is not held', () => {
@@ -73,4 +84,14 @@ test('HON: empty with the sentence; red without the row', () => {
     assert.throws(check, assert.AssertionError);
   } finally { H.table.reviewHolds = rows; }
   const once = prepareSnapshot(packet()); assert.deepEqual(prepareSnapshot(once), once);
+});
+
+test('the vendor delivers other figures tomorrow: the three fields wait for the check, and the reason does not speak of the present', () => {
+  const s = packet(), m = s.metrics; s.meta.fetchedAt = '2027-03-01T10:00:00Z';
+  for (const [k, v] of [['fcfMarginTTM', 9], ['priceSales', 3.7], ['enterpriseToRevenue', 4.1], ['revenueTTM', 20246e6]]) m[k] = { ...m[k], value: v };
+  const row = () => F.buildUniverse({ snapshots: [prepareSnapshot(structuredClone(s))], excluded: new Map([['HON', ['test']]]), athEntries: {}, generatedAt: '2026-12-29T12:00:00Z' }).rows[0];
+  const rows = H.table.reviewHolds; H.table.reviewHolds = rows.filter(h => h !== hold);
+  try { const f = row(); assert.deepEqual([f.fcf, f.ps, f.evs], [9, 3.7, 4.1], 'the new values have arrived'); } finally { H.table.reviewHolds = rows; }
+  const f = row(); assert.deepEqual([f.fcf, f.ps, f.evs], [undefined, undefined, undefined]);
+  assert.equal(f.aus.filter(x => x === hold.reason).length, 1); onlyDated(hold.reason);
 });

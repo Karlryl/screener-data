@@ -23,7 +23,7 @@
  * 334 bis 397 Tage auseinanderliegen. Sonst null mit Grund und Fehlwert-Marker.
  */
 
-const { norm, cashRunway, periodEnds, jahresFensterAusgerichtet } = require('./snapshot.js');
+const { norm, firstPresent, periodEnds, jahresFensterAusgerichtet } = require('./snapshot.js');
 const { ruleOfX } = require('./axes.js');
 const { annualPeriodEnds, _tagesnummer, ANNUAL_PAIR_MIN_DAYS, ANNUAL_PAIR_MAX_DAYS, annualPairGateReason, periodGateReason } = require('../../lib/annual-pairs.js');
 const { quarterCandidate, g31Shadow, currenciesMatch, g31Variant } = require('../../lib/g31-recency.js');
@@ -142,7 +142,13 @@ function ffoProxyGrowthYoY(s) {
 
 // Cash-Runway in Quartalen (Pre-Revenue/Biotech-Badge): Cash / (Burn/4).
 function cashRunwayQuarters(s) {
-  return cashRunway(s).quarters;
+  const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
+  const fcf = firstPresent(norm(s, 'annualFCF'));
+  if (cash === null || fcf === null) return null;
+  // Cash-generierend = bester (=hoechster) Runway: endlicher Sentinel statt Infinity,
+  // damit q()/Perzentil und JSON (Infinity -> null) den Wert nicht verlieren.
+  if (fcf >= 0) return 9999;
+  return cash / (Math.abs(fcf) / 4);
 }
 
 // Rule-of-X-Begleitspalte (growth-dominant, aus 2 freien Feldern).
@@ -176,8 +182,7 @@ function overviewPeriodExport(p) {
 function overviewMetric(s, opts = {}) {
   const companion = ruleOfXCompanion(s, opts.growthBounds);
   if (opts.specialTrack === 'biotech') {
-    const { quarters, runwayBasis, runwayQuartersCashOnly } = cashRunway(s);
-    return { kind: 'runway-badge', value: quarters, companion, runwayBasis, runwayQuartersCashOnly };
+    return { kind: 'runway-badge', value: cashRunwayQuarters(s), companion };
   }
   const kind = opts.specialTrack === 'reit' ? 'ffo-badge'
     : opts.gpClass === 'degenerate' ? 'revenue-badge' : 'gp';

@@ -8,7 +8,7 @@
   "board": "filter/universum",
   "feld": "ath",
   "op": "null",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo am 08. und 09.02.2001 das Zehnfache des Kurses liefert."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo für den 08. und 09.02.2001 rund das Zehnfache des Kurses lieferte."
  },
  {
   "id": "ath1228-RF.PA-grund",
@@ -19,8 +19,8 @@
   "board": "filter/universum",
   "feld": "aus",
   "op": "contains",
-  "wert": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo für Eurazeo",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo am 08. und 09.02.2001 das Zehnfache des Kurses liefert."
+  "wert": "Abstand zum Allzeithoch wird nicht gezeigt, weil der Höchststand von Eurazeo (damals Eurafrance) erst von Hand geprüft werden muss",
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo für den 08. und 09.02.2001 rund das Zehnfache des Kurses lieferte."
  },
  {
   "id": "ath1228-RF.PA-board",
@@ -31,7 +31,7 @@
   "board": "full/financials",
   "feld": "ath",
   "op": "null",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo am 08. und 09.02.2001 das Zehnfache des Kurses liefert."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo für den 08. und 09.02.2001 rund das Zehnfache des Kurses lieferte."
  },
  {
   "id": "ath1228-RF.PA-board-grund",
@@ -43,7 +43,7 @@
   "feld": "athReason",
   "op": "eq",
   "wert": "reseed-needed",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo am 08. und 09.02.2001 das Zehnfache des Kurses liefert."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-83,9 %), weil Yahoo für den 08. und 09.02.2001 rund das Zehnfache des Kurses lieferte."
  },
  {
   "id": "ath1228-300628.SZ-filter",
@@ -54,7 +54,7 @@
   "board": "filter/universum",
   "feld": "ath",
   "op": "null",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hat."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hatte."
  },
  {
   "id": "ath1228-300628.SZ-grund",
@@ -65,8 +65,8 @@
   "board": "filter/universum",
   "feld": "aus",
   "op": "contains",
-  "wert": "Abstand zum Allzeithoch wird nicht gezeigt, weil Yahoo bei Yealink",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hat."
+  "wert": "Abstand zum Allzeithoch wird nicht gezeigt, weil der Höchststand von Yealink erst von Hand geprüft werden muss",
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hatte."
  },
  {
   "id": "ath1228-300628.SZ-board",
@@ -77,7 +77,7 @@
   "board": "full/tech-hardware",
   "feld": "ath",
   "op": "null",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hat."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hatte."
  },
  {
   "id": "ath1228-300628.SZ-board-grund",
@@ -89,124 +89,8 @@
   "feld": "athReason",
   "op": "eq",
   "wert": "reseed-needed",
-  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hat."
+  "grund": "Der Abstand zum Allzeithoch war am 26.12.2026 falsch (-53,8 %), weil Yahoo den ersten Handelstag (17.03.2017) nicht auf die späteren Gratisaktien umgerechnet hatte."
  },
-  {
-    "id": "pr-d52-1228-CTY-grund",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "CTY",
-    "board": "filter/universum",
-    "feld": "aus",
-    "op": "contains",
-    "wert": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch am",
-    "gruppe": "pr-d52-1228-gruppe-CTY",
-    "grund": "Bei CTY standen am 26.12.2026 nur 7,54 Prozent Abstand zum 52-Wochen-Hoch, nach dem Hoch von Yahoo waren es 30,76 Prozent. Der Wert ist leer und nennt den Grund."
-  },
-  {
-    "id": "pr-d52-1228-CTY-frisch",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "CTY",
-    "board": "filter/universum",
-    "feld": "d52",
-    "op": "between",
-    "min": -36.9,
-    "max": -24.6,
-    "gruppe": "pr-d52-1228-gruppe-CTY",
-    "grund": "Bei CTY standen am 26.12.2026 nur 7,54 Prozent Abstand zum 52-Wochen-Hoch, nach dem Hoch von Yahoo waren es 30,76 Prozent. Nach einem neuen Vollabruf steht wieder ein richtiger Wert da."
-  },
-  {
-    "id": "pr-d52-1228-CHOICEIN.NS-grund",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "CHOICEIN.NS",
-    "board": "filter/universum",
-    "feld": "aus",
-    "op": "contains",
-    "wert": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch am",
-    "gruppe": "pr-d52-1228-gruppe-CHOICEIN.NS",
-    "grund": "Bei CHOICEIN.NS standen am 26.12.2026 wegen einer Aktienteilung 57,65 Prozent Abstand, nach dem Hoch von Yahoo waren es 14,90 Prozent. Der Wert ist leer und nennt den Grund."
-  },
-  {
-    "id": "pr-d52-1228-CHOICEIN.NS-frisch",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "CHOICEIN.NS",
-    "board": "filter/universum",
-    "feld": "d52",
-    "op": "between",
-    "min": -17.9,
-    "max": -11.9,
-    "gruppe": "pr-d52-1228-gruppe-CHOICEIN.NS",
-    "grund": "Bei CHOICEIN.NS standen am 26.12.2026 wegen einer Aktienteilung 57,65 Prozent Abstand, nach dem Hoch von Yahoo waren es 14,90 Prozent. Nach einem neuen Vollabruf steht wieder ein richtiger Wert da."
-  },
-  {
-    "id": "pr-d52-1228-KAYNES.NS-grund",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "KAYNES.NS",
-    "board": "filter/universum",
-    "feld": "aus",
-    "op": "contains",
-    "wert": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch am",
-    "gruppe": "pr-d52-1228-gruppe-KAYNES.NS",
-    "grund": "Bei KAYNES.NS standen am 26.12.2026 57,72 Prozent Abstand von einem Hoch, das älter als 52 Wochen ist, nach Yahoo waren es 40,31 Prozent. Der Wert ist leer und nennt den Grund."
-  },
-  {
-    "id": "pr-d52-1228-KAYNES.NS-frisch",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "KAYNES.NS",
-    "board": "filter/universum",
-    "feld": "d52",
-    "op": "between",
-    "min": -48.4,
-    "max": -32.2,
-    "gruppe": "pr-d52-1228-gruppe-KAYNES.NS",
-    "grund": "Bei KAYNES.NS standen am 26.12.2026 57,72 Prozent Abstand von einem Hoch, das älter als 52 Wochen ist, nach Yahoo waren es 40,31 Prozent. Nach einem neuen Vollabruf steht wieder ein richtiger Wert da."
-  },
-  {
-    "id": "pr-d52-1228-HVPE.L-bleibt",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "HVPE.L",
-    "board": "filter/universum",
-    "feld": "d52",
-    "op": "notNull",
-    "grund": "Der Wert von HVPE.L war am 26.12.2026 richtig und bleibt stehen, der falsche Schlusskurs von Yahoo vom 21.12.2026 zählt nicht als Beleg."
-  },
-  {
-    "id": "pr-d52-1228-NOV.DE-bleibt",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "ticker": "NOV.DE",
-    "board": "filter/universum",
-    "feld": "d52",
-    "op": "notNull",
-    "grund": "Der Wert von NOV.DE liegt nur wegen eines Tageshochs über den Schlusskursen und bleibt stehen."
-  },
-  {
-    "id": "pr-d52-1228-anzahl",
-    "pr": 307,
-    "gueltigAb": "2026-12-29",
-    "gueltigBis": "2027-01-04",
-    "board": "filter/universum",
-    "zaehle": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch am",
-    "feld": "aus",
-    "op": "between",
-    "min": 64,
-    "max": 96,
-    "grund": "Am 26.12.2026 waren es 80 Zeilen von 16.100. Deutlich mehr hieße, dass die Regel richtige Werte leert."
-  },
   {
     "id": "pr0-AAUC.TO-universum-g3-eq",
     "pr": 307,
@@ -253,7 +137,7 @@
     "board": "full/industrials",
     "feld": "fcfMarginPct",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Die FCF-Marge auf dem Board bleibt leer, bis sie von Hand geprüft ist. Am 26.12.2026 stand dort 2,6 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Die FCF-Marge auf dem Board bleibt leer, bis sie von Hand geprüft ist. Am 26.12.2026 stand dort 2,6 Prozent."
   },
   {
     "id": "pr0-HON-industrials-overview.companion-null",
@@ -264,7 +148,7 @@
     "board": "full/industrials",
     "feld": "overview.companion",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 5,6."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 5,6."
   },
   {
     "id": "pr0-HON-universum-fcf-null",
@@ -275,7 +159,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Auch im Filter bleibt die FCF-Marge leer. Am 26.12.2026 stand dort 2,56 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Auch im Filter bleibt die FCF-Marge leer. Am 26.12.2026 stand dort 2,56 Prozent."
   },
   {
     "id": "pr0-HON-universum-ps-null",
@@ -286,7 +170,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. P/S teilt durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 1,97."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. P/S teilte durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 1,97."
   },
   {
     "id": "pr0-HON-universum-evs-null",
@@ -297,7 +181,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. EV/Sales teilt durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 2,22."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. EV/Sales teilte durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 2,22."
   },
   {
     "id": "pr0-HON-universum-aus-contains",
@@ -309,7 +193,7 @@
     "feld": "aus",
     "op": "contains",
     "muster": "^FCF-Marge, P/S und EV/Sales werden nicht gezeigt, weil ",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Der Filter nennt den Grund als Satz."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Der Filter nennt den Grund als Satz."
   },
   {
     "id": "pr0-ALD0.DE-universum-fcf-null",
@@ -320,7 +204,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,56 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,56 Prozent."
   },
   {
     "id": "pr0-ALD0.DE-universum-ps-null",
@@ -331,7 +215,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 1,99."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 1,99."
   },
   {
     "id": "pr0-ALD0.DE-universum-evs-null",
@@ -342,7 +226,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,32."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,32."
   },
   {
     "id": "pr0-HON2.VI-universum-ps-null",
@@ -353,7 +237,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 1,96."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 1,96."
   },
   {
     "id": "pr0-HON2.VI-universum-evs-null",
@@ -364,7 +248,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,25."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,25."
   },
   {
     "id": "pr0-1HON.MI-universum-fcf-null",
@@ -375,7 +259,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die abgespaltene Luftfahrtsparte. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,56 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die abgespaltene Luftfahrtsparte noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Honeywell. Am 26.12.2026 stand dort 2,56 Prozent."
   },
   {
     "id": "pr0-PARADEEP.NS-materials-fcfMarginPct-null",
@@ -521,7 +405,7 @@
     "board": "full/materials",
     "feld": "fcfMarginPct",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Die FCF-Marge auf dem Board bleibt leer, bis sie von Hand geprüft ist. Am 26.12.2026 stand dort 29,2 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Die FCF-Marge auf dem Board bleibt leer, bis sie von Hand geprüft ist. Am 26.12.2026 stand dort 29,2 Prozent."
   },
   {
     "id": "pr0-HL-materials-overview.companion-null",
@@ -532,7 +416,7 @@
     "board": "full/materials",
     "feld": "overview.companion",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 86,5."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 86,5."
   },
   {
     "id": "pr0-HL-universum-fcf-null",
@@ -543,7 +427,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Auch im Filter bleibt die FCF-Marge leer. Am 26.12.2026 stand dort 29,2 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Auch im Filter bleibt die FCF-Marge leer. Am 26.12.2026 stand dort 29,2 Prozent."
   },
   {
     "id": "pr0-HL-universum-aus-contains",
@@ -555,7 +439,7 @@
     "feld": "aus",
     "op": "contains",
     "muster": "^FCF-Marge(, P/S und EV/Sales werden| wird) nicht gezeigt, weil ",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Der Filter nennt den Grund als Satz."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Der Filter nennt den Grund als Satz."
   },
   {
     "id": "pr0-HL-universum-ps-null",
@@ -566,7 +450,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. P/S teilt durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 4,32."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. P/S teilte durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 4,32."
   },
   {
     "id": "pr0-HL-universum-evs-null",
@@ -577,7 +461,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. EV/Sales teilt durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 3,89."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. EV/Sales teilte durch denselben Umsatz und bleibt deshalb leer. Am 26.12.2026 stand dort 3,89."
   },
   {
     "id": "pr0-HCL.DE-universum-fcf-null",
@@ -588,7 +472,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
   },
   {
     "id": "pr0-HCL.DE-universum-ps-null",
@@ -599,7 +483,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
   },
   {
     "id": "pr0-HCL.DE-universum-evs-null",
@@ -610,7 +494,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,57 und 4,13."
   },
   {
     "id": "pr0-HLMI.VI-universum-fcf-null",
@@ -621,7 +505,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
   },
   {
     "id": "pr0-HLMI.VI-universum-ps-null",
@@ -632,7 +516,7 @@
     "board": "filter/universum",
     "feld": "ps",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
   },
   {
     "id": "pr0-HLMI.VI-universum-evs-null",
@@ -643,7 +527,7 @@
     "board": "filter/universum",
     "feld": "evs",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, das Feld bleibt leer. Am 26.12.2026 standen dort 29,2 Prozent FCF-Marge sowie P/S und EV/Sales von 4,59 und 4,14."
   },
   {
     "id": "pr0-HL.SW-universum-fcf-null",
@@ -654,7 +538,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, die FCF-Marge bleibt leer. Am 26.12.2026 stand dort 29,2 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, die FCF-Marge bleibt leer. Am 26.12.2026 stand dort 29,2 Prozent."
   },
   {
     "id": "pr0-1HL.MI-universum-fcf-null",
@@ -665,7 +549,7 @@
     "board": "filter/universum",
     "feld": "fcf",
     "op": "null",
-    "grund": "Der Zwölfmonatsumsatz mischte Zeiträume mit und ohne die verkaufte Mine Casa Berardi. Das gilt auch für diese weitere Notierung von Hecla, die FCF-Marge bleibt leer. Am 26.12.2026 stand dort 29,2 Prozent."
+    "grund": "Der Zwölfmonatsumsatz vom 26.12.2026 enthielt die verkaufte Mine Casa Berardi noch für das ganze Jahr 2025, für 2026 nicht mehr. Das gilt auch für diese weitere Notierung von Hecla, die FCF-Marge bleibt leer. Am 26.12.2026 stand dort 29,2 Prozent."
   },
   {
     "id": "pr0-AAUC-overview-zeile-absent",
@@ -686,7 +570,7 @@
     "board": "full/financials",
     "feld": "fcfMarginPct",
     "op": "null",
-    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; die FCF-Marge auf dem Board bleibt deshalb leer. Am 26.12.2026 stand dort minus 145,4 Prozent."
+    "grund": "Am 26.12.2026 stand der Jahresumsatz aus dem Bericht für das chinesische Festland neben einer Marge aus dem Hongkonger Bericht; die FCF-Marge auf dem Board bleibt deshalb leer. Am 26.12.2026 stand dort minus 145,4 Prozent."
   },
   {
     "id": "pr0-601456.SS-financials-fcfMarginReason-contains",
@@ -698,7 +582,7 @@
     "feld": "fcfMarginReason",
     "op": "contains",
     "wert": "implausible",
-    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; die FCF-Marge bleibt deshalb leer. Am 26.12.2026 stand dort noch minus 145,4 Prozent und kein Grund."
+    "grund": "Am 26.12.2026 stand der Jahresumsatz aus dem Bericht für das chinesische Festland neben einer Marge aus dem Hongkonger Bericht; die FCF-Marge bleibt deshalb leer. Am 26.12.2026 stand dort noch minus 145,4 Prozent und kein Grund."
   },
   {
     "id": "pr0-601456.SS-financials-overview.companion-null",
@@ -709,7 +593,7 @@
     "board": "full/financials",
     "feld": "overview.companion",
     "op": "null",
-    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 427,8, das war nur das Wachstum."
+    "grund": "Am 26.12.2026 stand der Jahresumsatz aus dem Bericht für das chinesische Festland neben einer Marge aus dem Hongkonger Bericht; der Begleitwert Rule of X bleibt mit der Marge leer. Am 26.12.2026 stand dort 427,8, das war nur das Wachstum."
   },
   {
     "id": "pr0-601456.SS-universum-aus-contains",
@@ -720,7 +604,7 @@
     "board": "filter/universum",
     "feld": "aus",
     "op": "contains",
-    "wert": "FCF-Marge wird nicht gezeigt, weil diese Zeile sonst zwei Berichte mischen würde",
-    "grund": "Die Zeile würde den Jahresumsatz aus dem Bericht für das chinesische Festland mit einer Marge aus dem Hongkonger Bericht mischen; der Filter nennt den Grund als Satz. Die Marge selbst stand dort auch vorher nicht."
+    "wert": "FCF-Marge wird nicht gezeigt, weil ein neuer Wert für Guolian Minsheng Securities erst von Hand geprüft werden muss",
+    "grund": "Am 26.12.2026 stand der Jahresumsatz aus dem Bericht für das chinesische Festland neben einer Marge aus dem Hongkonger Bericht; der Filter nennt den Grund als Satz. Die Marge selbst stand dort auch vorher nicht."
   }
 ]

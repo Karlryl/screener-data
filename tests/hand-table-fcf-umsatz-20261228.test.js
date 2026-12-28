@@ -1,7 +1,7 @@
 'use strict';
 // 28.12.2026: four FCF margins stood on a trailing revenue the filings refute for the same twelve months, currency and definition:
-// PARADEEP.NS (-34.1 % instead of -17.5), AAUC (+17.2 % instead of about -16), JAN (15.2 % instead of 18.3) and HL (29.2 % on a sum that
-// mixes a year with a sold mine and nine months without it; its P/S and EV/Sales divide by the same sum). They stay empty with one German
+// PARADEEP.NS (-34.1 % instead of -17.5), AAUC (+17.2 % instead of -16.1), JAN (15.2 % instead of 18.3) and HL (29.2 % on a sum that
+// kept the sold mine's revenue of the whole year 2025; its P/S and EV/Sales divide by the same sum). They stay empty with one German
 // sentence until a person removes the row (reviewHolds); no computed margin is entered.
 
 const assert = require('node:assert/strict');
@@ -70,6 +70,15 @@ const nums = q => (q.match(/\(?[\d,]*\d(\.\d+)?\)?/g) || []).filter(x => /\d,\d/
   .map(x => Number(x.replace(/[(),]/g, '')) * (x.startsWith('(') ? -1 : 1));
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} against ${b}`);
 
+// Every sentence of a reason is a dated finding, a figure of the reports, or a consequence of the hold itself; none speaks of what the vendor or our
+// store holds at the moment of reading, because that may have changed since.
+function onlyDated(reason) {
+  const [first, ...rest] = reason.replace(/(Mio|Mrd)\. /g, '$1.\u00a0').split(/(?<=\.) (?=[A-ZÄÖÜ])/);
+  assert.match(first, /nicht gezeigt, weil .*von Hand geprüft werden (muss|müssen)\.$/, 'the lasting reason is the open check');
+  for (const s of rest) assert.match(s, /20\d\d|^Die Berichte |^Rule of X .*bleib(t|en) deshalb auch leer\.$/, 'undated: ' + s);
+  assert.doesNotMatch(reason, /(^|[^a-zäöüß])(mischt|mischen|stammt|beruht|steckt|steht|liefert|verwendet|nutzt|sonst|hier|weiterhin|derzeit)([^a-zäöüß]|$)/i);
+}
+
 test('the quoted filings give another revenue for the same twelve months, and show how the refuted sum arose', () => {
   const q = t => holdOf(t).sources.map(s => nums(s.quote)), v = fixture.rows;
   for (const t of TICKERS) assert.equal(v[t].end, '2026-09-30');
@@ -87,6 +96,8 @@ test('the quoted filings give another revenue for the same twelve months, and sh
     near((r.ocf - r.capex) / 840850000 * 100, 18.3, 0.05, 'margin of the filings'); }
   { const [first, recast, , cont, fcf] = q('HL'), r = v.HL;
     assert.equal((first[2] - recast[3] + recast[2]) * 1000, r.revenue, 'first filed year, recast nine months'); assert.equal(cont[3] + cont[5], 1503682);
+    const mine = first[2] - cont[3] - cont[6]; assert.equal(mine, 319117, 'the mine in the whole year 2025');
+    assert.ok(holdOf('HL').reason.includes(`der Umsatz der Mine aus dem ganzen Jahr 2025 (${Math.round(mine / 1000)} Mio. USD)`));
     near((fcf[3] + fcf[5]) / 1503682 * 100, 35.3, 0.05, 'margin of the continuing business');
     near(fixture.snapshots.HL.metrics.revenueTTM.value, r.revenue, 1000, 'P/S and EV/Sales divide by the same sum'); }
   for (const t of ['PARADEEP.NS', 'AAUC', 'JAN']) { // here the quote data is right, so the two ratios are not held
@@ -113,4 +124,16 @@ for (const t of TICKERS) test(`${t}: empty with the sentence; red without the ro
     assert.throws(() => check(t, reason), assert.AssertionError);
   });
   const once = prepareSnapshot(packet(t)); assert.deepEqual(prepareSnapshot(once), once);
+});
+
+test('the vendor delivers other figures tomorrow: the fields wait for the check, and no reason speaks of the present', () => {
+  const right = { 'PARADEEP.NS': -17.5, AAUC: -16.1, JAN: 18.3, HL: 35.3 };
+  for (const t of TICKERS) {
+    const s = packet(t), m = s.metrics; m.fcfMarginTTM = { ...m.fcfMarginTTM, value: right[t] }; s.meta.fetchedAt = '2027-03-01T10:00:00Z';
+    if (RATIOS.has(t)) { m.revenueTTM = { ...m.revenueTTM, value: 1503682000 }; m.priceSales = { ...m.priceSales, value: 5.2 }; m.enterpriseToRevenue = { ...m.enterpriseToRevenue, value: 4.7 }; }
+    const row = () => F.buildUniverse({ snapshots: [prepareSnapshot(structuredClone(s))], excluded: new Map([[t, ['test']]]), athEntries: {}, generatedAt: '2026-12-29T12:00:00Z' }).rows[0];
+    withoutRow(t, () => { const f = row(); assert.equal(prepareSnapshot(structuredClone(s)).metrics.fcfMarginTTM.value, right[t], t + ': the new value has arrived'); if (RATIOS.has(t)) assert.deepEqual([f.ps, f.evs], [5.2, 4.7]); });
+    const f = row(); assert.equal(f.fcf, undefined, t); if (RATIOS.has(t)) assert.deepEqual([f.ps, f.evs], [undefined, undefined]);
+    assert.equal(f.aus.filter(x => x === holdOf(t).reason).length, 1, t); onlyDated(holdOf(t).reason);
+  }
 });

@@ -23,7 +23,7 @@ const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
 const { shownGrowthHold, growthReason } = require('../lib/shown-growth-hold.js');
-const { table: knownCases, storeHeld, reviewHold } = require('../lib/financial-known-cases.js');
+const { table: knownCases, storeHeld, reviewHold, scopeBreakReason } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -42,7 +42,6 @@ const SCHEMA = 'findash-export/v1';
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
-const { loadHighDoubts, highDoubtReason, HIGH_DOUBT_START } = require('../lib/high52-check.js'); // interim until PR #264
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
@@ -288,10 +287,10 @@ function withholdWithdrawn(row) {
 
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
- * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, disproved 52-week highs and generation.
+ * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), highDoubts = new Map(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -399,7 +398,10 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const g3 = meta.financialDataIssue ? null : growth3(snapshot);
     // 26.12.2026: an end year the hand table emptied leaves three-year growth empty. Its reason is added only when it speaks of that growth:
     // the other annual holds explain a one-year growth or a missing revenue and would mislead here.
-    if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
+    // 28.12.2026: a listing whose years change scope (scopeBreak rows) gets its one sentence there, whichever years the vendor sends.
+    const scope = g3 === null && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
+    if (scope) aus.push(scope);
+    else if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
       const cell = snapshot.annual?.annualRev?.[i], reason = cell?.value === null ? (cell.financialMissing || cell.financialCorrection)?.reason : null;
       if (reason && /Dreijahreswachstum|wachstum über drei Jahre/i.test(reason)) aus.push(reason);
     }
@@ -434,11 +436,6 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     withholdForeign(row);
     withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
-    // 28.12.2026 (lib/high52-check.js): a distance the own closes prove wrong is empty with its reason, until PR #264 takes the high daily.
-    if (row.d52 !== null && row.d52 !== undefined && highDoubts.has(ticker)) {
-      row.d52 = null;
-      row.aus.push(highDoubtReason(highDoubts.get(ticker)));
-    }
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
@@ -507,7 +504,6 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');
     if (row.d52 != null && (row.d52 < -100 || row.d52 > 0)) errors.push(where + ': invalid d52');
     if (row.aus.includes('d52-implausible') && row.d52 != null) errors.push(where + ': inconsistent d52 reason');
-    if (row.d52 != null && row.aus.some(a => a.startsWith(HIGH_DOUBT_START))) errors.push(where + ': d52 beside a disproved 52-week high');
     // A stale-price hold empties every value that rests on the same Yahoo quote message.
     if (row.aus.some(a => a.endsWith(STALE_PRICE_RETURN)) && ['pe', 'fpe', 'dy', 'd52'].some(k => row[k] != null)) errors.push(where + ': price-dependent value beside a stale quote hold');
     if (row.fcf != null && row.fcf > r40.MAX_FCF_MARGIN_PCT) errors.push(where + ': invalid fcf');
@@ -565,9 +561,7 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const highDoubts = loadHighDoubts(pricesDir, snapshots, index.generated_at.slice(0, 10));
-  if (highDoubts.size) console.log('[filter] 52-week high disproved by own closes: ' + highDoubts.size);
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, highDoubts, generatedAt: index.generated_at });
+  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');
