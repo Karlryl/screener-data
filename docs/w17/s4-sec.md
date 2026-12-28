@@ -595,7 +595,7 @@ Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and so
   Equal equity excuses nothing. A rounded repeat (up to 0.1 %) is no change. An amount that is the total of another day is a wrong date and is ignored.
 - A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`).
 
-Wrong figures this takes out of the store, each looked up in both filings (total assets in USD million, the total of another day under this day):
+Wrong figures this takes out of the store, each looked up in the data sets of both filings (total assets in USD million; before: the total of another day under this day):
 
 | Firm | Day | Before | Printed |
 | --- | --- | --- | --- |
