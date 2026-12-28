@@ -168,11 +168,11 @@ function profitStreakOf(ticker, day = dataDay()) {
  */
 function officialProfitStreak(snapshot) {
   const a = snapshot.annual || {}, op = norm(snapshot, 'annualOpInc'), ni = norm(snapshot, 'annualNetIncome');
-  const _fys = Array.from({ length: Math.max(op.length, ni.length) }, (_, i) => {
-    const end = a.annualOpIncEnds?.[i] || a.annualNetIncomeEnds?.[i];
-    return typeof end === 'string' && end.slice(5, 7) === '12' ? Number(end.slice(0, 4)) : null;
-  });
-  return profitStreak(null, { _fys, annualOpInc: op, annualNetIncome: ni });
+  const ends = Array.from({ length: Math.max(op.length, ni.length) }, (_, i) => a.annualOpIncEnds?.[i] || a.annualNetIncomeEnds?.[i] || null);
+  const _fys = ends.map((end) => (typeof end === 'string' && end.slice(5, 7) === '12' ? Number(end.slice(0, 4)) : null));
+  // The record has no filing date per year, but it has the end of each: those stand in for the distance rule, so a missing year stops the
+  // streak here too, also where no year has a label.
+  return profitStreak(null, { _fys, annualFiled: ends, annualOpInc: op, annualNetIncome: ni });
 }
 
 /** Nur fuer Tests: Karte zuruecksetzen bzw. setzen. */

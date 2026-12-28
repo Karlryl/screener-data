@@ -43,7 +43,7 @@ const SCHEMA = 'findash-export/v1';
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
-const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js'); // interim until PR #264
+const { loadContradictedHighs, HIGH_CONTRADICTED, RATE_FIELDS } = require('../lib/high52-check.js'); // interim until PR #264
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt zb g3b dyb'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq zb g3b dyb'.split(' ');
@@ -584,16 +584,20 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   // Official figures only: every other stored listing stays findable by name and price, without a company figure.
+  // The check of the 52-week high needs the exchange rate of the day the high was taken. That field gives a firm's reporting currency away, so
+  // the check gets it beside the price and only its verdict, a ticker to withhold, comes back.
+  const forHighs = [...snapshots];
   if (officialOnly()) {
     if (!namesDir) throw new Error('official figures only: --names-dir with the stored snapshots is missing');
     for (const file of snapshotFiles(namesDir)) {
-      const other = namesOnly(readJson(path.join(namesDir, file)), reportFinancial);
+      const stored = readJson(path.join(namesDir, file)), other = namesOnly(stored, reportFinancial);
       if (!text(other.meta.ticker) || tickers.has(other.meta.ticker)) continue;
       tickers.add(other.meta.ticker); snapshots.push(other); excluded.set(other.meta.ticker, [NO_OFFICIAL]);
+      forHighs.push({ meta: Object.fromEntries(['ticker', ...RATE_FIELDS].map(k => [k, stored.meta?.[k]])), price: other.price, metrics: other.metrics });
     }
   }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const contradictedHighs = loadContradictedHighs(pricesDir, snapshots, index.generated_at.slice(0, 10));
+  const contradictedHighs = loadContradictedHighs(pricesDir, forHighs, index.generated_at.slice(0, 10));
   const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);

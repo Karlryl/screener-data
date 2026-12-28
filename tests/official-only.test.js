@@ -286,7 +286,7 @@ const child = (on, code) => {
     }
     const left = got.second.rows.find((r) => r.t === 'GONE.X'); assert.equal(left.d52 ?? null, null); assert.match(left.aus.join(' '), /52-Wochen-Hoch wird nicht gezeigt, weil nicht belegt ist/);
     assert.ok(got.events.length && got.events.every((e) => e === 'missing metric-held')); assert.ok(child(true, code('2027-07-01')).events.includes('stale metric-recheck-due'), 'a passed deadline is reported');
-    assert.match(fs.readFileSync(path.join(ROOT, 'scripts/write-filter-universe.js'), 'utf8'), /namesOnly\(readJson\(path\.join\(namesDir, file\)\), reportFinancial\)/);
+    assert.match(fs.readFileSync(path.join(ROOT, 'scripts/write-filter-universe.js'), 'utf8'), /stored = readJson\(path\.join\(namesDir, file\)\), other = namesOnly\(stored, reportFinancial\)/);
     // An official record takes the high from the stored snapshot too, with the hold of the pull.
     const raw = path.join(TMP, 'raw-held'); fs.cpSync(path.join(TMP, 'raw'), raw, { recursive: true });
     const s = JSON.parse(fs.readFileSync(path.join(raw, 'AAPL.json'), 'utf8')); s.metrics.fiftyTwoWeekHigh = { value: null, financialMissing: { reasonCode: 'metric-held', reason: holds[0].reason + ' Yahoo', caseId: 'x', originalVendorRow: null, revision: 'x' } };

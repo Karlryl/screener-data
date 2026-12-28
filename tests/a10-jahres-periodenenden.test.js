@@ -165,9 +165,9 @@ check('KEINE Scoring-Datei liest die neuen Felder (Substrat-Zusicherung)', () =>
   const path = require('path');
   const dir = path.join(__dirname, '..', 'src', 'scoring');
   const treffer = [];
-  // One reader is allowed (W17, shadow until the switch): officialProfitStreak takes the year of the last loss from the end of its own row.
-  // It names a year for the page and moves no score. One more mention in that file, or one in any other file, is red.
-  const NAMES_A_YEAR = { file: 'profit-streak.js', mention: 'const end = a.annualOpIncEnds?.[i] || a.annualNetIncomeEnds?.[i];' };
+  // One reader is allowed (W17, shadow until the switch): officialProfitStreak takes the year of the last loss, and whether a year is
+  // missing, from the ends of its own rows. It counts years for the page and moves no score. One more mention in that file, or one in any other file, is red.
+  const NAMES_A_YEAR = { file: 'profit-streak.js', mention: '(_, i) => a.annualOpIncEnds?.[i] || a.annualNetIncomeEnds?.[i] || null);' };
   (function walk(d) {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name);
