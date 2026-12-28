@@ -73,6 +73,7 @@ const { newestQtrSuspect, annualCurrencyLeak } = require('../src/scoring/lamps.j
 const { route } = require('../src/scoring/router.js');
 const axesFns = require('../src/scoring/axes.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
+const { shownGrowthHold } = require('../lib/shown-growth-hold.js'); // #301: one rule for boards, filter, excluded list and this board
 const { g31Variant, g31Shadow, g31Export, g31Last, withG31Variant } = require('../lib/g31-recency.js');
 const { comparisonShown } = require('../lib/comparison-ends.js');
 const { newerPeriodFacts, newerPeriodLabel, validNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4, 22.11.2026
@@ -705,6 +706,10 @@ function sammleKandidaten(opts = {}) {
     if ((generatedMs - quartalsEndeMs) / 86400000 > MAX_FISCAL_AGE_DAYS) {
       abgewiesen.veraltet++; continue;
     }
+
+    // #301 (28.12.2026): growth the shared rule withholds on the boards is no growth here either, so neither it nor a sum
+    // built on it is shown. Last gate on purpose: a name that fails another gate keeps being counted there.
+    if (shownGrowthHold(snapshot)) { abgewiesen.keinWachstum++; continue; }
 
     // P87: Schatten aus derselben Datei, durch dieselben Tore; aendert keine Auswahl.
     const fcfSchatten = fcfMarginStmtFY(snapshot);
