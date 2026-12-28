@@ -1,9 +1,9 @@
 'use strict';
-// tests/sec-year-pairs.test.js: two fiscal years out of one filing (lib/sec-year-pairs.js, W17, method decision of 2026-12-28, points 5 and 6).
+// tests/sec-long-years.test.js: two fiscal years out of one filing (lib/sec-long-years.js, W17, method decision of 2026-12-28, points 5 and 6).
 // Fortune Brands is cut from its stored pages and companyfacts; the made-up firm prints three years of flows in every 10-K, as real ones do.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const { officialStatements } = require('../lib/sec-official-statements.js');
-const { yearPairs } = require('../lib/sec-year-pairs.js');
+const { yearPairs } = require('../lib/sec-long-years.js');
 const ASOF = '2026-12-19', M = 1e6, EX = 'RevenueFromContractWithCustomerExcludingAssessedTax';
 const accnOf = (k) => `0000000001-${String(k + 1).slice(2)}-000001`;
 const PRETAX = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest';
@@ -60,7 +60,7 @@ test('old 100, the comparison year newly 70: each pair stays on its own basis', 
 });
 
 test('Fortune Brands: the spin-off of 2022 is no fall, year by year from the pages', () => {
-  const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-year-pairs', 'fbin.json'), 'utf8')), options = { asOf: ASOF, sic: f.sic, filings: f.filings, prints: f.prints };
+  const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-long-years', 'fbin.json'), 'utf8')), options = { asOf: ASOF, sic: f.sic, filings: f.filings, prints: f.prints };
   const official = officialStatements(f.facts, options), r = yearPairs(f.facts, official, { ...options, years: 7 }), one = (x) => Math.round(x * 10) / 10;
   assert.deepEqual(of(r, 'revenue').map((p) => p.map(one)), [[4463.2, 4609], [4609, 4626.2], [4626.2, 4723], [4723, 4801.1], [4801.1, 3621.3], [6090.3, 5764.6]]);
   assert.ok(r.pairs.every((p) => p.operatingIncome.newer > 0 && p.operatingIncome.older > 0));

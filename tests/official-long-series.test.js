@@ -1,15 +1,15 @@
 'use strict';
-// tests/official-year-pairs.test.js: the pairs of fiscal years in the scoring snapshot (lib/official-snapshot.js, W17) and how far back the scoring reads them.
+// tests/official-long-series.test.js: the pairs of fiscal years in the scoring snapshot (lib/official-snapshot.js, W17) and how far back the scoring reads them.
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
 const { officialSnapshot } = require('../lib/official-snapshot.js');
 const { officialStatements } = require('../lib/sec-official-statements.js');
-const { yearPairs } = require('../lib/sec-year-pairs.js');
+const { yearPairs } = require('../lib/sec-long-years.js');
 const { cycleYears, refuseMeasured, OPTION } = require('../lib/cycle-window.js');
 const { comparedYears } = require('../src/scoring/score.js');
 const { capitalEfficiency, roicStability } = require('../src/scoring/axes.js');
 const load = (...at) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', ...at), 'utf8'));
 const RAW = load('official-snapshot', 'raw.json').AIR, PARTS = load('official-snapshot', 'parts.json'), ASOF = '2026-12-19';
-const fbin = (() => { const f = load('sec-year-pairs', 'fbin.json'), opt = { asOf: ASOF, sic: f.sic, filings: f.filings, prints: f.prints }, s = officialStatements(f.facts, opt);
+const fbin = (() => { const f = load('sec-long-years', 'fbin.json'), opt = { asOf: ASOF, sic: f.sic, filings: f.filings, prints: f.prints }, s = officialStatements(f.facts, opt);
   return { ...s, cik: f.cik, sic: f.sic, yearPairs: yearPairs(f.facts, s, opt) }; })();
 const change = (fn) => { const c = structuredClone(fbin); fn(c); return c; };
 const build = (statements, raw = RAW) => officialSnapshot(raw, { statements, fx: { rates: PARTS.usdPerUnit } });

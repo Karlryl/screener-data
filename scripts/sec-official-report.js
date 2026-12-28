@@ -18,7 +18,7 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
-const { yearPairs } = require('../lib/sec-year-pairs.js');
+const { yearPairs } = require('../lib/sec-long-years.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
