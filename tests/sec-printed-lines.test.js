@@ -369,6 +369,9 @@ test('net income stands before the claims of the preferred holders: neither the 
   // No claims at all: the name of the common stockholders is proven by the way from the profit of all; without that way it stays empty (Royal Gold).
   const gold = (v, all = ['own:NetAndComprehensive', 'Net income and comprehensive income', 332479]) => [tax(-93613), all, minority(-456), [':NetIncomeLoss', 'Net income and comprehensive income attributable to Royal Gold common stockholders', v]];
   assert.deepEqual([net(gold(332023)), net(gold(331000)), net(gold(332023, ['own:X', 'Result', 332479]))], [[332023, 'before-preferred-dividends'], open, open]);
+  // Dow, third quarter of 2025: the minorities are as large as the profit left. As large a claim beside them leaves both readings open; a claim alone is one.
+  const dow = (...between) => net([tax(65), [':ProfitLoss', 'Net income (loss)', 124], ...between, [':NetIncomeLoss', 'Net income (loss) available for Dow Inc. common stockholders', 62]]), pref = [':PreferredStockDividendsIncomeStatementImpact', 'Preferred stock dividends', 62];
+  assert.deepEqual([dow(minority(62)), dow(minority(62), pref), dow(pref)], [[62, 'before-preferred-dividends'], open, after]);
   // A preferred claim on a subsidiary is the minorities' (Sun Communities), a new value of such shares is a cost (Intuitive Machines): both leave the row alone.
   for (const label of ['Less: preferred dividends of subsidiaries', 'Preferred OP units', 'Change in fair value of preferred stock liability']) assert.deepEqual(net([tax(-10), [':ProfitLoss', 'Net income', 100], ['own:X', label, -5], [':NetIncomeLoss', 'Net income attributable to the company', 95]]), [95, null], label);
 });
