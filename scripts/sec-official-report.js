@@ -15,7 +15,7 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
-const { statementPages, readPage } = require('../lib/sec-statement-page.js');
+const { statementPages, ownConcepts, readPage } = require('../lib/sec-statement-page.js');
 const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
@@ -159,7 +159,7 @@ function printedStatements(opt, cik, facts, withdrawn) {
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
     const found = statementPages(text('FilingSummary.xml'));
-    prints[doc.accn] = ['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind)));
+    prints[doc.accn] = ownConcepts(['income', 'cash', 'balance'].flatMap((kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind))));
   }
   return withAccuracy(prints, accuracyOf(opt.accuracy, cik));
 }
@@ -562,4 +562,4 @@ async function main(args) {
 }
 
 if (isMainThread && require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e); process.exitCode = 1; });
-module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
+module.exports = { notRead, offPage, losesRows, loadFacts, printedSets, printedStatements, compare, compareYears, seriesDifference, cutOver, summarise, vendorNewest, drawSample, questions };
