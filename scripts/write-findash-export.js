@@ -394,6 +394,9 @@ function kartenFelder(ticker, snapshotStore) {
   return { ...rest, ...(abl.fcfAnzeige || fcfAnzeigeAus(null)) };
 }
 
+/** 28.12.2026: is the FCF margin withheld by the hand table (002939.SZ)? @param {object|null} snap Prepared snapshot. @returns {boolean} */
+function fcfMarginHeld(snap) { return Boolean(snap?.metrics?.fcfMarginTTM?.financialMissing); }
+
 /**
  * The FCF margin of one snapshot for the card with source and period, or (no margin keys) its reason code.
  * @param {object|null} snap Snapshot after the FCF overlay (scripts/fcf-ttm-overlay.js), null when none.
@@ -405,6 +408,7 @@ function fcfAnzeigeAus(snap) {
   if (!snap) return leer('no-snapshot');
   const meta = snap.meta || {};
   if (meta.fcfMarginTTMSuppressed) return leer('suppressed');
+  if (fcfMarginHeld(snap)) return leer('implausible'); // the sentence is in financialDataReasons
   const v = metricVal(snap, 'fcfMarginTTM');
   if (!Number.isFinite(v)) {
     const code = typeof meta.fcfMarginTTMReason === 'string' ? meta.fcfMarginTTMReason : '';
@@ -445,6 +449,7 @@ const { smallcapCapStatus } = require('../lib/size-exits.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
+const { shownGrowthHold } = require('../lib/shown-growth-hold.js');
 const { readValueFlags, valueFlagProblems } = require('../lib/value-open-items.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow, homeListingIndex, dupIssuerRankGrund } = require('../lib/dup-issuer-shadow-table.js');
 const { loadRegistry, computeClassesShadow, deviationPct } = require('../lib/mcap-classes-shadow.js');
@@ -532,6 +537,7 @@ function snapAbleitungenFuer(ticker, snapshotStore = 'main') {
     correctedMarketCap: marketCapGuard.table[ticker] ? snap?.marketCap?.value : null,
     overviewHold: overviewGrowthHold(ticker, snap),
     wachstum: snap ? revGrowthLeg(snap) : null,
+    growthHold: snap && typeof shownGrowthHold === 'function' ? shownGrowthHold(snap) : null,
     meta: snap ? snap.meta : null, // issuer of the shown listing, for the held-sibling hint
     // Newest stored quarter end with a value, for the hint `neuerer-bericht` (a later report than the shown period). Self-contained:
     // tests/smallcap-store-evidence-p159.test.js extracts this function without the module's other bindings.
@@ -553,6 +559,7 @@ function snapAbleitungenFuer(ticker, snapshotStore = 'main') {
     fcfSchatten: snap ? fcfSchattenJeAlpha(snap, ticker) : null, // P87, additiv
     // Card data contract 23.11.2026; inert where this function is extracted without the module (P159 test).
     fcfAnzeige: typeof fcfAnzeigeAus === 'function' ? fcfAnzeigeAus(snap) : null,
+    fcfHeld: typeof fcfMarginHeld === 'function' && fcfMarginHeld(snap),
     // Stufe 4 label `newerPeriod`, compact facts only. typeof: tests/smallcap-store-evidence-p159.test.js extracts this function
     // without the module's bindings (like g31Export above); the writer itself always has the helper.
     newerPeriodFacts: snap && typeof newerPeriodFacts === 'function' ? newerPeriodFacts(snap, dataDay(), nextReportOf(ticker)) : null,
@@ -841,12 +848,12 @@ function ffoGrund(s) {
 }
 
 // EX-03: the live reason for an empty revGrowthYoYPct is the G31 v1 candidate's own missing reason
-// (lib/g31-recency.js, the same text as g31Shadow.v1.reason, which stays untouched).
+// (lib/g31-recency.js); shared display holds below take precedence over a numeric shadow.
 const WACHSTUM_GRUND_FEHLT = 'Grund nicht im Datenstand: Die Wachstumsrechnung dieses Exports nennt für das leere Umsatzwachstum keinen Grund.';
 /** Appends ffoReason and revGrowthReason (absent where they do not apply). The mappers call it right after the growth
  * fields, so the P88 and G31 shadow keys keep their place at the end of the row.
  * @param {object} out Mapped board or overview row. @param {*} snapshotStore 'smallcap' or anything else (main).
- * @returns {object} The same row; no existing key changes. */
+ * @returns {object} The same row, with shared growth holds applied before provenance. */
 function ergaenzeTextGruende(out, snapshotStore) {
   const flat = Object.hasOwn(out, 'overviewKind');
   if ((flat ? out.overviewKind : out.overview?.kind) === 'ffo-badge' && (flat ? out.overviewValue : out.overview.value) === null) {
@@ -855,6 +862,35 @@ function ergaenzeTextGruende(out, snapshotStore) {
   if (out.revGrowthYoYPct === null && Object.hasOwn(out, 'g31Shadow')) {
     const v1 = out.g31Shadow?.v1;
     out.revGrowthReason = (v1 && v1.pct === null && v1.reason) || (!v1 && out.g31Shadow?.reason) || WACHSTUM_GRUND_FEHLT;
+  }
+  if (Object.hasOwn(out, 'runwayQuarters')) return out;
+  const derivations = snapAbleitungenFuer(out.ticker, snapshotStore === 'smallcap' ? 'smallcap' : 'main');
+  // Without its margin the companion would silently fall back to growth alone, so it goes with a withheld margin.
+  if (derivations.fcfHeld) {
+    if (flat) out.overviewCompanion = null;
+    else if (out.overview) out.overview.companion = null;
+  }
+  const hold = derivations.growthHold;
+  const kind = flat ? out.overviewKind : out.overview?.kind;
+  const companion = flat ? out.overviewCompanion : out.overview?.companion;
+  const badgeValue = kind === 'revenue-badge' ? (flat ? out.overviewValue : out.overview?.value) : null;
+  if (hold && (out.revGrowthYoYPct != null || companion != null || badgeValue != null)) {
+    if (out.revGrowthYoYPct != null) out.revGrowthReason = hold.reason;
+    for (const key of Object.keys(out)) if (key.startsWith('revGrowth') && key !== 'revGrowthReason') out[key] = null;
+    out.revGrowthBasis = 'none';
+    out.g31Shadow = { v1: { pct: null, basis: 'none', periodEnd: null, reason: out.revGrowthReason } };
+    out.g31Hinweis = DEFINITION_HINTS.get(out.ticker) ?? null;
+    if (flat) out.overviewCompanion = null;
+    else if (out.overview) out.overview.companion = null;
+    if (kind === 'revenue-badge') {
+      if (flat) out.overviewValue = null;
+      else out.overview.value = null;
+      out.overviewPeriod = { basis: 'none', periodEnd: null, priorPeriodEnd: null, reason: hold.reason };
+      out.overviewValueLegacy = null;
+      out.overviewPeriodLegacy = null;
+      if (out.g31OverviewShadow) out.g31OverviewShadow = { value: null, reason: hold.reason };
+    }
+    setNewerPeriod(out, derivations.newerPeriodFacts);
   }
   return out;
 }
