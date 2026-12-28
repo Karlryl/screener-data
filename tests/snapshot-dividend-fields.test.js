@@ -31,7 +31,9 @@ check('presence: three fields in the neighbour shape, ratios in percent', () => 
   for (const k of ['dividendYield', 'payoutRatio', 'fiftyTwoWeekHigh']) {
     const m = s.metrics[k];
     assert.ok(m && typeof m === 'object', k + ' missing');
-    assert.strictEqual(Object.keys(m).sort().join(','), shape, k + ' shape differs from pe');
+    // The high also carries the time of its quote message, here unknown and stored as null.
+    const { regularMarketTime, ...rest } = m; assert.strictEqual(regularMarketTime, k === 'fiftyTwoWeekHigh' ? null : undefined, k + ' message time');
+    assert.strictEqual(Object.keys(rest).sort().join(','), shape, k + ' shape differs from pe');
     assert.strictEqual(m.source, s.metrics.pe.source, k + ' source');
     assert.strictEqual(m.asOf, AS_OF, k + ' asOf');
   }

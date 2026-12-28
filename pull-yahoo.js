@@ -1727,6 +1727,43 @@ function _quoteTime(v) {
   return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
 }
 
+// A message time counts only when it was not in the future for the clock that received the message. Judged against a later
+// clock, a wrong future time would turn into a known one as soon as that moment has passed.
+function _usableQuoteTime(v, receivedAt) {
+  const iso = _quoteTime(v), received = _quoteTime(receivedAt);
+  return iso && received && iso <= received ? iso : null;
+}
+
+// The one place that judges the message time of an answer, called where the answer arrives (daily quote, quoteSummary price).
+// It replaces the raw regularMarketTime by its two results, so no later step of the pull, whose clock has moved on, can judge again:
+//   quoteTimes.high       time of the 52-week high, or null when unknown (missing, invalid or ahead of the clock on arrival)
+//   quoteTimes.marketCap  the vendor's stamp as sent, for the market cap only (stale-price gate and floor carrier have their own rules)
+// An answer that was received already passes unchanged.
+function _receiveAnswer(answer, receivedAt) {
+  if (!answer || typeof answer !== 'object' || answer.quoteTimes) return answer;
+  const { regularMarketTime, ...rest } = answer;
+  return { ...rest, quoteTimes: Object.freeze({ high: _usableQuoteTime(regularMarketTime, receivedAt), marketCap: _quoteTime(regularMarketTime) }) };
+}
+
+// The one builder of a 52-week high (full pull and daily quote): it always carries the time judged on arrival, null included.
+// A missing field therefore only means a file from before 28.12.2026.
+function _highMetric(value, source, confidence, asOf, quoteTimes) {
+  const high = _metric(value, source, confidence, asOf);
+  return high && { ...high, regularMarketTime: quoteTimes?.high ?? null };
+}
+
+// A stored time, null included, is final and only read. A file from before 28.12.2026 has the time only at the market cap, so
+// every writer that changes the market cap secures it here FIRST: judged once by the market cap's own asOf, so with a
+// valid asOf the day on which an old file is first touched changes nothing. (Where an earlier full pull kept the old accounts, that asOf
+// is a little later than the arrival; the file does not tell.) Without an asOf only the clock of this run is left, and that day counts
+// (0 of 16,100 stored files on 26.12.2026).
+function _secureHighTime(snapshot, now) {
+  const high = snapshot?.metrics?.fiftyTwoWeekHigh, cap = snapshot?.marketCap;
+  if (!high) return null;
+  if (high.regularMarketTime === undefined) high.regularMarketTime = _usableQuoteTime(cap?.regularMarketTime, _quoteTime(cap?.asOf) ?? now);
+  return high.regularMarketTime;
+}
+
 // Reference day of a stale-price hold: the workflow day when it is a real day, else this pull's own clock day. A raw
 // malformed RUN_DATE_UTC counted no age, so a known stale value lost its hold and was shown again.
 const _holdRunDay = asOf => sizeExitRunDay(process.env, () => Date.parse(asOf));
@@ -2243,7 +2280,8 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
   const fd = yahoo.financialData || {};
   const ks = yahoo.defaultKeyStatistics || {};
   const ap = yahoo.assetProfile || {};
-  const pr = yahoo.price || {};
+  const pr = _receiveAnswer(yahoo.price, asOf) || {}; // pullAll received it already; a direct caller hands over the raw answer here
+  const { quoteTimes } = pr;
   const isHist = (yahoo.incomeStatementHistory && yahoo.incomeStatementHistory.incomeStatementHistory) || [];
   const isHistQ = (yahoo.incomeStatementHistoryQuarterly && yahoo.incomeStatementHistoryQuarterly.incomeStatementHistory) || [];
   const cfHist = (yahoo.cashflowStatementHistory && yahoo.cashflowStatementHistory.cashflowStatements) || [];
@@ -2719,8 +2757,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
     // MODULES) carried the value.
     marketCap: (function() {
       const m = _metric(_y(sd, 'marketCap') ?? _y(pr, 'marketCap'), SRC, CONF, asOf);
-      const t = _quoteTime(_y(pr, 'regularMarketTime'));
-      if (m && t) m.regularMarketTime = t;
+      if (m && quoteTimes?.marketCap) m.regularMarketTime = quoteTimes.marketCap;
       return m;
     })(),
     metrics: {
@@ -2747,7 +2784,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
             : Number.isFinite(_y(sd, 'dividendYield')) && _y(sd, 'dividendYield') > 0 ? 'zahlt' : 'unbekannt',
         SRC, CONF, asOf),
       payoutRatio:      _metric(Number.isFinite(_y(sd, 'payoutRatio')) ? _y(sd, 'payoutRatio') * 100 : null, SRC, CONF, asOf),
-      fiftyTwoWeekHigh: _metric(Number.isFinite(_y(sd, 'fiftyTwoWeekHigh')) ? _y(sd, 'fiftyTwoWeekHigh') : null, SRC, CONF, asOf),
+      fiftyTwoWeekHigh: _highMetric(Number.isFinite(_y(sd, 'fiftyTwoWeekHigh')) ? _y(sd, 'fiftyTwoWeekHigh') : null, SRC, CONF, asOf, quoteTimes),
       // Tag 219 (audit F2/F3 HIGH): Yahoo provides true EBITDA + Enterprise
       // Value pre-computed; ev-ebitda.js currently uses opInc*1.2 heuristic
       // and reconstructs EV from mcap+totalDebt-totalCash. Native fields are
@@ -3978,6 +4015,7 @@ function preserveMissingMarketCap(outputDir, stock, observedAt, source, { keepSt
     throw new Error('Cannot preserve invalid snapshot for ' + stock.ticker);
   }
   retainStalePriceHold(snapshot, snapshot, observedAt.slice(0, 10));
+  _secureHighTime(snapshot, observedAt);
   snapshot.marketCap = { value: null, source, confidence: 0, asOf: observedAt, missing: true };
   // Empty responses invalidate size but do not confirm existence. Carry that
   // distinction through cold SmallCap workers to the restored merge baseline.
@@ -4056,6 +4094,7 @@ function mergeSmallcapSnapshots(incomingDir, outputDir) {
       // A carrier only updates an existing baseline; a firm never stored stays absent.
       if (!fs.existsSync(target)) continue;
       const stored = JSON.parse(fs.readFileSync(target, 'utf8'));
+      _secureHighTime(stored, incoming.marketCap.asOf);
       stored.marketCap = incoming.marketCap;
       writeFileAtomic(target, JSON.stringify(stored));
       floorExits++;
@@ -4636,7 +4675,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       existing = JSON.parse(fs.readFileSync(fp, 'utf8'));
     }
     const previousQuote = { marketCap: { ...existing.marketCap }, meta: { stalePriceHold: existing.meta?.stalePriceHold } };
-    const q = suppliedQuote ?? await _gatedQuote(stock.yahoo_symbol, stock.ticker + '/quote-only'); // BH-043 gate + F-PY-102 abortable
+    const q = suppliedQuote ?? _receiveAnswer(await _gatedQuote(stock.yahoo_symbol, stock.ticker + '/quote-only'), new Date().toISOString()); // BH-043 gate + F-PY-102 abortable
     if (!Number.isFinite(q && q.marketCap)) {
       throw new Error('price-only refused: quote without finite marketCap - full pull decides');
     }
@@ -4696,6 +4735,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     _stampTradingFxSource(existing, tradingFx.provenance);
     existing.meta = existing.meta || {};
     _stampeHandelskurs(existing.meta, tradingFx);
+    const heldAt = _secureHighTime(existing, newAsOf); // before the market cap below takes this message's time, also without a price
     if (q.regularMarketPrice != null) {
       // audit fix BH-045: stamp asOf only when a price was actually written. The
       // unconditional stamp (moved) previously marked the F-CI-016 freshness gate's
@@ -4734,6 +4774,18 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // (provenance of the raw quote); the stored regularMarketPrice number is in
       // USD per meta.priceCurrency — these are intentionally distinct.
       if (existing.price.currency == null) existing.price.currency = q.currency;
+      // 25.12.2026: the high of the same quote message. Beside today's price the one of the last full pull (up to 30 days old) missed every
+      // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
+      // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
+      // 27.12.2026: so it does when Yahoo sends an older message than the stored high's (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
+      // The high keeps its own quote time (_highMetric, _secureHighTime), because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
+      // and a message without a time does not replace a high whose time is known (none of the 15,911 quotes read on 25.12. was such a message).
+      const sentAt = q.quoteTimes?.high ?? null; // judged on arrival, never here
+      const high = Number.isFinite(q.fiftyTwoWeekHigh) ? q.fiftyTwoWeekHigh * tradingFactor : null;
+      const olderOrUndated = existing.metrics?.fiftyTwoWeekHigh?.value > 0 && heldAt && !(sentAt >= heldAt);
+      if (!olderOrUndated && Number.isFinite(high) && high > 0) {
+        (existing.metrics ??= {}).fiftyTwoWeekHigh = _highMetric(high, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf, q.quoteTimes);
+      }
     }
     if (q.marketCap != null) {
       existing.marketCap = existing.marketCap || {};
@@ -4753,8 +4805,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // Vorgangs um Millisekunden auseinanderlaufen — zwei Wahrheiten fuer einen Schreibakt.
       existing.marketCap.asOf = newAsOf;
       // Same rule for the quote time: written with the value or removed, never left from an older quote.
-      const quoteTime = _quoteTime(q.regularMarketTime);
-      if (quoteTime) existing.marketCap.regularMarketTime = quoteTime;
+      if (q.quoteTimes?.marketCap) existing.marketCap.regularMarketTime = q.quoteTimes.marketCap;
       else delete existing.marketCap.regularMarketTime;
       // Review 19.09.: das `||` liess die alte Herkunft `yahoo_quoteSummary` auf einem Wert
       // stehen, den GERADE der Quote-Weg geschrieben hat — dieselbe Luege wie beim Stempel,
@@ -4796,7 +4847,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         throw new Error('price-only floor: stale snapshot removal failed: ' + deleteFailures[0].error);
       }
       recordSizeExit(stock.ticker, mcapNow, MIN_MCAP, newAsOf, 'price-only');
-      writeFloorExitCarrier(outputDir, stock, existing.marketCap, MIN_MCAP, newAsOf, { time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap });
+      writeFloorExitCarrier(outputDir, stock, existing.marketCap, MIN_MCAP, newAsOf, { time: q.quoteTimes?.marketCap, currency: q.currency, rawValue: q.marketCap });
       throw new Error('price-only floor: mcap=' + (mcapNow/1e9).toFixed(2) + 'B < $' + formatSizeFloor(MIN_MCAP) + 'B — snapshot removed');
     }
     // Mark mode for downstream visibility
@@ -5042,6 +5093,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         throw new Error('full pull refused: empty quoteSummary cannot confirm a live company');
       }
       const asOf = new Date().toISOString();
+      yahoo = { ...yahoo, price: _receiveAnswer(yahoo.price, asOf) }; // from here on the raw message time is gone
       const canonical = mapYahooToCanonical(yahoo, stock, asOf);
       if (!Number.isFinite(canonical.marketCap && canonical.marketCap.value)) {
         if (reloadOnly) {
@@ -5982,7 +6034,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           return;
         }
         if (mcapVal < MIN_MCAP) writeFloorExitCarrier(outputDir, stock, canonical.marketCap, MIN_MCAP, asOf,
-          { time: _y(yahoo.price, 'regularMarketTime'), currency: _y(yahoo.price, 'currency'), rawValue: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap') });
+          { time: yahoo.price?.quoteTimes?.marketCap, currency: _y(yahoo.price, 'currency'), rawValue: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap') });
         results.push({ ticker: stock.ticker, status: 'skipped-mcap', reason });
         return;  // skip this stock
       }
@@ -6186,7 +6238,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
             const r = await _priceOnlyUpdate(stock, outputDir, prior, {
               regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
               marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
-              regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+              quoteTimes: yahoo.price?.quoteTimes,
+              fiftyTwoWeekHigh: _y(yahoo.summaryDetail, 'fiftyTwoWeekHigh'),
             });
             event.priceUpdated = true;
             results.push({ ...r, fundamentalsRetainedReason: shownRegression ? fullShownReasonDe : fullPeriodReasonDe });
@@ -6220,7 +6273,8 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           const r = await _priceOnlyUpdate(stock, outputDir, prior, {
             regularMarketPrice: _y(yahoo.price, 'regularMarketPrice'), currency: _y(yahoo.price, 'currency'),
             marketCap: _y(yahoo.summaryDetail, 'marketCap') ?? _y(yahoo.price, 'marketCap'),
-            regularMarketTime: _y(yahoo.price, 'regularMarketTime'),
+            quoteTimes: yahoo.price?.quoteTimes,
+            fiftyTwoWeekHigh: _y(yahoo.summaryDetail, 'fiftyTwoWeekHigh'),
           });
           results.push({ ...r, fundamentalsRetainedReason: revenueGuardReasonDe });
           return;
