@@ -78,11 +78,15 @@ const VERSION = READER + '.' + SERIES;
 /** Whether the kept series belongs to the filing list and the reader of the row beside it. */
 const seriesFits = (s, sig) => !!s && !s.retry && s.version === VERSION && s.sig === sig;
 
-/** The own XBRL of a filing: its figures, {} for a correction of the text alone, null when SEC does not give it. */
+/**
+ * The own XBRL of a filing.
+ * @param {string} cik Ten digits. @param {object} f The filing. @param {function(string): Promise<string|null>} get Reads an address.
+ * @returns {Promise<object|null>} Its figures, {} for a file without one (a correction of the text alone), null when SEC does not give it.
+ */
 async function ownFacts(cik, f, get) {
   const xml = f.inline && f.document ? await get(folder(cik, f.accn) + f.document.replace(/\.htm$/, '_htm.xml')) : null;
   if (!xml) return null;
-  try { return readInstance(xml, { cik, ...f }); } catch (e) { if (e.code === 'NO_OWN_FACTS') return {}; throw e; }
+  try { const own = readInstance(xml, { cik, ...f }); return own.facts ? own : {}; } catch (e) { if (e.code === 'NO_OWN_FACTS') return {}; throw e; }
 }
 
 /** The printed statements of a filing, or null when a page is missing: it must not look like a missing line. Throws when a page or the list of pages breaks off. */
@@ -387,4 +391,4 @@ async function main([command, ...argv]) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error('[sec-latest-report] ' + e.message); process.exitCode = 1; });
-module.exports = { update, publish, unreadDeals, publishSeries, fillSeries, secFetcher, readState, readSeriesState, seriesStateText, VERSION, main };
+module.exports = { ownFacts, update, publish, unreadDeals, publishSeries, fillSeries, secFetcher, readState, readSeriesState, seriesStateText, VERSION, main };

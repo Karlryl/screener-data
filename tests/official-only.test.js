@@ -232,6 +232,31 @@ const child = (on, code) => {
     assert.deepEqual(r.errors, []);
     for (const [k, n] of Object.entries(seen)) assert.ok(n > 0, 'no firm of the test has ' + k);
   });
+  await check('barrier: a growth against the year-ago quarter that the newest report prints itself passes, and only against that one', () => {
+    const s = firms[0], file = path.join(good.out, s.meta.ticker + '.json'), was = fs.readFileSync(file, 'utf8'), q = s.timeseries, end = q.revenueQEnds[4], value = q.revenueQ[4].value * 0.9, right = (q.revenueQ[0].value / value - 1) * 100;
+    const own = { value, end, currentEnd: q.revenueQEnds[0], accn: '0000000000-26-000001', basis: 'official-statement' };
+    const judged = (comparison, shown = right, more = {}) => {
+      const x = JSON.parse(was); x.timeseries.revenueQ[4] = null; x.timeseries.revenueQEnds[4] = null; if (comparison) x.growthComparison = comparison; Object.assign(x, more);
+      fs.writeFileSync(file, JSON.stringify(x)); return exported((b) => Object.assign(b.profitable[0], { revGrowthYoYPct: shown, g: Math.round(shown * 100) / 100 })).errors.filter((e) => e.includes(s.meta.ticker + ': growth')).length;
+    };
+    const day = (n) => new Date(Date.parse(q.revenueQEnds[0]) - n * 86400000).toISOString().slice(0, 10);
+    try {
+      assert.equal(judged(own), 0); assert.equal(judged(own, right + 1), 2, 'another growth, in the board and in the filter');
+      assert.equal(judged(null), 2); assert.equal(judged({ ...own, basis: 'vendor' }), 2); assert.equal(judged({ ...own, currentEnd: q.revenueQEnds[1] }), 2, 'it stands beside another quarter');
+      assert.equal(judged({ ...own, end: day(180) }), 2, 'half a year is no year'); assert.equal(judged({ ...own, value: 0 }), 2);
+      const series = { growthRevenue: { revenueQ: q.revenueQ.map((v, i) => (i === 4 ? null : v)), annualRev: s.annual.annualRev } };
+      assert.equal(judged(own, right, series), 2, 'before price hedges its own figure counts'); assert.equal(judged({ ...own, beforeHedging: value }, right, series), 0);
+    } finally { fs.writeFileSync(file, was); }
+  });
+  await check('barrier: the loss of a year and the newest quarter beside it have to be those of the record, after one definition of profit', () => {
+    const i = firms.findIndex((x) => x.timeseries.opIncQ?.[0] && x.annual.annualOpInc?.[0]), s = firms[i], file = path.join(good.out, s.meta.ticker + '.json'), was = fs.readFileSync(file), quarter = s.timeseries.opIncQ[0].value, end = s.annual.annualOpIncEnds[0], now = s.timeseries.opIncQEnds[0];
+    const at = (bend = () => {}) => exported((b) => { b.profitable[i].profitState = { definition: 'operatingIncome', year: { end, result: 'loss' }, quarter: { end: now, result: quarter > 0 ? 'profit' : 'loss' }, text: 'x' }; bend(b.profitable[i].profitState); }).errors;
+    assert.match(at().join(), /profitState .*, not what the record says/, 'the year has a profit');
+    try {
+      const loss = structuredClone(s); loss.annual.annualOpInc[0].value = -9e6; fs.writeFileSync(file, JSON.stringify(loss)); assert.deepEqual(at(), []);
+      for (const bend of [(x) => { x.quarter.result = quarter > 0 ? 'loss' : 'profit'; }, (x) => { x.quarter = null; }, (x) => { x.quarter.end = '2020-01-01'; }, (x) => { x.year.end = '2020-01-01'; }, (x) => { x.definition = 'netIncome'; }]) assert.match(at(bend).join(), /not what the record says/);
+    } finally { fs.writeFileSync(file, was); }
+  });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
   await check('barrier: a listing without a record may show its name and its price in the filter, nothing else and nowhere else', () => {
     const other = { t: 'SAP.DE', n: 'SAP SE', c: 'Germany', s: 'Technology', d52: -16.3, ath: -20, asOf: '2026-12-18', peSt: 'unbekannt', dySt: 'unbekannt', aus: ['x'] };

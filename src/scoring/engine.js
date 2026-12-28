@@ -125,15 +125,15 @@ function fcfMarginValid(fcfMarginTTM, normFCF, normOCF) {
  * Track ueber die FCF-Linie. Bei gueltiger TTM-Marge nach deren Vorzeichen,
  * sonst ueber den juengstes-Jahr-/OCF-Summen-Konsens. 'unknown', wenn weder
  * FCF noch OCF present sind (die Branche routet dann ueber OpInc).
- * newestDecides (official records, W17): the years are not added up in place of a missing free cash flow. Investments only
- * reduce it, so a negative newest operating cash flow proves a negative free cash flow; a positive one proves nothing.
+ * newestDecides (official records, W17): no operating cash flow of a year stands in for a missing free cash flow, neither added up nor
+ * alone. What the twelve months to the newest report prove, a negative operating cash flow included, is in provenCashSide.
  */
 function fcfTrack(fcfMarginTTM, normFCF, normOCF, newestDecides = false) {
   if (fcfMarginValid(fcfMarginTTM, normFCF, normOCF)) {
     return fcfMarginTTM >= 0 ? 'profitable' : 'unprofitable';
   }
   if (hasPresent(normFCF)) return firstPresent(normFCF) >= 0 ? 'profitable' : 'unprofitable';
-  if (newestDecides) return normOCF[0] < 0 && normOCF[0] !== null ? 'unprofitable' : 'unknown';
+  if (newestDecides) return 'unknown';
   if (hasPresent(normOCF)) return sumPresent(normOCF) >= 0 ? 'profitable' : 'unprofitable';
   return 'unknown';
 }

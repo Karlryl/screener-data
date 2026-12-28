@@ -173,9 +173,9 @@ test('an exclusion that only one reader saw is an open question for the gate (Sc
   for (const [cik, g] of Object.entries(gate)) assert.equal(g.openExclusion !== null, indexed.get(cik).state !== 'agreed' && file.firms[cik].readers.some((r) => EXCLUSIONS.includes(r.main)), cik);
 });
 
-test('nothing in scoring, export or the scripts reads it', () => {
+test('nothing in scoring, export or the scripts reads it, except the step that hands it to the admission gate of the daily store', () => {
   const root = path.join(__dirname, '..'), walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
   const hits = ['src', 'lib', 'scripts', 'methods'].filter((d) => fs.existsSync(path.join(root, d))).flatMap(walk)
-    .filter((f) => /\.(js|py)$/.test(f) && f !== 'lib/annual-report-readings.js' && /annual-report-readings/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+    .filter((f) => /\.(js|py)$/.test(f) && !['lib/annual-report-readings.js', 'scripts/annual-report-readings-input.js', 'scripts/official-store-build.js'].includes(f) && /annual-report-readings/.test(fs.readFileSync(path.join(root, f), 'utf8')));
   assert.deepEqual(hits, []);
 });

@@ -2,7 +2,7 @@
 // tests/sec-latest-report.test.js: the newest printed revenue and net income per US listing (W17), on Apple's real 10-Q and 10-K with a made-up SEC server.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const os = require('node:os'), zlib = require('node:zlib');
-const { update, publish, unreadDeals, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
+const { ownFacts, update, publish, unreadDeals, secFetcher, readState, main } = require('../scripts/sec-latest-report.js');
 const { fileErrors, buildFile, latestReport } = require('../lib/sec-latest-report.js');
 const { exitTable } = require('../lib/sec-business-exits.js');
 const fixture = (...p) => fs.readFileSync(path.join(__dirname, 'fixtures', ...p), 'utf8');
@@ -309,6 +309,14 @@ test('a firm whose answers were broken once gets its row on the next day (invent
     assert.deepEqual([publish(bad, '2026-11-04', new Map()).rows.length, publish(good, '2026-11-05', new Map()).rows.map((r) => r.kind)], [0, ['year']], broken);
     if (from || broken !== '/companyfacts/') assert.equal(publish(bad, '2026-11-04', new Map()).without.find((x) => x.ticker === 'AAPL').reason, 'report-not-readable', broken);
   }
+});
+
+test('a file without a figure of the firm itself is remembered as one, whether the reader takes it as read and empty or refuses it', async () => {
+  const others = '<xbrl xmlns:us-gaap="http://fasb.org/us-gaap/2026" xmlns:dei="http://xbrl.sec.gov/dei/2026"><us-gaap:Assets contextRef="c" unitRef="u" decimals="0">5</us-gaap:Assets></xbrl>\n', plain = others.replace(/<us-gaap:Assets.*Assets>/, '');
+  const ask = (form, xml) => ownFacts(CIK, { form, filed: '2026-11-06', accn: K, document: 'a.htm', inline: true }, async () => xml);
+  for (const form of ['10-K/A', '10-Q']) for (const xml of [others, plain.replace(/ xmlns:us-gaap="[^"]*"/, '')]) assert.deepEqual(await ask(form, xml), {}, form);
+  assert.equal(await ask('10-K/A', null), null, 'out of reach is not without figures');
+  await assert.rejects(ask('10-K/A', others.replace('</xbrl>', '')), /breaks off/);
 });
 
 test('a file of SEC that breaks off is no file without figures (invented, second reading after review round 6)', async () => {

@@ -27,15 +27,17 @@
  */
 
 const { norm, hasPresent, firstPresent, presentValues, metricVal, ratioSeries, jahresVergleichIdx,
-  histOpInc, newestLevel } = require('./snapshot.js');
+  histOpInc, newestLevel, periodEnds } = require('./snapshot.js');
 const { fcfMarginValid } = require('./engine.js');
 const { g31Variant, g31Shadow, quarterDurations } = require('../../lib/g31-recency.js');
 const { annualPairRuleEnabled, annualPairPasses, checkAnnualPair,
   checkNewerAnnualPair, checkAnnualAcceleration, annualAccelerationGatePasses, axisPairBlocked, sealedEraSnapshot, staleReason,
-  annualPeriodEnds, periodGateReason } = require('../../lib/annual-pairs.js');
+  annualPeriodEnds, periodGateReason, _tagesnummer } = require('../../lib/annual-pairs.js');
 const { resolveSourcedAnnualYear } = require('../../lib/sourced-annual-years.js');
 // W17 s4d: producers' growth is measured before price hedges; without that record growthView returns the snapshot itself.
 const { growthView } = require('../../lib/growth-revenue.js');
+const { officialOnly } = require('../../lib/official-only.js');
+const { NEWER_YEAR_DAYS } = require('../../lib/margin-gap.js');
 
 // --- kleine Helfer auf normalisierten Serien (luecken-sicher) ---------------
 
@@ -239,6 +241,13 @@ function quarterQoQRates(s, bounds) {
 // traeger (reagiert ein Jahr spaeter).
 // F-4: der Jahrespartner je Position kommt aus dem Enddatum (jahresVergleichIdx), nicht
 // mehr aus i+4. Ohne Enden liefert die Auswahl i+4 zurueck -> byte-identisch zu vorher.
+// W17, method decision of 2026-12-28, point 9: the newest fiscal year is known, by its empty place in the series or by a quarter that ends
+// about a year after the newest stored one, but its revenue is not. Two older pairs are then no current acceleration (Clorox: +0.042 from
+// 2023 to 2025, -0.056 with 2026).
+function newestYearWithoutRevenue(s) {
+  const rev = norm(s, 'annualRev'), quarter = _tagesnummer(periodEnds(s, 'revenueQ')[0]), year = _tagesnummer(annualPeriodEnds(s, 'annualRev')[0]);
+  return (rev.length > 0 && rev[0] === null) || (quarter !== null && year !== null && quarter - year >= NEWER_YEAR_DAYS);
+}
 function revAcceleration(s, bounds, onBasis) {
   s = growthView(s);
   const rq = norm(s, 'revenueQ');
@@ -283,6 +292,7 @@ function revAcceleration(s, bounds, onBasis) {
   }
 
   // Fallback Jahresreihe: drei present Jahre -> zwei Jahres-Wachstumsraten.
+  if (officialOnly() && newestYearWithoutRevenue(s)) return null;
   const ar = norm(s, 'annualRev').filter((v) => v !== null && v !== undefined && v > 0);
   if (ar.length >= 3) {
     if (annualPairRuleEnabled('acceleration') && !annualPairPasses(checkAnnualAcceleration(s))) return null;
@@ -647,6 +657,7 @@ function roicStability(s) {
 module.exports = {
   revGrowthLevel, revAcceleration, gpGrowth, ruleOfX, revYoYComponents,
   revAnnualYoY, revQuartalsYoY, // F-4: die beiden Beine einzeln (Tests/Messung)
+  newestYearWithoutRevenue, // W17: the reason beside an emptied acceleration (lib/annual-pairs.js)
   revAnnualLegYoY, annualLegNewerYear, // Tag 1391: Jahresbein mit vermerktem neuerem Geschaeftsjahr
   marginTrajectory, capitalEfficiency, revisionsMomentum, dilution, marginLevel, roicStability,
   // U-SC-003: die EINE Quellenwahl fuer OpInc/Assets/CurrLiab — auch die Anzeige-Lampe lowRoic

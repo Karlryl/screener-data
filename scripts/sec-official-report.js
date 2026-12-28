@@ -18,6 +18,7 @@
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
+const { longYears } = require('../lib/sec-long-years.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
@@ -139,7 +140,7 @@ function cachedInstances(dir, cik) {
   if (!folder || !fs.existsSync(folder)) return [];
   return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    return { accn: filing.accn, filed: filing.filed, reportDate: filing.reportDate, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
   });
 }
 
@@ -174,8 +175,10 @@ function withParts(statements, text) {
  */
 function printedStatements(opt, cik, facts, withdrawn, oldCik) {
   const prints = {}, sets = { ...(oldCik && printedSets(path.join(opt.predecessors, 'print'), oldCik)), ...printedSets(opt.print, cik) };
-  for (const doc of newestReports(facts, { asOf: opt.asOf, withdrawn }).all) {
+  const taken = new Set(newestReports(facts, { asOf: opt.asOf, withdrawn }).all.map((d) => d.accn));
+  for (const doc of newestReports(facts, { asOf: opt.asOf }).all) {
     if (sets[doc.accn]) prints[doc.accn] = sets[doc.accn];
+    if (!taken.has(doc.accn)) continue;   // a withdrawn filing gives no figure; from the sets it shows what a whole sheet has
     const own = path.join(opt.sec, 'face', cik, doc.accn), dir = oldCik && !fs.existsSync(own) ? path.join(opt.predecessors, 'face', oldCik, doc.accn) : own, file = (name) => path.join(dir, name + '.gz');
     if (!fs.existsSync(dir)) continue;
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
@@ -314,13 +317,14 @@ function processFirm({ cik, listings }, opt) {
   const instances = cachedInstances(opt.instances, cik), alone = loadFacts(opt, cik), old = predecessor(opt, cik, alone), joined = old?.found.joined === true;
   const facts = joined ? old.facts : alone, known = knownOf(cik, subs, opt.asOf, joined ? old : null), { withdrawn } = known, registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED });
   const basis = { asOf: opt.asOf, sic: subs?.sic, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
+  const older = official.status === 'ok' ? longYears(facts, official, { ...basis, sic: subs?.sic }) : null;
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
   const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
   const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
   if (joined) markRegistrant(official, new Set(old.reports.map((f) => f.accn)), old.change);
-  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)) };
+  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)), ...(older && { longYears: older }) };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };

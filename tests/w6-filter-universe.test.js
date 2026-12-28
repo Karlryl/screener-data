@@ -321,7 +321,7 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   const header = { schema: 'findash-export/v1', generated_at: generatedAt, generatedFromSnapshots: snapshots.length - 1 };
   write(path.join(v1Dir, 'index.json'), { ...header, branches: ['software-comm-services'] });
   write(path.join(v1Dir, 'full/software-comm-services.json'), { ...header, profitable: [{ ticker: 'PAY', ...boards.get('PAY').row }], unprofitable: [] });
-  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0] }] })) });
+  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0], ...(ticker === 'BANK' && { reasonText: 'Ein Satz.' }) }] })) });
   const options = { snapshotsDir, v1Dir, watchlistFile, athFile: path.join(dir, 'missing-ath.json') };
   const result = build(options);
   assert.equal(result.feed.rows.length, snapshots.length);
@@ -330,6 +330,7 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   assert.equal(outside.sc, undefined);
   assert.equal(outside.rk, undefined);
   assert.deepEqual(outside.aus, ['outside-watchlist', 'data-suspect']);
+  const aus = (t) => result.feed.rows.find((row) => row.t === t).aus; assert.ok(aus('BANK').includes('Ein Satz.') && !aus('BANK').includes('balance-sheet-bank'), 'the German reason of a run on official figures goes before its code'); assert.ok(aus('MIX').includes('dup-issuer'));
   assert.deepEqual(validateUniverse(result.feed, result.bytes), []);
   write(path.join(v1Dir, 'index.json'), { ...header, generatedFromSnapshots: snapshots.length, branches: ['software-comm-services'] });
   assert.throws(() => build(options), /Snapshot\/board population mismatch/);

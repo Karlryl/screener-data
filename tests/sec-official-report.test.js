@@ -240,6 +240,18 @@ test('a filing in the data sets gets from its stored page only what the page div
     assert.deepEqual([ask('costOfRevenue'), brokenPages({ q: read() })], [400, []], 'a filing without a folder: nobody asked for its pages');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test('a withdrawn filing: its statements come from the data sets as they are, its stored page is not read; a standing one gets its parts', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-gone-')), cik = '0000320193', page = fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', 'aapl-10q-income.htm'));
+  const gz = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), zlib.gzipSync(text)); }, set = [{ kind: 'income', rows: [{ concept: 'us-gaap:Revenues', label: 'Revenues', values: { '202606|3': 5 } }] }];
+  try {
+    for (const accn of ['gone', 'stands']) { gz(`face/${cik}/${accn}/FilingSummary.xml.gz`, '<Report><HtmlFileName>R2.htm</HtmlFileName><ShortName>Statements of Operations</ShortName><MenuCategory>Statements</MenuCategory></Report>'); gz(`face/${cik}/${accn}/R2.htm.gz`, page); }
+    gz(`face/${cik}/late/FilingSummary.xml.gz`, '<html>Access denied</html>');   // withdrawn too, in no data set: nothing may stand in its place
+    gz(`print/${cik}/2026q3.json.gz`, JSON.stringify({ gone: set, stands: set }));
+    const fact = (accn, start, end, filed) => ({ start, end, val: 1, accn, form: '10-Q', filed }), facts = { cik: 320193, facts: { 'us-gaap': { NetIncomeLoss: { units: { USD: [fact('late', '2025-12-28', '2026-03-28', '2026-05-01'), fact('gone', '2026-03-29', '2026-06-27', '2026-07-31'), fact('stands', '2026-06-28', '2026-09-26', '2026-10-30')] } } } } };
+    const all = printedStatements({ sec: dir, print: path.join(dir, 'print'), asOf: '2026-12-19' }, cik, facts, { hold: null, rules: [{ notice: 'n', from: '2026-09-01' }] });
+    assert.deepEqual([Object.keys(all).sort(), all.gone, !!all.stands[0].divided?.length], [['gone', 'stands'], set, true]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 test('single firms that print another total do not stop the run, many do', () => {
   const list = (n) => Array.from({ length: n }, () => ({ lines: ['revenue'] })), whole = (n, all) => [...list(n), ...Array.from({ length: all - n }, () => ({ lines: [] }))];
   assert.deepEqual([losesRows(whole(0, 1)), losesRows(whole(1, 1)), losesRows(whole(4, 1805)), losesRows(whole(18, 1805)), losesRows(whole(19, 1805)), losesRows([])], [false, true, false, false, true, false]);

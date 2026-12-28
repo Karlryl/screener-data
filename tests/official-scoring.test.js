@@ -236,6 +236,57 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const newer = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
     assert.deepEqual([with_(newer).action, with_(newer).reason], ['exclude', 'report-not-read']); assert.equal(S.routeEntry(newer, formulas).action, 'route');
   });
+  // Method decision of 2026-12-28, points 7 and 9.
+  const switched = (fn) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return fn(); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
+  check('official figures only: no rank without any proven growth, and a proven zero keeps it', () => {
+    const AAPL = of('AAPL'), at = (s) => switched(() => { const e = S.routeEntry(s, formulas); return [e.action, e.reason ?? null]; });
+    const flat = (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev'], ['annual', 'annualGP']]) s[box][f] = s[box][f].map((r) => (r === null ? null : { ...r, value: f === 'annualGP' ? 4e10 : 9e10 })); };
+    const noPair = (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev']]) s[box][f] = s[box][f].map((r, i) => (i ? null : r)); };
+    const noProfitPair = (s) => { s.annual.annualGP = s.annual.annualGP.map((r, i) => (i ? null : r)); };
+    const zero = change(AAPL, flat), none = change(AAPL, (s) => { noPair(s); noProfitPair(s); }), profitOnly = change(AAPL, noPair);
+    assert.equal(S.rawAxisValue(zero, 'revGrowthLevel', software, 'profitable', null, null), 0); assert.deepEqual(at(zero), ['route', null], 'proven zero growth is a value');
+    assert.deepEqual(at(change(zero, noProfitPair)), ['route', null], 'also as the only growth there is');
+    assert.equal(S.rawAxisValue(none, 'revGrowthLevel', software, 'profitable', null, null), null);
+    assert.deepEqual(at(none), ['exclude', 'no-proven-growth']);
+    assert.equal(S.routeEntry(none, formulas).action, 'route', 'switch off: unchanged');
+    // The other axes of the firm are there; their weights must not be spread to a score.
+    const e = switched(() => rowOf([none, ...all.filter((s) => s !== AAPL)], 'AAPL')); assert.deepEqual([e.action, e.score], ['exclude', null]);
+    assert.ok(Number.isFinite(S.rawAxisValue(none, 'capitalEfficiency', software, 'profitable', null, null)));
+    assert.deepEqual(at(profitOnly), ['route', null], 'gross profit growth of the newest year is a proven growth figure');
+    // The newest report has no growth at all and only gross profit of an older year grows: that is older data.
+    const old = change(profitOnly, (s) => { s.annual.annualRevEnds[0] = '2026-03-28'; });
+    assert.deepEqual(at(old), ['exclude', 'no-proven-growth']);
+  });
+  check('official figures only: a held firm keeps the board it belongs to and a reason in plain German, in the list of the firms without a rank', () => {
+    const { buildExcludedList } = require('../scripts/write-excluded-list.js'), CASH = 'Ob nach allen Ausgaben Geld übrig bleibt, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.';
+    const list = (universe) => buildExcludedList(S.scoreUniverse(universe, formulas), universe).rows, one = (rows, t) => rows.find((r) => r.ticker === t);
+    const noProfit = change(AMD, (s) => { s.annual.annualOpInc[0] = null; s.annual.annualNetIncome[0] = null; });
+    const noGrowth = change(CRM, (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev'], ['annual', 'annualGP']]) s[box][f] = s[box][f].map((r, i) => (i ? null : r)); });
+    const rows = switched(() => list([ORCL, noProfit, noGrowth])), show = (r) => [r.reason, r.board, r.reasonText];
+    assert.deepEqual(show(one(rows, 'ORCL')), ['track-undecided', 'software-comm-services', CASH]); assert.deepEqual(show(one(rows, 'ORCL').beine[0]), show(one(rows, 'ORCL')));
+    assert.deepEqual(show(one(rows, 'AMD')), ['track-undecided', 'semiconductors', 'Ob die Firma zuletzt Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.'], 'this board does not ask for the cash');
+    assert.deepEqual(show(one(rows, 'CRM')), ['no-proven-growth', 'software-comm-services', 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang.']);
+    assert.ok(one(rows, 'ORCL').marketCap > 0 && Number.isFinite(one(rows, 'ORCL').revGrowthYoYPct)); assert.equal(one(rows, 'CRM').revGrowthYoYPct, null);
+    const later = change(of('AAPL'), (s) => { s.timeseries.revenueQ[4] = null; s.timeseries.revenueQEnds[4] = null; s.annual.annualRevEnds[0] = '2026-03-28'; }), newer = change(of('AAPL'), (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
+    for (const s of [later, newer, ORCL, noProfit, noGrowth]) { const e = switched(() => S.routeEntry(s, formulas)); assert.equal(e.board, s === later || s === newer ? 'tech-hardware' : e.board); assert.match(e.reasonText, /^[A-Z][^–—:]+\. Deshalb ohne Rang\.$/); assert.ok(!e.reasonText.includes(e.reason)); }
+    for (const r of list([ORCL, noProfit])) assert.ok(!('board' in r) && !('reasonText' in r) && r.reason === 'track-undecided', 'switch off: no new field');
+  });
+  check('official figures only: no current acceleration from older years when the newest year has no revenue (Clorox)', () => {
+    const R = require('../src/scoring/axes.js').revAcceleration;
+    const firm = (rev, ends, more = {}) => ({ officialRecord: STAMP, meta: { ticker: 'CLX', statementPeriods: { revenueQ: [{ basis: 'official-statement' }], annualRev: rev.map((v) => (v === null ? null : { basis: 'official-statement', duration: '12M', days: 365 })) } }, metrics: {}, timeseries: {}, ...more,
+      annual: { annualRev: rev.map((v) => (v === null ? null : { value: v })), annualRevEnds: ends } });
+    const Y = ['2026-06-30', '2025-06-30', '2024-06-30', '2023-06-30'], known = firm([6720, 7104, 7093, 7389], Y), without = firm([null, 7104, 7093, 7389], [null, ...Y.slice(1)]);
+    assert.ok(Math.abs(switched(() => R(known)) + 0.0556049) < 1e-6); assert.equal(switched(() => R(without)), null);
+    assert.ok(Math.abs(R(without) - 0.0416104) < 1e-6, 'switch off: unchanged');
+    // The year is not even in the list, but a quarter a year later proves that it has ended.
+    const later = (end) => firm([7104, 7093, 7389], Y.slice(1), { timeseries: { revenueQ: [{ value: 1700 }], revenueQEnds: [end] } });
+    assert.equal(switched(() => R(later('2026-09-30'))), null); assert.ok(switched(() => R(later('2026-03-31'))) > 0.04);
+    // The words beside the empty figure name the missing year, not the two older years nobody used.
+    const P = (s) => { const { code, reason, today, shadow } = require('../lib/annual-pairs.js').annualPairsShadow(s).acceleration; return [code, today, shadow, reason]; };
+    assert.deepEqual(switched(() => P(without)), ['newest-year-missing', null, null, 'Keine Beschleunigung: Der Umsatz des neuesten Geschäftsjahres ist nicht belegt, ältere Jahre sagen nichts über die heutige Beschleunigung.']);
+    assert.equal(switched(() => P(known))[0], 'adjacent'); assert.equal(P(without)[0], 'adjacent', 'switch off: unchanged');
+    const { revAccelerationBasisForSnapshot: basis } = require('../scripts/write-findash-export.js'); assert.equal(switched(() => basis(without)).basis, 'none'); assert.equal(basis(without).basis, 'year');
+  });
   check('every series of the list: the newest period decides under the stamp, and only there', () => {
     assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);
     for (const name of NEWEST_YEAR_DECIDES) {
@@ -264,6 +315,31 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const at = (q) => { const s = years({ annualOpInc: [-9, -9] }); s.timeseries.opIncQ = q.map((v) => ({ value: v })); s.meta.statementPeriods.opIncQ = q.map(() => ({ basis: 'official-statement' })); return profitTierOf(s); };
     assert.deepEqual([at([-1, -5]), at([null, -1, -5])], ['kurz-vor-profitabel', 'nicht-profitabel']);
   });
+  check('official figures only: a loss in the year and the newest quarter are named each for its period, and nothing is foretold from them', () => {
+    const { profitState } = require('../src/scoring/profit-tier.js');
+    const firm = (op, q, { ni, niQ } = {}) => { const s = years({ annualOpInc: op, annualNetIncome: ni || op.map(() => 5) }); s.annual.annualOpIncEnds = op.map((v, i) => `${2025 - i}-12-31`); s.annual.annualNetIncomeEnds = s.annual.annualOpIncEnds;
+      for (const [f, row] of [['opIncQ', q], ['netIncomeQ', niQ || q.map(() => 5)]]) { s.timeseries[f] = row.map((v) => (v === null ? null : { value: v })); s.timeseries[f + 'Ends'] = row.map((v, i) => ['2026-09-30', '2026-06-30', '2026-03-31'][i]); s.meta.statementPeriods[f] = row.map((v) => (v === null ? null : { basis: 'official-statement' })); }
+      return s; };
+    const at = (...a) => switched(() => { const s = firm(...a), st = profitState(s); return [profitTierOf(s), st && st.text, st && st.quarter]; });
+    const year = 'Jahresverlust (Geschäftsjahr bis 31.12.2025)', op = 'Gemeint ist das operative Ergebnis.', profit = { end: '2026-09-30', result: 'profit' };
+    // The newest quarter is positive: with others behind it, after a quarter with a loss, and alone, as the one-basis rule can leave it.
+    for (const q of [[4, 3, 2], [4, -3, -2], [4]]) assert.deepEqual(at([-9, -9], q), ['nicht-profitabel', `${year}; neuestes Quartal mit Gewinn (bis 30.09.2026). ${op}`, profit]);
+    // Only an older quarter is positive and the newest one is unknown: nothing about today. The loss of the year stays one of the year.
+    assert.deepEqual(at([-9, -9], [null, 4, 3]), [null, `${year}. Das neueste Quartal ist nicht belegt. ${op}`, null]);
+    assert.deepEqual([at([-9, -9], [null, -4, -3]), at([-9, -9], [])].map((x) => [x[0], x[2]]), [['nicht-profitabel', null], ['nicht-profitabel', null]]);
+    // Negative again: the older profit hides nothing, and shrinking losses foretell nothing either.
+    for (const q of [[-1, 4, 3], [-1, -5, -9]]) assert.deepEqual(at([-9, -9], q), ['nicht-profitabel', `${year}; neuestes Quartal mit Verlust (bis 30.09.2026). ${op}`, { end: '2026-09-30', result: 'loss' }]);
+    // One definition for both periods: without an operating result of the year both are net income, and a positive operating quarter does not stand in.
+    assert.deepEqual(at([null, 3], [4, 4], { ni: [-7, 1], niQ: [-2, 6] }), ['nicht-profitabel', `${year}; neuestes Quartal mit Verlust (bis 30.09.2026). Gemeint ist der Jahresüberschuss.`, { end: '2026-09-30', result: 'loss' }]);
+    assert.deepEqual(at([null, 3], [-4, 4], { ni: [-7, 1], niQ: [2, 6] })[2], profit);
+    assert.deepEqual([at([9, -9], [4, 3]), at([0, 1], [-4, 3])], [['seit-kurzem-profitabel', null, null], ['seit-kurzem-profitabel', null, null]], 'no loss in the year, no such statement');
+    assert.deepEqual([profitTierOf(firm([-9, -9], [4, -3])), profitState(firm([-9, -9], [4, -3]))], ['kurz-vor-profitabel', null], 'switch off: unchanged');
+    const lossYear = change(CRM, (s) => { s.annual.annualOpInc[0] = { value: -9 }; }), row = () => rowOf([lossYear, AMD], 'CRM');
+    assert.equal(switched(row).profitState.quarter.result, 'profit');
+    const W = require('../scripts/write-findash-export.js');
+    for (const map of ['mapBoardRow', 'mapOverviewRow', 'mapSurvivalRow']) { assert.deepEqual(W[map]({ ...row(), profitState: { text: 'x' } }, 0).profitState, { text: 'x' }, map); assert.ok(!Object.hasOwn(W[map](row(), 0), 'profitState'), map); }
+    assert.ok(!Object.hasOwn(row(), 'profitState')); assert.ok(!Object.hasOwn(switched(() => rowOf([CRM, AMD], 'AMD')), 'profitState'));
+  });
   check('profit streak: counted from the record itself, never from the store keyed by the ticker', () => {
     const streak = require('../src/scoring/profit-streak.js');
     streak._setKarte(new Map([['AMD', { _fys: [2025, 2024], annualOpInc: [-1, -1], annualNetIncome: [-1, -1] }]]));
@@ -277,9 +353,9 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.deepEqual(of2([null, 2, 2], [1, -1, 1], dec), { jahre: 1, basis: 'netIncome', tiefe: 3, mindestens: false, letzterVerlust: 2024 });
     assert.equal(of2([null, 2, 2], [null, 1, 1], dec), null);
   });
-  check('free cash flow: a negative newest operating cash flow proves the loss, a positive one proves nothing', () => {
-    const ocf = (v) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; }), software);
-    assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], ['unprofitable', 'undecided', 'undecided', 'undecided']);
+  check('free cash flow unknown: the operating cash flow of a fiscal year proves nothing for the twelve months, their own proven sign does', () => {
+    const ocf = (v, sign) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; delete s.freeCashFlowSign; if (sign) s.freeCashFlowSign = { value: sign, end: '2026-08-31' }; }), software);
+    assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], Array(4).fill('undecided')); assert.deepEqual([ocf(-1, 1), ocf(-1, -1), ocf(1, -1)], ['profitable', 'unprofitable', 'unprofitable']);
     assert.equal(S.trackOf(CRM, software), 'profitable');
     assert.equal(S.trackOf(change(CRM, (s) => { s.annual.annualFCF[0] = { value: -5 }; s.metrics.fcfMarginTTM = { value: null }; }), software), 'unprofitable');
   });

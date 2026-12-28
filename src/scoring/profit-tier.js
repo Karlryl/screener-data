@@ -23,6 +23,7 @@
  *                             ODER ein Verlustjahr im 4-Jahres-Fenster). (B3-Turnaround-Kern)
  *   'langfristig-profitabel'  profitabel in ALLEN vorhandenen >= LONGTERM_MIN_YEARS Jahresperioden.
  *   null                      zu wenig Daten (keine annual-Profit-Serie).
+ * Nur amtliche Zahlen (W17): im Verlustjahr nie 'kurz-vor-profitabel', s. profitState().
  *
  * Die beiden mittleren Stufen sind Karls B3-Turnaround-Kern und werden bewusst von
  * 'nicht-profitabel' getrennt. Ober-/Untergrenze von 'seit-kurzem' und 'langfristig' sind
@@ -42,7 +43,9 @@
  *
  * Schwellen: Ausgangspunkt, im Ledger festgezurrt — als benannte Konstanten, keine Magic Numbers.
  */
-const { norm, presentValues, histOpInc } = require('./snapshot.js');
+const { norm, presentValues, histOpInc, periodEnds } = require('./snapshot.js');
+const { annualPeriodEnds } = require('../../lib/annual-pairs.js');
+const { officialOnly } = require('../../lib/official-only.js');
 
 const LONGTERM_MIN_YEARS = 4;      // 'langfristig' braucht >= so viele annual-Perioden, alle >= 0
 const TRAJECTORY_MIN_QUARTERS = 2; // fuer eine Trajektorie-Aussage mindestens noetige Quartale
@@ -71,6 +74,24 @@ function annualProfitSeries(s) {
   return Number.isFinite(ni[0]) ? presentValues(ni) : [];
 }
 
+const DEFINITIONS = { operatingIncome: { year: 'annualOpInc', quarters: 'opIncQ', text: 'das operative Ergebnis' }, netIncome: { year: 'annualNetIncome', quarters: 'netIncomeQ', text: 'der Jahresüberschuss' } };
+const germanDay = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
+/**
+ * Official figures only (method decision of 2026-12-28, point 6): a loss in the newest fiscal year and the newest quarter, each for its period and both
+ * after one definition of profit. An older quarter never answers for the newest one, and no forecast follows from either.
+ * @param {object} s Prepared snapshot.
+ * @returns {?{definition: string, year: {end: ?string, result: string}, quarter: ?{end: ?string, result: string}, text: string}} null without a loss in
+ *   the year or with the switch off; quarter is null when the newest one is unknown. definition is 'operatingIncome', or 'netIncome' where the newest year has no operating income.
+ */
+function profitState(s) {
+  if (!officialOnly()) return null;
+  const definition = Number.isFinite(histOpInc(s)[0]) ? 'operatingIncome' : 'netIncome', of = DEFINITIONS[definition];
+  if (!(norm(s, of.year)[0] < 0)) return null;
+  const end = annualPeriodEnds(s, of.year)[0] ?? null, now = norm(s, of.quarters)[0] ?? null, quarterEnd = periodEnds(s, of.quarters)[0] ?? null, until = (day) => (day ? ` (bis ${germanDay(day)})` : '');
+  const quarter = now === null ? null : { end: quarterEnd, result: now > 0 ? 'profit' : now < 0 ? 'loss' : 'zero' }, words = { profit: 'mit Gewinn', loss: 'mit Verlust', zero: 'ohne Gewinn und ohne Verlust' };
+  return { definition, year: { end, result: 'loss' }, quarter, text: `Jahresverlust${end ? ` (Geschäftsjahr bis ${germanDay(end)})` : ''}${quarter ? `; neuestes Quartal ${words[quarter.result]}${until(quarterEnd)}` : '. Das neueste Quartal ist nicht belegt'}. Gemeint ist ${of.text}.` };
+}
+
 function profitTierOf(s) {
   const annual = annualProfitSeries(s);
   if (annual.length < 1) return null;               // keine annual-Profit-Serie -> unbekannt
@@ -80,6 +101,11 @@ function profitTierOf(s) {
     if (annual.length >= LONGTERM_MIN_YEARS && annual.every((v) => v >= 0)) return 'langfristig-profitabel';
     return 'seit-kurzem-profitabel';                // profitabel jetzt, aber Fenster kurz/lueckig
   }
+
+  // Official figures only: 'kurz-vor-profitabel' is a forecast, and no tested rule stands behind it (method decision of 2026-12-28, point 6). The tier
+  // speaks of the newest fiscal year, profitState() of the quarter beside it. With an older quarter positive and the newest unknown nothing is said of today.
+  const state = profitState(s);
+  if (state) return !state.quarter && (s.timeseries?.[DEFINITIONS[state.definition].quarters] || []).some((q) => q?.value > 0) ? null : 'nicht-profitabel';
 
   // aktuell Verlust -> Breakeven-Trajektorie ueber die Quartale (opIncQ, newest-first)
   const q = presentValues(norm(s, 'opIncQ'));
@@ -93,4 +119,4 @@ function profitTierOf(s) {
 
 const TIERS = ['nicht-profitabel', 'kurz-vor-profitabel', 'seit-kurzem-profitabel', 'langfristig-profitabel'];
 
-module.exports = { profitTierOf, annualProfitSeries, TIERS, LONGTERM_MIN_YEARS, TRAJECTORY_MIN_QUARTERS, BREAKEVEN_MAX_QUARTERS };
+module.exports = { profitTierOf, profitState, annualProfitSeries, TIERS, LONGTERM_MIN_YEARS, TRAJECTORY_MIN_QUARTERS, BREAKEVEN_MAX_QUARTERS };

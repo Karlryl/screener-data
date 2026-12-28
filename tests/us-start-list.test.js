@@ -217,7 +217,7 @@ try {
       const rows = [{ ...a, board: 'x' }, { ...b, board: null, ...second }];
       put(name + '/listings.json', rows); put(name + '/report.json', { asOf, board: { listings: count } }); put(name + '/shares.ndjson.gz', zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n'))); put('fsn/2026-11.json.gz', zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
       const r = run('official-size-report.js', '--shares', p(name), '--fsn', p('fsn'), '--as-of', asOf, '--floor', '800000000', '--out', p(name + '-out'));
-      return r.status ? r.err : read(name + '-out/listings.json').map((x) => [x.board, x.start]);
+      return r.status ? r.err : read(name + '-out/listings.json').map((x) => { assert.deepEqual(Object.keys(x.price), ['value', 'currency', 'day'], 'the daily store takes the price from every row, started or not'); assert.ok(x.sinceCount); return [x.board, x.start]; });
     };
     assert.deepEqual(size('s1', {}, 1), [['x', undefined], [null, undefined]]);
     assert.deepEqual(size('s2', { start: true }, 2), [['x', undefined], [null, true]]);
