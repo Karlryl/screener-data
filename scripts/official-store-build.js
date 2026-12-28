@@ -24,7 +24,7 @@ function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }
   const i = (...x) => path.join(inputs, ...x), o = (...x) => path.join(out, ...x), universe = ['--universe', o('universe.json')], sec = ['--sec', i('sec')], day = ['--as-of', asOf];
   const withInstances = (dir) => (fs.existsSync(dir) && fs.readdirSync(dir).length ? ['--instances', dir] : []);
   return [
-    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), '--out', o('statements')], 'statements/report.json'],
+    ['statements', 'sec-official-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--print', i('print'), ...withInstances(i('instances')), '--precision', i('precision'), '--out', o('statements')], 'statements/report.json'],
     ['rounding', 'filed-precision-report.js', ['--statements', o('statements'), '--precision', i('precision'), ...withInstances(i('precision-instances')), '--out', o('rounding')], 'rounding/report.json'],
     ['dates', 'report-dates-report.js', [...sec, ...universe, '--history', history, '--calendar', calendar, ...day, '--out', o('dates')], 'dates/report.json'],
     ['sector', 'sic-sector-report.js', [...sec, ...universe, '--snapshots', snapshots, ...day, '--out', o('sector')], 'sector/report.json'],

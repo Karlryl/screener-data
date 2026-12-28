@@ -1,0 +1,47 @@
+'use strict';
+// tests/sec-stated-accuracy.test.js: how exactly a filing states an amount, from the precision files of SEC's notes data sets (W17, method question 9).
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
+const { statedAccuracy, withAccuracy } = require('../lib/sec-stated-accuracy.js');
+const { officialStatements } = require('../lib/sec-official-statements.js');
+const A = '0000000001-26-000001', B = '0000000002-26-000001';
+const row = (accn, tag, day, value, dcml, more = {}) => [accn, tag, 'us-gaap/2026', day, more.qtrs || '0', more.uom || 'USD', '0x00000000', '', '0.0', '0.0', value.toFixed(4), String(dcml), '0'];
+function files(num, name = '2026-08.json.gz') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'accuracy-'));
+  fs.writeFileSync(path.join(dir, name), zlib.gzipSync(JSON.stringify({ month: '2026-08', columns: { sub: ['adsh', 'cik'], num: [] }, sub: [[A, '1'], [B, '2']], num })));
+  return dir;
+}
+
+test('kept are the amounts of a day that a filing states more roughly than its finest ones, by firm', async () => {
+  const dir = files([row(A, 'Assets', '20250630', 1500e6, -5), row(B, 'Assets', '20250630', 900e6, -6), row(A, 'Cash', '20260630', 1234e3, -3), row(A, 'Assets', '20260630', 1400e6, -3), row(A, 'Revenues', '20260630', 70e6, -5, { qtrs: '1' }), row(A, 'CommonStockShares', '20260630', 70e6, -6, { uom: 'shares' }), row(B, 'Cash', '20260630', 12e6, -6)]);
+  try {
+    const all = await statedAccuracy(dir);
+    assert.deepEqual([...all.keys()], [1]);
+    assert.deepEqual(all.get(1), { [A]: { 'Assets|202506|0': [1500e6, 50000] } });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  const none = fs.mkdtempSync(path.join(os.tmpdir(), 'accuracy-'));
+  try { await assert.rejects(statedAccuracy(none), /no precision files/); } finally { fs.rmSync(none, { recursive: true, force: true }); }
+  const other = files([['a', 'b']]);
+  try { await assert.rejects(statedAccuracy(other), /no amount/, 'another form of the files is an error, not a firm without rounding'); } finally { fs.rmSync(other, { recursive: true, force: true }); }
+});
+
+test('an amount stated in tenths of a million repeats the figure; without the statement, or with another amount, it does not (Franklin Electric, Primoris)', () => {
+  const D = '2025-06-30', E = '2026-06-30', K = '202506|0', f = (accn, end, val) => ({ end, val, accn, form: '10-Q', filed: accn === 'old' ? '2025-08-01' : '2026-08-01' });
+  const read = (now, stated) => {
+    const gaap = {}, sheet = (accn, end, amounts) => [{ kind: 'balance', tol: 500, rows: Object.entries(amounts).map(([c, cells]) => { for (const [d, v] of Object.entries(cells)) ((gaap[c] ||= { units: { USD: [] } }).units.USD).push(f(accn, d, v)); return { concept: 'us-gaap:' + c, label: { Assets: 'Total assets', StockholdersEquity: "Total stockholders' equity", Liabilities: 'Total liabilities', LiabilitiesAndStockholdersEquity: "Total liabilities and stockholders' equity" }[c], values: Object.fromEntries(Object.entries(cells).map(([d, v]) => [d.slice(0, 4) + d.slice(5, 7) + '|0', v])) }; }) }];
+    const both = (v) => ({ [E]: 1700001e3, ...(v && { [D]: v }) });
+    const prints = { old: sheet('old', D, { Assets: { [D]: 1534559e3 }, Liabilities: { [D]: 534559e3 }, StockholdersEquity: { [D]: 1000000e3 }, LiabilitiesAndStockholdersEquity: { [D]: 1534559e3 } }),
+      next: sheet('next', E, { Assets: both(now), Liabilities: { [E]: 600001e3 }, StockholdersEquity: { [E]: 1100000e3 }, LiabilitiesAndStockholdersEquity: { [E]: 1700001e3 } }) };
+    gaap.NetIncomeLoss = { units: { USD: [{ ...f('old', D, 7e6), start: '2025-04-01' }, { ...f('next', E, 8e6), start: '2026-04-01' }] } };
+    prints.next = withAccuracy(prints.next, stated);
+    const c = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', prints }).balance.find((r) => r.end === D).assets;
+    return c.value ?? c.reason;
+  };
+  const other = 'later-filing-prints-another-figure', at = (v, half = 50000) => ({ ['Assets|' + K]: [v, half] });
+  assert.equal(read(1534600e3, at(1534600e3)), 1534559e3);
+  assert.equal(read(1534600e3, undefined), other, 'nothing stated: the zeros prove nothing');
+  assert.equal(read(1534600e3, at(1534700e3)), other, 'stated for another amount');
+  assert.equal(read(1534500e3, at(1534500e3)), other, 'cut off, not rounded');
+  const before = [{ kind: 'balance', rows: [{ concept: 'us-gaap:Assets', label: 'Total assets', values: { [K]: 5 } }] }], copy = JSON.stringify(before);
+  withAccuracy(before, at(5));
+  assert.equal(JSON.stringify(before), copy, 'the printed statements stay as they are');
+});
